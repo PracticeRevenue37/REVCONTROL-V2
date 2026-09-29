@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Lock, UploadCloud, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { syncCrm } from "@/lib/crm";
 import { friendlyDbError, useOrgContext } from "@/lib/onboarding";
 import { AppShell, ErrorMsg, btn, btnOutline, inputCls } from "@/components/onboarding/ui";
 
@@ -132,6 +133,7 @@ function UploadPage() {
   async function handleFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
     setError(null);
+    let firstUpload = files.length === 0;
     for (const file of Array.from(list)) {
       const ext = "." + (file.name.split(".").pop() ?? "").toLowerCase();
       if (!file.name.includes(".") || !ALLOWED.includes(ext)) {
@@ -160,6 +162,7 @@ function UploadPage() {
       else {
         const d: any = reg.data;
         const fileId = typeof d === "string" ? d : d?.id ?? d?.file_id ?? (Array.isArray(d) ? d[0]?.id ?? d[0]?.file_id : null);
+        if (firstUpload) { firstUpload = false; syncCrm(); }
         if (fileId) processFile(fileId);
       }
     }

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { syncCrm } from "@/lib/crm";
 import { SiteHeader, fieldClass, labelClass, primaryBtn, friendlyAuthError } from "@/components/SiteHeader";
 
 const TITLE = "Get Your Free Billing Audit | RCM Audit Platform";
@@ -103,7 +104,7 @@ function FreeAudit() {
       setError(friendlyAuthError(error.message));
       return;
     }
-    if (data.session) navigate({ to: "/app" });
+    if (data.session) { syncCrm(); navigate({ to: "/app" }); }
     else setCheckEmail(true);
   }
 
