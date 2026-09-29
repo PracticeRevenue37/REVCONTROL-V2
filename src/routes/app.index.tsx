@@ -91,7 +91,7 @@ function AppHome() {
             </Card>
             <Card title="Audit">
               <p className="text-muted-foreground">Run your audit once the 3 required files are Ready</p>
-              <button className={`${btn} mt-auto`} disabled>Run audit</button>
+              <Link to="/app/audits" className={`${btn} mt-auto`}>Open audits</Link>
             </Card>
           </div>
         </>

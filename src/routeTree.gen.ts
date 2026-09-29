@@ -18,11 +18,12 @@ import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppAuditsRouteImport } from './routes/app.audits'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
+import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
+import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,11 +71,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAuditsRoute = AppAuditsRouteImport.update({
-  id: '/app/audits',
-  path: '/app/audits',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppBaaRoute = AppBaaRouteImport.update({
   id: '/app/baa',
   path: '/app/baa',
@@ -95,6 +91,16 @@ const AppUploadRoute = AppUploadRouteImport.update({
   path: '/app/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
+  id: '/app/audits/',
+  path: '/app/audits/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
+  id: '/app/audits/$runId/report',
+  path: '/app/audits/$runId/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -105,12 +111,13 @@ export interface FileRoutesByFullPath {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/upload': typeof AppUploadRoute
   '/app/': typeof AppIndexRoute
+  '/app/audits/': typeof AppAuditsIndexRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -121,12 +128,13 @@ export interface FileRoutesByTo {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/upload': typeof AppUploadRoute
   '/app': typeof AppIndexRoute
+  '/app/audits': typeof AppAuditsIndexRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -138,12 +146,13 @@ export interface FileRoutesById {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/upload': typeof AppUploadRoute
   '/app/': typeof AppIndexRoute
+  '/app/audits/': typeof AppAuditsIndexRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,12 +165,13 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
     | '/app/upload'
     | '/app/'
+    | '/app/audits/'
+    | '/app/audits/$runId/report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -172,12 +182,13 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
     | '/app/upload'
     | '/app'
+    | '/app/audits'
+    | '/app/audits/$runId/report'
   id:
     | '__root__'
     | '/'
@@ -188,12 +199,13 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
     | '/app/upload'
     | '/app/'
+    | '/app/audits/'
+    | '/app/audits/$runId/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -205,12 +217,13 @@ export interface RootRouteChildren {
   ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  AppAuditsRoute: typeof AppAuditsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppUploadRoute: typeof AppUploadRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAuditsIndexRoute: typeof AppAuditsIndexRoute
+  AppAuditsRunIdReportRoute: typeof AppAuditsRunIdReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -278,13 +291,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/audits': {
-      id: '/app/audits'
-      path: '/app/audits'
-      fullPath: '/app/audits'
-      preLoaderRoute: typeof AppAuditsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/app/baa': {
       id: '/app/baa'
       path: '/app/baa'
@@ -313,6 +319,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/audits/': {
+      id: '/app/audits/'
+      path: '/app/audits'
+      fullPath: '/app/audits/'
+      preLoaderRoute: typeof AppAuditsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/audits/$runId/report': {
+      id: '/app/audits/$runId/report'
+      path: '/app/audits/$runId/report'
+      fullPath: '/app/audits/$runId/report'
+      preLoaderRoute: typeof AppAuditsRunIdReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -326,12 +346,13 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  AppAuditsRoute: AppAuditsRoute,
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppUploadRoute: AppUploadRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAuditsIndexRoute: AppAuditsIndexRoute,
+  AppAuditsRunIdReportRoute: AppAuditsRunIdReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
