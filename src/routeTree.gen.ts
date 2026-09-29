@@ -18,7 +18,6 @@ import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppAuditsRouteImport } from './routes/app.audits'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
@@ -70,11 +69,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAuditsRoute = AppAuditsRouteImport.update({
-  id: '/app/audits',
-  path: '/app/audits',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppBaaRoute = AppBaaRouteImport.update({
   id: '/app/baa',
   path: '/app/baa',
@@ -105,7 +99,6 @@ export interface FileRoutesByFullPath {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
@@ -121,7 +114,6 @@ export interface FileRoutesByTo {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
@@ -138,7 +130,6 @@ export interface FileRoutesById {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/audits': typeof AppAuditsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/settings': typeof AppSettingsRoute
@@ -156,7 +147,6 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
@@ -172,7 +162,6 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
@@ -188,7 +177,6 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
-    | '/app/audits'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/settings'
@@ -205,7 +193,6 @@ export interface RootRouteChildren {
   ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  AppAuditsRoute: typeof AppAuditsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -278,13 +265,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/audits': {
-      id: '/app/audits'
-      path: '/app/audits'
-      fullPath: '/app/audits'
-      preLoaderRoute: typeof AppAuditsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/app/baa': {
       id: '/app/baa'
       path: '/app/baa'
@@ -326,7 +306,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  AppAuditsRoute: AppAuditsRoute,
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppSettingsRoute: AppSettingsRoute,
