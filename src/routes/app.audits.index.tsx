@@ -36,7 +36,7 @@ function AuditsPage() {
   const navigate = useNavigate();
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [listErr, setListErr] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState<false | "checks" | "summary">(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,10 +54,14 @@ function AuditsPage() {
 
   const run = async () => {
     setErr(null);
-    setRunning(true);
+    setRunning("checks");
     const { data, error } = await supabase.rpc("start_audit");
+    if (error) { setRunning(false); return setErr(error.message); }
+    setRunning("summary");
+    try {
+      await supabase.functions.invoke("generate-narrative", { body: { run_id: String(data) } });
+    } catch { /* open the report anyway */ }
     setRunning(false);
-    if (error) return setErr(error.message);
     navigate({ to: "/app/audits/$runId/report", params: { runId: String(data) } });
   };
 
@@ -69,7 +73,7 @@ function AuditsPage() {
         <div className="mt-6 space-y-4">
           {running ? (
             <div role="status" className="flex w-full items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-6 py-6 text-lg font-semibold text-primary">
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> Running 12 audit checks…
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> {running === "summary" ? "Writing your summary…" : "Running 12 audit checks…"}
             </div>
           ) : (
             <button className={btn} onClick={run}>Run my audit</button>
