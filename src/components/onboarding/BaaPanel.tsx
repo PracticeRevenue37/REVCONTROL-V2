@@ -18,9 +18,9 @@ const PARAGRAPHS = [
   "9. Miscellaneous. This Agreement shall be interpreted to permit compliance with the HIPAA Rules. [Placeholder text — final terms to be provided by legal counsel.]",
 ];
 
-type Signed = { signer_name: string; signed_at: string | null };
+type Signed = { signer_name: string; signer_title: string; signed_at: string | null; baa_version: string };
 
-export function BaaPanel({ canEdit, onSigned }: { canEdit: boolean; onSigned?: () => void }) {
+export function BaaPanel({ orgId, canEdit, onSigned }: { orgId: string; canEdit: boolean; onSigned?: () => void }) {
   const [loading, setLoading] = useState(true);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -31,23 +31,21 @@ export function BaaPanel({ canEdit, onSigned }: { canEdit: boolean; onSigned?: (
   const [error, setError] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  async function loadLatest() {
+    const { data, error } = await supabase
+      .from("baa_agreements")
+      .select("signer_name, signer_title, signed_at, baa_version")
+      .eq("org_id", orgId)
+      .order("signed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) setError(friendlyDbError(error));
+    else if (data) setSigned(data as Signed);
+  }
+
   useEffect(() => {
-    (async () => {
-      const { data, error } = await supabase.rpc("has_signed_baa");
-      if (error) setError(friendlyDbError(error));
-      else if (data) {
-        // Try to read signature details; fall back gracefully if not readable.
-        const { data: row } = await supabase
-          .from("baa_signatures")
-          .select("signer_name, signed_at")
-          .order("signed_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        setSigned({ signer_name: (row?.signer_name as string) ?? "", signed_at: (row?.signed_at as string) ?? null });
-      }
-      setLoading(false);
-    })();
-  }, []);
+    loadLatest().finally(() => setLoading(false));
+  }, [orgId]);
 
   function onScroll() {
     const el = boxRef.current;
@@ -64,7 +62,7 @@ export function BaaPanel({ canEdit, onSigned }: { canEdit: boolean; onSigned?: (
     });
     setBusy(false);
     if (error) return setError(friendlyDbError(error));
-    setSigned({ signer_name: name.trim(), signed_at: new Date().toISOString() });
+    await loadLatest();
     onSigned?.();
   }
 
@@ -92,9 +90,9 @@ export function BaaPanel({ canEdit, onSigned }: { canEdit: boolean; onSigned?: (
       {signed ? (
         <div className="rounded-md border border-primary/30 bg-primary/5 px-5 py-4 text-base">
           <p className="font-semibold">
-            Signed on {signed.signed_at ? new Date(signed.signed_at).toLocaleDateString() : "file"}
+            Signed by {signed.signer_name}{signed.signer_title ? ` (${signed.signer_title})` : ""} on{" "}
+            {signed.signed_at ? new Date(signed.signed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—"}, version {signed.baa_version}
           </p>
-          {signed.signer_name && <p className="text-muted-foreground">Signed by {signed.signer_name}</p>}
         </div>
       ) : !canEdit ? (
         <ReadOnlyNote show />

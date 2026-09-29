@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/lib/supabase";
 import { digits, friendlyDbError } from "@/lib/onboarding";
 import { ErrorMsg, Field, ReadOnlyNote, btn, btnDanger, btnOutline, inputCls } from "./ui";
 
 type StepProps = { orgId: string; canEdit: boolean; onDone: () => void };
 
-const SPECIALTIES = ["Dermatology", "Family Medicine", "Internal Medicine", "Orthopedics", "Cardiology", "Pediatrics", "Other"];
+const SPECIALTIES = ["Dermatology", "Plastic Surgery", "Family Medicine", "Internal Medicine", "Orthopedics", "Other"];
 const PM_SYSTEMS = ["ModMed", "Nextech", "eClinicalWorks", "athenahealth", "AdvancedMD", "Kareo/Tebra", "Other"];
 const TIMEZONES = [
   ["America/New_York", "Eastern"],
@@ -445,7 +446,7 @@ export function PayersStep({ orgId, canEdit, onDone }: StepProps) {
 }
 
 /* ---------------- Step 6: Upload placeholder ---------------- */
-export function UploadStep({ onDone }: { onDone: () => void }) {
+export function UploadStep({ complete }: { complete: boolean }) {
   const [signed, setSigned] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -470,7 +471,12 @@ export function UploadStep({ onDone }: { onDone: () => void }) {
           <p className="mt-3 text-lg font-semibold">Please sign the BAA before uploading any files</p>
         </div>
       )}
-      <Footer onDone={onDone} canContinue={signed} label="Finish" />
+      <div className="flex items-center justify-end gap-4 border-t border-border pt-5">
+        {!complete && <p className="text-sm text-muted-foreground">Finish steps 1–5 to open your dashboard.</p>}
+        <Link to="/app" className={btn} aria-disabled={!complete} onClick={(e) => { if (!complete) e.preventDefault(); }} style={complete ? undefined : { opacity: 0.5, pointerEvents: "none" }}>
+          Go to dashboard
+        </Link>
+      </div>
     </div>
   );
 }

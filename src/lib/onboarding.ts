@@ -37,8 +37,11 @@ export async function fetchStatus() {
   return { status: normalizeStatus(data) } as const;
 }
 
+// Questionnaire is a later step (after upload); not required for onboarding.
+export const REQUIRED_KEYS: StepKey[] = ["profile", "locations", "providers", "payers", "baa"];
+
 export function isComplete(s: OnboardingStatus) {
-  return STEP_KEYS.every((k) => s[k]);
+  return REQUIRED_KEYS.every((k) => s[k]);
 }
 
 export type OrgContext =
