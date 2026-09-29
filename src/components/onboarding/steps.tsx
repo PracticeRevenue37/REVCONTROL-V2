@@ -297,10 +297,10 @@ export function ProvidersStep({ orgId, canEdit, onDone }: StepProps) {
       providerId = data.id;
     }
     const current = links.filter((l) => l.provider_id === providerId).map((l) => l.location_id);
-    const toAdd = edit.locIds.filter((id) => !current.includes(id));
+    const toAdd = edit.locIds.filter((id: string) => !current.includes(id));
     const toRemove = current.filter((id) => !edit.locIds.includes(id));
     if (toAdd.length) {
-      const { error } = await supabase.from("provider_locations").insert(toAdd.map((location_id) => ({ provider_id: providerId, location_id })));
+      const { error } = await supabase.from("provider_locations").insert(toAdd.map((location_id: string) => ({ provider_id: providerId, location_id })));
       if (error) return setError(friendlyDbError(error));
     }
     if (toRemove.length) {
@@ -377,7 +377,7 @@ export function ProvidersStep({ orgId, canEdit, onDone }: StepProps) {
                     className="h-5 w-5"
                     checked={edit.locIds.includes(l.id!)}
                     onChange={(e) =>
-                      setEdit({ ...edit, locIds: e.target.checked ? [...edit.locIds, l.id!] : edit.locIds.filter((x) => x !== l.id) })
+                      setEdit({ ...edit, locIds: e.target.checked ? [...edit.locIds, l.id!] : edit.locIds.filter((x: string) => x !== l.id) })
                     }
                   />
                   {l.name}
