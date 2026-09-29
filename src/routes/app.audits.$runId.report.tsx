@@ -104,7 +104,7 @@ function Report() {
     days: days === null ? "none" : days < 35 ? "good" : days <= 50 ? "fair" : "bad",
     ncr: ncr === null ? "none" : ncr >= 96 ? "good" : ncr >= 90 ? "fair" : "bad",
     over90: over90 === null ? "none" : over90 < 15 ? "good" : over90 <= 25 ? "fair" : "bad",
-  } as Record<string, Level>;
+  } as { denial: Level; days: Level; ncr: Level; over90: Level };
   const shown = all ? d.findings : d.findings.slice(0, 10);
 
   return (
@@ -169,7 +169,7 @@ function Report() {
                 {shown.map((f) => (
                   <tr key={f.id} className="border-t border-border align-top">
                     <td className="p-3"><p className="font-semibold">{f.title}</p><p className="text-muted-foreground">{f.detail}</p></td>
-                    <td className="p-3"><span className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${SEV[f.severity] ?? SEV.low}`}>{f.severity ?? "—"}</span></td>
+                    <td className="p-3"><span className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${SEV[f.severity] ?? "bg-muted text-foreground"}`}>{f.severity ?? "—"}</span></td>
                     <td className="whitespace-nowrap p-3 text-right font-semibold">{Number(f.dollar_impact) ? money(f.dollar_impact) : "—"}</td>
                     <td className="p-3">{f.fix_recommendation}</td>
                   </tr>
