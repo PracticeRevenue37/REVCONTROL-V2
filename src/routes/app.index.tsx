@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-export const Route = createFileRoute("/app")({
+export const Route = createFileRoute("/app/")({
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
