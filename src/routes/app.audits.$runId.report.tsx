@@ -105,14 +105,33 @@ function Report() {
     ncr: ncr === null ? "none" : ncr >= 96 ? "good" : ncr >= 90 ? "fair" : "bad",
     over90: over90 === null ? "none" : over90 < 15 ? "good" : over90 <= 25 ? "fair" : "bad",
   } as { denial: Level; days: Level; ncr: Level; over90: Level };
-  const shown = all ? d.findings : d.findings.slice(0, 10);
+  const css = (x: string) => x.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const footer = `${d.org} · Tier 1 Revenue Audit · Page `;
+  const printTitle = `${d.org} - Revenue Audit - ${d.run.period_end ?? ""}`;
+  const printCss = `@media print {
+  @page { size: letter portrait; margin: 0.5in;
+    @bottom-left { content: "${css(footer)}" counter(page); font-size: 8pt; color: #555; }
+    @bottom-right { content: "Estimates only – not a determination of overpayment."; font-size: 8pt; color: #555; }
+  }
+  html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}`;
+  const onPrint = () => {
+    const prev = document.title;
+    document.title = printTitle;
+    const restore = () => { document.title = prev; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    window.print();
+  };
 
   return (
     <AppShell>
-      <header className="border-b border-border pb-6">
+      <style>{printCss}</style>
+      <header className="relative border-b border-border pb-6">
+        <button type="button" onClick={onPrint} className={`${btnOutline} absolute right-0 top-0 print:hidden`}>Download PDF</button>
         <p className="text-base font-medium text-muted-foreground">{d.org}</p>
-        <h1 className="mt-1 text-3xl font-bold sm:text-4xl">Tier 1 Revenue Audit</h1>
-        <p className="mt-2 text-muted-foreground">
+        <h1 className="mt-1 pr-40 print:pr-0 text-3xl font-bold sm:text-4xl">Tier 1 Revenue Audit</h1>
+        <p className="mt-2 pr-40 text-muted-foreground print:pr-0">
           Data period: {period(d.run.period_start, d.run.period_end)} · Generated {fmtDateTime(d.run.completed_at ?? d.run.created_at)}
         </p>
       </header>
@@ -140,7 +159,7 @@ function Report() {
         </div>
       </section>
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-2">
+      <section className="mt-10 grid gap-4 sm:grid-cols-2 print:mt-6 print:grid-cols-2">
         <Tile title="Denial rate" level={lvl.denial} value={maxRate === null ? "—" : `Highest ${maxRate}%`}>
           {byPayer.length > 0 && (
             <ul className="mt-2 space-y-1 text-sm">
@@ -155,19 +174,19 @@ function Report() {
         <Tile title="A/R over 90 days" level={lvl.over90} value={over90 === null ? "—" : `${over90}%`} note="Target under 15%" />
       </section>
 
-      <section className="mt-10">
+      <section className="mt-10 print:mt-0 print:break-before-page">
         <h2 className="text-xl font-semibold">Top findings</h2>
         {d.findings.length === 0 ? (
           <p className="mt-3 text-muted-foreground">No findings for this audit.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+          <div className="mt-3 overflow-x-auto print:overflow-visible rounded-lg border border-border">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
                 <tr><th className="p-3">Finding</th><th className="p-3">Severity</th><th className="p-3 text-right">Impact</th><th className="p-3">How to fix</th></tr>
               </thead>
               <tbody>
-                {shown.map((f) => (
-                  <tr key={f.id} className="border-t border-border align-top">
+                {d.findings.map((f, i) => (
+                  <tr key={f.id} className={`break-inside-avoid border-t border-border align-top ${!all && i >= 10 ? "hidden print:table-row" : ""}`}>
                     <td className="p-3"><p className="font-semibold">{f.title}</p><p className="text-muted-foreground">{f.detail}</p></td>
                     <td className="p-3"><span className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${SEV[f.severity] ?? "bg-muted text-foreground"}`}>{f.severity ?? "—"}</span></td>
                     <td className="whitespace-nowrap p-3 text-right font-semibold">{Number(f.dollar_impact) ? money(f.dollar_impact) : "—"}</td>
@@ -179,7 +198,7 @@ function Report() {
           </div>
         )}
         {d.findings.length > 10 && (
-          <button className={`${btnOutline} mt-3`} onClick={() => setAll((a) => !a)}>
+          <button className={`${btnOutline} mt-3 print:hidden`} onClick={() => setAll((a) => !a)}>
             {all ? "Show top 10" : `Show all (${d.findings.length})`}
           </button>
         )}
@@ -202,12 +221,12 @@ function Report() {
         </ul>
       </section>
 
-      <div className="mt-10 flex flex-wrap gap-3">
+      <div className="mt-10 flex flex-wrap gap-3 print:hidden">
         <button className={btn} type="button">Book a review call</button>
         <button className={btnOutline} type="button">Get the full documentation audit</button>
       </div>
 
-      <aside className="mt-10 rounded-lg border border-border bg-muted p-5 text-sm text-muted-foreground">{DISCLAIMER}</aside>
+      <aside className="mt-10 break-inside-avoid rounded-lg border border-border bg-muted p-5 text-sm text-muted-foreground">{DISCLAIMER}</aside>
     </AppShell>
   );
 }
@@ -215,7 +234,7 @@ function Report() {
 function Tile({ title, level, value, note, children }: { title: string; level: Level; value: string; note?: string; children?: React.ReactNode }) {
   const [label, cls] = LEVEL[level];
   return (
-    <div className={`rounded-lg border p-5 ${cls}`}>
+    <div className={`break-inside-avoid rounded-lg border p-5 ${cls}`}>
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">{title}</h3>
         <span className="text-sm font-semibold">{label}</span>

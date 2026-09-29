@@ -74,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
+      <header className="border-b border-border print:hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-4">
           <div className="flex items-center gap-2">
             <button className="rounded-md p-2 hover:bg-accent md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -97,8 +97,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {open && <div className="border-t border-border md:hidden">{links}</div>}
       </header>
       <div className="flex">
-        <aside className="hidden w-60 shrink-0 border-r border-border md:block md:min-h-[calc(100vh-73px)]">{links}</aside>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10">{children}</main>
+        <aside className="hidden w-60 shrink-0 border-r border-border md:block md:min-h-[calc(100vh-73px)] print:hidden">{links}</aside>
+        <main className="mx-auto w-full max-w-5xl px-5 py-10 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );
