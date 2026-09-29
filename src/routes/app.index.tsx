@@ -1,8 +1,9 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { fetchStatus, isComplete } from "@/lib/onboarding";
 
-export const Route = createFileRoute("/app")({
+export const Route = createFileRoute("/app/")({
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
@@ -36,6 +37,11 @@ function AppHome() {
       const { data: userData, error: userErr } = await supabase.auth.getUser();
       if (userErr || !userData.user) {
         navigate({ to: "/login", replace: true });
+        return;
+      }
+      const st = await fetchStatus();
+      if ("status" in st && st.status && !isComplete(st.status)) {
+        navigate({ to: "/app/onboarding", replace: true });
         return;
       }
       const { data: profile, error: pErr } = await supabase
