@@ -18,6 +18,8 @@ import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppBaaRouteImport } from './routes/app.baa'
+import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,6 +67,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppBaaRoute = AppBaaRouteImport.update({
+  id: '/app/baa',
+  path: '/app/baa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppOnboardingRoute = AppOnboardingRouteImport.update({
+  id: '/app/onboarding',
+  path: '/app/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +87,8 @@ export interface FileRoutesByFullPath {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
@@ -86,6 +100,8 @@ export interface FileRoutesByTo {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -98,6 +114,8 @@ export interface FileRoutesById {
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -111,6 +129,8 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
+    | '/app/baa'
+    | '/app/onboarding'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -122,6 +142,8 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
+    | '/app/baa'
+    | '/app/onboarding'
     | '/app'
   id:
     | '__root__'
@@ -133,6 +155,8 @@ export interface FileRouteTypes {
     | '/reset'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
+    | '/app/baa'
+    | '/app/onboarding'
     | '/app/'
   fileRoutesById: FileRoutesById
 }
@@ -145,6 +169,8 @@ export interface RootRouteChildren {
   ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  AppBaaRoute: typeof AppBaaRoute
+  AppOnboardingRoute: typeof AppOnboardingRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -213,6 +239,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/baa': {
+      id: '/app/baa'
+      path: '/app/baa'
+      fullPath: '/app/baa'
+      preLoaderRoute: typeof AppBaaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/onboarding': {
+      id: '/app/onboarding'
+      path: '/app/onboarding'
+      fullPath: '/app/onboarding'
+      preLoaderRoute: typeof AppOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -226,6 +266,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  AppBaaRoute: AppBaaRoute,
+  AppOnboardingRoute: AppOnboardingRoute,
   AppIndexRoute: AppIndexRoute,
 }
 export const routeTree = rootRouteImport
