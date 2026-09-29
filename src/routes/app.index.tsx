@@ -1,7 +1,8 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchStatus, isComplete } from "@/lib/onboarding";
+import { AppShell, btn, btnOutline } from "@/components/onboarding/ui";
 
 export const Route = createFileRoute("/app/")({
   ssr: false,
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/app/")({
 
 type State =
   | { status: "loading" }
-  | { status: "ready"; fullName: string; orgName: string }
+  | { status: "ready"; fullName: string; orgName: string; setupDone: boolean | null; total: number; ready: number }
   | { status: "error"; message: string };
 
 function AppHome() {
@@ -40,10 +41,7 @@ function AppHome() {
         return;
       }
       const st = await fetchStatus();
-      if ("status" in st && st.status && !isComplete(st.status)) {
-        navigate({ to: "/app/onboarding", replace: true });
-        return;
-      }
+      const setupDone = "status" in st && st.status ? isComplete(st.status) : null;
       const { data: profile, error: pErr } = await supabase
         .from("profiles")
         .select("full_name, org_id")
@@ -53,43 +51,60 @@ function AppHome() {
       if (!profile) return setState({ status: "error", message: "We couldn't find your profile yet. Please try again in a moment." });
 
       let orgName = "";
+      let total = 0;
+      let ready = 0;
       if (profile.org_id) {
-        const { data: org, error: oErr } = await supabase
-          .from("organizations")
-          .select("name")
-          .eq("id", profile.org_id)
-          .maybeSingle();
+        const [{ data: org, error: oErr }, all, parsed] = await Promise.all([
+          supabase.from("organizations").select("name").eq("id", profile.org_id).maybeSingle(),
+          supabase.from("files").select("id", { count: "exact", head: true }).eq("org_id", profile.org_id),
+          supabase.from("files").select("id", { count: "exact", head: true }).eq("org_id", profile.org_id).eq("status", "parsed"),
+        ]);
         if (oErr) return setState({ status: "error", message: oErr.message });
         orgName = org?.name ?? "";
+        total = all.count ?? 0;
+        ready = parsed.count ?? 0;
       }
-      setState({ status: "ready", fullName: profile.full_name ?? "", orgName });
+      setState({ status: "ready", fullName: profile.full_name ?? "", orgName, setupDone, total, ready });
     })();
   }, [navigate]);
 
-  async function logout() {
-    await supabase.auth.signOut();
-    navigate({ to: "/login", replace: true });
-  }
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <span className="text-lg font-semibold">RCM Audit <span className="text-primary">Platform</span></span>
-          <button onClick={logout} className="rounded-md border border-input px-4 py-2 text-base font-medium hover:bg-accent">
-            Logout
-          </button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-5 py-16">
-        {state.status === "loading" && <p className="text-lg text-muted-foreground">Loading…</p>}
-        {state.status === "error" && <p role="alert" className="text-lg text-destructive">{state.message}</p>}
-        {state.status === "ready" && (
+    <AppShell>
+      {state.status === "loading" && <p className="text-lg text-muted-foreground">Loading…</p>}
+      {state.status === "error" && <p role="alert" className="text-lg text-destructive">{state.message}</p>}
+      {state.status === "ready" && (
+        <>
           <h1 className="text-3xl font-bold sm:text-4xl">
             Welcome, {state.fullName}{state.orgName ? ` — ${state.orgName}` : ""}
           </h1>
-        )}
-      </main>
-    </div>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            <Card title="Practice setup">
+              <p className={`text-2xl font-bold ${state.setupDone ? "text-primary" : "text-foreground"}`}>
+                {state.setupDone === null ? "Unknown" : state.setupDone ? "Complete" : "Incomplete"}
+              </p>
+              <Link to="/app/onboarding" className={`${btnOutline} mt-auto`}>Open practice setup</Link>
+            </Card>
+            <Card title="Files">
+              <p className="text-2xl font-bold">{state.total.toLocaleString()} uploaded</p>
+              <p className="text-muted-foreground">{state.ready.toLocaleString()} Ready</p>
+              <Link to="/app/upload" className={`${btnOutline} mt-auto`}>Open upload center</Link>
+            </Card>
+            <Card title="Audit">
+              <p className="text-muted-foreground">Run your audit once the 3 required files are Ready</p>
+              <button className={`${btn} mt-auto`} disabled>Run audit</button>
+            </Card>
+          </div>
+        </>
+      )}
+    </AppShell>
+  );
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border p-6">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
   );
 }

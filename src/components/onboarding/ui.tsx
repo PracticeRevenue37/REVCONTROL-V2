@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { BarChart3, ClipboardList, FileSignature, LayoutDashboard, Menu, Settings, UploadCloud, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export const inputCls =
@@ -39,15 +40,50 @@ export function ReadOnlyNote({ show }: { show: boolean }) {
   );
 }
 
+const NAV = [
+  { to: "/app", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/app/onboarding", label: "Practice setup", icon: ClipboardList },
+  { to: "/app/upload", label: "Upload center", icon: UploadCloud },
+  { to: "/app/baa", label: "BAA", icon: FileSignature },
+  { to: "/app/audits", label: "Audits", icon: BarChart3 },
+  { to: "/app/settings", label: "Settings", icon: Settings },
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const path = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "") || "/";
+  const [open, setOpen] = useState(false);
+  const links = (
+    <nav className="flex flex-col gap-1 p-3">
+      {NAV.map(({ to, label, icon: Icon }) => {
+        const active = path === to;
+        return (
+          <Link
+            key={to}
+            to={to}
+            onClick={() => setOpen(false)}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-base font-medium ${active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent"}`}
+          >
+            <Icon className="h-5 w-5" aria-hidden />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link to="/app" className="text-lg font-semibold">
-            RCM Audit <span className="text-primary">Platform</span>
-          </Link>
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <button className="rounded-md p-2 hover:bg-accent md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <Link to="/app" className="text-lg font-semibold">
+              RCM Audit <span className="text-primary">Platform</span>
+            </Link>
+          </div>
           <button
             onClick={async () => {
               await supabase.auth.signOut();
@@ -58,8 +94,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             Logout
           </button>
         </div>
+        {open && <div className="border-t border-border md:hidden">{links}</div>}
       </header>
-      <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
+      <div className="flex">
+        <aside className="hidden w-60 shrink-0 border-r border-border md:block md:min-h-[calc(100vh-73px)]">{links}</aside>
+        <main className="mx-auto w-full max-w-5xl px-5 py-10">{children}</main>
+      </div>
     </div>
   );
 }
