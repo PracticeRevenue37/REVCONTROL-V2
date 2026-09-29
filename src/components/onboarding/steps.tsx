@@ -462,8 +462,9 @@ export function UploadStep({ complete }: { complete: boolean }) {
       <ErrorMsg msg={error} />
       {signed ? (
         <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-10 text-center">
-          <p className="text-xl font-semibold">Upload center coming next</p>
-          <p className="mt-2 text-muted-foreground">You'll be able to upload your billing reports here soon.</p>
+          <p className="text-xl font-semibold">Upload your billing reports</p>
+          <p className="mt-2 text-muted-foreground">Send us your reports so we can start your audit.</p>
+          <Link to="/app/upload" className={`${btn} mt-5`}>Open upload center</Link>
         </div>
       ) : (
         <div className="flex flex-col items-center rounded-lg border border-border bg-muted p-10 text-center">
