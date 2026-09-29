@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-ro
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { syncCrm } from "@/lib/crm";
 import { useOrgContext } from "@/lib/onboarding";
 import { AppShell, btn, ErrorMsg } from "@/components/onboarding/ui";
 import { fmtDateTime, moneyRound, period } from "@/lib/audit-format";
@@ -61,6 +62,7 @@ function AuditsPage() {
     try {
       await supabase.functions.invoke("generate-narrative", { body: { run_id: String(data) } });
     } catch { /* open the report anyway */ }
+    syncCrm();
     setRunning(false);
     navigate({ to: "/app/audits/$runId/report", params: { runId: String(data) } });
   };

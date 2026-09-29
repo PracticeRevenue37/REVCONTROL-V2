@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { syncCrm } from "@/lib/crm";
 import { friendlyDbError } from "@/lib/onboarding";
 import { ErrorMsg, Field, ReadOnlyNote, btn, inputCls } from "./ui";
 
@@ -62,6 +63,7 @@ export function BaaPanel({ orgId, canEdit, onSigned }: { orgId: string; canEdit:
     });
     setBusy(false);
     if (error) return setError(friendlyDbError(error));
+    syncCrm();
     await loadLatest();
     onSigned?.();
   }
