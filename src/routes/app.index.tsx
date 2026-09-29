@@ -85,8 +85,8 @@ function AppHome() {
               <Link to="/app/onboarding" className={`${btnOutline} mt-auto`}>Open practice setup</Link>
             </Card>
             <Card title="Files">
-              <p className="text-2xl font-bold">{state.total.toLocaleString()} uploaded</p>
-              <p className="text-muted-foreground">{state.ready.toLocaleString()} Ready</p>
+              <p className="text-2xl font-bold">{(state.total ?? 0).toLocaleString()} uploaded</p>
+              <p className="text-muted-foreground">{(state.ready ?? 0).toLocaleString()} Ready</p>
               <Link to="/app/upload" className={`${btnOutline} mt-auto`}>Open upload center</Link>
             </Card>
             <Card title="Audit">
