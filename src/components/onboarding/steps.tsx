@@ -131,7 +131,8 @@ export function ProfileStep({ orgId, canEdit, onDone }: StepProps) {
 }
 
 /* ---------------- Generic row editor helpers ---------------- */
-type Row = Record<string, any> & { id?: string };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = any;
 
 function useRows(table: string, orgId: string, order: string) {
   const [rows, setRows] = useState<Row[]>([]);

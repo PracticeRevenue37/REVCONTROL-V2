@@ -85,7 +85,7 @@ function Onboarding() {
         </div>
         <ol className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {STEP_TITLES.map((t, i) => {
-            const done = status[STEP_KEYS[i]];
+            const done = status[STEP_KEYS[i]!];
             const reachable = i <= step || done || STEP_KEYS.slice(0, i).every((k) => status[k]);
             return (
               <li key={t}>
