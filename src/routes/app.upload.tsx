@@ -42,13 +42,9 @@ const CHECKLIST: { type: ReportType; label: string; required: boolean; detail: s
 const ALLOWED = [".csv", ".xlsx", ".xls", ".txt", ".835", ".837", ".edi", ".zip"];
 const MAX = 50 * 1024 * 1024;
 
-type FileRow = { id: string; original_name: string; created_at: string; row_count: number | null; status: string; error: string | null; storage_path?: string | null };
+type FileRow = { id: string; original_name: string; created_at: string; row_count: number | null; status: string; error: string | null; detected_type: string | null };
 
-function typeOf(f: FileRow): ReportType | null {
-  const src = `${f.storage_path ?? ""}`;
-  const m = src.match(/-([a-z_]+)__/);
-  return m && CHECKLIST.some((c) => c.type === m[1]) ? (m[1] as ReportType) : null;
-}
+const typeLabel = (t: string | null) => CHECKLIST.find((c) => c.type === t)?.label ?? t;
 
 function StatusChip({ f }: { f: FileRow }) {
   const map: Record<string, [string, string]> = {
@@ -123,13 +119,13 @@ function UploadPage() {
         break;
       }
       const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${org.data}/${crypto.randomUUID()}-${reportType}__${safe}`;
+      const path = `${org.data}/${crypto.randomUUID()}-${safe}`;
       const up = await supabase.storage.from("uploads").upload(path, file);
       if (up.error) {
         setError(`We couldn't upload "${file.name}". ${friendlyDbError(up.error)}`);
         continue;
       }
-      const reg = await supabase.rpc("register_file", { p_storage_path: path, p_original_name: file.name });
+      const reg = await supabase.rpc("register_file", { p_storage_path: path, p_original_name: file.name, p_report_type: reportType });
       if (reg.error) setError(`"${file.name}" was uploaded but couldn't be registered. ${friendlyDbError(reg.error)}`);
     }
     setBusy(null);
@@ -142,7 +138,7 @@ function UploadPage() {
   if (ctx.role === "sales")
     return <AppShell><ErrorMsg msg="This page is only available to practice users." /></AppShell>;
 
-  const uploadedTypes = new Set(files.filter((f) => f.status !== "failed").map(typeOf).filter(Boolean));
+  const uploadedTypes = new Set(files.map((f) => f.detected_type).filter(Boolean));
 
   return (
     <AppShell>
@@ -222,7 +218,12 @@ function UploadPage() {
                 {files.map((f) => (
                   <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div>
-                      <p className="font-medium">{f.original_name}</p>
+                      <p className="font-medium">
+                        {f.original_name}
+                        {f.detected_type && (
+                          <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{typeLabel(f.detected_type)}</span>
+                        )}
+                      </p>
                       <p className="text-sm text-muted-foreground">
                         {new Date(f.created_at).toLocaleString()}
                         {f.row_count != null && ` · ${f.row_count.toLocaleString()} rows`}
