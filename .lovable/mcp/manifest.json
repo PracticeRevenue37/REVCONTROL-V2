@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "sdk_version": "3.0.4",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "rcm-audit-lite",
+      "version": "0.1.0",
+      "title": "RCM Audit Lite"
+    },
+    "tools": [
+      {
+        "name": "get_app_info",
+        "title": "Get app info",
+        "description": "Return basic information about RCM Audit Lite.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
