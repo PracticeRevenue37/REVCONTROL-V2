@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { STEP_KEYS, fetchStatus, isComplete, useOrgContext, type OnboardingStatus } from "@/lib/onboarding";
+import { REQUIRED_KEYS, STEP_KEYS, fetchStatus, isComplete, useOrgContext, type OnboardingStatus } from "@/lib/onboarding";
 import { AppShell, ErrorMsg, btnOutline } from "@/components/onboarding/ui";
 import { BaaPanel } from "@/components/onboarding/BaaPanel";
 import { LocationsStep, PayersStep, ProfileStep, ProvidersStep, UploadStep } from "@/components/onboarding/steps";
@@ -33,18 +33,16 @@ export const Route = createFileRoute("/app/onboarding")({
 const STEP_TITLES = ["Practice profile", "Locations", "Providers", "Main payers", "Business Associate Agreement", "Upload"];
 
 function Onboarding() {
-  const navigate = useNavigate();
   const ctx = useOrgContext();
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     fetchStatus().then((r) => {
       if ("error" in r) return setError(r.error ?? null);
       setStatus(r.status);
-      const first = STEP_KEYS.findIndex((k) => !r.status[k]);
+      const first = REQUIRED_KEYS.findIndex((k) => !r.status[k]);
       setStep(first === -1 ? STEP_KEYS.length - 1 : first);
     });
   }, []);
@@ -58,14 +56,6 @@ function Onboarding() {
     }
   }
 
-  async function finish() {
-    const r = await fetchStatus();
-    if ("status" in r && r.status) {
-      setStatus(r.status);
-      if (isComplete(r.status)) return navigate({ to: "/app" });
-    }
-    setFinished(true);
-  }
 
   if (error || ctx.state === "error")
     return <AppShell><ErrorMsg msg={error ?? (ctx.state === "error" ? ctx.message : null)} /></AppShell>;
@@ -85,8 +75,8 @@ function Onboarding() {
         </div>
         <ol className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {STEP_TITLES.map((t, i) => {
-            const done = status[STEP_KEYS[i]!];
-            const reachable = i <= step || done || STEP_KEYS.slice(0, i).every((k) => status[k]);
+            const done = i === 5 ? isComplete(status) : status[STEP_KEYS[i]!];
+            const reachable = i <= step || done || REQUIRED_KEYS.slice(0, i).every((k) => status[k]);
             return (
               <li key={t}>
                 <button
@@ -109,9 +99,7 @@ function Onboarding() {
 
       <section className="mt-8 rounded-lg border border-border p-6">
         <h2 className="mb-5 text-2xl font-semibold">{STEP_TITLES[step]}</h2>
-        {finished ? (
-          <p className="text-lg">Thanks — your practice setup is saved. We'll let you know when the upload center is ready.</p>
-        ) : (
+        {(
           <>
             {step === 0 && <ProfileStep {...props} />}
             {step === 1 && <LocationsStep {...props} />}
@@ -122,17 +110,17 @@ function Onboarding() {
                 <p className="text-sm text-muted-foreground">
                   You can also open this agreement any time at <Link to="/app/baa" className="text-primary underline">the BAA page</Link>.
                 </p>
-                <BaaPanel canEdit={ctx.canEdit} onSigned={() => fetchStatus().then((r) => "status" in r && r.status && setStatus(r.status))} />
+                <BaaPanel orgId={ctx.orgId} canEdit={ctx.canEdit} onSigned={() => fetchStatus().then((r) => "status" in r && r.status && setStatus(r.status))} />
                 <div className="flex justify-end border-t border-border pt-5">
                   <button className={btnOutline} onClick={next}>Continue</button>
                 </div>
               </div>
             )}
-            {step === 5 && <UploadStep onDone={finish} />}
+            {step === 5 && <UploadStep complete={isComplete(status)} />}
           </>
         )}
       </section>
-      {step > 0 && !finished && (
+      {step > 0 && (
         <button className="mt-4 text-base font-medium text-primary hover:underline" onClick={() => setStep(step - 1)}>
           ← Back
         </button>

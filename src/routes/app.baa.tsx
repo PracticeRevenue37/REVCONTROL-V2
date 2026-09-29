@@ -35,7 +35,7 @@ function BaaPage() {
       <h1 className="mb-6 mt-4 text-3xl font-bold">Business Associate Agreement</h1>
       {ctx.state === "loading" && <p className="text-muted-foreground">Loading…</p>}
       {ctx.state === "error" && <ErrorMsg msg={ctx.message} />}
-      {ctx.state === "ready" && <BaaPanel canEdit={ctx.canEdit} />}
+      {ctx.state === "ready" && <BaaPanel orgId={ctx.orgId} canEdit={ctx.canEdit} />}
     </AppShell>
   );
 }
