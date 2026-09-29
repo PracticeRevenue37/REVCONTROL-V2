@@ -42,9 +42,29 @@ const CHECKLIST: { type: ReportType; label: string; required: boolean; detail: s
 const ALLOWED = [".csv", ".xlsx", ".xls", ".txt", ".835", ".837", ".edi", ".zip"];
 const MAX = 50 * 1024 * 1024;
 
-type FileRow = { id: string; original_name: string; created_at: string; row_count: number | null; status: string; error: string | null; detected_type: string | null };
+type FileError = { message?: string; rows?: { row: number | string; reason: string }[]; missing_fields?: string[] };
+type FileRow = { id: string; original_name: string; created_at: string; row_count: number | null; status: string; error: FileError | string | null; detected_type: string | null };
 
 const typeLabel = (t: string | null) => CHECKLIST.find((c) => c.type === t)?.label ?? t;
+
+function parseErr(e: FileRow["error"]): FileError {
+  if (!e) return {};
+  if (typeof e === "string") {
+    try { const p = JSON.parse(e); return typeof p === "object" && p ? p : { message: e }; } catch { return { message: e }; }
+  }
+  return e;
+}
+
+function downloadErrors(name: string, rows: { row: number | string; reason: string }[]) {
+  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = ["row,reason", ...rows.map((r) => `${esc(r.row)},${esc(r.reason)}`)].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name.replace(/\.[^.]+$/, "")}-errors.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function StatusChip({ f }: { f: FileRow }) {
   const map: Record<string, [string, string]> = {
@@ -99,6 +119,16 @@ function UploadPage() {
     return () => clearInterval(t);
   }, [pending, loadFiles]);
 
+  function processFile(fileId: string) {
+    setFiles((fs) => fs.map((f) => (f.id === fileId ? { ...f, status: "parsing" } : f)));
+    supabase.functions
+      .invoke("parse-file", { body: { file_id: fileId } })
+      .then(({ error }) => {
+        if (error) setError(`We couldn't start processing this file. ${error.message ?? ""}`);
+        loadFiles();
+      });
+  }
+
   async function handleFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
     setError(null);
@@ -127,6 +157,11 @@ function UploadPage() {
       }
       const reg = await supabase.rpc("register_file", { p_storage_path: path, p_original_name: file.name, p_report_type: reportType });
       if (reg.error) setError(`"${file.name}" was uploaded but couldn't be registered. ${friendlyDbError(reg.error)}`);
+      else {
+        const d: any = reg.data;
+        const fileId = typeof d === "string" ? d : d?.id ?? d?.file_id ?? (Array.isArray(d) ? d[0]?.id ?? d[0]?.file_id : null);
+        if (fileId) processFile(fileId);
+      }
     }
     setBusy(null);
     if (inputRef.current) inputRef.current.value = "";
@@ -228,9 +263,34 @@ function UploadPage() {
                         {new Date(f.created_at).toLocaleString()}
                         {f.row_count != null && ` · ${f.row_count.toLocaleString()} rows`}
                       </p>
-                      {f.status === "failed" && f.error && <p className="mt-1 text-sm text-destructive">{f.error}</p>}
+                      {(() => {
+                        const e = parseErr(f.error);
+                        return (
+                          <>
+                            {f.status === "needs_mapping" && (
+                              <p className="mt-1 text-sm text-amber-800">
+                                Some columns were not recognized: {(e.missing_fields ?? []).join(", ")}
+                              </p>
+                            )}
+                            {e.message && <p className="mt-1 text-sm text-muted-foreground">{e.message}</p>}
+                            {Array.isArray(e.rows) && e.rows.length > 0 && (
+                              <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
+                                <span>{e.rows.length.toLocaleString()} rows could not be read</span>
+                                <button className="font-medium text-primary underline" onClick={() => downloadErrors(f.original_name, e.rows!)}>
+                                  Download error list
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
-                    <StatusChip f={f} />
+                    <div className="flex items-center gap-3">
+                      {(f.status === "uploaded" || f.status === "failed") && (
+                        <button className={btnOutline} onClick={() => processFile(f.id)}>Process again</button>
+                      )}
+                      <StatusChip f={f} />
+                    </div>
                   </li>
                 ))}
               </ul>
