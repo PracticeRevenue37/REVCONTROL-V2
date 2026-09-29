@@ -92,7 +92,7 @@ function SettingsPage() {
               {rows.map((r, i) => (
                 <li key={r.id ?? i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                   <span className="font-medium">{EVENTS[r.event ?? ""] ?? r.event ?? "—"}</span>
-                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${CHIP[r.status ?? ""] ?? CHIP.pending}`}>
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${CHIP[r.status ?? ""] ?? CHIP["pending"]}`}>
                     {r.status ?? "—"}
                   </span>
                   <span className="ml-auto text-sm text-muted-foreground">{fmtDateTime(r.at)}</span>
