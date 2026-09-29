@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { getExternalSupabase } from "@/lib/external-supabase";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/db-check")({
   head: () => ({
@@ -22,7 +22,7 @@ function DbCheck() {
   const [status, setStatus] = useState<Status>({ state: "loading" });
 
   useEffect(() => {
-    getExternalSupabase()
+    supabase
       .from("ref_carc_rarc")
       .select("*")
       .limit(1)
