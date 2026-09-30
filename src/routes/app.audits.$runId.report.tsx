@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { AppShell, btn, btnOutline, ErrorMsg } from "@/components/onboarding/ui";
 import { useOrgContext } from "@/lib/onboarding";
-import { fmtDateTime, money, moneyRound, period } from "@/lib/audit-format";
+import { fmtDateTime, money, period } from "@/lib/audit-format";
+import { ChecksList, Disclaimer, FindingsTable, Headline, MoneyList, Tile, type Level } from "@/components/audit/report-parts";
 
 const T = "Audit report | RCM Audit Platform";
 const D = "Tier 1 Revenue Audit report for your practice.";
@@ -28,9 +29,6 @@ export const Route = createFileRoute("/app/audits/$runId/report")({
   component: Report,
 });
 
-const DISCLAIMER =
-  "This report is based on a limited screening sample and data provided by the practice. Findings identify potential areas of risk and opportunity and are not a determination of overpayment, fraud, or legal liability. Dollar amounts are estimates. Practices with potential overpayment findings should consult qualified healthcare counsel before taking action.";
-
 const MONEY_ROWS: [string, string][] = [
   ["recoverable_denials_usd", "Recoverable denials"],
   ["preventable_future_denials_usd", "Preventable future denials"],
@@ -39,26 +37,7 @@ const MONEY_ROWS: [string, string][] = [
   ["em_undercoding_usd", "E/M undercoding"],
   ["bundling_denials_avoidable_usd", "Avoidable bundling denials"],
 ];
-
-type Level = "good" | "fair" | "bad" | "none";
-const LEVEL: Record<Level, [string, string]> = {
-  good: ["Good", "border-green-300 bg-green-50 text-green-800"],
-  fair: ["Fair", "border-amber-300 bg-amber-50 text-amber-800"],
-  bad: ["Needs attention", "border-red-300 bg-red-50 text-red-800"],
-  none: ["No data", "border-border bg-muted text-muted-foreground"],
-};
 const num = (v: unknown) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
-
-const SEV: Record<string, string> = {
-  high: "bg-red-100 text-red-800",
-  medium: "bg-amber-100 text-amber-800",
-  low: "bg-muted text-foreground",
-};
-const JOB: Record<string, string> = {
-  done: "bg-green-100 text-green-800",
-  skipped: "bg-amber-100 text-amber-800",
-  failed: "bg-red-100 text-red-800",
-};
 
 type Data = { run: any; org: string; jobs: any[]; findings: any[]; report: any };
 
@@ -66,7 +45,6 @@ function Report() {
   const { runId } = Route.useParams();
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
   const [reload, setReload] = useState(0);
   const ctx = useOrgContext();
 
@@ -142,28 +120,8 @@ function Report() {
 
       <Summary report={d.report} runId={runId} canEdit={ctx.state === "ready" && ctx.canEdit} onDone={() => setReload((n) => n + 1)} />
 
-      <section className="mt-8 flex flex-col gap-6 md:flex-row md:items-center">
-        <div className="flex-1">
-          <p className="text-5xl font-bold text-green-700 sm:text-6xl">{moneyRound(t.headline_usd)}</p>
-          <p className="mt-2 text-lg text-muted-foreground">Estimated annual revenue opportunity</p>
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">Compliance items</p>
-          <span className="rounded-md border border-red-300 bg-red-50 px-4 py-2 font-semibold text-red-800">High risk: {Number(ci.high) || 0}</span>
-          <span className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 font-semibold text-amber-800">Medium risk: {Number(ci.medium) || 0}</span>
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-xl font-semibold">Where the money is</h2>
-        <div className="mt-3 divide-y divide-border rounded-lg border border-border">
-          {MONEY_ROWS.map(([k, label]) => (
-            <div key={k} className="flex justify-between px-4 py-3 text-base">
-              <span>{label}</span><span className="font-semibold">{money(t[k])}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <Headline usd={t.headline_usd} high={Number(ci.high) || 0} medium={Number(ci.medium) || 0} />
+      <MoneyList rows={MONEY_ROWS.map(([k, label]) => ({ label, value: money(t[k]) }))} />
 
       <section className="mt-10 grid gap-4 sm:grid-cols-2 print:mt-6 print:grid-cols-2">
         <Tile title="Denial rate" level={lvl.denial} value={maxRate === null ? "—" : `Highest ${maxRate}%`}>
@@ -180,75 +138,16 @@ function Report() {
         <Tile title="A/R over 90 days" level={lvl.over90} value={over90 === null ? "—" : `${over90}%`} note="Target under 15%" />
       </section>
 
-      <section className="mt-10 print:mt-0 print:break-before-page">
-        <h2 className="text-xl font-semibold">Top findings</h2>
-        {d.findings.length === 0 ? (
-          <p className="mt-3 text-muted-foreground">No findings for this audit.</p>
-        ) : (
-          <div className="mt-3 overflow-x-auto print:overflow-visible rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted">
-                <tr><th className="p-3">Finding</th><th className="p-3">Severity</th><th className="p-3 text-right">Impact</th><th className="p-3">How to fix</th></tr>
-              </thead>
-              <tbody>
-                {d.findings.map((f, i) => (
-                  <tr key={f.id} className={`break-inside-avoid border-t border-border align-top ${!all && i >= 10 ? "hidden print:table-row" : ""}`}>
-                    <td className="p-3"><p className="font-semibold">{f.title}</p><p className="text-muted-foreground">{f.detail}</p></td>
-                    <td className="p-3"><span className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${SEV[f.severity] ?? "bg-muted text-foreground"}`}>{f.severity ?? "—"}</span></td>
-                    <td className="whitespace-nowrap p-3 text-right font-semibold">{Number(f.dollar_impact) ? money(f.dollar_impact) : "—"}</td>
-                    <td className="p-3">{f.fix_recommendation}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {d.findings.length > 10 && (
-          <button className={`${btnOutline} mt-3 print:hidden`} onClick={() => setAll((a) => !a)}>
-            {all ? "Show top 10" : `Show all (${d.findings.length})`}
-          </button>
-        )}
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-xl font-semibold">Checks run</h2>
-        <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
-          {d.jobs.map((j) => (
-            <li key={j.id} className="px-4 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium">{j.engine ?? j.engine_name}</span>
-                <span className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${JOB[j.status] ?? "bg-muted"}`}>{j.status}</span>
-              </div>
-              {(j.status === "skipped" || j.status === "failed") && j.error && (
-                <p className="mt-1 text-sm text-muted-foreground">{typeof j.error === "string" ? j.error : JSON.stringify(j.error)}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <FindingsTable findings={d.findings} />
+      <ChecksList jobs={d.jobs.map((j) => ({ id: j.id, name: j.engine ?? j.engine_name, status: j.status, note: (j.status === "skipped" || j.status === "failed") && j.error ? (typeof j.error === "string" ? j.error : JSON.stringify(j.error)) : null }))} />
 
       <div className="mt-10 flex flex-wrap gap-3 print:hidden">
         <button className={btn} type="button">Book a review call</button>
         <button className={btnOutline} type="button">Get the full documentation audit</button>
       </div>
 
-      <aside className="mt-10 break-inside-avoid rounded-lg border border-border bg-muted p-5 text-sm text-muted-foreground">{DISCLAIMER}</aside>
+      <Disclaimer />
     </AppShell>
-  );
-}
-
-function Tile({ title, level, value, note, children }: { title: string; level: Level; value: string; note?: string; children?: React.ReactNode }) {
-  const [label, cls] = LEVEL[level];
-  return (
-    <div className={`break-inside-avoid rounded-lg border p-5 ${cls}`}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">{title}</h3>
-        <span className="text-sm font-semibold">{label}</span>
-      </div>
-      <p className="mt-2 text-3xl font-bold">{value}</p>
-      {note && <p className="mt-1 text-sm">{note}</p>}
-      {children}
-    </div>
   );
 }
 
