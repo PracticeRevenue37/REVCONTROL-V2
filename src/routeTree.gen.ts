@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SampleReportRouteImport } from './routes/sample-report'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
@@ -58,6 +59,11 @@ const ResetRoute = ResetRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleReportRoute = SampleReportRouteImport.update({
+  id: '/sample-report',
+  path: '/sample-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset'
     | '/reset-password'
+    | '/sample-report'
     | '/.well-known/oauth-protected-resource'
     | '/app/baa'
     | '/app/onboarding'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset'
     | '/reset-password'
+    | '/sample-report'
     | '/.well-known/oauth-protected-resource'
     | '/app/baa'
     | '/app/onboarding'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset'
     | '/reset-password'
+    | '/sample-report'
     | '/.well-known/oauth-protected-resource'
     | '/app/baa'
     | '/app/onboarding'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SampleReportRoute: typeof SampleReportRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -275,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample-report': {
+      id: '/sample-report'
+      path: '/sample-report'
+      fullPath: '/sample-report'
+      preLoaderRoute: typeof SampleReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -344,6 +364,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   ResetRoute: ResetRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SampleReportRoute: SampleReportRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AppBaaRoute: AppBaaRoute,

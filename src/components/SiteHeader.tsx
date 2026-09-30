@@ -8,6 +8,9 @@ export function SiteHeader() {
           RCM Audit <span className="text-primary">Platform</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
+          <Link to="/sample-report" className="hidden px-2 py-2 text-base font-medium text-foreground hover:text-primary sm:inline">
+            Sample report
+          </Link>
           <Link to="/login" className="px-2 py-2 text-base font-medium text-foreground hover:text-primary">
             Log in
           </Link>

@@ -42,6 +42,11 @@ function Home() {
           >
             Get my free audit
           </Link>
+          <div className="mt-5">
+            <Link to="/sample-report" className="text-lg font-medium text-primary underline underline-offset-4">
+              See a sample report
+            </Link>
+          </div>
         </section>
 
         <section className="border-t border-border bg-muted/40">
