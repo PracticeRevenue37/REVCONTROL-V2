@@ -198,10 +198,10 @@
    navy example supplied with the interaction brief. */
 @media screen {
   :root {
-    --ui-hover: var(--color-brand-800);
-    --ui-pressed: var(--color-brand-900);
-    --ui-surface-hover: var(--color-brand-50);
-    --ui-border-hover: var(--color-brand-200);
+    --ui-hover: #105569;
+    --ui-pressed: #0b4052;
+    --ui-surface-hover: #edf8fc;
+    --ui-border-hover: #b3dce8;
     --ui-shadow: 0 6px 16px -6px rgb(11 64 82 / .35);
     --ui-card-shadow: 0 12px 28px -12px rgb(11 64 82 / .25);
   }
