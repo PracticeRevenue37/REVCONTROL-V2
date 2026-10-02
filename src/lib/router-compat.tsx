@@ -3,7 +3,7 @@
  * written against (Link, NavLink, Navigate, useNavigate, useParams,
  * useLocation, useSearchParams, Outlet) on top of TanStack Router.
  */
-import { useEffect, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { Outlet, useNavigate as useTsNavigate, useParams as useTsParams, useRouter, useRouterState } from "@tanstack/react-router";
 
 export { Outlet };
@@ -84,6 +84,7 @@ export function NavLink({ to, end, className, style, children, ...rest }: NavLin
 
 export function Navigate({ to, replace }: { to: string; replace?: boolean }) {
   const nav = useNavigate();
-  useEffect(() => { nav(to, { replace }); }, [to]);
+  const done = useRef(false);
+  useEffect(() => { if (done.current) return; done.current = true; nav(to, { replace }); }, [to]);
   return null;
 }
