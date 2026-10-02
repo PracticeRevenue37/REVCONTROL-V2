@@ -4,6 +4,8 @@ import { Building2, ClipboardCheck, Database, FileText, Gauge, LogOut, Menu, Mes
 import { Brand } from "./Brand";
 import { useAuth, type Role } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
+import { ThemeToggle } from "./ThemeToggle";
+import { Button } from "@/components/ui";
 
 const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
@@ -36,15 +38,16 @@ export function AdminLayout() {
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3 text-white no-print">
         <div className="flex items-center gap-3">
-          <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-5 w-5" /></button>
+          <Button variant="ghost" className="lg:hidden !px-2" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-5 w-5" /></Button>
           <Brand to="/admin" light />
           <span className="rounded bg-slate-700 px-2 py-0.5 text-xs uppercase tracking-wide">Internal · {ctx?.role}</span>
         </div>
         <div className="flex items-center gap-4 text-sm">
           <span className="hidden text-slate-300 md:inline">{ctx?.full_name}</span>
-          <button onClick={async () => { await signOut(); nav("/login"); }} className="flex items-center gap-1 text-slate-300 hover:text-white">
+          <ThemeToggle className="text-slate-300 hover:text-white" />
+          <Button variant="ghost" onClick={async () => { await signOut(); nav("/login"); }} className="!px-2 text-slate-300 hover:text-white">
             <LogOut className="h-4 w-4" /> Sign out
-          </button>
+          </Button>
         </div>
       </header>
       <div className="flex">

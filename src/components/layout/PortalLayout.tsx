@@ -5,6 +5,7 @@ import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { Button } from "@/components/ui";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
@@ -45,7 +46,7 @@ export function PortalLayout() {
             <div className="lg:hidden"><Brand to="/app" /></div>
             <span className="hidden truncate text-sm font-medium text-ink-heading lg:block" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</span>
           </div>
-          <span className="hidden truncate text-sm text-ink-muted sm:block lg:max-w-64">{ctx?.full_name}</span>
+          <div className="flex items-center gap-2"><span className="hidden truncate text-sm text-ink-muted sm:block lg:max-w-64">{ctx?.full_name}</span><ThemeToggle /></div>
         </header>
         {open && <div className="fixed inset-0 z-40 lg:hidden no-print">
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
