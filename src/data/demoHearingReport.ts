@@ -2068,6 +2068,42 @@ export const demoHearingReport: RcmAuditReport = {
             "Insufficient documentation",
             "FEP: cap $2,500 ($298 to patient). Low"
           ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "4124",
+            "Whitley, Brian",
+            "03/01/25",
+            "2,398",
+            "Authorization",
+            "Awaiting auth approval",
+            "Filed to Anthem's Medicaid claims address: likely Medicaid rules apply. Verify plan"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "5028",
+            "Wilkes, Errol",
+            "04/11/24",
+            "6,188",
+            "Coding / records",
+            "Invalid code; upheld",
+            "Final. Low"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "5029",
+            "Woodard, Mike",
+            "11/03/23",
+            "6,888",
+            "Other (recoupment)",
+            "Overturned; $298 recouped",
+            "Recoupment valid. No further recovery expected"
+          ]
         }
       ]
     },

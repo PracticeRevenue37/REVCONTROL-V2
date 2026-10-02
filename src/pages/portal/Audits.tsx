@@ -20,6 +20,10 @@ export default function Audits() {
   return (
     <div>
       <PageHeader title="Audits and reports" actions={ctx?.role === "practice_owner" && <LinkButton to="/app/onboarding?step=run">Run a new audit</LinkButton>} />
+      <div className="mb-4 flex items-center justify-between gap-4 border-b border-slate-200 pb-4 text-sm">
+        <span className="min-w-0 text-slate-600">Sample data · Bayview Hearing Associates · 23-page RCM &amp; A/R audit</span>
+        <LinkButton to="/sample-report/hearing" variant="secondary" className="shrink-0">View report</LinkButton>
+      </div>
       <Card>
         <Loadable state={runs}>{(rows) => (
           <Table rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(runLink(r))} empty="No audits yet." columns={[
