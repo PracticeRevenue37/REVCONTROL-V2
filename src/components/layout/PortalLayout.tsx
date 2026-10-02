@@ -84,8 +84,6 @@ export function PortalLayout() {
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white p-4 shadow-xl" aria-label="Mobile navigation">
             <div className="mb-7 flex items-center justify-between"><Brand to="/app" /><Button variant="ghost" onClick={() => setOpen(false)} aria-label="Close menu">✕</Button></div>
-            {links}
-            <div className="mt-auto">
               <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
             </div>
           </aside>
