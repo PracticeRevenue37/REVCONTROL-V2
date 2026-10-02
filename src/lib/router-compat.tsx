@@ -85,7 +85,6 @@ export function NavLink({ to, end, className, style, children, ...rest }: NavLin
 export function Navigate({ to, replace }: { to: string; replace?: boolean }) {
   const nav = useNavigate();
   const done = useRef(false);
-  if (typeof window !== "undefined") console.log("NAVIGATE", to);
   useEffect(() => { if (done.current) return; done.current = true; nav(to, { replace }); }, [to]);
   return null;
 }
