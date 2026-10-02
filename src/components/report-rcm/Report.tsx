@@ -3,7 +3,7 @@ import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
-import { maskAcct, maskName } from "@/data/rcmExtraPages";
+import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
 
 function Rich({ text = "" }: { text?: string }) {
