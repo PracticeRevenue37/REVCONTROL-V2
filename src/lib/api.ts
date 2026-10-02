@@ -19,6 +19,10 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke(fn, { body });
   if (error) {
+    // Network-level failure (service not deployed / unreachable): say so plainly.
+    if ((error as { name?: string }).name === "FunctionsFetchError") {
+      throw new Error(`the "${fn}" service is not available on the server right now`);
+    }
     let msg = error.message;
     try {
       const ctx = (error as { context?: Response }).context;
