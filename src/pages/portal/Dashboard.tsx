@@ -8,6 +8,7 @@ import { RUN_STATUS_LABEL, date, usd } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { HealthDashboard } from "@/components/report/HealthDashboard";
 import { Badge, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
+import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
 
 export const STEPS: [string, string, string][] = [
   ["profile", "Practice profile", "/app/onboarding?step=profile"], ["locations", "Locations", "/app/onboarding?step=locations"],
@@ -39,7 +40,7 @@ export default function Dashboard() {
   }, [latest?.id]);
   return (
     <div className="space-y-7">
-      <PageHeader title={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}`} subtitle={ctx?.org_name} actions={<LinkButton to="/app/upload" variant="secondary"><UploadCloud className="h-4 w-4" /> Upload reports</LinkButton>} />
+      <PageHeader title={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}`} subtitle={ctx?.org_name} actions={<div className="flex flex-wrap items-center gap-2"><LinkButton to="/app/upload" variant="secondary"><UploadCloud className="h-4 w-4" /> Upload reports</LinkButton><GlassmorphismCta to="/app/assistant" /></div>} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link to="/app/onboarding" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
           <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Setup progress <FolderCheck className="h-5 w-5 text-brand-600" /></span>

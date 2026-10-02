@@ -148,6 +148,28 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+/* A restrained glass shimmer for the Audit Guide entry point. */
+.guide-cta { isolation: isolate; }
+.guide-cta::before {
+  content: "";
+  position: absolute;
+  inset: -100%;
+  z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 300deg, var(--color-brand-200) 335deg, transparent 360deg);
+  animation: guide-cta-shimmer 5s linear infinite;
+}
+.guide-cta::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-brand-700);
+}
+@keyframes guide-cta-shimmer { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .guide-cta::before { animation: none; } }
+@media screen { html.dark .guide-cta::after { background: #12677d; } }
+
 @utility scroll-fade {
   mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
 }

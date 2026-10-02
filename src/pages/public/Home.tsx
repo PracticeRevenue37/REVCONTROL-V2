@@ -1,6 +1,7 @@
 import { BarChart3, FileCheck2, Lock, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
 import { LinkButton } from "@/components/ui";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
+import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
 
 export default function Home() {
   return (
@@ -15,6 +16,7 @@ export default function Home() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <LinkButton to="/free-audit" className="px-6 py-3 text-base">Get your free audit</LinkButton>
               <LinkButton to="/sample-report" variant="secondary" className="px-6 py-3 text-base">See a sample report</LinkButton>
+              <GlassmorphismCta to="/login?next=%2Fapp%2Fassistant" />
             </div>
           </div>
           <LeakCalculator />
