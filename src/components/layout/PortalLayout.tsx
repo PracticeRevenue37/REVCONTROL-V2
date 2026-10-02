@@ -68,6 +68,10 @@ export function PortalLayout() {
         <div className="mb-10 px-2"><Brand to="/app" /></div>
         {links}
         <div className="mt-auto">
+          <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
+            className="mb-3 flex h-10 w-10 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+            <MessageCircleQuestion className="h-5 w-5" />
+          </button>
           <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
         </div>
       </aside>
