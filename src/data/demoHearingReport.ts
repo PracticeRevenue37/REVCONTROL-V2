@@ -1,4 +1,4 @@
-export type RcmBlock = { kind: string; value?: string; detail?: string; tone?: string; extra?: string[]; cells?: string[]; number?: string; timing?: string; score?: number; items?: {label?: string; text?: string; value?: number}[] };
+export type RcmBlock = { kind: string; value?: string; detail?: string; tone?: string; extra?: string[]; cells?: string[]; number?: string; timing?: string; href?: string; score?: number; items?: {label?: string; text?: string; value?: number}[] };
 export type RcmAuditReport = { template: "rcm_ar_audit"; practiceName: string; practiceShort: string; brandName: string; specialtyLine: string; headerBrand: string; tagline: string; reportDate: string; footer: string; reportTitle: string; banner: string; pdfName: string; pages: {number: number; nav: string; eyebrow: string; title: string; blocks: RcmBlock[]}[] };
 export const demoHearingReport: RcmAuditReport = {
   "template": "rcm_ar_audit",
@@ -17,7 +17,7 @@ export const demoHearingReport: RcmAuditReport = {
     {
       "number": 1,
       "nav": "Cover",
-      "eyebrow": "APPENDIX",
+      "eyebrow": "PRACTICE AUDIT REPORT",
       "title": "Revenue Cycle & A/R Audit",
       "blocks": [
         {
@@ -353,14 +353,13 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "links",
           "extra": [
-            "BENCHMARK SOURCES",
-            "#",
             "HFMA / MGMA aging and NCR targets (Persistex summary)",
             "AHA 2024 denial rate; under-5% target",
             "Days in A/R, clean claim rate",
             "MGMA A/R over 90 days, denial rate, NCR (ProMD summary)",
             "Collection probability by age; 120+ under 5%; rework cost"
-          ]
+          ],
+          "href": "#"
         }
       ]
     },
@@ -526,15 +525,18 @@ export const demoHearingReport: RcmAuditReport = {
           "items": [
             {
               "value": 3.8,
-              "label": "60–90 days: $15,622"
+              "label": "60–90 days: $15,622",
+              "text": ""
             },
             {
               "value": 12.5,
-              "label": "90–120 days: $51,382"
+              "label": "90–120 days: $51,382",
+              "text": "12.5%"
             },
             {
               "value": 83.7,
-              "label": "Over 120 days: $342,902"
+              "label": "Over 120 days: $342,902",
+              "text": "83.7% over 120 days"
             }
           ]
         },
@@ -878,15 +880,14 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "links",
           "extra": [
-            "SOURCES",
-            "#",
             "CMS · Audiology services",
             "CMS · CR 12091 (AB modifier)",
             "AAO-HNS · Cerumen removal coding",
             "FEP 2025 Standard/Basic · Hearing aids",
             "Anthem NY · Commercial timely filing",
             "Anthem NY · Medicare Advantage providers"
-          ]
+          ],
+          "href": "#"
         }
       ]
     },
@@ -899,8 +900,8 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "finding",
           "number": "1",
-          "value": "1",
-          "detail": "BCBS hearing-aid claims are stalled on the Pending Chart"
+          "value": "BCBS hearing-aid claims are stalled on the Pending Chart",
+          "detail": "47 BCBS lines worth **$223,085**; median 437 days on the chart, 29 items over a year. By DOS: $48,484 from 2023, $108,262 from 2024, $58,943 from 2025, $3,298 from 2026."
         },
         {
           "kind": "columns",
@@ -1037,6 +1038,38 @@ export const demoHearingReport: RcmAuditReport = {
           ]
         },
         {
+          "kind": "row",
+          "cells": [
+            "Hearing aids",
+            "110",
+            "496,790"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "Exams",
+            "103",
+            "35,462"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "Cerumen removal",
+            "20",
+            "2,700"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "Total",
+            "233",
+            "534,952"
+          ]
+        },
+        {
           "kind": "text",
           "value": "Log errors: Evelyn Watts ($7,438) listed twice; Rosalie Ramos's exam and hearing-aid amounts swapped; one entry dated 2002; seven lines with no amount. Without reason codes, winnable denials cannot be told apart from true bad debt."
         },
@@ -1060,14 +1093,6 @@ export const demoHearingReport: RcmAuditReport = {
             "Bucket",
             "Estimate ($)",
             "Basis"
-          ]
-        },
-        {
-          "kind": "row",
-          "cells": [
-            "- Table Bucket (bold)",
-            "Estimate ($) (right)",
-            "Basis:"
           ]
         },
         {
