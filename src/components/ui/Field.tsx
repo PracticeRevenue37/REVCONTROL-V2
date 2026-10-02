@@ -5,8 +5,8 @@ export function Field({ label, hint, error, children, required }: { label: React
     <label className="block">
       <span className="label">{label}{required && <span className="text-red-600"> *</span>}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
+      {hint && !error && <span className="mt-1 block text-sm text-slate-500">{hint}</span>}
+      {error && <span className="mt-1 block text-sm text-red-700" role="alert">{error}</span>}
     </label>
   );
 }
