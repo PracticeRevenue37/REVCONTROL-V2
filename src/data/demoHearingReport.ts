@@ -1511,7 +1511,7 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "47 lines, $223,085. Amounts are billed charges from the practice's workbook. FEP = BCBS Federal Employee Program."
+          "value": "45 listed lines, $215,339. Amounts are billed charges from the supplied claim list. FEP = BCBS Federal Employee Program. The source report cites 47 lines and $223,085; two additional lines totaling $7,746 were not supplied here."
         },
         {
           "kind": "columns",
