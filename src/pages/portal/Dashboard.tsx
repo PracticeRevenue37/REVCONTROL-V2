@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, FileBarChart2, FolderCheck, UploadCloud } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, FileBarChart2, FolderCheck } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
@@ -40,7 +40,7 @@ export default function Dashboard() {
   }, [latest?.id]);
   return (
     <div className="space-y-7">
-      <PageHeader title={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}`} subtitle={ctx?.org_name} actions={<div className="flex flex-wrap items-center gap-2"><LinkButton to="/app/upload" variant="secondary"><UploadCloud className="h-4 w-4" /> Upload reports</LinkButton><GlassmorphismCta to="/app/assistant" /></div>} />
+      <PageHeader title={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}`} subtitle={ctx?.org_name} actions={<div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link to="/app/onboarding" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
           <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Setup progress <FolderCheck className="h-5 w-5 text-brand-600" /></span>
