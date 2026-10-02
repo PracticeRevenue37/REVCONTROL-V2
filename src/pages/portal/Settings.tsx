@@ -11,9 +11,10 @@ import { LocationsEditor } from "@/components/practice/LocationsEditor";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { PayersEditor } from "@/components/practice/PayersEditor";
 import { StaffEditor } from "@/components/practice/StaffEditor";
+import { MyProfileCard } from "@/components/practice/MyProfileCard";
 import { TwoStepCard } from "@/components/practice/TwoStepCard";
 
-type Tab = "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy";
+type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy";
 
 export default function Settings() {
   const [q, setQ] = useSearchParams();
@@ -21,8 +22,9 @@ export default function Settings() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <Tabs active={tab} onChange={(t) => setQ({ tab: t })} tabs={[["practice", "Practice"], ["team", "Team"], ["providers", "Providers"],
+      <Tabs active={tab} onChange={(t) => setQ({ tab: t })} tabs={[["profile", "My profile"], ["practice", "Practice"], ["team", "Team"], ["providers", "Providers"],
         ["locations", "Locations"], ["payers", "Payers"], ["staff", "Staff roster"], ["sync", "Notifications and CRM"], ["security", "Security"], ["privacy", "Data and privacy"]]} />
+      {tab === "profile" && <MyProfileCard />}
       {tab === "practice" && <Card title="Practice profile"><PracticeProfileForm /></Card>}
       {tab === "team" && <Team />}
       {tab === "providers" && <Card title="Providers"><ProvidersEditor /></Card>}
