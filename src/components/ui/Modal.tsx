@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { Button } from "./Button";
 
 export function Modal({ open, onClose, title, children, footer, wide }:
   { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
@@ -16,7 +17,7 @@ export function Modal({ open, onClose, title, children, footer, wide }:
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
           <h2 className="text-base">{title}</h2>
-          <button onClick={onClose} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button>
+          <Button type="button" variant="ghost" onClick={onClose} className="!rounded-full !p-2" aria-label="Close" title="Close"><X className="h-4 w-4" /></Button>
         </div>
         <div className="px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>}

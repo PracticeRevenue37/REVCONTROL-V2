@@ -172,7 +172,7 @@
 }
 .guide-cta-avatar { background: var(--color-brand-100); border: 1px solid var(--color-brand-200); }
 .guide-cta-arrow { background: var(--color-brand-700); }
-.guide-cta:hover .guide-cta-face { background: rgba(5, 61, 58, 0.9); }
+@media (hover: hover) { .guide-cta:hover .guide-cta-face { background: rgba(5, 61, 58, 0.9); } }
 @keyframes guide-cta-shimmer { to { transform: rotate(360deg); } }
 @keyframes guide-cta-beam { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -180,7 +180,7 @@
 }
 @media screen {
   html.dark .guide-cta-face { background: rgba(16, 85, 105, 0.85); }
-  html.dark .guide-cta:hover .guide-cta-face { background: rgba(11, 64, 82, 0.9); }
+  @media (hover: hover) { html.dark .guide-cta:hover .guide-cta-face { background: rgba(11, 64, 82, 0.9); } }
   html.dark .guide-cta-avatar { background: #0b4052; }
   html.dark .guide-cta-arrow { background: #12677d; }
 }
@@ -193,6 +193,70 @@
 @utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
 @utility th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
 @utility td { @apply px-3 py-2 text-sm text-slate-700; }
+
+/* Shared interaction roles. Keep the existing brand palette rather than the
+   navy example supplied with the interaction brief. */
+@media screen {
+  :root {
+    --ui-hover: var(--color-brand-800);
+    --ui-pressed: var(--color-brand-900);
+    --ui-surface-hover: var(--color-brand-50);
+    --ui-border-hover: var(--color-brand-200);
+    --ui-shadow: 0 6px 16px -6px rgb(11 64 82 / .35);
+    --ui-card-shadow: 0 12px 28px -12px rgb(11 64 82 / .25);
+  }
+  html.dark {
+    --ui-hover: #105569;
+    --ui-pressed: #0b4052;
+    --ui-surface-hover: #233b49;
+    --ui-border-hover: #80cad9;
+  }
+  a, button, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"], .ui-clickable-row, .ui-clickable-card, .ui-dropzone {
+    transition: color 180ms ease-out, background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+  }
+  a, button, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"], .ui-clickable-row, .ui-clickable-card { cursor: pointer; }
+  :is(a, button, input, select, textarea, summary, [role="button"], [role="tab"], .ui-clickable-row):focus-visible {
+    outline: 2px solid var(--color-brand-700);
+    outline-offset: 2px;
+  }
+  :is(button, input, select, textarea):disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: .5; transform: none !important; box-shadow: none !important; }
+  .ui-control:active:not(:disabled), .ui-clickable-card:active, .guide-cta:active { transform: translateY(0); box-shadow: none; }
+  .ui-primary:active:not(:disabled) { background-color: var(--ui-pressed); }
+  .ui-danger:active:not(:disabled) { background-color: var(--color-red-700); }
+  .ui-secondary:active:not(:disabled), .ui-ghost:active:not(:disabled), .ui-clickable-row:active { background-color: var(--ui-surface-hover); }
+  .ui-dropzone:active:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
+  .ui-dropzone[aria-disabled="true"] { cursor: not-allowed; }
+  .ui-dropzone.border-brand-600 { background-color: var(--ui-surface-hover); }
+  @media (hover: none) {
+    .ui-control:hover:not(:disabled), .ui-clickable-row:hover, .ui-dropzone:hover:not([aria-disabled="true"]) { transform: none; box-shadow: none; }
+  }
+  .ui-dropzone svg, .ui-control svg { transition: transform 180ms ease-out; }
+  @media (hover: hover) {
+    .ui-primary:hover:not(:disabled) { background-color: var(--ui-hover); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
+    .ui-danger:hover:not(:disabled) { background-color: var(--color-red-700); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
+    .ui-secondary:hover:not(:disabled) { background-color: var(--ui-surface-hover); border-color: var(--ui-border-hover); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
+    .ui-ghost:hover:not(:disabled) { background-color: var(--ui-surface-hover); }
+    a:not(.ui-control):not([class*="no-underline"]):hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ui-control:hover:not(:disabled) svg.lucide-arrow-right, .ui-control:hover:not(:disabled) svg.lucide-arrow-up-right { transform: translateX(2px); }
+    .ui-clickable-card:hover { transform: translateY(-2px); box-shadow: var(--ui-card-shadow); border-color: var(--ui-border-hover); }
+    .ui-clickable-row:hover { background-color: var(--ui-surface-hover); }
+    .ui-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
+    .ui-dropzone:hover:not([aria-disabled="true"]) svg { transform: scale(1.08); }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled), textarea:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--color-brand-500); }
+    .guide-cta:hover { transform: translateY(-1px); box-shadow: var(--ui-shadow); }
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, textarea:focus-visible, select:focus-visible {
+    border-color: var(--color-brand-700);
+    box-shadow: 0 0 0 3px var(--color-brand-100);
+  }
+  [aria-invalid="true"] { border-color: var(--color-accent-600) !important; }
+  [role="tab"][aria-selected="true"] { border-bottom-color: var(--color-brand-700); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta,
+  .ui-control svg, .ui-dropzone svg { transform: none !important; }
+}
 
 /* PDF download = browser print of the full report (web and PDF use the same payload) */
 @media print {

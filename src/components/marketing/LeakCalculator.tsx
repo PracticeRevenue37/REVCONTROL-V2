@@ -33,8 +33,8 @@ export function LeakCalculator() {
         <div className="text-sm font-medium text-accent-700">Estimated revenue lost per year</div>
         <div className="tabular font-serif text-3xl font-bold text-accent-700 sm:text-4xl">{usd(low)} – {usd(high)}</div>
         <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>{SPLIT.map(([l, w, c]) => <span key={l} className={c} style={{ width: `${w}%` }} />)}</div>
-        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-ink">
-          {SPLIT.map(([l, w, c]) => <li key={l} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${c}`} />{l} {w}% · <span className="tabular">{usd(((low + high) / 2) * w / 100)}</span></li>)}
+        <ul className="mt-2 grid gap-x-3 gap-y-1 text-sm text-ink sm:grid-cols-2">
+          {SPLIT.map(([l, w, c]) => <li key={l} className="flex min-w-0 items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${c}`} />{l} {w}%</span><span className="tabular shrink-0">{usd(((low + high) / 2) * w / 100)}</span></li>)}
         </ul>
       </div>
       <p className="mt-3 text-sm text-ink-muted">Illustrative range from industry benchmarks. Your free audit uses your real data.</p>

@@ -3,7 +3,7 @@ import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { LEAD_STATUS_LABEL, date, usd } from "@/lib/format";
-import { Badge, Card, Input, Loadable, PageHeader, Select, Table } from "@/components/ui";
+import { Badge, Button, Card, Input, Loadable, PageHeader, Select, Table } from "@/components/ui";
 
 type Org = { id: string; name: string; specialty: string | null; lead_status: string | null; is_client: boolean; created_at: string;
   provider_count: number | null; headline_usd: number | null; last_run_status: string | null; coders: string | null; sales_reps: string | null; utm_campaign: string | null };
@@ -18,8 +18,8 @@ export default function Orgs() {
     <div>
       <PageHeader title="Organizations" />
       <div className="mb-4 inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="View">
-        {(["table", "pipeline"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
-          className={`rounded-md px-4 py-2 text-sm font-medium ${view === v ? "bg-brand-800 text-white" : "text-ink-muted hover:bg-slate-100"}`}>{v === "table" ? "Table" : "Lead pipeline"}</button>)}
+        {(["table", "pipeline"] as const).map((v) => <Button key={v} type="button" variant="ghost" aria-pressed={view === v} onClick={() => setView(v)}
+          className={`rounded-md px-4 py-2 text-sm font-medium ${view === v ? "bg-brand-800 text-white" : "text-ink-muted hover:bg-slate-100"}`}>{v === "table" ? "Table" : "Lead pipeline"}</Button>)}
       </div>
       <Card>
         <div className="mb-4 flex flex-wrap gap-2">
@@ -60,12 +60,12 @@ function Pipeline({ rows, onOpen }: { rows: Org[]; onOpen: (id: string) => void 
                   const stale = key === "report_delivered" && Date.now() - Date.parse(r.created_at) > H48;
                   return (
                     <li key={r.id}>
-                      <button type="button" onClick={() => onOpen(r.id)} className={`w-full rounded-md border bg-white p-3 text-left ${stale ? "border-accent-500" : "border-line"} hover:border-brand-500`}>
+                      <Button type="button" variant="secondary" onClick={() => onOpen(r.id)} className={`ui-clickable-card !block w-full !whitespace-normal !rounded-md border bg-white !p-3 !text-left ${stale ? "border-accent-500" : "border-line"} hover:border-brand-500`}>
                         <div className="font-medium text-ink-heading">{r.name}</div>
                         <div className="text-sm text-ink-muted">{r.specialty ?? "-"} · {r.provider_count ?? "?"} providers</div>
                         {r.headline_usd ? <div className="tabular mt-1 text-sm font-semibold text-success-700">{usd(r.headline_usd)}</div> : null}
                         {stale && <div className="mt-2 rounded bg-accent-50 px-2 py-1 text-xs font-semibold text-accent-700">Warning: waiting over 48 hours for a call</div>}
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
