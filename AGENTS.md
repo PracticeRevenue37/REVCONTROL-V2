@@ -13,3 +13,4 @@
 - Backend source (migrations, edge functions) lives in supabase-source/, not supabase/. Why: keeps it from being applied or deployed to Lovable Cloud; the real backend is the user's own Supabase project.
 - The RCM & A/R Audit document is data-driven from a typed report payload and shared by web and print views. Why: the fictional example and future live reports must use the same presentation without duplicating text.
 - The Audit Guide chat streams Claude through the Lovable AI gateway from src/routes/api/assistant.ts, verifying the user's own-backend session token; threads live in browser localStorage. Why: keeps the AI key server-side without changing the user's backend.
+- The visual palette is centralized in tailwind.config.js and loaded through src/styles.css. Why: the ported interface shares brand roles across public, practice, admin, and report views.
