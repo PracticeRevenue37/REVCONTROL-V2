@@ -226,6 +226,7 @@
   .ui-secondary:active:not(:disabled), .ui-ghost:active:not(:disabled), .ui-clickable-row:active { background-color: var(--ui-surface-hover); }
   .ui-dropzone:active:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
   .ui-dropzone[aria-disabled="true"] { cursor: not-allowed; }
+  .ui-dropzone.border-brand-600 { background-color: var(--ui-surface-hover); }
   @media (hover: none) {
     .ui-control:hover:not(:disabled), .ui-clickable-row:hover, .ui-dropzone:hover:not([aria-disabled="true"]) { transform: none; box-shadow: none; }
   }
