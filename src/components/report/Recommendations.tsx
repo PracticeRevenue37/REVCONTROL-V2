@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReportPayload } from "@/types";
 import { ROLE_LABEL, practiceScore, roleActions, targets, type Role, type Timing } from "@/lib/insights";
 import { Section } from "./common";
@@ -7,14 +8,23 @@ const TIMING_TONE: Record<Timing, string> = {
   "60-90 days": "border-brand-500 text-brand-700", Ongoing: "border-emerald-500 text-emerald-700",
 };
 
+const VIEW_LABEL: Record<Role, string> = { owner: "Owner view", manager: "Practice manager", billing: "Billing team" };
+
 /** Recommendations by role (owner, practice manager, billing team) and the targets to hold the team to. */
 export function Recommendations({ p }: { p: ReportPayload }) {
   const roles = roleActions(p);
   const rows = targets(p, practiceScore(p));
+  const [view, setView] = useState<Role>("owner");
   return (
     <div>
+      <div className="no-print mb-6 inline-flex w-full flex-wrap gap-1 rounded-lg border border-line bg-white p-1 sm:w-auto" role="group" aria-label="Show recommendations for">
+        {(Object.keys(VIEW_LABEL) as Role[]).map((r) => (
+          <button key={r} type="button" aria-pressed={view === r} onClick={() => setView(r)}
+            className={`flex-1 rounded-md px-3 py-2 text-sm font-medium sm:flex-none ${view === r ? "bg-brand-800 text-white" : "text-ink-muted hover:bg-slate-100"}`}>{VIEW_LABEL[r]}</button>
+        ))}
+      </div>
       {(Object.keys(roles) as Role[]).map((r) => (
-        <Section key={r} title={ROLE_LABEL[r]}>
+        <div key={r} className={r === view ? "" : "hidden print:block"}><Section title={ROLE_LABEL[r]}>
           <ol className="divide-y divide-slate-100 border-y border-slate-200">
             {roles[r].map((a, i) => (
               <li key={a.title} className="report-section flex items-start gap-4 py-3">
@@ -24,7 +34,7 @@ export function Recommendations({ p }: { p: ReportPayload }) {
               </li>
             ))}
           </ol>
-        </Section>
+        </Section></div>
       ))}
       {rows.length > 0 && (
         <Section title="Targets to hold the team to">
