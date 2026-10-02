@@ -16,7 +16,7 @@ const NAV = [
 
 /** Bottom-of-sidebar user button: avatar + name + down arrow, expands to profile options. */
 function UserMenu({ ctx, signOut, nav, close }: {
-  ctx: { full_name?: string; org_name?: string } | null | undefined;
+  ctx: { full_name?: string | null; org_name?: string | null } | null | undefined;
   signOut: () => Promise<void>;
   nav: (to: string) => void;
   close: () => void;
