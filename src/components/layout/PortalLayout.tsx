@@ -27,7 +27,7 @@ function UserMenu({ ctx, signOut, nav, close }: {
   const item = "w-full justify-start";
   return (
     <div className="border-t border-line pt-4">
-      <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuMenuSafe(menuOpen)}
+      <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
         className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">{initials}</span>
         <span className="min-w-0 flex-1">
@@ -46,7 +46,7 @@ function UserMenu({ ctx, signOut, nav, close }: {
     </div>
   );
 }
-function menuMenuSafe(v: boolean) { return v ? "true" : "false"; }
+
 
 export function PortalLayout() {
   const { ctx, signOut } = useAuth();
