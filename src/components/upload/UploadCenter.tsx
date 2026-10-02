@@ -6,10 +6,11 @@ import { errorText, invoke, rpc, uploadAndParse } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
-import { ACCEPTED_EXT, BOOKING_URL, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/constants";
+import { ACCEPTED_EXT, BOOKING_URL, MAX_UPLOAD_BYTES, PM_SYSTEMS, UPLOAD_TYPES } from "@/lib/constants";
+import { PM_GUIDES } from "@/data/pmGuides";
 import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import type { FileRow } from "@/types";
-import { Alert, Button, Card, FileStatusChip, Loadable, Modal, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 

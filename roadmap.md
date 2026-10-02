@@ -5,10 +5,10 @@
 - [x] Guided tour system (tours, Show me how, assistant links, ?tour=, stuck nudge)
 
 # EMR / report gaps request
-- [ ] Guideline review section in report
-- [ ] Claim-by-claim appendix + payer-wise A/R table
-- [ ] System-wise export guide + Connect button
-- [ ] Clearinghouse/SFTP connection request screen
-- [ ] Public sample: block real data (dummy only)
-- [ ] PDF/report: mask patient names and account numbers
+- [x] Guideline review section in report
+- [x] Claim-by-claim appendix + payer-wise A/R table
+- [x] System-wise export guide + Connect button
+- [x] Clearinghouse/SFTP connection request screen
+- [x] Public sample: block real data (dummy only)
+- [x] PDF/report: mask patient names and account numbers
 - [x] Duplicate replace (already exists)
