@@ -81,7 +81,7 @@ export default function QaReview() {
         </div>
         {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
         <div className="grid grid-cols-2 gap-4">
-          <div className="max-h-[75vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4 font-mono text-sm whitespace-pre-wrap">
+          <div data-tour="qa-note" className="max-h-[75vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4 font-mono text-sm whitespace-pre-wrap">
             {d.encounter.note_status === "unavailable" ? <Alert kind="warning">The practice marked this note as unavailable.</Alert>
               : note.loading ? "Loading note..." : note.error ? <Alert kind="error">{note.error}</Alert>
               : highlighted.map((part, i) => (i % 2 === 1 ? <mark key={i} className="bg-amber-200">{part}</mark> : <span key={i}>{part}</span>))}

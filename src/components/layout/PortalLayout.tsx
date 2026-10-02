@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { Button } from "@/components/ui";
 import { ThemeToggle } from "./ThemeToggle";
+import { TourProvider } from "@/components/tour/TourProvider";
 import chatImg from "@/assets/chat-guide.png";
 
 const NAV = [
@@ -58,7 +59,7 @@ export function PortalLayout() {
   const links = (
     <nav className="space-y-1" aria-label="Practice navigation">
       {NAV.map(([to, label, Icon]) => (
-        <NavLink key={to} to={to} end={to === "/app"} onClick={() => setOpen(false)}
+        <NavLink key={to} to={to} data-tour={to === "/app/upload" ? "nav-upload" : to === "/app/audits" ? "nav-audits" : undefined} end={to === "/app"} onClick={() => setOpen(false)}
           className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-base no-underline lg:text-sm ${isActive ? "bg-brand-700 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>
           <Icon className="h-4 w-4 shrink-0" />{label}
         </NavLink>
@@ -66,6 +67,7 @@ export function PortalLayout() {
     </nav>
   );
   return (
+    <TourProvider>
     <div className="flex min-h-screen bg-page">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex no-print">
         <div className="mb-10 px-2"><Brand to="/app" /></div>
@@ -93,12 +95,13 @@ export function PortalLayout() {
             </div>
           </aside>
         </div>}
-        <Button type="button" variant="ghost" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
+        <Button type="button" variant="ghost" data-tour="help-button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
           className={`no-print fixed right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none ${onChatPage ? "bottom-24" : "bottom-4"}`}>
           <img src={chatImg} alt="" aria-hidden="true" className="h-16 w-16 object-contain drop-shadow-[0_8px_18px_rgba(11,64,82,0.35)]" />
         </Button>
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
+    </TourProvider>
   );
 }

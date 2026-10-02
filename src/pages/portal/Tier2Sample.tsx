@@ -110,7 +110,7 @@ export default function Tier2Sample() {
               </Card>
             )}
             {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-            <Card title={`Sampled encounters (${encounters.length})`}>
+            <div data-tour="tier2-table"><Card title={`Sampled encounters (${encounters.length})`}>
               <Table rows={encounters} rowKey={(r) => r.encounter_id} columns={[
                 { key: "dos", header: "Date of service", render: (r) => date(r.dos) }, { key: "account", header: "Patient account" },
                 { key: "provider", header: "Provider" }, { key: "codes", header: "Billed codes" },

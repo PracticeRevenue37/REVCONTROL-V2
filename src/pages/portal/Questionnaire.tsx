@@ -33,10 +33,10 @@ export function QuestionnaireForm({ onDone }: { onDone?: () => void }) {
   return (
     <Loadable state={qs}>{({ questions }) => (
       <div className="space-y-4">
-        {questions.map((q) => (
-          <fieldset key={q.id} className="rounded-md border border-slate-200 p-4">
+        {questions.map((q, qi) => (
+          <fieldset key={q.id} data-tour={qi === 0 ? "question-first" : undefined} className="rounded-md border border-slate-200 p-4">
             <legend className="px-1 text-sm font-medium">{q.position}. {q.question}</legend>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2 grid gap-2 sm:grid-cols-2" data-tour={qi === 0 ? "question-options" : undefined}>
               {q.options.map((o) => (
                 <label key={o.value} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${answers[q.id] === o.value ? "border-brand-600 bg-brand-50" : "border-slate-200"}`}>
                   <input type="radio" name={q.id} checked={answers[q.id] === o.value} onChange={() => setAnswers({ ...answers, [q.id]: o.value })} />{o.label}
