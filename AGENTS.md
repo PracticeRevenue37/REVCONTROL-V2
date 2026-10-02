@@ -11,3 +11,4 @@
 
 - Pages in src/pages and components keep their original react-router-dom-style API via src/lib/router-compat.tsx; src/routes files only wrap them. Why: the app was ported from a plain Vite SPA with minimal changes to its files.
 - Backend source (migrations, edge functions) lives in supabase-source/, not supabase/. Why: keeps it from being applied or deployed to Lovable Cloud; the real backend is the user's own Supabase project.
+- The RCM & A/R Audit document is data-driven from a typed report payload and shared by web and print views. Why: the fictional example and future live reports must use the same presentation without duplicating text.
