@@ -244,6 +244,7 @@
     .ui-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
     .ui-dropzone:hover:not([aria-disabled="true"]) svg { transform: scale(1.08); }
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled), textarea:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--color-brand-500); }
+    .ui-trust-pill:hover { border-color: var(--ui-border-hover); background-color: var(--ui-surface-hover); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
     .guide-cta:hover { transform: translateY(-1px); box-shadow: var(--ui-shadow); }
   }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, textarea:focus-visible, select:focus-visible {
