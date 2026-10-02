@@ -172,7 +172,7 @@
 }
 .guide-cta-avatar { background: var(--color-brand-100); border: 1px solid var(--color-brand-200); }
 .guide-cta-arrow { background: var(--color-brand-700); }
-.guide-cta:hover .guide-cta-face { background: rgba(5, 61, 58, 0.9); }
+@media (hover: hover) { .guide-cta:hover .guide-cta-face { background: rgba(5, 61, 58, 0.9); } }
 @keyframes guide-cta-shimmer { to { transform: rotate(360deg); } }
 @keyframes guide-cta-beam { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -180,7 +180,7 @@
 }
 @media screen {
   html.dark .guide-cta-face { background: rgba(16, 85, 105, 0.85); }
-  html.dark .guide-cta:hover .guide-cta-face { background: rgba(11, 64, 82, 0.9); }
+  @media (hover: hover) { html.dark .guide-cta:hover .guide-cta-face { background: rgba(11, 64, 82, 0.9); } }
   html.dark .guide-cta-avatar { background: #0b4052; }
   html.dark .guide-cta-arrow { background: #12677d; }
 }
