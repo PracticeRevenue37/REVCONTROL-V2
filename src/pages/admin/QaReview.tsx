@@ -99,7 +99,7 @@ export default function QaReview() {
               <div className="mt-2 text-xs text-slate-500">{d.ai ? `${d.ai.model} · prompt v${d.ai.prompt_version ?? "?"} · ${d.ai.valid ? "valid JSON" : "AI failed: " + (d.ai.result?.error ?? "")}` : "No AI review"}</div>
             </div>
             {d.findings.map((f, i) => (
-              <div key={f.id} onClick={() => setSel(i)} className={`rounded-md border bg-white p-4 text-sm ${i === sel ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"}`}>
+              <div key={f.id} data-tour={i === 0 ? "qa-findings" : undefined} onClick={() => setSel(i)} className={`rounded-md border bg-white p-4 text-sm ${i === sel ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-medium">{f.title}</div>
                   <div className="flex gap-1"><SeverityBadge severity={f.severity} />
@@ -119,7 +119,6 @@ export default function QaReview() {
                 ) : <div className="mt-2"><Badge tone={f.status === "qa_rejected" ? "gray" : "green"}>{f.status.replace("qa_", "")}</Badge></div>}
               </div>
             ))}
-            <span data-tour="qa-findings-end" hidden />
             {d.findings.length === 0 && <Alert kind="success">No findings: the documentation supports the billed codes. Complete the encounter.</Alert>}
           </div>
         </div>

@@ -3,8 +3,11 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { ImagePlus, Plus, Send, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { Compass, ImagePlus, Plus, Send, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { lastTourPage } from "@/components/tour/TourProvider";
+import { tourForPath } from "@/lib/tours";
+import { BOOKING_URL, SUPPORT_EMAIL } from "@/lib/constants";
 import { createThread, deleteThread, loadThreads, updateThread, type Thread } from "@/lib/assistant-threads";
 
 export const Route = createFileRoute("/app/assistant/$threadId")({
@@ -60,8 +63,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
   const taRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
-  const routerNav = useNavigate();
-  const goTour = (href: string) => { window.location.assign(href); void routerNav; };
+  const goTour = (href: string) => { window.location.assign(href); };
   const showOnPage = () => {
     const page = lastTourPage();
     const [path, qs = ""] = page.split("?");
