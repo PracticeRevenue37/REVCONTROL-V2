@@ -1,0 +1,163 @@
+import { useState } from "react";
+import { Link, useParams } from "@/lib/router-compat";
+import { ExternalLink } from "lucide-react";
+import { errorText, invoke, rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
+import { useAuth } from "@/lib/auth";
+import { ENGINE_LABEL, LEAD_STATUS_LABEL, REPORT_TYPE_LABEL, RUN_STATUS_LABEL, dateTime, usd } from "@/lib/format";
+import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
+
+type Detail = {
+  org: Record<string, any>; owner: { name: string; email: string; phone: string } | null;
+  baa: { version: string; signer: string; title: string; signed_at: string; ip: string | null }[];
+  providers: { id: string; name: string; npi: string; specialty: string }[];
+  files: { id: string; name: string; type: string; status: string; rows: number; created_at: string }[] | null;
+  runs: { id: string; tier: number; status: string; created_at: string; finished_at: string | null; headline_usd: number | null;
+          reports: { id: string; version: number; published_at: string | null; unpublished_at: string | null; hold_reason: string | null; change_note: string | null }[];
+          engines: { engine: string; status: string; error: string | null; attempts: number }[] }[];
+  assignments: { user_id: string; name: string; assignment: string }[];
+  crm: { event: string; status: string; at: string; note: string | null }[];
+  deletion_requests: { id: string; status: string; created_at: string; completed_at: string | null }[];
+  connection_requests: { option: string; pm_system: string; created_at: string }[];
+  audit_log: { at: string; action: string; entity: string; actor: string | null }[] | null;
+};
+type Staff = { user_id: string; full_name: string; role: string };
+
+export default function OrgDetail() {
+  const { orgId } = useParams();
+  const { ctx } = useAuth();
+  const admin = ctx?.role === "admin";
+  const d = useAsync(() => rpc<Detail>("admin_org_detail", { p_org: orgId }), [orgId]);
+  const staff = useAsync(() => (admin ? rpc<Staff[]>("admin_list_users") : Promise.resolve([] as Staff[])), [admin]);
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [note, setNote] = useState<{ kind: "republish" | "unpublish"; runId: string; reportId?: string } | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [assign, setAssign] = useState({ user: "", as: "coder" });
+
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setMsg(null);
+    try { await fn(); setMsg({ kind: "success", text: ok }); d.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  const download = async (fileId: string) => {
+    try { const r = await invoke<{ url: string }>("get-download-url", { file_id: fileId }); window.open(r.url, "_blank", "noopener"); }
+    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+
+  return (
+    <Loadable state={d}>{(x) => (
+      <div>
+        <PageHeader title={x.org.name} subtitle={<>{LEAD_STATUS_LABEL[x.org.lead_status] ?? x.org.lead_status} · signed up {dateTime(x.org.created_at)}</>}
+          actions={x.org.crm_lead_id && <a className="inline-flex items-center gap-1 text-sm" href={`https://crm.zoho.com/crm/tab/Leads/${x.org.crm_lead_id}`} target="_blank" rel="noreferrer">
+            Open in Zoho CRM <ExternalLink className="h-3 w-3" /></a>} />
+        {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card title="Profile" className="lg:col-span-1">
+            <dl className="space-y-1 text-sm">
+              {[["Owner", x.owner ? `${x.owner.name} · ${x.owner.email} · ${x.owner.phone ?? ""}` : "-"], ["Specialty", x.org.specialty],
+                ["Providers", x.org.provider_count], ["PM system", x.org.pm_system], ["Group NPI", x.org.group_npi], ["Time zone", x.org.timezone],
+                ["Contact consent", x.org.contact_consent ? `Yes (${dateTime(x.org.contact_consent_at)})` : "No"],
+                ["UTM", Object.entries(x.org.utm ?? {}).map(([k, v]) => `${k}=${v}`).join(" · ") || "-"]]
+                .map(([k, v]) => <div key={k as string}><dt className="inline font-medium">{k}: </dt><dd className="inline text-slate-600">{String(v ?? "-")}</dd></div>)}
+            </dl>
+            {admin && <div className="mt-3"><Checkbox label="Client (keep data per service agreement)" checked={!!x.org.is_client}
+              onChange={(e) => act(() => rpc("admin_set_client", { p_org: orgId, p_is_client: e.target.checked }), "Saved.")} /></div>}
+          </Card>
+          <Card title="Assignments" className="lg:col-span-1">
+            <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
+              <li key={a.user_id + a.assignment} className="flex items-center justify-between">{a.name} <span className="flex items-center gap-2"><Badge>{a.assignment}</Badge>
+                {admin && <button className="text-xs text-red-600" onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: a.user_id, p_assignment: a.assignment, p_add: false }), "Removed.")}>remove</button>}</span></li>))}
+              {x.assignments.length === 0 && <li className="text-slate-500">No coder or sales rep assigned.</li>}</ul>
+            {admin && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Select className="max-w-[180px]" value={assign.user} onChange={(e) => setAssign({ ...assign, user: e.target.value })} placeholder="Choose user"
+                  options={(staff.data ?? []).map((s) => [s.user_id, `${s.full_name} (${s.role})`] as [string, string])} />
+                <Select className="max-w-[120px]" value={assign.as} onChange={(e) => setAssign({ ...assign, as: e.target.value })} options={[["coder", "Coder"], ["sales", "Sales"]]} />
+                <Button variant="secondary" disabled={!assign.user} onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: assign.user, p_assignment: assign.as, p_add: true }), "Assigned.")}>Assign</Button>
+              </div>
+            )}
+          </Card>
+          <Card title="BAA" className="lg:col-span-1">
+            {x.baa.map((b) => <p key={b.version} className="text-sm">Version {b.version} signed by {b.signer}{b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from {b.ip ?? "unknown IP"}</p>)}
+            {x.baa.length === 0 && <p className="text-sm text-slate-500">Not signed yet.</p>}
+          </Card>
+        </div>
+
+        <Card title="Audit runs" className="mt-6">
+          <div className="space-y-4">
+            {x.runs.map((r) => (
+              <div key={r.id} className="rounded-md border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-medium">Tier {r.tier} · {dateTime(r.created_at)} · <Badge tone={r.status === "complete" ? "green" : r.status === "failed" ? "red" : "blue"}>{RUN_STATUS_LABEL[r.status]}</Badge>
+                    {r.headline_usd ? <strong className="ml-2 text-emerald-700">{usd(r.headline_usd)}</strong> : null}</div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to={`/admin/audits/${r.id}/report`} className="text-sm">View report</Link>
+                    {admin && <Button variant="secondary" className="!py-1" onClick={() => { setNote({ kind: "republish", runId: r.id }); setNoteText(""); }}>Republish</Button>}
+                  </div>
+                </div>
+                {r.reports.length > 0 && <div className="mt-2 flex flex-wrap gap-2 text-xs">{r.reports.map((rp) => (
+                  <span key={rp.id} className="flex items-center gap-1 rounded bg-slate-100 px-2 py-1">v{rp.version}:
+                    {rp.unpublished_at ? " unpublished" : rp.published_at ? " published" : ` held (${rp.hold_reason})`}{rp.change_note ? ` - ${rp.change_note}` : ""}
+                    {admin && rp.published_at && !rp.unpublished_at && <button className="text-red-600" onClick={() => { setNote({ kind: "unpublish", runId: r.id, reportId: rp.id }); setNoteText(""); }}>unpublish</button>}
+                  </span>))}</div>}
+                {r.engines.length > 0 && (
+                  <div className="mt-3 grid gap-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                    {r.engines.map((e) => (
+                      <div key={e.engine} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
+                        <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}</span></span>
+                        {admin && <button className="text-brand-700" title={e.error ?? ""} onClick={() => act(async () => {
+                          await rpc("admin_rerun_engine", { p_run: r.id, p_engine: e.engine }); await invoke("run-audit", { run_id: r.id });
+                        }, `${e.engine} re-run started; the report is republished when it finishes.`)}>re-run</button>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+            {x.runs.length === 0 && <p className="text-sm text-slate-500">No audits yet.</p>}
+          </div>
+        </Card>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {x.files && <Card title="Files">
+            <Table rows={x.files} rowKey={(f) => f.id} columns={[{ key: "name", header: "File" }, { key: "type", header: "Type", render: (f) => REPORT_TYPE_LABEL[f.type] ?? f.type },
+              { key: "status", header: "Status" }, { key: "rows", header: "Rows" },
+              { key: "dl", header: "", render: (f) => <button className="text-sm text-brand-700" onClick={() => download(f.id)}>Download</button> }]} />
+          </Card>}
+          <Card title="CRM sync">
+            <Table rows={x.crm} rowKey={(c, i) => c.at + i} columns={[{ key: "event", header: "Event" }, { key: "status", header: "Status" }, { key: "at", header: "When", render: (c) => dateTime(c.at) },
+              { key: "note", header: "Note" }]} />
+          </Card>
+          <Card title="Deletion requests">
+            {x.deletion_requests.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1 text-sm">
+                <span>{dateTime(r.created_at)} · <Badge tone={r.status === "completed" ? "green" : "amber"}>{r.status}</Badge></span>
+                {admin && r.status === "pending" && <span className="flex gap-2">
+                  <Button className="!py-1" onClick={() => act(() => rpc("admin_decide_deletion", { p_request: r.id, p_approve: true }), "Approved. Deletion runs within the hour.")}>Approve</Button>
+                  <Button variant="secondary" className="!py-1" onClick={() => act(() => rpc("admin_decide_deletion", { p_request: r.id, p_approve: false }), "Rejected.")}>Reject</Button></span>}
+                {admin && r.status === "approved" && <Button variant="danger" className="!py-1" onClick={() => act(() => invoke("daily-jobs", { action: "process_deletions" }), "Deletion completed.")}>Run deletion now</Button>}
+              </div>
+            ))}
+            {x.deletion_requests.length === 0 && <p className="text-sm text-slate-500">None.</p>}
+            {x.connection_requests.length > 0 && <div className="mt-4 text-sm"><div className="font-medium">"Connect my system" requests</div>
+              {x.connection_requests.map((c, i) => <div key={i} className="text-slate-600">{c.option} · {c.pm_system} · {dateTime(c.created_at)}</div>)}</div>}
+          </Card>
+          {x.audit_log && <Card title="Audit log (latest 100)">
+            <div className="max-h-80 overflow-y-auto"><Table rows={x.audit_log} rowKey={(l, i) => l.at + i} columns={[{ key: "at", header: "When", render: (l) => dateTime(l.at) },
+              { key: "actor", header: "Who", render: (l) => l.actor ?? "system" }, { key: "action", header: "Action" }]} /></div>
+          </Card>}
+        </div>
+
+        <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
+          footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
+            <Button disabled={!noteText.trim()} onClick={async () => {
+              const n = note!; setNote(null);
+              await act(() => n.kind === "republish" ? invoke("run-audit", { run_id: n.runId, action: "publish", change_note: noteText })
+                : rpc("admin_unpublish_report", { p_report: n.reportId, p_note: noteText }), n.kind === "republish" ? "New report version published." : "Report unpublished.");
+            }}>Confirm</Button></>}>
+          <p className="mb-2 text-sm text-slate-600">{note?.kind === "republish" ? "A new version is built from the current findings; the previous version is kept." : "The client will no longer see this version."}</p>
+          <Textarea rows={3} placeholder="Change note (required)" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
+        </Modal>
+      </div>
+    )}</Loadable>
+  );
+}

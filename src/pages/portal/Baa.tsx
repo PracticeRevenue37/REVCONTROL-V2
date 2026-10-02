@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { useNavigate } from "@/lib/router-compat";
+import { Printer } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
+import { useAuth } from "@/lib/auth";
+import { BAA_VERSION } from "@/lib/constants";
+import { dateTime } from "@/lib/format";
+import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
+import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
+
+type Signed = { baa_version: string; signer_name: string; signer_title: string | null; signed_at: string };
+
+export function BaaDocument() {
+  return (
+    <div className="space-y-4 text-sm leading-relaxed text-slate-700">
+      <h2 className="text-lg">{BAA_TITLE}</h2>
+      {BAA_SECTIONS.map(([h, t]) => <div key={h}><div className="font-semibold text-slate-900">{h}</div><p>{t}</p></div>)}
+    </div>
+  );
+}
+
+/** Scrollable BAA, name and title, checkbox, Sign. Uploads stay disabled until signed (PRD 12.2). */
+export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSigned?: () => void }) {
+  const { ctx } = useAuth();
+  const nav = useNavigate();
+  const signed = useAsync(async () => {
+    const { data, error } = await supabase.from("baa_agreements").select("baa_version,signer_name,signer_title,signed_at").eq("org_id", ctx!.org_id).order("signed_at");
+    if (error) throw error;
+    return data as Signed[];
+  }, [ctx?.org_id]);
+  const [name, setName] = useState(ctx?.full_name ?? "");
+  const [title, setTitle] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [read, setRead] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const sign = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await rpc("sign_baa", { p_signer_name: name, p_signer_title: title, p_baa_version: BAA_VERSION });
+      await signed.reload(true);
+      onSigned ? onSigned() : nav("/app/upload");
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
+  return (
+    <div>
+      {!embedded && <PageHeader title="Business Associate Agreement" subtitle="Required before any upload"
+        actions={current && <Button variant="secondary" onClick={() => window.print()}><Printer className="h-4 w-4" />Print a copy</Button>} />}
+      <Loadable state={signed}>{() => current ? (
+        <Card>
+          <Alert kind="success" title="Signed">{current.signer_name}{current.signer_title ? `, ${current.signer_title}` : ""} signed version {current.baa_version} on {dateTime(current.signed_at)}.</Alert>
+          <div className="mt-4"><BaaDocument /></div>
+        </Card>
+      ) : ctx?.role !== "practice_owner" ? <Alert kind="info">The practice owner needs to sign the BAA before files can be uploaded.</Alert> : (
+        <Card>
+          <div className="h-80 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-4"
+            onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true); }}>
+            <BaaDocument />
+          </div>
+          {!read && <p className="mt-2 text-xs text-slate-500">Scroll to the end of the agreement to sign.</p>}
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Your full name" required><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field label="Title" required><Input value={title} placeholder="Practice manager, owner physician..." onChange={(e) => setTitle(e.target.value)} /></Field>
+          </div>
+          <div className="mt-4"><Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}
+            label="I have authority to sign for the practice and I agree to this Business Associate Agreement. Typing my name is my electronic signature." /></div>
+          {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
+          <Button className="mt-4" loading={busy} disabled={!agree || !read || !name.trim() || !title.trim()} onClick={sign}>Sign agreement</Button>
+        </Card>
+      )}</Loadable>
+    </div>
+  );
+}
