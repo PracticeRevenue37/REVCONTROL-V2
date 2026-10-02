@@ -68,10 +68,6 @@ export function PortalLayout() {
         <div className="mb-10 px-2"><Brand to="/app" /></div>
         {links}
         <div className="mt-auto">
-          <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
-            className="mb-3 flex h-10 w-10 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            <MessageCircleQuestion className="h-5 w-5" />
-          </button>
           <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
         </div>
       </aside>
@@ -90,14 +86,14 @@ export function PortalLayout() {
             <div className="mb-7 flex items-center justify-between"><Brand to="/app" /><Button variant="ghost" onClick={() => setOpen(false)} aria-label="Close menu">✕</Button></div>
             {links}
             <div className="mt-auto">
-              <button type="button" onClick={() => { setOpen(false); nav("/app/assistant"); }} title="Audit Guide (help)" aria-label="Audit Guide (help)"
-                className="mb-3 flex h-10 w-10 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-                <MessageCircleQuestion className="h-5 w-5" />
-              </button>
               <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
             </div>
           </aside>
         </div>}
+        <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
+          className="no-print fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg transition-colors hover:bg-brand-800">
+          <MessageCircleQuestion className="h-6 w-6" />
+        </button>
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
