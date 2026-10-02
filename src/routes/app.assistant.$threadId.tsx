@@ -60,6 +60,14 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
   const taRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  const routerNav = useNavigate();
+  const goTour = (href: string) => { window.location.assign(href); void routerNav; };
+  const showOnPage = () => {
+    const page = lastTourPage();
+    const [path, qs = ""] = page.split("?");
+    if (!tourForPath(path, qs ? `?${qs}` : "")) return goTour("/app?tour=welcome");
+    goTour(`${page}${page.includes("?") ? "&" : "?"}tour=auto`);
+  };
 
   useEffect(() => {
     if (status === "ready" || status === "error") { if (messages.length) { updateThread(threadId, messages); onSaved(); } taRef.current?.focus(); }
@@ -82,6 +90,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
         {messages.length === 0 && (
           <div className="mx-auto max-w-md pt-8 text-center">
             <p className="mb-4 text-slate-600">Hi! I can guide you through setup, uploads, workflow questions and your report.</p>
+            <button type="button" onClick={() => goTour("/app?tour=welcome")} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white"><Compass className="h-4 w-4" />Take a 2-minute tour</button>
             <div className="flex flex-wrap justify-center gap-2">{SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">{s}</button>)}</div>
           </div>
         )}
@@ -93,6 +102,12 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
                 if (p.type === "file" && p.mediaType.startsWith("image/")) return <img key={i} src={p.url} alt="Attached screenshot" className="my-2 max-h-60 rounded-md" />;
                 return null;
               })}
+              {m.role === "assistant" && !(busy && m.id === messages[messages.length - 1]?.id) && (
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                  <button type="button" onClick={showOnPage} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 font-medium text-brand-800 hover:bg-slate-50"><Compass className="h-4 w-4" />Show me on this page</button>
+                  <span className="text-slate-500">Still stuck? <a href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>{BOOKING_URL && <> · <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a call</a></>}</span>
+                </div>
+              )}
             </div>
           </div>
         ))}

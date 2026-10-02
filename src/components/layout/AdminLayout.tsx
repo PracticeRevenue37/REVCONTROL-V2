@@ -6,6 +6,7 @@ import { useAuth, type Role } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui";
+import { TourProvider } from "@/components/tour/TourProvider";
 
 const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
@@ -35,6 +36,7 @@ export function AdminLayout() {
     </nav>
   );
   return (
+    <TourProvider>
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3 text-white no-print">
         <div className="flex items-center gap-3">
@@ -62,6 +64,7 @@ export function AdminLayout() {
       </div>
       <FooterNote />
     </div>
+    </TourProvider>
   );
 }
 

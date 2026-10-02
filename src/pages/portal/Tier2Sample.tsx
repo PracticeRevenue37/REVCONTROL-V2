@@ -125,7 +125,7 @@ export default function Tier2Sample() {
                       ? <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => unavailable(r, true)}>Not available</Button>
                       : <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => unavailable(r, false)}>Undo</Button>}
                   </div>) }] : [])]} />
-            </Card>
+            </Card></div>
           </div>
         );
       }}</Loadable>

@@ -119,6 +119,7 @@ export default function QaReview() {
                 ) : <div className="mt-2"><Badge tone={f.status === "qa_rejected" ? "gray" : "green"}>{f.status.replace("qa_", "")}</Badge></div>}
               </div>
             ))}
+            <span data-tour="qa-findings-end" hidden />
             {d.findings.length === 0 && <Alert kind="success">No findings: the documentation supports the billed codes. Complete the encounter.</Alert>}
           </div>
         </div>
