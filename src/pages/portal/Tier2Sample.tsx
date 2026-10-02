@@ -110,7 +110,7 @@ export default function Tier2Sample() {
               </Card>
             )}
             {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-            <Card title={`Sampled encounters (${encounters.length})`}>
+            <div data-tour="tier2-table"><Card title={`Sampled encounters (${encounters.length})`}>
               <Table rows={encounters} rowKey={(r) => r.encounter_id} columns={[
                 { key: "dos", header: "Date of service", render: (r) => date(r.dos) }, { key: "account", header: "Patient account" },
                 { key: "provider", header: "Provider" }, { key: "codes", header: "Billed codes" },
@@ -125,7 +125,7 @@ export default function Tier2Sample() {
                       ? <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => unavailable(r, true)}>Not available</Button>
                       : <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => unavailable(r, false)}>Undo</Button>}
                   </div>) }] : [])]} />
-            </Card>
+            </Card></div>
           </div>
         );
       }}</Loadable>

@@ -83,7 +83,7 @@ export default function Dashboard() {
             </ul>
           )}</Loadable>
         </Card>
-        <Card title="Practice setup" subtitle="Complete each step to prepare your audit">
+        <div data-tour="setup-progress"><Card title="Practice setup" subtitle="Complete each step to prepare your audit">
           <Loadable state={status}>{(s) => <>
             <div className="mb-5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Setup progress" aria-valuenow={completedSteps} aria-valuemin={0} aria-valuemax={STEPS.length}>
               <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${completedSteps / STEPS.length * 100}%` }} />
@@ -96,9 +96,9 @@ export default function Dashboard() {
                 </Link>
               </li>)}
             </ul>
-            {next && <LinkButton to={next[2]} className="mt-5 w-full whitespace-normal text-center">Continue setup <ArrowRight className="h-4 w-4 shrink-0" /></LinkButton>}
+            {next && <div data-tour="next-step"><LinkButton to={next[2]} className="mt-5 w-full whitespace-normal text-center">Continue setup <ArrowRight className="h-4 w-4 shrink-0" /></LinkButton></div>}
           </>}</Loadable>
-        </Card>
+        </Card></div>
       </div>
       {latest && report.data && <section className="border-t border-line pt-7"><h2 className="mb-4 text-xl">Practice health</h2><HealthDashboard p={report.data} runId={latest.id} /></section>}
     </div>

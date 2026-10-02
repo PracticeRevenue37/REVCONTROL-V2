@@ -81,7 +81,7 @@ export default function QaReview() {
         </div>
         {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
         <div className="grid grid-cols-2 gap-4">
-          <div className="max-h-[75vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4 font-mono text-sm whitespace-pre-wrap">
+          <div data-tour="qa-note" className="max-h-[75vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4 font-mono text-sm whitespace-pre-wrap">
             {d.encounter.note_status === "unavailable" ? <Alert kind="warning">The practice marked this note as unavailable.</Alert>
               : note.loading ? "Loading note..." : note.error ? <Alert kind="error">{note.error}</Alert>
               : highlighted.map((part, i) => (i % 2 === 1 ? <mark key={i} className="bg-amber-200">{part}</mark> : <span key={i}>{part}</span>))}
@@ -99,7 +99,7 @@ export default function QaReview() {
               <div className="mt-2 text-xs text-slate-500">{d.ai ? `${d.ai.model} · prompt v${d.ai.prompt_version ?? "?"} · ${d.ai.valid ? "valid JSON" : "AI failed: " + (d.ai.result?.error ?? "")}` : "No AI review"}</div>
             </div>
             {d.findings.map((f, i) => (
-              <div key={f.id} onClick={() => setSel(i)} className={`rounded-md border bg-white p-4 text-sm ${i === sel ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"}`}>
+              <div key={f.id} data-tour={i === 0 ? "qa-findings" : undefined} onClick={() => setSel(i)} className={`rounded-md border bg-white p-4 text-sm ${i === sel ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-medium">{f.title}</div>
                   <div className="flex gap-1"><SeverityBadge severity={f.severity} />

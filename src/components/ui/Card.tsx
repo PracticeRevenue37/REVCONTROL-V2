@@ -18,6 +18,8 @@ export function Card({ title, actions, children, className = "", subtitle }:
   );
 }
 
+import { ShowMeHow } from "@/components/tour/TourProvider";
+
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -25,7 +27,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
         <h1 className="text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2 no-print">{actions}</div>}
+      <div className="flex flex-wrap items-center gap-2 no-print"><ShowMeHow />{actions}</div>
     </div>
   );
 }

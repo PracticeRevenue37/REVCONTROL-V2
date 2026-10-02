@@ -272,3 +272,25 @@
 }
 /* rendered off-screen at page width so charts measure a real size before printing */
 .print-only { position: absolute; left: -100000px; top: 0; width: 700px; }
+
+/* Guided tour (screen only) */
+@media screen {
+  .tour-layer { position: fixed; inset: 0; z-index: 70; }
+  .tour-block { position: fixed; inset: 0; z-index: 1; }
+  .tour-dim { position: fixed; inset: 0; background: rgba(12, 42, 91, 0.55); }
+  .tour-spot { position: fixed; border-radius: 8px; outline: 2px solid #2F5AA8; outline-offset: 0; box-shadow: 0 0 0 9999px rgba(12, 42, 91, 0.55); transition: all 200ms ease; pointer-events: none; }
+  .tour-pop { position: fixed; z-index: 2; background: #ffffff; color: #172c3d; border-radius: 10px; padding: 16px 18px; font-size: 16px; line-height: 1.5; box-shadow: 0 18px 40px rgba(12, 42, 91, 0.3); outline: none; max-width: calc(100vw - 24px); }
+  .tour-sheet { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 14px 14px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .tour-muted { color: #4a5868; }
+  .tour-foot { border-color: #d5e7ef; }
+  .tour-pop a { color: #0C2A5B; font-weight: 600; text-decoration: underline; }
+  .tour-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1px solid #b8c4d3; background: #ffffff; color: #0C2A5B; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .tour-btn-primary { background: #0C2A5B; border-color: #0C2A5B; color: #ffffff; }
+  .tour-btn-primary:hover { background: #12397a; }
+  .tour-btn:focus-visible, .tour-link:focus-visible, .tour-x:focus-visible { outline: 2px solid #2F5AA8; outline-offset: 2px; }
+  .tour-link { background: none; border: 0; color: #0C2A5B; font-size: 16px; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; }
+  .tour-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: #4a5868; cursor: pointer; }
+  .tour-nudge { position: fixed; right: 16px; bottom: 92px; z-index: 60; width: min(320px, calc(100vw - 32px)); background: #ffffff; color: #172c3d; border: 1px solid #d5e7ef; border-radius: 10px; padding: 14px 16px; font-size: 16px; box-shadow: 0 12px 30px rgba(12, 42, 91, 0.2); }
+  .tour-nudge-x { position: absolute; top: 8px; right: 8px; color: #4a5868; cursor: pointer; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

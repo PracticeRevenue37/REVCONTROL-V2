@@ -53,14 +53,14 @@ export default function ColumnMap() {
           {tpl && (
             <Card title="2. Match each column" subtitle="We save this for your PM system, so the next upload maps itself">
               {missing.length > 0 && <div className="mb-3"><Alert kind="warning">Still needed: {missing.map(titleCase).join(", ")}</Alert></div>}
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" data-tour="map-fields">
                 <table className="min-w-full text-sm">
                   <thead><tr className="bg-slate-50"><th className="th">Your column</th><th className="th">Our field</th><th className="th">Preview (first rows)</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {f.error.headers!.map((h, i) => (
                       <tr key={i}>
                         <td className="td font-medium">{h || <span className="text-slate-400">(blank)</span>}</td>
-                        <td className="td">
+                        <td className="td" data-tour={i === 0 ? "map-select" : undefined}>
                           <Select value={map[h] ?? ""} onChange={(e) => setMap({ ...map, [h]: e.target.value })} placeholder="Ignore this column"
                             options={tpl.fields.map((fl) => [fl, `${titleCase(fl)}${tpl.required.includes(fl) ? " *" : ""}`] as [string, string])} />
                         </td>

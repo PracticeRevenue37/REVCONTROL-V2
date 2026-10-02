@@ -56,7 +56,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         </Card>
       ) : ctx?.role !== "practice_owner" ? <Alert kind="info">The practice owner needs to sign the BAA before files can be uploaded.</Alert> : (
         <Card>
-          <div className="h-80 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-4"
+          <div data-tour="baa-text" className="h-80 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-4"
             onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true); }}>
             <BaaDocument />
           </div>
@@ -65,7 +65,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
             <Field label="Your full name" required><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Title" required><Input value={title} placeholder="Practice manager, owner physician..." onChange={(e) => setTitle(e.target.value)} /></Field>
           </div>
-          <div className="mt-4"><Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}
+          <div className="mt-4" data-tour="baa-agree"><Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}
             label="I have authority to sign for the practice and I agree to this Business Associate Agreement. Typing my name is my electronic signature." /></div>
           {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
           <Button className="mt-4" loading={busy} disabled={!agree || !read || !name.trim() || !title.trim()} onClick={sign}>Sign agreement</Button>

@@ -87,7 +87,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
           <label className="label">Report type</label>
           <Select value={type} onChange={(e) => setType(e.target.value)} options={UPLOAD_TYPES.map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])} />
         </div>
-        <Dropzone onFiles={upload} accept={ACCEPTED_EXT} maxBytes={MAX_UPLOAD_BYTES} disabled={baa.data !== true} />
+        <div data-tour="dropzone"><Dropzone onFiles={upload} accept={ACCEPTED_EXT} maxBytes={MAX_UPLOAD_BYTES} disabled={baa.data !== true} /></div>
         {busy.length > 0 && <p className="mt-3 text-sm text-slate-500">Uploading {busy.join(", ")}...</p>}
         {rejected.map((r) => <div key={r} className="mt-2"><Alert kind="error">{r}</Alert></div>)}
         {err && <div className="mt-2"><Alert kind="error">{err}</Alert></div>}
@@ -104,7 +104,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <div className="text-xs text-slate-500">{f.detected_type ? REPORT_TYPE_LABEL[f.detected_type] ?? f.detected_type : "Type not detected yet"} · {dateTime(f.created_at)}
                       {f.row_count ? ` · ${num(f.row_count)} rows` : ""}</div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2" data-tour="file-actions" data-tour-stuck={f.status === "failed" || f.status === "needs_mapping" ? "" : undefined}>
                     <FileStatusChip status={f.status} />
                     {f.status === "needs_mapping" && <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">Match columns</Link>}
                     {(f.status === "failed" || (f.status === "uploaded" && !busy.length)) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
