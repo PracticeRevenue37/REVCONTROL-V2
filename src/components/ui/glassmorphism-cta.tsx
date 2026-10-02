@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { LinkButton } from "./Button";
-import botImg from "@/assets/assistant-bot.png";
+import chatImg from "@/assets/chat-guide.png";
 
 /** Glass-style entry to the Audit Guide, shaped after the pasted glassmorphism CTA
  *  but using the app's brand tokens and the chatbot robot icon. */
