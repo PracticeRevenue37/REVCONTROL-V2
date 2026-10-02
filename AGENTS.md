@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Pages in src/pages and components keep their original react-router-dom-style API via src/lib/router-compat.tsx; src/routes files only wrap them. Why: the app was ported from a plain Vite SPA with minimal changes to its files.
+- Backend source (migrations, edge functions) lives in supabase-source/, not supabase/. Why: keeps it from being applied or deployed to Lovable Cloud; the real backend is the user's own Supabase project.

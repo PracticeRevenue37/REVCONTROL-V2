@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
+import { Building2, ClipboardCheck, Database, FileText, Gauge, LogOut, Menu, MessageSquareCode, ScrollText, SlidersHorizontal, UserX, Users } from "lucide-react";
+import { Brand } from "./Brand";
+import { useAuth, type Role } from "@/lib/auth";
+import { dropTagsForPrivateArea } from "@/lib/tracking";
+
+const NAV: [string, string, typeof Gauge, Role[]][] = [
+  ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
+  ["/admin/orgs", "Organizations", Building2, ["admin", "sales", "coder"]],
+  ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
+  ["/admin/exclusions", "Exclusion review", UserX, ["admin"]],
+  ["/admin/reference", "Reference data", Database, ["admin"]],
+  ["/admin/settings", "Engine settings", SlidersHorizontal, ["admin"]],
+  ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
+  ["/admin/users", "Users", Users, ["admin"]],
+  ["/admin/audit-log", "Audit log", ScrollText, ["admin"]],
+];
+
+export function AdminLayout() {
+  const { ctx, signOut } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { dropTagsForPrivateArea(); }, []);
+  const links = (
+    <nav className="space-y-1">
+      {NAV.filter(([, , , roles]) => ctx && roles.includes(ctx.role)).map(([to, label, Icon]) => (
+        <NavLink key={to} to={to} end={to === "/admin"} onClick={() => setOpen(false)}
+          className={({ isActive }) => `flex items-center gap-3 rounded-md px-3 py-2 text-sm no-underline ${isActive ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800"}`}>
+          <Icon className="h-4 w-4" />{label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3 text-white no-print">
+        <div className="flex items-center gap-3">
+          <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-5 w-5" /></button>
+          <Brand to="/admin" light />
+          <span className="rounded bg-slate-700 px-2 py-0.5 text-xs uppercase tracking-wide">Internal · {ctx?.role}</span>
+        </div>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="hidden text-slate-300 md:inline">{ctx?.full_name}</span>
+          <button onClick={async () => { await signOut(); nav("/login"); }} className="flex items-center gap-1 text-slate-300 hover:text-white">
+            <LogOut className="h-4 w-4" /> Sign out
+          </button>
+        </div>
+      </header>
+      <div className="flex">
+        <aside className="hidden min-h-[calc(100vh-57px)] w-60 flex-none bg-slate-900 p-3 lg:block no-print">{links}</aside>
+        {open && <aside className="fixed inset-0 top-14 z-20 bg-slate-900 p-4 lg:hidden">{links}</aside>}
+        <main className="min-w-0 flex-1 p-6"><Outlet /></main>
+      </div>
+      <FooterNote />
+    </div>
+  );
+}
+
+function FooterNote() {
+  return <p className="px-6 pb-4 text-xs text-slate-400 no-print"><FileText className="mr-1 inline h-3 w-3" />Every PHI view, download and change is written to the audit log.</p>;
+}

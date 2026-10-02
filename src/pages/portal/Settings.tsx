@@ -1,0 +1,131 @@
+import { useState } from "react";
+import { useSearchParams } from "@/lib/router-compat";
+import { supabase } from "@/lib/supabase";
+import { errorText, invoke, rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
+import { useAuth } from "@/lib/auth";
+import { LEAD_STATUS_LABEL, dateTime } from "@/lib/format";
+import { Alert, Badge, Button, Card, Field, Input, Loadable, PageHeader, Select, Table, Tabs } from "@/components/ui";
+import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
+import { LocationsEditor } from "@/components/practice/LocationsEditor";
+import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
+import { PayersEditor } from "@/components/practice/PayersEditor";
+import { StaffEditor } from "@/components/practice/StaffEditor";
+
+type Tab = "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "privacy";
+
+export default function Settings() {
+  const [q, setQ] = useSearchParams();
+  const tab = (q.get("tab") as Tab) ?? "practice";
+  return (
+    <div>
+      <PageHeader title="Settings" />
+      <Tabs active={tab} onChange={(t) => setQ({ tab: t })} tabs={[["practice", "Practice"], ["team", "Team"], ["providers", "Providers"],
+        ["locations", "Locations"], ["payers", "Payers"], ["staff", "Staff roster"], ["sync", "Notifications and CRM"], ["privacy", "Data and privacy"]]} />
+      {tab === "practice" && <Card title="Practice profile"><PracticeProfileForm /></Card>}
+      {tab === "team" && <Team />}
+      {tab === "providers" && <Card title="Providers"><ProvidersEditor /></Card>}
+      {tab === "locations" && <Card title="Locations"><LocationsEditor /></Card>}
+      {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
+      {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
+      {tab === "sync" && <Sync />}
+      {tab === "privacy" && <Privacy />}
+    </div>
+  );
+}
+
+type Member = { user_id: string | null; full_name: string | null; email: string; role: string; created_at: string | null; pending: boolean; invitation_id: string | null };
+function Team() {
+  const { ctx } = useAuth();
+  const owner = ctx?.role === "practice_owner";
+  const team = useAsync(() => rpc<Member[]>("list_team"), []);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("practice_member");
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string; link?: string } | null>(null);
+  const invite = async () => {
+    setMsg(null);
+    try {
+      const r = await invoke<{ link: string }>("manage-users", { action: "invite_member", email, role });
+      setMsg({ kind: "success", text: `Invitation sent to ${email}. You can also share this link:`, link: r.link }); setEmail(""); team.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  const remove = async (m: Member) => {
+    if (!confirm(`Remove ${m.email}?`)) return;
+    try { await rpc("remove_team_member", { p_user: m.user_id, p_invitation: m.invitation_id }); team.reload(true); }
+    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  return (
+    <Card title="Team members" subtitle="Members can upload files and view reports; only owners sign the BAA, invite users or request deletion">
+      <Loadable state={team}>{(rows) => (
+        <Table rows={rows} rowKey={(r) => r.email} columns={[
+          { key: "name", header: "Name", render: (r) => r.full_name ?? "-" }, { key: "email", header: "Email" },
+          { key: "role", header: "Role", render: (r) => (r.role === "practice_owner" ? "Owner" : "Member") },
+          { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : <Badge tone="green">Active</Badge>) },
+          ...(owner ? [{ key: "x", header: "", render: (r: Member) => r.user_id === ctx?.user_id ? null :
+            <Button variant="ghost" className="!px-2 !py-1 text-red-600" onClick={() => remove(r)}>{r.pending ? "Cancel invite" : "Remove"}</Button> }] : [])]} />
+      )}</Loadable>
+      {owner && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-4">
+          <div className="sm:col-span-2"><Field label="Invite by email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field></div>
+          <Field label="Role"><Select value={role} onChange={(e) => setRole(e.target.value)} options={[["practice_member", "Member"], ["practice_owner", "Owner"]]} /></Field>
+          <div className="self-end"><Button onClick={invite} disabled={!email}>Send invitation</Button></div>
+        </div>
+      )}
+      {msg && <div className="mt-3"><Alert kind={msg.kind}>{msg.text}{msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}</Alert></div>}
+    </Card>
+  );
+}
+
+type SyncRow = { id: number; event: string; status: string; at: string; attempts: number; note: string | null };
+function Sync() {
+  const { ctx } = useAuth();
+  const rows = useAsync(async () => {
+    const { data, error } = await supabase.from("crm_sync_log").select("id,event,status,at,attempts,note").eq("org_id", ctx!.org_id).order("id", { ascending: false });
+    if (error) throw error;
+    return data as SyncRow[];
+  }, [ctx?.org_id]);
+  const [busy, setBusy] = useState(false);
+  const sync = async () => { setBusy(true); await invoke("crm-sync", {}).catch(() => null); setBusy(false); rows.reload(true); };
+  return (
+    <Card title="Updates sent to our team" subtitle="Business contact details and summary numbers only - never patient information"
+      actions={<Button variant="secondary" loading={busy} onClick={sync}>Sync now</Button>}>
+      <Loadable state={rows}>{(r) => (
+        <Table rows={r} rowKey={(x) => String(x.id)} columns={[
+          { key: "event", header: "Event", render: (x) => LEAD_STATUS_LABEL[x.event] ?? x.event },
+          { key: "status", header: "Status", render: (x) => <Badge tone={x.status === "sent" ? "green" : x.status === "failed" ? "red" : "gray"}>
+            {x.status === "skipped" ? "Skipped – demo mode" : x.status}</Badge> },
+          { key: "at", header: "When", render: (x) => dateTime(x.at) }]} />
+      )}</Loadable>
+    </Card>
+  );
+}
+
+type Del = { id: string; status: string; created_at: string; completed_at: string | null };
+function Privacy() {
+  const { ctx } = useAuth();
+  const reqs = useAsync(async () => {
+    const { data, error } = await supabase.from("deletion_requests").select("id,status,created_at,completed_at").eq("org_id", ctx!.org_id).order("created_at", { ascending: false });
+    if (error) throw error;
+    return data as Del[];
+  }, [ctx?.org_id]);
+  const [err, setErr] = useState<string | null>(null);
+  const request = async () => {
+    if (!confirm("Request deletion of all uploaded files, claim data and chart notes? Summary report numbers are kept.")) return;
+    try { await rpc("request_deletion"); reqs.reload(true); } catch (e) { setErr(errorText(e)); }
+  };
+  return (
+    <Card title="Data retention and deletion">
+      <p className="text-sm text-slate-600">If your practice does not become a client, raw uploads and chart notes are deleted automatically 90 days after your report.
+        You can ask us to delete them sooner. An admin confirms the request and the deletion is logged.</p>
+      {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
+      <Loadable state={reqs}>{(rows) => (
+        <div className="mt-4">
+          {rows.map((r) => <div key={r.id} className="mb-2 text-sm">Request from {dateTime(r.created_at)}: <Badge tone={r.status === "completed" ? "green" : "amber"}>{r.status}</Badge>
+            {r.completed_at && ` on ${dateTime(r.completed_at)}`}</div>)}
+          {ctx?.role === "practice_owner" && !rows.some((r) => ["pending", "approved"].includes(r.status)) &&
+            <Button variant="danger" onClick={request}>Request data deletion</Button>}
+        </div>
+      )}</Loadable>
+    </Card>
+  );
+}

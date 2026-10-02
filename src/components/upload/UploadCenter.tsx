@@ -1,0 +1,203 @@
+import { useEffect, useState } from "react";
+import { Link } from "@/lib/router-compat";
+import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { errorText, invoke, rpc, uploadAndParse } from "@/lib/api";
+import { useAsync, useInterval } from "@/lib/hooks";
+import { useAuth } from "@/lib/auth";
+import { downloadCsv } from "@/lib/csv";
+import { ACCEPTED_EXT, BOOKING_URL, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/constants";
+import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
+import type { FileRow } from "@/types";
+import { Alert, Button, Card, FileStatusChip, Loadable, Modal, Select, Textarea } from "@/components/ui";
+import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
+import { Dropzone } from "./Dropzone";
+
+type ChecklistItem = { key: string; label: string; period: string; unlocks: string; required: boolean; done: boolean; types: string[] };
+
+/** onChange fires whenever the checklist changes, so a parent (the setup wizard) can refresh its own status. */
+export function UploadCenter({ compact, onChange }: { compact?: boolean; onChange?: () => void }) {
+  const { ctx } = useAuth();
+  const baa = useAsync(() => rpc<boolean>("has_signed_baa"), []);
+  const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
+  const files = useAsync(async () => {
+    const { data, error } = await supabase.from("files").select("id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error")
+      .eq("org_id", ctx!.org_id).is("parent_file_id", null).or("detected_type.is.null,detected_type.neq.chart_note").order("created_at", { ascending: false });
+    if (error) throw error;
+    return data as FileRow[];
+  }, [ctx?.org_id]);
+  const checklistKey = JSON.stringify(checklist.data ?? null);
+  useEffect(() => { if (checklist.data) onChange?.(); }, [checklistKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [type, setType] = useState("auto");
+  const [busy, setBusy] = useState<string[]>([]);
+  const [rejected, setRejected] = useState<string[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [connect, setConnect] = useState(false);
+  const [addProvider, setAddProvider] = useState<{ npi: string; name: string } | null>(null);
+
+  const active = (files.data ?? []).some((f) => f.status === "parsing") || busy.length > 0;
+  useInterval(() => { files.reload(true); checklist.reload(true); }, 3000, active);
+
+  const upload = async (list: File[], bad: string[]) => {
+    setRejected(bad); setErr(null);
+    for (const f of list) {
+      setBusy((b) => [...b, f.name]);
+      try { await uploadAndParse(ctx!.org_id, f, type); }
+      catch (e) { setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
+      finally { setBusy((b) => b.filter((x) => x !== f.name)); files.reload(true); checklist.reload(true); }
+    }
+  };
+  const reparse = async (id: string) => { await invoke("parse-file", { file_id: id }).catch((e) => setErr(errorText(e))); files.reload(true); checklist.reload(true); };
+  const remove = async (f: FileRow) => {
+    if (!confirm(`Remove ${f.original_name} and the rows it added?`)) return;
+    try {
+      const path = await rpc<string>("delete_file", { p_file_id: f.id });
+      await supabase.storage.from("uploads").remove([path]);
+      files.reload(true); checklist.reload(true);
+    } catch (e) { setErr(errorText(e)); }
+  };
+  const errorList = async (f: FileRow) => {
+    await rpc("log_event", { p_action: "view_file_errors", p_entity: "files", p_entity_id: f.id }).catch(() => null);
+    downloadCsv(`${f.original_name}-errors.csv`, (f.error?.rows ?? []).map((r) => ({ row: r.row, reason: r.reason })), ["row", "reason"]);
+  };
+
+  return (
+    <div className="space-y-6">
+      {baa.data === false && <Alert kind="warning" title="Uploads are locked">Please <Link to="/app/baa">sign the Business Associate Agreement</Link> first.</Alert>}
+      <Card title="Upload checklist" subtitle="Items 1-3 are required for the Tier 1 audit; the rest unlock more findings.">
+        <Loadable state={checklist}>{(items) => (
+          <ol className="divide-y divide-slate-100">
+            {items.map((i, n) => (
+              <li key={i.key} className="flex items-start gap-3 py-3">
+                {i.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-emerald-600" /> : <Circle className="mt-0.5 h-5 w-5 flex-none text-slate-300" />}
+                <div className="flex-1">
+                  <div className="font-medium">{n + 1}. {i.label} {i.required ? <span className="text-xs text-red-600">required</span> : <span className="text-xs text-slate-400">optional</span>}</div>
+                  <div className="text-xs text-slate-500">{i.period} · unlocks {i.unlocks}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}</Loadable>
+      </Card>
+
+      {!compact && <ExportHelp />}
+
+      <Card title="Upload files" actions={<Button variant="secondary" onClick={() => setConnect(true)}><Plug className="h-4 w-4" />Connect my system</Button>}>
+        <div className="mb-3 max-w-xs">
+          <label className="label">Report type</label>
+          <Select value={type} onChange={(e) => setType(e.target.value)} options={UPLOAD_TYPES.map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])} />
+        </div>
+        <Dropzone onFiles={upload} accept={ACCEPTED_EXT} maxBytes={MAX_UPLOAD_BYTES} disabled={baa.data !== true} />
+        {busy.length > 0 && <p className="mt-3 text-sm text-slate-500">Uploading {busy.join(", ")}...</p>}
+        {rejected.map((r) => <div key={r} className="mt-2"><Alert kind="error">{r}</Alert></div>)}
+        {err && <div className="mt-2"><Alert kind="error">{err}</Alert></div>}
+      </Card>
+
+      <Card title="Your files">
+        <Loadable state={files}>{(rows) => rows.length === 0 ? <p className="text-sm text-slate-500">No files yet.</p> : (
+          <ul className="divide-y divide-slate-100">
+            {rows.map((f) => (
+              <li key={f.id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-medium">{f.original_name}</div>
+                    <div className="text-xs text-slate-500">{f.detected_type ? REPORT_TYPE_LABEL[f.detected_type] ?? f.detected_type : "Type not detected yet"} · {dateTime(f.created_at)}
+                      {f.row_count ? ` · ${num(f.row_count)} rows` : ""}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FileStatusChip status={f.status} />
+                    {f.status === "needs_mapping" && <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">Match columns</Link>}
+                    {(f.status === "failed" || (f.status === "uploaded" && !busy.length)) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
+                    <button onClick={() => remove(f)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Remove file"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+                {f.error?.message && <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{f.error.message}</p>}
+                {(f.error?.rows?.length ?? 0) > 0 && <button className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-700" onClick={() => errorList(f)}>
+                  <Download className="h-3 w-3" />Download the error list ({num(f.error?.error_count ?? f.error?.rows?.length)} rows)</button>}
+                {(f.error?.unmatched_providers?.length ?? 0) > 0 && (
+                  <div className="mt-2 rounded-md bg-amber-50 p-3 text-sm">
+                    <div className="font-medium text-amber-900">Providers we could not match</div>
+                    {f.error!.unmatched_providers!.map((u) => (
+                      <div key={u.npi + u.name} className="mt-1 flex items-center justify-between gap-2">
+                        <span>{u.name || "(no name)"} · NPI {u.npi || "blank"} · {u.rows} rows</span>
+                        {ctx?.role === "practice_owner" && <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => setAddProvider(u)}>Add provider</Button>}
+                      </div>
+                    ))}
+                    <p className="mt-2 text-xs text-amber-800">After adding them, press Retry on the file.</p>
+                  </div>
+                )}
+                {f.error?.members && <div className="mt-1 text-xs text-slate-500">{f.error.members.map((m) => `${m.name}: ${m.status}`).join(" · ")}</div>}
+              </li>
+            ))}
+          </ul>
+        )}</Loadable>
+      </Card>
+      <ConnectModal open={connect} onClose={() => setConnect(false)} />
+      <Modal open={!!addProvider} onClose={() => setAddProvider(null)} title="Add provider" wide>
+        {addProvider && <ProvidersEditor prefill={addProvider} onChange={() => setAddProvider(null)} />}
+      </Modal>
+    </div>
+  );
+}
+
+function ExportHelp() {
+  const { ctx } = useAuth();
+  const help = useAsync(async () => {
+    const { data: org } = await supabase.from("organizations").select("pm_system").eq("id", ctx!.org_id).single();
+    const { data } = await supabase.from("help_articles").select("pm_system,report_type,markdown");
+    const rows = (data ?? []) as { pm_system: string; report_type: string; markdown: string }[];
+    const mine = rows.filter((r) => r.pm_system === org?.pm_system);
+    return { pm: org?.pm_system as string | null, rows: mine.length ? mine : rows.filter((r) => r.pm_system === "generic") };
+  }, [ctx?.org_id]);
+  return (
+    <Card title="How to export your reports" subtitle={help.data?.pm ? `Instructions for ${help.data.pm}` : undefined}>
+      <Loadable state={help}>{({ rows }) => (
+        <div className="grid gap-3 md:grid-cols-2">
+          {rows.map((r) => (
+            <details key={r.report_type} className="rounded-md border border-slate-200 p-3 text-sm">
+              <summary className="cursor-pointer font-medium">{REPORT_TYPE_LABEL[r.report_type] ?? r.report_type}</summary>
+              <div className="mt-2 whitespace-pre-line text-slate-600">{r.markdown.replace(/\*\*/g, "")}</div>
+            </details>
+          ))}
+        </div>
+      )}</Loadable>
+    </Card>
+  );
+}
+
+const OPTIONS: [string, string, string][] = [
+  ["guided_session", "We'll do it for you", "Book a short screen-share and our team runs the exports with you."],
+  ["clearinghouse_era", "Clearinghouse ERA feed", "Authorize us to receive a copy of your 835 files from your clearinghouse."],
+  ["sftp", "SFTP drop", "A secure folder where your system or clearinghouse drops nightly exports."],
+  ["pm_api", "Direct PM/EHR connection", "An API connection to your PM system (coming; tell us which one you use)."],
+];
+function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [opt, setOpt] = useState("guided_session");
+  const [notes, setNotes] = useState("");
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async () => {
+    try {
+      await rpc("request_system_connection", { p_option: opt, p_notes: notes });
+      setDone(true);
+      if (opt === "guided_session" && BOOKING_URL) window.open(BOOKING_URL, "_blank", "noopener");
+    } catch (e) { setErr(errorText(e)); }
+  };
+  return (
+    <Modal open={open} onClose={() => { setDone(false); onClose(); }} title="Connect my system"
+      footer={done ? <Button onClick={() => { setDone(false); onClose(); }}>Close</Button> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit}>Send request</Button></>}>
+      {done ? <Alert kind="success">Thanks. Our team will contact you to set this up.</Alert> : (
+        <div className="space-y-2">
+          {err && <Alert kind="error">{err}</Alert>}
+          {OPTIONS.map(([k, t, d]) => (
+            <label key={k} className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm ${opt === k ? "border-brand-600 bg-brand-50" : "border-slate-200"}`}>
+              <input type="radio" checked={opt === k} onChange={() => setOpt(k)} className="mt-1" />
+              <span><span className="font-medium">{t}</span><br /><span className="text-slate-500">{d}</span></span>
+            </label>
+          ))}
+          <Textarea rows={2} placeholder="Anything we should know (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </div>
+      )}
+    </Modal>
+  );
+}

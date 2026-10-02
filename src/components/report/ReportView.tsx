@@ -1,0 +1,97 @@
+import { useState, type ReactNode } from "react";
+import type { Finding, ReportPayload } from "@/types";
+import { Tabs } from "@/components/ui";
+import { Summary } from "./Summary";
+import { RevenueCycle } from "./RevenueCycle";
+import { Denials } from "./Denials";
+import { Underpayments } from "./Underpayments";
+import { Coding } from "./Coding";
+import { Bundling } from "./Bundling";
+import { Compliance } from "./Compliance";
+import { Workflow } from "./Workflow";
+import { Scorecards } from "./Scorecards";
+import { FindingsList } from "./FindingsList";
+import { ActionPlan, type ActionDraft } from "./ActionPlan";
+import { Tier2Encounters } from "./Tier2Encounters";
+import { Comparison } from "./Comparison";
+import { Scorecard } from "./Scorecard";
+import { TeamGaps } from "./TeamGaps";
+import { Recovery } from "./Recovery";
+import { Recommendations } from "./Recommendations";
+import { Approach } from "./Approach";
+import { ENGINE_LABEL } from "@/lib/format";
+
+type Key = "summary" | "score" | "teams" | "recovery" | "roles" | "approach" | "revenue" | "denials" | "underpay" | "coding" | "bundling" | "compliance" | "workflow" | "scorecards"
+  | "encounters" | "compare" | "plan" | "findings" | "checks";
+
+/** One component renders the web report and the PDF (print) from the same payload (PRD 11). */
+export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = true }: {
+  p: ReportPayload; runId?: string; cta?: ReactNode; onAppealList?: (kind: "underpayments" | "denials") => void;
+  readOnly?: boolean; liveData?: boolean }) {
+  const [tab, setTab] = useState<Key>("summary");
+  const [draft, setDraft] = useState<ActionDraft | null>(null);
+  const tier2 = p.meta.tier === 2;
+  const tabs: [Key, string][] = tier2
+    ? [["summary", "Summary"], ["teams", "Where it breaks"], ["scorecards", "Provider scorecards"], ...(liveData && runId ? [["encounters", "Encounter detail"] as [Key, string]] : []),
+       ...(p.comparison ? [["compare", "Re-audit comparison"] as [Key, string]] : []), ["roles", "Recommendations"], ["plan", "Action tracker"], ["findings", "Findings"], ["approach", "Our approach"]]
+    : [["summary", "Summary"], ["score", "Practice scorecard"], ["teams", "Where it breaks"], ["revenue", "A/R and revenue cycle"],
+       ["denials", "Denials"], ["underpay", "Underpayments"], ["coding", "Coding patterns"], ["bundling", "Bundling and edits"],
+       ["compliance", "Compliance screening"], ["workflow", "Front-end workflow"], ["scorecards", "Provider scorecards"],
+       ["recovery", "Recovery and action plan"], ["roles", "Recommendations"], ["findings", "All findings"], ["plan", "Action tracker"],
+       ["approach", "Our approach"], ["checks", "Checks run"]];
+  const onAction = !readOnly && runId && liveData ? (f: Finding) => { setTab("plan"); setDraft({ finding_id: f.id, title: f.fix ?? f.title, type: "template_fix", status: "open" }); } : undefined;
+
+  const render = (k: Key) => {
+    switch (k) {
+      case "summary": return <Summary p={p} cta={cta} />;
+      case "score": return <Scorecard p={p} />;
+      case "teams": return <TeamGaps p={p} />;
+      case "recovery": return <Recovery p={p} />;
+      case "roles": return <Recommendations p={p} />;
+      case "approach": return <Approach cta={cta} />;
+      case "revenue": return <RevenueCycle p={p} />;
+      case "denials": return <Denials p={p} onDownloadAppeals={onAppealList ? () => onAppealList("denials") : undefined} />;
+      case "underpay": return <Underpayments p={p} onDownloadAppeals={onAppealList ? () => onAppealList("underpayments") : undefined} />;
+      case "coding": return <Coding p={p} />;
+      case "bundling": return <Bundling p={p} />;
+      case "compliance": return <Compliance p={p} />;
+      case "workflow": return <Workflow p={p} />;
+      case "scorecards": return <Scorecards p={p} />;
+      case "encounters": return runId ? <Tier2Encounters runId={runId} /> : null;
+      case "compare": return <Comparison p={p} />;
+      case "plan": return <ActionPlan runId={liveData ? runId : undefined} top={p.action_plan} readOnly={readOnly} draft={draft} setDraft={setDraft} />;
+      case "findings": return <FindingsList findings={p.findings} onAction={onAction} />;
+      case "checks": return <Checks p={p} />;
+    }
+  };
+  return (
+    <div>
+      <div className="no-print">
+        <Tabs tabs={tabs} active={tab} onChange={setTab} />
+        {render(tab)}
+      </div>
+      {/* PDF: every section in order */}
+      <div className="print-only">
+        {tabs.filter(([k]) => k !== "checks" && k !== "plan").map(([k, label], i) => (
+          <div key={k} className={i > 0 ? "print-break" : ""}>
+            {i > 0 && <div className="eyebrow mb-3 border-b border-brand-800 pb-2">{label}</div>}
+            {render(k)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Checks({ p }: { p: ReportPayload }) {
+  return (
+    <div className="divide-y divide-slate-100 rounded-md border border-slate-200">
+      {p.checks.map((c) => (
+        <div key={c.engine} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+          <span>{ENGINE_LABEL[c.engine] ?? c.engine}</span>
+          <span className={c.status === "done" ? "text-emerald-700" : "text-slate-500"}>{c.status === "done" ? "Complete" : c.message ?? "Not enough data to assess"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+import { useState } from "react";
+import { errorText, invoke, rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
+import { useAuth } from "@/lib/auth";
+import { dateTime } from "@/lib/format";
+import { Alert, Badge, Button, Card, Field, Input, Loadable, PageHeader, Select, Table } from "@/components/ui";
+
+type U = { user_id: string; full_name: string; email: string; role: string; mfa_enrolled: boolean; last_sign_in_at: string | null; assignments: number };
+const ROLES: [string, string][] = [["coder", "Coder"], ["sales", "Sales"], ["admin", "Admin"]];
+
+/** Invite internal staff, assign roles, MFA status (MFA is enforced for every internal role). */
+export default function Users() {
+  const { ctx } = useAuth();
+  const users = useAsync(() => rpc<U[]>("admin_list_users"), []);
+  const [f, setF] = useState({ email: "", full_name: "", role: "coder" });
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string; link?: string | null } | null>(null);
+  const invite = async () => {
+    setMsg(null);
+    try {
+      const r = await invoke<{ invited_by_email: boolean; link: string | null }>("manage-users", { action: "invite_staff", ...f });
+      setMsg({ kind: "success", text: r.invited_by_email ? `Invitation email sent to ${f.email}.` : "User created. Send them this one-time link to set a password (share it securely):", link: r.link });
+      setF({ email: "", full_name: "", role: "coder" }); users.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  const setRole = async (u: U, role: string) => { try { await rpc("admin_set_user_role", { p_user: u.user_id, p_role: role }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } };
+  const disable = async (u: U) => {
+    if (!confirm(`Disable ${u.email}?`)) return;
+    try { await invoke("manage-users", { action: "disable_staff", user_id: u.user_id }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  return (
+    <div>
+      <PageHeader title="Users" subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up." />
+      {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}{msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}</Alert></div>}
+      <Card title="Invite staff">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Email"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <Field label="Full name"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
+          <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} options={ROLES} /></Field>
+          <div className="self-end"><Button onClick={invite} disabled={!f.email}>Invite</Button></div>
+        </div>
+      </Card>
+      <Card title="Internal users" className="mt-6">
+        <Loadable state={users}>{(rows) => (
+          <Table rows={rows} rowKey={(r) => r.user_id} columns={[
+            { key: "full_name", header: "Name", render: (r) => <><div className="font-medium">{r.full_name}</div><div className="text-xs text-slate-500">{r.email}</div></> },
+            { key: "role", header: "Role", render: (r) => r.user_id === ctx?.user_id ? r.role : <Select className="max-w-[140px]" value={r.role} onChange={(e) => setRole(r, e.target.value)} options={ROLES} /> },
+            { key: "mfa", header: "MFA", render: (r) => <Badge tone={r.mfa_enrolled ? "green" : "amber"}>{r.mfa_enrolled ? "Enrolled" : "Not yet"}</Badge> },
+            { key: "assignments", header: "Assigned practices" }, { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
+            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button> }]} />
+        )}</Loadable>
+      </Card>
+    </div>
+  );
+}

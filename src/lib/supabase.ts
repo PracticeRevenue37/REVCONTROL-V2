@@ -1,29 +1,14 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
-// The practice's own Supabase project. The publishable key is safe in client code.
-const SUPABASE_URL = "https://rudjofkhwrvtsblbxoba.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yadcpb3R5mI8mf9Euq1JEw_Nc7OFbnh";
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-let client: SupabaseClient | null = null;
-
-function getClient(): SupabaseClient {
-  if (!client) {
-    const isBrowser = typeof window !== "undefined";
-    client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: {
-        persistSession: isBrowser,
-        autoRefreshToken: isBrowser,
-        detectSessionInUrl: isBrowser,
-        storageKey: "rcm-audit-auth",
-      },
-    });
-  }
-  return client;
+if (!url || !anonKey) {
+  // eslint-disable-next-line no-console
+  console.error("Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. Copy .env.example to .env and fill them in.");
 }
 
-// Lazy proxy so importing this module during server rendering is safe.
-export const supabase = new Proxy({} as SupabaseClient, {
-  get(_, prop, receiver) {
-    return Reflect.get(getClient(), prop, receiver);
-  },
+/** Browser client: anon key only. All access is enforced by RLS and Edge Functions. */
+export const supabase = createClient(url ?? "http://localhost:54321", anonKey ?? "missing-key", {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
