@@ -34,7 +34,7 @@ export function PortalLayout() {
         {links}
         <div className="mt-auto border-t border-line pt-5">
           <p className="truncate px-3 text-sm font-semibold text-ink-heading" title={ctx?.full_name}>{ctx?.full_name}</p>
-          <p className="truncate px-3 text-xs text-ink-muted" title={ctx?.org_name}>{ctx?.org_name}</p>
+          <p className="truncate px-3 text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</p>
           <Button variant="ghost" className="mt-3 w-full justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
         </div>
       </aside>
@@ -43,7 +43,7 @@ export function PortalLayout() {
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" className="!px-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu className="h-5 w-5" /></Button>
             <div className="lg:hidden"><Brand to="/app" /></div>
-            <span className="hidden truncate text-sm font-medium text-ink-heading lg:block" title={ctx?.org_name}>{ctx?.org_name}</span>
+            <span className="hidden truncate text-sm font-medium text-ink-heading lg:block" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</span>
           </div>
           <span className="hidden truncate text-sm text-ink-muted sm:block lg:max-w-64">{ctx?.full_name}</span>
         </header>
