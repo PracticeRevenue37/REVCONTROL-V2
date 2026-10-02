@@ -10,7 +10,8 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
   ["/app/questionnaire", "Workflow questions", ClipboardList], ["/app/audits", "Audits and reports", FileBarChart],
-  ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion], ["/app/settings", "Settings", Settings],
+  ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion],
+
 ] as const;
 
 export function PortalLayout() {
