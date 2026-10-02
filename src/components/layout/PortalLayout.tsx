@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
-import { ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings, UploadCloud } from "lucide-react";
+import { ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings, UploadCloud } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -8,7 +8,7 @@ import { dropTagsForPrivateArea } from "@/lib/tracking";
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
   ["/app/questionnaire", "Workflow questions", ClipboardList], ["/app/audits", "Audits and reports", FileBarChart],
-  ["/app/settings", "Settings", Settings],
+  ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion], ["/app/settings", "Settings", Settings],
 ] as const;
 
 export function PortalLayout() {
