@@ -1,0 +1,71 @@
+import { useEffect, useMemo, useState } from "react";
+import { Download, Printer, Search } from "lucide-react";
+import { Button } from "@/components/ui";
+import { BOOKING_URL } from "@/lib/constants";
+import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
+import "./report.css";
+
+function Rich({ text = "" }: { text?: string }) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
+}
+function Chip({ value }: { value: string }) { return <span className={`rcm-chip ${/critical|high|week 1|today/i.test(value) ? "rust" : /medium|at risk|30 days/i.test(value) ? "amber" : /ongoing/i.test(value) ? "green" : "blue"}`}>{value}</span>; }
+function TableBlock({ headers, rows, appendix, filter }: { headers: string[]; rows: string[][]; appendix?: boolean; filter?: string }) {
+  const visible = filter ? rows.filter(row => row.some(cell => cell.toLowerCase().includes(filter.toLowerCase()))) : rows;
+  return <div className="rcm-table-scroll"><table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}><thead><tr>{headers.map((h, i) => <th scope="col" key={i}>{h}</th>)}</tr></thead><tbody>{visible.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>{j === 0 ? <strong>{cell}</strong> : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? <Chip value={cell} /> : <Rich text={cell} />}</td>)}</tr>)}</tbody></table></div>;
+}
+function Block({ b, index, pageNumber, search }: { b: RcmBlock; index: number; pageNumber: number; search: string }) {
+  if (b.kind === "columns" || b.kind === "row") return null;
+  if (b.kind === "text") return <p className="rcm-paragraph"><Rich text={b.value} /></p>;
+  if (b.kind === "heading") return <h3 className="rcm-subhead">{b.value}</h3>;
+  if (b.kind === "stat") return <div className={`rcm-stat ${b.tone ?? "navy"}`}><strong>{b.value}</strong><span>{b.detail}</span></div>;
+  if (b.kind === "callout") return <div className={`rcm-callout ${b.tone === "flag" ? "flag" : "info"}`}><strong>{b.value}</strong><p><Rich text={b.detail} /></p></div>;
+  if (b.kind === "bullet") return <div className="rcm-bullet"><span aria-hidden="true">•</span><p><Rich text={b.value} /></p></div>;
+  if (b.kind === "ordered" || b.kind === "finding") return <div className="rcm-finding"><span className="rcm-number">{b.number}</span><div>{b.kind === "finding" && <h3 className="rcm-subhead">{b.value}</h3>}<p><Rich text={b.detail ?? (b.kind === "ordered" ? b.value : "")} /></p></div></div>;
+  if (b.kind === "recommendation") return <div className="rcm-recommendation"><span className="rcm-rec-number">{b.number}</span><div><strong>{b.value}</strong><p><Rich text={b.detail} /></p></div><Chip value={b.timing ?? ""} /></div>;
+  if (b.kind === "team") return <div className="rcm-team"><h3>{b.value}</h3><div><strong>{b.detail}</strong><p>Evidence: {b.extra?.[0]}</p></div></div>;
+  if (b.kind === "approach") return <div className="rcm-approach"><h3>{b.value}</h3><p>{b.detail}</p></div>;
+  if (b.kind === "action") return <div className="rcm-action"><h3>{b.value}</h3><ul>{b.extra?.map((v, i) => <li key={i}>{v}</li>)}</ul></div>;
+  if (b.kind === "score") return <div className="rcm-score-intro"><div className="rcm-score-box"><strong>{b.value}</strong><span>{b.detail}</span><b>{b.extra?.[0]}</b></div><div><p>{b.extra?.[1]}</p><small>{b.extra?.[2]}</small></div></div>;
+  if (b.kind === "scoreRow") return <div className="rcm-score-row"><div><strong>{b.value}</strong><small>{b.detail}</small></div><div className="rcm-score-track"><i style={{ width: `${(b.score ?? 0)*10}%` }} /></div><b>{b.score} / 10</b></div>;
+  if (b.kind === "scale") return <div className="rcm-scale"><div><span /><span /><span /></div><p>{b.extra?.map((s, i) => <b key={i}>{s}</b>)}</p></div>;
+  if (b.kind === "arBar") return <div className="rcm-aging"><div className="rcm-aging-bar">{b.items?.map((item,i) => <span key={i} style={{width:`${item.value}%`}}>{i ? i === 1 ? "12.5%" : "83.7% over 120 days" : ""}</span>)}</div><div className="rcm-aging-legend">{b.items?.map((item,i) => <span key={i}>{item.label}</span>)}</div></div>;
+  if (b.kind === "info") return <div className="rcm-info-grid">{b.items?.map((item,i) => <div key={i}><b className="rcm-eyebrow">{item.label}</b><p>{item.text}</p></div>)}</div>;
+  if (b.kind === "contact") return <div className="rcm-contact"><strong>{b.value}</strong><strong>{b.detail}</strong></div>;
+  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <a key={i} href="#" onClick={e => e.preventDefault()}>{v}</a>)}</div>;
+  if (b.kind === "cta") return <div className="rcm-cta"><div><h3>{b.value}</h3><p>{b.detail}</p></div><div><a href="tel:+16316523106">(631) 652-3106</a><a href="mailto:info@ucontrolbilling.com">info@ucontrolbilling.com</a><a href="https://ucontrolbilling.com">ucontrolbilling.com</a>{BOOKING_URL && <a className="rcm-book no-print" href={BOOKING_URL}>Book the review call</a>}</div></div>;
+  if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
+  return null;
+}
+function Page({ report, page, search }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string }) {
+  const blocks = page.blocks;
+  const renderBlocks = () => blocks.map((b, index) => {
+    if (b.kind === "row") return null;
+    if (b.kind === "columns") {
+      const rows: string[][] = [];
+      for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
+      return <TableBlock key={index} headers={b.cells ?? []} rows={rows} appendix={page.number >= 18} filter={page.number >= 18 ? search : undefined} />;
+    }
+    return <Block key={index} b={b} index={index} pageNumber={page.number} search={search} />;
+  });
+  return <article className={`rcm-page ${page.number === 1 ? 'rcm-cover' : ''}`} id={`rcm-page-${page.number}`}>
+    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
+    <div className="rcm-page-body">{page.number !== 1 && <><div className="rcm-eyebrow">{page.eyebrow}</div><h1>{page.title}</h1></>}{renderBlocks()}</div>
+    {page.number !== 1 && <footer className="rcm-page-footer"><span>{report.footer}</span><b>{page.number} / {report.pages.length}</b></footer>}
+  </article>;
+}
+export function RcmReport({ report, sample = false }: { report: RcmAuditReport; sample?: boolean }) {
+  const [section, setSection] = useState('1');
+  const [search, setSearch] = useState('');
+  const toc = useMemo(() => report.pages.filter((page, i) => i === 0 || report.pages[i-1]?.nav !== page.nav).map(p => ({ nav:p.nav,number:p.number })),[report]);
+  useEffect(() => { const previous = document.title; document.title = report.pdfName.replace(/\.pdf$/, ''); return () => {document.title = previous}; },[report]);
+  function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
+  return <div className="rcm-report">
+    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><Button variant="secondary" onClick={() => window.print()}><Printer size={16}/>Print</Button><Button onClick={() => window.print()}><Download size={16}/>Download PDF</Button></div></div>
+    {sample && <div className="rcm-sample no-print">{report.banner}</div>}
+    <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>
+      <main className="rcm-pages"><div className="rcm-mobile-toc no-print"><label htmlFor="rcm-section">CONTENTS</label><select id="rcm-section" value={section} onChange={e => jump(e.target.value)}>{toc.map(({nav,number})=><option key={number} value={number}>{nav}</option>)}</select></div>
+        <div className="rcm-search no-print"><Search size={16}/><input aria-label="Search appendix" placeholder="Search appendix accounts, patients, categories…" value={search} onChange={e=>setSearch(e.target.value)} /></div>
+        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search}/>)}</main>
+    </div>
+  </div>;
+}
