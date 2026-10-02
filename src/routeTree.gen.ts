@@ -39,6 +39,7 @@ import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
+import { Route as PublicSampleReportHearingRouteImport } from './routes/_public.sample-report.hearing'
 import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
 import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
@@ -200,6 +201,12 @@ const AppUploadRoute = AppUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => AppRoute,
 } as any)
+const PublicSampleReportHearingRoute =
+  PublicSampleReportHearingRouteImport.update({
+    id: '/hearing',
+    path: '/hearing',
+    getParentRoute: () => PublicSampleReportRoute,
+  } as any)
 const AdminOrgsIndexRoute = AdminOrgsIndexRouteImport.update({
   id: '/orgs/',
   path: '/orgs/',
@@ -264,7 +271,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
-  '/sample-report': typeof PublicSampleReportRoute
+  '/sample-report': typeof PublicSampleReportRouteWithChildren
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
@@ -281,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -302,7 +310,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
-  '/sample-report': typeof PublicSampleReportRoute
+  '/sample-report': typeof PublicSampleReportRouteWithChildren
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
@@ -320,6 +328,7 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
+  '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
@@ -345,7 +354,7 @@ export interface FileRoutesById {
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/reset': typeof PublicResetRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
-  '/_public/sample-report': typeof PublicSampleReportRoute
+  '/_public/sample-report': typeof PublicSampleReportRouteWithChildren
   '/_public/security': typeof PublicSecurityRoute
   '/_public/signup': typeof PublicSignupRoute
   '/_public/terms': typeof PublicTermsRoute
@@ -363,6 +372,7 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/_public/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/app/upload'
     | '/admin/'
     | '/app/'
+    | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/admin/orgs/'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/admin/orgs'
@@ -487,6 +499,7 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/admin/'
     | '/app/'
+    | '/_public/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/admin/orgs/'
@@ -719,6 +732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_public/sample-report/hearing': {
+      id: '/_public/sample-report/hearing'
+      path: '/hearing'
+      fullPath: '/sample-report/hearing'
+      preLoaderRoute: typeof PublicSampleReportHearingRouteImport
+      parentRoute: typeof PublicSampleReportRoute
+    }
     '/admin/orgs/': {
       id: '/admin/orgs/'
       path: '/orgs'
@@ -792,6 +812,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PublicSampleReportRouteChildren {
+  PublicSampleReportHearingRoute: typeof PublicSampleReportHearingRoute
+}
+
+const PublicSampleReportRouteChildren: PublicSampleReportRouteChildren = {
+  PublicSampleReportHearingRoute: PublicSampleReportHearingRoute,
+}
+
+const PublicSampleReportRouteWithChildren =
+  PublicSampleReportRoute._addFileChildren(PublicSampleReportRouteChildren)
+
 interface PublicRouteChildren {
   PublicAcceptInviteRoute: typeof PublicAcceptInviteRoute
   PublicFreeAuditRoute: typeof PublicFreeAuditRoute
@@ -800,7 +831,7 @@ interface PublicRouteChildren {
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResetRoute: typeof PublicResetRoute
   PublicResetPasswordRoute: typeof PublicResetPasswordRoute
-  PublicSampleReportRoute: typeof PublicSampleReportRoute
+  PublicSampleReportRoute: typeof PublicSampleReportRouteWithChildren
   PublicSecurityRoute: typeof PublicSecurityRoute
   PublicSignupRoute: typeof PublicSignupRoute
   PublicTermsRoute: typeof PublicTermsRoute
@@ -815,7 +846,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResetRoute: PublicResetRoute,
   PublicResetPasswordRoute: PublicResetPasswordRoute,
-  PublicSampleReportRoute: PublicSampleReportRoute,
+  PublicSampleReportRoute: PublicSampleReportRouteWithChildren,
   PublicSecurityRoute: PublicSecurityRoute,
   PublicSignupRoute: PublicSignupRoute,
   PublicTermsRoute: PublicTermsRoute,
