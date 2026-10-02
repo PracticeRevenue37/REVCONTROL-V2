@@ -43,7 +43,7 @@ export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = t
 
   const render = (k: Key) => {
     switch (k) {
-      case "summary": return <Summary p={p} cta={cta} />;
+      case "summary": return <div data-tour="report-headline"><Summary p={p} cta={cta} /></div>;
       case "score": return <div data-tour="report-score"><Scorecard p={p} /></div>;
       case "teams": return <TeamGaps p={p} />;
       case "recovery": return <Recovery p={p} />;
