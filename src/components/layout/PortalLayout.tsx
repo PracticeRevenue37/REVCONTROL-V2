@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
-import { ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
+import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -13,6 +13,40 @@ const NAV = [
   ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion],
 
 ] as const;
+
+/** Bottom-of-sidebar user button: avatar + name + down arrow, expands to profile options. */
+function UserMenu({ ctx, signOut, nav, close }: {
+  ctx: { full_name?: string | null; org_name?: string | null } | null | undefined;
+  signOut: () => Promise<void>;
+  nav: (to: string) => void;
+  close: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const name = ctx?.full_name ?? "My account";
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+  const item = "w-full justify-start";
+  return (
+    <div className="border-t border-line pt-4">
+      <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
+        className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">{initials}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink-heading" title={name}>{name}</span>
+          <span className="block truncate text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
+      </button>
+      {menuOpen && (
+        <div className="mt-1 space-y-1">
+          <Button variant="ghost" className={item} onClick={() => { close(); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> Edit profile</Button>
+          <Button variant="ghost" className={item} onClick={() => { close(); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
+          <Button variant="ghost" className={item} onClick={async () => { close(); await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 export function PortalLayout() {
   const { ctx, signOut } = useAuth();
@@ -34,14 +68,8 @@ export function PortalLayout() {
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex no-print">
         <div className="mb-10 px-2"><Brand to="/app" /></div>
         {links}
-        <div className="mt-auto border-t border-line pt-5">
-          <p className="truncate px-3 text-sm font-semibold text-ink-heading" title={ctx?.full_name ?? undefined}>{ctx?.full_name}</p>
-          <p className="truncate px-3 text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</p>
-          <div className="mt-3 space-y-1">
-            <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> My profile</Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
-          </div>
-          <Button variant="ghost" className="mt-1 w-full justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
+        <div className="mt-auto">
+          <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -58,11 +86,9 @@ export function PortalLayout() {
           <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white p-4 shadow-xl" aria-label="Mobile navigation">
             <div className="mb-7 flex items-center justify-between"><Brand to="/app" /><Button variant="ghost" onClick={() => setOpen(false)} aria-label="Close menu">✕</Button></div>
             {links}
-            <div className="mt-4 space-y-1 border-t border-line pt-4">
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> My profile</Button>
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
+            <div className="mt-auto">
+              <UserMenu ctx={ctx} signOut={signOut} nav={(to) => nav(to)} close={() => setOpen(false)} />
             </div>
-            <Button variant="ghost" className="mt-auto justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
           </aside>
         </div>}
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
