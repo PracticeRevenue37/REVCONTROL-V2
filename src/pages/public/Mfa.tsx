@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { isInternal, useAuth } from "@/lib/auth";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 
 /** MFA for internal roles (PRD 5, 13.2): enroll an authenticator app once, then verify at each sign-in. */
@@ -28,7 +28,8 @@ export default function Mfa() {
     })();
   }, []);
 
-  useEffect(() => { if (ctx?.aal === "aal2") nav("/admin", { replace: true }); }, [ctx?.aal, nav]);
+  const home = isInternal(ctx?.role) ? "/admin" : "/app";
+  useEffect(() => { if (ctx?.aal === "aal2") nav(home, { replace: true }); }, [ctx?.aal, nav, home]);
 
   const verify = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,13 +41,13 @@ export default function Mfa() {
     setBusy(false);
     if (v.error) return setErr(errorText(v.error));
     await refresh();
-    nav("/admin", { replace: true });
+    nav(home, { replace: true });
   };
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="text-2xl">Two-step verification</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-500">Internal staff must use an authenticator app to access practice data.</p>
+      <p className="mb-6 mt-1 text-sm text-slate-500">{isInternal(ctx?.role) ? "Internal staff must use an authenticator app to access practice data." : "Enter the 6-digit code from your authenticator app."}</p>
       <form onSubmit={verify} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         {err && <Alert kind="error">{err}</Alert>}
         {!factorId && !err && <Spinner />}
