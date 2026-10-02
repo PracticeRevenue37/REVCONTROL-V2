@@ -51,6 +51,8 @@ function UserMenu({ ctx, signOut, nav, close }: {
 export function PortalLayout() {
   const { ctx, signOut } = useAuth();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const onChatPage = pathname.startsWith("/app/assistant");
   const [open, setOpen] = useState(false);
   useEffect(() => { dropTagsForPrivateArea(); }, []);
   const links = (
