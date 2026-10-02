@@ -1,4 +1,4 @@
-export type RcmBlock = { kind: string; value?: string; detail?: string; tone?: string; extra?: string[]; cells?: string[]; number?: string; timing?: string };
+export type RcmBlock = { kind: string; value?: string; detail?: string; tone?: string; extra?: string[]; cells?: string[]; number?: string; timing?: string; score?: number; items?: {label?: string; text?: string; value?: number}[] };
 export type RcmAuditReport = { template: "rcm_ar_audit"; practiceName: string; practiceShort: string; brandName: string; specialtyLine: string; headerBrand: string; tagline: string; reportDate: string; footer: string; reportTitle: string; banner: string; pdfName: string; pages: {number: number; nav: string; eyebrow: string; title: string; blocks: RcmBlock[]}[] };
 export const demoHearingReport: RcmAuditReport = {
   "template": "rcm_ar_audit",
@@ -18,26 +18,61 @@ export const demoHearingReport: RcmAuditReport = {
       "number": 1,
       "nav": "Cover",
       "eyebrow": "APPENDIX",
-      "title": "",
+      "title": "Revenue Cycle & A/R Audit",
       "blocks": [
         {
-          "kind": "pair",
-          "value": "UControl Billing",
-          "detail": "Revenue Cycle Management · Brentwood, NY",
-          "extra": [
-            "PRACTICE AUDIT REPORT",
-            "Revenue Cycle & A/R Audit",
-            "Bayview Hearing Associates (BVHA)",
-            "Clearwave Hearing · Audiology & Hearing Aids · New York"
+          "kind": "stat",
+          "value": "$409,906",
+          "detail": "Insurance A/R reviewed",
+          "tone": "navy"
+        },
+        {
+          "kind": "stat",
+          "value": "84%",
+          "detail": "of A/R over 120 days",
+          "tone": "rust"
+        },
+        {
+          "kind": "stat",
+          "value": "$534,952",
+          "detail": "Written off since Sept 2024",
+          "tone": "rust"
+        },
+        {
+          "kind": "stat",
+          "value": "26/100",
+          "detail": "Practice score (target 85+)",
+          "tone": "rust"
+        },
+        {
+          "kind": "info",
+          "items": [
+            {
+              "label": "SCOPE",
+              "text": "Insurance aging run 9/18/26 and worked through 9/21/26 (50 pages, all providers); Pending Chart, Missing Claims and Write-off logs dated 9/25/26."
+            },
+            {
+              "label": "STANDARD APPLIED",
+              "text": "Every claim group checked against CMS, NY Medicaid (eMedNY), Anthem (Empire) BCBS, FEP and EmblemHealth rules as of 9/29/26."
+            },
+            {
+              "label": "PREPARED BY",
+              "text": "UControl Billing / Practice Revenue Management Inc."
+            },
+            {
+              "label": "DATE",
+              "text": "September 29, 2026"
+            }
           ]
         },
         {
-          "kind": "pair",
-          "value": "Confidential. This report contains protected health information and is intended only for authorized BVHA staff. Findings are drawn from billing records; each should be confirmed against the clinical chart. Recovery figures are estimates.",
-          "detail": "37 Grand Blvd, Brentwood, NY 11717",
-          "extra": [
-            "(631) 652-3106 · info@ucontrolbilling.com · ucontrolbilling.com"
-          ]
+          "kind": "text",
+          "value": "Confidential. This report contains protected health information and is intended only for authorized BVHA staff. Findings are drawn from billing records; each should be confirmed against the clinical chart. Recovery figures are estimates."
+        },
+        {
+          "kind": "contact",
+          "value": "37 Grand Blvd, Brentwood, NY 11717",
+          "detail": "(631) 652-3106 · info@ucontrolbilling.com · ucontrolbilling.com"
         }
       ]
     },
@@ -50,6 +85,24 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "text",
           "value": "This is a practice in revenue-cycle distress. The money is not being lost at the payer; it is being lost inside the practice, before and after claims go out."
+        },
+        {
+          "kind": "stat",
+          "value": "$342,902",
+          "detail": "of A/R is past 120 days. Industry data puts collection odds at that age below 30%.",
+          "tone": "rust"
+        },
+        {
+          "kind": "stat",
+          "value": "≈ $22,000",
+          "detail": "in charges written off every month since September 2024 ($534,952 in total).",
+          "tone": "rust"
+        },
+        {
+          "kind": "stat",
+          "value": "58",
+          "detail": "services dispensed or performed and never billed; 11 already past 90-day filing windows.",
+          "tone": "blue"
         },
         {
           "kind": "callout",
@@ -92,7 +145,7 @@ export const demoHearingReport: RcmAuditReport = {
       "title": "Practice score: 26/100. Target: 85+.",
       "blocks": [
         {
-          "kind": "pair",
+          "kind": "score",
           "value": "26",
           "detail": "out of 100",
           "extra": [
@@ -102,56 +155,60 @@ export const demoHearingReport: RcmAuditReport = {
           ]
         },
         {
-          "kind": "pair",
-          "value": "BVHA today: 26",
-          "detail": "90-day target: 60",
+          "kind": "scale",
           "extra": [
+            "BVHA today: 26",
+            "90-day target: 60",
             "6-month target: 85+"
           ]
         },
         {
-          "kind": "text",
-          "value": "x / 10"
-        },
-        {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "A/R aging health",
-          "detail": "96% of A/R over 90 days vs. <10–13.5% benchmark"
+          "detail": "96% of A/R over 90 days vs. <10–13.5% benchmark",
+          "score": 1
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Documentation & coding compliance",
-          "detail": "SIU prepayment review; 26 BCBS denials for records not supporting the code; DOS before dispensing"
+          "detail": "SIU prepayment review; 26 BCBS denials for records not supporting the code; DOS before dispensing",
+          "score": 2
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Write-off governance",
-          "detail": "$534,952 written off with no reason codes; duplicate and swapped entries"
+          "detail": "$534,952 written off with no reason codes; duplicate and swapped entries",
+          "score": 2
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Charge capture",
-          "detail": "58 services unbilled; 17 over 60 days old"
+          "detail": "58 services unbilled; 17 over 60 days old",
+          "score": 3
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Front-end eligibility & authorization",
-          "detail": "OON on EPO plans, FEP without prior approval, wrong primary payer"
+          "detail": "OON on EPO plans, FEP without prior approval, wrong primary payer",
+          "score": 3
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Payment posting",
-          "detail": "~$23,800 paid but unposted; one check cashed in Aug 2025"
+          "detail": "~$23,800 paid but unposted; one check cashed in Aug 2025",
+          "score": 3
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Denial management & follow-up",
-          "detail": "Median 437 days on the Pending Chart; 46 accounts untouched since 6/16/25"
+          "detail": "Median 437 days on the Pending Chart; 46 accounts untouched since 6/16/25",
+          "score": 3
         },
         {
-          "kind": "stat",
+          "kind": "scoreRow",
           "value": "Payer-rule application",
-          "detail": "FEP cap, Medicaid invoice pricing and filing limits not applied at submission"
+          "detail": "FEP cap, Medicaid invoice pricing and filing limits not applied at submission",
+          "score": 4
         },
         {
           "kind": "text",
@@ -288,6 +345,22 @@ export const demoHearingReport: RcmAuditReport = {
             "Rework is repeated, not resolved",
             "At risk"
           ]
+        },
+        {
+          "kind": "heading",
+          "value": "BENCHMARK SOURCES"
+        },
+        {
+          "kind": "links",
+          "extra": [
+            "BENCHMARK SOURCES",
+            "#",
+            "HFMA / MGMA aging and NCR targets (Persistex summary)",
+            "AHA 2024 denial rate; under-5% target",
+            "Days in A/R, clean claim rate",
+            "MGMA A/R over 90 days, denial rate, NCR (ProMD summary)",
+            "Collection probability by age; 120+ under 5%; rework cost"
+          ]
         }
       ]
     },
@@ -302,8 +375,44 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "The billing notes show real daily effort: calls logged, portals checked, records uploaded. But the handoffs between front desk, clinical staff, billing and management are broken, so the same claims come back again and again."
         },
         {
-          "kind": "text",
-          "value": "Evidence:"
+          "kind": "team",
+          "value": "Front desk & intake",
+          "detail": "Plan type, network, hearing-aid benefit, prior approval and referral are not verified before fittings.",
+          "extra": [
+            "Out-of-network fittings on EPO plans (Kapoor, Lenz, Mendel); FEP hearing aids with no prior approval (A. Jordan); wrong primary on file (Peters, Torres, Baxter, Leigh); no Medicare order (Ansel)."
+          ]
+        },
+        {
+          "kind": "team",
+          "value": "Charge entry",
+          "detail": "Services are not entered, and hearing aids are entered on the fitting-visit date instead of the dispensing date.",
+          "extra": [
+            "58 services never billed; Alvarez, Persaud and Ellison billed months before dispensing."
+          ]
+        },
+        {
+          "kind": "team",
+          "value": "Clinical documentation",
+          "detail": "Records sent to payers do not support the code billed, and dispensing forms, invoices and delivery receipts are missing.",
+          "extra": [
+            "26 BCBS denials for records not supporting V5261; Serrano and Guerra waiting on dispensing form or invoice."
+          ]
+        },
+        {
+          "kind": "team",
+          "value": "Billing & A/R",
+          "detail": "The team is working accounts every day, but work repeats instead of closing and is not escalated.",
+          "extra": [
+            "Records re-uploaded four times with no reference (Mirza); 46 accounts untouched since the 6/16/25 batch; EOBs printed and \"sent to office\" instead of posted."
+          ]
+        },
+        {
+          "kind": "team",
+          "value": "Practice management",
+          "detail": "No one owns decisions the billing team is waiting on, or the Empire relationship.",
+          "extra": [
+            "Pending Chart items unanswered a median 437 days; Empire rep contact outstanding since January 2024; SIU letter not actioned; write-offs approved \"per office\" with no reason."
+          ]
         },
         {
           "kind": "callout",
@@ -324,19 +433,30 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "BVHA carries **$409,906** in insurance A/R. **84% ($342,902)** is over 120 days old, and BCBS NY alone is **$239,065 (58%)**. The larger losses sit outside the aging report."
         },
         {
-          "kind": "pair",
+          "kind": "stat",
           "value": "58",
           "detail": "services never billed (52 hearing aids): $125K–$380K in charges",
-          "extra": [
-            "$534,952",
-            "written off since Sept 2024; $496,790 of it hearing aids",
-            "~$23,800",
-            "already paid but not posted to accounts"
-          ]
+          "tone": "blue"
+        },
+        {
+          "kind": "stat",
+          "value": "$534,952",
+          "detail": "written off since Sept 2024; $496,790 of it hearing aids",
+          "tone": "rust"
+        },
+        {
+          "kind": "stat",
+          "value": "~$23,800",
+          "detail": "already paid but not posted to accounts",
+          "tone": "navy"
         },
         {
           "kind": "heading",
           "value": "What the guideline review changed"
+        },
+        {
+          "kind": "text",
+          "value": "Checked against CMS and New York payer rules, **most denials in this A/R are valid under payer policy**, not payer error. That changes what is realistically collectible:"
         },
         {
           "kind": "bullet",
@@ -359,24 +479,29 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Top priorities"
         },
         {
-          "kind": "bullet",
-          "value": "Respond to the Empire SIU prepayment review and hold claims billed before the dispensing date."
+          "kind": "ordered",
+          "value": "Respond to the Empire SIU prepayment review and hold claims billed before the dispensing date.",
+          "number": "1"
         },
         {
-          "kind": "bullet",
-          "value": "Bill the 58 missing services, oldest first, before filing windows close."
+          "kind": "ordered",
+          "value": "Bill the 58 missing services, oldest first, before filing windows close.",
+          "number": "2"
         },
         {
-          "kind": "bullet",
-          "value": "Post the ~$23,800 already paid and move patient balances to patients."
+          "kind": "ordered",
+          "value": "Post the ~$23,800 already paid and move patient balances to patients.",
+          "number": "3"
         },
         {
-          "kind": "bullet",
-          "value": "Submit every hearing-aid claim with invoice, dispensing form and signed proof of delivery."
+          "kind": "ordered",
+          "value": "Submit every hearing-aid claim with invoice, dispensing form and signed proof of delivery.",
+          "number": "4"
         },
         {
-          "kind": "bullet",
-          "value": "Verify plan type, network, benefit and authorization before every fitting."
+          "kind": "ordered",
+          "value": "Verify plan type, network, benefit and authorization before every fitting.",
+          "number": "5"
         },
         {
           "kind": "callout",
@@ -397,13 +522,20 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Aging by bucket, total insurance A/R of $409,906 (report run 9/18/26, transactions through 7/1/26):"
         },
         {
-          "kind": "pair",
-          "value": "12.5%",
-          "detail": "83.7% over 120 days",
-          "extra": [
-            "60–90 days: $15,622",
-            "90–120 days: $51,382",
-            "Over 120 days: $342,902"
+          "kind": "arBar",
+          "items": [
+            {
+              "value": 3.8,
+              "label": "60–90 days: $15,622"
+            },
+            {
+              "value": 12.5,
+              "label": "90–120 days: $51,382"
+            },
+            {
+              "value": 83.7,
+              "label": "Over 120 days: $342,902"
+            }
           ]
         },
         {
@@ -674,6 +806,16 @@ export const demoHearingReport: RcmAuditReport = {
       "title": "Rules 6–10: filing limits, Medicare-linked plans and Medicaid pricing",
       "blocks": [
         {
+          "kind": "columns",
+          "cells": [
+            "#",
+            "Rule area",
+            "Governing rule",
+            "What BVHA's claims show",
+            "Audit verdict"
+          ]
+        },
+        {
           "kind": "row",
           "cells": [
             "6",
@@ -728,6 +870,23 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "To confirm before final adjustments",
           "detail": "The rendering provider's credential on each 69210 claim; each member's plan type (commercial, FEP, Medicare Advantage, supplement or Medicaid); and the original submission date of every 2023–2024 claim. Rules checked as of 9/29/2026.",
           "tone": "info"
+        },
+        {
+          "kind": "heading",
+          "value": "SOURCES"
+        },
+        {
+          "kind": "links",
+          "extra": [
+            "SOURCES",
+            "#",
+            "CMS · Audiology services",
+            "CMS · CR 12091 (AB modifier)",
+            "AAO-HNS · Cerumen removal coding",
+            "FEP 2025 Standard/Basic · Hearing aids",
+            "Anthem NY · Commercial timely filing",
+            "Anthem NY · Medicare Advantage providers"
+          ]
         }
       ]
     },
@@ -738,19 +897,17 @@ export const demoHearingReport: RcmAuditReport = {
       "title": "Where the revenue is leaking",
       "blocks": [
         {
-          "kind": "pair",
+          "kind": "finding",
+          "number": "1",
           "value": "1",
-          "detail": "BCBS hearing-aid claims are stalled on the Pending Chart",
-          "extra": [
-            "47 BCBS lines worth **$223,085**; median 437 days on the chart, 29 items over a year. By DOS: $48,484 from 2023, $108,262 from 2024, $58,943 from 2025, $3,298 from 2026."
-          ]
+          "detail": "BCBS hearing-aid claims are stalled on the Pending Chart"
         },
         {
-          "kind": "row",
+          "kind": "columns",
           "cells": [
-            "Table Root cause",
+            "Root cause",
             "Lines",
-            "Amount ($):"
+            "Amount ($)"
           ]
         },
         {
@@ -802,22 +959,26 @@ export const demoHearingReport: RcmAuditReport = {
           ]
         },
         {
-          "kind": "pair",
+          "kind": "text",
+          "value": "Repeated \"code does not represent the service\" denials plus the SIU review point to a documentation and coding mismatch, not individual claim errors."
+        },
+        {
+          "kind": "finding",
+          "number": "2",
           "value": "Paid claims are not posted ($23,797)",
-          "detail": "31 Healthfirst accounts ($19,422) are noted \"paid, EOB sent to office\" but carry full charges. BCBS paid Sandhu (acct 4129) in August 2025 and the check was cashed. Lorenz (acct 4130): $2,500 paid, not posted. Printing EOBs for the office overstates A/R and hides patient balances.",
-          "extra": []
+          "detail": "31 Healthfirst accounts ($19,422) are noted \"paid, EOB sent to office\" but carry full charges. BCBS paid Sandhu (acct 4129) in August 2025 and the check was cashed. Lorenz (acct 4130): $2,500 paid, not posted. Printing EOBs for the office overstates A/R and hides patient balances."
         },
         {
-          "kind": "pair",
+          "kind": "finding",
+          "number": "3",
           "value": "Secondary claims were never billed",
-          "detail": "Medicare crossover balances still flagged unbilled: Palmer (acct 4131, $4,188), Lorenz (acct 4130, $2,798), Keane (acct 4132, open since July 2024), and six small coinsurance balances.",
-          "extra": []
+          "detail": "Medicare crossover balances still flagged unbilled: Palmer (acct 4131, $4,188), Lorenz (acct 4130, $2,798), Keane (acct 4132, open since July 2024), and six small coinsurance balances."
         },
         {
-          "kind": "pair",
+          "kind": "finding",
+          "number": "4",
           "value": "58 services were never billed",
-          "detail": "Services from 1/12/26 to 9/22/26: 52 hearing aids, 5 exams, 1 combined, across 12 locations (FH 14, VS 9, BK 7, BB 6). 17 are over 60 days old and 11 over 90, past the 90-day windows of Medicaid and Medicare Advantage plans.",
-          "extra": []
+          "detail": "Services from 1/12/26 to 9/22/26: 52 hearing aids, 5 exams, 1 combined, across 12 locations (FH 14, VS 9, BK 7, BB 6). 17 are over 60 days old and 11 over 90, past the 90-day windows of Medicaid and Medicare Advantage plans."
         }
       ]
     },
@@ -828,15 +989,18 @@ export const demoHearingReport: RcmAuditReport = {
       "title": "Process gaps behind the denials",
       "blocks": [
         {
-          "kind": "pair",
+          "kind": "finding",
+          "number": "5",
           "value": "Hearing-aid claims go out without what payers require",
-          "detail": "Charges for V5261 range from $2,000 to $6,990. Emblem priced one claim at $0 (Abbott), denied another on units (Fuller) and repeatedly asked for invoices already sent (Karim, Noel, Philpott). Ten Emblem, Healthcare Partners and SOMOS lines ($56,346) are at final follow-up after partial payment, which Medicaid pricing rules largely explain.",
-          "extra": [
-            "**Fix:** every hearing-aid claim carries the manufacturer invoice (brand, model, serial), dispensing form and signed proof of delivery at first submission."
-          ]
+          "detail": "Charges for V5261 range from $2,000 to $6,990. Emblem priced one claim at $0 (Abbott), denied another on units (Fuller) and repeatedly asked for invoices already sent (Karim, Noel, Philpott). Ten Emblem, Healthcare Partners and SOMOS lines ($56,346) are at final follow-up after partial payment, which Medicaid pricing rules largely explain."
         },
         {
           "kind": "text",
+          "value": "**Fix:** every hearing-aid claim carries the manufacturer invoice (brand, model, serial), dispensing form and signed proof of delivery at first submission."
+        },
+        {
+          "kind": "finding",
+          "number": "6",
           "value": "Front-end eligibility and authorization failures"
         },
         {
@@ -860,16 +1024,27 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Missing or misassigned authorization (A. Jordan, Valdez, Whitley); Railroad Medicare portal inactive."
         },
         {
-          "kind": "pair",
-          "value": "$534,952 written off since September 2024 with no reason codes",
-          "detail": "Log errors: Evelyn Watts ($7,438) listed twice; Rosalie Ramos's exam and hearing-aid amounts swapped; one entry dated 2002; seven lines with no amount. Without reason codes, winnable denials cannot be told apart from true bad debt.",
-          "extra": []
+          "kind": "finding",
+          "number": "7",
+          "value": "$534,952 written off since September 2024 with no reason codes"
         },
         {
-          "kind": "pair",
+          "kind": "columns",
+          "cells": [
+            "Service",
+            "Entries",
+            "Amount ($)"
+          ]
+        },
+        {
+          "kind": "text",
+          "value": "Log errors: Evelyn Watts ($7,438) listed twice; Rosalie Ramos's exam and hearing-aid amounts swapped; one entry dated 2002; seven lines with no amount. Without reason codes, winnable denials cannot be told apart from true bad debt."
+        },
+        {
+          "kind": "finding",
+          "number": "8",
           "value": "Follow-up is active but not closing",
-          "detail": "46 accounts were last billed in one batch on 6/16/2025 with no rebill or appeal since. Records were re-uploaded without tracking references (Mirza, fourth attempt; Mehta). Pending Chart items depend on office responses that are not coming back.",
-          "extra": []
+          "detail": "46 accounts were last billed in one batch on 6/16/2025 with no rebill or appeal since. Records were re-uploaded without tracking references (Mirza, fourth attempt; Mehta). Pending Chart items depend on office responses that are not coming back."
         }
       ]
     },
@@ -879,6 +1054,22 @@ export const demoHearingReport: RcmAuditReport = {
       "eyebrow": "RECOVERY OUTLOOK",
       "title": "The biggest opportunity is billing what was never billed",
       "blocks": [
+        {
+          "kind": "columns",
+          "cells": [
+            "Bucket",
+            "Estimate ($)",
+            "Basis"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "- Table Bucket (bold)",
+            "Estimate ($) (right)",
+            "Basis:"
+          ]
+        },
         {
           "kind": "row",
           "cells": [
@@ -930,6 +1121,41 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "heading",
           "value": "Action plan"
+        },
+        {
+          "kind": "action",
+          "value": "First two weeks",
+          "extra": [
+            "Resubmit Alvarez (acct 4101) with DOS 6/1/26 by 9/29/26",
+            "Respond to the Empire SIU review",
+            "Hold claims billed before dispensing; start look-back",
+            "Void duplicate primaries (Tenzin, Joseph)",
+            "Bill the 58 missing services",
+            "Post paid claims; move FEP excess and Purcell to patients",
+            "Confirm plan type on every open hearing-aid account"
+          ]
+        },
+        {
+          "kind": "action",
+          "value": "Within 30 days",
+          "extra": [
+            "Enroll in ERA/EFT and auto-post payments",
+            "Bill all open secondary claims",
+            "Call the Empire provider rep on 5 escalated accounts",
+            "Clear the Pending Chart with the office in one session",
+            "Reactivate the Railroad Medicare portal"
+          ]
+        },
+        {
+          "kind": "action",
+          "value": "Within 60–90 days",
+          "extra": [
+            "Hearing-aid claim packet on every submission",
+            "One fee schedule per code and technology level",
+            "Verify network, benefit, auth and referral before fitting",
+            "Reason codes and approval on every write-off; hardship policy",
+            "Review exam documentation for test necessity"
+          ]
         }
       ]
     },
@@ -988,6 +1214,15 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "heading",
           "value": "Targets to hold the team to"
+        },
+        {
+          "kind": "columns",
+          "cells": [
+            "Metric",
+            "Today",
+            "90 days",
+            "6 months"
+          ]
         },
         {
           "kind": "row",
@@ -1183,18 +1418,55 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "We would run the compliance look-back first, then clear the unbilled backlog and posting gap, and work recoverable A/R with payer-specific appeal packets."
         },
         {
-          "kind": "pair",
-          "value": "2019",
-          "detail": "Serving practices since, from Brentwood, NY",
-          "extra": [
-            "50 states",
-            "Providers served nationwide",
-            "HIPAA",
-            "ISO 27001 · ISO 9001 · AAPC-certified coders"
-          ]
+          "kind": "approach",
+          "value": "Compliance look-back",
+          "detail": "Billed DOS vs. dispensing date on every hearing-aid claim; SIU response package; 69210 and exam-necessity review."
         },
         {
-          "kind": "pair",
+          "kind": "approach",
+          "value": "Charge capture",
+          "detail": "Bill the 58 missing services oldest-first and reconcile daily so nothing leaves the office unbilled."
+        },
+        {
+          "kind": "approach",
+          "value": "Payment posting",
+          "detail": "ERA/EFT enrollment and auto-posting, so paid claims leave A/R the week they pay."
+        },
+        {
+          "kind": "approach",
+          "value": "Denial management",
+          "detail": "Root-cause every denial and fix the rule upstream, starting with the hearing-aid claim packet."
+        },
+        {
+          "kind": "approach",
+          "value": "Eligibility and authorization",
+          "detail": "Plan type, network, hearing-aid benefit, prior approval and referral checked before every fitting."
+        },
+        {
+          "kind": "approach",
+          "value": "Reporting",
+          "detail": "Monthly denial rate, days in A/R and write-offs by reason, readable in five minutes."
+        },
+        {
+          "kind": "stat",
+          "value": "2019",
+          "detail": "Serving practices since, from Brentwood, NY",
+          "tone": "navy"
+        },
+        {
+          "kind": "stat",
+          "value": "50 states",
+          "detail": "Providers served nationwide",
+          "tone": "navy"
+        },
+        {
+          "kind": "stat",
+          "value": "HIPAA",
+          "detail": "ISO 27001 · ISO 9001 · AAPC-certified coders",
+          "tone": "navy"
+        },
+        {
+          "kind": "cta",
           "value": "Next step: a 30-minute review of these findings",
           "detail": "We will walk through the claim-level appendix and agree on the first two weeks.",
           "extra": [
