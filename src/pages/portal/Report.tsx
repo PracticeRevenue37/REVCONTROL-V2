@@ -71,6 +71,11 @@ export default function Report() {
       </div>
     ) : report.template === "rcm_ar_audit" || (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
       <RcmReport report={report.payload as RcmAuditReport} />
+    ) : !((payload: Partial<ReportPayload>) => payload.meta && payload.headline && Array.isArray(payload.kpis) && Array.isArray(payload.findings))(report.payload as Partial<ReportPayload>) ? (
+      <div>
+        <PageHeader title="Audit report" />
+        <Alert kind="info" title="Full report not available">The saved summary does not include the complete audit report yet.</Alert>
+      </div>
     ) : (
       <div>
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}

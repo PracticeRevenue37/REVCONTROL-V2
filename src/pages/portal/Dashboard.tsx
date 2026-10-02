@@ -30,7 +30,10 @@ export default function Dashboard() {
     const { data, error } = await supabase.from("reports").select("payload").eq("run_id", latest.id).not("published_at", "is", null)
       .is("unpublished_at", null).order("version", { ascending: false }).limit(1);
     if (error) throw error;
-    return (data?.[0]?.payload as ReportPayload | undefined) ?? null;
+    const payload = data?.[0]?.payload as Partial<ReportPayload> | undefined;
+    // Narrative-only report rows contain `summary`, not the full audit payload.
+    return payload?.meta && payload.headline && Array.isArray(payload.kpis) && Array.isArray(payload.findings)
+      ? payload as ReportPayload : null;
   }, [latest?.id]);
   return (
     <div>
