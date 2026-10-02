@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
-import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
+import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { Button } from "@/components/ui";
 import { ThemeToggle } from "./ThemeToggle";
+import botImg from "@/assets/assistant-bot.png";
 
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
