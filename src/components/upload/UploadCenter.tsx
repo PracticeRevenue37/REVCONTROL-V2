@@ -146,21 +146,32 @@ function ExportHelp() {
     const { data: org } = await supabase.from("organizations").select("pm_system").eq("id", ctx!.org_id).single();
     const { data } = await supabase.from("help_articles").select("pm_system,report_type,markdown");
     const rows = (data ?? []) as { pm_system: string; report_type: string; markdown: string }[];
-    const mine = rows.filter((r) => r.pm_system === org?.pm_system);
-    return { pm: org?.pm_system as string | null, rows: mine.length ? mine : rows.filter((r) => r.pm_system === "generic") };
+    return { pm: org?.pm_system as string | null, rows };
   }, [ctx?.org_id]);
+  const [pick, setPick] = useState<string | null>(null);
+  const sys = pick ?? (help.data?.pm && PM_GUIDES[help.data.pm] ? help.data.pm : "Other");
+  const guide = PM_GUIDES[sys];
+  const custom = (help.data?.rows ?? []).filter((r) => r.pm_system === sys);
   return (
-    <Card title="How to export your reports" subtitle={help.data?.pm ? `Instructions for ${help.data.pm}` : undefined}>
-      <Loadable state={help}>{({ rows }) => (
+    <Card title="How to export your reports" subtitle={`Step-by-step guide for ${sys}`}>
+      <div className="mb-3 max-w-xs"><label className="label">Your billing system</label>
+        <Select value={sys} onChange={(e) => setPick(e.target.value)} options={PM_SYSTEMS} /></div>
+      <Loadable state={help}>{() => (
         <div className="grid gap-3 md:grid-cols-2">
-          {rows.map((r) => (
+          {custom.length ? custom.map((r) => (
             <details key={r.report_type} className="rounded-md border border-slate-200 p-3 text-sm">
               <summary className="cursor-pointer font-medium">{REPORT_TYPE_LABEL[r.report_type] ?? r.report_type}</summary>
               <div className="mt-2 whitespace-pre-line text-slate-600">{r.markdown.replace(/\*\*/g, "")}</div>
             </details>
+          )) : guide.steps.map(([title, steps]) => (
+            <details key={title} className="rounded-md border border-slate-200 p-3 text-sm">
+              <summary className="cursor-pointer font-medium">{title}</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-600">{steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            </details>
           ))}
         </div>
       )}</Loadable>
+      <p className="mt-3 text-sm text-slate-600">{guide.connect} Rather not export by hand? Use <strong>Connect my system</strong> above.</p>
     </Card>
   );
 }
@@ -174,11 +185,12 @@ const OPTIONS: [string, string, string][] = [
 function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [opt, setOpt] = useState("guided_session");
   const [notes, setNotes] = useState("");
+  const [extra, setExtra] = useState({ system: "", clearinghouse: "", contact: "" });
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const submit = async () => {
     try {
-      await rpc("request_system_connection", { p_option: opt, p_notes: notes });
+      await rpc("request_system_connection", { p_option: opt, p_notes: [extra.system && `System: ${extra.system}`, extra.clearinghouse && `Clearinghouse: ${extra.clearinghouse}`, extra.contact && `IT contact: ${extra.contact}`, notes].filter(Boolean).join("\n") });
       setDone(true);
       if (opt === "guided_session" && BOOKING_URL) window.open(BOOKING_URL, "_blank", "noopener");
     } catch (e) { setErr(errorText(e)); }
@@ -195,6 +207,13 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
               <span><span className="font-medium">{t}</span><br /><span className="text-slate-500">{d}</span></span>
             </label>
           ))}
+          {opt === "clearinghouse_era" && <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-600">
+            <p className="mb-2">In your clearinghouse (Availity, Waystar, Office Ally...), add UControl Billing as a <strong>secondary ERA recipient</strong>. We will send you the exact details.</p>
+            <Input placeholder="Your clearinghouse name" value={extra.clearinghouse} onChange={(e) => setExtra({ ...extra, clearinghouse: e.target.value })} /></div>}
+          {opt === "sftp" && <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-600">
+            <p className="mb-2">We create a private secure folder just for your practice. Your system sends reports there each night and we read them automatically.</p>
+            <Input placeholder="Who sets up exports (name and email)" value={extra.contact} onChange={(e) => setExtra({ ...extra, contact: e.target.value })} /></div>}
+          {(opt === "pm_api" || opt === "sftp") && <Select value={extra.system} onChange={(e) => setExtra({ ...extra, system: e.target.value })} options={PM_SYSTEMS} placeholder="Your billing system" />}
           <Textarea rows={2} placeholder="Anything we should know (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       )}
