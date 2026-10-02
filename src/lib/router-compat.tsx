@@ -26,7 +26,7 @@ export function useLocation() {
 }
 
 export function useParams<T extends Record<string, string | undefined> = Record<string, string | undefined>>(): Readonly<Partial<T>> {
-  return useTsParams({ strict: false }) as Partial<T>;
+  return useTsParams({ strict: false } as never) as Partial<T>;
 }
 
 type SearchInit = URLSearchParams | string | Record<string, string>;
