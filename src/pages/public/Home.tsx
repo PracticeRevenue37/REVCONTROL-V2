@@ -1,11 +1,8 @@
 import { BarChart3, FileCheck2, Lock, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
 import { LinkButton } from "@/components/ui";
-import { SAMPLE_REPORT } from "@/data/sampleReport";
-import { KpiTiles } from "@/components/report/KpiTiles";
-import { usd } from "@/lib/format";
+import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 
 export default function Home() {
-  const p = SAMPLE_REPORT;
   return (
     <div>
       <section className="bg-gradient-to-b from-brand-50 to-white">
@@ -15,17 +12,18 @@ export default function Home() {
             <h1 className="mt-3 text-4xl leading-tight md:text-5xl">Find the money your practice is losing to denials, underpayments and coding gaps</h1>
             <p className="mt-4 text-lg text-slate-600">Upload your billing reports and get a scored, dollar-quantified audit report, built for dermatology practices.
               Every calculation is done by rules in code and checked by certified coders.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <LinkButton to="/free-audit" className="px-6 py-3 text-base">Get your free audit</LinkButton>
               <LinkButton to="/sample-report" variant="secondary" className="px-6 py-3 text-base">See a sample report</LinkButton>
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-            <div className="text-xs font-medium uppercase text-slate-500">Sample report · fictional practice</div>
-            <div className="mt-2 text-sm text-slate-600">Estimated annual revenue opportunity</div>
-            <div className="text-5xl font-bold text-brand-800">{usd(p.headline.usd)}</div>
-            <div className="mt-6"><KpiTiles kpis={p.kpis} compact /></div>
-          </div>
+          <LeakCalculator />
+        </div>
+        <div className="mx-auto max-w-6xl px-4 pb-10 md:px-6">
+          <ul className="grid grid-cols-2 gap-3 text-sm font-medium text-brand-800 md:grid-cols-4">
+            {([[ShieldCheck, "HIPAA safeguards"], [FileCheck2, "BAA signed before upload"], [Lock, "Encrypted"], [UserCheck, "Certified coders"]] as const).map(([I, t]) => (
+              <li key={t} className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-white px-3 py-2"><I className="h-5 w-5 flex-none" />{t}</li>))}
+          </ul>
         </div>
       </section>
 
