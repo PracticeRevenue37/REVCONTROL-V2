@@ -33,7 +33,7 @@ export function PortalLayout() {
         <div className="mb-10 px-2"><Brand to="/app" /></div>
         {links}
         <div className="mt-auto border-t border-line pt-5">
-          <p className="truncate px-3 text-sm font-semibold text-ink-heading" title={ctx?.full_name}>{ctx?.full_name}</p>
+          <p className="truncate px-3 text-sm font-semibold text-ink-heading" title={ctx?.full_name ?? undefined}>{ctx?.full_name}</p>
           <p className="truncate px-3 text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</p>
           <Button variant="ghost" className="mt-3 w-full justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
         </div>
