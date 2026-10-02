@@ -14,6 +14,40 @@ const NAV = [
 
 ] as const;
 
+/** Bottom-of-sidebar user button: avatar + name + down arrow, expands to profile options. */
+function UserMenu({ ctx, signOut, nav, close }: {
+  ctx: { full_name?: string; org_name?: string } | null | undefined;
+  signOut: () => Promise<void>;
+  nav: (to: string) => void;
+  close: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const name = ctx?.full_name ?? "My account";
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+  const item = "w-full justify-start";
+  return (
+    <div className="border-t border-line pt-4">
+      <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuMenuSafe(menuOpen)}
+        className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">{initials}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink-heading" title={name}>{name}</span>
+          <span className="block truncate text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
+      </button>
+      {menuOpen && (
+        <div className="mt-1 space-y-1">
+          <Button variant="ghost" className={item} onClick={() => { close(); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> Edit profile</Button>
+          <Button variant="ghost" className={item} onClick={() => { close(); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
+          <Button variant="ghost" className={item} onClick={async () => { close(); await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+function menuMenuSafe(v: boolean) { return v ? "true" : "false"; }
+
 export function PortalLayout() {
   const { ctx, signOut } = useAuth();
   const nav = useNavigate();
