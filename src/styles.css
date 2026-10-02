@@ -113,6 +113,9 @@
   html.dark .text-white, html.dark .bg-brand-700.text-white,
   html.dark .bg-brand-800.text-white { color: #fff; }
   html.dark .bg-brand-700 .text-white, html.dark .bg-brand-800 .text-white { color: #fff; }
+  html.dark a:not([class*="text-"]):not(.rcm-report a) { color: #9ce2d3; }
+  html.dark a.bg-brand-700, html.dark a.bg-brand-800,
+  html.dark a.bg-brand-900, html.dark a.bg-brand-600 { color: #fff; }
   /* Keep the report document itself paper-white on screen and in PDF. */
   html.dark .rcm-report h1, html.dark .rcm-report h2, html.dark .rcm-report h3 { color: var(--rcm-navy); }
   html.dark .rcm-report input, html.dark .rcm-report select { background-color: #fff; color: var(--rcm-ink); border-color: var(--rcm-border); }
