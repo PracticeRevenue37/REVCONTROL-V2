@@ -31,7 +31,7 @@ function Block({ b }: { b: RcmBlock }) {
   if (b.kind === "arBar") return <div className="rcm-aging"><div className="rcm-aging-bar">{b.items?.map((item,i) => <span key={i} style={{width:`${item.value}%`}}>{item.text}</span>)}</div><div className="rcm-aging-legend">{b.items?.map((item,i) => <span key={i}>{item.label}</span>)}</div></div>;
   if (b.kind === "info") return <div className="rcm-info-grid">{b.items?.map((item,i) => <div key={i}><b className="rcm-eyebrow">{item.label}</b><p>{item.text}</p></div>)}</div>;
   if (b.kind === "contact") return <div className="rcm-contact"><strong>{b.value}</strong><strong>{b.detail}</strong></div>;
-  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <span key={i}>{v}</span>)}</div>;
+  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <a key={i} href={b.href ?? "#"}>{v}</a>)}</div>;
   if (b.kind === "cta") return <div className="rcm-cta"><div><h3>{b.value}</h3><p>{b.detail}</p></div><div><a href={`tel:${b.extra?.[0]?.replace(/[^\d+]/g, "")}`}>{b.extra?.[0]}</a><a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a><a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>{BOOKING_URL && <a className="rcm-book no-print" href={BOOKING_URL}>Book the review call</a>}</div></div>;
   if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
   return null;
