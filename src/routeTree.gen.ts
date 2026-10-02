@@ -33,6 +33,7 @@ import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -45,6 +46,8 @@ import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
 import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
+import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
+import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
@@ -172,6 +175,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiAssistantRoute = ApiAssistantRouteImport.update({
+  id: '/api/assistant',
+  path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -233,6 +241,16 @@ const AdminQaEncounterIdRoute = AdminQaEncounterIdRouteImport.update({
   path: '/qa/$encounterId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AppAssistantIndexRoute = AppAssistantIndexRouteImport.update({
+  id: '/assistant/',
+  path: '/assistant/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssistantThreadIdRoute = AppAssistantThreadIdRouteImport.update({
+  id: '/assistant/$threadId',
+  path: '/assistant/$threadId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
   id: '/audits/',
   path: '/audits/',
@@ -287,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -297,9 +316,11 @@ export interface FileRoutesByFullPath {
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
   '/admin/qa/': typeof AdminQaIndexRoute
+  '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -326,6 +347,7 @@ export interface FileRoutesByTo {
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -337,9 +359,11 @@ export interface FileRoutesByTo {
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
   '/admin/qa': typeof AdminQaIndexRoute
+  '/app/assistant': typeof AppAssistantIndexRoute
   '/app/audits': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -371,6 +395,7 @@ export interface FileRoutesById {
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -382,9 +407,11 @@ export interface FileRoutesById {
   '/_public/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
   '/admin/qa/': typeof AdminQaIndexRoute
+  '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -417,6 +444,7 @@ export interface FileRouteTypes {
     | '/admin/reference'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/assistant'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -427,9 +455,11 @@ export interface FileRouteTypes {
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/app/assistant/$threadId'
     | '/sample-report/'
     | '/admin/orgs/'
     | '/admin/qa/'
+    | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
     | '/app/audits/$runId/report'
@@ -456,6 +486,7 @@ export interface FileRouteTypes {
     | '/admin/reference'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/assistant'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -467,9 +498,11 @@ export interface FileRouteTypes {
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/app/assistant/$threadId'
     | '/sample-report'
     | '/admin/orgs'
     | '/admin/qa'
+    | '/app/assistant'
     | '/app/audits'
     | '/admin/audits/$runId/report'
     | '/app/audits/$runId/report'
@@ -500,6 +533,7 @@ export interface FileRouteTypes {
     | '/admin/reference'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/assistant'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -511,9 +545,11 @@ export interface FileRouteTypes {
     | '/_public/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/app/assistant/$threadId'
     | '/_public/sample-report/'
     | '/admin/orgs/'
     | '/admin/qa/'
+    | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
     | '/app/audits/$runId/report'
@@ -528,6 +564,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiAssistantRoute: typeof ApiAssistantRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -700,6 +737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/assistant': {
+      id: '/api/assistant'
+      path: '/api/assistant'
+      fullPath: '/api/assistant'
+      preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/': {
       id: '/app/'
       path: '/'
@@ -783,6 +827,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/qa/$encounterId'
       preLoaderRoute: typeof AdminQaEncounterIdRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/app/assistant/': {
+      id: '/app/assistant/'
+      path: '/assistant'
+      fullPath: '/app/assistant/'
+      preLoaderRoute: typeof AppAssistantIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/assistant/$threadId': {
+      id: '/app/assistant/$threadId'
+      path: '/assistant/$threadId'
+      fullPath: '/app/assistant/$threadId'
+      preLoaderRoute: typeof AppAssistantThreadIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/audits/': {
       id: '/app/audits/'
@@ -926,6 +984,8 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppAssistantThreadIdRoute: typeof AppAssistantThreadIdRoute
+  AppAssistantIndexRoute: typeof AppAssistantIndexRoute
   AppAuditsIndexRoute: typeof AppAuditsIndexRoute
   AppAuditsRunIdReportRoute: typeof AppAuditsRunIdReportRoute
   AppAuditsRunIdSampleRoute: typeof AppAuditsRunIdSampleRoute
@@ -939,6 +999,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppAssistantThreadIdRoute: AppAssistantThreadIdRoute,
+  AppAssistantIndexRoute: AppAssistantIndexRoute,
   AppAuditsIndexRoute: AppAuditsIndexRoute,
   AppAuditsRunIdReportRoute: AppAuditsRunIdReportRoute,
   AppAuditsRunIdSampleRoute: AppAuditsRunIdSampleRoute,
@@ -954,6 +1016,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiAssistantRoute: ApiAssistantRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
