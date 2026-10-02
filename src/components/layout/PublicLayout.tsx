@@ -7,6 +7,7 @@ import { LinkButton, Button } from "@/components/ui";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { captureUtm, loadMarketingTags, setConsent } from "@/lib/tracking";
 import { useAuth } from "@/lib/auth";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function PublicLayout() {
   const loc = useLocation();
@@ -27,8 +28,9 @@ export function PublicLayout() {
             {session ? <LinkButton to="/app" variant="secondary">My portal</LinkButton>
               : <Link to="/login" className="text-sm text-slate-600 no-underline hover:text-slate-900">Log in</Link>}
             <LinkButton to="/free-audit">Get your free audit</LinkButton>
+            <ThemeToggle />
           </nav>
-          <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-6 w-6" /></button>
+          <div className="flex items-center gap-1 md:hidden"><ThemeToggle /><Button variant="ghost" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-6 w-6" /></Button></div>
         </div>
         {open && (
           <nav className="space-y-2 border-t border-slate-100 px-4 py-3 md:hidden">
