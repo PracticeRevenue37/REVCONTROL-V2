@@ -92,8 +92,8 @@ export function PortalLayout() {
           </aside>
         </div>}
         <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
-          className="no-print fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg transition-colors hover:bg-brand-800">
-          <MessageCircleQuestion className="h-6 w-6" />
+          className="no-print fixed bottom-4 right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none">
+          <img src={botImg} alt="" aria-hidden="true" className="h-16 w-16 drop-shadow-[0_8px_18px_rgba(11,64,82,0.35)]" />
         </button>
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
