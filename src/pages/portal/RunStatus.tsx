@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
-import { CheckCircle2, Clock, Loader2, MinusCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, MinusCircle, RotateCw, XCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { errorText, invoke } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { ENGINE_LABEL, RUN_STATUS_LABEL, usd } from "@/lib/format";
 import type { AuditRun } from "@/types";
-import { Alert, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
+import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
+
+const STALL_MS = 3 * 60 * 1000;
 
 type Job = { engine: string; status: string; started_at: string | null; finished_at: string | null; error: string | null };
 
@@ -21,10 +25,32 @@ export default function RunStatus() {
     return { run: r.data as AuditRun, jobs: (j.data ?? []) as Job[], findings: ((f as { data: unknown }).data ?? []) as { engine: string; dollar_impact: number | null; direction: string | null }[] };
   }, [runId]);
   const run = state.data?.run;
-  const busy = !!run && ["queued", "running", "scoring"].includes(run.status);
-  useInterval(() => state.reload(true), 2000, busy);
-
   const jobs = state.data?.jobs ?? [];
+  const busy = !!run && ["queued", "running", "scoring"].includes(run.status);
+  // A run still "queued" with no check started after a few minutes never got picked up.
+  const stalled = !!run && run.status === "queued" && !run.started_at
+    && !jobs.some((j) => j.started_at || j.status !== "queued")
+    && Date.now() - Date.parse(run.created_at) > STALL_MS;
+  // Poll quickly while work is happening; slowly while stalled so the page stays light.
+  useInterval(() => state.reload(true), stalled ? 30000 : 2000, busy);
+
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [startSent, setStartSent] = useState(false);
+  const restart = async () => {
+    if (!run) return;
+    setStarting(true); setStartError(null);
+    try {
+      await invoke("run-audit", { run_id: run.id });
+      setStartSent(true);
+      state.reload(true);
+    } catch (e) {
+      setStartError(errorText(e));
+    } finally {
+      setStarting(false);
+    }
+  };
+
   const finished = jobs.filter((j) => j.finished_at && j.started_at);
   const avg = finished.length ? finished.reduce((s, j) => s + (Date.parse(j.finished_at!) - Date.parse(j.started_at!)), 0) / finished.length : 3000;
   const left = jobs.filter((j) => ["queued", "running"].includes(j.status)).length;
@@ -32,7 +58,7 @@ export default function RunStatus() {
 
   return (
     <div>
-      <PageHeader title="Your audit is running" subtitle={run ? RUN_STATUS_LABEL[run.status] : undefined} />
+      <PageHeader title={stalled ? "Your audit hasn't started yet" : "Your audit is running"} subtitle={run ? (stalled ? "Waiting to start" : RUN_STATUS_LABEL[run.status]) : undefined} />
       <Loadable state={state}>{({ run, jobs, findings }) => (
         <div className="space-y-6">
           <OpportunityCard jobs={jobs} findings={findings} />
@@ -40,7 +66,17 @@ export default function RunStatus() {
           {(run.status === "qa_pending" || run.status === "failed") && (
             <Alert kind="info" title="We're finishing your report">Our team is doing a final check. We'll email you as soon as it is ready - usually within one business day.</Alert>
           )}
-          {busy && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
+          {stalled && (
+            <Alert kind="warning" title="This audit is waiting to start">
+              <p>It was started on {run.created_at.slice(0, 10)} but processing has not begun. You don't need to start a new audit - try starting this one again.</p>
+              {startSent && !startError && <p className="mt-2 font-medium">Start request sent. This page will update as checks begin.</p>}
+              {startError && <p className="mt-2 font-medium">Couldn't start it: {startError}. Please contact support and mention this audit.</p>}
+              <Button className="mt-3" onClick={restart} disabled={starting}>
+                {starting ? <><Loader2 className="h-4 w-4 animate-spin" />Starting...</> : <><RotateCw className="h-4 w-4" />Start processing again</>}
+              </Button>
+            </Alert>
+          )}
+          {busy && !stalled && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
           <Card title="Checks">
             <ul className="divide-y divide-slate-100">
               {jobs.map((j) => (
