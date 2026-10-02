@@ -184,7 +184,6 @@
   html.dark .guide-cta-avatar { background: #0b4052; }
   html.dark .guide-cta-arrow { background: #12677d; }
 }
-}
 
 @utility scroll-fade {
   mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
