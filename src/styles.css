@@ -96,6 +96,8 @@
   html.dark .bg-brand-100 { background-color: #1b4a5b; }
   html.dark .bg-red-50 { background-color: #3d2529; }
   html.dark .bg-amber-50, html.dark .bg-warning-50 { background-color: #443317; }
+  html.dark .bg-accent-50 { background-color: #3a2b25; }
+  html.dark .text-accent-700 { color: #ffc49f; }
   html.dark .bg-emerald-50, html.dark .bg-success-50 { background-color: #153528; }
   html.dark .border-line, html.dark .border-slate-100, html.dark .border-slate-200,
   html.dark .border-slate-300, html.dark .border-input, html.dark .divide-line > :not(:last-child),
@@ -116,6 +118,9 @@
   html.dark a:not([class*="text-"]):not(.rcm-report a) { color: #a0ddeb; }
   html.dark a.bg-brand-700, html.dark a.bg-brand-800,
   html.dark a.bg-brand-900, html.dark a.bg-brand-600 { color: #fff; }
+  html.dark .bg-gradient-to-b.from-brand-50.to-white { background-image: linear-gradient(to bottom, #153544, #101f2a); }
+  html.dark .bg-accent-50 .text-ink { color: #deebef; }
+  html.dark .bg-brand-800 .text-brand-100 { color: #d9f0f6; }
   /* Keep the report document itself paper-white on screen and in PDF. */
   html.dark .rcm-report h1, html.dark .rcm-report h2, html.dark .rcm-report h3 { color: var(--rcm-navy); }
   html.dark .rcm-report input, html.dark .rcm-report select { background-color: #fff; color: var(--rcm-ink); border-color: var(--rcm-border); }
