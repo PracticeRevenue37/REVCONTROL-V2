@@ -11,8 +11,10 @@ import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
 import { ReportView } from "@/components/report/ReportView";
+import { RcmReport } from "@/components/report-rcm/Report";
+import type { RcmAuditReport } from "@/data/demoHearingReport";
 
-type ReportRow = { id: string; version: number; payload: ReportPayload; published_at: string | null; unpublished_at: string | null };
+type ReportRow = { id: string; version: number; template?: string; payload: ReportPayload | RcmAuditReport; published_at: string | null; unpublished_at: string | null };
 
 export default function Report() {
   const { runId } = useParams();
@@ -21,7 +23,7 @@ export default function Report() {
   const state = useAsync(async () => {
     const [r, rep, t2] = await Promise.all([
       supabase.from("audit_runs").select("*").eq("id", runId!).single(),
-      supabase.from("reports").select("id,version,payload,published_at,unpublished_at").eq("run_id", runId!).order("version", { ascending: false }),
+       supabase.from("reports").select("*").eq("run_id", runId!).order("version", { ascending: false }),
       supabase.from("audit_runs").select("id,status").eq("source_run_id", runId!).eq("tier", 2).is("baseline_run_id", null).limit(1),
     ]);
     if (r.error) throw r.error;
@@ -67,6 +69,8 @@ export default function Report() {
         {run.status === "scoring" ? <Spinner label="Publishing your report..." /> :
           <Alert kind="info" title="We're finishing your report">Our team is doing a final check before your report is released. We'll email you when it is ready.</Alert>}
       </div>
+    ) : report.template === "rcm_ar_audit" || (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
+      <RcmReport report={report.payload as RcmAuditReport} />
     ) : (
       <div>
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}
@@ -80,7 +84,7 @@ export default function Report() {
             {run.tier === 2 && owner && !run.baseline_run_id && <Button variant="secondary" onClick={reaudit} loading={busy}><RefreshCw className="h-4 w-4" />Start 90-day re-audit</Button>}
           </>} />
         {err && <div className="mb-4 no-print"><Alert kind="error">{err}</Alert></div>}
-        <ReportView p={report.payload} runId={run.id} onAppealList={appeal}
+         <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={appeal}
           cta={<div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-200 bg-brand-50 p-5">
             <div><div className="font-semibold text-brand-900">Talk through your results with our team</div>
               <div className="text-sm text-brand-800">A 20-minute review call: what to fix first and how to recover the money.</div></div>
