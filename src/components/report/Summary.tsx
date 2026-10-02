@@ -25,7 +25,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         </Section>
       )}
 
-      {buckets.length > 0 && <MoneyMap buckets={buckets} />}
+      {buckets.length > 0 && <MoneyMap buckets={buckets as [string, number][]} />}
 
       <Section title="Top priorities">
         <ol className="divide-y divide-slate-100 rounded-md border border-slate-200">
