@@ -4,12 +4,31 @@
 /* Contents of the original src/index.css (Tailwind v3 directives replaced by the two lines above). */
 
 @layer base {
-  h1, h2, h3 { @apply font-serif font-semibold text-slate-900; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600; }
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-page font-sans text-ink; line-height: 1.55; overflow-x: hidden; }
+  h1, h2, h3 { @apply font-serif font-semibold text-ink-heading; line-height: 1.2; }
+  h1 { font-size: 2.25rem; }
+  h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.25rem; }
+  @media (min-width: 1024px) { h1 { font-size: 3rem; } }
+  .eyebrow { @apply text-sm font-semibold uppercase tracking-[0.14em] text-brand-600; }
   a { @apply text-brand-700; }
+  /* iOS Safari zooms on inputs under 16px: force 1rem everywhere */
+  input, select, textarea { font-size: 1rem !important; }
+  table, .tabular { font-variant-numeric: tabular-nums; }
+  button, [role="tab"] { min-height: 44px; }
+  :focus-visible { outline: 2px solid #2f5aa8; outline-offset: 2px; }
 }
 
-@utility input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 disabled:bg-slate-50; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@utility scroll-fade {
+  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+
+@utility input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 disabled:bg-slate-50; }
 @utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
 @utility th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
 @utility td { @apply px-3 py-2 text-sm text-slate-700; }

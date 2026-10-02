@@ -3,6 +3,8 @@ import type { ReportPayload } from "@/types";
 import { SeverityBadge } from "@/components/ui";
 import { BUCKET_LABEL, usd } from "@/lib/format";
 import { KpiTiles } from "./KpiTiles";
+import { TEAM_LABEL, teamOf } from "@/lib/insights";
+import type { Finding } from "@/types";
 import { Cover } from "./Cover";
 import { Section } from "./common";
 
@@ -14,6 +16,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
     <div>
       <Cover p={p} />
       {p.meta.data_warning && <p className="mb-4 text-sm text-amber-700">{p.meta.data_warning}</p>}
+      {top5.length > 0 && <FixFirst findings={top5.slice(0, 3)} />}
       {p.kpis?.length > 0 && <div className="report-section mb-8"><KpiTiles kpis={p.kpis} /></div>}
 
       {p.narrative && (
@@ -22,18 +25,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         </Section>
       )}
 
-      {buckets.length > 0 && (
-        <Section title="Where the money is">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {buckets.map(([k, v]) => (
-              <div key={k} className="rounded-md border border-slate-200 p-3">
-                <div className="text-xs text-slate-500">{BUCKET_LABEL[k] ?? k}</div>
-                <div className="font-serif text-xl font-semibold text-brand-800">{usd(v)}</div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
+      {buckets.length > 0 && <MoneyMap buckets={buckets as [string, number][]} />}
 
       <Section title="Top priorities">
         <ol className="divide-y divide-slate-100 rounded-md border border-slate-200">
@@ -63,4 +55,46 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
 
 export function Disclaimer({ text }: { text: string }) {
   return <p className="report-section rounded-md bg-slate-100 p-4 text-xs leading-relaxed text-slate-600"><strong>Disclaimer. </strong>{text}</p>;
+}
+
+const MAP_COLORS = ["bg-accent-600", "bg-accent-500", "bg-brand-500", "bg-brand-700", "bg-brand-900", "bg-brand-200"];
+/** Stacked bar of opportunity buckets with the dollar amount under each. */
+function MoneyMap({ buckets }: { buckets: [string, number][] }) {
+  const total = buckets.reduce((s, [, v]) => s + Number(v), 0) || 1;
+  return (
+    <Section title="Money map">
+      <div className="flex h-5 overflow-hidden rounded-full" aria-hidden>
+        {buckets.map(([k, v], i) => <span key={k} className={MAP_COLORS[i % MAP_COLORS.length]} style={{ width: `${(Number(v) / total) * 100}%` }} />)}
+      </div>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {buckets.map(([k, v], i) => (
+          <li key={k} className="flex items-start gap-2 rounded-md border border-line p-3">
+            <span className={`mt-1.5 h-3 w-3 flex-none rounded-sm ${MAP_COLORS[i % MAP_COLORS.length]}`} />
+            <div className="min-w-0"><div className="text-sm text-ink-muted">{BUCKET_LABEL[k] ?? k} · {Math.round((Number(v) / total) * 100)}%</div>
+              <div className="tabular font-serif text-xl font-semibold text-brand-800">{usd(v)}</div></div>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** The three most important findings as cards: severity, dollars, owner team, short explanation. */
+function FixFirst({ findings }: { findings: Finding[] }) {
+  return (
+    <div className="report-section mb-8">
+      <h2 className="mb-3 text-2xl">Fix these first</h2>
+      <div className="grid gap-3 md:grid-cols-3">
+        {findings.map((f) => (
+          <div key={f.id} className="flex flex-col rounded-lg border border-line border-t-4 border-t-accent-500 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><SeverityBadge severity={f.severity} />
+              {Number(f.dollar_impact) > 0 && <span className="tabular font-serif text-lg font-semibold text-accent-700">{usd(f.dollar_impact)}</span>}</div>
+            <div className="mt-2 font-semibold text-ink-heading">{f.title}</div>
+            {(f.fix || f.detail) && <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{f.fix ?? f.detail}</p>}
+            <div className="mt-auto pt-3 text-sm font-medium text-brand-700">Owner: {TEAM_LABEL[teamOf(f)]}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

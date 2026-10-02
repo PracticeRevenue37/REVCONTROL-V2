@@ -4,7 +4,20 @@ import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { consentGiven, storedUtm } from "@/lib/tracking";
 import { CONTACT_CONSENT_TEXT, PM_SYSTEMS, PROVIDER_COUNTS, SPECIALTIES } from "@/lib/constants";
+import { z } from "zod";
 import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
+
+const schema = z.object({
+  full_name: z.string().trim().min(2, "Enter your full name.").max(100),
+  email: z.string().trim().email("Enter a valid email address.").max(255),
+  phone: z.string().trim().regex(/^[0-9+()\-.\s]{7,20}$/, "Enter a valid phone number."),
+  practice_name: z.string().trim().min(2, "Enter your practice name.").max(150),
+  specialty: z.string().min(1, "Choose a specialty."),
+  provider_count: z.string().min(1, "Choose the number of providers."),
+  pm_system: z.string().min(1, "Choose your PM / EHR system."),
+  password: z.string().min(10, "Use at least 10 characters.").max(128),
+  terms: z.literal(true, { message: "Please agree to the terms and privacy policy." }),
+});
 
 /** Short lead form (PRD 12.1 /free-audit): creates the account, the practice and the CRM lead. */
 export function SignupForm({ compact }: { compact?: boolean }) {
@@ -12,6 +25,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
   const [f, setF] = useState({ full_name: "", email: "", phone: "", practice_name: "", specialty: "Dermatology", provider_count: "",
     pm_system: "", password: "", terms: false, consent: false });
   const [err, setErr] = useState<string | null>(null);
+  const [fe, setFe] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string; checked?: boolean; type?: string } }) =>
@@ -20,8 +34,14 @@ export function SignupForm({ compact }: { compact?: boolean }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!f.terms) return setErr("Please agree to the terms and privacy policy.");
-    if (f.password.length < 10) return setErr("Use a password of at least 10 characters.");
+    const parsed = schema.safeParse(f);
+    if (!parsed.success) {
+      const m: Record<string, string> = {};
+      for (const i of parsed.error.issues) { const k = String(i.path[0]); if (!m[k]) m[k] = i.message; }
+      setFe(m);
+      return setErr("Please fix the highlighted fields.");
+    }
+    setFe({});
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(), password: f.password,
@@ -45,19 +65,20 @@ export function SignupForm({ compact }: { compact?: boolean }) {
     <form onSubmit={submit} className="space-y-4">
       {err && <Alert kind="error">{err}</Alert>}
       <div className={`grid gap-4 ${compact ? "" : "sm:grid-cols-2"}`}>
-        <Field label="Your name" required><Input required value={f.full_name} onChange={set("full_name")} autoComplete="name" /></Field>
-        <Field label="Work email" required><Input required type="email" value={f.email} onChange={set("email")} autoComplete="email" /></Field>
-        <Field label="Phone" required><Input required type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" /></Field>
-        <Field label="Practice name" required><Input required value={f.practice_name} onChange={set("practice_name")} autoComplete="organization" /></Field>
-        <Field label="Specialty" required><Select required value={f.specialty} onChange={set("specialty")} options={SPECIALTIES} /></Field>
-        <Field label="Number of providers" required><Select required value={f.provider_count} onChange={set("provider_count")} options={PROVIDER_COUNTS} placeholder="Choose" /></Field>
-        <Field label="PM / EHR system" required><Select required value={f.pm_system} onChange={set("pm_system")} options={PM_SYSTEMS} placeholder="Choose" /></Field>
-        <Field label="Create a password" required hint="At least 10 characters"><Input required type="password" value={f.password} onChange={set("password")} autoComplete="new-password" /></Field>
+        <Field label="Your name" required error={fe["full_name"]}><Input required value={f.full_name} onChange={set("full_name")} autoComplete="name" /></Field>
+        <Field label="Work email" required error={fe["email"]}><Input required type="email" value={f.email} onChange={set("email")} autoComplete="email" /></Field>
+        <Field label="Phone" required error={fe["phone"]}><Input required type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" /></Field>
+        <Field label="Practice name" required error={fe["practice_name"]}><Input required value={f.practice_name} onChange={set("practice_name")} autoComplete="organization" /></Field>
+        <Field label="Specialty" required error={fe["specialty"]}><Select required value={f.specialty} onChange={set("specialty")} options={SPECIALTIES} /></Field>
+        <Field label="Number of providers" required error={fe["provider_count"]}><Select required value={f.provider_count} onChange={set("provider_count")} options={PROVIDER_COUNTS} placeholder="Choose" /></Field>
+        <Field label="PM / EHR system" required error={fe["pm_system"]}><Select required value={f.pm_system} onChange={set("pm_system")} options={PM_SYSTEMS} placeholder="Choose" /></Field>
+        <Field label="Create a password" required hint="At least 10 characters" error={fe["password"]}><Input required type="password" value={f.password} onChange={set("password")} autoComplete="new-password" /></Field>
       </div>
       <Checkbox checked={f.terms} onChange={set("terms")} label={<>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</>} />
+      {fe["terms"] && <p className="text-sm text-red-700" role="alert">{fe["terms"]}</p>}
       <Checkbox checked={f.consent} onChange={set("consent")} label={CONTACT_CONSENT_TEXT} />
       <Button type="submit" loading={busy} className="w-full py-3 text-base">Start my free audit</Button>
-      <p className="text-center text-xs text-slate-500">No patient data is uploaded until you sign a Business Associate Agreement.</p>
+      <p className="text-center text-sm text-slate-500">No patient data is uploaded until you sign a Business Associate Agreement.</p>
     </form>
   );
 }
