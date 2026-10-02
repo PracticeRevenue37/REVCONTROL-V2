@@ -3,13 +3,16 @@ import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
+import { maskAcct, maskName } from "@/data/rcmExtraPages";
 import "./report.css";
 
 function Rich({ text = "" }: { text?: string }) {
   return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
 }
 function Chip({ value }: { value: string }) { return <span className={`rcm-chip ${/critical|high|week 1|today/i.test(value) ? "rust" : /medium|at risk|30 days/i.test(value) ? "amber" : /ongoing/i.test(value) ? "green" : "blue"}`}>{value}</span>; }
-function TableBlock({ headers, rows, appendix, filter, category }: { headers: string[]; rows: string[][]; appendix?: boolean; filter?: string; category?: string }) {
+function TableBlock({ headers, rows: raw, appendix, filter, category, mask }: { headers: string[]; rows: string[][]; appendix?: boolean; filter?: string; category?: string; mask?: boolean }) {
+  const pi = headers.findIndex(h => /^patient/i.test(h)), ai = headers.findIndex(h => /^acc(t|ount)/i.test(h));
+  const rows = mask ? raw.map(r => r.map((c, j) => j === pi ? maskName(c) : j === ai ? maskAcct(c) : c)) : raw;
   return <div className="rcm-table-scroll"><table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}><thead><tr>{headers.map((h, i) => <th scope="col" key={i}>{h}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={i} className={((filter && !row.some(cell => cell.toLowerCase().includes(filter.toLowerCase()))) || (category && row[4] !== category)) ? "rcm-screen-filtered" : undefined}>{row.map((cell, j) => <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>{j === 0 ? <strong>{cell}</strong> : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? <Chip value={cell} /> : <Rich text={cell} />}</td>)}</tr>)}</tbody></table></div>;
 }
 function Block({ b }: { b: RcmBlock }) {
@@ -35,14 +38,15 @@ function Block({ b }: { b: RcmBlock }) {
   if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
   return null;
 }
-function Page({ report, page, search, category }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string; category: string }) {
+function Page({ report, page, search, category, mask }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string; category: string; mask: boolean }) {
+  const isApx = page.nav === 'Appendix'; const firstApx = report.pages.findIndex(p => p.nav === 'Appendix') + 1;
   const blocks = page.blocks;
   const renderBlocks = () => blocks.map((b, index) => {
     if (b.kind === "row") return null;
     if (b.kind === "columns") {
       const rows: string[][] = [];
       for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
-      return <TableBlock key={index} headers={b.cells ?? []} rows={rows} appendix={page.number >= 18} filter={page.number >= 18 ? search : undefined} category={page.number >= 18 && page.number <= 20 ? category : undefined} />;
+      return <TableBlock key={index} headers={b.cells ?? []} rows={rows} appendix={isApx} filter={isApx ? search : undefined} category={isApx && page.number <= firstApx + 2 ? category : undefined} mask={mask} />;
     }
     return <Block key={index} b={b} />;
   });
@@ -57,16 +61,17 @@ export function RcmReport({ report, sample = false }: { report: RcmAuditReport; 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const toc = useMemo(() => report.pages.filter((page, i) => i > 0 && report.pages[i-1]?.nav !== page.nav).map(p => ({ nav:p.nav,number:p.number })),[report]);
-  const categories = useMemo(() => [...new Set(report.pages.slice(17,20).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
+  const [mask, setMask] = useState(!sample);
+  const categories = useMemo(() => [...new Set(report.pages.filter(p => p.nav === 'Appendix').slice(0,3).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
   useEffect(() => { const previous = document.title; document.title = report.pdfName.replace(/\.pdf$/, ''); return () => {document.title = previous}; },[report]);
   function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
   return <div className="rcm-report">
-    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><Button variant="secondary" aria-label="Print" title="Print" onClick={() => window.print()}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={() => window.print()}><Download size={16}/>Download PDF</Button></div></div>
+    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => setMask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={() => window.print()}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={() => window.print()}><Download size={16}/>Download PDF</Button></div></div>
     {sample && <div className="rcm-sample no-print">{report.banner}</div>}
     <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>
       <main className="rcm-pages"><div className="rcm-mobile-toc no-print"><label htmlFor="rcm-section">CONTENTS</label><select id="rcm-section" value={section} onChange={e => jump(e.target.value)}>{toc.map(({nav,number})=><option key={number} value={number}>{nav}</option>)}</select></div>
         <div className="rcm-search no-print"><Search size={16}/><input aria-label="Search appendix" placeholder="Search appendix accounts, patients, categories…" value={search} onChange={e=>setSearch(e.target.value)} /><select aria-label="Appendix category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(v=><option key={v} value={v}>{v}</option>)}</select></div>
-        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search} category={category}/>)}</main>
+        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search} category={category} mask={mask}/>)}</main>
     </div>
   </div>;
 }
