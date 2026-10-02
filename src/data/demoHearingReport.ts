@@ -1511,7 +1511,7 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "47 lines, $223,085. Amounts are billed charges from the practice's workbook. FEP = BCBS Federal Employee Program."
+          "value": "45 listed lines, $215,339. Amounts are billed charges from the supplied claim list. FEP = BCBS Federal Employee Program. The source report cites 47 lines and $223,085; two additional lines totaling $7,746 were not supplied here."
         },
         {
           "kind": "columns",
@@ -2067,6 +2067,42 @@ export const demoHearingReport: RcmAuditReport = {
             "Coding / records",
             "Insufficient documentation",
             "FEP: cap $2,500 ($298 to patient). Low"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "4124",
+            "Whitley, Brian",
+            "03/01/25",
+            "2,398",
+            "Authorization",
+            "Awaiting auth approval",
+            "Filed to Anthem's Medicaid claims address: likely Medicaid rules apply. Verify plan"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "5028",
+            "Wilkes, Errol",
+            "04/11/24",
+            "6,188",
+            "Coding / records",
+            "Invalid code; upheld",
+            "Final. Low"
+          ]
+        },
+        {
+          "kind": "row",
+          "cells": [
+            "5029",
+            "Woodard, Mike",
+            "11/03/23",
+            "6,888",
+            "Other (recoupment)",
+            "Overturned; $298 recouped",
+            "Recoupment valid. No further recovery expected"
           ]
         }
       ]
