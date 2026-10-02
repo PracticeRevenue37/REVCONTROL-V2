@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
-import { ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings, UploadCloud, UserRound } from "lucide-react";
+import { ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, MessageCircleQuestion, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -10,7 +10,8 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
   ["/app/questionnaire", "Workflow questions", ClipboardList], ["/app/audits", "Audits and reports", FileBarChart],
-  ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion], ["/app/settings", "Settings", Settings],
+  ["/app/assistant", "Audit Guide (help)", MessageCircleQuestion],
+
 ] as const;
 
 export function PortalLayout() {
@@ -38,7 +39,7 @@ export function PortalLayout() {
           <p className="truncate px-3 text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</p>
           <div className="mt-3 space-y-1">
             <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> My profile</Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><Settings className="h-4 w-4" /> Settings</Button>
+            <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
           </div>
           <Button variant="ghost" className="mt-1 w-full justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
         </div>
@@ -59,7 +60,7 @@ export function PortalLayout() {
             {links}
             <div className="mt-4 space-y-1 border-t border-line pt-4">
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> My profile</Button>
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><Settings className="h-4 w-4" /> Settings</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setOpen(false); nav("/app/settings"); }}><SettingsIcon className="h-4 w-4" /> Settings</Button>
             </div>
             <Button variant="ghost" className="mt-auto justify-start" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" /> Sign out</Button>
           </aside>
