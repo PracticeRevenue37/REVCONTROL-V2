@@ -27,7 +27,7 @@ function UserMenu({ ctx, signOut, nav, close }: {
   const item = "w-full justify-start";
   return (
     <div className="border-t border-line pt-4">
-      <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
+      <Button type="button" variant="ghost" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
         className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">{initials}</span>
         <span className="min-w-0 flex-1">
@@ -35,7 +35,7 @@ function UserMenu({ ctx, signOut, nav, close }: {
           <span className="block truncate text-xs text-ink-muted" title={ctx?.org_name ?? undefined}>{ctx?.org_name}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
-      </button>
+      </Button>
       {menuOpen && (
         <div className="mt-1 space-y-1">
           <Button variant="ghost" className={item} onClick={() => { close(); nav("/app/settings?tab=profile"); }}><UserRound className="h-4 w-4" /> Edit profile</Button>
@@ -93,10 +93,10 @@ export function PortalLayout() {
             </div>
           </aside>
         </div>}
-        <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
+        <Button type="button" variant="ghost" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
           className={`no-print fixed right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none ${onChatPage ? "bottom-24" : "bottom-4"}`}>
           <img src={chatImg} alt="" aria-hidden="true" className="h-16 w-16 object-contain drop-shadow-[0_8px_18px_rgba(11,64,82,0.35)]" />
-        </button>
+        </Button>
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>

@@ -13,7 +13,7 @@ export function Table<T>({ columns, rows, empty = "Nothing here yet.", rowKey, o
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r, i) => (
-            <tr key={rowKey ? rowKey(r, i) : i} className={onRowClick ? "cursor-pointer hover:bg-slate-50 focus:bg-slate-50 focus:outline-none" : ""}
+            <tr key={rowKey ? rowKey(r, i) : i} className={onRowClick ? "ui-clickable-row cursor-pointer" : ""}
               onClick={() => onRowClick?.(r)} tabIndex={onRowClick ? 0 : undefined}
               onKeyDown={onRowClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowClick(r); } } : undefined}>
               {columns.map((c) => (

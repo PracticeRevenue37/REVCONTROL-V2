@@ -23,7 +23,7 @@ export function Dropzone({ onFiles, accept, maxBytes, disabled, label }:
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) take(e.dataTransfer.files); }}
       onClick={() => !disabled && input.current?.click()}
-      className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition
+      className={`ui-dropzone flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition
         ${disabled ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60" : over ? "border-brand-600 bg-brand-50" : "border-slate-300 hover:border-brand-500"}`}>
       <UploadCloud className="h-8 w-8 text-brand-700" />
       <div className="mt-2 font-medium">{label ?? "Drop files here or click to choose"}</div>

@@ -33,7 +33,7 @@ export function GlassmorphismCta({
   return (
     <LinkButton
       to={to}
-      className="guide-cta relative isolate inline-flex min-h-12 overflow-hidden !rounded-full !p-[1.5px] text-base font-medium text-white shadow-md transition-all duration-300 hover:scale-105 hover:shadow-[0_0_36px_6px_rgba(16,85,105,0.35)] motion-reduce:transition-none"
+      className="guide-cta relative isolate inline-flex min-h-12 overflow-hidden !rounded-full !p-[1.5px] text-base font-medium text-white shadow-md"
     >
       <span className="guide-cta-face relative z-10 inline-flex min-h-11 items-center gap-3 overflow-hidden rounded-full py-1.5 pl-2 pr-4">
         {avatar}

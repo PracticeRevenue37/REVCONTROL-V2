@@ -2,6 +2,7 @@ import { BarChart3, FileCheck2, Lock, ShieldCheck, UploadCloud, UserCheck } from
 import { LinkButton } from "@/components/ui";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
+import AboutSection from "@/components/ui/about-section";
 
 export default function Home() {
   return (
@@ -28,6 +29,8 @@ export default function Home() {
           </ul>
         </div>
       </section>
+
+      <AboutSection />
 
       <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-center text-3xl">How it works</h2>
