@@ -22,7 +22,6 @@ import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
 import { Route as PublicPrivacyRouteImport } from './routes/_public.privacy'
 import { Route as PublicResetRouteImport } from './routes/_public.reset'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
-import { Route as PublicSampleReportRouteImport } from './routes/_public.sample-report'
 import { Route as PublicSecurityRouteImport } from './routes/_public.security'
 import { Route as PublicSignupRouteImport } from './routes/_public.signup'
 import { Route as PublicTermsRouteImport } from './routes/_public.terms'
@@ -39,12 +38,13 @@ import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
-import { Route as PublicSampleReportHearingRouteImport } from './routes/_public.sample-report.hearing'
+import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
 import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
 import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
+import { Route as PublicSampleReportHearingIndexRouteImport } from './routes/_public.sample-report.hearing.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
@@ -114,11 +114,6 @@ const PublicResetRoute = PublicResetRouteImport.update({
 const PublicResetPasswordRoute = PublicResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
-  getParentRoute: () => PublicRoute,
-} as any)
-const PublicSampleReportRoute = PublicSampleReportRouteImport.update({
-  id: '/sample-report',
-  path: '/sample-report',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicSecurityRoute = PublicSecurityRouteImport.update({
@@ -201,12 +196,11 @@ const AppUploadRoute = AppUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => AppRoute,
 } as any)
-const PublicSampleReportHearingRoute =
-  PublicSampleReportHearingRouteImport.update({
-    id: '/hearing',
-    path: '/hearing',
-    getParentRoute: () => PublicSampleReportRoute,
-  } as any)
+const PublicSampleReportIndexRoute = PublicSampleReportIndexRouteImport.update({
+  id: '/sample-report/',
+  path: '/sample-report/',
+  getParentRoute: () => PublicRoute,
+} as any)
 const AdminOrgsIndexRoute = AdminOrgsIndexRouteImport.update({
   id: '/orgs/',
   path: '/orgs/',
@@ -232,6 +226,12 @@ const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
   path: '/audits/',
   getParentRoute: () => AppRoute,
 } as any)
+const PublicSampleReportHearingIndexRoute =
+  PublicSampleReportHearingIndexRouteImport.update({
+    id: '/sample-report/hearing/',
+    path: '/sample-report/hearing/',
+    getParentRoute: () => PublicRoute,
+  } as any)
 const AdminAuditsRunIdReportRoute = AdminAuditsRunIdReportRouteImport.update({
   id: '/audits/$runId/report',
   path: '/audits/$runId/report',
@@ -271,7 +271,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
-  '/sample-report': typeof PublicSampleReportRouteWithChildren
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
@@ -288,9 +287,9 @@ export interface FileRoutesByFullPath {
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
-  '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
   '/admin/qa/': typeof AdminQaIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
@@ -299,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/sample-report/hearing/': typeof PublicSampleReportHearingIndexRoute
 }
 export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
@@ -310,7 +310,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
-  '/sample-report': typeof PublicSampleReportRouteWithChildren
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
@@ -328,9 +327,9 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
-  '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/sample-report': typeof PublicSampleReportIndexRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
   '/admin/qa': typeof AdminQaIndexRoute
   '/app/audits': typeof AppAuditsIndexRoute
@@ -339,6 +338,7 @@ export interface FileRoutesByTo {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/sample-report/hearing': typeof PublicSampleReportHearingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -354,7 +354,6 @@ export interface FileRoutesById {
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/reset': typeof PublicResetRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
-  '/_public/sample-report': typeof PublicSampleReportRouteWithChildren
   '/_public/security': typeof PublicSecurityRoute
   '/_public/signup': typeof PublicSignupRoute
   '/_public/terms': typeof PublicTermsRoute
@@ -372,9 +371,9 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
-  '/_public/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/_public/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
   '/admin/qa/': typeof AdminQaIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
@@ -383,6 +382,7 @@ export interface FileRoutesById {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/_public/sample-report/hearing/': typeof PublicSampleReportHearingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -399,7 +399,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset'
     | '/reset-password'
-    | '/sample-report'
     | '/security'
     | '/signup'
     | '/terms'
@@ -416,9 +415,9 @@ export interface FileRouteTypes {
     | '/app/upload'
     | '/admin/'
     | '/app/'
-    | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/sample-report/'
     | '/admin/orgs/'
     | '/admin/qa/'
     | '/app/audits/'
@@ -427,6 +426,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/sample-report/hearing/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/mcp'
@@ -438,7 +438,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset'
     | '/reset-password'
-    | '/sample-report'
     | '/security'
     | '/signup'
     | '/terms'
@@ -456,9 +455,9 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
-    | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/sample-report'
     | '/admin/orgs'
     | '/admin/qa'
     | '/app/audits'
@@ -467,6 +466,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/sample-report/hearing'
   id:
     | '__root__'
     | '/_public'
@@ -481,7 +481,6 @@ export interface FileRouteTypes {
     | '/_public/privacy'
     | '/_public/reset'
     | '/_public/reset-password'
-    | '/_public/sample-report'
     | '/_public/security'
     | '/_public/signup'
     | '/_public/terms'
@@ -499,9 +498,9 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/admin/'
     | '/app/'
-    | '/_public/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/_public/sample-report/'
     | '/admin/orgs/'
     | '/admin/qa/'
     | '/app/audits/'
@@ -510,6 +509,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/_public/sample-report/hearing/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -611,13 +611,6 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof PublicResetPasswordRouteImport
-      parentRoute: typeof PublicRoute
-    }
-    '/_public/sample-report': {
-      id: '/_public/sample-report'
-      path: '/sample-report'
-      fullPath: '/sample-report'
-      preLoaderRoute: typeof PublicSampleReportRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/security': {
@@ -732,12 +725,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_public/sample-report/hearing': {
-      id: '/_public/sample-report/hearing'
-      path: '/hearing'
-      fullPath: '/sample-report/hearing'
-      preLoaderRoute: typeof PublicSampleReportHearingRouteImport
-      parentRoute: typeof PublicSampleReportRoute
+    '/_public/sample-report/': {
+      id: '/_public/sample-report/'
+      path: '/sample-report'
+      fullPath: '/sample-report/'
+      preLoaderRoute: typeof PublicSampleReportIndexRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/admin/orgs/': {
       id: '/admin/orgs/'
@@ -773,6 +766,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/audits/'
       preLoaderRoute: typeof AppAuditsIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_public/sample-report/hearing/': {
+      id: '/_public/sample-report/hearing/'
+      path: '/sample-report/hearing'
+      fullPath: '/sample-report/hearing/'
+      preLoaderRoute: typeof PublicSampleReportHearingIndexRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/admin/audits/$runId/report': {
       id: '/admin/audits/$runId/report'
@@ -812,17 +812,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface PublicSampleReportRouteChildren {
-  PublicSampleReportHearingRoute: typeof PublicSampleReportHearingRoute
-}
-
-const PublicSampleReportRouteChildren: PublicSampleReportRouteChildren = {
-  PublicSampleReportHearingRoute: PublicSampleReportHearingRoute,
-}
-
-const PublicSampleReportRouteWithChildren =
-  PublicSampleReportRoute._addFileChildren(PublicSampleReportRouteChildren)
-
 interface PublicRouteChildren {
   PublicAcceptInviteRoute: typeof PublicAcceptInviteRoute
   PublicFreeAuditRoute: typeof PublicFreeAuditRoute
@@ -831,11 +820,12 @@ interface PublicRouteChildren {
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResetRoute: typeof PublicResetRoute
   PublicResetPasswordRoute: typeof PublicResetPasswordRoute
-  PublicSampleReportRoute: typeof PublicSampleReportRouteWithChildren
   PublicSecurityRoute: typeof PublicSecurityRoute
   PublicSignupRoute: typeof PublicSignupRoute
   PublicTermsRoute: typeof PublicTermsRoute
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicSampleReportIndexRoute: typeof PublicSampleReportIndexRoute
+  PublicSampleReportHearingIndexRoute: typeof PublicSampleReportHearingIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
@@ -846,11 +836,12 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResetRoute: PublicResetRoute,
   PublicResetPasswordRoute: PublicResetPasswordRoute,
-  PublicSampleReportRoute: PublicSampleReportRouteWithChildren,
   PublicSecurityRoute: PublicSecurityRoute,
   PublicSignupRoute: PublicSignupRoute,
   PublicTermsRoute: PublicTermsRoute,
   PublicIndexRoute: PublicIndexRoute,
+  PublicSampleReportIndexRoute: PublicSampleReportIndexRoute,
+  PublicSampleReportHearingIndexRoute: PublicSampleReportHearingIndexRoute,
 }
 
 const PublicRouteWithChildren =

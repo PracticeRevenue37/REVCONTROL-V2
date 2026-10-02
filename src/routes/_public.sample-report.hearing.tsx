@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RcmReport } from "@/components/report-rcm/Report";
 import { demoHearingReport } from "@/data/demoHearingReport";
 
-export const Route = createFileRoute("/_public/sample-report/hearing")({
+export const Route = createFileRoute("/_public/sample-report/hearing/")({
   head: () => ({ meta: [
     { title: "Sample RCM & A/R Audit · UControl Billing" },
     { name: "description", content: "Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit." },
