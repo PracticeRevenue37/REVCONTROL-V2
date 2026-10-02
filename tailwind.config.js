@@ -4,16 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        // UControl Billing design system: teal = navigation/actions, orange = loss/risk, green = recovered money
-        brand: { 50: "#eaf8f6", 100: "#d1eee9", 200: "#a4dcd4", 500: "#188d82", 600: "#10786f", 700: "#0b6962", 800: "#07554f", 900: "#053d3a" },
+        // Clinical ice-blue surfaces and deep teal actions; orange marks risk, green marks recovered money.
+        brand: { 50: "#edf8fc", 100: "#d9f0f6", 200: "#b3dce8", 500: "#248da2", 600: "#19788f", 700: "#12677d", 800: "#105569", 900: "#0b4052" },
         accent: { 50: "#fdf3ec", 100: "#f9e0cf", 500: "#c8622a", 600: "#b5541a", 700: "#924214" },
         success: { 50: "#e7f6ee", 700: "#166c3f" },
         warning: { 50: "#fff7e0", 700: "#8a5a00" },
-        ink: { DEFAULT: "#1e293b", heading: "#0f172a", muted: "#5b6676" },
-        page: "#f6f8fb",
-        line: "#e2e8f0",
+        ink: { DEFAULT: "#263b4b", heading: "#172c3d", muted: "#5b6676" },
+        page: "#eaf6fc",
+        line: "#d5e7ef",
         // muted text is never lighter than #5B6676 (WCAG AA on tinted page)
-        slate: { 50: "#f6f8fb", 100: "#f1f5f9", 200: "#e2e8f0", 300: "#cbd5e1", 400: "#5b6676", 500: "#5b6676", 600: "#475569", 700: "#334155", 800: "#1e293b", 900: "#0f172a" },
+        slate: { 50: "#f3f9fc", 100: "#e6f3f8", 200: "#d5e7ef", 300: "#bad1dc", 400: "#5b6676", 500: "#5b6676", 600: "#465e6d", 700: "#314c5d", 800: "#263b4b", 900: "#172c3d" },
       },
       fontFamily: {
         sans: ["IBM Plex Sans", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
