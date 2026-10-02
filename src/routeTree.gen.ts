@@ -9,61 +9,12 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DbCheckRouteImport } from './routes/db-check'
-import { Route as FreeAuditRouteImport } from './routes/free-audit'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
-import { Route as ResetRouteImport } from './routes/reset'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SampleReportRouteImport } from './routes/sample-report'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppBaaRouteImport } from './routes/app.baa'
-import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
-import { Route as AppSettingsRouteImport } from './routes/app.settings'
-import { Route as AppUploadRouteImport } from './routes/app.upload'
-import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
-import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DbCheckRoute = DbCheckRouteImport.update({
-  id: '/db-check',
-  path: '/db-check',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FreeAuditRoute = FreeAuditRouteImport.update({
-  id: '/free-audit',
-  path: '/free-audit',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetRoute = ResetRouteImport.update({
-  id: '/reset',
-  path: '/reset',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SampleReportRoute = SampleReportRouteImport.update({
-  id: '/sample-report',
-  path: '/sample-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -72,229 +23,40 @@ const Char91DotwellKnownChar93OauthProtectedResourceRoute =
     path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/app/',
-  path: '/app/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppBaaRoute = AppBaaRouteImport.update({
-  id: '/app/baa',
-  path: '/app/baa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppOnboardingRoute = AppOnboardingRouteImport.update({
-  id: '/app/onboarding',
-  path: '/app/onboarding',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/app/settings',
-  path: '/app/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppUploadRoute = AppUploadRouteImport.update({
-  id: '/app/upload',
-  path: '/app/upload',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
-  id: '/app/audits/',
-  path: '/app/audits/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
-  id: '/app/audits/$runId/report',
-  path: '/app/audits/$runId/report',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/db-check': typeof DbCheckRoute
-  '/free-audit': typeof FreeAuditRoute
-  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/reset': typeof ResetRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/baa': typeof AppBaaRoute
-  '/app/onboarding': typeof AppOnboardingRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/upload': typeof AppUploadRoute
-  '/app/': typeof AppIndexRoute
-  '/app/audits/': typeof AppAuditsIndexRoute
-  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/db-check': typeof DbCheckRoute
-  '/free-audit': typeof FreeAuditRoute
-  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/reset': typeof ResetRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/baa': typeof AppBaaRoute
-  '/app/onboarding': typeof AppOnboardingRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/upload': typeof AppUploadRoute
-  '/app': typeof AppIndexRoute
-  '/app/audits': typeof AppAuditsIndexRoute
-  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/db-check': typeof DbCheckRoute
-  '/free-audit': typeof FreeAuditRoute
-  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/reset': typeof ResetRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sample-report': typeof SampleReportRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/app/baa': typeof AppBaaRoute
-  '/app/onboarding': typeof AppOnboardingRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/upload': typeof AppUploadRoute
-  '/app/': typeof AppIndexRoute
-  '/app/audits/': typeof AppAuditsIndexRoute
-  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/db-check'
-    | '/free-audit'
-    | '/login'
-    | '/mcp'
-    | '/reset'
-    | '/reset-password'
-    | '/sample-report'
-    | '/.well-known/oauth-protected-resource'
-    | '/app/baa'
-    | '/app/onboarding'
-    | '/app/settings'
-    | '/app/upload'
-    | '/app/'
-    | '/app/audits/'
-    | '/app/audits/$runId/report'
+  fullPaths: '/mcp' | '/.well-known/oauth-protected-resource'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/db-check'
-    | '/free-audit'
-    | '/login'
-    | '/mcp'
-    | '/reset'
-    | '/reset-password'
-    | '/sample-report'
-    | '/.well-known/oauth-protected-resource'
-    | '/app/baa'
-    | '/app/onboarding'
-    | '/app/settings'
-    | '/app/upload'
-    | '/app'
-    | '/app/audits'
-    | '/app/audits/$runId/report'
-  id:
-    | '__root__'
-    | '/'
-    | '/db-check'
-    | '/free-audit'
-    | '/login'
-    | '/mcp'
-    | '/reset'
-    | '/reset-password'
-    | '/sample-report'
-    | '/.well-known/oauth-protected-resource'
-    | '/app/baa'
-    | '/app/onboarding'
-    | '/app/settings'
-    | '/app/upload'
-    | '/app/'
-    | '/app/audits/'
-    | '/app/audits/$runId/report'
+  to: '/mcp' | '/.well-known/oauth-protected-resource'
+  id: '__root__' | '/mcp' | '/.well-known/oauth-protected-resource'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DbCheckRoute: typeof DbCheckRoute
-  FreeAuditRoute: typeof FreeAuditRoute
-  LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
-  ResetRoute: typeof ResetRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  SampleReportRoute: typeof SampleReportRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  AppBaaRoute: typeof AppBaaRoute
-  AppOnboardingRoute: typeof AppOnboardingRoute
-  AppSettingsRoute: typeof AppSettingsRoute
-  AppUploadRoute: typeof AppUploadRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppAuditsIndexRoute: typeof AppAuditsIndexRoute
-  AppAuditsRunIdReportRoute: typeof AppAuditsRunIdReportRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/db-check': {
-      id: '/db-check'
-      path: '/db-check'
-      fullPath: '/db-check'
-      preLoaderRoute: typeof DbCheckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/free-audit': {
-      id: '/free-audit'
-      path: '/free-audit'
-      fullPath: '/free-audit'
-      preLoaderRoute: typeof FreeAuditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset': {
-      id: '/reset'
-      path: '/reset'
-      fullPath: '/reset'
-      preLoaderRoute: typeof ResetRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sample-report': {
-      id: '/sample-report'
-      path: '/sample-report'
-      fullPath: '/sample-report'
-      preLoaderRoute: typeof SampleReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -304,76 +66,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
-      path: '/app'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/baa': {
-      id: '/app/baa'
-      path: '/app/baa'
-      fullPath: '/app/baa'
-      preLoaderRoute: typeof AppBaaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/onboarding': {
-      id: '/app/onboarding'
-      path: '/app/onboarding'
-      fullPath: '/app/onboarding'
-      preLoaderRoute: typeof AppOnboardingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/settings': {
-      id: '/app/settings'
-      path: '/app/settings'
-      fullPath: '/app/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/upload': {
-      id: '/app/upload'
-      path: '/app/upload'
-      fullPath: '/app/upload'
-      preLoaderRoute: typeof AppUploadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/audits/': {
-      id: '/app/audits/'
-      path: '/app/audits'
-      fullPath: '/app/audits/'
-      preLoaderRoute: typeof AppAuditsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/audits/$runId/report': {
-      id: '/app/audits/$runId/report'
-      path: '/app/audits/$runId/report'
-      fullPath: '/app/audits/$runId/report'
-      preLoaderRoute: typeof AppAuditsRunIdReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DbCheckRoute: DbCheckRoute,
-  FreeAuditRoute: FreeAuditRoute,
-  LoginRoute: LoginRoute,
   McpRoute: McpRoute,
-  ResetRoute: ResetRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
-  SampleReportRoute: SampleReportRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  AppBaaRoute: AppBaaRoute,
-  AppOnboardingRoute: AppOnboardingRoute,
-  AppSettingsRoute: AppSettingsRoute,
-  AppUploadRoute: AppUploadRoute,
-  AppIndexRoute: AppIndexRoute,
-  AppAuditsIndexRoute: AppAuditsIndexRoute,
-  AppAuditsRunIdReportRoute: AppAuditsRunIdReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
