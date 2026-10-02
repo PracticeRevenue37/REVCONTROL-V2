@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RcmReport } from "@/components/report-rcm/Report";
 import { demoHearingReport } from "@/data/demoHearingReport";
 import { withExtraPages } from "@/data/rcmExtraPages";
-const SAMPLE = withExtraPages(demoHearingReport);
 
 export const Route = createFileRoute("/_public/sample-report/hearing")({
   head: () => ({ meta: [
@@ -13,5 +12,5 @@ export const Route = createFileRoute("/_public/sample-report/hearing")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: () => <RcmReport report={SAMPLE} sample />,
+  component: () => <RcmReport report={withExtraPages(demoHearingReport)} sample />,
 });
