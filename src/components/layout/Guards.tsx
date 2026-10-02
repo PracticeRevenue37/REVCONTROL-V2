@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/lib/supabase";
 import { Navigate, useLocation } from "@/lib/router-compat";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
@@ -17,6 +18,18 @@ export function RequirePractice({ children }: { children: ReactNode }) {
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (isInternal(ctx.role)) return <Navigate to="/admin" replace />;
+  return <NeedsCode>{children}</NeedsCode>;
+}
+
+/** If the user turned on two-step sign-in, require the 6-digit code before showing the portal. */
+function NeedsCode({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<"checking" | "ok" | "code">("checking");
+  useEffect(() => {
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
+      setState(data && data.nextLevel === "aal2" && data.currentLevel !== "aal2" ? "code" : "ok"));
+  }, []);
+  if (state === "checking") return <div className="p-8"><Spinner /></div>;
+  if (state === "code") return <Navigate to="/mfa" replace />;
   return <>{children}</>;
 }
 
