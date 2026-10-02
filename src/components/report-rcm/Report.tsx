@@ -13,7 +13,7 @@ function TableBlock({ headers, rows, appendix, filter }: { headers: string[]; ro
   const visible = filter ? rows.filter(row => row.some(cell => cell.toLowerCase().includes(filter.toLowerCase()))) : rows;
   return <div className="rcm-table-scroll"><table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}><thead><tr>{headers.map((h, i) => <th scope="col" key={i}>{h}</th>)}</tr></thead><tbody>{visible.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>{j === 0 ? <strong>{cell}</strong> : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? <Chip value={cell} /> : <Rich text={cell} />}</td>)}</tr>)}</tbody></table></div>;
 }
-function Block({ b, index, pageNumber, search }: { b: RcmBlock; index: number; pageNumber: number; search: string }) {
+function Block({ b }: { b: RcmBlock }) {
   if (b.kind === "columns" || b.kind === "row") return null;
   if (b.kind === "text") return <p className="rcm-paragraph"><Rich text={b.value} /></p>;
   if (b.kind === "heading") return <h3 className="rcm-subhead">{b.value}</h3>;
@@ -22,17 +22,17 @@ function Block({ b, index, pageNumber, search }: { b: RcmBlock; index: number; p
   if (b.kind === "bullet") return <div className="rcm-bullet"><span aria-hidden="true">•</span><p><Rich text={b.value} /></p></div>;
   if (b.kind === "ordered" || b.kind === "finding") return <div className="rcm-finding"><span className="rcm-number">{b.number}</span><div>{b.kind === "finding" && <h3 className="rcm-subhead">{b.value}</h3>}<p><Rich text={b.detail ?? (b.kind === "ordered" ? b.value : "")} /></p></div></div>;
   if (b.kind === "recommendation") return <div className="rcm-recommendation"><span className="rcm-rec-number">{b.number}</span><div><strong>{b.value}</strong><p><Rich text={b.detail} /></p></div><Chip value={b.timing ?? ""} /></div>;
-  if (b.kind === "team") return <div className="rcm-team"><h3>{b.value}</h3><div><strong>{b.detail}</strong><p>Evidence: {b.extra?.[0]}</p></div></div>;
+  if (b.kind === "team") return <div className="rcm-team"><h3>{b.value}</h3><div><strong>{b.detail}</strong><p>{b.extra?.[0]}</p></div></div>;
   if (b.kind === "approach") return <div className="rcm-approach"><h3>{b.value}</h3><p>{b.detail}</p></div>;
   if (b.kind === "action") return <div className="rcm-action"><h3>{b.value}</h3><ul>{b.extra?.map((v, i) => <li key={i}>{v}</li>)}</ul></div>;
   if (b.kind === "score") return <div className="rcm-score-intro"><div className="rcm-score-box"><strong>{b.value}</strong><span>{b.detail}</span><b>{b.extra?.[0]}</b></div><div><p>{b.extra?.[1]}</p><small>{b.extra?.[2]}</small></div></div>;
   if (b.kind === "scoreRow") return <div className="rcm-score-row"><div><strong>{b.value}</strong><small>{b.detail}</small></div><div className="rcm-score-track"><i style={{ width: `${(b.score ?? 0)*10}%` }} /></div><b>{b.score} / 10</b></div>;
   if (b.kind === "scale") return <div className="rcm-scale"><div><span /><span /><span /></div><p>{b.extra?.map((s, i) => <b key={i}>{s}</b>)}</p></div>;
-  if (b.kind === "arBar") return <div className="rcm-aging"><div className="rcm-aging-bar">{b.items?.map((item,i) => <span key={i} style={{width:`${item.value}%`}}>{i ? i === 1 ? "12.5%" : "83.7% over 120 days" : ""}</span>)}</div><div className="rcm-aging-legend">{b.items?.map((item,i) => <span key={i}>{item.label}</span>)}</div></div>;
+  if (b.kind === "arBar") return <div className="rcm-aging"><div className="rcm-aging-bar">{b.items?.map((item,i) => <span key={i} style={{width:`${item.value}%`}}>{item.text}</span>)}</div><div className="rcm-aging-legend">{b.items?.map((item,i) => <span key={i}>{item.label}</span>)}</div></div>;
   if (b.kind === "info") return <div className="rcm-info-grid">{b.items?.map((item,i) => <div key={i}><b className="rcm-eyebrow">{item.label}</b><p>{item.text}</p></div>)}</div>;
   if (b.kind === "contact") return <div className="rcm-contact"><strong>{b.value}</strong><strong>{b.detail}</strong></div>;
-  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <a key={i} href="#" onClick={e => e.preventDefault()}>{v}</a>)}</div>;
-  if (b.kind === "cta") return <div className="rcm-cta"><div><h3>{b.value}</h3><p>{b.detail}</p></div><div><a href="tel:+16316523106">(631) 652-3106</a><a href="mailto:info@ucontrolbilling.com">info@ucontrolbilling.com</a><a href="https://ucontrolbilling.com">ucontrolbilling.com</a>{BOOKING_URL && <a className="rcm-book no-print" href={BOOKING_URL}>Book the review call</a>}</div></div>;
+  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <span key={i}>{v}</span>)}</div>;
+  if (b.kind === "cta") return <div className="rcm-cta"><div><h3>{b.value}</h3><p>{b.detail}</p></div><div><a href={`tel:${b.extra?.[0]?.replace(/[^\d+]/g, "")}`}>{b.extra?.[0]}</a><a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a><a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>{BOOKING_URL && <a className="rcm-book no-print" href={BOOKING_URL}>Book the review call</a>}</div></div>;
   if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
   return null;
 }
@@ -45,7 +45,7 @@ function Page({ report, page, search }: { report: RcmAuditReport; page: RcmAudit
       for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
       return <TableBlock key={index} headers={b.cells ?? []} rows={rows} appendix={page.number >= 18} filter={page.number >= 18 ? search : undefined} />;
     }
-    return <Block key={index} b={b} index={index} pageNumber={page.number} search={search} />;
+    return <Block key={index} b={b} />;
   });
   return <article className={`rcm-page ${page.number === 1 ? 'rcm-cover' : ''}`} id={`rcm-page-${page.number}`}>
     {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}

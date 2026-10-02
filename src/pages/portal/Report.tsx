@@ -74,7 +74,7 @@ export default function Report() {
     ) : (
       <div>
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}
-          subtitle={`${report.payload.meta.practice} · ${date(run.period_start)} – ${date(run.period_end)} · version ${report.version}`}
+          subtitle={`${(report.payload as ReportPayload).meta.practice} · ${date(run.period_start)} – ${date(run.period_end)} · version ${report.version}`}
           actions={<>
             <Button variant="secondary" onClick={print}><Printer className="h-4 w-4" />Download PDF</Button>
             <Button variant="secondary" onClick={() => setBook(true)}><CalendarDays className="h-4 w-4" />Book a review call</Button>
