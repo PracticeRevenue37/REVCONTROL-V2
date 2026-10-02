@@ -256,7 +256,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta,
+  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta, .ui-trust-pill,
   .ui-control svg, .ui-dropzone svg { transform: none !important; }
 }
 
