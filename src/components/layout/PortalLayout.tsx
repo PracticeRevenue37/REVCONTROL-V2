@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
+import { NavLink, Outlet, useLocation, useNavigate } from "@/lib/router-compat";
 import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
@@ -51,6 +51,8 @@ function UserMenu({ ctx, signOut, nav, close }: {
 export function PortalLayout() {
   const { ctx, signOut } = useAuth();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const onChatPage = pathname.startsWith("/app/assistant");
   const [open, setOpen] = useState(false);
   useEffect(() => { dropTagsForPrivateArea(); }, []);
   const links = (
@@ -92,7 +94,7 @@ export function PortalLayout() {
           </aside>
         </div>}
         <button type="button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
-          className="no-print fixed bottom-4 right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none">
+          className={`no-print fixed right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none ${onChatPage ? "bottom-24" : "bottom-4"}`}>
           <img src={chatImg} alt="" aria-hidden="true" className="h-16 w-16 object-contain drop-shadow-[0_8px_18px_rgba(11,64,82,0.35)]" />
         </button>
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
