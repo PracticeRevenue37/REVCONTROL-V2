@@ -70,6 +70,55 @@
   html.dark .rcm-report .bg-slate-50 { background-color: #f6f8fb; }
 }
 
+/* Tailwind's legacy config compiles literal color values, so changing only CSS
+   variables above cannot recolor utilities already emitted by the compiler. */
+@media screen {
+  html.dark body, html.dark .bg-page, html.dark .bg-background { background-color: #101b20; color: #e2edeb; }
+  html.dark h1, html.dark h2, html.dark h3,
+  html.dark .text-ink-heading, html.dark .text-slate-900, html.dark .text-slate-800,
+  html.dark .text-foreground { color: #f3faf8; }
+  html.dark .text-ink, html.dark .text-slate-700 { color: #d9e5e2; }
+  html.dark .text-ink-muted, html.dark .text-slate-400, html.dark .text-slate-500,
+  html.dark .text-slate-600, html.dark .text-muted-foreground { color: #aabfbb; }
+  html.dark .text-brand-500, html.dark .text-brand-600, html.dark .text-brand-700,
+  html.dark .text-brand-800, html.dark .text-brand-900 { color: #9ce2d3; }
+  html.dark .text-success-700, html.dark .text-emerald-700,
+  html.dark .text-emerald-800 { color: #8bdfad; }
+  html.dark .text-amber-600, html.dark .text-amber-700,
+  html.dark .text-amber-800, html.dark .text-amber-900,
+  html.dark .text-warning-700 { color: #f3c96e; }
+  html.dark .text-red-600, html.dark .text-red-700,
+  html.dark .text-red-800, html.dark .text-red-900 { color: #ee9ca4; }
+  html.dark .bg-slate-50 { background-color: #18282d; }
+  html.dark .bg-slate-100 { background-color: #20353a; }
+  html.dark .bg-slate-200 { background-color: #32474a; }
+  html.dark .bg-brand-50 { background-color: #173731; }
+  html.dark .bg-brand-100 { background-color: #1c5148; }
+  html.dark .bg-red-50 { background-color: #3d2529; }
+  html.dark .bg-amber-50, html.dark .bg-warning-50 { background-color: #443317; }
+  html.dark .bg-emerald-50, html.dark .bg-success-50 { background-color: #153528; }
+  html.dark .border-line, html.dark .border-slate-100, html.dark .border-slate-200,
+  html.dark .border-slate-300, html.dark .border-input, html.dark .divide-line > :not(:last-child),
+  html.dark .divide-slate-100 > :not(:last-child), html.dark .divide-slate-200 > :not(:last-child) { border-color: #32474a; }
+  html.dark .border-brand-100, html.dark .border-brand-200 { border-color: #32776a; }
+  html.dark .border-red-200 { border-color: #6b3b43; }
+  html.dark .border-amber-200 { border-color: #6c5124; }
+  html.dark .input, html.dark input, html.dark select, html.dark textarea {
+    background-color: #20353a; border-color: #526b70; color: #f3faf8;
+  }
+  html.dark input::placeholder, html.dark textarea::placeholder { color: #aabfbb; }
+  html.dark .label, html.dark .th, html.dark .td { color: #d9e5e2; }
+  html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-100:hover { background-color: #263d42; }
+  html.dark .hover\:text-slate-900:hover, html.dark .hover\:text-slate-800:hover { color: #f3faf8; }
+  html.dark .text-white, html.dark .bg-brand-700.text-white,
+  html.dark .bg-brand-800.text-white { color: #fff; }
+  html.dark .bg-brand-700 .text-white, html.dark .bg-brand-800 .text-white { color: #fff; }
+  /* Keep the report document itself paper-white on screen and in PDF. */
+  html.dark .rcm-report h1, html.dark .rcm-report h2, html.dark .rcm-report h3 { color: var(--rcm-navy); }
+  html.dark .rcm-report input, html.dark .rcm-report select { background-color: #fff; color: var(--rcm-ink); border-color: var(--rcm-border); }
+  html.dark .rcm-report .bg-white { background-color: #fff; }
+}
+
 @layer base {
   html { font-size: 16px; -webkit-text-size-adjust: 100%; }
   body { @apply bg-page font-sans text-ink; line-height: 1.55; overflow-x: hidden; }
