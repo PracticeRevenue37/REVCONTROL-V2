@@ -28,11 +28,11 @@ const FINDINGS = [
   { id: "6", title: "10 claim lines missing a diagnosis code", detail: "These lines will be denied or delayed without a linked diagnosis.", severity: "low", fix_recommendation: "Require a diagnosis pointer on every line before submission." },
 ];
 
-const CHECKS = [
+const CHECKS = ([
   ["Denial rate by payer", "done"], ["Denial reasons", "done"], ["Underpayments vs contract", "done"], ["A/R aging", "done"],
   ["Days in A/R", "done"], ["Net collection rate", "done"], ["Duplicate charges", "done"], ["Missing diagnosis codes", "done"],
   ["Modifier 25 usage", "done"], ["E/M level distribution", "skipped"], ["Bundling edits", "skipped"], ["Timely filing risk", "skipped"],
-].map(([name, status], i) => ({
+] as [string, string][]).map(([name, status], i) => ({
   id: String(i), name, status,
   label: status === "done" ? "Complete" : "Needs more data",
   note: status === "done" ? null : "Upload more reports to run this check.",
