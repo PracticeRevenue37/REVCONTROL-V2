@@ -9,9 +9,61 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PublicRouteImport } from './routes/_public'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as PublicIndexRouteImport } from './routes/_public.index'
+import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
+import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit'
+import { Route as PublicLoginRouteImport } from './routes/_public.login'
+import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
+import { Route as PublicPrivacyRouteImport } from './routes/_public.privacy'
+import { Route as PublicResetRouteImport } from './routes/_public.reset'
+import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
+import { Route as PublicSampleReportRouteImport } from './routes/_public.sample-report'
+import { Route as PublicSecurityRouteImport } from './routes/_public.security'
+import { Route as PublicSignupRouteImport } from './routes/_public.signup'
+import { Route as PublicTermsRouteImport } from './routes/_public.terms'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
+import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
+import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
+import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppBaaRouteImport } from './routes/app.baa'
+import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
+import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
+import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppUploadRouteImport } from './routes/app.upload'
+import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
+import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
+import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
+import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
+import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
+import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
+import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
+import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
+import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
+import { Route as AppUploadFileIdMapRouteImport } from './routes/app.upload.$fileId.map'
 
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
@@ -23,35 +75,461 @@ const Char91DotwellKnownChar93OauthProtectedResourceRoute =
     path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicAcceptInviteRoute = PublicAcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicFreeAuditRoute = PublicFreeAuditRouteImport.update({
+  id: '/free-audit',
+  path: '/free-audit',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicLoginRoute = PublicLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicMfaRoute = PublicMfaRouteImport.update({
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicResetRoute = PublicResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicResetPasswordRoute = PublicResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSampleReportRoute = PublicSampleReportRouteImport.update({
+  id: '/sample-report',
+  path: '/sample-report',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSecurityRoute = PublicSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSignupRoute = PublicSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicTermsRoute = PublicTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => PublicRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
+  id: '/audit-log',
+  path: '/audit-log',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminExclusionsRoute = AdminExclusionsRouteImport.update({
+  id: '/exclusions',
+  path: '/exclusions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPromptsRoute = AdminPromptsRouteImport.update({
+  id: '/prompts',
+  path: '/prompts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReferenceRoute = AdminReferenceRouteImport.update({
+  id: '/reference',
+  path: '/reference',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBaaRoute = AppBaaRouteImport.update({
+  id: '/baa',
+  path: '/baa',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOnboardingRoute = AppOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuestionnaireRoute = AppQuestionnaireRouteImport.update({
+  id: '/questionnaire',
+  path: '/questionnaire',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUploadRoute = AppUploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => AppRoute,
+} as any)
+const AdminOrgsIndexRoute = AdminOrgsIndexRouteImport.update({
+  id: '/orgs/',
+  path: '/orgs/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrgsOrgIdRoute = AdminOrgsOrgIdRouteImport.update({
+  id: '/orgs/$orgId',
+  path: '/orgs/$orgId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminQaIndexRoute = AdminQaIndexRouteImport.update({
+  id: '/qa/',
+  path: '/qa/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminQaEncounterIdRoute = AdminQaEncounterIdRouteImport.update({
+  id: '/qa/$encounterId',
+  path: '/qa/$encounterId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
+  id: '/audits/',
+  path: '/audits/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AdminAuditsRunIdReportRoute = AdminAuditsRunIdReportRouteImport.update({
+  id: '/audits/$runId/report',
+  path: '/audits/$runId/report',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
+  id: '/audits/$runId/report',
+  path: '/audits/$runId/report',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsRunIdSampleRoute = AppAuditsRunIdSampleRouteImport.update({
+  id: '/audits/$runId/sample',
+  path: '/audits/$runId/sample',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsRunIdStatusRoute = AppAuditsRunIdStatusRouteImport.update({
+  id: '/audits/$runId/status',
+  path: '/audits/$runId/status',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUploadFileIdMapRoute = AppUploadFileIdMapRouteImport.update({
+  id: '/$fileId/map',
+  path: '/$fileId/map',
+  getParentRoute: () => AppUploadRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof PublicIndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/app': typeof AppRouteWithChildren
   '/mcp': typeof McpRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/accept-invite': typeof PublicAcceptInviteRoute
+  '/free-audit': typeof PublicFreeAuditRoute
+  '/login': typeof PublicLoginRoute
+  '/mfa': typeof PublicMfaRoute
+  '/privacy': typeof PublicPrivacyRoute
+  '/reset': typeof PublicResetRoute
+  '/reset-password': typeof PublicResetPasswordRoute
+  '/sample-report': typeof PublicSampleReportRoute
+  '/security': typeof PublicSecurityRoute
+  '/signup': typeof PublicSignupRoute
+  '/terms': typeof PublicTermsRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/prompts': typeof AdminPromptsRoute
+  '/admin/reference': typeof AdminReferenceRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
+  '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/upload': typeof AppUploadRouteWithChildren
+  '/admin/': typeof AdminIndexRoute
+  '/app/': typeof AppIndexRoute
+  '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
+  '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/admin/orgs/': typeof AdminOrgsIndexRoute
+  '/admin/qa/': typeof AdminQaIndexRoute
+  '/app/audits/': typeof AppAuditsIndexRoute
+  '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
+  '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
+  '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
+  '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
 }
 export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/accept-invite': typeof PublicAcceptInviteRoute
+  '/free-audit': typeof PublicFreeAuditRoute
+  '/login': typeof PublicLoginRoute
+  '/mfa': typeof PublicMfaRoute
+  '/privacy': typeof PublicPrivacyRoute
+  '/reset': typeof PublicResetRoute
+  '/reset-password': typeof PublicResetPasswordRoute
+  '/sample-report': typeof PublicSampleReportRoute
+  '/security': typeof PublicSecurityRoute
+  '/signup': typeof PublicSignupRoute
+  '/terms': typeof PublicTermsRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/prompts': typeof AdminPromptsRoute
+  '/admin/reference': typeof AdminReferenceRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
+  '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/upload': typeof AppUploadRouteWithChildren
+  '/': typeof PublicIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/app': typeof AppIndexRoute
+  '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
+  '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/admin/orgs': typeof AdminOrgsIndexRoute
+  '/admin/qa': typeof AdminQaIndexRoute
+  '/app/audits': typeof AppAuditsIndexRoute
+  '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
+  '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
+  '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
+  '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_public': typeof PublicRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
+  '/app': typeof AppRouteWithChildren
   '/mcp': typeof McpRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/_public/accept-invite': typeof PublicAcceptInviteRoute
+  '/_public/free-audit': typeof PublicFreeAuditRoute
+  '/_public/login': typeof PublicLoginRoute
+  '/_public/mfa': typeof PublicMfaRoute
+  '/_public/privacy': typeof PublicPrivacyRoute
+  '/_public/reset': typeof PublicResetRoute
+  '/_public/reset-password': typeof PublicResetPasswordRoute
+  '/_public/sample-report': typeof PublicSampleReportRoute
+  '/_public/security': typeof PublicSecurityRoute
+  '/_public/signup': typeof PublicSignupRoute
+  '/_public/terms': typeof PublicTermsRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/prompts': typeof AdminPromptsRoute
+  '/admin/reference': typeof AdminReferenceRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/app/baa': typeof AppBaaRoute
+  '/app/onboarding': typeof AppOnboardingRoute
+  '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/upload': typeof AppUploadRouteWithChildren
+  '/_public/': typeof PublicIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/app/': typeof AppIndexRoute
+  '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
+  '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/admin/orgs/': typeof AdminOrgsIndexRoute
+  '/admin/qa/': typeof AdminQaIndexRoute
+  '/app/audits/': typeof AppAuditsIndexRoute
+  '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
+  '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
+  '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
+  '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/mcp' | '/.well-known/oauth-protected-resource'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/app'
+    | '/mcp'
+    | '/.well-known/oauth-protected-resource'
+    | '/accept-invite'
+    | '/free-audit'
+    | '/login'
+    | '/mfa'
+    | '/privacy'
+    | '/reset'
+    | '/reset-password'
+    | '/sample-report'
+    | '/security'
+    | '/signup'
+    | '/terms'
+    | '/admin/audit-log'
+    | '/admin/exclusions'
+    | '/admin/prompts'
+    | '/admin/reference'
+    | '/admin/settings'
+    | '/admin/users'
+    | '/app/baa'
+    | '/app/onboarding'
+    | '/app/questionnaire'
+    | '/app/settings'
+    | '/app/upload'
+    | '/admin/'
+    | '/app/'
+    | '/admin/orgs/$orgId'
+    | '/admin/qa/$encounterId'
+    | '/admin/orgs/'
+    | '/admin/qa/'
+    | '/app/audits/'
+    | '/admin/audits/$runId/report'
+    | '/app/audits/$runId/report'
+    | '/app/audits/$runId/sample'
+    | '/app/audits/$runId/status'
+    | '/app/upload/$fileId/map'
   fileRoutesByTo: FileRoutesByTo
-  to: '/mcp' | '/.well-known/oauth-protected-resource'
-  id: '__root__' | '/mcp' | '/.well-known/oauth-protected-resource'
+  to:
+    | '/mcp'
+    | '/.well-known/oauth-protected-resource'
+    | '/accept-invite'
+    | '/free-audit'
+    | '/login'
+    | '/mfa'
+    | '/privacy'
+    | '/reset'
+    | '/reset-password'
+    | '/sample-report'
+    | '/security'
+    | '/signup'
+    | '/terms'
+    | '/admin/audit-log'
+    | '/admin/exclusions'
+    | '/admin/prompts'
+    | '/admin/reference'
+    | '/admin/settings'
+    | '/admin/users'
+    | '/app/baa'
+    | '/app/onboarding'
+    | '/app/questionnaire'
+    | '/app/settings'
+    | '/app/upload'
+    | '/'
+    | '/admin'
+    | '/app'
+    | '/admin/orgs/$orgId'
+    | '/admin/qa/$encounterId'
+    | '/admin/orgs'
+    | '/admin/qa'
+    | '/app/audits'
+    | '/admin/audits/$runId/report'
+    | '/app/audits/$runId/report'
+    | '/app/audits/$runId/sample'
+    | '/app/audits/$runId/status'
+    | '/app/upload/$fileId/map'
+  id:
+    | '__root__'
+    | '/_public'
+    | '/admin'
+    | '/app'
+    | '/mcp'
+    | '/.well-known/oauth-protected-resource'
+    | '/_public/accept-invite'
+    | '/_public/free-audit'
+    | '/_public/login'
+    | '/_public/mfa'
+    | '/_public/privacy'
+    | '/_public/reset'
+    | '/_public/reset-password'
+    | '/_public/sample-report'
+    | '/_public/security'
+    | '/_public/signup'
+    | '/_public/terms'
+    | '/admin/audit-log'
+    | '/admin/exclusions'
+    | '/admin/prompts'
+    | '/admin/reference'
+    | '/admin/settings'
+    | '/admin/users'
+    | '/app/baa'
+    | '/app/onboarding'
+    | '/app/questionnaire'
+    | '/app/settings'
+    | '/app/upload'
+    | '/_public/'
+    | '/admin/'
+    | '/app/'
+    | '/admin/orgs/$orgId'
+    | '/admin/qa/$encounterId'
+    | '/admin/orgs/'
+    | '/admin/qa/'
+    | '/app/audits/'
+    | '/admin/audits/$runId/report'
+    | '/app/audits/$runId/report'
+    | '/app/audits/$runId/sample'
+    | '/app/audits/$runId/status'
+    | '/app/upload/$fileId/map'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  PublicRoute: typeof PublicRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
+  AppRoute: typeof AppRouteWithChildren
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
@@ -66,10 +544,363 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/': {
+      id: '/_public/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/accept-invite': {
+      id: '/_public/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/accept-invite'
+      preLoaderRoute: typeof PublicAcceptInviteRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/free-audit': {
+      id: '/_public/free-audit'
+      path: '/free-audit'
+      fullPath: '/free-audit'
+      preLoaderRoute: typeof PublicFreeAuditRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/login': {
+      id: '/_public/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof PublicLoginRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/mfa': {
+      id: '/_public/mfa'
+      path: '/mfa'
+      fullPath: '/mfa'
+      preLoaderRoute: typeof PublicMfaRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/privacy': {
+      id: '/_public/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PublicPrivacyRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/reset': {
+      id: '/_public/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof PublicResetRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/reset-password': {
+      id: '/_public/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof PublicResetPasswordRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/sample-report': {
+      id: '/_public/sample-report'
+      path: '/sample-report'
+      fullPath: '/sample-report'
+      preLoaderRoute: typeof PublicSampleReportRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/security': {
+      id: '/_public/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof PublicSecurityRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/signup': {
+      id: '/_public/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof PublicSignupRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/terms': {
+      id: '/_public/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof PublicTermsRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit-log': {
+      id: '/admin/audit-log'
+      path: '/audit-log'
+      fullPath: '/admin/audit-log'
+      preLoaderRoute: typeof AdminAuditLogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/exclusions': {
+      id: '/admin/exclusions'
+      path: '/exclusions'
+      fullPath: '/admin/exclusions'
+      preLoaderRoute: typeof AdminExclusionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/prompts': {
+      id: '/admin/prompts'
+      path: '/prompts'
+      fullPath: '/admin/prompts'
+      preLoaderRoute: typeof AdminPromptsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reference': {
+      id: '/admin/reference'
+      path: '/reference'
+      fullPath: '/admin/reference'
+      preLoaderRoute: typeof AdminReferenceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/baa': {
+      id: '/app/baa'
+      path: '/baa'
+      fullPath: '/app/baa'
+      preLoaderRoute: typeof AppBaaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/onboarding': {
+      id: '/app/onboarding'
+      path: '/onboarding'
+      fullPath: '/app/onboarding'
+      preLoaderRoute: typeof AppOnboardingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/questionnaire': {
+      id: '/app/questionnaire'
+      path: '/questionnaire'
+      fullPath: '/app/questionnaire'
+      preLoaderRoute: typeof AppQuestionnaireRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/settings': {
+      id: '/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/upload': {
+      id: '/app/upload'
+      path: '/upload'
+      fullPath: '/app/upload'
+      preLoaderRoute: typeof AppUploadRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/admin/orgs/': {
+      id: '/admin/orgs/'
+      path: '/orgs'
+      fullPath: '/admin/orgs/'
+      preLoaderRoute: typeof AdminOrgsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/orgs/$orgId': {
+      id: '/admin/orgs/$orgId'
+      path: '/orgs/$orgId'
+      fullPath: '/admin/orgs/$orgId'
+      preLoaderRoute: typeof AdminOrgsOrgIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/qa/': {
+      id: '/admin/qa/'
+      path: '/qa'
+      fullPath: '/admin/qa/'
+      preLoaderRoute: typeof AdminQaIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/qa/$encounterId': {
+      id: '/admin/qa/$encounterId'
+      path: '/qa/$encounterId'
+      fullPath: '/admin/qa/$encounterId'
+      preLoaderRoute: typeof AdminQaEncounterIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/app/audits/': {
+      id: '/app/audits/'
+      path: '/audits'
+      fullPath: '/app/audits/'
+      preLoaderRoute: typeof AppAuditsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/admin/audits/$runId/report': {
+      id: '/admin/audits/$runId/report'
+      path: '/audits/$runId/report'
+      fullPath: '/admin/audits/$runId/report'
+      preLoaderRoute: typeof AdminAuditsRunIdReportRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/app/audits/$runId/report': {
+      id: '/app/audits/$runId/report'
+      path: '/audits/$runId/report'
+      fullPath: '/app/audits/$runId/report'
+      preLoaderRoute: typeof AppAuditsRunIdReportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/audits/$runId/sample': {
+      id: '/app/audits/$runId/sample'
+      path: '/audits/$runId/sample'
+      fullPath: '/app/audits/$runId/sample'
+      preLoaderRoute: typeof AppAuditsRunIdSampleRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/audits/$runId/status': {
+      id: '/app/audits/$runId/status'
+      path: '/audits/$runId/status'
+      fullPath: '/app/audits/$runId/status'
+      preLoaderRoute: typeof AppAuditsRunIdStatusRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/upload/$fileId/map': {
+      id: '/app/upload/$fileId/map'
+      path: '/$fileId/map'
+      fullPath: '/app/upload/$fileId/map'
+      preLoaderRoute: typeof AppUploadFileIdMapRouteImport
+      parentRoute: typeof AppUploadRoute
+    }
   }
 }
 
+interface PublicRouteChildren {
+  PublicAcceptInviteRoute: typeof PublicAcceptInviteRoute
+  PublicFreeAuditRoute: typeof PublicFreeAuditRoute
+  PublicLoginRoute: typeof PublicLoginRoute
+  PublicMfaRoute: typeof PublicMfaRoute
+  PublicPrivacyRoute: typeof PublicPrivacyRoute
+  PublicResetRoute: typeof PublicResetRoute
+  PublicResetPasswordRoute: typeof PublicResetPasswordRoute
+  PublicSampleReportRoute: typeof PublicSampleReportRoute
+  PublicSecurityRoute: typeof PublicSecurityRoute
+  PublicSignupRoute: typeof PublicSignupRoute
+  PublicTermsRoute: typeof PublicTermsRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicAcceptInviteRoute: PublicAcceptInviteRoute,
+  PublicFreeAuditRoute: PublicFreeAuditRoute,
+  PublicLoginRoute: PublicLoginRoute,
+  PublicMfaRoute: PublicMfaRoute,
+  PublicPrivacyRoute: PublicPrivacyRoute,
+  PublicResetRoute: PublicResetRoute,
+  PublicResetPasswordRoute: PublicResetPasswordRoute,
+  PublicSampleReportRoute: PublicSampleReportRoute,
+  PublicSecurityRoute: PublicSecurityRoute,
+  PublicSignupRoute: PublicSignupRoute,
+  PublicTermsRoute: PublicTermsRoute,
+  PublicIndexRoute: PublicIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
+
+interface AdminRouteChildren {
+  AdminAuditLogRoute: typeof AdminAuditLogRoute
+  AdminExclusionsRoute: typeof AdminExclusionsRoute
+  AdminPromptsRoute: typeof AdminPromptsRoute
+  AdminReferenceRoute: typeof AdminReferenceRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminOrgsOrgIdRoute: typeof AdminOrgsOrgIdRoute
+  AdminQaEncounterIdRoute: typeof AdminQaEncounterIdRoute
+  AdminOrgsIndexRoute: typeof AdminOrgsIndexRoute
+  AdminQaIndexRoute: typeof AdminQaIndexRoute
+  AdminAuditsRunIdReportRoute: typeof AdminAuditsRunIdReportRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAuditLogRoute: AdminAuditLogRoute,
+  AdminExclusionsRoute: AdminExclusionsRoute,
+  AdminPromptsRoute: AdminPromptsRoute,
+  AdminReferenceRoute: AdminReferenceRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminOrgsOrgIdRoute: AdminOrgsOrgIdRoute,
+  AdminQaEncounterIdRoute: AdminQaEncounterIdRoute,
+  AdminOrgsIndexRoute: AdminOrgsIndexRoute,
+  AdminQaIndexRoute: AdminQaIndexRoute,
+  AdminAuditsRunIdReportRoute: AdminAuditsRunIdReportRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface AppUploadRouteChildren {
+  AppUploadFileIdMapRoute: typeof AppUploadFileIdMapRoute
+}
+
+const AppUploadRouteChildren: AppUploadRouteChildren = {
+  AppUploadFileIdMapRoute: AppUploadFileIdMapRoute,
+}
+
+const AppUploadRouteWithChildren = AppUploadRoute._addFileChildren(
+  AppUploadRouteChildren,
+)
+
+interface AppRouteChildren {
+  AppBaaRoute: typeof AppBaaRoute
+  AppOnboardingRoute: typeof AppOnboardingRoute
+  AppQuestionnaireRoute: typeof AppQuestionnaireRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppUploadRoute: typeof AppUploadRouteWithChildren
+  AppIndexRoute: typeof AppIndexRoute
+  AppAuditsIndexRoute: typeof AppAuditsIndexRoute
+  AppAuditsRunIdReportRoute: typeof AppAuditsRunIdReportRoute
+  AppAuditsRunIdSampleRoute: typeof AppAuditsRunIdSampleRoute
+  AppAuditsRunIdStatusRoute: typeof AppAuditsRunIdStatusRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppBaaRoute: AppBaaRoute,
+  AppOnboardingRoute: AppOnboardingRoute,
+  AppQuestionnaireRoute: AppQuestionnaireRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppUploadRoute: AppUploadRouteWithChildren,
+  AppIndexRoute: AppIndexRoute,
+  AppAuditsIndexRoute: AppAuditsIndexRoute,
+  AppAuditsRunIdReportRoute: AppAuditsRunIdReportRoute,
+  AppAuditsRunIdSampleRoute: AppAuditsRunIdSampleRoute,
+  AppAuditsRunIdStatusRoute: AppAuditsRunIdStatusRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
+  PublicRoute: PublicRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
+  AppRoute: AppRouteWithChildren,
   McpRoute: McpRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
