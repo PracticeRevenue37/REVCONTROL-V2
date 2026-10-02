@@ -25,7 +25,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-10 md:px-6">
           <ul className="grid grid-cols-2 gap-3 text-sm font-medium text-brand-800 md:grid-cols-4">
             {([[ShieldCheck, "HIPAA safeguards"], [FileCheck2, "BAA signed before upload"], [Lock, "Encrypted"], [UserCheck, "Certified coders"]] as const).map(([I, t]) => (
-              <li key={t} className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-white px-3 py-2"><I className="h-5 w-5 flex-none" />{t}</li>))}
+              <li key={t} className="ui-trust-pill flex min-h-11 select-none items-center gap-2 rounded-md border border-line bg-white px-3 py-2"><I className="h-5 w-5 flex-none" />{t}</li>))}
           </ul>
         </div>
       </section>

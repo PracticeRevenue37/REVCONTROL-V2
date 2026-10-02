@@ -211,9 +211,10 @@
     --ui-surface-hover: #233b49;
     --ui-border-hover: #80cad9;
   }
-  a, button, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"], .ui-clickable-row, .ui-clickable-card, .ui-dropzone {
+  a, button, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"], .ui-clickable-row, .ui-clickable-card, .ui-dropzone, .ui-trust-pill {
     transition: color 180ms ease-out, background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
   }
+  .ui-trust-pill { cursor: default; }
   a, button, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"], .ui-clickable-row, .ui-clickable-card { cursor: pointer; }
   :is(a, button, input, select, textarea, summary, [role="button"], [role="tab"], .ui-clickable-row):focus-visible {
     outline: 2px solid var(--color-brand-700);
@@ -243,6 +244,7 @@
     .ui-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
     .ui-dropzone:hover:not([aria-disabled="true"]) svg { transform: scale(1.08); }
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled), textarea:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--color-brand-500); }
+    .ui-trust-pill:hover { border-color: var(--ui-border-hover); background-color: var(--ui-surface-hover); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
     .guide-cta:hover { transform: translateY(-1px); box-shadow: var(--ui-shadow); }
   }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, textarea:focus-visible, select:focus-visible {
@@ -254,7 +256,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta,
+  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta, .ui-trust-pill,
   .ui-control svg, .ui-dropzone svg { transform: none !important; }
 }
 
