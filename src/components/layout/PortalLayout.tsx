@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
+import { NavLink, Outlet, useLocation, useNavigate } from "@/lib/router-compat";
 import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
