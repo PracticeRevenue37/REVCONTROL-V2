@@ -226,6 +226,9 @@
   .ui-secondary:active:not(:disabled), .ui-ghost:active:not(:disabled), .ui-clickable-row:active { background-color: var(--ui-surface-hover); }
   .ui-dropzone:active:not([aria-disabled="true"]) { border-color: var(--color-brand-700); background-color: var(--ui-surface-hover); }
   .ui-dropzone[aria-disabled="true"] { cursor: not-allowed; }
+  @media (hover: none) {
+    .ui-control:hover:not(:disabled), .ui-clickable-row:hover, .ui-dropzone:hover:not([aria-disabled="true"]) { transform: none; box-shadow: none; }
+  }
   .ui-dropzone svg, .ui-control svg { transition: transform 180ms ease-out; }
   @media (hover: hover) {
     .ui-primary:hover:not(:disabled) { background-color: var(--ui-hover); transform: translateY(-1px); box-shadow: var(--ui-shadow); }
@@ -247,6 +250,11 @@
   }
   [aria-invalid="true"] { border-color: var(--color-accent-600) !important; }
   [role="tab"][aria-selected="true"] { border-bottom-color: var(--color-brand-700); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-control, .ui-clickable-card, .ui-clickable-row, .ui-dropzone, .guide-cta,
+  .ui-control svg, .ui-dropzone svg { transform: none !important; }
 }
 
 /* PDF download = browser print of the full report (web and PDF use the same payload) */
