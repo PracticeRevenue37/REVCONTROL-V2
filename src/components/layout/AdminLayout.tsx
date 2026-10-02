@@ -26,7 +26,7 @@ export function AdminLayout() {
     <nav className="space-y-1">
       {NAV.filter(([, , , roles]) => ctx && roles.includes(ctx.role)).map(([to, label, Icon]) => (
         <NavLink key={to} to={to} end={to === "/admin"} onClick={() => setOpen(false)}
-          className={({ isActive }) => `flex items-center gap-3 rounded-md px-3 py-2 text-sm no-underline ${isActive ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800"}`}>
+          className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-base no-underline lg:text-sm ${isActive ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800"}`}>
           <Icon className="h-4 w-4" />{label}
         </NavLink>
       ))}
@@ -49,8 +49,13 @@ export function AdminLayout() {
       </header>
       <div className="flex">
         <aside className="hidden min-h-[calc(100vh-57px)] w-60 flex-none bg-slate-900 p-3 lg:block no-print">{links}</aside>
-        {open && <aside className="fixed inset-0 top-14 z-20 bg-slate-900 p-4 lg:hidden">{links}</aside>}
-        <main className="min-w-0 flex-1 p-6"><Outlet /></main>
+        <div className={`fixed inset-0 z-40 lg:hidden no-print ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+          <div className={`absolute inset-0 bg-slate-900/50 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} onClick={() => setOpen(false)} />
+          <aside className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-slate-900 p-4 shadow-xl transition-transform ${open ? "translate-x-0" : "-translate-x-full"}`}>
+            <div className="mb-4"><Brand to="/admin" light /></div>{links}
+          </aside>
+        </div>
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-6 xl:px-14"><Outlet /></main>
       </div>
       <FooterNote />
     </div>
