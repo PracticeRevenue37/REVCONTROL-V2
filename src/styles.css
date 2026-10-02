@@ -154,19 +154,35 @@
   content: "";
   position: absolute;
   inset: -100%;
-  background: conic-gradient(from 0deg, transparent 0deg, transparent 290deg, var(--color-brand-100) 320deg, var(--color-brand-200) 340deg, transparent 360deg);
+  background: conic-gradient(from calc(270deg - 45deg), transparent 0deg, transparent 60deg, var(--color-brand-100) 80deg, var(--color-brand-200) 90deg, transparent 120deg, transparent 360deg);
   animation: guide-cta-shimmer 5s linear infinite;
 }
-.guide-cta-face { background: var(--color-brand-800); backdrop-filter: blur(8px); }
-.guide-cta-avatar { background: var(--color-brand-700); border: 1px solid var(--color-brand-200); }
+.guide-cta-face { background: rgba(7, 85, 79, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.guide-cta-face::after {
+  content: "";
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16), transparent);
+  animation: guide-cta-beam 4s linear infinite;
+  pointer-events: none;
+}
+.guide-cta-avatar { background: var(--color-brand-100); border: 1px solid var(--color-brand-200); }
 .guide-cta-arrow { background: var(--color-brand-700); }
-.guide-cta:hover .guide-cta-face { background: var(--color-brand-900); }
+.guide-cta:hover .guide-cta-face { background: rgba(5, 61, 58, 0.9); }
 @keyframes guide-cta-shimmer { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .guide-cta::before { animation: none; } }
+@keyframes guide-cta-beam { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .guide-cta::before, .guide-cta-face::after { animation: none; }
+}
 @media screen {
-  html.dark .guide-cta-face { background: #105569; }
-  html.dark .guide-cta-avatar, html.dark .guide-cta-arrow { background: #12677d; }
-  html.dark .guide-cta:hover .guide-cta-face { background: #0b4052; }
+  html.dark .guide-cta-face { background: rgba(16, 85, 105, 0.85); }
+  html.dark .guide-cta:hover .guide-cta-face { background: rgba(11, 64, 82, 0.9); }
+  html.dark .guide-cta-avatar { background: #0b4052; }
+  html.dark .guide-cta-arrow { background: #12677d; }
 }
 
 @utility scroll-fade {
