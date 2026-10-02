@@ -12,7 +12,7 @@ export function GlassmorphismCta({ to, label = "Ask the Audit Guide" }: { to: st
     >
       <span className="guide-cta-face relative z-10 inline-flex min-h-11 items-center gap-3 overflow-hidden rounded-full py-1.5 pl-2 pr-4">
         <img
-          src={botImg}
+          src={chatImg}
           alt=""
           aria-hidden="true"
           className="guide-cta-avatar relative z-10 h-8 w-8 shrink-0 rounded-full object-contain"

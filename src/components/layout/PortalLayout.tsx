@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { Button } from "@/components/ui";
 import { ThemeToggle } from "./ThemeToggle";
-import botImg from "@/assets/assistant-bot.png";
+import chatImg from "@/assets/chat-guide.png";
 
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
