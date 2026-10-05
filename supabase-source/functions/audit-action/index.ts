@@ -109,7 +109,13 @@ export async function handler(req: Request): Promise<Response> {
   // Another org's user gets NOT_FOUND (no existence leak).
   if (!caller.isAdmin && !caller.isCoder && prof?.org_id !== run.org_id) return fail("NOT_FOUND", 404);
 
-  const denied = decide(action, caller, run as Run, note);
+  let denied = decide(action, caller, run as Run, note);
+  if (!denied && action === "tier2_publish") {
+    // QA-complete: every reviewable sampled encounter must be qa_complete.
+    const { count } = await admin.from("sample_encounters").select("id", { count: "exact", head: true })
+      .eq("run_id", run.id).neq("note_status", "unavailable").neq("review_status", "qa_complete");
+    if (count === null || count > 0) denied = "INVALID_STATE";
+  }
   if (denied) {
     safeLog(denied, `audit_action:${action}`, { run_id: run.id });
     const s = denied === "ALREADY_RUNNING" ? 409 : denied === "INVALID_STATE" || denied === "NOTE_REQUIRED" ? 400 : 403;
