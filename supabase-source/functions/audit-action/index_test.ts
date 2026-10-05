@@ -1,8 +1,7 @@
 // SYNTHETIC DATA ONLY.  deno test --allow-env --allow-read --allow-net supabase-source/functions
 // Integration tests (staging only): AA_IT=1 SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY
 //   AA_OWNER_TOKEN AA_MEMBER_TOKEN AA_OTHER_ORG_TOKEN AA_RUN_ID (queued synthetic tier-1 run of owner's org)
-Deno.env.set("AUDIT_ACTION_TEST", "1");
-Deno.env.set("RUN_AUDIT_TEST", "1");
+import "../_shared/test-env.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { decide, handler } from "./index.ts";
 import { codeForSqlState, SAFE_CODES, SAFE_CODE_RE, safeLog } from "../_shared/safe-error.ts";

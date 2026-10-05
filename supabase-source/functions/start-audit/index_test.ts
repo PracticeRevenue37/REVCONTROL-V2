@@ -5,7 +5,7 @@
 //   SA_IT=1 SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY
 //   SA_OWNER_TOKEN (owner, BAA + parsed 835 + 837P), SA_MEMBER_TOKEN,
 //   SA_OWNER_NOBAA_TOKEN, SA_OWNER_NOFILES_TOKEN, SA_OTHER_ORG_TOKEN
-Deno.env.set("START_AUDIT_TEST", "1");
+import "../_shared/test-env.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { handler, mapDbError, MESSAGES } from "./index.ts";
 
