@@ -18,6 +18,6 @@
 - [x] Full reference lists loaded (official CMS/OIG/X12 files)
 - [x] Scheduled jobs live (hourly + monthly exclusion refresh)
 - [x] Monthly exclusion reload split into short steps — verified live (80,544 rows)
-- [ ] Review 98 database permission warnings — needs approval
+- [x] Review 98 database permission warnings — needs approval — 35 fixed; remaining 61 are intended signed-in actions with own checks, 1 invite-page action, pg_net location, publish-lock table (service-only)
 - [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
 - [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
