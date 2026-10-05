@@ -55,13 +55,21 @@ export function decide(action: string, c: Caller, run: Run, note?: string): Safe
   }
 }
 
-async function callRunAudit(url: string, key: string, body: Record<string, unknown>) {
+async function callRunAudit(url: string, key: string, body: Record<string, unknown>, out?: { result?: Record<string, unknown> }) {
   const res = await fetch(`${url}/functions/v1/run-audit`, {
     method: "POST", signal: AbortSignal.timeout(25000),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (out) { try { out.result = await res.json(); } catch { /* ignore */ } }
   return res.ok || res.status === 202;
+}
+
+/** Only pass back whitelisted, non-PHI publish fields. */
+export function publishReply(r: Record<string, unknown> = {}) {
+  if (typeof r.code === "string") return null;
+  return { ok: true, already_published: r.already_published === true,
+    version: typeof r.version === "number" ? r.version : null, held: r.held === true };
 }
 
 export async function handler(req: Request): Promise<Response> {
@@ -134,12 +142,14 @@ export async function handler(req: Request): Promise<Response> {
       return ok ? json({ ok: true }) : fail("DEPENDENCY_UNAVAILABLE", 503);
     }
     // republish / tier2_publish -> run-audit publish inserts a NEW report version; prior versions are kept.
-    await log(action === "republish" ? "republish_report" : "tier2_publish_report");
+    await log(action === "republish" ? "republish_report" : "tier2_publish_request");
+    const out: { result?: Record<string, unknown> } = {};
     const ok = await callRunAudit(url, serviceKey, {
       run_id: run.id, action: "publish", actor_id: uid,
       change_note: action === "republish" ? note : null,
-    });
-    return ok ? json({ ok: true }) : fail("DEPENDENCY_UNAVAILABLE", 503);
+    }, out);
+    const reply = ok ? publishReply(out.result) : null;
+    return reply ? json(reply) : fail(ok ? "DATABASE_OPERATION_FAILED" : "DEPENDENCY_UNAVAILABLE", ok ? 500 : 503);
   } catch {
     safeLog("INTERNAL_ERROR", `audit_action:${action}`, { run_id: run.id });
     return fail("INTERNAL_ERROR", 500);
