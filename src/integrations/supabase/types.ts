@@ -2476,6 +2476,7 @@ export type Database = {
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
+      build_report_payload: { Args: { p_run: string }; Returns: Json }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       current_app_role: {
         Args: never
@@ -2522,6 +2523,10 @@ export type Database = {
         }
         Returns: number
       }
+      log_event: {
+        Args: { p_action: string; p_entity: string; p_entity_id: string }
+        Returns: undefined
+      }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
@@ -2534,6 +2539,23 @@ export type Database = {
         }
         Returns: string
       }
+      report_appeal_list: {
+        Args: { p_kind: string; p_run: string }
+        Returns: {
+          allowed: number
+          appeal_deadline: string
+          billed: number
+          claim_number: string
+          cpt: string
+          denial_category: string
+          dos: string
+          expected: number
+          modifiers: string
+          paid: number
+          payer: string
+          variance: number
+        }[]
+      }
       request_system_connection: {
         Args: { p_notes?: string; p_option: string }
         Returns: string
@@ -2542,6 +2564,7 @@ export type Database = {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
       }
+      run_hold_reason: { Args: { p_run: string }; Returns: string }
       save_column_mapping: {
         Args: { p_file_id: string; p_mapping: Json; p_report_type?: string }
         Returns: string
