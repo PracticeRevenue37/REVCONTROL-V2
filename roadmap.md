@@ -15,7 +15,7 @@
 
 # PRD pending items
 - [x] Claude key connected (AI summary + chart review)
-- [ ] Full reference lists (LEIE, HCPCS, LCD, full NCCI/MPFS/ICD-10) — needs approval to download & load
+- [x] Full reference lists loaded (official CMS/OIG/X12 files)
 - [ ] Scheduled jobs — needs approval
 - [ ] Review 98 database permission warnings — needs approval
 - [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
