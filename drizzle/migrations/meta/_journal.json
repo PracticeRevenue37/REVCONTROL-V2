@@ -43,6 +43,13 @@
       "when": 1791199398242,
       "tag": "0005_0009_crm_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791199480562,
+      "tag": "0006_0010_onboarding_and_upload",
+      "breakpoints": true
     }
   ]
 }
