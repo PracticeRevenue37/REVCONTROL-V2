@@ -31,8 +31,8 @@ export async function localFetch(input: RequestInfo | URL, init?: RequestInit): 
 }
 
 /** 32-byte AES key derived from the PHI_KEY secret (SHA-256 of the stored value). */
-export async function phiKeyBytes(): Promise<Uint8Array> {
+export async function phiKeyBytes(): Promise<Uint8Array<ArrayBuffer>> {
   const v = process.env.PHI_KEY ?? "";
-  if (!v) return new Uint8Array(0);
+  if (!v) return new Uint8Array(new ArrayBuffer(0));
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)));
 }

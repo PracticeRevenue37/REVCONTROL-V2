@@ -20,7 +20,7 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { unzipSync, strFromU8 } from "fflate";
-import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
+import { extractText, getDocumentProxy } from "unpdf";
 
 // ---------- crypto (AES-256-GCM, bytea hex "\x" + iv + ciphertext) ----------
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
