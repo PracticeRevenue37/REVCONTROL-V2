@@ -71,6 +71,13 @@
       "when": 1791199887929,
       "tag": "0009_0012a_tier2",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791199991001,
+      "tag": "0010_0012b_tier2",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      action_items: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          due_date: string | null
+          finding_id: string | null
+          id: string
+          notes: string | null
+          org_id: string
+          owner: string | null
+          run_id: string | null
+          status: string
+          title: string
+          type: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          due_date?: string | null
+          finding_id?: string | null
+          id?: string
+          notes?: string | null
+          org_id: string
+          owner?: string | null
+          run_id?: string | null
+          status?: string
+          title: string
+          type: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          due_date?: string | null
+          finding_id?: string | null
+          id?: string
+          notes?: string | null
+          org_id?: string
+          owner?: string | null
+          run_id?: string | null
+          status?: string
+          title?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "findings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_reviews: {
         Row: {
           created_at: string | null
@@ -773,6 +850,67 @@ export type Database = {
             columns: ["source_file_id"]
             isOneToOne: false
             referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      education_sessions: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          finding_ids: string[] | null
+          id: string
+          materials_link: string | null
+          org_id: string
+          provider_id: string | null
+          session_date: string
+          topic: string
+          trainer: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          finding_ids?: string[] | null
+          id?: string
+          materials_link?: string | null
+          org_id: string
+          provider_id?: string | null
+          session_date: string
+          topic: string
+          trainer?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          finding_ids?: string[] | null
+          id?: string
+          materials_link?: string | null
+          org_id?: string
+          provider_id?: string | null
+          session_date?: string
+          topic?: string
+          trainer?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "education_sessions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "education_sessions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "education_sessions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
             referencedColumns: ["id"]
           },
         ]
@@ -2530,6 +2668,7 @@ export type Database = {
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
+      can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -2584,6 +2723,17 @@ export type Database = {
         }
         Returns: number
       }
+      log_education_session: {
+        Args: {
+          p_date: string
+          p_finding_ids: string[]
+          p_link: string
+          p_provider: string
+          p_topic: string
+          p_trainer: string
+        }
+        Returns: string
+      }
       log_event: {
         Args: { p_action: string; p_entity: string; p_entity_id: string }
         Returns: undefined
@@ -2595,6 +2745,30 @@ export type Database = {
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
+      qa_add_finding: {
+        Args: {
+          p_billed?: string
+          p_category: string
+          p_direction: string
+          p_dollar: number
+          p_encounter: string
+          p_reason?: string
+          p_supported?: string
+          p_title: string
+        }
+        Returns: string
+      }
+      qa_agreement_stats: { Args: never; Returns: Json }
+      qa_complete_encounter: { Args: { p_encounter: string }; Returns: string }
+      qa_decide: {
+        Args: {
+          p_decision: string
+          p_edited?: Json
+          p_finding: string
+          p_reason?: string
+        }
+        Returns: string
+      }
       qa_encounter: { Args: { p_encounter: string }; Returns: Json }
       qa_queue: {
         Args: never
@@ -2617,6 +2791,7 @@ export type Database = {
         Args: { p_cpt: string; p_org: string; p_payer: string; p_pos: string }
         Returns: number
       }
+      reaudit_comparison: { Args: { p_run: string }; Returns: Json }
       register_file: {
         Args: {
           p_original_name: string
@@ -2658,11 +2833,26 @@ export type Database = {
         Returns: undefined
       }
       run_hold_reason: { Args: { p_run: string }; Returns: string }
+      save_action_item: {
+        Args: {
+          p_due: string
+          p_finding: string
+          p_id: string
+          p_notes: string
+          p_owner: string
+          p_run: string
+          p_status: string
+          p_title: string
+          p_type: string
+        }
+        Returns: string
+      }
       save_column_mapping: {
         Args: { p_file_id: string; p_mapping: Json; p_report_type?: string }
         Returns: string
       }
       score_audit: { Args: { p_run: string }; Returns: Json }
+      score_tier2: { Args: { p_run: string }; Returns: Json }
       sign_baa: {
         Args: {
           p_baa_version: string
@@ -2677,8 +2867,11 @@ export type Database = {
       }
       start_audit: { Args: never; Returns: string }
       start_chart_review: { Args: { p_run: string }; Returns: number }
+      start_reaudit: { Args: { p_baseline_run: string }; Returns: string }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
+      tier2_encounter_detail: { Args: { p_run: string }; Returns: Json }
+      tier2_payload: { Args: { p_run: string }; Returns: Json }
       update_practice_profile: {
         Args: {
           p_group_npi: string
