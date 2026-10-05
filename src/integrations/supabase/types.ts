@@ -384,6 +384,7 @@ export type Database = {
       }
       claims: {
         Row: {
+          claim_created: string | null
           claim_number: string | null
           dos: string
           id: string
@@ -400,6 +401,7 @@ export type Database = {
           total_paid: number | null
         }
         Insert: {
+          claim_created?: string | null
           claim_number?: string | null
           dos: string
           id?: string
@@ -416,6 +418,7 @@ export type Database = {
           total_paid?: number | null
         }
         Update: {
+          claim_created?: string | null
           claim_number?: string | null
           dos?: string
           id?: string
@@ -2097,6 +2100,14 @@ export type Database = {
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
       my_org_id: { Args: never; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
+      register_file: {
+        Args: {
+          p_original_name: string
+          p_report_type?: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
       sign_baa: {
         Args: {
           p_baa_version: string

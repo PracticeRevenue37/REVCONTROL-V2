@@ -15,6 +15,13 @@
       "when": 1791199072382,
       "tag": "0001_0002_0003_signup_onboarding_baa",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791199110292,
+      "tag": "0002_0004_0006_storage_register_parse",
+      "breakpoints": true
     }
   ]
 }
