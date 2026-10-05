@@ -225,6 +225,70 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
   }
 }
 
+// ---------- chunked LEIE reload (each step fits in one short request) ----------
+// start: download + parse, stage rows in the private "reference" bucket.
+// chunk: insert one slice of the staged rows under the new version.
+// finish: swap versions (old list removed only now) and record the result.
+// On any failure the partial new version is removed and the current list stays.
+export const LEIE_CHUNK_ROWS = 15000;
+const stagePath = (version: string) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}.json`;
+
+async function leieFail(db: SupabaseClient, version: string | null, e: unknown) {
+  if (version) {
+    await db.from("ref_leie").delete().eq("version", version);
+    await db.storage.from("reference").remove([stagePath(version)]);
+  }
+  const msg = e instanceof Error ? e.message : String(e);
+  await db.from("ref_datasets").upsert({ dataset: "leie", status: "failed", error: msg }, { onConflict: "dataset" });
+  throw e;
+}
+
+export async function leieStart(db: SupabaseClient) {
+  const version = `LEIE ${new Date().toISOString().slice(0, 16)}`;
+  await db.from("ref_datasets").upsert({ dataset: "leie", status: "running", error: null }, { onConflict: "dataset" });
+  try {
+    const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000), headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+      Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9" } });
+    if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
+    const rows = leieRows(await res.text());
+    if (rows.length < 1000) throw new Error("OIG file looks incomplete");
+    const up = await db.storage.from("reference").upload(stagePath(version),
+      new Blob([JSON.stringify(rows)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+    if (up.error) throw new Error("Could not stage the exclusion file");
+    return { version, total: rows.length };
+  } catch (e) { return await leieFail(db, null, e); }
+}
+
+export async function leieChunk(db: SupabaseClient, version: string, offset: number) {
+  try {
+    const dl = await db.storage.from("reference").download(stagePath(version));
+    if (dl.error || !dl.data) throw new Error("Staged exclusion file missing");
+    const rows = JSON.parse(await dl.data.text()) as Record<string, unknown>[];
+    const end = Math.min(rows.length, offset + LEIE_CHUNK_ROWS);
+    if (offset === 0) await db.from("ref_leie").delete().eq("version", version);   // clean retry
+    for (let i = offset; i < end; i += INSERT_CHUNK) {
+      const chunk = rows.slice(i, Math.min(end, i + INSERT_CHUNK)).map((r) => ({ ...r, version }));
+      const r = await db.from("ref_leie").insert(chunk);
+      if (r.error) throw new Error(r.error.message);
+    }
+    return { version, total: rows.length, next: end >= rows.length ? null : end };
+  } catch (e) { return await leieFail(db, version, e); }
+}
+
+export async function leieFinish(db: SupabaseClient, version: string, total: number) {
+  try {
+    const { count } = await db.from("ref_leie").select("*", { count: "exact", head: true }).eq("version", version);
+    if (count !== total) throw new Error(`Exclusion reload incomplete (${count ?? 0} of ${total})`);
+    const del = await db.from("ref_leie").delete().neq("version", version);
+    if (del.error) throw new Error(del.error.message);
+    await db.storage.from("reference").remove([stagePath(version)]);
+    await db.from("ref_datasets").upsert({ dataset: "leie", version, row_count: total, loaded_at: new Date().toISOString(), status: "ok", error: null },
+      { onConflict: "dataset" });
+    return { dataset: "leie", version, rows: total };
+  } catch (e) { return await leieFail(db, version, e); }
+}
+
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
                "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
