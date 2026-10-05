@@ -85,6 +85,13 @@
       "when": 1791200066877,
       "tag": "0011_0013a_admin_security",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791200157232,
+      "tag": "0012_0013b_admin_functions",
+      "breakpoints": true
     }
   ]
 }

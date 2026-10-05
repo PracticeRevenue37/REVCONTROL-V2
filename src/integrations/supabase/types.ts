@@ -2751,6 +2751,135 @@ export type Database = {
     }
     Functions: {
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
+      admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
+      admin_alerts: { Args: never; Returns: Json }
+      admin_alerts_for_job: { Args: never; Returns: Json }
+      admin_assign: {
+        Args: {
+          p_add: boolean
+          p_assignment: string
+          p_org: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      admin_audit_log: {
+        Args: {
+          p_action?: string
+          p_actor?: string
+          p_from?: string
+          p_limit?: number
+          p_offset?: number
+          p_org?: string
+          p_to?: string
+        }
+        Returns: {
+          action: string
+          actor: string
+          at: string
+          entity: string
+          entity_id: string
+          id: number
+          ip: string
+          org: string
+        }[]
+      }
+      admin_create_prompt_version: {
+        Args: {
+          p_activate: boolean
+          p_body: string
+          p_model: string
+          p_task: string
+        }
+        Returns: string
+      }
+      admin_dashboard: { Args: never; Returns: Json }
+      admin_decide_deletion: {
+        Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
+      admin_emails: { Args: never; Returns: string[] }
+      admin_exclusion_queue: { Args: { p_all?: boolean }; Returns: Json }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          assignments: number
+          created_at: string
+          email: string
+          full_name: string
+          last_sign_in_at: string
+          mfa_enrolled: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
+      admin_org_detail: { Args: { p_org: string }; Returns: Json }
+      admin_org_list: {
+        Args: { p_search?: string; p_status?: string }
+        Returns: {
+          coders: string
+          created_at: string
+          crm_lead_id: string
+          headline_usd: number
+          id: string
+          is_client: boolean
+          last_run_status: string
+          lead_status: string
+          name: string
+          provider_count: number
+          sales_reps: string
+          specialty: string
+          utm_campaign: string
+        }[]
+      }
+      admin_rerun_engine: {
+        Args: { p_engine: string; p_run: string }
+        Returns: undefined
+      }
+      admin_review_exclusion: {
+        Args: { p_check: string; p_decision: string; p_note: string }
+        Returns: Json
+      }
+      admin_save_fix_template: {
+        Args: { p_category: string; p_engine: string; p_text: string }
+        Returns: undefined
+      }
+      admin_save_specialty_rule: {
+        Args: {
+          p_active: boolean
+          p_definition: Json
+          p_id: string
+          p_severity: string
+        }
+        Returns: undefined
+      }
+      admin_set_client: {
+        Args: { p_is_client: boolean; p_org: string }
+        Returns: undefined
+      }
+      admin_set_setting: {
+        Args: { p_key: string; p_value: Json }
+        Returns: undefined
+      }
+      admin_set_user_role: {
+        Args: { p_role: string; p_user: string }
+        Returns: undefined
+      }
+      admin_unpublish_report: {
+        Args: { p_note: string; p_report: string }
+        Returns: undefined
+      }
+      admin_update_finding: {
+        Args: {
+          p_detail: string
+          p_dollar: number
+          p_finding: string
+          p_hide: boolean
+          p_severity: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
