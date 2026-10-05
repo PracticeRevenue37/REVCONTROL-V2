@@ -607,16 +607,16 @@ function paymentRowsToRecords(rows: string[][], map: Mapping, firstDataRow: numb
   return out;
 }
 
-type LineIndex = { byLine: Map<string, { id: string; payer_id: string | null; cpt: string; charge: number }>;
-                   byCpt: Map<string, { id: string; payer_id: string | null; cpt: string; charge: number }[]> };
+type LineRef = { id: string; claim_id: string; line_no: number; payer_id: string | null; cpt: string; charge: number };
+type LineIndex = { byLine: Map<string, LineRef>; byCpt: Map<string, LineRef[]> };
 async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineIndex> {
   const byLine: LineIndex["byLine"] = new Map(), byCpt: LineIndex["byCpt"] = new Map();
   for (let from = 0; ; from += 1000) {
-    const data = must(await db.from("claim_lines").select("id,line_no,cpt,charge,claims!inner(claim_number,payer_id)")
+    const data = must(await db.from("claim_lines").select("id,claim_id,line_no,cpt,charge,claims!inner(claim_number,payer_id)")
       .eq("org_id", orgId).order("id").range(from, from + 999), "load claim lines") as unknown as
-      { id: string; line_no: number; cpt: string; charge: number; claims: { claim_number: string; payer_id: string | null } }[];
+      { id: string; claim_id: string; line_no: number; cpt: string; charge: number; claims: { claim_number: string; payer_id: string | null } }[];
     for (const d of data) {
-      const v = { id: d.id, payer_id: d.claims.payer_id, cpt: d.cpt, charge: Number(d.charge) };
+      const v: LineRef = { id: d.id, claim_id: d.claim_id, line_no: d.line_no, payer_id: d.claims.payer_id, cpt: d.cpt, charge: Number(d.charge) };
       byLine.set(`${d.claims.claim_number}|${d.line_no}`, v);
       const k = `${d.claims.claim_number}|${d.cpt}`;
       byCpt.set(k, [...(byCpt.get(k) ?? []), v]);
@@ -650,7 +650,7 @@ async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, 
     remitsBy.set(line.id, { org_id: orgId, claim_line_id: line.id, source_file_id: fileId, payer_id: pId,
       claim_status_code: r.status, billed, allowed: r.allowed, paid: r.paid, patient_resp: r.patient_resp, adjustments,
       rarc: r.rarc, check_date: r.check_date, check_number: r.check_number });
-    lineUpdates.push({ id: line.id, allowed: r.allowed, paid: r.paid, carc: [...r.carcs, ...r.pr_carcs], rarc: r.rarc });
+    lineUpdates.push({ id: line.id, claim_id: line.claim_id, org_id: orgId, line_no: line.line_no, cpt: line.cpt, charge: line.charge, allowed: r.allowed, paid: r.paid, carc: [...r.carcs, ...r.pr_carcs], rarc: r.rarc });
     if (isDenied(r.paid, r.carcs, r.status)) {
       denialsBy.set(line.id, { org_id: orgId, claim_line_id: line.id, payer_id: pId, group_code: r.group,
         carc: r.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? r.carcs[0] ?? null, rarc: r.rarc,
@@ -661,12 +661,8 @@ async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, 
   const remits = [...remitsBy.values()], denials = [...denialsBy.values()];
   await inChunks(remits, async (c) => { must(await db.from("remits").upsert(c, { onConflict: "claim_line_id" }), "upsert remits"); });
   await inChunks(denials, async (c) => { must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials"); });
-  for (let i = 0; i < lineUpdates.length; i += 50) {          // at most 50 concurrent updates
-    await Promise.all(lineUpdates.slice(i, i + 50).map(async (u) => {
-      const { id, ...vals } = u;
-      must(await db.from("claim_lines").update(vals).eq("id", id as string), "update claim line");
-    }));
-  }
+  // one bulk write per chunk instead of one request per line (large 835s took over 30 seconds)
+  await inChunks(lineUpdates, async (c) => { must(await db.from("claim_lines").upsert(c, { onConflict: "id" }), "update claim lines"); });
   return remits.length;
 }
 
