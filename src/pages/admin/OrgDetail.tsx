@@ -105,7 +105,7 @@ export default function OrgDetail() {
                       <div key={e.engine} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
                         <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}</span></span>
                         {admin && <button className="text-brand-700" title={e.error ?? ""} onClick={() => act(async () => {
-                          await rpc("admin_rerun_engine", { p_run: r.id, p_engine: e.engine }); await invoke("run-audit", { run_id: r.id });
+                          await invoke("audit-action", { action: "rerun_engine", run_id: r.id, engine: e.engine });
                         }, `${e.engine} re-run started; the report is republished when it finishes.`)}>re-run</button>}
                       </div>
                     ))}
@@ -151,7 +151,7 @@ export default function OrgDetail() {
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
             <Button disabled={!noteText.trim()} onClick={async () => {
               const n = note!; setNote(null);
-              await act(() => n.kind === "republish" ? invoke("run-audit", { run_id: n.runId, action: "publish", change_note: noteText })
+              await act(() => n.kind === "republish" ? invoke("audit-action", { action: "republish", run_id: n.runId, change_note: noteText })
                 : rpc("admin_unpublish_report", { p_report: n.reportId, p_note: noteText }), n.kind === "republish" ? "New report version published." : "Report unpublished.");
             }}>Confirm</Button></>}>
           <p className="mb-2 text-sm text-slate-600">{note?.kind === "republish" ? "A new version is built from the current findings; the previous version is kept." : "The client will no longer see this version."}</p>

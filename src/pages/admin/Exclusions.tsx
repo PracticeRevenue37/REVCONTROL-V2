@@ -18,7 +18,7 @@ export default function Exclusions() {
     setMsg(null);
     try {
       const r = await rpc<{ run_id: string; still_held: boolean }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
-      if (!r.still_held) await invoke("run-audit", { run_id: r.run_id, action: "publish", change_note: `Exclusion ${decision}` });
+      if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: `Exclusion ${decision}` });
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
       q.reload(true);
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
