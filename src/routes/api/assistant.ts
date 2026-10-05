@@ -12,7 +12,7 @@ Dollar figures in reports are estimates only, not a determination of overpayment
 async function verifyUser(request: Request) {
   const auth = request.headers.get("authorization");
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
   if (!auth?.startsWith("Bearer ") || !url || !key) return false;
   const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: auth } });
   return r.ok;
