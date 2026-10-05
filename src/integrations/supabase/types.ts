@@ -374,6 +374,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "claim_lines_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["claim_id"]
+          },
+          {
             foreignKeyName: "claim_lines_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -643,6 +650,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "claim_lines"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "denials_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
           },
           {
             foreignKeyName: "denials_org_id_fkey"
@@ -986,6 +1000,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "claim_lines"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "findings_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
           },
           {
             foreignKeyName: "findings_org_id_fkey"
@@ -1882,6 +1903,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "remits_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
+          },
+          {
             foreignKeyName: "remits_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -1995,6 +2023,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sample_encounters_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["claim_id"]
+          },
+          {
             foreignKeyName: "sample_encounters_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -2087,14 +2122,77 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      v_audit_lines: {
+        Row: {
+          allowed: number | null
+          appeal_deadline: string | null
+          charge: number | null
+          claim_created: string | null
+          claim_id: string | null
+          claim_number: string | null
+          cpt: string | null
+          denial_carc: string | null
+          denial_category: string | null
+          denied: boolean | null
+          denied_amount: number | null
+          dos: string | null
+          icd10: string[] | null
+          line_id: string | null
+          line_no: number | null
+          modifiers: string[] | null
+          org_id: string | null
+          paid: number | null
+          patient_hash: string | null
+          payer_id: string | null
+          payer_type: string | null
+          pos: string | null
+          provider_id: string | null
+          units: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_lines_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      engine_ar: { Args: { p_run: string }; Returns: Json }
+      engine_denials: { Args: { p_run: string }; Returns: Json }
+      engine_em_distribution: { Args: { p_run: string }; Returns: Json }
+      engine_enrollment: { Args: { p_run: string }; Returns: Json }
+      engine_exclusion: { Args: { p_run: string }; Returns: Json }
+      engine_hygiene: { Args: { p_run: string }; Returns: Json }
+      engine_icd10: { Args: { p_run: string }; Returns: Json }
+      engine_modifiers: { Args: { p_run: string }; Returns: Json }
+      engine_ncci: { Args: { p_run: string }; Returns: Json }
+      engine_specialty: { Args: { p_run: string }; Returns: Json }
+      engine_underpayment: { Args: { p_run: string }; Returns: Json }
+      engine_workflow: { Args: { p_run: string }; Returns: Json }
       get_setting: {
         Args: { p_default: number; p_key: string }
         Returns: number
@@ -2105,6 +2203,16 @@ export type Database = {
       is_member: { Args: { target_org: string }; Returns: boolean }
       is_org_owner: { Args: { target_org: string }; Returns: boolean }
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
+      line_expected_allowed: {
+        Args: {
+          p_charge: number
+          p_cpt: string
+          p_org: string
+          p_payer: string
+          p_units: number
+        }
+        Returns: number
+      }
       my_org_id: { Args: never; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
       register_file: {
@@ -2115,6 +2223,11 @@ export type Database = {
         }
         Returns: string
       }
+      run_engine: {
+        Args: { p_engine: string; p_run: string }
+        Returns: undefined
+      }
+      score_audit: { Args: { p_run: string }; Returns: Json }
       sign_baa: {
         Args: {
           p_baa_version: string
@@ -2123,6 +2236,7 @@ export type Database = {
         }
         Returns: string
       }
+      start_audit: { Args: never; Returns: string }
       update_practice_profile: {
         Args: {
           p_group_npi: string
