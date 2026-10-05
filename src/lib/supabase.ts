@@ -9,6 +9,6 @@ if (!url || !publishableKey) {
 }
 
 /** Browser client: anon key only. All access is enforced by RLS and Edge Functions. */
-export const supabase = createClient(url ?? "http://localhost:54321", anonKey ?? "missing-key", {
+export const supabase = createClient(url ?? "http://localhost:54321", publishableKey ?? "missing-key", {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
