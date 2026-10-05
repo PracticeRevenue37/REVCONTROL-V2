@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      action_items: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          due_date: string | null
+          finding_id: string | null
+          id: string
+          notes: string | null
+          org_id: string
+          owner: string | null
+          run_id: string | null
+          status: string
+          title: string
+          type: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          due_date?: string | null
+          finding_id?: string | null
+          id?: string
+          notes?: string | null
+          org_id: string
+          owner?: string | null
+          run_id?: string | null
+          status?: string
+          title: string
+          type: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          due_date?: string | null
+          finding_id?: string | null
+          id?: string
+          notes?: string | null
+          org_id?: string
+          owner?: string | null
+          run_id?: string | null
+          status?: string
+          title?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "findings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_reviews: {
         Row: {
           created_at: string | null
@@ -172,8 +249,10 @@ export type Database = {
           org_id: string
           period_end: string | null
           period_start: string | null
+          reaudit_reminded_at: string | null
           sample_seed: number | null
           sample_size_per_provider: number | null
+          source_run_id: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["run_status"] | null
           tier: number
@@ -187,8 +266,10 @@ export type Database = {
           org_id: string
           period_end?: string | null
           period_start?: string | null
+          reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
+          source_run_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["run_status"] | null
           tier: number
@@ -202,8 +283,10 @@ export type Database = {
           org_id?: string
           period_end?: string | null
           period_start?: string | null
+          reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
+          source_run_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["run_status"] | null
           tier?: number
@@ -222,6 +305,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_runs_source_run_id_fkey"
+            columns: ["source_run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -279,6 +369,8 @@ export type Database = {
       }
       chart_notes: {
         Row: {
+          char_count: number | null
+          created_at: string | null
           deidentified_enc: string | null
           file_id: string | null
           id: string
@@ -288,6 +380,8 @@ export type Database = {
           text_enc: string | null
         }
         Insert: {
+          char_count?: number | null
+          created_at?: string | null
           deidentified_enc?: string | null
           file_id?: string | null
           id?: string
@@ -297,6 +391,8 @@ export type Database = {
           text_enc?: string | null
         }
         Update: {
+          char_count?: number | null
+          created_at?: string | null
           deidentified_enc?: string | null
           file_id?: string | null
           id?: string
@@ -584,6 +680,7 @@ export type Database = {
           attempts: number | null
           event: string
           id: number
+          last_attempt_at: string | null
           note: string | null
           org_id: string | null
           request_summary: Json | null
@@ -596,6 +693,7 @@ export type Database = {
           attempts?: number | null
           event: string
           id?: number
+          last_attempt_at?: string | null
           note?: string | null
           org_id?: string | null
           request_summary?: Json | null
@@ -608,6 +706,7 @@ export type Database = {
           attempts?: number | null
           event?: string
           id?: number
+          last_attempt_at?: string | null
           note?: string | null
           org_id?: string | null
           request_summary?: Json | null
@@ -754,6 +853,117 @@ export type Database = {
             columns: ["source_file_id"]
             isOneToOne: false
             referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      education_sessions: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          finding_ids: string[] | null
+          id: string
+          materials_link: string | null
+          org_id: string
+          provider_id: string | null
+          session_date: string
+          topic: string
+          trainer: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          finding_ids?: string[] | null
+          id?: string
+          materials_link?: string | null
+          org_id: string
+          provider_id?: string | null
+          session_date: string
+          topic: string
+          trainer?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          finding_ids?: string[] | null
+          id?: string
+          materials_link?: string | null
+          org_id?: string
+          provider_id?: string | null
+          session_date?: string
+          topic?: string
+          trainer?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "education_sessions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "education_sessions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "education_sessions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_outbox: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          data: Json | null
+          dedupe_key: string | null
+          error: string | null
+          id: number
+          org_id: string | null
+          sent_at: string | null
+          status: string
+          template: string
+          to_email: string
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          data?: Json | null
+          dedupe_key?: string | null
+          error?: string | null
+          id?: number
+          org_id?: string | null
+          sent_at?: string | null
+          status?: string
+          template: string
+          to_email: string
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          data?: Json | null
+          dedupe_key?: string | null
+          error?: string | null
+          id?: number
+          org_id?: string | null
+          sent_at?: string | null
+          status?: string
+          template?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1399,6 +1609,7 @@ export type Database = {
           is_internal: boolean | null
           lead_status: string | null
           name: string
+          phi_purged_at: string | null
           pm_system: string | null
           provider_count: number | null
           specialty: string | null
@@ -1422,6 +1633,7 @@ export type Database = {
           is_internal?: boolean | null
           lead_status?: string | null
           name: string
+          phi_purged_at?: string | null
           pm_system?: string | null
           provider_count?: number | null
           specialty?: string | null
@@ -1445,6 +1657,7 @@ export type Database = {
           is_internal?: boolean | null
           lead_status?: string | null
           name?: string
+          phi_purged_at?: string | null
           pm_system?: string | null
           provider_count?: number | null
           specialty?: string | null
@@ -1601,37 +1814,46 @@ export type Database = {
         Row: {
           accuracy_pct: number | null
           band: string | null
+          encounters_reviewed: number | null
           lines_reviewed: number | null
           org_id: string
           overcode_pct: number | null
           overcode_risk_usd: number | null
+          overcode_sample_usd: number | null
           provider_id: string
           run_id: string
           undercode_pct: number | null
+          undercode_sample_usd: number | null
           undercode_usd: number | null
         }
         Insert: {
           accuracy_pct?: number | null
           band?: string | null
+          encounters_reviewed?: number | null
           lines_reviewed?: number | null
           org_id: string
           overcode_pct?: number | null
           overcode_risk_usd?: number | null
+          overcode_sample_usd?: number | null
           provider_id: string
           run_id: string
           undercode_pct?: number | null
+          undercode_sample_usd?: number | null
           undercode_usd?: number | null
         }
         Update: {
           accuracy_pct?: number | null
           band?: string | null
+          encounters_reviewed?: number | null
           lines_reviewed?: number | null
           org_id?: string
           overcode_pct?: number | null
           overcode_risk_usd?: number | null
+          overcode_sample_usd?: number | null
           provider_id?: string
           run_id?: string
           undercode_pct?: number | null
+          undercode_sample_usd?: number | null
           undercode_usd?: number | null
         }
         Relationships: [
@@ -1837,6 +2059,36 @@ export type Database = {
           code_type?: string | null
           description?: string | null
           preventable?: boolean | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_datasets: {
+        Row: {
+          dataset: string
+          error: string | null
+          loaded_at: string | null
+          row_count: number | null
+          source: string | null
+          status: string | null
+          version: string | null
+        }
+        Insert: {
+          dataset: string
+          error?: string | null
+          loaded_at?: string | null
+          row_count?: number | null
+          source?: string | null
+          status?: string | null
+          version?: string | null
+        }
+        Update: {
+          dataset?: string
+          error?: string | null
+          loaded_at?: string | null
+          row_count?: number | null
+          source?: string | null
+          status?: string | null
           version?: string | null
         }
         Relationships: []
@@ -2229,32 +2481,50 @@ export type Database = {
       sample_encounters: {
         Row: {
           claim_id: string | null
+          created_at: string | null
           id: string
           note_status: string | null
           org_id: string
+          pick_rank: number | null
           provider_id: string | null
+          qa_coder_id: string | null
+          qa_completed_at: string | null
+          qa_started_at: string | null
           review_status: string | null
           run_id: string | null
+          service_type: string | null
           stratum: string | null
         }
         Insert: {
           claim_id?: string | null
+          created_at?: string | null
           id?: string
           note_status?: string | null
           org_id: string
+          pick_rank?: number | null
           provider_id?: string | null
+          qa_coder_id?: string | null
+          qa_completed_at?: string | null
+          qa_started_at?: string | null
           review_status?: string | null
           run_id?: string | null
+          service_type?: string | null
           stratum?: string | null
         }
         Update: {
           claim_id?: string | null
+          created_at?: string | null
           id?: string
           note_status?: string | null
           org_id?: string
+          pick_rank?: number | null
           provider_id?: string | null
+          qa_coder_id?: string | null
+          qa_completed_at?: string | null
+          qa_started_at?: string | null
           review_status?: string | null
           run_id?: string | null
+          service_type?: string | null
           stratum?: string | null
         }
         Relationships: [
@@ -2284,6 +2554,13 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sample_encounters_qa_coder_id_fkey"
+            columns: ["qa_coder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2474,9 +2751,148 @@ export type Database = {
     }
     Functions: {
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
+      admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
+      admin_alerts: { Args: never; Returns: Json }
+      admin_alerts_for_job: { Args: never; Returns: Json }
+      admin_assign: {
+        Args: {
+          p_add: boolean
+          p_assignment: string
+          p_org: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      admin_audit_log: {
+        Args: {
+          p_action?: string
+          p_actor?: string
+          p_from?: string
+          p_limit?: number
+          p_offset?: number
+          p_org?: string
+          p_to?: string
+        }
+        Returns: {
+          action: string
+          actor: string
+          at: string
+          entity: string
+          entity_id: string
+          id: number
+          ip: string
+          org: string
+        }[]
+      }
+      admin_create_prompt_version: {
+        Args: {
+          p_activate: boolean
+          p_body: string
+          p_model: string
+          p_task: string
+        }
+        Returns: string
+      }
+      admin_dashboard: { Args: never; Returns: Json }
+      admin_decide_deletion: {
+        Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
+      admin_emails: { Args: never; Returns: string[] }
+      admin_exclusion_queue: { Args: { p_all?: boolean }; Returns: Json }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          assignments: number
+          created_at: string
+          email: string
+          full_name: string
+          last_sign_in_at: string
+          mfa_enrolled: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
+      admin_org_detail: { Args: { p_org: string }; Returns: Json }
+      admin_org_list: {
+        Args: { p_search?: string; p_status?: string }
+        Returns: {
+          coders: string
+          created_at: string
+          crm_lead_id: string
+          headline_usd: number
+          id: string
+          is_client: boolean
+          last_run_status: string
+          lead_status: string
+          name: string
+          provider_count: number
+          sales_reps: string
+          specialty: string
+          utm_campaign: string
+        }[]
+      }
+      admin_rerun_engine: {
+        Args: { p_engine: string; p_run: string }
+        Returns: undefined
+      }
+      admin_review_exclusion: {
+        Args: { p_check: string; p_decision: string; p_note: string }
+        Returns: Json
+      }
+      admin_save_fix_template: {
+        Args: { p_category: string; p_engine: string; p_text: string }
+        Returns: undefined
+      }
+      admin_save_specialty_rule: {
+        Args: {
+          p_active: boolean
+          p_definition: Json
+          p_id: string
+          p_severity: string
+        }
+        Returns: undefined
+      }
+      admin_set_client: {
+        Args: { p_is_client: boolean; p_org: string }
+        Returns: undefined
+      }
+      admin_set_setting: {
+        Args: { p_key: string; p_value: Json }
+        Returns: undefined
+      }
+      admin_set_user_role: {
+        Args: { p_role: string; p_user: string }
+        Returns: undefined
+      }
+      admin_unpublish_report: {
+        Args: { p_note: string; p_report: string }
+        Returns: undefined
+      }
+      admin_update_finding: {
+        Args: {
+          p_detail: string
+          p_dollar: number
+          p_finding: string
+          p_hide: boolean
+          p_severity: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
+      build_report_payload: { Args: { p_run: string }; Returns: Json }
+      can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      create_chart_findings: {
+        Args: { p_encounter: string; p_review: string }
+        Returns: number
+      }
+      create_sample: {
+        Args: { p_focus?: string[]; p_run: string }
+        Returns: number
+      }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
@@ -2507,6 +2923,8 @@ export type Database = {
         Returns: Json
       }
       has_signed_baa: { Args: never; Returns: boolean }
+      internal_aal_ok: { Args: never; Returns: boolean }
+      invitation_info: { Args: { p_token: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_internal_reviewer: { Args: never; Returns: boolean }
       is_member: { Args: { target_org: string }; Returns: boolean }
@@ -2522,9 +2940,104 @@ export type Database = {
         }
         Returns: number
       }
+      list_team: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          invitation_id: string
+          pending: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
+      log_education_session: {
+        Args: {
+          p_date: string
+          p_finding_ids: string[]
+          p_link: string
+          p_provider: string
+          p_topic: string
+          p_trainer: string
+        }
+        Returns: string
+      }
+      log_event: {
+        Args: { p_action: string; p_entity: string; p_entity_id: string }
+        Returns: undefined
+      }
+      mark_note_unavailable: {
+        Args: { p_encounter: string; p_unavailable?: boolean }
+        Returns: undefined
+      }
+      my_context: { Args: never; Returns: Json }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
+      org_for_owner_email: { Args: { p_email: string }; Returns: string }
+      owner_email: { Args: { p_org: string }; Returns: string }
+      purge_org_phi: {
+        Args: { p_org: string; p_reason: string }
+        Returns: string[]
+      }
+      qa_add_finding: {
+        Args: {
+          p_billed?: string
+          p_category: string
+          p_direction: string
+          p_dollar: number
+          p_encounter: string
+          p_reason?: string
+          p_supported?: string
+          p_title: string
+        }
+        Returns: string
+      }
+      qa_agreement_stats: { Args: never; Returns: Json }
+      qa_complete_encounter: { Args: { p_encounter: string }; Returns: string }
+      qa_decide: {
+        Args: {
+          p_decision: string
+          p_edited?: Json
+          p_finding: string
+          p_reason?: string
+        }
+        Returns: string
+      }
+      qa_encounter: { Args: { p_encounter: string }; Returns: Json }
+      qa_queue: {
+        Args: never
+        Returns: {
+          codes: string
+          dos: string
+          encounter_id: string
+          needs_attention: boolean
+          open_findings: number
+          org_id: string
+          org_name: string
+          provider: string
+          review_status: string
+          run_created: string
+          run_id: string
+          total_findings: number
+        }[]
+      }
+      queue_email: {
+        Args: {
+          p_data: Json
+          p_dedupe?: string
+          p_org: string
+          p_template: string
+          p_to?: string
+        }
+        Returns: undefined
+      }
+      rate_for: {
+        Args: { p_cpt: string; p_org: string; p_payer: string; p_pos: string }
+        Returns: number
+      }
+      reaudit_comparison: { Args: { p_run: string }; Returns: Json }
       register_file: {
         Args: {
           p_original_name: string
@@ -2534,19 +3047,65 @@ export type Database = {
         }
         Returns: string
       }
+      remove_team_member: {
+        Args: { p_invitation?: string; p_user: string }
+        Returns: undefined
+      }
+      report_appeal_list: {
+        Args: { p_kind: string; p_run: string }
+        Returns: {
+          allowed: number
+          appeal_deadline: string
+          billed: number
+          claim_number: string
+          cpt: string
+          denial_category: string
+          dos: string
+          expected: number
+          modifiers: string
+          paid: number
+          payer: string
+          variance: number
+        }[]
+      }
+      request_deletion: { Args: never; Returns: string }
       request_system_connection: {
         Args: { p_notes?: string; p_option: string }
         Returns: string
       }
+      request_tier2: {
+        Args: { p_sample_size?: number; p_tier1_run: string }
+        Returns: string
+      }
+      require_admin: { Args: never; Returns: undefined }
+      require_reviewer: { Args: { p_org: string }; Returns: undefined }
+      retention_due: { Args: never; Returns: string[] }
+      review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
+      }
+      run_hold_reason: { Args: { p_run: string }; Returns: string }
+      save_action_item: {
+        Args: {
+          p_due: string
+          p_finding: string
+          p_id: string
+          p_notes: string
+          p_owner: string
+          p_run: string
+          p_status: string
+          p_title: string
+          p_type: string
+        }
+        Returns: string
       }
       save_column_mapping: {
         Args: { p_file_id: string; p_mapping: Json; p_report_type?: string }
         Returns: string
       }
       score_audit: { Args: { p_run: string }; Returns: Json }
+      score_tier2: { Args: { p_run: string }; Returns: Json }
       sign_baa: {
         Args: {
           p_baa_version: string
@@ -2560,8 +3119,12 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       start_audit: { Args: never; Returns: string }
+      start_chart_review: { Args: { p_run: string }; Returns: number }
+      start_reaudit: { Args: { p_baseline_run: string }; Returns: string }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
+      tier2_encounter_detail: { Args: { p_run: string }; Returns: Json }
+      tier2_payload: { Args: { p_run: string }; Returns: Json }
       update_practice_profile: {
         Args: {
           p_group_npi: string

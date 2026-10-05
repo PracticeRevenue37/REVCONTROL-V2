@@ -57,6 +57,41 @@
       "when": 1791199626899,
       "tag": "0007_0011a_audit_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791199786194,
+      "tag": "0008_0011b_audit_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791199887929,
+      "tag": "0009_0012a_tier2",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791199991001,
+      "tag": "0010_0012b_tier2",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791200066877,
+      "tag": "0011_0013a_admin_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791200157232,
+      "tag": "0012_0013b_admin_functions",
+      "breakpoints": true
     }
   ]
 }
