@@ -42,7 +42,7 @@ export default function QaReview() {
   const complete = useCallback(async () => {
     try {
       const r = await rpc<string>("qa_complete_encounter", { p_encounter: encounterId });
-      if (r === "run_scoring") await invoke("run-audit", { run_id: enc.data!.encounter.run_id, action: "publish" }).catch(() => null);
+      if (r === "run_scoring") await invoke("audit-action", { action: "tier2_publish", run_id: enc.data!.encounter.run_id }).catch(() => null);
       const next = (await rpc<QueueRow[]>("qa_queue")).find((q) => q.encounter_id !== encounterId);
       nav(next ? `/admin/qa/${next.encounter_id}` : "/admin/qa");
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }

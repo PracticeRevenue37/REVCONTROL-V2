@@ -41,7 +41,7 @@ export default function RunStatus() {
     if (!run) return;
     setStarting(true); setStartError(null);
     try {
-      await invoke("run-audit", { run_id: run.id });
+      await invoke("audit-action", { action: "restart", run_id: run.id });
       setStartSent(true);
       state.reload(true);
     } catch (e) {

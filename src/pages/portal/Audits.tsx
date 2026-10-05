@@ -31,7 +31,7 @@ export default function Audits() {
   const restart = async (r: AuditRun) => {
     setBusyId(r.id);
     try {
-      await invoke("run-audit", { run_id: r.id });
+      await invoke("audit-action", { action: "restart", run_id: r.id });
       setMsg((m) => ({ ...m, [r.id]: "Started" }));
       runs.reload(true);
     } catch (e) {

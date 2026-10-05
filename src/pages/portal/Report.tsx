@@ -39,7 +39,7 @@ export default function Report() {
   // Tier 2: after the last QA decision the report is published automatically
   useEffect(() => {
     if (state.data?.run.tier === 2 && state.data.run.status === "scoring" && owner) {
-      invoke("run-audit", { run_id: runId, action: "publish" }).then(() => state.reload(true)).catch(() => null);
+      invoke("audit-action", { action: "tier2_publish", run_id: runId }).then(() => state.reload(true)).catch(() => null);
     }
   }, [state.data?.run.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
