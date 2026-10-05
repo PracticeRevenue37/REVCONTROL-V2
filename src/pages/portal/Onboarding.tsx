@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { CheckCircle2 } from "lucide-react";
 import { invoke, rpc } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { Alert, Button, Card, Loadable, PageHeader } from "@/components/ui";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
@@ -75,10 +76,21 @@ export function RunStep({ status, onStarted }: { status: Record<string, boolean>
   const run = async () => {
     setBusy(true); setErr(null);
     try {
-      const id = await rpc<string>("start_audit");
-      invoke("run-audit", { run_id: id }).catch(() => null);   // runs in the background; the status page follows progress
-      onStarted(id);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+      // start-audit checks owner/BAA/files/duplicates server-side and hands the run to run-audit.
+      const res = await invoke<{ run_id: string }>("start-audit", {});
+      onStarted(res.run_id);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/already running/i.test(msg)) {
+        const { data } = await supabase.from("audit_runs").select("id").eq("tier", 1)
+          .in("status", ["queued", "running", "scoring"]).order("created_at", { ascending: false }).limit(1);
+        if (data?.[0]?.id) { onStarted(data[0].id); return; }
+      }
+      setErr(/service is not available/i.test(msg)
+        ? "Audit processing isn't switched on yet for your practice. Please contact support."
+        : msg);
+      setBusy(false);
+    }
   };
   const ready = status.profile && status.providers && status.baa && status.upload;
   return (
