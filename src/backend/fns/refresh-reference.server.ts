@@ -233,7 +233,7 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
 export const LEIE_CHUNK_ROWS = 15000;
 const stagePath = (version: string) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}.json`;
 
-async function leieFail(db: SupabaseClient, version: string | null, e: unknown) {
+async function leieFail(db: SupabaseClient, version: string | null, e: unknown): Promise<never> {
   if (version) {
     await db.from("ref_leie").delete().eq("version", version);
     await db.storage.from("reference").remove([stagePath(version)]);
