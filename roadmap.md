@@ -17,7 +17,7 @@
 - [x] Claude key connected (AI summary + chart review)
 - [x] Full reference lists loaded (official CMS/OIG/X12 files)
 - [x] Scheduled jobs live (hourly + monthly exclusion refresh)
-- [ ] Monthly exclusion reload too long for one live request — needs split-up loading (user decision) ✓ done (chunked, verified live)
+- [x] Monthly exclusion reload split into short steps — verified live (80,544 rows)
 - [ ] Review 98 database permission warnings — needs approval
 - [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
 - [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
