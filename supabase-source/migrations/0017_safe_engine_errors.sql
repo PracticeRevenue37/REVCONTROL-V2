@@ -7,11 +7,27 @@
 -- Behaviour kept: attempts counter, timestamps, failed stays failed, skipped
 -- engines keep their fixed skip reason, findings are deleted before re-run.
 --
--- Existing rows: NOT modified (no data changes). Rows written before this
--- migration may still hold raw text in engine_jobs.error. Optional, reviewed
--- cleanup for your team (run separately, after approval):
---   update public.engine_jobs set error = 'The check could not finish.', error_code = 'ENGINE_FAILED'
+-- OLD-ERROR CLEANUP (review + test on STAGING before production; not run by
+-- this migration). Replaces any pre-0017 raw text with a fixed message and a
+-- safe code. Never SELECT the old error column to look at it.
+--
+--   begin;
+--   update public.engine_jobs
+--      set error = 'The check could not finish.', error_code = 'ENGINE_FAILED'
 --    where status = 'failed' and error_code is null;
+--   update public.engine_jobs set error = null
+--    where status in ('queued','running','done') and error_code is null and error is not null;
+--   -- skipped engines keep their fixed skip reason (written by engine code, not sqlerrm)
+--   commit;
+--
+-- Staging verification (returns COUNTS only, never the content). Expect 0 / 0:
+--   select
+--     count(*) filter (where status = 'failed' and (error_code is null
+--        or error not in ('The check could not finish.','The step took too long and was stopped.',
+--                         'Required reference data is not loaded.','The request was not valid.',
+--                         'A database step could not finish.','An outside service was not available.'))) as unsafe_failed,
+--     count(*) filter (where error_code is not null and error_code !~ '^[A-Z][A-Z_]{2,40}$') as bad_codes
+--   from public.engine_jobs;
 --
 -- Rollback (manual): re-run the run_engine definition from 0008 (restores raw
 -- sqlerrm behaviour - NOT recommended), then optionally

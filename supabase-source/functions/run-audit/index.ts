@@ -274,6 +274,29 @@ async function callFunction(name: string, body: unknown) {
 export async function publish(db: SupabaseClient, runId: string, changeNote: string | null, actor: string | null) {
   const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
   if (!run) throw new Error("NOT_FOUND");
+  // Tier 2 first publish after QA scoring: idempotency lock (migration 0018).
+  // Two simultaneous requests -> only one inserts the lock row and builds a version.
+  let tier2Lock = false;
+  if (run.tier === 2 && run.status === "scoring" && !changeNote) {
+    const lock = await db.from("report_publish_locks").insert({ run_id: runId, claimed_by: actor });
+    if (lock.error) {
+      if (lock.error.code !== "23505") throw new Error(codeForSqlState(lock.error.code));
+      const { data: latest } = await db.from("reports").select("id,version").eq("run_id", runId)
+        .order("version", { ascending: false }).limit(1).maybeSingle();
+      return { already_published: true, report_id: latest?.id ?? null, version: latest?.version ?? null };
+    }
+    tier2Lock = true;
+  }
+  try {
+    return await buildAndSave(db, run, runId, changeNote, actor);
+  } catch (e) {
+    // Release only the lock (never report data) so a later retry can publish.
+    if (tier2Lock) await db.from("report_publish_locks").delete().eq("run_id", runId);
+    throw e;
+  }
+}
+
+async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: number }, runId: string, changeNote: string | null, actor: string | null) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;

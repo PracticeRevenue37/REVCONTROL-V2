@@ -13,6 +13,8 @@ This is a code handoff, not a deployment. Nothing has been applied to the produc
 | `supabase-source/functions/audit-action/index.ts` | NEW – secure browser entry for restart/rerun/republish/tier2 publish |
 | `supabase-source/functions/audit-action/index_test.ts` | NEW – synthetic tests |
 | `supabase-source/functions/_shared/safe-error.ts`, `_shared/test-env.ts` | NEW – safe codes, safe logging, test setup |
+| `supabase-source/migrations/0018_tier2_publish_lock.sql` | NEW – Tier 2 publish idempotency lock |
+| `supabase-source/functions/run-audit/publish_lock_test.ts` | NEW – synthetic concurrency test |
 | `supabase-source/migrations/0017_safe_engine_errors.sql` | NEW – `error_code` column, PHI-safe `run_engine` |
 | `supabase-source/tests/run_engine_safe_error.sql` | NEW – staging SQL test (rolls back) |
 | `tests/no-client-run-audit.test.ts` | NEW – fails if any frontend file calls run-audit or holds a service key |
@@ -46,7 +48,24 @@ Not built/deployed: `tier2`, `chart-review`, `send-email`, `daily-jobs` (retries
 | Exclusion review publish – `src/pages/admin/Exclusions.tsx` | same | `audit-action {action:"republish"}` | Admin only; note = "Exclusion confirmed/cleared" |
 | Tier 2 auto-publish after QA – `src/pages/admin/QaReview.tsx`, `src/pages/portal/Report.tsx` | `run-audit {action:"publish"}` | `audit-action {action:"tier2_publish"}` | Admin, coder assigned to that org, or owner; only when run is tier 2 AND status `scoring` (first publish, not a republish); `tier2_publish_report` log row |
 
-Note for review: two simultaneous `tier2_publish` calls could create two report versions (no data loss, newest shown). Add a status claim before production if this matters.
+## Tier 2 authorization rules
+`tier2_publish` is allowed only when the server verifies ALL of: valid signed-in user; run exists; caller is an admin, the coder assigned to that run's practice (`org_assignments`), or the practice owner of that run's org; run is Tier 2 with status `scoring`; every sampled encounter (except notes marked unavailable) is `qa_complete`. Otherwise: `NOT_SIGNED_IN`, `NOT_FOUND`, `FORBIDDEN` or `INVALID_STATE`. Admin `republish` (with note) is separate and admin-only.
+
+## Duplicate-publish protection
+Migration 0018 adds `report_publish_locks` (primary key `run_id`, service role only). `run-audit` `publish()` inserts the lock before building a Tier 2 first-publish report. A second simultaneous request hits the key and returns `{ ok: true, already_published: true, version }` - no second version. Applies to every caller (browser via `audit-action`, and `daily-jobs`). If publishing fails, only the lock row is removed so a retry can work; reports are never deleted. Admin republish with a note intentionally creates version N+1. Synthetic concurrency test: `functions/run-audit/publish_lock_test.ts`.
+
+## Old-error cleanup procedure
+1. Review the cleanup SQL in the header of `0017_safe_engine_errors.sql` (it is commented out; the migration does not run it).
+2. On STAGING with a synthetic copy: run the verification query (counts only) -> run the cleanup in a transaction -> rerun verification; expect `unsafe_failed = 0`, `bad_codes = 0`.
+3. Never `select error` to inspect old values; use the count query only.
+4. Production cleanup only after staging sign-off and a backup; same three steps.
+
+## Confirmed
+- No browser code calls `run-audit` (enforced by `tests/no-client-run-audit.test.ts`).
+- No frontend file contains a service-role key (same test).
+- `daily-jobs` calls `run-audit` only with the service-role key from server env; `run-audit` rejects everything else.
+- No raw error text is logged, stored or returned by `start-audit`, `audit-action`, `run-audit` or `run_engine` (after 0017 + cleanup).
+- No fake findings, scores, dollars or completed audits are created anywhere.
 
 ## Safe error codes
 Format: `^[A-Z][A-Z_]{2,40}$`. Response body: `{ "code": "<CODE>", "error": "<fixed message>" }`. Never contains raw database/provider text, SQL, row values, URLs or stack traces.
@@ -59,7 +78,13 @@ Codes: `ENGINE_FAILED, DATABASE_OPERATION_FAILED, REFERENCE_DATA_MISSING, TIMEOU
 Partial unique index (one active Tier 1 run per org), two lookup indexes, adds `audit_runs`/`engine_jobs` to realtime. No drops, no data changes, RLS untouched. Rollback steps are in the file header (manual).
 
 ## PRODUCTION DEPLOYMENT IS BLOCKED
-Production deployment remains blocked until every item in the staging security checklist below passes and is signed off.
+Production deployment remains blocked until ALL of these are done:
+1. Every item in the staging security checklist below passes and is signed off.
+2. Old-error cleanup run and verified (0 / 0) on staging.
+3. Migrations 0016, 0017, 0018 applied and verified on staging.
+4. All 12 engines run on a synthetic org and checked by a certified coder.
+5. Backup / point-in-time recovery confirmed for production.
+6. Missing services (`refresh-reference`, `send-email`, `tier2`, `chart-review`, `daily-jobs`) built and tested, or their features hidden.
 
 ## Staging deployment (do this first)
 1. Use a separate staging project with synthetic data only (no PHI).
@@ -102,6 +127,9 @@ Not recommended (restores raw-error behaviour). Re-run the `run_engine` definiti
 - [ ] Function logs (all three functions) show only JSON lines with codes/ids
 - [ ] `audit_log` rows: `restart_audit`, `republish_report`, `rerun_engine:*`, `tier2_publish_report` contain only ids and action names
 - [ ] Republish creates version N+1 and keeps version N
+- [ ] Two simultaneous Tier 2 publishes -> exactly one new version; the other returns `already_published`
+- [ ] Tier 2 publish by owner/assigned coder/admin works only in `scoring` with all encounters QA-complete; other-org user -> `NOT_FOUND`
+- [ ] Old-error verification query returns 0 / 0 after cleanup
 
 ## Secrets (names only)
 Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (auto-set by Supabase).
