@@ -24,8 +24,9 @@ export async function runFunction(name: string, req: Request): Promise<Response>
   if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
   try {
     return await h(req);
-  } catch {
-    console.error(JSON.stringify({ fn: name, code: "INTERNAL" }));
+  } catch (e) {
+    // error type only (never message text, which may include file contents)
+    console.error(JSON.stringify({ fn: name, code: "INTERNAL", type: e instanceof Error ? e.name : typeof e }));
     return Response.json({ error: "Something went wrong", code: "INTERNAL" }, { status: 500 });
   }
 }
