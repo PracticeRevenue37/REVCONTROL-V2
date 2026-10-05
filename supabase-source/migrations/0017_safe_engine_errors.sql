@@ -24,7 +24,8 @@
 --   select
 --     count(*) filter (where status = 'failed' and (error_code is null
 --        or error not in ('The check could not finish.','The step took too long and was stopped.',
---                         'Required reference data is not loaded.','The request was not valid.'))) as unsafe_failed,
+--                         'Required reference data is not loaded.','The request was not valid.',
+--                         'A database step could not finish.','An outside service was not available.'))) as unsafe_failed,
 --     count(*) filter (where error_code is not null and error_code !~ '^[A-Z][A-Z_]{2,40}$') as bad_codes
 --   from public.engine_jobs;
 --
