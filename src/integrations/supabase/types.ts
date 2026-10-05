@@ -2956,6 +2956,7 @@ export type Database = {
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
+      call_app_job: { Args: { p_job: string }; Returns: number }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
@@ -2967,6 +2968,7 @@ export type Database = {
         Args: { p_focus?: string[]; p_run: string }
         Returns: number
       }
+      cron_token_ok: { Args: { p_token: string }; Returns: boolean }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]

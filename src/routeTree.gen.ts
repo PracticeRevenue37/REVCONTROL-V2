@@ -50,6 +50,7 @@ import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.in
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
+import { Route as ApiPublicCronJobRouteImport } from './routes/api/public/cron/$job'
 import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
@@ -262,6 +263,11 @@ const AdminAuditsRunIdReportRoute = AdminAuditsRunIdReportRouteImport.update({
   path: '/audits/$runId/report',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicCronJobRoute = ApiPublicCronJobRouteImport.update({
+  id: '/api/public/cron/$job',
+  path: '/api/public/cron/$job',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFnNameRoute = ApiPublicFnNameRouteImport.update({
   id: '/api/public/fn/$name',
   path: '/api/public/fn/$name',
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
@@ -373,6 +380,7 @@ export interface FileRoutesByTo {
   '/app/assistant': typeof AppAssistantIndexRoute
   '/app/audits': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
@@ -422,6 +430,7 @@ export interface FileRoutesById {
   '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
+    | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
@@ -515,6 +525,7 @@ export interface FileRouteTypes {
     | '/app/assistant'
     | '/app/audits'
     | '/admin/audits/$runId/report'
+    | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
+    | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
@@ -577,6 +589,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
 
@@ -869,6 +882,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditsRunIdReportRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/cron/$job': {
+      id: '/api/public/cron/$job'
+      path: '/api/public/cron/$job'
+      fullPath: '/api/public/cron/$job'
+      preLoaderRoute: typeof ApiPublicCronJobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fn/$name': {
       id: '/api/public/fn/$name'
       path: '/api/public/fn/$name'
@@ -1037,6 +1057,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }
 export const routeTree = rootRouteImport
