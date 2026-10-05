@@ -12,3 +12,11 @@
 - [x] Public sample: block real data (dummy only)
 - [x] PDF/report: mask patient names and account numbers
 - [x] Duplicate replace (already exists)
+
+# PRD pending items
+- [x] Claude key connected (AI summary + chart review)
+- [ ] Full reference lists (LEIE, HCPCS, LCD, full NCCI/MPFS/ICD-10) — needs approval to download & load
+- [ ] Scheduled jobs — needs approval
+- [ ] Review 98 database permission warnings — needs approval
+- [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
+- [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
