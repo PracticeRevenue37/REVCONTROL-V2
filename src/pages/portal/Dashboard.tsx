@@ -45,7 +45,7 @@ export default function Dashboard() {
         <Link to="/app/onboarding" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
           <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Setup progress <FolderCheck className="h-5 w-5 text-brand-600" /></span>
           <span className="font-serif text-3xl font-semibold text-ink-heading">{status.loading ? "—" : `${completedSteps} / ${STEPS.length}`}</span>
-          <span className="text-xs text-ink-muted">{status.data ? (next ? "Steps remaining" : "All steps complete") : "Practice checklist"}</span>
+          <span className="text-xs text-ink-muted">{status.data ? (next ? `Steps complete · ${STEPS.length - completedSteps} left` : "All steps complete") : "Practice checklist"}</span>
         </Link>
         <Link to="/app/audits" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
           <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Total audits <FileBarChart2 className="h-5 w-5 text-brand-600" /></span>
