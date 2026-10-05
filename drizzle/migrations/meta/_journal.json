@@ -22,6 +22,13 @@
       "when": 1791199110292,
       "tag": "0002_0004_0006_storage_register_parse",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791199146580,
+      "tag": "0003_0007_engine_settings_fn",
+      "breakpoints": true
     }
   ]
 }

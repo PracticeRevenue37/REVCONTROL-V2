@@ -667,6 +667,7 @@ export type Database = {
           error: string | null
           finished_at: string | null
           id: string
+          metrics: Json | null
           org_id: string
           ref_versions: Json | null
           run_id: string | null
@@ -679,6 +680,7 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
+          metrics?: Json | null
           org_id: string
           ref_versions?: Json | null
           run_id?: string | null
@@ -691,6 +693,7 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
+          metrics?: Json | null
           org_id?: string
           ref_versions?: Json | null
           run_id?: string | null
@@ -2091,6 +2094,10 @@ export type Database = {
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      get_setting: {
+        Args: { p_default: number; p_key: string }
+        Returns: number
       }
       has_signed_baa: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
