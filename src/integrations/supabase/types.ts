@@ -2089,11 +2089,32 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      has_signed_baa: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       is_internal_reviewer: { Args: never; Returns: boolean }
       is_member: { Args: { target_org: string }; Returns: boolean }
       is_org_owner: { Args: { target_org: string }; Returns: boolean }
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
+      my_org_id: { Args: never; Returns: string }
+      onboarding_status: { Args: never; Returns: Json }
+      sign_baa: {
+        Args: {
+          p_baa_version: string
+          p_signer_name: string
+          p_signer_title: string
+        }
+        Returns: string
+      }
+      update_practice_profile: {
+        Args: {
+          p_group_npi: string
+          p_pm_system: string
+          p_specialty: string
+          p_tax_id_last4: string
+          p_timezone: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role:

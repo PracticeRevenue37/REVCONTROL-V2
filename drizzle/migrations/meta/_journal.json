@@ -8,6 +8,13 @@
       "when": 1791199033016,
       "tag": "0000_0001_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791199072382,
+      "tag": "0001_0002_0003_signup_onboarding_baa",
+      "breakpoints": true
     }
   ]
 }
