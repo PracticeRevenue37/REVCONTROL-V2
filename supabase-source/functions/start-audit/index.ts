@@ -5,7 +5,7 @@
 //
 // Request:  POST {}  with the signed-in user's JWT (body is ignored; org_id
 //           from the browser is NEVER trusted).
-// Success:  200 { run_id, warning? }
+// Success:  200 { run_id, status: "queued", warning }
 // Failure:  4xx { code, error }   code is one of:
 //   not_signed_in | no_profile | not_owner | baa_missing | missing_835 |
 //   missing_claims_file | no_claims | already_running | payer_types | start_failed
@@ -79,7 +79,7 @@ export async function handler(req: Request): Promise<Response> {
 
   const { data: active } = await db.from("audit_runs").select("id").eq("org_id", org).eq("tier", 1)
     .in("status", ["queued", "running", "scoring"]).limit(1);
-  if (active?.length) return json({ code: "already_running", error: MESSAGES.already_running, run_id: active[0].id }, 409);
+  if (active?.length) return json({ code: "already_running", error: MESSAGES.already_running, run_id: active[0].id, status: "active" }, 409);
 
   const { data: files } = await db.from("files").select("detected_type").eq("org_id", org).eq("status", "parsed");
   const types = new Set((files ?? []).map((f: { detected_type: string | null }) => f.detected_type));
@@ -113,7 +113,7 @@ export async function handler(req: Request): Promise<Response> {
   }
 
   console.log(`start-audit ok: org=${org} run=${runId}`);
-  return json({ run_id: runId, warning });
+  return json({ run_id: runId, status: "queued", warning });
 }
 
 if (!Deno.env.get("START_AUDIT_TEST")) Deno.serve(handler);
