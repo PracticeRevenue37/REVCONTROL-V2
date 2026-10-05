@@ -78,6 +78,13 @@
       "when": 1791199991001,
       "tag": "0010_0012b_tier2",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791200066877,
+      "tag": "0011_0013a_admin_security",
+      "breakpoints": true
     }
   ]
 }
