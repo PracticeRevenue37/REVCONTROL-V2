@@ -16,7 +16,7 @@
 # PRD pending items
 - [x] Claude key connected (AI summary + chart review)
 - [x] Full reference lists loaded (official CMS/OIG/X12 files)
-- [ ] Scheduled jobs — needs approval
+- [x] Scheduled jobs (hourly + monthly exclusion refresh) — runs after publishing
 - [ ] Review 98 database permission warnings — needs approval
 - [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
 - [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
