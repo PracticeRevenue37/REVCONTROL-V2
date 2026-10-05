@@ -58,6 +58,7 @@ async function handle(request: Request, job: string) {
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { data: ok } = await db.rpc("cron_token_ok" as never, { p_token: token } as never);
   if (ok !== true) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
+  if (job === "monthly-leie") return leieStep(request, token, db);
 
   const { runFunction } = await import("@/backend/fns/registry.server");
   const results: Record<string, number> = {};
