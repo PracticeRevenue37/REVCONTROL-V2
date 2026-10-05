@@ -39,7 +39,7 @@ export const MESSAGES = {
   no_profile: "Your account is not linked to a practice yet.",
   not_owner: "Only the practice owner can start an audit.",
   baa_missing: "Please sign the BAA before starting your audit.",
-  missing_835: "Upload and finish processing an 835 remittance file.",
+  missing_835: "Upload and finish processing an 835 remittance file or payment detail report.",
   missing_claims_file: "Upload an 837P claim file or charge-detail report.",
   no_claims: "We could not find any claims in your uploaded files yet.",
   already_running: "An audit is already running for this practice.",
@@ -89,7 +89,7 @@ export async function handler(req: Request): Promise<Response> {
 
   const { data: files } = await db.from("files").select("detected_type").eq("org_id", org).eq("status", "parsed");
   const types = new Set((files ?? []).map((f: { detected_type: string | null }) => f.detected_type));
-  if (!types.has("835")) return fail("missing_835", MESSAGES.missing_835, 409);
+  if (!types.has("835") && !types.has("payment_detail")) return fail("missing_835", MESSAGES.missing_835, 409);
   if (!types.has("837P") && !types.has("charge_detail")) return fail("missing_claims_file", MESSAGES.missing_claims_file, 409);
 
   const { count } = await db.from("claims").select("id", { count: "exact", head: true }).eq("org_id", org);
