@@ -299,9 +299,8 @@ the end:
 psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase-source/tests/run_engine_safe_error.sql
 ```
 
-Expected: `PASS` and `ROLLBACK`. If the address points at production, stop. Check:
-`psql "$STAGING_DB_URL" -c "select current_database();"` is not enough on its own, so
-always confirm the host in your password manager entry contains `<STAGING_REF>`.
+Expected: `PASS` and `ROLLBACK`. Before running it, confirm the password-manager entry
+you pasted from is the one labelled STAGING and contains `<STAGING_REF>`.
 
 Then run the count-only check (from the top of `0017_safe_engine_errors.sql`, the part
 under "Staging verification"). Paste it into Staging dashboard → **SQL Editor**.
