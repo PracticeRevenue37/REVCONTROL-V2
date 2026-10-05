@@ -3,26 +3,34 @@
  * written against (Link, NavLink, Navigate, useNavigate, useParams,
  * useLocation, useSearchParams, Outlet) on top of TanStack Router.
  */
-import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { Outlet, useNavigate as useTsNavigate, useParams as useTsParams, useRouter, useRouterState } from "@tanstack/react-router";
 
 export { Outlet };
 
 type NavOpts = { replace?: boolean; state?: unknown };
 
+// Return values are memoized so pages that list them as effect dependencies
+// (as react-router-dom allowed) don't re-run those effects on every render.
 export function useNavigate() {
   const nav = useTsNavigate();
   const router = useRouter();
-  return (to: string | number, opts?: NavOpts) => {
+  return useCallback((to: string | number, opts?: NavOpts) => {
     if (typeof to === "number") return router.history.go(to);
     void nav({ href: to, replace: opts?.replace });
-  };
+  }, [nav, router]);
 }
 
 export function useLocation() {
-  const loc = useRouterState({ select: (s) => s.location });
-  const search = typeof window !== "undefined" ? window.location.search : loc.searchStr;
-  return { pathname: loc.pathname, search, hash: loc.hash ? `#${loc.hash}` : "", state: null as unknown, key: loc.href };
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
+  const hashRaw = useRouterState({ select: (s) => s.location.hash });
+  const href = useRouterState({ select: (s) => s.location.href });
+  const search = searchStr ?? "";
+  return useMemo(
+    () => ({ pathname, search, hash: hashRaw ? `#${hashRaw}` : "", state: null as unknown, key: href }),
+    [pathname, search, hashRaw, href],
+  );
 }
 
 export function useParams<T extends Record<string, string | undefined> = Record<string, string | undefined>>(): Readonly<Partial<T>> {
@@ -33,12 +41,12 @@ type SearchInit = URLSearchParams | string | Record<string, string>;
 export function useSearchParams(): [URLSearchParams, (next: SearchInit | ((prev: URLSearchParams) => SearchInit), opts?: NavOpts) => void] {
   const { pathname, search } = useLocation();
   const nav = useNavigate();
-  const params = new URLSearchParams(search);
-  const set = (next: SearchInit | ((prev: URLSearchParams) => SearchInit), opts?: NavOpts) => {
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const set = useCallback((next: SearchInit | ((prev: URLSearchParams) => SearchInit), opts?: NavOpts) => {
     const v = typeof next === "function" ? next(new URLSearchParams(search)) : next;
     const qs = new URLSearchParams(v as never).toString();
     nav(pathname + (qs ? `?${qs}` : ""), opts);
-  };
+  }, [search, pathname, nav]);
   return [params, set];
 }
 
