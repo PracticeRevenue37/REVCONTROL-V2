@@ -54,7 +54,7 @@ Deno.test({ name: "IT: valid org creates one run + 12 jobs; second call is block
   const { createClient } = await import("npm:@supabase/supabase-js@2");
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const r1 = await call(t("o", "SA_OWNER_TOKEN")); const b1 = await r1.json();
-  assertEquals(r1.status, 200); assert(b1.run_id); assert(!PHI.test(JSON.stringify(b1)));
+  assertEquals(r1.status, 200); assert(b1.run_id); assertEquals(b1.status, "queued"); assert(!PHI.test(JSON.stringify(b1)));
   const { count } = await admin.from("engine_jobs").select("id", { count: "exact", head: true }).eq("run_id", b1.run_id).eq("status", "queued");
   assertEquals(count, 12);
   const r2 = await call(t("o", "SA_OWNER_TOKEN")); const b2 = await r2.json();
