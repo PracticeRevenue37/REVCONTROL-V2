@@ -1,0 +1,248 @@
+// Ported from supabase-source/functions (Deno edge function) to run inside the app server.
+// eslint-disable
+import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
+const { Deno, getHandler } = makeDeno();
+export { getHandler };
+
+// =====================================================================
+// Edge Function: refresh-reference                     (PRD 14.4, 12.3 /admin/reference)
+// Loads reference datasets, records version + row count, and keeps the previous
+// version if a load fails (engines keep using it).
+//
+//   { dataset: "leie" }                         downloads the OIG LEIE file (monthly cron;
+//                                               or pass a path to load an uploaded LEIE CSV)
+//   { dataset, path, version? }                 loads a file an admin uploaded to the private
+//                                               "reference" bucket (CSV, TXT/TSV or XLSX)
+//   datasets: ncci_ptp, ncci_mue, mpfs, icd10, hcpcs, carc_rarc, em_benchmarks, lcd
+//
+// NCCI PTP is very large; rows are kept only when one of the two codes is in the
+// launch-specialty ranges (dermatology procedures, pathology, E/M). Set
+// REFERENCE_CPT_SCOPE="all" to keep everything (needs a paid plan for time limits).
+// Callers: admin (MFA) or the service role (scheduled job).
+// =====================================================================
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import * as XLSX from "xlsx";
+
+const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
+const INSERT_CHUNK = 1000;
+
+// ---------- file readers ----------
+function parseDelimited(text: string, delim: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
+    else field += ch;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function readRows(name: string, bytes: Uint8Array): string[][] {
+  if (/\.xlsx?$/i.test(name)) {
+    const wb = XLSX.read(bytes, { type: "array", cellDates: true });
+    return (XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, dateNF: "yyyymmdd", defval: "" }) as unknown[][])
+      .map((r) => r.map((c) => String(c ?? "")));
+  }
+  const text = new TextDecoder().decode(bytes).replace(/^﻿/, "");
+  const first = text.split(/\r?\n/, 5).join("\n");
+  return parseDelimited(text, first.includes("\t") ? "\t" : first.includes("|") && !first.includes(",") ? "|" : ",");
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** Find a header row containing every required alias group; return column index per field. */
+function locate(rows: string[][], fields: Record<string, string[]>, required: string[]) {
+  for (let i = 0; i < Math.min(rows.length, 50); i++) {
+    const h = rows[i].map(norm), map: Record<string, number> = {};
+    for (const [f, names] of Object.entries(fields)) {
+      const idx = h.findIndex((c) => names.some((n) => c === n || c.startsWith(n)));
+      if (idx >= 0) map[f] = idx;
+    }
+    if (required.every((f) => map[f] !== undefined)) return { start: i + 1, map };
+  }
+  throw new Error(`Header row not found (need: ${required.join(", ")})`);
+}
+const ymd = (v?: string) => {
+  const s = (v ?? "").trim();
+  if (/^\d{8}$/.test(s) && s !== "00000000") return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+};
+const inScope = (code: string) => {
+  if ((Deno.env.get("REFERENCE_CPT_SCOPE") ?? "specialty") === "all") return true;
+  return /^(1[0-7]\d{3}|88[0-3]\d{2}|992\d{2}|993\d{2}|994\d{2}|G\d{4}|J\d{4}|96[34]\d{2})$/.test(code);
+};
+
+// ---------- dataset definitions ----------
+type Def = { table: string; fields: Record<string, string[]>; required: string[];
+             row: (get: (f: string) => string) => Record<string, unknown> | null; conflict?: string };
+const DEFS: Record<string, Def> = {
+  ncci_ptp: { table: "ref_ncci_ptp", required: ["col1", "col2", "effective"],
+    fields: { col1: ["column 1", "column1", "col1"], col2: ["column 2", "column2", "col2"], effective: ["effective date", "effective"],
+              deletion: ["deletion date", "deletion"], modifier: ["modifier", "modifier indicator"], rationale: ["ptp edit rationale", "rationale"] },
+    row: (g) => {
+      const c1 = g("col1").trim().toUpperCase(), c2 = g("col2").trim().toUpperCase();
+      if (!/^[0-9A-Z]{5}$/.test(c1) || !/^[0-9A-Z]{5}$/.test(c2) || !(inScope(c1) || inScope(c2))) return null;
+      return { col1: c1, col2: c2, effective: ymd(g("effective")) ?? "1996-01-01", deletion: g("deletion").trim() === "*" ? null : ymd(g("deletion")),
+               modifier_indicator: parseInt(g("modifier"), 10) || 0, rationale: g("rationale") || null };
+    } },
+  ncci_mue: { table: "ref_ncci_mue", required: ["cpt", "mue"],
+    fields: { cpt: ["hcpcs cpt code", "hcpcs", "cpt"], mue: ["practitioner services mue values", "mue values", "mue value", "mue"],
+              mai: ["mue adjudication indicator", "mai"], rationale: ["mue rationale", "rationale"] },
+    row: (g) => {
+      const cpt = g("cpt").trim().toUpperCase(), v = parseInt(g("mue"), 10);
+      if (!/^[0-9A-Z]{5}$/.test(cpt) || !Number.isFinite(v)) return null;
+      return { cpt, mue_value: v, mai: parseInt(g("mai"), 10) || null, rationale: g("rationale") || null };
+    } },
+  mpfs: { table: "ref_mpfs", required: ["cpt", "nonfacility_rate"],
+    fields: { year: ["year"], locality: ["locality"], cpt: ["cpt", "hcpcs"], modifier: ["modifier", "mod"],
+              nonfacility_rate: ["nonfacility rate", "non facility rate", "nonfacility"], facility_rate: ["facility rate", "facility"],
+              global_days: ["global days", "glob days", "global"], mpi: ["mult proc indicator", "mult proc", "multiple procedure"] },
+    row: (g) => {
+      const cpt = g("cpt").trim().toUpperCase(), nf = parseFloat(g("nonfacility_rate").replace(/[$,]/g, ""));
+      if (!/^[0-9A-Z]{5}$/.test(cpt) || !Number.isFinite(nf)) return null;
+      const f = parseFloat(g("facility_rate").replace(/[$,]/g, ""));
+      return { year: parseInt(g("year"), 10) || new Date().getFullYear(), locality: g("locality") || "NATIONAL", cpt,
+               modifier: g("modifier").trim().toUpperCase() || null, nonfacility_rate: nf, facility_rate: Number.isFinite(f) ? f : nf,
+               global_days: g("global_days").trim() || null, mult_proc_indicator: g("mpi").trim() || null };
+    } },
+  hcpcs: { table: "ref_hcpcs", required: ["code"], conflict: "code",
+    fields: { code: ["hcpc", "hcpcs", "code"], status: ["status", "action cd"], effective: ["add dt", "effective"], deletion: ["term dt", "deletion"] },
+    row: (g) => { const c = g("code").trim().toUpperCase();
+      return /^[A-Z0-9]{5}$/.test(c) ? { code: c, status: g("status") || null, effective: ymd(g("effective")), deletion: ymd(g("deletion")) } : null; } },
+  carc_rarc: { table: "ref_carc_rarc", required: ["code", "code_type"],
+    fields: { code: ["code"], code_type: ["code type", "type"], description: ["description"], category: ["category"], preventable: ["preventable"] },
+    row: (g) => { const t = g("code_type").trim().toUpperCase();
+      return g("code") && (t === "CARC" || t === "RARC") ? { code: g("code").trim().toUpperCase(), code_type: t, description: g("description") || null,
+        category: g("category") || null, preventable: /^(y|yes|true|1)$/i.test(g("preventable").trim()) } : null; } },
+  em_benchmarks: { table: "ref_em_benchmarks", required: ["specialty", "cpt", "share"],
+    fields: { year: ["year"], specialty: ["specialty"], cpt: ["cpt", "hcpcs"], share: ["share pct", "share", "percent"] },
+    row: (g) => { const s = parseFloat(g("share"));
+      return Number.isFinite(s) ? { year: parseInt(g("year"), 10) || new Date().getFullYear(), specialty: g("specialty").trim().toLowerCase(),
+        cpt: g("cpt").trim(), share_pct: s } : null; } },
+  lcd: { table: "ref_lcd_codes", required: ["lcd_id", "cpt", "icd10"],
+    fields: { lcd_id: ["lcd id", "lcd"], cpt: ["cpt", "hcpcs"], icd10: ["icd10", "icd 10", "icd"], covered: ["covered"], effective: ["effective"] },
+    row: (g) => g("cpt") && g("icd10") ? { lcd_id: g("lcd_id"), cpt: g("cpt").trim().toUpperCase(), icd10: g("icd10").replace(/\./g, "").trim().toUpperCase(),
+      covered: !/^(n|no|false|0)$/i.test(g("covered").trim()), effective: ymd(g("effective")) } : null },
+};
+
+// CMS ICD-10-CM "order" file (fixed width) or a CSV with code / description / billable
+function icd10Rows(name: string, bytes: Uint8Array, effective: string) {
+  const text = new TextDecoder().decode(bytes);
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  const fixed = lines.slice(0, 5).every((l) => /^\d{5} [A-Z0-9]{3,7}\s+[01] /.test(l));
+  const out: Record<string, unknown>[] = [];
+  if (fixed) {
+    for (const l of lines) {
+      const code = l.slice(6, 13).trim(), billable = l.slice(14, 15) === "1", desc = l.slice(77).trim() || l.slice(16, 76).trim();
+      out.push({ code, description: desc, billable, effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
+    }
+    return out;
+  }
+  const rows = readRows(name, bytes);
+  const { start, map } = locate(rows, { code: ["code", "icd10", "icd 10 cm code"], description: ["description", "long description"],
+    billable: ["billable", "valid"] }, ["code", "description"]);
+  for (const r of rows.slice(start)) {
+    const code = (r[map.code] ?? "").replace(/\./g, "").trim().toUpperCase();
+    if (!code) continue;
+    const desc = r[map.description] ?? "";
+    out.push({ code, description: desc, billable: map.billable === undefined ? true : /^(1|y|yes|true)$/i.test(r[map.billable] ?? ""),
+               effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
+  }
+  return out;
+}
+
+function leieRows(text: string) {
+  const rows = parseDelimited(text.replace(/^﻿/, ""), ",");
+  const h = rows[0].map((c) => c.trim().toUpperCase());
+  const at = (r: string[], k: string) => (r[h.indexOf(k)] ?? "").trim();
+  return rows.slice(1).filter((r) => at(r, "LASTNAME")).map((r) => ({
+    last_name: at(r, "LASTNAME"), first_name: at(r, "FIRSTNAME"), mid_name: at(r, "MIDNAME") || null,
+    npi: /^0+$/.test(at(r, "NPI")) ? null : at(r, "NPI") || null, dob: ymd(at(r, "DOB")), excl_type: at(r, "EXCLTYPE") || null,
+    excl_date: ymd(at(r, "EXCLDATE")), reinstate_date: ymd(at(r, "REINDATE")), state: at(r, "STATE") || null }));
+}
+
+// ---------- load with version swap ----------
+async function load(db: SupabaseClient, dataset: string, table: string, rows: Record<string, unknown>[], version: string, conflict?: string) {
+  if (!rows.length) throw new Error("No valid rows found in the file");
+  const withVer = rows.map((r) => ({ ...r, version }));
+  for (let i = 0; i < withVer.length; i += INSERT_CHUNK) {
+    const chunk = withVer.slice(i, i + INSERT_CHUNK);
+    const res = conflict ? await db.from(table).upsert(chunk, { onConflict: conflict }) : await db.from(table).insert(chunk);
+    if (res.error) {
+      if (!conflict) await db.from(table).delete().eq("version", version);   // roll back the partial new version
+      throw new Error(res.error.message);
+    }
+  }
+  if (!conflict) {
+    const del = await db.from(table).delete().neq("version", version);   // previous version is replaced only after success
+    if (del.error) throw new Error(del.error.message);
+  }
+  await db.from("ref_datasets").upsert({ dataset, version, row_count: rows.length, loaded_at: new Date().toISOString(), status: "ok", error: null },
+    { onConflict: "dataset" });
+  return { dataset, version, rows: rows.length };
+}
+
+export async function refresh(db: SupabaseClient, dataset: string, path: string | null, versionIn: string | null, effective: string | null) {
+  await db.from("ref_datasets").upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    if (dataset === "leie" && !path) {
+      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000) });
+      if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
+      return await load(db, dataset, "ref_leie", leieRows(await res.text()), versionIn ?? `LEIE ${today}`);
+    }
+    if (!path) throw new Error("Upload the file to the reference bucket first");
+    const dl = await db.storage.from("reference").download(path);
+    if (dl.error || !dl.data) throw new Error("Could not read the uploaded reference file");
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    const name = path.split("/").pop() ?? path;
+    const version = versionIn ?? `${name} (${today})`;
+    if (dataset === "leie") return await load(db, dataset, "ref_leie", leieRows(new TextDecoder().decode(bytes)), version);
+    if (dataset === "icd10") return await load(db, dataset, "ref_icd10", icd10Rows(name, bytes, effective ?? today), version, "code");
+    const def = DEFS[dataset];
+    if (!def) throw new Error(`Unknown dataset ${dataset}`);
+    const rows = readRows(name, bytes);
+    const { start, map } = locate(rows, def.fields, def.required);
+    const out: Record<string, unknown>[] = [];
+    for (const r of rows.slice(start)) {
+      const v = def.row((f) => (map[f] !== undefined ? String(r[map[f]] ?? "") : ""));
+      if (v) out.push(v);
+    }
+    return await load(db, dataset, def.table, out, version, def.conflict);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await db.from("ref_datasets").upsert({ dataset, status: "failed", error: msg }, { onConflict: "dataset" });
+    throw e;
+  }
+}
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+               "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+async function handler(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (token !== serviceKey) {
+    const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+    const { data: isAdmin } = await userDb.rpc("is_admin");
+    if (!isAdmin) return json({ error: "Admins only (sign in with MFA)" }, 403);
+  }
+  let body: { dataset?: string; path?: string; version?: string; effective?: string };
+  try { body = await req.json(); } catch { return json({ error: "Invalid body" }, 400); }
+  if (!body.dataset) return json({ error: "dataset is required" }, 400);
+  const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const work = refresh(db, body.dataset, body.path ?? null, body.version ?? null, body.effective ?? null)
+    .catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
+  return json(await work);
+}
+
+if (!Deno.env.get("REFRESH_TEST")) Deno.serve(handler);

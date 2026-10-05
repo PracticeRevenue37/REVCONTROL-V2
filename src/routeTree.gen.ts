@@ -50,6 +50,7 @@ import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.in
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
+import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
@@ -261,6 +262,11 @@ const AdminAuditsRunIdReportRoute = AdminAuditsRunIdReportRouteImport.update({
   path: '/audits/$runId/report',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicFnNameRoute = ApiPublicFnNameRouteImport.update({
+  id: '/api/public/fn/$name',
+  path: '/api/public/fn/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
   id: '/audits/$runId/report',
   path: '/audits/$runId/report',
@@ -323,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/app/assistant': typeof AppAssistantIndexRoute
   '/app/audits': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -414,6 +422,7 @@ export interface FileRoutesById {
   '/app/assistant/': typeof AppAssistantIndexRoute
   '/app/audits/': typeof AppAuditsIndexRoute
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
+  '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
+    | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -505,6 +515,7 @@ export interface FileRouteTypes {
     | '/app/assistant'
     | '/app/audits'
     | '/admin/audits/$runId/report'
+    | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -552,6 +563,7 @@ export interface FileRouteTypes {
     | '/app/assistant/'
     | '/app/audits/'
     | '/admin/audits/$runId/report'
+    | '/api/public/fn/$name'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -565,6 +577,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -856,6 +869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditsRunIdReportRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/fn/$name': {
+      id: '/api/public/fn/$name'
+      path: '/api/public/fn/$name'
+      fullPath: '/api/public/fn/$name'
+      preLoaderRoute: typeof ApiPublicFnNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/audits/$runId/report': {
       id: '/app/audits/$runId/report'
       path: '/audits/$runId/report'
@@ -1017,6 +1037,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

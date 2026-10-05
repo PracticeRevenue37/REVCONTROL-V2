@@ -1,0 +1,31 @@
+// Registry of backend services (ported edge functions). Loaded lazily per call.
+type Mod = { getHandler: () => ((req: Request) => Response | Promise<Response>) | undefined };
+
+const loaders: Record<string, () => Promise<Mod>> = {
+  "audit-action": () => import("./audit-action.server"),
+  "booking-webhook": () => import("./booking-webhook.server"),
+  "chart-review": () => import("./chart-review.server"),
+  "crm-sync": () => import("./crm-sync.server"),
+  "daily-jobs": () => import("./daily-jobs.server"),
+  "get-download-url": () => import("./get-download-url.server"),
+  "manage-users": () => import("./manage-users.server"),
+  "parse-file": () => import("./parse-file.server"),
+  "refresh-reference": () => import("./refresh-reference.server"),
+  "run-audit": () => import("./run-audit.server"),
+  "send-email": () => import("./send-email.server"),
+  "start-audit": () => import("./start-audit.server"),
+  tier2: () => import("./tier2.server"),
+};
+
+export async function runFunction(name: string, req: Request): Promise<Response> {
+  const load = loaders[name];
+  if (!load) return Response.json({ error: "Unknown service", code: "NOT_FOUND" }, { status: 404 });
+  const h = (await load()).getHandler();
+  if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
+  try {
+    return await h(req);
+  } catch {
+    console.error(JSON.stringify({ fn: name, code: "INTERNAL" }));
+    return Response.json({ error: "Something went wrong", code: "INTERNAL" }, { status: 500 });
+  }
+}

@@ -616,6 +616,50 @@ export type Database = {
           },
         ]
       }
+      conversion_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          error: string | null
+          event: string
+          id: number
+          org_id: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key: string
+          error?: string | null
+          event: string
+          id?: number
+          org_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string
+          error?: string | null
+          event?: string
+          id?: number
+          org_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversion_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cpt_frequency: {
         Row: {
           cpt: string
@@ -973,6 +1017,7 @@ export type Database = {
           attempts: number | null
           engine: string
           error: string | null
+          error_code: string | null
           finished_at: string | null
           id: string
           metrics: Json | null
@@ -986,6 +1031,7 @@ export type Database = {
           attempts?: number | null
           engine: string
           error?: string | null
+          error_code?: string | null
           finished_at?: string | null
           id?: string
           metrics?: Json | null
@@ -999,6 +1045,7 @@ export type Database = {
           attempts?: number | null
           engine?: string
           error?: string | null
+          error_code?: string | null
           finished_at?: string | null
           id?: string
           metrics?: Json | null
@@ -2414,6 +2461,32 @@ export type Database = {
           },
         ]
       }
+      report_publish_locks: {
+        Row: {
+          claimed_at: string
+          claimed_by: string | null
+          run_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          claimed_by?: string | null
+          run_id: string
+        }
+        Update: {
+          claimed_at?: string
+          claimed_by?: string | null
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_publish_locks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: true
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           change_note: string | null
@@ -2885,6 +2958,7 @@ export type Database = {
       build_report_payload: { Args: { p_run: string }; Returns: Json }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
         Returns: number
@@ -3022,6 +3096,10 @@ export type Database = {
           run_id: string
           total_findings: number
         }[]
+      }
+      queue_conversion: {
+        Args: { p_event: string; p_org: string }
+        Returns: undefined
       }
       queue_email: {
         Args: {

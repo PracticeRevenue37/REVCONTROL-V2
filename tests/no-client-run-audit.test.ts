@@ -12,13 +12,13 @@ function files(dir: string): string[] {
 }
 
 test("no frontend source file calls run-audit", () => {
-  const offenders = files(join(import.meta.dir, "..", "src"))
+  const offenders = files(join(import.meta.dir, "..", "src")).filter((f) => !f.includes("/backend/"))
     .filter((f) => /["'`]run-audit["'`]|functions\/v1\/run-audit/.test(readFileSync(f, "utf8")));
   expect(offenders).toEqual([]);
 });
 
 test("no frontend source file contains a service-role key reference", () => {
-  const offenders = files(join(import.meta.dir, "..", "src"))
+  const offenders = files(join(import.meta.dir, "..", "src")).filter((f) => !f.includes("/backend/"))
     .filter((f) => !f.includes("integrations/supabase"))
     .filter((f) => /SERVICE_ROLE|sb_secret_/.test(readFileSync(f, "utf8")));
   expect(offenders).toEqual([]);

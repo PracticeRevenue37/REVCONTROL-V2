@@ -15,24 +15,24 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
   return data as T;
 }
 
-/** Call an Edge Function with the signed-in user's token. */
+/** Call a backend service (served by this app) with the signed-in user's token. */
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(fn, { body });
-  if (error) {
-    // Network-level failure (service not deployed / unreachable): say so plainly.
-    if ((error as { name?: string }).name === "FunctionsFetchError") {
-      throw new Error(`the "${fn}" service is not available on the server right now`);
-    }
-    let msg = error.message;
-    try {
-      const ctx = (error as { context?: Response }).context;
-      if (ctx && typeof ctx.json === "function") msg = (await ctx.json()).error ?? msg;
-    } catch { /* keep original message */ }
-    throw new Error(msg);
+  const { data: s } = await supabase.auth.getSession();
+  const token = s.session?.access_token;
+  let res: Response;
+  try {
+    res = await fetch(`/api/public/fn/${fn}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body ?? {}),
+    });
+  } catch {
+    throw new Error(`the "${fn}" service is not available on the server right now`);
   }
-  if (data && typeof data === "object" && "error" in (data as Record<string, unknown>) && (data as { error?: string }).error) {
-    throw new Error((data as { error: string }).error);
-  }
+  let data: unknown = null;
+  try { data = await res.json(); } catch { /* empty body */ }
+  const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
+  if (!res.ok || err) throw new Error(err ?? `Request failed (${res.status})`);
   return data as T;
 }
 
