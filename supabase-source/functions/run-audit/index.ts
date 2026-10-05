@@ -17,6 +17,7 @@
 // Callers: practice owner of the org, admin, or the service role (scheduled jobs).
 // =====================================================================
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "../_shared/safe-error.ts";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -61,7 +62,7 @@ async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
         });
       }
     } catch (e) {
-      row.found = false; row.error = `NPPES unavailable: ${e instanceof Error ? e.message : e}`;
+      row.found = false; row.error = "DEPENDENCY_UNAVAILABLE";
     }
     if (row.found) {
       try {
@@ -100,7 +101,7 @@ async function samChecks(db: SupabaseClient, runId: string, orgId: string) {
           activate_date: hit.exclusionActions?.listOfActions?.[0]?.activateDate ?? null } : null,
         data_version: `SAM live ${new Date().toISOString().slice(0, 10)}` });
     } catch (e) {
-      console.error(`SAM check failed: ${e instanceof Error ? e.message : e}`);
+      safeLog("DEPENDENCY_UNAVAILABLE", "sam_check");
       return;   // SAM unavailable: LEIE screening still runs
     }
   }
@@ -118,7 +119,14 @@ async function runEngines(db: SupabaseClient, runId: string): Promise<string[]> 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const call = db.rpc("run_engine", { p_run: runId, p_engine: engine });
       const timeout = new Promise<{ error: { message: string } }>((r) => setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS));
-      const res = await Promise.race([call, timeout]) as { error: { message: string } | null };
+      const res = await Promise.race([call, timeout]) as { error: { message: string; code?: string } | null };
+      if (res.error) {
+        // Never store/log res.error.message (may contain row values). Fixed code only; job stays failed.
+        const code = res.error.message === "timeout" ? "TIMEOUT" : codeForSqlState(res.error.code);
+        await db.from("engine_jobs").update({ status: "failed", error: SAFE_CODES[code], error_code: code, finished_at: new Date().toISOString() })
+          .eq("run_id", runId).eq("engine", engine);
+        safeLog(code, "engine", { run_id: runId, engine, attempt });
+      }
       const { data: job } = await db.from("engine_jobs").select("status").eq("run_id", runId).eq("engine", engine).single();
       if (!res.error && job && job.status !== "failed") return;
       if (attempt === MAX_ATTEMPTS) failed.push(engine);
@@ -246,7 +254,7 @@ async function narrate(db: SupabaseClient, payload: Payload) {
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
         attempts.push({ ok: check.ok, bad: check.bad });
         if (check.ok) return { ...ai, source: "claude", model, prompt_version: prompt?.version ?? null, number_check: attempts };
-      } catch (e) { attempts.push({ ok: false, error: e instanceof Error ? e.message : "error" }); }
+      } catch (e) { attempts.push({ ok: false, error: "DEPENDENCY_UNAVAILABLE" }); }
     }
   }
   return { ...templateNarrative(summary), source: "template", model: null, prompt_version: null, number_check: attempts };
@@ -260,14 +268,14 @@ async function callFunction(name: string, body: unknown) {
     await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${name}`, { method: "POST", signal: AbortSignal.timeout(20000),
       headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
       body: JSON.stringify(body) });
-  } catch (e) { console.error(`${name} call failed: ${e instanceof Error ? e.message : e}`); }
+  } catch { safeLog("DEPENDENCY_UNAVAILABLE", `call_${name.replace(/-/g, "_")}`); }
 }
 
 export async function publish(db: SupabaseClient, runId: string, changeNote: string | null, actor: string | null) {
   const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
   if (!run) throw new Error("Run not found");
   const built = await db.rpc("build_report_payload", { p_run: runId });
-  if (built.error) throw new Error(`build payload: ${built.error.message}`);
+  if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
   payload.narrative = await narrate(db, payload);
   const { data: hold } = await db.rpc("run_hold_reason", { p_run: runId });
@@ -275,7 +283,7 @@ export async function publish(db: SupabaseClient, runId: string, changeNote: str
   const now = new Date().toISOString();
   const ins = await db.from("reports").insert({ run_id: runId, org_id: run.org_id, version: (prev?.[0]?.version ?? 0) + 1, payload,
     published_at: hold ? null : now, hold_reason: hold ?? null, change_note: changeNote, published_by: actor }).select("id,version").single();
-  if (ins.error) throw new Error(`save report: ${ins.error.message}`);
+  if (ins.error) throw new Error(codeForSqlState(ins.error.code));
   if (!hold) {
     // older published versions stay (versioned) but only the newest is shown
     await db.from("reports").update({ unpublished_at: now }).eq("run_id", runId).lt("version", ins.data.version).is("unpublished_at", null);
@@ -300,8 +308,8 @@ export async function runAudit(db: SupabaseClient, runId: string) {
   if (!run || run.tier !== 1) throw new Error("Tier 1 run not found");
   if (!["queued", "running", "failed"].includes(run.status)) return { status: run.status };
   await db.from("audit_runs").update({ status: "running", started_at: new Date().toISOString() }).eq("id", runId);
-  try { await refreshNpiLookups(db, run.org_id); } catch (e) { console.error(`NPPES step: ${e instanceof Error ? e.message : e}`); }
-  try { await samChecks(db, runId, run.org_id); } catch (e) { console.error(`SAM step: ${e instanceof Error ? e.message : e}`); }
+  try { await refreshNpiLookups(db, run.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "nppes", { run_id: runId }); }
+  try { await samChecks(db, runId, run.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "sam", { run_id: runId }); }
   const failed = await runEngines(db, runId);
   if (failed.length) {
     await db.from("audit_runs").update({ status: "failed" }).eq("id", runId);
@@ -324,41 +332,27 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
                "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
-async function handler(req: Request): Promise<Response> {
+// Service-role only. Browsers go through `audit-action`, which checks role/org first.
+export async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let body: { run_id?: string; action?: string; change_note?: string };
-  try { body = await req.json(); } catch { return json({ error: "Invalid body" }, 400); }
-  if (!body.run_id) return json({ error: "run_id is required" }, 400);
+  if (!serviceKey || token !== serviceKey) return json(safeBody("FORBIDDEN"), 403);
+  let body: { run_id?: string; action?: string; change_note?: string | null; actor_id?: string | null };
+  try { body = await req.json(); } catch { return json(safeBody("VALIDATION_FAILED"), 400); }
+  if (!body.run_id || !/^[0-9a-f-]{36}$/i.test(body.run_id)) return json(safeBody("VALIDATION_FAILED"), 400);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-
-  let actor: string | null = null;
-  if (token !== serviceKey) {
-    const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
-    const { data: u } = await userDb.auth.getUser(token);
-    if (!u?.user) return json({ error: "Not signed in" }, 401);
-    const { data: run } = await userDb.from("audit_runs").select("id,org_id").eq("id", body.run_id).maybeSingle();   // RLS check
-    if (!run) return json({ error: "Audit not found" }, 404);
-    const { data: isAdmin } = await userDb.rpc("is_admin");
-    const { data: isOwner } = await userDb.rpc("is_org_owner", { target_org: run.org_id });
-    if (!isAdmin && !isOwner) return json({ error: "Not allowed" }, 403);
-    if (body.action === "publish" && !isAdmin) {
-      // owners may only trigger the automatic Tier 2 publish after QA scoring
-      const { data: r } = await db.from("audit_runs").select("status,tier").eq("id", body.run_id).single();
-      if (!(r?.tier === 2 && r.status === "scoring")) return json({ error: "Only admins can republish a report" }, 403);
-    }
-    actor = u.user.id;
-  }
+  const actor = body.actor_id && /^[0-9a-f-]{36}$/i.test(body.actor_id) ? body.actor_id : null;
 
   const work = body.action === "publish"
     ? publish(db, body.run_id, body.change_note ?? null, actor)
     : runAudit(db, body.run_id);
   const safe = work.catch(async (e) => {
-    const msg = e instanceof Error ? e.message : "Unknown error";
-    console.error(`run-audit failed for run ${body.run_id}: ${msg}`);
+    const raw = e instanceof Error ? e.message : "";
+    const code = raw in SAFE_CODES ? raw as keyof typeof SAFE_CODES : "INTERNAL_ERROR";   // never log raw text
+    safeLog(code, "run_audit", { run_id: body.run_id });
     await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
-    return { error: msg };
+    return safeBody(code);
   });
   const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
   if (rt && body.action !== "publish") { rt.waitUntil(safe); return json({ status: "started" }, 202); }
