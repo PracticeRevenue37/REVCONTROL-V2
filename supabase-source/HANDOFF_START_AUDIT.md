@@ -18,19 +18,42 @@ This is a code handoff, not a deployment. Nothing has been applied to the produc
 4. Calls `run-audit` with the service role in the background. The status page already reads `audit_runs` + `engine_jobs`.
 5. `run-audit` runs each engine through the `run_engine` SQL function (5-min timeout, 3 attempts, stores attempts/timestamps/error), then scores and publishes via `build_report_payload`.
 
-## Engine status (honest)
-The 12 engine SQL functions exist in migrations 0008/0011, but none has been run against real data or tested by your team. Treat all as **untested** until a synthetic org produces checked results. Engines never write made-up findings: a job only becomes `done` when its SQL finishes. Still not built/deployed: `tier2`, `chart-review`, `send-email`, `daily-jobs` (retries), `refresh-reference` (NCCI/MPFS data — engines like `ncci`, `underpayment` give empty results without it).
+## Engine status: NOT production-ready
+All 12 checks (`denials, ar, ncci, underpayment, em_distribution, modifiers, icd10, hygiene, specialty, exclusion, enrollment, workflow`) are **UNTESTED**. They must **not** be marked production-ready, and no report from them may be shown to a practice as final, until each has been run on a synthetic staging org and its results checked by a certified coder. A job is `done` only when its SQL actually finishes; nothing writes made-up findings, scores, dollars or completed audits.
+Not built/deployed: `tier2`, `chart-review`, `send-email`, `daily-jobs` (retries), `refresh-reference` (NCCI/MPFS data; without it `ncci` and `underpayment` return empty results).
+
+## Known mismatches / risks for review
+- `run_engine` stores raw `sqlerrm` in `engine_jobs.error`, and `run-audit` logs raw error text. A database error can include row values. Recommend replacing both with a fixed message plus SQLSTATE before production.
+- Other screens still call `run-audit` directly from the browser with the user's token (restart buttons on status page and audits list, report republish, admin pages). They never use the service role key; `run-audit` checks owner/admin itself.
 
 ## Migration 0016
 Partial unique index (one active Tier 1 run per org), two lookup indexes, adds `audit_runs`/`engine_jobs` to realtime. No drops, no data changes, RLS untouched. Rollback steps are in the file header (manual).
 
-## Deployment steps
-1. Run on staging first. Check for duplicate active runs (query in 0016 header).
-2. `supabase db push` (applies 0016 only if 0001–0015 are already applied).
-3. `supabase functions deploy start-audit run-audit`
-4. Confirm both answer `OPTIONS` with 200.
-5. Run tests: `deno test --allow-net --allow-env supabase-source/functions/start-audit` (integration: set `SA_IT=1` + synthetic test tokens, see test header).
-6. Press "Start processing again" on stuck run `24183b1b-…` or start a new audit for a synthetic org.
+## Staging deployment (do this first)
+1. Use a separate staging project with synthetic data only (no PHI).
+2. Check for duplicate active runs (query in 0016 header); fail extras.
+3. `supabase link --project-ref <STAGING_REF>` then `supabase db push`.
+4. `supabase functions deploy start-audit run-audit`.
+5. Confirm both answer `OPTIONS` with 200.
+6. `deno test --allow-net --allow-env supabase-source/functions/start-audit` (integration: `SA_IT=1` + synthetic tokens, see test header).
+7. Complete the manual checklist below and coder review of every engine's output.
+
+## Production deployment (only after staging sign-off)
+1. Written approval from the technical lead and compliance owner.
+2. Take a database backup / confirm point-in-time recovery.
+3. Run the duplicate-active-run query on production; resolve any rows.
+4. `supabase link --project-ref <PRODUCTION_REF>`, `supabase db push`, `supabase functions deploy start-audit run-audit`.
+5. Smoke test with one internal test practice only; then use "Start processing again" on stuck run `24183b1b-…`.
+
+## Rollback (migration 0016, manual)
+Not automatic. Run in SQL editor:
+```sql
+drop index if exists public.audit_runs_one_active_tier1;
+drop index if exists public.engine_jobs_run_idx;
+drop index if exists public.files_org_status_type_idx;
+alter publication supabase_realtime drop table public.audit_runs, public.engine_jobs;
+```
+Then `supabase functions delete start-audit` and revert the "Run my audit" button to the previous version. No data is lost; dropping the unique index removes the database-level duplicate guard (the `start_audit()` check remains).
 
 ## Secrets (names only)
 Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (auto-set by Supabase).
