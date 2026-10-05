@@ -28,7 +28,7 @@ import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-e
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
 const NPPES_CACHE_DAYS = 30;
-const DEFAULT_NARRATIVE_MODEL = "claude-haiku-4-5";
+const DEFAULT_NARRATIVE_MODEL = "claude-sonnet-4-5";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
 type Payload = Record<string, any>;   // report payload (see build_report_payload in migration 0011)
@@ -247,8 +247,22 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
   return { paragraphs: j.paragraphs.map(String), next_steps: j.next_steps.map(String).slice(0, 3) };
 }
 
+// The report shows the headline rounded to whole dollars; the summary must use that exact figure.
+const PIN_RULE = (display: string) => `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
+  `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself.`;
+
+function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
+  const display = usd(headline);
+  const cents = "$" + headline.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fix = (t: string) => t.split(cents).join(display);
+  const out = { paragraphs: ai.paragraphs.map(fix), next_steps: ai.next_steps.map(fix) };
+  return { ...out, pinned: (out.paragraphs[0] ?? "").includes(display) };
+}
+
 async function narrate(db: SupabaseClient, payload: Payload) {
   const summary = summaryFor(payload);
+  const headline = Number(summary.headline_usd ?? 0);
+  summary.headline_display = usd(headline);
   const { data: prompt } = await db.from("prompt_versions").select("id,version,body,model").eq("task", "narrative").eq("is_active", true).maybeSingle();
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   const model = Deno.env.get("ANTHROPIC_MODEL") || prompt?.model || DEFAULT_NARRATIVE_MODEL;
@@ -256,10 +270,12 @@ async function narrate(db: SupabaseClient, payload: Payload) {
   if (apiKey) {
     for (let i = 0; i < 2; i++) {             // first try + one retry
       try {
-        const ai = await callClaude(prompt?.body ?? FALLBACK_PROMPT, summary, apiKey, model);
+        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)), summary, apiKey, model);
+        const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
-        attempts.push({ ok: check.ok, bad: check.bad });
-        if (check.ok) return { ...ai, source: "claude", model, prompt_version: prompt?.version ?? null, number_check: attempts };
+        const ok = check.ok && ai.pinned;
+        attempts.push({ ok, bad: ai.pinned ? check.bad : [...check.bad, "headline_missing"] });
+        if (ok) return { paragraphs: ai.paragraphs, next_steps: ai.next_steps, source: "claude", model, prompt_version: prompt?.version ?? null, number_check: attempts };
       } catch (e) { attempts.push({ ok: false, error: "DEPENDENCY_UNAVAILABLE" }); }
     }
   }
