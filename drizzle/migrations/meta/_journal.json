@@ -50,6 +50,13 @@
       "when": 1791199480562,
       "tag": "0006_0010_onboarding_and_upload",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791199626899,
+      "tag": "0007_0011a_audit_pipeline",
+      "breakpoints": true
     }
   ]
 }

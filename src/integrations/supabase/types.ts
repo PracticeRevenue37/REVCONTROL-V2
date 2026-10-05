@@ -855,10 +855,15 @@ export type Database = {
           matched_record: Json | null
           org_id: string
           result: string | null
+          review_decision: string | null
+          review_note: string | null
+          reviewed_at: string | null
           reviewed_by: string | null
           run_id: string | null
           source: string | null
           subject_id: string | null
+          subject_name: string | null
+          subject_npi: string | null
           subject_type: string | null
         }
         Insert: {
@@ -868,10 +873,15 @@ export type Database = {
           matched_record?: Json | null
           org_id: string
           result?: string | null
+          review_decision?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
           reviewed_by?: string | null
           run_id?: string | null
           source?: string | null
           subject_id?: string | null
+          subject_name?: string | null
+          subject_npi?: string | null
           subject_type?: string | null
         }
         Update: {
@@ -881,10 +891,15 @@ export type Database = {
           matched_record?: Json | null
           org_id?: string
           result?: string | null
+          review_decision?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
           reviewed_by?: string | null
           run_id?: string | null
           source?: string | null
           subject_id?: string | null
+          subject_name?: string | null
+          subject_npi?: string | null
           subject_type?: string | null
         }
         Relationships: [
@@ -1145,6 +1160,27 @@ export type Database = {
           },
         ]
       }
+      fix_templates: {
+        Row: {
+          category: string
+          engine: string
+          text: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string
+          engine: string
+          text: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          engine?: string
+          text?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       help_articles: {
         Row: {
           id: string
@@ -1263,6 +1299,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      npi_lookups: {
+        Row: {
+          enumeration_type: string | null
+          error: string | null
+          fetched_at: string | null
+          first_name: string | null
+          found: boolean
+          last_name: string | null
+          name: string | null
+          npi: string
+          pecos_enrolled: boolean | null
+          practice_states: string[] | null
+          primary_taxonomy_code: string | null
+          primary_taxonomy_desc: string | null
+          status: string | null
+          taxonomies: Json | null
+        }
+        Insert: {
+          enumeration_type?: string | null
+          error?: string | null
+          fetched_at?: string | null
+          first_name?: string | null
+          found: boolean
+          last_name?: string | null
+          name?: string | null
+          npi: string
+          pecos_enrolled?: boolean | null
+          practice_states?: string[] | null
+          primary_taxonomy_code?: string | null
+          primary_taxonomy_desc?: string | null
+          status?: string | null
+          taxonomies?: Json | null
+        }
+        Update: {
+          enumeration_type?: string | null
+          error?: string | null
+          fetched_at?: string | null
+          first_name?: string | null
+          found?: boolean
+          last_name?: string | null
+          name?: string | null
+          npi?: string
+          pecos_enrolled?: boolean | null
+          practice_states?: string[] | null
+          primary_taxonomy_code?: string | null
+          primary_taxonomy_desc?: string | null
+          status?: string | null
+          taxonomies?: Json | null
+        }
+        Relationships: []
       }
       org_assignments: {
         Row: {
@@ -2078,33 +2165,39 @@ export type Database = {
       reports: {
         Row: {
           change_note: string | null
+          hold_reason: string | null
           id: string
           org_id: string
           payload: Json
           pdf_path: string | null
           published_at: string | null
+          published_by: string | null
           run_id: string | null
           unpublished_at: string | null
           version: number
         }
         Insert: {
           change_note?: string | null
+          hold_reason?: string | null
           id?: string
           org_id: string
           payload: Json
           pdf_path?: string | null
           published_at?: string | null
+          published_by?: string | null
           run_id?: string | null
           unpublished_at?: string | null
           version?: number
         }
         Update: {
           change_note?: string | null
+          hold_reason?: string | null
           id?: string
           org_id?: string
           payload?: Json
           pdf_path?: string | null
           published_at?: string | null
+          published_by?: string | null
           run_id?: string | null
           unpublished_at?: string | null
           version?: number
@@ -2115,6 +2208,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2394,9 +2494,17 @@ export type Database = {
       engine_specialty: { Args: { p_run: string }; Returns: Json }
       engine_underpayment: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
+      fix_for: {
+        Args: { p_category: string; p_engine: string }
+        Returns: string
+      }
       get_setting: {
         Args: { p_default: number; p_key: string }
         Returns: number
+      }
+      get_setting_json: {
+        Args: { p_default: Json; p_key: string }
+        Returns: Json
       }
       has_signed_baa: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
@@ -2415,6 +2523,7 @@ export type Database = {
         Returns: number
       }
       my_org_id: { Args: never; Returns: string }
+      norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
       register_file: {
         Args: {
@@ -2446,8 +2555,13 @@ export type Database = {
         }
         Returns: string
       }
+      split_person_name: {
+        Args: { p: string }
+        Returns: Record<string, unknown>
+      }
       start_audit: { Args: never; Returns: string }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
+      sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
       update_practice_profile: {
         Args: {
           p_group_npi: string
