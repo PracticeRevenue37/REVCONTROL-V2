@@ -273,7 +273,7 @@ async function callFunction(name: string, body: unknown) {
 
 export async function publish(db: SupabaseClient, runId: string, changeNote: string | null, actor: string | null) {
   const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
-  if (!run) throw new Error("Run not found");
+  if (!run) throw new Error("NOT_FOUND");
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
@@ -305,7 +305,7 @@ export async function publish(db: SupabaseClient, runId: string, changeNote: str
 
 export async function runAudit(db: SupabaseClient, runId: string) {
   const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
-  if (!run || run.tier !== 1) throw new Error("Tier 1 run not found");
+  if (!run || run.tier !== 1) throw new Error("NOT_FOUND");
   if (!["queued", "running", "failed"].includes(run.status)) return { status: run.status };
   await db.from("audit_runs").update({ status: "running", started_at: new Date().toISOString() }).eq("id", runId);
   try { await refreshNpiLookups(db, run.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "nppes", { run_id: runId }); }
@@ -320,7 +320,7 @@ export async function runAudit(db: SupabaseClient, runId: string) {
   const scored = await db.rpc("score_audit", { p_run: runId });
   if (scored.error) {
     await db.from("audit_runs").update({ status: "failed" }).eq("id", runId);
-    throw new Error(`score: ${scored.error.message}`);
+    throw new Error(codeForSqlState(scored.error.code));
   }
   return { status: "published", ...(await publish(db, runId, null, null)) };
 }
