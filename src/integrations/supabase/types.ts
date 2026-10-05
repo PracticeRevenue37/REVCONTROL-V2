@@ -172,8 +172,10 @@ export type Database = {
           org_id: string
           period_end: string | null
           period_start: string | null
+          reaudit_reminded_at: string | null
           sample_seed: number | null
           sample_size_per_provider: number | null
+          source_run_id: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["run_status"] | null
           tier: number
@@ -187,8 +189,10 @@ export type Database = {
           org_id: string
           period_end?: string | null
           period_start?: string | null
+          reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
+          source_run_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["run_status"] | null
           tier: number
@@ -202,8 +206,10 @@ export type Database = {
           org_id?: string
           period_end?: string | null
           period_start?: string | null
+          reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
+          source_run_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["run_status"] | null
           tier?: number
@@ -222,6 +228,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_runs_source_run_id_fkey"
+            columns: ["source_run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -279,6 +292,8 @@ export type Database = {
       }
       chart_notes: {
         Row: {
+          char_count: number | null
+          created_at: string | null
           deidentified_enc: string | null
           file_id: string | null
           id: string
@@ -288,6 +303,8 @@ export type Database = {
           text_enc: string | null
         }
         Insert: {
+          char_count?: number | null
+          created_at?: string | null
           deidentified_enc?: string | null
           file_id?: string | null
           id?: string
@@ -297,6 +314,8 @@ export type Database = {
           text_enc?: string | null
         }
         Update: {
+          char_count?: number | null
+          created_at?: string | null
           deidentified_enc?: string | null
           file_id?: string | null
           id?: string
@@ -1601,37 +1620,46 @@ export type Database = {
         Row: {
           accuracy_pct: number | null
           band: string | null
+          encounters_reviewed: number | null
           lines_reviewed: number | null
           org_id: string
           overcode_pct: number | null
           overcode_risk_usd: number | null
+          overcode_sample_usd: number | null
           provider_id: string
           run_id: string
           undercode_pct: number | null
+          undercode_sample_usd: number | null
           undercode_usd: number | null
         }
         Insert: {
           accuracy_pct?: number | null
           band?: string | null
+          encounters_reviewed?: number | null
           lines_reviewed?: number | null
           org_id: string
           overcode_pct?: number | null
           overcode_risk_usd?: number | null
+          overcode_sample_usd?: number | null
           provider_id: string
           run_id: string
           undercode_pct?: number | null
+          undercode_sample_usd?: number | null
           undercode_usd?: number | null
         }
         Update: {
           accuracy_pct?: number | null
           band?: string | null
+          encounters_reviewed?: number | null
           lines_reviewed?: number | null
           org_id?: string
           overcode_pct?: number | null
           overcode_risk_usd?: number | null
+          overcode_sample_usd?: number | null
           provider_id?: string
           run_id?: string
           undercode_pct?: number | null
+          undercode_sample_usd?: number | null
           undercode_usd?: number | null
         }
         Relationships: [
@@ -2229,32 +2257,50 @@ export type Database = {
       sample_encounters: {
         Row: {
           claim_id: string | null
+          created_at: string | null
           id: string
           note_status: string | null
           org_id: string
+          pick_rank: number | null
           provider_id: string | null
+          qa_coder_id: string | null
+          qa_completed_at: string | null
+          qa_started_at: string | null
           review_status: string | null
           run_id: string | null
+          service_type: string | null
           stratum: string | null
         }
         Insert: {
           claim_id?: string | null
+          created_at?: string | null
           id?: string
           note_status?: string | null
           org_id: string
+          pick_rank?: number | null
           provider_id?: string | null
+          qa_coder_id?: string | null
+          qa_completed_at?: string | null
+          qa_started_at?: string | null
           review_status?: string | null
           run_id?: string | null
+          service_type?: string | null
           stratum?: string | null
         }
         Update: {
           claim_id?: string | null
+          created_at?: string | null
           id?: string
           note_status?: string | null
           org_id?: string
+          pick_rank?: number | null
           provider_id?: string | null
+          qa_coder_id?: string | null
+          qa_completed_at?: string | null
+          qa_started_at?: string | null
           review_status?: string | null
           run_id?: string | null
+          service_type?: string | null
           stratum?: string | null
         }
         Relationships: [
@@ -2284,6 +2330,13 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sample_encounters_qa_coder_id_fkey"
+            columns: ["qa_coder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2478,6 +2531,14 @@ export type Database = {
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      create_chart_findings: {
+        Args: { p_encounter: string; p_review: string }
+        Returns: number
+      }
+      create_sample: {
+        Args: { p_focus?: string[]; p_run: string }
+        Returns: number
+      }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
@@ -2527,9 +2588,35 @@ export type Database = {
         Args: { p_action: string; p_entity: string; p_entity_id: string }
         Returns: undefined
       }
+      mark_note_unavailable: {
+        Args: { p_encounter: string; p_unavailable?: boolean }
+        Returns: undefined
+      }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
+      qa_encounter: { Args: { p_encounter: string }; Returns: Json }
+      qa_queue: {
+        Args: never
+        Returns: {
+          codes: string
+          dos: string
+          encounter_id: string
+          needs_attention: boolean
+          open_findings: number
+          org_id: string
+          org_name: string
+          provider: string
+          review_status: string
+          run_created: string
+          run_id: string
+          total_findings: number
+        }[]
+      }
+      rate_for: {
+        Args: { p_cpt: string; p_org: string; p_payer: string; p_pos: string }
+        Returns: number
+      }
       register_file: {
         Args: {
           p_original_name: string
@@ -2560,6 +2647,12 @@ export type Database = {
         Args: { p_notes?: string; p_option: string }
         Returns: string
       }
+      request_tier2: {
+        Args: { p_sample_size?: number; p_tier1_run: string }
+        Returns: string
+      }
+      require_reviewer: { Args: { p_org: string }; Returns: undefined }
+      review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
@@ -2583,6 +2676,7 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       start_audit: { Args: never; Returns: string }
+      start_chart_review: { Args: { p_run: string }; Returns: number }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
       update_practice_profile: {
