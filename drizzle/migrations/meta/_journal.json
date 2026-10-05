@@ -1,5 +1,34 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791199033016,
+      "tag": "0000_0001_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791199072382,
+      "tag": "0001_0002_0003_signup_onboarding_baa",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791199110292,
+      "tag": "0002_0004_0006_storage_register_parse",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791199146580,
+      "tag": "0003_0007_engine_settings_fn",
+      "breakpoints": true
+    }
+  ]
 }

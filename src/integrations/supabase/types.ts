@@ -14,16 +14,2149 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ai_reviews: {
+        Row: {
+          created_at: string | null
+          id: string
+          input_tokens: number | null
+          latency_ms: number | null
+          model: string
+          org_id: string
+          output_tokens: number | null
+          prompt_version_id: string | null
+          result: Json | null
+          sample_encounter_id: string | null
+          valid: boolean | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          latency_ms?: number | null
+          model: string
+          org_id: string
+          output_tokens?: number | null
+          prompt_version_id?: string | null
+          result?: Json | null
+          sample_encounter_id?: string | null
+          valid?: boolean | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          latency_ms?: number | null
+          model?: string
+          org_id?: string
+          output_tokens?: number | null
+          prompt_version_id?: string | null
+          result?: Json | null
+          sample_encounter_id?: string | null
+          valid?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_reviews_prompt_version_id_fkey"
+            columns: ["prompt_version_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_reviews_sample_encounter_id_fkey"
+            columns: ["sample_encounter_id"]
+            isOneToOne: false
+            referencedRelation: "sample_encounters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ar_snapshots: {
+        Row: {
+          as_of: string
+          balance: number
+          bucket: string | null
+          id: string
+          org_id: string
+          payer_id: string | null
+        }
+        Insert: {
+          as_of: string
+          balance: number
+          bucket?: string | null
+          id?: string
+          org_id: string
+          payer_id?: string | null
+        }
+        Update: {
+          as_of?: string
+          balance?: number
+          bucket?: string | null
+          id?: string
+          org_id?: string
+          payer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ar_snapshots_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ar_snapshots_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          at: string | null
+          entity: string | null
+          entity_id: string | null
+          id: number
+          ip: unknown
+          org_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          at?: string | null
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          ip?: unknown
+          org_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          at?: string | null
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          ip?: unknown
+          org_id?: string | null
+        }
+        Relationships: []
+      }
+      audit_runs: {
+        Row: {
+          baseline_run_id: string | null
+          created_at: string | null
+          finished_at: string | null
+          id: string
+          org_id: string
+          period_end: string | null
+          period_start: string | null
+          sample_seed: number | null
+          sample_size_per_provider: number | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["run_status"] | null
+          tier: number
+          totals: Json | null
+        }
+        Insert: {
+          baseline_run_id?: string | null
+          created_at?: string | null
+          finished_at?: string | null
+          id?: string
+          org_id: string
+          period_end?: string | null
+          period_start?: string | null
+          sample_seed?: number | null
+          sample_size_per_provider?: number | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["run_status"] | null
+          tier: number
+          totals?: Json | null
+        }
+        Update: {
+          baseline_run_id?: string | null
+          created_at?: string | null
+          finished_at?: string | null
+          id?: string
+          org_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          sample_seed?: number | null
+          sample_size_per_provider?: number | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["run_status"] | null
+          tier?: number
+          totals?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_runs_baseline_run_id_fkey"
+            columns: ["baseline_run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      baa_agreements: {
+        Row: {
+          baa_version: string
+          id: string
+          org_id: string
+          pdf_path: string | null
+          signed_at: string | null
+          signed_ip: unknown
+          signer_id: string
+          signer_name: string
+          signer_title: string | null
+        }
+        Insert: {
+          baa_version: string
+          id?: string
+          org_id: string
+          pdf_path?: string | null
+          signed_at?: string | null
+          signed_ip?: unknown
+          signer_id: string
+          signer_name: string
+          signer_title?: string | null
+        }
+        Update: {
+          baa_version?: string
+          id?: string
+          org_id?: string
+          pdf_path?: string | null
+          signed_at?: string | null
+          signed_ip?: unknown
+          signer_id?: string
+          signer_name?: string
+          signer_title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "baa_agreements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "baa_agreements_signer_id_fkey"
+            columns: ["signer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chart_notes: {
+        Row: {
+          deidentified_enc: string | null
+          file_id: string | null
+          id: string
+          ocr_used: boolean | null
+          org_id: string
+          sample_encounter_id: string | null
+          text_enc: string | null
+        }
+        Insert: {
+          deidentified_enc?: string | null
+          file_id?: string | null
+          id?: string
+          ocr_used?: boolean | null
+          org_id: string
+          sample_encounter_id?: string | null
+          text_enc?: string | null
+        }
+        Update: {
+          deidentified_enc?: string | null
+          file_id?: string | null
+          id?: string
+          ocr_used?: boolean | null
+          org_id?: string
+          sample_encounter_id?: string | null
+          text_enc?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chart_notes_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chart_notes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chart_notes_sample_encounter_id_fkey"
+            columns: ["sample_encounter_id"]
+            isOneToOne: false
+            referencedRelation: "sample_encounters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claim_lines: {
+        Row: {
+          allowed: number | null
+          carc: string[] | null
+          charge: number | null
+          claim_id: string | null
+          cpt: string
+          icd10: string[] | null
+          id: string
+          line_no: number | null
+          modifiers: string[] | null
+          org_id: string
+          paid: number | null
+          rarc: string[] | null
+          units: number | null
+        }
+        Insert: {
+          allowed?: number | null
+          carc?: string[] | null
+          charge?: number | null
+          claim_id?: string | null
+          cpt: string
+          icd10?: string[] | null
+          id?: string
+          line_no?: number | null
+          modifiers?: string[] | null
+          org_id: string
+          paid?: number | null
+          rarc?: string[] | null
+          units?: number | null
+        }
+        Update: {
+          allowed?: number | null
+          carc?: string[] | null
+          charge?: number | null
+          claim_id?: string | null
+          cpt?: string
+          icd10?: string[] | null
+          id?: string
+          line_no?: number | null
+          modifiers?: string[] | null
+          org_id?: string
+          paid?: number | null
+          rarc?: string[] | null
+          units?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_lines_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_lines_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claims: {
+        Row: {
+          claim_created: string | null
+          claim_number: string | null
+          dos: string
+          id: string
+          org_id: string
+          patient_account_enc: string | null
+          patient_hash: string | null
+          patient_name_enc: string | null
+          payer_id: string | null
+          pos: string | null
+          provider_id: string | null
+          source_file_id: string | null
+          status: string | null
+          total_charge: number | null
+          total_paid: number | null
+        }
+        Insert: {
+          claim_created?: string | null
+          claim_number?: string | null
+          dos: string
+          id?: string
+          org_id: string
+          patient_account_enc?: string | null
+          patient_hash?: string | null
+          patient_name_enc?: string | null
+          payer_id?: string | null
+          pos?: string | null
+          provider_id?: string | null
+          source_file_id?: string | null
+          status?: string | null
+          total_charge?: number | null
+          total_paid?: number | null
+        }
+        Update: {
+          claim_created?: string | null
+          claim_number?: string | null
+          dos?: string
+          id?: string
+          org_id?: string
+          patient_account_enc?: string | null
+          patient_hash?: string | null
+          patient_name_enc?: string | null
+          payer_id?: string | null
+          pos?: string | null
+          provider_id?: string | null
+          source_file_id?: string | null
+          status?: string | null
+          total_charge?: number | null
+          total_paid?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claims_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claims_source_file_id_fkey"
+            columns: ["source_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      column_mappings: {
+        Row: {
+          created_at: string | null
+          header_signature: string
+          id: string
+          mapping: Json
+          org_id: string | null
+          pm_system: string | null
+          report_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          header_signature: string
+          id?: string
+          mapping: Json
+          org_id?: string | null
+          pm_system?: string | null
+          report_type: string
+        }
+        Update: {
+          created_at?: string | null
+          header_signature?: string
+          id?: string
+          mapping?: Json
+          org_id?: string | null
+          pm_system?: string | null
+          report_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "column_mappings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_sync_log: {
+        Row: {
+          at: string | null
+          attempts: number | null
+          event: string
+          id: number
+          org_id: string | null
+          request_summary: Json | null
+          response_code: number | null
+          status: string | null
+        }
+        Insert: {
+          at?: string | null
+          attempts?: number | null
+          event: string
+          id?: number
+          org_id?: string | null
+          request_summary?: Json | null
+          response_code?: number | null
+          status?: string | null
+        }
+        Update: {
+          at?: string | null
+          attempts?: number | null
+          event?: string
+          id?: number
+          org_id?: string | null
+          request_summary?: Json | null
+          response_code?: number | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_sync_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deletion_requests: {
+        Row: {
+          approved_by: string | null
+          completed_at: string | null
+          created_at: string | null
+          id: string
+          org_id: string
+          requested_by: string | null
+          status: string | null
+        }
+        Insert: {
+          approved_by?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          org_id: string
+          requested_by?: string | null
+          status?: string | null
+        }
+        Update: {
+          approved_by?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          org_id?: string
+          requested_by?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deletion_requests_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deletion_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deletion_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      denials: {
+        Row: {
+          appeal_deadline: string | null
+          carc: string | null
+          category: string | null
+          claim_line_id: string | null
+          denial_date: string | null
+          denied_amount: number | null
+          group_code: string | null
+          id: string
+          org_id: string
+          payer_id: string | null
+          rarc: string[] | null
+        }
+        Insert: {
+          appeal_deadline?: string | null
+          carc?: string | null
+          category?: string | null
+          claim_line_id?: string | null
+          denial_date?: string | null
+          denied_amount?: number | null
+          group_code?: string | null
+          id?: string
+          org_id: string
+          payer_id?: string | null
+          rarc?: string[] | null
+        }
+        Update: {
+          appeal_deadline?: string | null
+          carc?: string | null
+          category?: string | null
+          claim_line_id?: string | null
+          denial_date?: string | null
+          denied_amount?: number | null
+          group_code?: string | null
+          id?: string
+          org_id?: string
+          payer_id?: string | null
+          rarc?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "denials_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "denials_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "denials_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      engine_jobs: {
+        Row: {
+          attempts: number | null
+          engine: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          metrics: Json | null
+          org_id: string
+          ref_versions: Json | null
+          run_id: string | null
+          started_at: string | null
+          status: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          engine: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          metrics?: Json | null
+          org_id: string
+          ref_versions?: Json | null
+          run_id?: string | null
+          started_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          engine?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          metrics?: Json | null
+          org_id?: string
+          ref_versions?: Json | null
+          run_id?: string | null
+          started_at?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "engine_jobs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      engine_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string | null
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exclusion_checks: {
+        Row: {
+          checked_at: string | null
+          data_version: string | null
+          id: string
+          matched_record: Json | null
+          org_id: string
+          result: string | null
+          reviewed_by: string | null
+          run_id: string | null
+          source: string | null
+          subject_id: string | null
+          subject_type: string | null
+        }
+        Insert: {
+          checked_at?: string | null
+          data_version?: string | null
+          id?: string
+          matched_record?: Json | null
+          org_id: string
+          result?: string | null
+          reviewed_by?: string | null
+          run_id?: string | null
+          source?: string | null
+          subject_id?: string | null
+          subject_type?: string | null
+        }
+        Update: {
+          checked_at?: string | null
+          data_version?: string | null
+          id?: string
+          matched_record?: Json | null
+          org_id?: string
+          result?: string | null
+          reviewed_by?: string | null
+          run_id?: string | null
+          source?: string | null
+          subject_id?: string | null
+          subject_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exclusion_checks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusion_checks_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusion_checks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_schedules: {
+        Row: {
+          cpt: string
+          effective_from: string | null
+          effective_to: string | null
+          facility: boolean | null
+          id: string
+          modifier: string | null
+          org_id: string | null
+          payer_id: string | null
+          rate: number
+        }
+        Insert: {
+          cpt: string
+          effective_from?: string | null
+          effective_to?: string | null
+          facility?: boolean | null
+          id?: string
+          modifier?: string | null
+          org_id?: string | null
+          payer_id?: string | null
+          rate: number
+        }
+        Update: {
+          cpt?: string
+          effective_from?: string | null
+          effective_to?: string | null
+          facility?: boolean | null
+          id?: string
+          modifier?: string | null
+          org_id?: string | null
+          payer_id?: string | null
+          rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_schedules_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_schedules_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      files: {
+        Row: {
+          created_at: string | null
+          detected_type: string | null
+          error: Json | null
+          id: string
+          org_id: string
+          original_name: string | null
+          row_count: number | null
+          status: string | null
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          detected_type?: string | null
+          error?: Json | null
+          id?: string
+          org_id: string
+          original_name?: string | null
+          row_count?: number | null
+          status?: string | null
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          detected_type?: string | null
+          error?: Json | null
+          id?: string
+          org_id?: string
+          original_name?: string | null
+          row_count?: number | null
+          status?: string | null
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "files_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      findings: {
+        Row: {
+          category: string
+          claim_line_id: string | null
+          created_at: string | null
+          detail: string | null
+          direction: Database["public"]["Enums"]["finding_direction"]
+          dollar_impact: number | null
+          engine: string
+          evidence: Json | null
+          fix_recommendation: string | null
+          id: string
+          org_id: string
+          priority_score: number | null
+          provider_id: string | null
+          run_id: string | null
+          sample_encounter_id: string | null
+          severity: Database["public"]["Enums"]["severity"]
+          status: string | null
+          title: string
+        }
+        Insert: {
+          category: string
+          claim_line_id?: string | null
+          created_at?: string | null
+          detail?: string | null
+          direction: Database["public"]["Enums"]["finding_direction"]
+          dollar_impact?: number | null
+          engine: string
+          evidence?: Json | null
+          fix_recommendation?: string | null
+          id?: string
+          org_id: string
+          priority_score?: number | null
+          provider_id?: string | null
+          run_id?: string | null
+          sample_encounter_id?: string | null
+          severity: Database["public"]["Enums"]["severity"]
+          status?: string | null
+          title: string
+        }
+        Update: {
+          category?: string
+          claim_line_id?: string | null
+          created_at?: string | null
+          detail?: string | null
+          direction?: Database["public"]["Enums"]["finding_direction"]
+          dollar_impact?: number | null
+          engine?: string
+          evidence?: Json | null
+          fix_recommendation?: string | null
+          id?: string
+          org_id?: string
+          priority_score?: number | null
+          provider_id?: string | null
+          run_id?: string | null
+          sample_encounter_id?: string | null
+          severity?: Database["public"]["Enums"]["severity"]
+          status?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "findings_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "findings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "findings_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "findings_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "findings_sample_encounter_id_fkey"
+            columns: ["sample_encounter_id"]
+            isOneToOne: false
+            referencedRelation: "sample_encounters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      help_articles: {
+        Row: {
+          id: string
+          markdown: string
+          pm_system: string
+          report_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          markdown: string
+          pm_system: string
+          report_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          markdown?: string
+          pm_system?: string
+          report_type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      invitations: {
+        Row: {
+          accepted_at: string | null
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          org_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          email: string
+          expires_at: string
+          id?: string
+          invited_by?: string | null
+          org_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          org_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locations: {
+        Row: {
+          address1: string | null
+          city: string | null
+          id: string
+          location_npi: string | null
+          mpfs_locality: string | null
+          name: string | null
+          org_id: string
+          pos_default: string | null
+          state: string | null
+          zip: string | null
+        }
+        Insert: {
+          address1?: string | null
+          city?: string | null
+          id?: string
+          location_npi?: string | null
+          mpfs_locality?: string | null
+          name?: string | null
+          org_id: string
+          pos_default?: string | null
+          state?: string | null
+          zip?: string | null
+        }
+        Update: {
+          address1?: string | null
+          city?: string | null
+          id?: string
+          location_npi?: string | null
+          mpfs_locality?: string | null
+          name?: string | null
+          org_id?: string
+          pos_default?: string | null
+          state?: string | null
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_assignments: {
+        Row: {
+          assignment: string
+          org_id: string
+          user_id: string
+        }
+        Insert: {
+          assignment: string
+          org_id: string
+          user_id: string
+        }
+        Update: {
+          assignment?: string
+          org_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_assignments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          contact_consent: boolean | null
+          contact_consent_at: string | null
+          contact_consent_ip: unknown
+          contact_consent_text: string | null
+          created_at: string | null
+          crm_lead_id: string | null
+          group_npi: string | null
+          id: string
+          is_internal: boolean | null
+          lead_status: string | null
+          name: string
+          pm_system: string | null
+          provider_count: number | null
+          specialty: string | null
+          tax_id_last4: string | null
+          terms_accepted_at: string | null
+          timezone: string | null
+          utm: Json | null
+        }
+        Insert: {
+          contact_consent?: boolean | null
+          contact_consent_at?: string | null
+          contact_consent_ip?: unknown
+          contact_consent_text?: string | null
+          created_at?: string | null
+          crm_lead_id?: string | null
+          group_npi?: string | null
+          id?: string
+          is_internal?: boolean | null
+          lead_status?: string | null
+          name: string
+          pm_system?: string | null
+          provider_count?: number | null
+          specialty?: string | null
+          tax_id_last4?: string | null
+          terms_accepted_at?: string | null
+          timezone?: string | null
+          utm?: Json | null
+        }
+        Update: {
+          contact_consent?: boolean | null
+          contact_consent_at?: string | null
+          contact_consent_ip?: unknown
+          contact_consent_text?: string | null
+          created_at?: string | null
+          crm_lead_id?: string | null
+          group_npi?: string | null
+          id?: string
+          is_internal?: boolean | null
+          lead_status?: string | null
+          name?: string
+          pm_system?: string | null
+          provider_count?: number | null
+          specialty?: string | null
+          tax_id_last4?: string | null
+          terms_accepted_at?: string | null
+          timezone?: string | null
+          utm?: Json | null
+        }
+        Relationships: []
+      }
+      payers: {
+        Row: {
+          id: string
+          name: string
+          org_id: string
+          payer_id_edi: string | null
+          payer_type: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          org_id: string
+          payer_id_edi?: string | null
+          payer_type?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          org_id?: string
+          payer_id_edi?: string | null
+          payer_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payers_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          full_name: string | null
+          id: string
+          org_id: string
+          phone: string | null
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          created_at?: string | null
+          full_name?: string | null
+          id: string
+          org_id: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string
+          org_id?: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prompt_versions: {
+        Row: {
+          body: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          model: string
+          task: string
+          version: number
+        }
+        Insert: {
+          body: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          model: string
+          task: string
+          version: number
+        }
+        Update: {
+          body?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          model?: string
+          task?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_locations: {
+        Row: {
+          location_id: string
+          provider_id: string
+        }
+        Insert: {
+          location_id: string
+          provider_id: string
+        }
+        Update: {
+          location_id?: string
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_locations_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_locations_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_scores: {
+        Row: {
+          accuracy_pct: number | null
+          band: string | null
+          lines_reviewed: number | null
+          org_id: string
+          overcode_pct: number | null
+          overcode_risk_usd: number | null
+          provider_id: string
+          run_id: string
+          undercode_pct: number | null
+          undercode_usd: number | null
+        }
+        Insert: {
+          accuracy_pct?: number | null
+          band?: string | null
+          lines_reviewed?: number | null
+          org_id: string
+          overcode_pct?: number | null
+          overcode_risk_usd?: number | null
+          provider_id: string
+          run_id: string
+          undercode_pct?: number | null
+          undercode_usd?: number | null
+        }
+        Update: {
+          accuracy_pct?: number | null
+          band?: string | null
+          lines_reviewed?: number | null
+          org_id?: string
+          overcode_pct?: number | null
+          overcode_risk_usd?: number | null
+          provider_id?: string
+          run_id?: string
+          undercode_pct?: number | null
+          undercode_usd?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_scores_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_scores_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_scores_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      providers: {
+        Row: {
+          active: boolean | null
+          credential: string | null
+          full_name: string
+          id: string
+          npi: string | null
+          org_id: string
+          specialty: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          credential?: string | null
+          full_name: string
+          id?: string
+          npi?: string | null
+          org_id: string
+          specialty?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          credential?: string | null
+          full_name?: string
+          id?: string
+          npi?: string | null
+          org_id?: string
+          specialty?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "providers_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qa_reviews: {
+        Row: {
+          coder_id: string
+          decided_at: string | null
+          decision: string
+          edited_values: Json | null
+          finding_id: string | null
+          id: string
+          is_second_review: boolean | null
+          org_id: string
+          reason: string | null
+        }
+        Insert: {
+          coder_id: string
+          decided_at?: string | null
+          decision: string
+          edited_values?: Json | null
+          finding_id?: string | null
+          id?: string
+          is_second_review?: boolean | null
+          org_id: string
+          reason?: string | null
+        }
+        Update: {
+          coder_id?: string
+          decided_at?: string | null
+          decision?: string
+          edited_values?: Json | null
+          finding_id?: string | null
+          id?: string
+          is_second_review?: boolean | null
+          org_id?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qa_reviews_coder_id_fkey"
+            columns: ["coder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qa_reviews_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "findings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qa_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      questionnaire_responses: {
+        Row: {
+          answers: Json
+          org_id: string
+          submitted_at: string | null
+          submitted_by: string | null
+        }
+        Insert: {
+          answers: Json
+          org_id: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+        }
+        Update: {
+          answers?: Json
+          org_id?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questionnaire_responses_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questionnaire_responses_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ref_carc_rarc: {
+        Row: {
+          category: string | null
+          code: string | null
+          code_type: string | null
+          description: string | null
+          preventable: boolean | null
+          version: string | null
+        }
+        Insert: {
+          category?: string | null
+          code?: string | null
+          code_type?: string | null
+          description?: string | null
+          preventable?: boolean | null
+          version?: string | null
+        }
+        Update: {
+          category?: string | null
+          code?: string | null
+          code_type?: string | null
+          description?: string | null
+          preventable?: boolean | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_em_benchmarks: {
+        Row: {
+          cpt: string | null
+          share_pct: number | null
+          specialty: string | null
+          version: string | null
+          year: number | null
+        }
+        Insert: {
+          cpt?: string | null
+          share_pct?: number | null
+          specialty?: string | null
+          version?: string | null
+          year?: number | null
+        }
+        Update: {
+          cpt?: string | null
+          share_pct?: number | null
+          specialty?: string | null
+          version?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
+      ref_hcpcs: {
+        Row: {
+          code: string
+          deletion: string | null
+          effective: string | null
+          status: string | null
+          version: string | null
+        }
+        Insert: {
+          code: string
+          deletion?: string | null
+          effective?: string | null
+          status?: string | null
+          version?: string | null
+        }
+        Update: {
+          code?: string
+          deletion?: string | null
+          effective?: string | null
+          status?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_icd10: {
+        Row: {
+          billable: boolean | null
+          code: string
+          deletion: string | null
+          description: string | null
+          effective: string | null
+          is_unspecified: boolean | null
+          version: string | null
+        }
+        Insert: {
+          billable?: boolean | null
+          code: string
+          deletion?: string | null
+          description?: string | null
+          effective?: string | null
+          is_unspecified?: boolean | null
+          version?: string | null
+        }
+        Update: {
+          billable?: boolean | null
+          code?: string
+          deletion?: string | null
+          description?: string | null
+          effective?: string | null
+          is_unspecified?: boolean | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_lcd_codes: {
+        Row: {
+          covered: boolean | null
+          cpt: string | null
+          effective: string | null
+          icd10: string | null
+          lcd_id: string | null
+          version: string | null
+        }
+        Insert: {
+          covered?: boolean | null
+          cpt?: string | null
+          effective?: string | null
+          icd10?: string | null
+          lcd_id?: string | null
+          version?: string | null
+        }
+        Update: {
+          covered?: boolean | null
+          cpt?: string | null
+          effective?: string | null
+          icd10?: string | null
+          lcd_id?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_leie: {
+        Row: {
+          dob: string | null
+          excl_date: string | null
+          excl_type: string | null
+          first_name: string | null
+          last_name: string | null
+          mid_name: string | null
+          npi: string | null
+          reinstate_date: string | null
+          state: string | null
+          version: string | null
+        }
+        Insert: {
+          dob?: string | null
+          excl_date?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          reinstate_date?: string | null
+          state?: string | null
+          version?: string | null
+        }
+        Update: {
+          dob?: string | null
+          excl_date?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          reinstate_date?: string | null
+          state?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_mpfs: {
+        Row: {
+          cpt: string | null
+          facility_rate: number | null
+          global_days: string | null
+          locality: string | null
+          modifier: string | null
+          mult_proc_indicator: string | null
+          nonfacility_rate: number | null
+          version: string | null
+          year: number | null
+        }
+        Insert: {
+          cpt?: string | null
+          facility_rate?: number | null
+          global_days?: string | null
+          locality?: string | null
+          modifier?: string | null
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          version?: string | null
+          year?: number | null
+        }
+        Update: {
+          cpt?: string | null
+          facility_rate?: number | null
+          global_days?: string | null
+          locality?: string | null
+          modifier?: string | null
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          version?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
+      ref_ncci_mue: {
+        Row: {
+          cpt: string | null
+          mai: number | null
+          mue_value: number | null
+          rationale: string | null
+          version: string | null
+        }
+        Insert: {
+          cpt?: string | null
+          mai?: number | null
+          mue_value?: number | null
+          rationale?: string | null
+          version?: string | null
+        }
+        Update: {
+          cpt?: string | null
+          mai?: number | null
+          mue_value?: number | null
+          rationale?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_ncci_ptp: {
+        Row: {
+          col1: string | null
+          col2: string | null
+          deletion: string | null
+          effective: string | null
+          modifier_indicator: number | null
+          rationale: string | null
+          version: string | null
+        }
+        Insert: {
+          col1?: string | null
+          col2?: string | null
+          deletion?: string | null
+          effective?: string | null
+          modifier_indicator?: number | null
+          rationale?: string | null
+          version?: string | null
+        }
+        Update: {
+          col1?: string | null
+          col2?: string | null
+          deletion?: string | null
+          effective?: string | null
+          modifier_indicator?: number | null
+          rationale?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      remits: {
+        Row: {
+          adjustments: Json | null
+          allowed: number | null
+          billed: number | null
+          check_date: string | null
+          check_number: string | null
+          claim_line_id: string | null
+          claim_status_code: string | null
+          id: string
+          org_id: string
+          paid: number | null
+          patient_resp: number | null
+          payer_id: string | null
+          rarc: string[] | null
+          source_file_id: string | null
+        }
+        Insert: {
+          adjustments?: Json | null
+          allowed?: number | null
+          billed?: number | null
+          check_date?: string | null
+          check_number?: string | null
+          claim_line_id?: string | null
+          claim_status_code?: string | null
+          id?: string
+          org_id: string
+          paid?: number | null
+          patient_resp?: number | null
+          payer_id?: string | null
+          rarc?: string[] | null
+          source_file_id?: string | null
+        }
+        Update: {
+          adjustments?: Json | null
+          allowed?: number | null
+          billed?: number | null
+          check_date?: string | null
+          check_number?: string | null
+          claim_line_id?: string | null
+          claim_status_code?: string | null
+          id?: string
+          org_id?: string
+          paid?: number | null
+          patient_resp?: number | null
+          payer_id?: string | null
+          rarc?: string[] | null
+          source_file_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remits_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remits_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remits_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remits_source_file_id_fkey"
+            columns: ["source_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          change_note: string | null
+          id: string
+          org_id: string
+          payload: Json
+          pdf_path: string | null
+          published_at: string | null
+          run_id: string | null
+          unpublished_at: string | null
+          version: number
+        }
+        Insert: {
+          change_note?: string | null
+          id?: string
+          org_id: string
+          payload: Json
+          pdf_path?: string | null
+          published_at?: string | null
+          run_id?: string | null
+          unpublished_at?: string | null
+          version?: number
+        }
+        Update: {
+          change_note?: string | null
+          id?: string
+          org_id?: string
+          payload?: Json
+          pdf_path?: string | null
+          published_at?: string | null
+          run_id?: string | null
+          unpublished_at?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sample_encounters: {
+        Row: {
+          claim_id: string | null
+          id: string
+          note_status: string | null
+          org_id: string
+          provider_id: string | null
+          review_status: string | null
+          run_id: string | null
+          stratum: string | null
+        }
+        Insert: {
+          claim_id?: string | null
+          id?: string
+          note_status?: string | null
+          org_id: string
+          provider_id?: string | null
+          review_status?: string | null
+          run_id?: string | null
+          stratum?: string | null
+        }
+        Update: {
+          claim_id?: string | null
+          id?: string
+          note_status?: string | null
+          org_id?: string
+          provider_id?: string | null
+          review_status?: string | null
+          run_id?: string | null
+          stratum?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sample_encounters_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sample_encounters_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sample_encounters_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sample_encounters_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      specialty_rules: {
+        Row: {
+          active: boolean | null
+          definition: Json
+          id: string
+          rule_key: string
+          severity: Database["public"]["Enums"]["severity"]
+          specialty: string
+          version: string
+        }
+        Insert: {
+          active?: boolean | null
+          definition: Json
+          id?: string
+          rule_key: string
+          severity: Database["public"]["Enums"]["severity"]
+          specialty: string
+          version?: string
+        }
+        Update: {
+          active?: boolean | null
+          definition?: Json
+          id?: string
+          rule_key?: string
+          severity?: Database["public"]["Enums"]["severity"]
+          specialty?: string
+          version?: string
+        }
+        Relationships: []
+      }
+      staff_roster: {
+        Row: {
+          dob_enc: string | null
+          first_name: string
+          id: string
+          last_name: string
+          npi: string | null
+          org_id: string
+          role: string | null
+        }
+        Insert: {
+          dob_enc?: string | null
+          first_name: string
+          id?: string
+          last_name: string
+          npi?: string | null
+          org_id: string
+          role?: string | null
+        }
+        Update: {
+          dob_enc?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          npi?: string | null
+          org_id?: string
+          role?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_roster_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      current_app_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      get_setting: {
+        Args: { p_default: number; p_key: string }
+        Returns: number
+      }
+      has_signed_baa: { Args: never; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
+      is_internal_reviewer: { Args: never; Returns: boolean }
+      is_member: { Args: { target_org: string }; Returns: boolean }
+      is_org_owner: { Args: { target_org: string }; Returns: boolean }
+      is_practice_user: { Args: { target_org: string }; Returns: boolean }
+      my_org_id: { Args: never; Returns: string }
+      onboarding_status: { Args: never; Returns: Json }
+      register_file: {
+        Args: {
+          p_original_name: string
+          p_report_type?: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      sign_baa: {
+        Args: {
+          p_baa_version: string
+          p_signer_name: string
+          p_signer_title: string
+        }
+        Returns: string
+      }
+      update_practice_profile: {
+        Args: {
+          p_group_npi: string
+          p_pm_system: string
+          p_specialty: string
+          p_tax_id_last4: string
+          p_timezone: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role:
+        | "practice_owner"
+        | "practice_member"
+        | "coder"
+        | "sales"
+        | "admin"
+      finding_direction:
+        | "overcode"
+        | "undercode"
+        | "lost_revenue"
+        | "compliance"
+        | "info"
+      run_status:
+        | "draft"
+        | "queued"
+        | "running"
+        | "scoring"
+        | "awaiting_notes"
+        | "qa_pending"
+        | "complete"
+        | "failed"
+      severity: "low" | "medium" | "high" | "critical"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +2283,32 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: [
+        "practice_owner",
+        "practice_member",
+        "coder",
+        "sales",
+        "admin",
+      ],
+      finding_direction: [
+        "overcode",
+        "undercode",
+        "lost_revenue",
+        "compliance",
+        "info",
+      ],
+      run_status: [
+        "draft",
+        "queued",
+        "running",
+        "scoring",
+        "awaiting_notes",
+        "qa_pending",
+        "complete",
+        "failed",
+      ],
+      severity: ["low", "medium", "high", "critical"],
+    },
   },
 } as const
