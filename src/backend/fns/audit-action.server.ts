@@ -1,6 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
-import { localFetch as fetch, makeDeno } from "./_shared/runtime.server";
+import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 

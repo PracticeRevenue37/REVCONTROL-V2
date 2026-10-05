@@ -1,6 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
-import { localFetch as fetch, makeDeno } from "./_shared/runtime.server";
+import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -28,7 +28,7 @@ const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g) ?? [], (x) => pa
 let key: CryptoKey | null = null;
 async function getKey() {
   if (key) return key;
-  const raw = Uint8Array.from(atob(Deno.env.get("PHI_KEY") ?? ""), (c) => c.charCodeAt(0));
+  const raw = await phiKeyBytes();
   if (raw.length !== 32) throw new Error("PHI_KEY secret is missing or not 32 bytes");
   key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
   return key;
