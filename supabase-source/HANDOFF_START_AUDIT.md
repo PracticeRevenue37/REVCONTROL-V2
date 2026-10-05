@@ -87,6 +87,9 @@ alter publication supabase_realtime drop table public.audit_runs, public.engine_
 ```
 Then `supabase functions delete start-audit` and revert the "Run my audit" button to the previous version. No data is lost; dropping the unique index removes the database-level duplicate guard (the `start_audit()` check remains).
 
+## Rollback (migration 0017, manual)
+Not recommended (restores raw-error behaviour). Re-run the `run_engine` definition from 0008, then optionally `alter table public.engine_jobs drop column error_code;`. Redeploy the previous `run-audit` and remove `audit-action` only together with reverting the six screens.
+
 ## Staging security test checklist
 - [ ] `bun test tests/no-client-run-audit.test.ts` passes
 - [ ] `deno test --allow-env --allow-read --allow-net supabase-source/functions` passes (unit)
