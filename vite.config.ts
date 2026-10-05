@@ -15,10 +15,6 @@ export default defineConfig({
   },
   vite: {
     plugins: [mcpPlugin()],
-    // The app talks to its own Supabase project (public URL + anon key only).
-    define: {
-      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("https://rudjofkhwrvtsblbxoba.supabase.co"),
-      "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify("sb_publishable_yadcpb3R5mI8mf9Euq1JEw_Nc7OFbnh"),
-    },
+    // Backend connection comes from the project environment (Lovable Cloud).
   },
 });
