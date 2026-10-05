@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { CheckCircle2 } from "lucide-react";
 import { invoke, rpc } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { Alert, Button, Card, Loadable, PageHeader } from "@/components/ui";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
