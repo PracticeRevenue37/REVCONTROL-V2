@@ -192,9 +192,13 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
   try {
     const today = new Date().toISOString().slice(0, 10);
     if (dataset === "leie" && !path) {
-      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000) });
+      // OIG rejects requests without browser-like headers (HTTP 403)
+      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000), headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9" } });
       if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
-      return await load(db, dataset, "ref_leie", leieRows(await res.text()), versionIn ?? `LEIE ${today}`);
+      // time in the version so a same-day reload never mixes with the current list
+      return await load(db, dataset, "ref_leie", leieRows(await res.text()), versionIn ?? `LEIE ${new Date().toISOString().slice(0, 16)}`);
     }
     if (!path) throw new Error("Upload the file to the reference bucket first");
     const dl = await db.storage.from("reference").download(path);
