@@ -36,6 +36,13 @@
       "when": 1791199360452,
       "tag": "0004_0008_audit_engines",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791199398242,
+      "tag": "0005_0009_crm_outbox",
+      "breakpoints": true
     }
   ]
 }

@@ -516,9 +516,11 @@ export type Database = {
           attempts: number | null
           event: string
           id: number
+          note: string | null
           org_id: string | null
           request_summary: Json | null
           response_code: number | null
+          sent_at: string | null
           status: string | null
         }
         Insert: {
@@ -526,9 +528,11 @@ export type Database = {
           attempts?: number | null
           event: string
           id?: number
+          note?: string | null
           org_id?: string | null
           request_summary?: Json | null
           response_code?: number | null
+          sent_at?: string | null
           status?: string | null
         }
         Update: {
@@ -536,9 +540,11 @@ export type Database = {
           attempts?: number | null
           event?: string
           id?: number
+          note?: string | null
           org_id?: string | null
           request_summary?: Json | null
           response_code?: number | null
+          sent_at?: string | null
           status?: string | null
         }
         Relationships: [
@@ -2176,6 +2182,7 @@ export type Database = {
     }
     Functions: {
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
+      build_crm_payload: { Args: { p_org: string }; Returns: Json }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       current_app_role: {
         Args: never
