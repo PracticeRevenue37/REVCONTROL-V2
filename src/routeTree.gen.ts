@@ -13,6 +13,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as RcmPdfTestRouteImport } from './routes/rcm-pdf-test'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
@@ -75,6 +76,11 @@ const AppRoute = AppRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RcmPdfTestRoute = RcmPdfTestRouteImport.update({
+  id: '/rcm-pdf-test',
+  path: '/rcm-pdf-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/mcp': typeof McpRoute
+  '/rcm-pdf-test': typeof RcmPdfTestRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/free-audit': typeof PublicFreeAuditRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
+  '/rcm-pdf-test': typeof RcmPdfTestRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/free-audit': typeof PublicFreeAuditRoute
@@ -401,6 +409,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/mcp': typeof McpRoute
+  '/rcm-pdf-test': typeof RcmPdfTestRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_public/accept-invite': typeof PublicAcceptInviteRoute
   '/_public/free-audit': typeof PublicFreeAuditRoute
@@ -453,6 +462,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/mcp'
+    | '/rcm-pdf-test'
     | '/.well-known/oauth-protected-resource'
     | '/accept-invite'
     | '/free-audit'
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/mcp'
+    | '/rcm-pdf-test'
     | '/.well-known/oauth-protected-resource'
     | '/accept-invite'
     | '/free-audit'
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/mcp'
+    | '/rcm-pdf-test'
     | '/.well-known/oauth-protected-resource'
     | '/_public/accept-invite'
     | '/_public/free-audit'
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   McpRoute: typeof McpRoute
+  RcmPdfTestRoute: typeof RcmPdfTestRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
@@ -634,6 +647,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rcm-pdf-test': {
+      id: '/rcm-pdf-test'
+      path: '/rcm-pdf-test'
+      fullPath: '/rcm-pdf-test'
+      preLoaderRoute: typeof RcmPdfTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -1074,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   McpRoute: McpRoute,
+  RcmPdfTestRoute: RcmPdfTestRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiAssistantRoute: ApiAssistantRoute,
