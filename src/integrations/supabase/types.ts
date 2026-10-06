@@ -207,6 +207,33 @@ export type Database = {
           },
         ]
       }
+      assistant_usage: {
+        Row: {
+          created_at: string
+          had_image: boolean
+          id: number
+          input_tokens: number | null
+          output_tokens: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          had_image?: boolean
+          id?: number
+          input_tokens?: number | null
+          output_tokens?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          had_image?: boolean
+          id?: number
+          input_tokens?: number | null
+          output_tokens?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
