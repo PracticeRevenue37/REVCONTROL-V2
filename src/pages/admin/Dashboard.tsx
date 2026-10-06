@@ -16,8 +16,6 @@ type Dash = {
   alerts: { kind: string; message: string; at: string }[];
   cost: { tier2_runs: number; ai_usd: number; coder_minutes: number; coder_usd: number; cost_per_tier2_audit: number | null };
 };
-const FUNNEL: [string, string][] = [["signed_up", "Signed up"], ["baa_signed", "BAA signed"], ["data_uploaded", "Data uploaded"],
-  ["report_delivered", "Report delivered"], ["call_booked", "Call booked"], ["tier2", "Tier 2"]];
 
 export default function AdminDashboard() {
   const d = useAsync(() => rpc<Dash>("admin_dashboard"), []);
@@ -51,17 +49,10 @@ export default function AdminDashboard() {
               </div>))}
           </div>
           <AdminActivity funnel={x.funnel} week={x.this_week} />
-          <div className="admin-chart-row">
-          <Card title="Funnel by ad campaign">
-            <Table rows={x.funnel_by_campaign} rowKey={(r) => `${r.source}-${r.campaign}`} columns={[
-              { key: "source", header: "Source" }, { key: "campaign", header: "Campaign" },
-              ...FUNNEL.map(([k, l]) => ({ key: k, header: l, className: "text-right" }))]} />
-          </Card>
           <Card title="Reference data" actions={<Link to="/admin/reference" className="text-sm font-medium">View datasets</Link>}>
             {overdue.length ? <ul className="space-y-3 text-sm">{overdue.map((r) => <li key={r.dataset} className="flex items-start gap-2"><AlertTriangle className="h-4 w-4 shrink-0" /><span><strong>{r.dataset}</strong><span className="block text-ink-muted">Overdue{r.next_due ? ` since ${r.next_due}` : ""}</span></span></li>)}</ul>
               : <p className="text-sm text-ink-muted">{refDue.loading ? "Checking…" : refDue.error ? "Reference status unavailable." : "All reference datasets are up to date."}</p>}
           </Card>
-          </div>
           <div className="admin-chart-row">
             <Card title="Runs needing attention">
               <Table rows={x.failing_runs} rowKey={(r) => r.run_id} empty="No failing runs." columns={[
