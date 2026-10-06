@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui";
-import chatImg from "@/assets/chat-guide.png";
-import robotImg from "@/assets/audit-guide-robot.png";
+import robotImg from "@/assets/launcher-reference-robot.png";
 
 export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
   const greetingId = useId();
@@ -21,7 +20,7 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
       </div>
       <Button type="button" variant="ghost" data-tour="help-button" onClick={onOpen}
         aria-label="Audit Guide (help)" aria-describedby={greetingId} className="guide-launcher-button">
-        <img src={chatImg} alt="" aria-hidden="true" className="guide-launcher-icon" />
+        <img src={robotImg} alt="" aria-hidden="true" className="guide-launcher-icon" />
       </Button>
     </div>
   );

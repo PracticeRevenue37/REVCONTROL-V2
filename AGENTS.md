@@ -20,4 +20,4 @@
 - Practice dashboard charts are composed in a browser-safe AuditOverview component from the existing published ReportPayload; dashboard-only styles use global semantic tokens. Why: visual changes must not alter audit calculations or other portal pages.
 - Homepage presentation uses landing-scoped semantic CSS roles and existing signup/report destinations. Why: reference-based styling must not change other public pages or audit logic.
 - Audit Guide presentation uses AI Elements transcript/composer primitives and chat-scoped semantic tokens; its AI endpoint stays unchanged. Why: improve chat usability without changing backend behavior or other pages.
-- The practice chat launcher uses an isolated presentation component and existing chat tokens/assets for its hover greeting. Why: keep navigation and assistant behaviour unchanged.
+- The practice chat launcher uses an isolated presentation component, a reference-derived robot asset and existing chat tokens for its hover greeting. Why: keep navigation and assistant behaviour unchanged.
