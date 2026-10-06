@@ -84,6 +84,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
       <Checkbox checked={f.terms} onChange={set("terms")} label={<>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</>} />
       {fe["terms"] && <p className="text-sm text-red-700" role="alert">{fe["terms"]}</p>}
       <Checkbox checked={f.consent} onChange={set("consent")} label={CONTACT_CONSENT_TEXT} />
+      <Turnstile onToken={setCaptcha} resetKey={resetKey} />
       <Button type="submit" loading={busy} className="w-full py-3 text-base">Start my free audit</Button>
       <p className="text-center text-sm text-slate-500">No patient data is uploaded until you sign a Business Associate Agreement.</p>
     </form>
