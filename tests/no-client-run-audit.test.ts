@@ -20,6 +20,7 @@ test("no frontend source file calls run-audit", () => {
 test("no frontend source file contains a service-role key reference", () => {
   const offenders = files(join(import.meta.dir, "..", "src")).filter((f) => !f.includes("/backend/"))
     .filter((f) => !f.includes("integrations/supabase"))
+    .filter((f) => !f.includes("/routes/api/")) // server-only HTTP routes, never bundled for the browser
     .filter((f) => /SERVICE_ROLE|sb_secret_/.test(readFileSync(f, "utf8")));
   expect(offenders).toEqual([]);
 });
