@@ -302,7 +302,7 @@ export const demoHearingReport: RcmAuditReport = {
             "Denial rate",
             "Not measurable from files",
             "Under 5% target; MGMA ≈ 8%; AHA 2024 avg 11.8%",
-            "47 BCBS hearing-aid lines denied or pending",
+            "45 BCBS hearing-aid lines denied or pending",
             "Data needed"
           ]
         },
@@ -340,7 +340,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Cost of each denial",
-            "47+ reworked BCBS lines",
+            "45 reworked BCBS lines",
             "$50–$60 per reworked claim",
             "Rework is repeated, not resolved",
             "At risk"
