@@ -6,6 +6,7 @@ import { consentGiven, storedUtm } from "@/lib/tracking";
 import { CONTACT_CONSENT_TEXT, PM_SYSTEMS, PROVIDER_COUNTS, SPECIALTIES } from "@/lib/constants";
 import { z } from "zod";
 import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 
 const schema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name.").max(100),
@@ -28,6 +29,8 @@ export function SignupForm({ compact }: { compact?: boolean }) {
   const [fe, setFe] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
   const set = (k: keyof typeof f) => (e: { target: { value: string; checked?: boolean; type?: string } }) =>
     setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
@@ -42,7 +45,11 @@ export function SignupForm({ compact }: { compact?: boolean }) {
       return setErr("Please fix the highlighted fields.");
     }
     setFe({});
+    if (TURNSTILE_SITE_KEY && !captcha) return setErr("Please complete the security check.");
     setBusy(true);
+    const check = await fetch("/api/signup-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: captcha }) })
+      .then((r) => r.json() as Promise<{ ok?: boolean }>).catch(() => ({ ok: false }));
+    if (!check.ok) { setBusy(false); setResetKey((n) => n + 1); return setErr("Please try again in a few minutes."); }
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(), password: f.password,
       options: {
@@ -77,6 +84,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
       <Checkbox checked={f.terms} onChange={set("terms")} label={<>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</>} />
       {fe["terms"] && <p className="text-sm text-red-700" role="alert">{fe["terms"]}</p>}
       <Checkbox checked={f.consent} onChange={set("consent")} label={CONTACT_CONSENT_TEXT} />
+      <Turnstile onToken={setCaptcha} resetKey={resetKey} />
       <Button type="submit" loading={busy} className="w-full py-3 text-base">Start my free audit</Button>
       <p className="text-center text-sm text-slate-500">No patient data is uploaded until you sign a Business Associate Agreement.</p>
     </form>
