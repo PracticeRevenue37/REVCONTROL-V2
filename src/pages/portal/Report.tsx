@@ -13,6 +13,7 @@ import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/component
 import { ReportView } from "@/components/report/ReportView";
 import { RcmReport } from "@/components/report-rcm/Report";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
+import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
 
 type ReportRow = { id: string; version: number; template?: string; payload: ReportPayload | RcmAuditReport; published_at: string | null; unpublished_at: string | null };
 
@@ -43,7 +44,9 @@ export default function Report() {
     }
   }, [state.data?.run.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const print = async () => { await rpc("log_event", { p_action: "download_report", p_entity: "audit_runs", p_entity_id: runId }).catch(() => null); window.print(); };
+  const engPayload = (() => { const pl = state.data?.report?.payload as Partial<ReportPayload> | undefined; return pl && pl.meta && pl.headline && Array.isArray(pl.findings) ? (pl as ReportPayload) : null; })();
+  const pdf = useRcmPdf(runId, engPayload);
+  const print = pdf.download;
   const appeal = async (kind: "underpayments" | "denials") => {
     try {
       const rows = await rpc<Record<string, unknown>[]>("report_appeal_list", { p_run: runId, p_kind: kind });
@@ -78,10 +81,12 @@ export default function Report() {
       </div>
     ) : (
       <div>
+        {pdf.copy}
+        <div className={pdf.printing ? "no-print" : undefined}>
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}
           subtitle={`${(report.payload as ReportPayload).meta.practice} · ${date(run.period_start)} – ${date(run.period_end)} · version ${report.version}`}
           actions={<>
-            <Button variant="secondary" onClick={print}><Printer className="h-4 w-4" />Download PDF</Button>
+            <Button variant="secondary" onClick={print} loading={pdf.busy}><Printer className="h-4 w-4" />Download PDF</Button>
             <Button variant="secondary" onClick={() => setBook(true)}><CalendarDays className="h-4 w-4" />Book a review call</Button>
             {run.tier === 1 && owner && (tier2
               ? <Button onClick={() => nav(tier2.status === "complete" ? `/app/audits/${tier2.id}/report` : `/app/audits/${tier2.id}/sample`)}><FileSearch className="h-4 w-4" />Open documentation audit</Button>
@@ -100,6 +105,7 @@ export default function Report() {
           {bookingSrc ? <iframe title="Booking" src={bookingSrc} className="h-[640px] w-full rounded-md border border-slate-200" />
             : <Alert kind="info">The booking calendar is not configured yet (VITE_BOOKING_URL). Please email us and we'll set up a time.</Alert>}
         </Modal>
+        </div>
       </div>
     )}</Loadable>
   );
