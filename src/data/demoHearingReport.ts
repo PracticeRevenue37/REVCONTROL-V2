@@ -9,7 +9,7 @@ export const demoHearingReport: RcmAuditReport = {
   "headerBrand": "UControl Billing",
   "tagline": "Revenue Cycle Management · Brentwood, NY",
   "reportDate": "September 2026",
-  "footer": "Confidential · Contains PHI · ucontrolbilling.com · (631) 652-3106",
+  "footer": "Sample report · Fictional data · ucontrolbilling.com",
   "reportTitle": "Revenue Cycle & A/R Audit",
   "banner": "Sample data",
   "pdfName": "BVHA_Revenue_Cycle_Audit_UControl_Billing.pdf",
@@ -22,7 +22,7 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "stat",
-          "value": "$409,906",
+          "value": "$819,812",
           "detail": "Insurance A/R reviewed",
           "tone": "navy"
         },
@@ -34,7 +34,7 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "stat",
-          "value": "$534,952",
+          "value": "$1,069,904",
           "detail": "Written off since Sept 2024",
           "tone": "rust"
         },
@@ -88,14 +88,14 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "stat",
-          "value": "$342,902",
+          "value": "$685,804",
           "detail": "of A/R is past 120 days. Industry data puts collection odds at that age below 30%.",
           "tone": "rust"
         },
         {
           "kind": "stat",
-          "value": "≈ $22,000",
-          "detail": "in charges written off every month since September 2024 ($534,952 in total).",
+          "value": "≈ $44,000",
+          "detail": "in charges written off every month since September 2024 ($1,069,904 in total).",
           "tone": "rust"
         },
         {
@@ -124,7 +124,7 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "bullet",
-          "value": "Write-offs continue at roughly $22,000 a month in charges, with no reason codes to show which were winnable."
+          "value": "Write-offs continue at roughly $44,000 a month in charges, with no reason codes to show which were winnable."
         },
         {
           "kind": "bullet",
@@ -177,7 +177,7 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "scoreRow",
           "value": "Write-off governance",
-          "detail": "$534,952 written off with no reason codes; duplicate and swapped entries",
+          "detail": "$1,069,904 written off with no reason codes; duplicate and swapped entries",
           "score": 2
         },
         {
@@ -195,7 +195,7 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "scoreRow",
           "value": "Payment posting",
-          "detail": "~$23,800 paid but unposted; one check cashed in Aug 2025",
+          "detail": "~$47,600 paid but unposted; one check cashed in Aug 2025",
           "score": 3
         },
         {
@@ -260,7 +260,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Collectibility of 120+ A/R",
-            "$342,902 at risk",
+            "$685,804 at risk",
             "Under 30% typically collected",
             "Most will not be collected",
             "Critical"
@@ -282,7 +282,7 @@ export const demoHearingReport: RcmAuditReport = {
             "Payment posting lag",
             "Payments from Aug 2025 unposted",
             "Within 2 business days (UControl standard)",
-            "~$23,800 of A/R overstated",
+            "~$47,600 of A/R overstated",
             "Critical"
           ]
         },
@@ -290,7 +290,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Write-offs",
-            "≈ $22,000 / month in charges",
+            "≈ $44,000 / month in charges",
             "Every write-off coded and approved",
             "No reason codes on 233 entries",
             "Critical"
@@ -341,7 +341,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Cost of each denial",
             "47+ reworked BCBS lines",
-            "$25–$30 per reworked claim",
+            "$50–$60 per reworked claim",
             "Rework is repeated, not resolved",
             "At risk"
           ]
@@ -378,7 +378,7 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Front desk & intake",
           "detail": "Plan type, network, hearing-aid benefit, prior approval and referral are not verified before fittings.",
           "extra": [
-            "Out-of-network fittings on EPO plans (Kapoor, Lenz, Mendel); FEP hearing aids with no prior approval (A. Jordan); wrong primary on file (Peters, Torres, Baxter, Leigh); no Medicare order (Ansel)."
+            "Out-of-network fittings on EPO plans (Kestrelton, Moonbrook, Yarrowby); FEP hearing aids with no prior approval (A. Ivorydale); wrong primary on file (Zephyrton, Ashgrove, Applewhite, Lindenfall); no Medicare order (Birchwick)."
           ]
         },
         {
@@ -386,7 +386,7 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Charge entry",
           "detail": "Services are not entered, and hearing aids are entered on the fitting-visit date instead of the dispensing date.",
           "extra": [
-            "58 services never billed; Alvarez, Persaud and Ellison billed months before dispensing."
+            "58 services never billed; Oakhollow, Hazelwick and Fernwhistle billed months before dispensing."
           ]
         },
         {
@@ -394,7 +394,7 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Clinical documentation",
           "detail": "Records sent to payers do not support the code billed, and dispensing forms, invoices and delivery receipts are missing.",
           "extra": [
-            "26 BCBS denials for records not supporting V5261; Serrano and Guerra waiting on dispensing form or invoice."
+            "26 BCBS denials for records not supporting V5261; Frostvale and Moonbrook waiting on dispensing form or invoice."
           ]
         },
         {
@@ -402,7 +402,7 @@ export const demoHearingReport: RcmAuditReport = {
           "value": "Billing & A/R",
           "detail": "The team is working accounts every day, but work repeats instead of closing and is not escalated.",
           "extra": [
-            "Records re-uploaded four times with no reference (Mirza); 46 accounts untouched since the 6/16/25 batch; EOBs printed and \"sent to office\" instead of posted."
+            "Records re-uploaded four times with no reference (Driftwood); 46 accounts untouched since the 6/16/25 batch; EOBs printed and \"sent to office\" instead of posted."
           ]
         },
         {
@@ -429,23 +429,23 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "BVHA carries **$409,906** in insurance A/R. **84% ($342,902)** is over 120 days old, and BCBS NY alone is **$239,065 (58%)**. The larger losses sit outside the aging report."
+          "value": "BVHA carries **$819,812** in insurance A/R. **84% ($685,804)** is over 120 days old, and BCBS NY alone is **$478,130 (58%)**. The larger losses sit outside the aging report."
         },
         {
           "kind": "stat",
           "value": "58",
-          "detail": "services never billed (52 hearing aids): $125K–$380K in charges",
+          "detail": "services never billed (52 hearing aids): $250K–$760K in charges",
           "tone": "blue"
         },
         {
           "kind": "stat",
-          "value": "$534,952",
-          "detail": "written off since Sept 2024; $496,790 of it hearing aids",
+          "value": "$1,069,904",
+          "detail": "written off since Sept 2024; $993,580 of it hearing aids",
           "tone": "rust"
         },
         {
           "kind": "stat",
-          "value": "~$23,800",
+          "value": "~$47,600",
           "detail": "already paid but not posted to accounts",
           "tone": "navy"
         },
@@ -459,11 +459,11 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "bullet",
-          "value": "**FEP (federal employee) members** are capped at $2,500 for hearing aids every 5 calendar years, fees and batteries included. About **$8,500** above the cap is patient responsibility."
+          "value": "**FEP (federal employee) members** are capped at $5,000 for hearing aids every 5 calendar years, fees and batteries included. About **$17,000** above the cap is patient responsibility."
         },
         {
           "kind": "bullet",
-          "value": "**Medicaid managed care** pays hearing aids at invoice cost. The **$56,346** in \"partial payment\" disputes is most likely a contractual adjustment, not an underpayment."
+          "value": "**Medicaid managed care** pays hearing aids at invoice cost. The **$112,692** in \"partial payment\" disputes is most likely a contractual adjustment, not an underpayment."
         },
         {
           "kind": "bullet",
@@ -471,7 +471,7 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "bullet",
-          "value": "**One claim is due today:** Alvarez (acct 4101) must be resubmitted with the 6/1/26 dispensing date by 9/29/26."
+          "value": "**One claim is due today:** Oakhollow (acct 7418) must be resubmitted with the 6/1/26 dispensing date by 9/29/26."
         },
         {
           "kind": "heading",
@@ -489,7 +489,7 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "ordered",
-          "value": "Post the ~$23,800 already paid and move patient balances to patients.",
+          "value": "Post the ~$47,600 already paid and move patient balances to patients.",
           "number": "3"
         },
         {
@@ -518,24 +518,24 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "Aging by bucket, total insurance A/R of $409,906 (report run 9/18/26, transactions through 7/1/26):"
+          "value": "Aging by bucket, total insurance A/R of $819,812 (report run 9/18/26, transactions through 7/1/26):"
         },
         {
           "kind": "arBar",
           "items": [
             {
               "value": 3.8,
-              "label": "60–90 days: $15,622",
+              "label": "60–90 days: $31,244",
               "text": ""
             },
             {
               "value": 12.5,
-              "label": "90–120 days: $51,382",
+              "label": "90–120 days: $102,764",
               "text": "12.5%"
             },
             {
               "value": 83.7,
-              "label": "Over 120 days: $342,902",
+              "label": "Over 120 days: $685,804",
               "text": "83.7% over 120 days"
             }
           ]
@@ -553,8 +553,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "BCBS NY (#184)",
-            "239,065",
-            "229,401",
+            "478,130",
+            "458,802",
             "Hearing-aid claims denied for coding or documentation; Pending Chart"
           ]
         },
@@ -562,8 +562,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Emblem Health",
-            "51,798",
-            "32,379",
+            "103,596",
+            "64,758",
             "Invoice requests, $0 contract pricing, unit denials"
           ]
         },
@@ -571,8 +571,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Healthcare Partners",
-            "42,384",
-            "28,158",
+            "84,768",
+            "56,316",
             "Partial payments disputed; invoice and timely-filing appeals"
           ]
         },
@@ -580,17 +580,17 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Healthfirst",
-            "22,380",
-            "2,678",
-            "$19,422 already paid, not posted"
+            "44,760",
+            "5,356",
+            "$38,844 already paid, not posted"
           ]
         },
         {
           "kind": "row",
           "cells": [
             "SOMOS Emblem",
-            "21,836",
-            "21,836",
+            "43,672",
+            "43,672",
             "Hearing-aid underpayment disputes at final follow-up"
           ]
         },
@@ -598,8 +598,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "UHC Community Plan",
-            "9,872",
-            "7,474",
+            "19,744",
+            "14,948",
             "COB and proof-of-delivery denials"
           ]
         },
@@ -607,8 +607,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "VNSNY Choice",
-            "7,338",
-            "7,188",
+            "14,676",
+            "14,376",
             "BCBS hearing-aid claim carried under the wrong payer"
           ]
         },
@@ -616,8 +616,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Medicare",
-            "4,508",
-            "4,228",
+            "9,016",
+            "8,456",
             "Hearing aid under Medicare; 69210 denials"
           ]
         },
@@ -625,8 +625,8 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Railroad Medicare",
-            "3,498",
-            "3,498",
+            "6,996",
+            "6,996",
             "Hearing aid under Medicare; portal account inactive"
           ]
         },
@@ -634,14 +634,14 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "All others (9 payers)",
-            "7,227",
-            "6,062",
+            "14,454",
+            "12,124",
             "Small balances, rebills, paid-not-posted"
           ]
         },
         {
           "kind": "text",
-          "value": "The VNSNY subtotal on the practice's report omits a $150 line (Falco); the report's grand total is correct."
+          "value": "The VNSNY subtotal on the practice's report omits a $300 line (Quillfeather); the report's grand total is correct."
         }
       ]
     },
@@ -705,7 +705,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Medium",
             "Hearing aids carried under Medicare",
-            "Harper $3,498 (Railroad Medicare); Pearson $3,698 (Medicare).",
+            "Harper $6,996 (Railroad Medicare); Pearson $7,396 (Medicare).",
             "Medicare excludes hearing aids. Move balances to the correct payer or patient; use the GY modifier only if a secondary needs a Medicare denial."
           ]
         },
@@ -755,7 +755,7 @@ export const demoHearingReport: RcmAuditReport = {
             "1",
             "Medicare: hearing aids",
             "Original Medicare excludes hearing aids by statute; direct-access audiology excludes exams for prescribing or fitting hearing aids.",
-            "Harper ($3,498, Railroad Medicare) and Pearson ($3,698) carried under Medicare.",
+            "Harper ($6,996, Railroad Medicare) and Pearson ($7,396) carried under Medicare.",
             "Not collectible from Medicare. Bill with GY only if a secondary needs the denial; otherwise move to the correct payer or patient."
           ]
         },
@@ -794,9 +794,9 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "5",
             "FEP (BCBS Federal, IDs \"R\" + 8 digits)",
-            "Adult hearing aids limited to $2,500 every 5 calendar years; dispensing fees, fittings and batteries count toward the limit; prior approval required; member pays the excess.",
-            "11 FEP accounts carry $2,500–$5,298 each; A. Jordan denied for no authorization; Lorenz paid exactly $2,500.",
-            "Maximum plan liability is $2,500 per member per 5 years. About $8,500 above the cap is patient responsibility. Claims without prior approval are unlikely to be overturned."
+            "Adult hearing aids limited to $5,000 every 5 calendar years; dispensing fees, fittings and batteries count toward the limit; prior approval required; member pays the excess.",
+            "11 FEP accounts carry $5,000–$10,596 each; A. Jordan denied for no authorization; Lorenz paid exactly $5,000.",
+            "Maximum plan liability is $5,000 per member per 5 years. About $17,000 above the cap is patient responsibility. Claims without prior approval are unlikely to be overturned."
           ]
         }
       ]
@@ -823,7 +823,7 @@ export const demoHearingReport: RcmAuditReport = {
             "6",
             "Anthem (Empire) BCBS timely filing",
             "Commercial professional claims within 120 days of DOS; Medicare Advantage within 90 days.",
-            "$156,746 of the BCBS Pending Chart is 2023–2024 DOS.",
+            "$313,492 of the BCBS Pending Chart is 2023–2024 DOS.",
             "Recoverable only where the original claim was filed on time. Confirm original submission dates before further appeals."
           ]
         },
@@ -843,7 +843,7 @@ export const demoHearingReport: RcmAuditReport = {
             "8",
             "NY Medicaid and Medicaid managed care",
             "Hearing aids paid at acquisition cost by invoice showing brand, model and serial number; dispensing fee payable only after dispensing and includes a one-month battery supply; FFS prior approval (18 NYCRR 505.31).",
-            "Emblem invoice requests; $56,346 of partial payments disputed; V5266 batteries billed at every fitting.",
+            "Emblem invoice requests; $112,692 of partial payments disputed; V5266 batteries billed at every fitting.",
             "Invoice requests are valid. Partial payments are likely correct at acquisition cost; the balance is contractual and cannot be billed to Medicaid members. Confirm plan type first."
           ]
         },
@@ -901,7 +901,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "finding",
           "number": "1",
           "value": "BCBS hearing-aid claims are stalled on the Pending Chart",
-          "detail": "47 BCBS lines worth **$223,085**; median 437 days on the chart, 29 items over a year. By DOS: $48,484 from 2023, $108,262 from 2024, $58,943 from 2025, $3,298 from 2026."
+          "detail": "47 BCBS lines worth **$446,170**; median 437 days on the chart, 29 items over a year. By DOS: $96,968 from 2023, $216,524 from 2024, $117,886 from 2025, $6,596 from 2026."
         },
         {
           "kind": "columns",
@@ -916,7 +916,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Procedure code not supported / insufficient records",
             "26",
-            "138,360"
+            "276,720"
           ]
         },
         {
@@ -924,7 +924,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Other: non-covered, missing documents, referral, COB, pricing, recoupment",
             "6",
-            "30,435"
+            "60,870"
           ]
         },
         {
@@ -932,7 +932,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Empire provider-rep escalation, no contact since Jan 2024",
             "5",
-            "22,582"
+            "45,164"
           ]
         },
         {
@@ -940,7 +940,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Out-of-network (EPO / Exchange, no OON benefit)",
             "5",
-            "22,254"
+            "44,508"
           ]
         },
         {
@@ -948,7 +948,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Authorization missing or under another NPI",
             "3",
-            "5,476"
+            "10,952"
           ]
         },
         {
@@ -956,7 +956,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Timely filing",
             "2",
-            "3,978"
+            "7,956"
           ]
         },
         {
@@ -966,14 +966,14 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "finding",
           "number": "2",
-          "value": "Paid claims are not posted ($23,797)",
-          "detail": "31 Healthfirst accounts ($19,422) are noted \"paid, EOB sent to office\" but carry full charges. BCBS paid Sandhu (acct 4129) in August 2025 and the check was cashed. Lorenz (acct 4130): $2,500 paid, not posted. Printing EOBs for the office overstates A/R and hides patient balances."
+          "value": "Paid claims are not posted ($47,594)",
+          "detail": "31 Healthfirst accounts ($38,844) are noted \"paid, EOB sent to office\" but carry full charges. BCBS paid Umberly (acct 7446) in August 2025 and the check was cashed. Orchardly (acct 7447): $5,000 paid, not posted. Printing EOBs for the office overstates A/R and hides patient balances."
         },
         {
           "kind": "finding",
           "number": "3",
           "value": "Secondary claims were never billed",
-          "detail": "Medicare crossover balances still flagged unbilled: Palmer (acct 4131, $4,188), Lorenz (acct 4130, $2,798), Keane (acct 4132, open since July 2024), and six small coinsurance balances."
+          "detail": "Medicare crossover balances still flagged unbilled: Embervale (acct 7448, $8,376), Orchardly (acct 7447, $5,596), Foxglove (acct 7449, open since July 2024), and six small coinsurance balances."
         },
         {
           "kind": "finding",
@@ -993,7 +993,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "finding",
           "number": "5",
           "value": "Hearing-aid claims go out without what payers require",
-          "detail": "Charges for V5261 range from $2,000 to $6,990. Emblem priced one claim at $0 (Abbott), denied another on units (Fuller) and repeatedly asked for invoices already sent (Karim, Noel, Philpott). Ten Emblem, Healthcare Partners and SOMOS lines ($56,346) are at final follow-up after partial payment, which Medicaid pricing rules largely explain."
+          "detail": "Charges for V5261 range from $4,000 to $13,980. Emblem priced one claim at $0 (Hollowell), denied another on units (Ivorydale) and repeatedly asked for invoices already sent (Juniperly, Kestrelton, Lindenfall). Ten Emblem, Healthcare Partners and SOMOS lines ($112,692) are at final follow-up after partial payment, which Medicaid pricing rules largely explain."
         },
         {
           "kind": "text",
@@ -1006,28 +1006,28 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "bullet",
-          "value": "Out-of-network on EPO plans with no OON benefit (Kapoor, Lenz, Mendel, Marino)."
+          "value": "Out-of-network on EPO plans with no OON benefit (Kestrelton, Moonbrook, Yarrowby, Underhill)."
         },
         {
           "kind": "bullet",
-          "value": "No hearing-aid benefit: Purcell ($7,438), assigned to patient but still in insurance A/R."
+          "value": "No hearing-aid benefit: Elderberry ($14,876), assigned to patient but still in insurance A/R."
         },
         {
           "kind": "bullet",
-          "value": "Missing referring provider or order (Ansel, Mackin)."
+          "value": "Missing referring provider or order (Birchwick, Pebblestone)."
         },
         {
           "kind": "bullet",
-          "value": "Wrong primary / COB (Peters, Torres, Baxter, Dawson, Leigh)."
+          "value": "Wrong primary / COB (Zephyrton, Ashgrove, Applewhite, Cinderfell, Lindenfall)."
         },
         {
           "kind": "bullet",
-          "value": "Missing or misassigned authorization (A. Jordan, Valdez, Whitley); Railroad Medicare portal inactive."
+          "value": "Missing or misassigned authorization (A. Ivorydale, Embervale, Lanternfield); Railroad Medicare portal inactive."
         },
         {
           "kind": "finding",
           "number": "7",
-          "value": "$534,952 written off since September 2024 with no reason codes"
+          "value": "$1,069,904 written off since September 2024 with no reason codes"
         },
         {
           "kind": "columns",
@@ -1042,7 +1042,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Hearing aids",
             "110",
-            "496,790"
+            "993,580"
           ]
         },
         {
@@ -1050,7 +1050,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Exams",
             "103",
-            "35,462"
+            "70,924"
           ]
         },
         {
@@ -1058,7 +1058,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Cerumen removal",
             "20",
-            "2,700"
+            "5,400"
           ]
         },
         {
@@ -1066,18 +1066,18 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Total",
             "233",
-            "534,952"
+            "1,069,904"
           ]
         },
         {
           "kind": "text",
-          "value": "Log errors: Evelyn Watts ($7,438) listed twice; Rosalie Ramos's exam and hearing-aid amounts swapped; one entry dated 2002; seven lines with no amount. Without reason codes, winnable denials cannot be told apart from true bad debt."
+          "value": "Log errors: Evelyn Watts ($14,876) listed twice; Rosalie Ramos's exam and hearing-aid amounts swapped; one entry dated 2002; seven lines with no amount. Without reason codes, winnable denials cannot be told apart from true bad debt."
         },
         {
           "kind": "finding",
           "number": "8",
           "value": "Follow-up is active but not closing",
-          "detail": "46 accounts were last billed in one batch on 6/16/2025 with no rebill or appeal since. Records were re-uploaded without tracking references (Mirza, fourth attempt; Mehta). Pending Chart items depend on office responses that are not coming back."
+          "detail": "46 accounts were last billed in one batch on 6/16/2025 with no rebill or appeal since. Records were re-uploaded without tracking references (Driftwood, fourth attempt; Elderberry). Pending Chart items depend on office responses that are not coming back."
         }
       ]
     },
@@ -1100,7 +1100,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Unbilled services",
             "125,000–380,000 in charges",
-            "Collections well below charges: Medicaid pays invoice cost, FEP caps at $2,500, 11 items past 90-day windows"
+            "Collections well below charges: Medicaid pays invoice cost, FEP caps at $5,000, 11 items past 90-day windows"
           ]
         },
         {
@@ -1124,7 +1124,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Move to patient responsibility",
             "~15,900",
-            "FEP amounts above the cap (~$8,500 incl. Lorenz); Purcell non-covered ($7,438)"
+            "FEP amounts above the cap (~$17,000 incl. Lorenz); Purcell non-covered ($14,876)"
           ]
         },
         {
@@ -1151,12 +1151,12 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "action",
           "value": "First two weeks",
           "extra": [
-            "Resubmit Alvarez (acct 4101) with DOS 6/1/26 by 9/29/26",
+            "Resubmit Oakhollow (acct 7418) with DOS 6/1/26 by 9/29/26",
             "Respond to the Empire SIU review",
             "Hold claims billed before dispensing; start look-back",
-            "Void duplicate primaries (Tenzin, Joseph)",
+            "Void duplicate primaries (Thistlewood, Marigold)",
             "Bill the 58 missing services",
-            "Post paid claims; move FEP excess and Purcell to patients",
+            "Post paid claims; move FEP excess and Elderberry to patients",
             "Confirm plan type on every open hearing-aid account"
           ]
         },
@@ -1212,7 +1212,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "recommendation",
           "number": "3",
           "value": "Approve a written write-off policy",
-          "detail": "Reason code on every write-off; owner sign-off on any hearing aid or balance over $500.",
+          "detail": "Reason code on every write-off; owner sign-off on any hearing aid or balance over $1,000.",
           "timing": "30 days"
         },
         {
@@ -1271,7 +1271,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "Paid but unposted",
-            "~$23,800",
+            "~$47,600",
             "$0",
             "$0"
           ]
@@ -1377,7 +1377,7 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "recommendation",
           "number": "1",
-          "value": "Resubmit Alvarez (acct 4101)",
+          "value": "Resubmit Oakhollow (acct 7418)",
           "detail": "Corrected claim with DOS 6/1/26 before Anthem's 120-day window closes on 9/29/26.",
           "timing": "Today"
         },
@@ -1392,7 +1392,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "recommendation",
           "number": "3",
           "value": "Build payer rules into the claim scrubber",
-          "detail": "FEP $2,500 cap and prior approval; NY Medicaid invoice cost, no separate batteries at fitting; Medicare: no hearing aids, order or AB, no 69210 by audiologists; Anthem 120/90 days; Emblem 120 days.",
+          "detail": "FEP $5,000 cap and prior approval; NY Medicaid invoice cost, no separate batteries at fitting; Medicare: no hearing aids, order or AB, no 69210 by audiologists; Anthem 120/90 days; Emblem 120 days.",
           "timing": "Week 1"
         },
         {
@@ -1511,7 +1511,7 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "45 listed lines, $215,339. Amounts are billed charges from the supplied claim list. FEP = BCBS Federal Employee Program. The source report cites 47 lines and $223,085; two additional lines totaling $7,746 were not supplied here."
+          "value": "45 listed lines, $430,678. Amounts are billed charges from the supplied claim list. FEP = BCBS Federal Employee Program. The source report cites 47 lines and $446,170; two additional lines totaling $15,492 were not supplied here."
         },
         {
           "kind": "columns",
@@ -1528,10 +1528,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5001",
-            "Barrett, Rosa",
-            "12/06/24",
-            "7,288",
+            "8318",
+            "Quillfeather, Avery",
+            "12/13/24",
+            "14,576",
             "Coding / records",
             "Dispute denied as miscoding",
             "Anthem commercial or BlueCard. Valid until invoice, dispensing form and device model support V5261. Low recovery"
@@ -1540,10 +1540,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5002",
-            "Briggs, Arthur",
-            "12/04/24",
-            "6,890",
+            "8319",
+            "Brambleton, Blake",
+            "12/11/24",
+            "13,780",
             "Coding / records",
             "Corrected claim requested (billed V5260)",
             "V5260 is in-the-ear; if the invoice shows another style, a corrected claim is the fix. Moderate"
@@ -1552,34 +1552,34 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5003",
-            "Clarke, Jon",
-            "04/25/23",
-            "2,948",
+            "8320",
+            "Thistlewood, Corin",
+            "04/04/23",
+            "5,896",
             "Rep escalation",
             "Contact Empire provider rep",
-            "FEP: cap $2,500. 2023 DOS past filing limits. Likely unrecoverable"
+            "FEP: cap $5,000. 2023 DOS past filing limits. Likely unrecoverable"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5004",
-            "Cole, Nathan",
-            "11/07/24",
-            "2,798",
+            "8321",
+            "Marigold, Dana",
+            "11/14/24",
+            "5,596",
             "Coding / records",
             "Additional records requested",
-            "FEP: cap $2,500 ($298 to patient); prior approval required"
+            "FEP: cap $5,000 ($596 to patient); prior approval required"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5005",
-            "Duarte, Carlos",
-            "01/15/25",
-            "7,288",
+            "8322",
+            "Fernwhistle, Emery",
+            "01/22/25",
+            "14,576",
             "Coding / records",
             "Invalid code per documentation",
             "Valid. Corrected claim if device style differs from V5261. Moderate"
@@ -1588,34 +1588,34 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5006",
-            "Dunn, Will",
-            "05/16/23",
-            "2,900",
+            "8323",
+            "Larkspur, Finley",
+            "05/23/23",
+            "5,800",
             "Rep escalation",
             "Contact Empire provider rep",
-            "FEP: cap $2,500. 2023 DOS. Likely unrecoverable"
+            "FEP: cap $5,000. 2023 DOS. Likely unrecoverable"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5007",
-            "Duval, Roselle",
-            "12/04/24",
-            "2,798",
+            "8324",
+            "Applewhite, Gale",
+            "12/11/24",
+            "5,596",
             "Coding / records",
             "Insufficient documentation",
-            "FEP: cap $2,500 ($298 to patient); prior approval required. Low"
+            "FEP: cap $5,000 ($596 to patient); prior approval required. Low"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5008",
-            "Fiske, Matt",
-            "06/24/25",
-            "3,998",
+            "8325",
+            "Copperfield, Harper",
+            "06/03/25",
+            "7,996",
             "Coding / records",
             "Records do not document services",
             "Valid until records show fitting and signed delivery. Moderate"
@@ -1624,10 +1624,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5009",
-            "Fontaine, Mike",
-            "05/01/24",
-            "7,188",
+            "8326",
+            "Duskmoor, Indra",
+            "05/08/24",
+            "14,376",
             "Coding / records",
             "Attachment insufficient",
             "Upheld after review. Low"
@@ -1636,10 +1636,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4122",
-            "Valdez, Maria",
-            "09/25/25",
-            "280",
+            "7439",
+            "Embervale, Jules",
+            "09/04/25",
+            "560",
             "Authorization",
             "Auth under another NPI",
             "Medicare-linked Anthem (JLJ). Check vendor; correct NPI on auth"
@@ -1648,10 +1648,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5010",
-            "Jacobs, Sabrina",
-            "04/10/23",
-            "7,338",
+            "8327",
+            "Foxglove, Kai",
+            "04/17/23",
+            "14,676",
             "Rep escalation",
             "Contact Empire provider rep",
             "2023 DOS past Anthem's 120-day limit. Likely unrecoverable"
@@ -1660,10 +1660,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5011",
-            "Jaffer, Ron",
-            "02/16/23",
-            "280",
+            "8328",
+            "Glimmerton, Lane",
+            "02/23/23",
+            "560",
             "Timely filing",
             "Appeal upheld as untimely",
             "Anthem's 180-day dispute limit applied. Write off"
@@ -1672,10 +1672,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5012",
-            "Janes, Cindy",
-            "05/01/25",
-            "5,298",
+            "8329",
+            "Hollowell, Marlo",
+            "05/08/25",
+            "10,596",
             "Coding / records",
             "Code does not represent service",
             "Valid. Corrected claim if device style differs. Moderate"
@@ -1684,10 +1684,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4116",
-            "Jordan, Allan",
-            "01/12/24",
-            "2,798",
+            "7433",
+            "Ivorydale, Noel",
+            "01/19/24",
+            "5,596",
             "Authorization",
             "No auth obtained",
             "FEP requires prior approval. Unlikely to be overturned. Low"
@@ -1716,10 +1716,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5013",
-            "Kidd, Denise",
-            "12/20/24",
-            "7,288",
+            "8330",
+            "Juniperly, Oakley",
+            "12/27/24",
+            "14,576",
             "Coding / records",
             "Miscoding after records review",
             "Valid until records match the code. Low to moderate"
@@ -1728,10 +1728,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4112",
-            "Kapoor, Chetan",
-            "08/07/24",
-            "280",
+            "7429",
+            "Kestrelton, Perry",
+            "08/14/24",
+            "560",
             "Out-of-network",
             "EPO, no OON benefit (exam)",
             "Valid. Patient balance only with signed financial responsibility"
@@ -1740,10 +1740,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4112",
-            "Kapoor, Chetan",
-            "08/07/24",
-            "7,188",
+            "7429",
+            "Kestrelton, Perry",
+            "08/14/24",
+            "14,376",
             "Out-of-network",
             "EPO, no OON benefit (HA)",
             "Valid. Same as above"
@@ -1752,10 +1752,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4119",
-            "Leigh, Gary",
-            "06/27/24",
-            "2,678",
+            "7436",
+            "Lindenfall, Quinn",
+            "06/06/24",
+            "5,356",
             "Other (COB)",
             "Primary EOB requested; dispute filed",
             "Recoverable if eligibility shows no other coverage. Moderate"
@@ -1764,10 +1764,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4113",
-            "Lenz, Chris",
-            "12/14/23",
-            "7,618",
+            "7430",
+            "Moonbrook, Rowan",
+            "12/21/23",
+            "15,236",
             "Out-of-network",
             "OON appeal denied",
             "Valid. Unrecoverable from plan"
@@ -1776,10 +1776,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5014",
-            "Lyman, Robyn",
-            "09/27/24",
-            "7,288",
+            "8331",
+            "Nettlefield, Sage",
+            "09/06/24",
+            "14,576",
             "Coding / records",
             "Additional info; SIU investigator",
             "Handle through SIU contact, not routine appeals"
@@ -1788,10 +1788,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4101",
-            "Alvarez, Ramon",
-            "03/12/26",
-            "3,298",
+            "7418",
+            "Oakhollow, Tatum",
+            "03/19/26",
+            "6,596",
             "Coding / records",
             "Billed DOS differs from dispensing",
             "URGENT: correct DOS to 6/1/26; Anthem's 120-day window ends 9/29/26   (render this verdict in bold rust)"
@@ -1800,10 +1800,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4138",
-            "Mackin, Adam",
-            "08/17/23",
-            "2,500",
+            "7455",
+            "Pebblestone, Wren",
+            "08/24/23",
+            "5,000",
             "Other (referral)",
             "Referring provider order needed",
             "FEP, 2023 DOS. Likely unrecoverable"
@@ -1812,10 +1812,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5015",
-            "Mancini, Rob",
-            "03/31/23",
-            "6,338",
+            "8332",
+            "Quartzby, Yael",
+            "03/10/23",
+            "12,676",
             "Coding / records",
             "Records insufficient; prepayment review",
             "2023 DOS under SIU review. Likely unrecoverable"
@@ -1824,10 +1824,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5016",
-            "Marks, Jay",
-            "05/08/23",
-            "2,398",
+            "8333",
+            "Rosewater, Zion",
+            "05/15/23",
+            "4,796",
             "Coding / records",
             "Appeal upheld",
             "Final. Write off"
@@ -1836,10 +1836,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5017",
-            "Marin, Nelly",
-            "06/11/24",
-            "7,288",
+            "8334",
+            "Silverbirch, Arden",
+            "06/18/24",
+            "14,576",
             "Coding / records",
             "Final appeal denied",
             "Appeals exhausted; external review only if records clearly support code"
@@ -1848,10 +1848,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5018",
-            "Medina, Bryan",
-            "10/10/24",
-            "3,298",
+            "8335",
+            "Tumbleweed, Briar",
+            "10/17/24",
+            "6,596",
             "Coding / records",
             "Complete records needed",
             "Moderate with complete packet, if filing limits allow"
@@ -1860,10 +1860,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4115",
-            "Marino, Ralph",
-            "05/23/23",
-            "280",
+            "7432",
+            "Underhill, Cove",
+            "05/02/23",
+            "560",
             "Out-of-network",
             "OON, auth required",
             "Valid. Write off"
@@ -1872,13 +1872,13 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4139",
-            "McDonald, Rob",
-            "03/20/24",
-            "3,948",
+            "7456",
+            "Violetmere, Dell",
+            "03/27/24",
+            "7,896",
             "Coding / records",
             "Miscoding; SIU prepayment notice",
-            "FEP: cap $2,500 ($1,448 to patient). Handle through SIU"
+            "FEP: cap $5,000 ($2,896 to patient). Handle through SIU"
           ]
         }
       ]
@@ -1904,10 +1904,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5019",
-            "Michaels, Mike",
-            "11/19/24",
-            "7,188",
+            "8336",
+            "Willowmere, Ellis",
+            "11/26/24",
+            "14,376",
             "Coding / records",
             "Routed for external review",
             "Await external review outcome"
@@ -1917,9 +1917,9 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "n/a",
-            "Mendel, Oren",
-            "01/23/24",
-            "6,888",
+            "Yarrowby, Fable",
+            "01/02/24",
+            "13,776",
             "Out-of-network",
             "OON; not in current aging",
             "Valid. Confirm whether already written off"
@@ -1928,10 +1928,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5020",
-            "Montero, Juan",
-            "02/24/25",
-            "7,188",
+            "8337",
+            "Zephyrton, Greer",
+            "02/03/25",
+            "14,376",
             "Other (pricing)",
             "Zero-priced; under VNSNY in aging",
             "BlueCard home plan priced $0. Dispute with invoice; move to BCBS"
@@ -1940,10 +1940,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5021",
-            "Moreau, Daniel",
-            "03/25/25",
-            "7,288",
+            "8338",
+            "Ashgrove, Avery",
+            "03/04/25",
+            "14,576",
             "Coding / records",
             "Invalid code per documentation",
             "Valid until corrected claim or records. Moderate"
@@ -1952,22 +1952,22 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5022",
-            "Mullen, Diane",
-            "06/14/23",
-            "5,298",
+            "8339",
+            "Birchwick, Blake",
+            "06/21/23",
+            "10,596",
             "Rep escalation",
             "Contact Empire provider rep",
-            "FEP: cap $2,500. 2023 DOS. Likely unrecoverable"
+            "FEP: cap $5,000. 2023 DOS. Likely unrecoverable"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5023",
-            "O'Hara, Sam",
-            "04/23/24",
-            "7,288",
+            "8340",
+            "Cinderfell, Corin",
+            "04/02/24",
+            "14,576",
             "Coding / records",
             "Records insufficient; prepayment review",
             "Handle through SIU. Low"
@@ -1976,10 +1976,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4108",
-            "Pearson, Nora",
-            "12/06/23",
-            "3,698",
+            "7425",
+            "Driftwood, Dana",
+            "12/13/23",
+            "7,396",
             "Coding / records",
             "Carried under Medicare",
             "Medicare excludes HA; bill BCBS (GY denial if secondary). Likely unrecoverable"
@@ -1988,10 +1988,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4121",
-            "Purcell, Michael",
-            "06/05/24",
-            "7,438",
+            "7438",
+            "Elderberry, Emery",
+            "06/12/24",
+            "14,876",
             "Other (benefit)",
             "Non-covered",
             "Plan assigned to patient. Move to patient A/R"
@@ -2000,10 +2000,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4125",
-            "Serrano, Rosemary",
-            "05/20/25",
-            "3,743",
+            "7442",
+            "Frostvale, Finley",
+            "05/27/25",
+            "7,486",
             "Other (documents)",
             "Dispensing form and invoice needed",
             "Only if original claim was timely; get documents now"
@@ -2012,10 +2012,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5024",
-            "Selby, Harry",
-            "01/17/24",
-            "3,698",
+            "8341",
+            "Goldfinch, Gale",
+            "01/24/24",
+            "7,396",
             "Timely filing",
             "Denied as untimely",
             "Only with proof of timely original submission"
@@ -2024,10 +2024,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4102",
-            "Persaud, Diane",
-            "11/04/25",
-            "7,288",
+            "7419",
+            "Hazelwick, Harper",
+            "11/11/25",
+            "14,576",
             "Coding / records",
             "Billed DOS differs from dispensing",
             "DOS must be 3/24/26; 120-day window passed. Request corrected-claim reconsideration"
@@ -2036,22 +2036,22 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5025",
-            "Tremont, Liz",
-            "04/18/23",
-            "4,098",
+            "8342",
+            "Inkwell, Indra",
+            "04/25/23",
+            "8,196",
             "Rep escalation",
             "Contact Empire provider rep",
-            "FEP: cap $2,500. 2023 DOS. Likely unrecoverable"
+            "FEP: cap $5,000. 2023 DOS. Likely unrecoverable"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5026",
-            "Tress, Jarek",
-            "09/08/25",
-            "4,188",
+            "8343",
+            "Jasperton, Jules",
+            "09/15/25",
+            "8,376",
             "Coding / records",
             "Code not valid; more records",
             "Moderate with records matching the code"
@@ -2060,22 +2060,22 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5027",
-            "Tribble, Nati",
-            "05/22/24",
-            "2,798",
+            "8344",
+            "Kettleby, Kai",
+            "05/01/24",
+            "5,596",
             "Coding / records",
             "Insufficient documentation",
-            "FEP: cap $2,500 ($298 to patient). Low"
+            "FEP: cap $5,000 ($596 to patient). Low"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4124",
-            "Whitley, Brian",
-            "03/01/25",
-            "2,398",
+            "7441",
+            "Lanternfield, Lane",
+            "03/08/25",
+            "4,796",
             "Authorization",
             "Awaiting auth approval",
             "Filed to Anthem's Medicaid claims address: likely Medicaid rules apply. Verify plan"
@@ -2084,10 +2084,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5028",
-            "Wilkes, Errol",
-            "04/11/24",
-            "6,188",
+            "8345",
+            "Meadowlark, Marlo",
+            "04/18/24",
+            "12,376",
             "Coding / records",
             "Invalid code; upheld",
             "Final. Low"
@@ -2096,12 +2096,12 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5029",
-            "Woodard, Mike",
-            "11/03/23",
-            "6,888",
+            "8346",
+            "Northwind, Noel",
+            "11/10/23",
+            "13,776",
             "Other (recoupment)",
-            "Overturned; $298 recouped",
+            "Overturned; $596 recouped",
             "Recoupment valid. No further recovery expected"
           ]
         }
@@ -2111,7 +2111,7 @@ export const demoHearingReport: RcmAuditReport = {
       "number": 21,
       "nav": "Appendix",
       "eyebrow": "APPENDIX",
-      "title": "B. Paid, not posted ($23,797)",
+      "title": "B. Paid, not posted ($47,594)",
       "blocks": [
         {
           "kind": "columns",
@@ -2126,60 +2126,60 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4130",
-            "Lorenz, Carl",
+            "7447",
+            "Orchardly, Oakley",
             "BCBS (secondary)",
-            "2,798",
-            "Paid $2,500"
+            "5,596",
+            "Paid $5,000"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5101",
-            "Pisano, Melissa",
+            "8418",
+            "Primrose, Perry",
             "Healthfirst",
-            "4,798",
+            "9,596",
             "Paid"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5102",
-            "Rivers, Ramiro",
+            "8419",
+            "Quayside, Quinn",
             "Healthfirst",
-            "2,398",
+            "4,796",
             "Paid"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5103",
-            "Seeram, Sookdai",
+            "8420",
+            "Ravensworth, Rowan",
             "Healthfirst",
-            "2,398",
+            "4,796",
             "Paid"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5104",
-            "Soto, Norma",
+            "8421",
+            "Starling, Sage",
             "Healthfirst",
-            "2,398",
+            "4,796",
             "Paid"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5105",
-            "Quintero, Felix",
+            "8422",
+            "Tidewater, Tatum",
             "Healthfirst",
-            "150",
+            "300",
             "Paid"
           ]
         },
@@ -2189,77 +2189,77 @@ export const demoHearingReport: RcmAuditReport = {
             "26 accts*",
             "Exam accounts",
             "Healthfirst",
-            "7,280",
-            "Paid; $280 each"
+            "14,560",
+            "Paid; $560 each"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4129",
-            "Sandhu, Bernadette",
+            "7446",
+            "Umberly, Wren",
             "BCBS (on Healthfirst)",
-            "280",
+            "560",
             "Paid 8/12/25, check cashed"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5106",
-            "Durand, Mayra",
+            "8423",
+            "Vantwood, Yael",
             "Hamaspik",
-            "280",
-            "Paid $130.07 on 7/24/26"
+            "560",
+            "Paid $260.14 on 7/24/26"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5107",
-            "Espinal, Maria",
+            "8424",
+            "Wrenfield, Zion",
             "Hamaspik",
-            "280",
-            "Paid $120.17 on 7/24/26"
+            "560",
+            "Paid $240.34 on 7/24/26"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5108",
-            "Phelps, Shurdine",
+            "8425",
+            "Yewdale, Arden",
             "Hamaspik",
-            "280",
-            "Paid $120.17 on 3/6/26"
+            "560",
+            "Paid $240.34 on 3/6/26"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5109",
-            "Agostini, Alessandro",
+            "8426",
+            "Zinnfield, Briar",
             "Aetna",
-            "280",
-            "$76.03 issued 7/1/26; trace"
+            "560",
+            "$152.06 issued 7/1/26; trace"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5110",
-            "Falco, Gina",
+            "8427",
+            "Quillfeather, Cove",
             "VNSNY",
-            "150",
-            "Paid $30"
+            "300",
+            "Paid $60"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5111",
-            "Riordan, Carol",
+            "8428",
+            "Brambleton, Dell",
             "Emblem (secondary)",
-            "26.54",
+            "53.08",
             "Paid"
           ]
         },
@@ -2285,10 +2285,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4104",
-            "Tenzin, Lhamo",
+            "7421",
+            "Thistlewood, Ellis",
             "BCBS and UHC Community",
-            "06/01/26",
+            "06/08/26",
             "2,398 each",
             "Billed to two primaries; void duplicate"
           ]
@@ -2296,10 +2296,10 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4105",
-            "Joseph, Marlene",
+            "7422",
+            "Marigold, Fable",
             "BCBS (two IDs)",
-            "03/14/25",
+            "03/21/25",
             "280 each",
             "Duplicate entries; timely-filing appeal"
           ]
@@ -2307,77 +2307,77 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "4103",
-            "Ellison, Dara",
+            "7420",
+            "Fernwhistle, Greer",
             "UHC Community",
-            "08/21/24",
-            "2,398",
+            "08/28/24",
+            "4,796",
             "DOS differs from dispensing; no proof of delivery"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4106",
-            "Lombardi, Nick",
+            "7423",
+            "Larkspur, Avery",
             "Medicare",
-            "04/08/26",
-            "150",
+            "04/15/26",
+            "300",
             "69210 denied, provider not eligible"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4110",
-            "Baxter, Gordon",
+            "7427",
+            "Applewhite, Blake",
             "Medicare / Healthfirst",
-            "10/30/25",
-            "150",
+            "10/09/25",
+            "300",
             "69210; COB shows another primary"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4107",
-            "Harper, Tess",
+            "7424",
+            "Copperfield, Corin",
             "Railroad Medicare",
-            "05/01/26",
-            "3,498",
+            "05/08/26",
+            "6,996",
             "HA under Medicare; portal inactive"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4111",
-            "Cruz, Magda",
+            "7428",
+            "Duskmoor, Dana",
             "Emblem GHI",
-            "06/03/26",
-            "26.54",
+            "06/10/26",
+            "53.08",
             "Medicare deductible write-off request"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4131",
-            "Palmer, Sherry",
+            "7448",
+            "Embervale, Emery",
             "BCBS (secondary)",
-            "06/16/26",
-            "4,188",
+            "06/23/26",
+            "8,376",
             "Flagged unbilled; received by BCBS 8/15"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4132",
-            "Keane, Jeff",
+            "7449",
+            "Foxglove, Finley",
             "BCBS (secondary)",
-            "07/17/24",
-            "26.44",
+            "07/24/24",
+            "52.88",
             "Secondary unbilled since 2024"
           ]
         }
@@ -2403,143 +2403,143 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5201",
-            "Collins, Hector",
+            "8518",
+            "Glimmerton, Gale",
             "Healthfirst",
-            "06/30/26",
-            "280",
-            "$180.26 to deductible; bill patient"
+            "06/09/26",
+            "560",
+            "$360.52 to deductible; bill patient"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4133",
-            "Abbott, Mitch",
+            "7450",
+            "Hollowell, Harper",
             "Emblem",
-            "04/14/26",
-            "2,628",
+            "04/21/26",
+            "5,256",
             "Priced $0 under contract; reprocessing"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4134",
-            "Fuller, Sharon",
+            "7451",
+            "Ivorydale, Indra",
             "Emblem",
-            "06/24/26",
-            "7,288",
+            "06/03/26",
+            "14,576",
             "Denied on units; reprocessing"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4135",
-            "Karim, Sohail",
+            "7452",
+            "Juniperly, Jules",
             "Emblem",
-            "05/27/26",
-            "3,798",
+            "05/06/26",
+            "7,596",
             "Invoice requested (valid)"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4136",
-            "Noel, Suzette",
+            "7453",
+            "Kestrelton, Kai",
             "Emblem",
-            "04/13/26",
-            "7,288",
+            "04/20/26",
+            "14,576",
             "Invoice requested again; escalated"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4137",
-            "Philpott, Anaya",
+            "7454",
+            "Lindenfall, Lane",
             "Emblem",
-            "04/02/26",
-            "3,683",
+            "04/09/26",
+            "7,366",
             "Invoice requested again; escalated"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4126",
-            "Guerra, Grazia",
+            "7443",
+            "Moonbrook, Marlo",
             "Emblem",
-            "06/16/26",
-            "7,288",
+            "06/23/26",
+            "14,576",
             "Invoice needed from office"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5202",
-            "Holden, Lela",
+            "8519",
+            "Nettlefield, Noel",
             "Emblem",
-            "06/29/26",
-            "798",
+            "06/08/26",
+            "1,596",
             "Partial pay; replacement too early"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5203",
-            "Kaur, Ram",
+            "8520",
+            "Oakhollow, Oakley",
             "Emblem",
-            "04/01/24",
-            "6,990",
+            "04/08/24",
+            "13,980",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5204",
-            "Paz, Catalina",
+            "8521",
+            "Pebblestone, Perry",
             "Emblem",
-            "09/22/25",
-            "6,990",
+            "09/01/25",
+            "13,980",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5205",
-            "Pinkett, Juanita",
+            "8522",
+            "Quartzby, Quinn",
             "Emblem",
-            "10/14/24",
-            "4,800",
+            "10/21/24",
+            "9,600",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5206",
-            "Hunt, Cephas",
+            "8523",
+            "Rosewater, Rowan",
             "Emblem GHI",
-            "08/09/24",
-            "2,298",
+            "08/16/24",
+            "4,596",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5207",
-            "Akram, Farah",
+            "8524",
+            "Silverbirch, Sage",
             "Healthcare Partners",
-            "08/14/25",
-            "6,990",
+            "08/21/25",
+            "13,980",
             "Partial pay; likely contractual"
           ]
         }
@@ -2565,66 +2565,66 @@ export const demoHearingReport: RcmAuditReport = {
         {
           "kind": "row",
           "cells": [
-            "5208",
-            "Gaffar, Hajara",
+            "8525",
+            "Tumbleweed, Tatum",
             "Healthcare Partners",
-            "07/26/24",
-            "6,890",
+            "07/05/24",
+            "13,780",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5209",
-            "Jamal, Imtiaz",
+            "8526",
+            "Underhill, Wren",
             "Healthcare Partners",
-            "01/02/26",
-            "6,990",
+            "01/09/26",
+            "13,980",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5210",
-            "Aktar, Nasreen",
+            "8527",
+            "Violetmere, Yael",
             "SOMOS Emblem",
-            "08/29/25",
-            "7,188",
+            "08/08/25",
+            "14,376",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5211",
-            "Mejia, Carla",
+            "8528",
+            "Willowmere, Zion",
             "SOMOS Emblem",
-            "02/10/25",
-            "220",
+            "02/17/25",
+            "440",
             "Final follow-up"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "5212",
-            "Sethi, Harish",
+            "8529",
+            "Yarrowby, Arden",
             "SOMOS Emblem",
-            "08/12/24",
-            "6,990",
+            "08/19/24",
+            "13,980",
             "Partial pay; likely contractual"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4117",
-            "Peters, Sheila",
+            "7434",
+            "Zephyrton, Briar",
             "Emblem",
-            "06/11/26",
-            "220",
+            "06/18/26",
+            "440",
             "Another primary on file; contact patient"
           ]
         },
@@ -2632,10 +2632,10 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "n/a",
-            "Torres, Dom",
+            "Ashgrove, Cove",
             "Medicare",
-            "08/26/26",
-            "280",
+            "08/05/26",
+            "560",
             "Medicare not primary; get primary info"
           ]
         },
@@ -2643,61 +2643,61 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "n/a",
-            "Ansel, Marta",
+            "Birchwick, Dell",
             "Medicare",
-            "08/26/26",
-            "220",
+            "08/05/26",
+            "440",
             "No referring provider (valid denial)"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4120",
-            "Dawson, Hy",
+            "7437",
+            "Cinderfell, Ellis",
             "UHC Community",
             "04/24/26, 05/19/26",
-            "2,678",
+            "5,356",
             "COB cleared; reprocessing"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4127",
-            "Mirza, Enayat",
+            "7444",
+            "Driftwood, Fable",
             "BCBS",
-            "11/25/25",
-            "7,188",
+            "11/04/25",
+            "14,376",
             "Records uploaded 4 times, no reference"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4128",
-            "Mehta, Rakesh",
+            "7445",
+            "Elderberry, Greer",
             "BCBS",
-            "07/16/25",
-            "7,288",
+            "07/23/25",
+            "14,576",
             "Records re-uploaded, no reference"
           ]
         },
         {
           "kind": "row",
           "cells": [
-            "4123",
-            "Bose, Sanjit",
+            "7440",
+            "Frostvale, Avery",
             "BCBS",
-            "02/03/26",
-            "1,783",
+            "02/10/26",
+            "3,566",
             "Corrected claim with new code sent 9/17/26"
           ]
         },
         {
           "kind": "callout",
           "value": "Rule check on table C",
-          "detail": "The ten partial-payment lines at Emblem, Healthcare Partners and SOMOS ($56,346) are likely paid correctly at invoice cost under NY Medicaid rules if the members are on Medicaid managed care; adjust them off once plan type is confirmed. Emblem's invoice requests are valid and need brand, model and serial number. Batteries (V5266) billed at the fitting are generally not separately payable by Medicaid because the dispensing fee includes a one-month supply.",
+          "detail": "The ten partial-payment lines at Emblem, Healthcare Partners and SOMOS ($112,692) are likely paid correctly at invoice cost under NY Medicaid rules if the members are on Medicaid managed care; adjust them off once plan type is confirmed. Emblem's invoice requests are valid and need brand, model and serial number. Batteries (V5266) billed at the fitting are generally not separately payable by Medicaid because the dispensing fee includes a one-month supply.",
           "tone": "info"
         }
       ]
