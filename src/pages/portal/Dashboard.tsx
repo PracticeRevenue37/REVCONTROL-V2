@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, FileBarChart2, FolderCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, FileBarChart2, FolderCheck, Wallet, ShieldCheck } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
@@ -6,7 +6,8 @@ import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { RUN_STATUS_LABEL, date, usd } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
-import { HealthDashboard } from "@/components/report/HealthDashboard";
+import { AuditOverview } from "@/components/report/AuditOverview";
+import { practiceScore } from "@/lib/insights";
 import { Badge, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
 import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
 
@@ -20,7 +21,8 @@ export default function Dashboard() {
   const { ctx } = useAuth();
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
   const runs = useAsync(async () => {
-    const { data, error } = await supabase.from("audit_runs").select("*").eq("org_id", ctx!.org_id).order("created_at", { ascending: false }).limit(5);
+    if (!ctx?.org_id) return [];
+    const { data, error } = await supabase.from("audit_runs").select("*").eq("org_id", ctx.org_id).order("created_at", { ascending: false }).limit(5);
     if (error) throw error;
     return data as AuditRun[];
   }, [ctx?.org_id]);
@@ -39,30 +41,27 @@ export default function Dashboard() {
       ? payload as ReportPayload : null;
   }, [latest?.id]);
   return (
-    <div className="space-y-7">
-      <PageHeader title={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}`} subtitle={ctx?.org_name} actions={<div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>} />
+    <div className="audit-dashboard space-y-5">
+      <PageHeader title="Audit overview" subtitle={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""} · ${ctx?.org_name ?? "Your practice"}`} actions={<div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Link to="/app/onboarding" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
-          <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Setup progress <FolderCheck className="h-5 w-5 text-brand-600" /></span>
-          <span className="font-serif text-3xl font-semibold text-ink-heading">{status.loading ? "—" : `${completedSteps} / ${STEPS.length}`}</span>
-          <span className="text-xs text-ink-muted">{status.data ? (next ? `Steps complete · ${STEPS.length - completedSteps} left` : "All steps complete") : "Practice checklist"}</span>
+        <Link to={latest ? `/app/audits/${latest.id}/report` : "/app/audits"} className="dash-metric dash-metric-a">
+          <div className="flex items-center justify-between"><span className="dash-metric-icon"><Wallet className="h-5 w-5" /></span><strong>{report.data ? usd(report.data.headline.usd) : "—"}</strong></div>
+          <div className="mt-4 flex items-center justify-between gap-2 text-xs"><span>Revenue opportunity</span><span className="text-ink-muted">{report.data ? "Latest report" : "No published report"}</span></div>
         </Link>
-        <Link to="/app/audits" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
-          <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Total audits <FileBarChart2 className="h-5 w-5 text-brand-600" /></span>
-          <span className="font-serif text-3xl font-semibold text-ink-heading">{runs.loading ? "—" : runs.data?.length ?? 0}</span>
-          <span className="text-xs text-ink-muted">Recent audit history</span>
+        <Link to="/app/audits" className="dash-metric dash-metric-b">
+          <div className="flex items-center justify-between"><span className="dash-metric-icon"><FileBarChart2 className="h-5 w-5" /></span><strong>{runs.loading ? "—" : runs.data?.length ?? 0}</strong></div>
+          <div className="mt-4 flex items-center justify-between text-xs"><span>Recent audits</span><span className="text-ink-muted">{completedAudits} complete</span></div>
         </Link>
-        <Link to="/app/audits" className="group flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 no-underline shadow-sm hover:border-brand-200">
-          <span className="flex items-center justify-between text-sm font-medium text-ink-muted">Completed audits <ClipboardCheck className="h-5 w-5 text-brand-600" /></span>
-          <span className="font-serif text-3xl font-semibold text-ink-heading">{runs.loading ? "—" : completedAudits}</span>
-          <span className="text-xs text-ink-muted">In recent history</span>
+        <Link to={latest ? `/app/audits/${latest.id}/report` : "/app/audits"} className="dash-metric dash-metric-c">
+          <div className="flex items-center justify-between"><span className="dash-metric-icon"><ShieldCheck className="h-5 w-5" /></span><strong>{report.data ? practiceScore(report.data).total ?? "—" : "—"}</strong></div>
+          <div className="mt-4 flex items-center justify-between text-xs"><span>Practice score</span><span className="text-ink-muted">Out of 100</span></div>
         </Link>
-        <div className="flex min-h-32 flex-col justify-between rounded-md border border-line bg-white p-4 shadow-sm">
-          <span className="text-sm font-medium text-ink-muted">Latest revenue audit</span>
-          <span className="font-serif text-xl font-semibold text-ink-heading">{runs.loading ? "Loading…" : latest ? "Complete" : "Not available"}</span>
-          <span className="text-xs text-ink-muted">{latest ? `${date(latest.period_start)} – ${date(latest.period_end)}` : "No completed revenue audit yet"}</span>
-        </div>
+        <Link to="/app/onboarding" className="dash-metric dash-metric-d">
+          <div className="flex items-center justify-between"><span className="dash-metric-icon"><FolderCheck className="h-5 w-5" /></span><strong>{status.loading ? "—" : `${completedSteps} / ${STEPS.length}`}</strong></div>
+          <div className="mt-4 flex items-center justify-between text-xs"><span>Practice setup</span><span className="text-ink-muted">{next ? `${STEPS.length - completedSteps} remaining` : "Complete"}</span></div>
+        </Link>
       </div>
+      {report.loading ? <div className="dash-panel text-sm text-ink-muted">Loading audit insights…</div> : report.error ? <Loadable state={report}>{() => null}</Loadable> : report.data && latest ? <AuditOverview p={report.data} runId={latest.id} /> : <section className="dash-panel flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-base">Your audit insights</h2><p className="mt-2 text-sm text-ink-muted">{latest ? "Your published report is not available yet." : "No published revenue audit yet."}</p></div><LinkButton to={latest ? `/app/audits/${latest.id}/status` : "/app/onboarding"}>{latest ? "View audit status" : "Continue setup"}<ArrowRight className="h-4 w-4" /></LinkButton></section>}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <Card title="Recent audits" subtitle="Your latest audit activity" actions={<Link to="/app/audits" className="inline-flex items-center gap-1 text-sm font-medium">All audits <ArrowRight className="h-4 w-4" /></Link>}>
           <Loadable state={runs}>{(rows) => rows.length === 0 ? <p className="py-5 text-sm text-ink-muted">No audits yet. Finish the setup steps and run your free audit.</p> : (
@@ -100,7 +99,7 @@ export default function Dashboard() {
           </>}</Loadable>
         </Card></div>
       </div>
-      {latest && report.data && <section className="border-t border-line pt-7"><h2 className="mb-4 text-xl">Practice health</h2><HealthDashboard p={report.data} runId={latest.id} /></section>}
+
     </div>
   );
 }

@@ -1,6 +1,73 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+:root {
+  --dash-canvas: oklch(0.975 0.006 260);
+  --dash-surface: oklch(1 0 0);
+  --dash-ink: oklch(0.25 0.035 250);
+  --dash-muted: oklch(0.50 0.025 250);
+  --dash-line: oklch(0.94 0.012 250);
+  --dash-tile-a: oklch(0.94 0.047 210);
+  --dash-tile-b: oklch(0.94 0.035 290);
+  --dash-tile-c: oklch(0.95 0.044 170);
+  --dash-tile-d: oklch(0.94 0.039 330);
+  --dash-chart-a: oklch(0.66 0.12 215);
+  --dash-chart-b: oklch(0.66 0.14 285);
+  --dash-chart-c: oklch(0.76 0.12 165);
+  --dash-chart-d: oklch(0.75 0.13 330);
+  --dash-chart-e: oklch(0.76 0.11 85);
+}
+@media screen {
+  html.dark {
+    --dash-canvas: oklch(0.20 0.025 250);
+    --dash-surface: oklch(0.25 0.025 250);
+    --dash-ink: oklch(0.95 0.01 250);
+    --dash-muted: oklch(0.77 0.025 250);
+    --dash-line: oklch(0.33 0.025 250);
+    --dash-tile-a: oklch(0.31 0.045 210);
+    --dash-tile-b: oklch(0.31 0.04 290);
+    --dash-tile-c: oklch(0.31 0.04 170);
+    --dash-tile-d: oklch(0.31 0.04 330);
+  }
+  .dashboard-shell, html.dark .dashboard-shell.bg-page { background: var(--dash-canvas); }
+  .dashboard-shell > aside { width: 218px; border-color: var(--dash-line); }
+  .dashboard-shell > div > header { background: var(--dash-canvas); border: 0; min-height: 60px; }
+  .dashboard-shell main { padding-top: 8px; }
+  .dashboard-shell nav a { border-radius: 24px; }
+  .audit-dashboard { color: var(--dash-ink); }
+  .audit-dashboard h1 { font-size: 26px; }
+  .audit-dashboard h2 { color: var(--dash-ink); }
+  .dash-metric { display: block; padding: 18px; border-radius: 8px; color: var(--dash-ink); text-decoration: none; transition: transform 180ms; }
+  .dash-metric:hover { transform: translateY(-2px); }
+  .dash-metric strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .dash-metric-a { background: var(--dash-tile-a); }
+  .dash-metric-b { background: var(--dash-tile-b); }
+  .dash-metric-c { background: var(--dash-tile-c); }
+  .dash-metric-d { background: var(--dash-tile-d); }
+  .dash-metric-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--dash-surface); color: var(--color-brand-700); }
+  .dash-panel { background: var(--dash-surface); border: 1px solid var(--dash-line); border-radius: 8px; padding: 20px; min-width: 0; }
+  .dash-chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .dash-opportunities { grid-column: span 2; }
+  .dash-payers { grid-column: span 2; }
+  .dash-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dash-dot-0 { background: var(--dash-chart-a); }
+  .dash-dot-1 { background: var(--dash-chart-b); }
+  .dash-dot-2 { background: var(--dash-chart-c); }
+  .dash-dot-3 { background: var(--dash-chart-d); }
+  .dash-dot-4 { background: var(--dash-chart-e); }
+  .dash-progress { width: 100%; height: 6px; border: 0; border-radius: 4px; overflow: hidden; background: var(--dash-line); appearance: none; }
+  .dash-progress::-webkit-progress-bar { background: var(--dash-line); border-radius: 4px; }
+  .dash-progress::-webkit-progress-value { background: var(--bar-color); border-radius: 4px; }
+  .dash-progress::-moz-progress-bar { background: var(--bar-color); border-radius: 4px; }
+  .dash-progress-0 { --bar-color: var(--dash-chart-a); }
+  .dash-progress-1 { --bar-color: var(--dash-chart-b); }
+  .dash-progress-2 { --bar-color: var(--dash-chart-c); }
+  .dash-progress-3 { --bar-color: var(--dash-chart-d); }
+  .dash-progress-4 { --bar-color: var(--dash-chart-e); }
+  @media (max-width: 1250px) { .dash-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-trend { grid-column: span 2; } .dash-opportunities, .dash-payers { grid-column: auto; } }
+  @media (max-width: 640px) { .dash-chart-grid { grid-template-columns: minmax(0, 1fr); } .dash-trend { grid-column: auto; } .dash-panel { padding: 16px; } .dash-metric strong { font-size: 22px; } }
+}
+
 /* Contents of the original src/index.css (Tailwind v3 directives replaced by the two lines above). */
 
 /* Screen-only dark palette. Remap the legacy utility tokens in one place so existing
