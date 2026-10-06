@@ -6,7 +6,6 @@ import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, num, usdCents } from "@/lib/format";
 import { Card, Loadable, Stat, Table } from "@/components/ui";
-import { FunnelOverview } from "@/components/report/FunnelOverview";
 import { AdminActivity } from "@/components/report/AdminActivity";
 
 type Dash = {
@@ -78,7 +77,6 @@ export default function AdminDashboard() {
               </div>
             </Card>
           </div>
-          <FunnelOverview funnel={x.funnel} />
         </div>
       )}</Loadable>
     </div>
