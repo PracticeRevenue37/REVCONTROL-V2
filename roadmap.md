@@ -1,5 +1,5 @@
 # Current request
-- [ ] Match the floating chat icon and hover robot to the user's supplied blue-and-white robot reference.
+- [x] Match the floating chat icon and hover robot to the supplied blue-and-white robot reference; preview build passes. Signed-in visual check blocked by unavailable portal session.
 - [x] Add robot greeting on floating chat-icon hover; signed-in hover, image, dismissal, keyboard focus, Escape and chat navigation verified.
 - [x] Refresh Audit Guide from the robot reference; signed-in answer, history reload, new conversation, image preview/removal, focus and narrow layout verified. Build passes; full lint remains blocked by existing project-wide violations.
 - [x] Match the supplied landing-page reference on the homepage; desktop/mobile, FAQ, signup and sample-report links verified; calculations unchanged.
