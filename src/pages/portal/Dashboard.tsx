@@ -8,7 +8,7 @@ import { RUN_STATUS_LABEL, date, usd } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { AuditOverview } from "@/components/report/AuditOverview";
 import { practiceScore } from "@/lib/insights";
-import { Badge, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
+import { Badge, Card, LinkButton, Loadable } from "@/components/ui";
 import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
 
 export const STEPS: [string, string, string][] = [
@@ -16,6 +16,8 @@ export const STEPS: [string, string, string][] = [
   ["providers", "Providers and payers", "/app/onboarding?step=providers"], ["baa", "Business Associate Agreement", "/app/baa"],
   ["upload", "Upload reports", "/app/upload"], ["questionnaire", "Workflow questions", "/app/questionnaire"], ["run", "Run the audit", "/app/onboarding?step=run"],
 ];
+
+export function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
 
 export default function Dashboard() {
   const { ctx } = useAuth();
@@ -42,7 +44,14 @@ export default function Dashboard() {
   }, [latest?.id]);
   return (
     <div className="audit-dashboard space-y-5">
-      <PageHeader title="Audit overview" subtitle={`Welcome${ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""} · ${ctx?.org_name ?? "Your practice"}`} actions={<div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>} />
+      <section className="dash-hero">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted">{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</p>
+          <h1 className="mt-1">Audit overview</h1>
+          <p className="mt-2 max-w-xl text-sm text-ink-muted">Track revenue opportunity, audit progress and practice setup for {ctx?.org_name ?? "your practice"} in one secure workspace.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link to={latest ? `/app/audits/${latest.id}/report` : "/app/audits"} className="dash-metric dash-metric-a">
           <div className="flex items-center justify-between"><span className="dash-metric-icon"><Wallet className="h-5 w-5" /></span><strong>{report.data ? usd(report.data.headline.usd) : "—"}</strong></div>
