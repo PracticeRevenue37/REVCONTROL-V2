@@ -29,7 +29,6 @@ html.dark {
 .landing-shell > header { background: var(--landing-surface); border-color: var(--landing-rule); }
 .landing-shell > header > div { min-height: 82px; }
 .landing-shell > footer { background: var(--landing-action); border-color: var(--landing-action-hover); }
-.landing-shell > footer, .landing-shell > footer a, .landing-shell > footer div { color: var(--landing-inverse-muted); }
 .landing-page { color: var(--landing-ink); background: var(--landing-surface); }
 .landing-page h1, .landing-page h2, .landing-page h3 { color: var(--landing-ink); letter-spacing: 0; }
 .landing-muted { color: var(--landing-muted); }
