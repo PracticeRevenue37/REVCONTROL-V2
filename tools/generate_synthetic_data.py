@@ -537,3 +537,101 @@ A/R over 120 days high for Blue Cross. Chart notes: some of Alice's 99215 visits
 some of Bob's 99213 visits document moderate MDM, some of Alice's modifier-25 visits document no separate E/M.
 """)
 print(json.dumps({k: g[k] for k in ["totals", "denials", "ar", "hygiene", "underpayment", "modifier25_rate"]}, indent=1, default=str))
+
+# =====================================================================
+# Hearing-care / audiology practice (PRD 8.12 audiology rules pack). FICTIONAL DATA ONLY.
+# Written to <output>/hearing/: CSVs for manual upload, golden_hearing_expected.json, and
+# audiology_rules_test.sql (self-checking SQL test that always rolls back). No randomness, so the
+# dermatology files and golden answers above never change.
+# =====================================================================
+H_OUT = os.path.join(OUT, "hearing")
+os.makedirs(H_OUT, exist_ok=True)
+H_PAYERS = {"Medicare": "medicare", "BCBS FEP": "commercial", "Healthfirst": "commercial"}
+H_AS_OF = "2026-09-15"
+# claim, patient, payer, dos, created, [(cpt, modifiers, charge, paid, denial_carc)]
+H_CLAIMS = [
+    ("HCL900001", "HP01", "Medicare",    "2026-03-10", "2026-03-13", [("V5261", "",   4000, 0, None)]),          # Medicare hearing aid without GY
+    ("HCL900002", "HP02", "Medicare",    "2026-04-12", "2026-04-15", [("V5261", "GY", 3800, 0, None)]),          # GY, no secondary payer
+    ("HCL900003", "HP03", "Medicare",    "2026-05-01", "2026-05-04", [("V5261", "GY", 3600, 0, None)]),          # GY with a secondary: OK
+    ("HCL900004", "HP03", "Healthfirst", "2026-05-01", "2026-05-04", [("92557", "",   120, 60, None)]),
+    ("HCL900005", "HP04", "BCBS FEP",    "2026-02-02", "2026-02-05", [("V5257", "RT", 1700, 0, None), ("V5257", "LT", 1700, 0, None)]),  # over $2,500 cap by $900
+    ("HCL900006", "HP05", "BCBS FEP",    "2026-02-20", "2026-02-23", [("V5257", "",   2000, 0, None)]),          # under cap: OK
+    ("HCL900007", "HP06", "Healthfirst", "2026-06-01", "2026-06-04", [("V5257", "",   2200, 0, "4")]),           # miscoded / style mismatch
+    ("HCL900008", "HP07", "Healthfirst", "2026-06-15", "2026-06-18", [("V5261", "",   4200, 0, "197")]),         # no prior authorization
+    ("HCL900009", "HP08", "Healthfirst", "2026-07-01", "2026-07-03", [("92557", "",   120, 0, None), ("92563", "", 60, 0, None)]),  # bundling, no modifier
+    ("HCL900010", "HP09", "Healthfirst", "2026-07-01", "2026-07-03", [("92557", "",   120, 0, None), ("92550", "59", 50, 0, None)]),  # modifier 59: OK
+    ("HCL900011", "HP10", "Healthfirst", "2026-01-05", "2026-05-10", [("V5257", "",   1500, 0, None)]),          # filed 125 days late (limit 90)
+    ("HCL900012", "HP11", "Healthfirst", "2026-03-01", "2026-03-04", [("V5257", "",   2400, 2400, None)]),       # paid in 835, still in A/R 120+
+]
+H_AR = [("Healthfirst", "120+", 5000)]
+H_EXPECTED = {
+    "medicare_hearing_aid": {"count": 1, "usd": 4000}, "gy_no_secondary": {"count": 1, "usd": 0},
+    "hearing_aid_style": {"count": 1, "usd": 2200}, "benefit_cap": {"count": 1, "usd": 900},
+    "hearing_aid_prior_auth": {"count": 1, "usd": 4200}, "audiometry_bundling": {"count": 1, "usd": 0},
+    "hearing_timely_filing": {"count": 1, "usd": 1500}, "paid_not_posted": {"count": 1, "usd": 0},
+}
+us = lambda iso: f"{iso[5:7]}/{iso[8:10]}/{iso[:4]}"
+with open(f"{H_OUT}/charge_detail_hearing.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["Claim #", "Line #", "Patient Acct", "Patient Name", "DOS", "Rendering NPI", "Rendering Provider", "Primary Payer",
+                "POS", "CPT", "Modifiers", "Units", "Dx Codes", "Charge Amt", "Claim Created"])
+    for cl, pat, payer, dos, created, lines in H_CLAIMS:
+        for i, (cpt, mods, chg, _paid, _carc) in enumerate(lines, 1):
+            w.writerow([cl, i, f"ACCT{pat}", f"Patient, Hearing {pat}", us(dos), "3333333333", "Dr Test Audiologist", payer, "11",
+                        cpt, mods, 1, "H90.3", f"${chg:,.2f}", us(created)])
+with open(f"{H_OUT}/payment_detail_hearing.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["Claim #", "Line #", "CPT", "Payer", "Billed", "Allowed", "Paid", "Patient Resp", "Adj Group", "CARC",
+                "Patient Resp CARC", "RARC", "Claim Status", "Check Date", "Check #"])
+    for cl, pat, payer, dos, created, lines in H_CLAIMS:
+        for i, (cpt, mods, chg, paid, carc) in enumerate(lines, 1):
+            if paid or carc:
+                w.writerow([cl, i, cpt, payer, f"${chg:,.2f}", f"${paid:,.2f}", f"${paid:,.2f}", "$0.00", "CO" if carc else "",
+                            carc or "", "", "", "4" if carc else "1", us(H_AS_OF), "CHKH0001"])
+with open(f"{H_OUT}/ar_aging_hearing.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["Payer", "As Of", "0-30", "31-60", "61-90", "91-120", "120+"])
+    for payer, _b, bal in H_AR:
+        w.writerow([payer, us(H_AS_OF), "$0.00", "$0.00", "$0.00", "$0.00", f"${bal:,.2f}"])
+with open(f"{H_OUT}/golden_hearing_expected.json", "w") as f:
+    json.dump({"_note": "Expected audiology rules results for the fictional hearing practice (PRD 8.12).",
+               "period": [str(START), str(END)], "rules": H_EXPECTED}, f, indent=2)
+
+def _q(v):
+    return "null" if v is None else "'" + str(v).replace("'", "''") + "'"
+sql = [
+    "-- Audiology rules test (PRD 8.12). GENERATED by tools/generate_synthetic_data.py - FICTIONAL DATA ONLY.",
+    "-- Inserts a fictional hearing practice, runs engine_specialty, compares with golden_hearing_expected.json,",
+    "-- then ALWAYS raises an exception so every row is rolled back. Read the result in the error message:",
+    "--   'AUDIOLOGY RULES PASSED ...' or 'AUDIOLOGY RULES FAILED ...'.",
+    "do $test$",
+    "declare v_org uuid := gen_random_uuid(); v_run uuid; v_out jsonb; v_bad text := ''; r record; v_claim uuid; v_line uuid;",
+    "  v_expected jsonb := " + _q(json.dumps(H_EXPECTED)) + "::jsonb;",
+    "begin",
+    "  insert into organizations (id, name, specialty) values (v_org, 'Fictional Hearing Test Practice', 'Audiology / hearing aids');",
+]
+for n, t in H_PAYERS.items():
+    sql.append(f"  insert into payers (org_id, name, payer_type) values (v_org, {_q(n)}, {_q(t)});")
+for cl, pat, payer, dos, created, lines in H_CLAIMS:
+    sql.append(f"  insert into claims (org_id, claim_number, patient_hash, payer_id, dos, claim_created) select v_org, {_q(cl)}, {_q(pat)}, id, {_q(dos)}, {_q(created)} from payers where org_id = v_org and name = {_q(payer)} returning id into v_claim;")
+    for i, (cpt, mods, chg, paid, carc) in enumerate(lines, 1):
+        arr = "array[" + _q(mods) + "]::text[]" if mods else "'{}'::text[]"
+        sql.append(f"  insert into claim_lines (claim_id, org_id, line_no, cpt, modifiers, units, charge, paid) values (v_claim, v_org, {i}, {_q(cpt)}, {arr}, 1, {chg}, {paid if paid else 'null'}) returning id into v_line;")
+        if carc:
+            sql.append(f"  insert into denials (org_id, claim_line_id, carc, category, denied_amount) values (v_org, v_line, {_q(carc)}, 'other', {chg});")
+for payer, bucket, bal in H_AR:
+    sql.append(f"  insert into ar_snapshots (org_id, as_of, payer_id, bucket, balance) select v_org, {_q(H_AS_OF)}, id, {_q(bucket)}, {bal} from payers where org_id = v_org and name = {_q(payer)};")
+sql += [
+    f"  insert into audit_runs (org_id, tier, status, period_start, period_end) values (v_org, 1, 'running', {_q(str(START))}, {_q(str(END))}) returning id into v_run;",
+    "  v_out := public.engine_specialty(v_run);",
+    "  for r in select key, value from jsonb_each(v_expected) loop",
+    "    if coalesce((v_out->>r.key)::int, -1) <> (r.value->>'count')::int then",
+    "      v_bad := v_bad || format(' %s: count %s expected %s;', r.key, v_out->>r.key, r.value->>'count'); end if;",
+    "    if coalesce((select dollar_impact from findings where run_id = v_run and category = r.key), 0) <> (r.value->>'usd')::numeric then",
+    "      v_bad := v_bad || format(' %s: usd %s expected %s;', r.key, (select dollar_impact from findings where run_id = v_run and category = r.key), r.value->>'usd'); end if;",
+    "  end loop;",
+    "  if v_bad = '' then raise exception 'AUDIOLOGY RULES PASSED (% rules fired, all rolled back)', (select count(*) from findings where run_id = v_run);",
+    "  else raise exception 'AUDIOLOGY RULES FAILED:%', v_bad; end if;",
+    "end $test$;",
+]
+open(f"{H_OUT}/audiology_rules_test.sql", "w").write("\n".join(sql) + "\n")
