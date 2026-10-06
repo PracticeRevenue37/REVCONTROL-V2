@@ -144,7 +144,7 @@ async function hourly(db: SupabaseClient) {
   for (const a of (alerts ?? []) as { kind: string; message: string }[]) {
     for (const email of (admins ?? []) as string[]) {
       await db.rpc("queue_email", { p_org: "00000000-0000-0000-0000-000000000001", p_template: "admin_alert",
-        p_data: { title: a.kind.replace(/_/g, " "), message: a.message, path: "/admin" }, p_dedupe: `alert:${a.kind}:${day}:${email}`, p_to: email });
+        p_data: { title: a.kind.replace(/_/g, " "), message: a.message, path: a.kind.startsWith("reference_") ? "/admin/reference" : "/admin" }, p_dedupe: `alert:${a.kind}:${day}:${email}`, p_to: email });
     }
   }
   res.alerts = (alerts ?? []).length;

@@ -16,12 +16,30 @@ const FORMAT: Record<string, string> = {
   em_benchmarks: "CSV: year, specialty, cpt, share pct (CMS Part B utilization).", lcd: "CSV: lcd id, cpt, icd10, covered, effective.",
 };
 
+type Due = { dataset: string; next_due: string | null; state: "up_to_date" | "due_soon" | "overdue" };
+const DUE_LABEL = { up_to_date: "Up to date", due_soon: "Due soon", overdue: "Overdue" } as const;
+const DUE_TONE = { up_to_date: "green", due_soon: "amber", overdue: "red" } as const;
+/** Official download page and a one-line update note per dataset (PRD 14.4). */
+export const REF_SOURCES: Record<string, { url: string; site: string; how: string; schedule: string }> = {
+  ncci_ptp: { url: "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-procedure-procedure-ptp-edits", site: "CMS NCCI PTP edits", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Download the practitioner PTP files for the new quarter and upload each one here." },
+  ncci_mue: { url: "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edits", site: "CMS NCCI MUE", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Download the Practitioner Services MUE table for the new quarter and upload it." },
+  mpfs: { url: "https://www.cms.gov/medicare/payment/fee-schedules/physician", site: "CMS Physician Fee Schedule", schedule: "Yearly (Jan) plus mid-year (Jul)", how: "Download the national payment amount file (PFALL) for the new release, convert to the CSV columns below and upload." },
+  carc_rarc: { url: "https://x12.org/codes", site: "X12 CARC / RARC code lists", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Export the current CARC and RARC lists from X12, save as the CSV below and upload." },
+  em_benchmarks: { url: "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-utilization-for-part-b", site: "CMS Part B utilization data", schedule: "Yearly (Jan)", how: "Download the latest Part B national summary, build specialty E/M shares and upload the CSV." },
+  leie: { url: "https://oig.hhs.gov/exclusions/exclusions_list.asp", site: "OIG LEIE", schedule: "Monthly (automatic)", how: "Loads automatically each month; use Download latest from OIG to refresh now." },
+  icd10: { url: "https://www.cms.gov/medicare/coding-billing/icd-10-codes", site: "CMS ICD-10-CM", schedule: "Yearly (Oct)", how: "Download the new fiscal-year ICD-10-CM order file and upload it." },
+  hcpcs: { url: "https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system/quarterly-update", site: "CMS HCPCS quarterly update", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Download the quarterly HCPCS file, save as the CSV below and upload." },
+  lcd: { url: "https://www.cms.gov/medicare-coverage-database/downloads/downloads.aspx", site: "CMS Medicare Coverage Database", schedule: "Quarterly", how: "Download the current LCD dataset, extract CPT and ICD-10 pairs and upload the CSV." },
+};
+
 /** Last refresh date and version per dataset, Run refresh, error log (PRD 12.3, 14.4). */
 export default function Reference() {
   const ds = useAsync(async () => {
     const { data, error } = await supabase.from("ref_datasets").select("*").order("dataset");
     if (error) throw error;
-    return data as Ds[];
+    const due = await supabase.rpc("ref_due_status");
+    const map = new Map(((due.data ?? []) as Due[]).map((d) => [d.dataset, d]));
+    return (data as Ds[]).map((d) => ({ ...d, due: map.get(d.dataset) }));
   }, []);
   const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,6 +69,10 @@ export default function Reference() {
             { key: "dataset", header: "Dataset", render: (r) => <><div className="font-medium">{r.dataset}</div><div className="text-xs text-slate-500">{r.source}</div></> },
             { key: "version", header: "Version", render: (r) => r.version ?? "-" }, { key: "row_count", header: "Rows", render: (r) => num(r.row_count) },
             { key: "loaded_at", header: "Loaded", render: (r) => dateTime(r.loaded_at) },
+            { key: "due", header: "Due", render: (r) => { const d = r.due; const src = REF_SOURCES[r.dataset]; return <>
+              {d ? <Badge tone={DUE_TONE[d.state]}>{DUE_LABEL[d.state]}</Badge> : <Badge tone="gray">Unknown</Badge>}
+              {d?.next_due && <div className="mt-1 text-xs text-slate-500">Next refresh {d.next_due}</div>}
+              {src && <div className="mt-1 max-w-xs text-xs text-slate-500">{src.schedule}. <a href={src.url} target="_blank" rel="noreferrer">{src.site}</a>. {src.how}</div>}</>; } },
             { key: "status", header: "Status", render: (r) => <><Badge tone={r.status === "ok" ? "green" : r.status === "failed" ? "red" : r.status === "running" ? "blue" : "gray"}>{r.status}</Badge>
               {r.version?.includes("SAMPLE") && <span className="ml-1"><Badge tone="amber">sample data</Badge></span>}
               {r.error && <div className="mt-1 max-w-xs text-xs text-red-700">{r.error}</div>}</> },

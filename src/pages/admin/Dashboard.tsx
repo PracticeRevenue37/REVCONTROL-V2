@@ -21,6 +21,8 @@ const FUNNEL: [string, string][] = [["signed_up", "Signed up"], ["baa_signed", "
 
 export default function AdminDashboard() {
   const d = useAsync(() => rpc<Dash>("admin_dashboard"), []);
+  const refDue = useAsync(() => rpc<{ dataset: string; next_due: string | null; state: string }[]>("ref_due_status"), []);
+  const overdue = (refDue.data ?? []).filter((r) => r.state === "overdue");
   const { ctx } = useAuth();
   return (
     <div className="audit-dashboard space-y-5">
@@ -33,6 +35,10 @@ export default function AdminDashboard() {
       </section>
       <Loadable state={d}>{(x) => (
         <div className="space-y-6">
+          <Card title="Reference data" actions={<Link to="/admin/reference" className="text-sm font-medium">Open reference data</Link>}>
+            {overdue.length ? <ul className="space-y-1 text-sm">{overdue.map((r) => <li key={r.dataset} className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" /><span className="font-medium">{r.dataset}</span> Overdue{r.next_due ? ` since ${r.next_due}` : ""}</li>)}</ul>
+              : <p className="text-sm text-ink-muted">{refDue.loading ? "Checking…" : "All reference datasets are up to date."}</p>}
+          </Card>
           {x.alerts.length > 0 && (
             <Card title="Alerts">
               <ul className="space-y-1 text-sm">{x.alerts.map((a, i) => <li key={i} className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />{a.message}
