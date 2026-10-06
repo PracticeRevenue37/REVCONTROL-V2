@@ -440,10 +440,10 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
       </Conversation>
       <div className="guide-composer-wrap border-t p-4 sm:px-6">
         <PromptInput
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept="image/png,image/jpeg,image/webp"
           multiple
-          maxFiles={4}
-          maxFileSize={10 * 1024 * 1024}
+          maxFiles={1}
+          maxFileSize={4 * 1024 * 1024}
           onError={(e) => setAttachmentError(e.message)}
           className="guide-composer"
           onSubmit={({ text, files }) => {
@@ -474,7 +474,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
         </PromptInput>
         <p className="guide-muted mt-3 flex items-center justify-center gap-1.5 text-center text-xs">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-          Please don’t share patient names or personal details.
+          Don't share patient names, dates of birth or chart details. Crop or blur screenshots first.
         </p>
       </div>
     </section>
