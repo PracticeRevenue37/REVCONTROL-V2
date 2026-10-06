@@ -12,3 +12,18 @@
 .rcm-screen-filtered{display:none}
 @media print{.rcm-screen-filtered{display:table-row}}
 @media print{body:has(.rcm-report) main:has(.rcm-report),body:has(.rcm-report) main:has(.rcm-report)>div{max-width:none!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important}body:has(.rcm-report) .rcm-report{width:100%!important}}
+/* Print: Letter, equal side margins, no blank page after the cover, cards never split, table headers repeat */
+@media print{
+  @page{size:letter portrait;margin:0.5in 0.55in}
+  .rcm-page{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:9.7in!important;margin:0!important;padding:12px 0 8px!important;overflow:visible!important;break-after:page;page-break-after:always}
+  .rcm-page:last-child{break-after:auto;page-break-after:auto;min-height:0!important}
+  .rcm-cover{min-height:9.7in!important;padding:0!important}
+  .rcm-cover-band{padding:24px 22px 45px}
+  .rcm-cover .rcm-page-body{padding:0 4px}
+  .rcm-stat,.rcm-callout,.rcm-finding,.rcm-recommendation,.rcm-team,.rcm-approach,.rcm-action,.rcm-aging,.rcm-score-intro,.rcm-score-row,.rcm-cta,.rcm-info-grid>div,.rcm-bullet{break-inside:avoid;page-break-inside:avoid}
+  .rcm-table{width:100%;table-layout:auto;word-break:break-word}
+  .rcm-table thead{display:table-header-group}
+  .rcm-print-copy{position:static!important;left:auto!important;width:auto!important;display:block!important}
+}
+.rcm-print-copy{position:absolute;left:-100000px;top:0;width:816px}
+@media screen{.rcm-print-copy{visibility:hidden}}
