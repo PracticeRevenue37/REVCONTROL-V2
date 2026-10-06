@@ -1,9 +1,11 @@
 import { Link } from "@/lib/router-compat";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ClipboardList, FileCheck2, UploadCloud, UserPlus } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { greeting } from "@/pages/portal/Dashboard";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, num, usdCents } from "@/lib/format";
-import { Card, Loadable, PageHeader, Stat, Table } from "@/components/ui";
+import { Card, Loadable, Stat, Table } from "@/components/ui";
 import { Bars } from "@/components/report/common";
 
 type Dash = {
@@ -19,9 +21,16 @@ const FUNNEL: [string, string][] = [["signed_up", "Signed up"], ["baa_signed", "
 
 export default function AdminDashboard() {
   const d = useAsync(() => rpc<Dash>("admin_dashboard"), []);
+  const { ctx } = useAuth();
   return (
-    <div>
-      <PageHeader title="Dashboard" subtitle="This week and the whole funnel" />
+    <div className="audit-dashboard space-y-5">
+      <section className="dash-hero">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted">{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</p>
+          <h1 className="mt-1">Admin overview</h1>
+          <p className="mt-2 max-w-xl text-sm text-ink-muted">This week's signups, uploads and reports, plus the whole practice funnel.</p>
+        </div>
+      </section>
       <Loadable state={d}>{(x) => (
         <div className="space-y-6">
           {x.alerts.length > 0 && (
@@ -30,9 +39,13 @@ export default function AdminDashboard() {
                 <span className="text-xs text-slate-400">{dateTime(a.at)}</span></li>)}</ul>
             </Card>
           )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Signups this week" value={num(x.this_week.signups)} /><Stat label="Uploads this week" value={num(x.this_week.uploads)} />
-            <Stat label="Reports delivered this week" value={num(x.this_week.reports_delivered)} /><Stat label="Tier 2 requests this week" value={num(x.this_week.tier2_requests)} />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {([["dash-metric-a", UserPlus, "Signups", x.this_week.signups], ["dash-metric-b", UploadCloud, "Uploads", x.this_week.uploads],
+              ["dash-metric-c", FileCheck2, "Reports delivered", x.this_week.reports_delivered], ["dash-metric-d", ClipboardList, "Tier 2 requests", x.this_week.tier2_requests]] as const).map(([cls, Icon, label, v]) => (
+              <div key={label} className={`dash-metric ${cls}`}>
+                <div className="flex items-center justify-between"><span className="dash-metric-icon"><Icon className="h-5 w-5" /></span><strong>{num(v)}</strong></div>
+                <div className="mt-4 flex items-center justify-between text-xs"><span>{label}</span><span className="text-ink-muted">This week</span></div>
+              </div>))}
           </div>
           <Card title="Funnel">
             <Bars data={FUNNEL.map(([k, l]) => ({ stage: l, count: x.funnel[k] ?? 0 }))} x="stage" bars={[{ key: "count", label: "Practices" }]} />

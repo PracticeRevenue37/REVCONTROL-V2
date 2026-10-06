@@ -106,7 +106,9 @@ html.dark .landing-hero-image { opacity: 0.08; }
   .dashboard-shell main { padding-top: 8px; }
   .dashboard-shell nav a { border-radius: 24px; }
   .audit-dashboard { color: var(--dash-ink); }
-  .audit-dashboard h1 { font-size: 26px; }
+  .audit-dashboard h1 { font-size: 26px; color: var(--dash-ink); }
+  .dash-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px; border-radius: 12px; border: 1px solid var(--dash-line); background: linear-gradient(120deg, var(--dash-surface) 40%, var(--dash-tile-a)); box-shadow: 0 12px 30px -20px color-mix(in oklab, var(--dash-chart-a) 45%, transparent); }
+  .audit-dashboard .dash-metric { box-shadow: 0 8px 22px -18px color-mix(in oklab, var(--dash-ink) 40%, transparent); }
   .audit-dashboard h2 { color: var(--dash-ink); }
   .dash-metric { display: block; padding: 18px; border-radius: 8px; color: var(--dash-ink); text-decoration: none; transition: transform 180ms; }
   .dash-metric:hover { transform: translateY(-2px); }
