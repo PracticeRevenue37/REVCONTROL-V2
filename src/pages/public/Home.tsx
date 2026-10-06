@@ -70,7 +70,6 @@ export default function Home() {
       <section className="landing-section mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-[1fr_1.4fr]"><div><span className="landing-kicker">COMMON QUESTIONS</span><h2 className="mt-3 text-3xl md:text-4xl">A little clarity,<br />before you begin.</h2><p className="landing-muted mt-4 max-w-xs text-sm leading-relaxed">What to expect from your first revenue cycle audit.</p></div><div className="landing-faq">{faq.map(([q, a]) => <details key={q} className="border-b border-line py-5"><summary className="flex list-none items-center justify-between gap-4 text-sm font-semibold">{q}<ChevronDown className="h-4 w-4 shrink-0" /></summary><p className="landing-muted mt-3 pr-6 text-sm leading-relaxed">{a}</p></details>)}</div></section>
 
       <section className="landing-closing"><div className="mx-auto max-w-3xl px-5 py-16 text-center"><span className="landing-closing-label text-xs font-semibold uppercase">YOUR NEXT STEP</span><h2 className="mt-4 text-3xl md:text-4xl">Start with a clearer picture.</h2><p className="mt-4 text-sm">A free audit. Your real billing reports. A focused action plan.</p><LinkButton to="/free-audit" className="landing-primary mt-7 min-h-12 px-6">Get your free audit <ArrowRight className="h-4 w-4" /></LinkButton></div>
-        <div className="landing-wordmark" aria-hidden="true">UCONTROL BILLING</div>
       </section>
     </div>
   );
