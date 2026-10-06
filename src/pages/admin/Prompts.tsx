@@ -10,6 +10,35 @@ type Stats = { by_prompt: { prompt_version_id: string; version: number; encounte
   by_category: { category: string; decisions: number; agreement_pct: number | null }[];
   by_coder: { coder: string; decisions: number; agreement_pct: number | null; avg_minutes_per_encounter: number | null }[] };
 
+/** PRD 16.3 targets for AI chart review agreement with coders. */
+const TARGETS = { em_level: 90, procedure: 95 } as const;
+type Eval = Record<string, { em_level: { decisions: number; accepted: number }; procedure: { decisions: number; accepted: number } }>;
+
+/** Agreement per prompt version, split into E/M level and procedure findings, from existing first-review QA decisions. */
+async function loadEval(): Promise<Eval> {
+  const [ai, fs, qa] = await Promise.all([
+    supabase.from("ai_reviews").select("id,prompt_version_id").limit(10000),
+    supabase.from("findings").select("id,category,evidence").eq("engine", "chart_review").in("category", ["em_level", "procedure"]).limit(10000),
+    supabase.from("qa_reviews").select("finding_id,decision,is_second_review").eq("is_second_review", false).limit(20000),
+  ]);
+  for (const r of [ai, fs, qa]) if (r.error) throw r.error;
+  const pvOf = new Map((ai.data ?? []).map((a: { id: string; prompt_version_id: string | null }) => [a.id, a.prompt_version_id]));
+  const dec = new Map((qa.data ?? []).map((q: { finding_id: string; decision: string }) => [q.finding_id, q.decision]));
+  const out: Eval = {};
+  for (const f of (fs.data ?? []) as { id: string; category: "em_level" | "procedure"; evidence: { ai_review_id?: string } | null }[]) {
+    const pv = pvOf.get(f.evidence?.ai_review_id ?? ""); const d = dec.get(f.id);
+    if (!pv || !d) continue;
+    const e = (out[pv] ??= { em_level: { decisions: 0, accepted: 0 }, procedure: { decisions: 0, accepted: 0 } });
+    e[f.category].decisions++; if (d === "accept") e[f.category].accepted++;
+  }
+  return out;
+}
+function EvalCell({ c, target }: { c?: { decisions: number; accepted: number }; target: number }) {
+  if (!c || !c.decisions) return <span className="text-xs text-slate-500">No coder decisions yet</span>;
+  const pctv = Math.round((1000 * c.accepted) / c.decisions) / 10;
+  return <>{pctv}% <span className="text-xs text-slate-500">({c.accepted}/{c.decisions})</span> {pctv >= target ? <Badge tone="green">Pass</Badge> : <Badge tone="red">Fail</Badge>}</>;
+}
+
 /** Current prompt per task; an edit creates a new version; agreement rate per version (PRD 9.7, 12.3). */
 export default function Prompts() {
   const pv = useAsync(async () => {
@@ -18,6 +47,7 @@ export default function Prompts() {
     return data as Pv[];
   }, []);
   const stats = useAsync(() => rpc<Stats>("qa_agreement_stats"), []);
+  const ev = useAsync(loadEval, []);
   const [edit, setEdit] = useState<{ task: string; body: string; model: string; activate: boolean } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const save = async () => {
@@ -37,7 +67,9 @@ export default function Prompts() {
               <Table rows={rows.filter((r) => r.task === task)} rowKey={(r) => r.id} columns={[
                 { key: "version", header: "Version", render: (r) => <>v{r.version} {r.is_active && <Badge tone="green">Active</Badge>}</> },
                 { key: "model", header: "Model" }, { key: "created_at", header: "Created", render: (r) => dateTime(r.created_at) },
-                ...(task === "chart_review" ? [{ key: "agree", header: "Coder agreement", render: (r: Pv) => { const a = agree(r.id); return a ? <>{pct(a.agreement_pct)} over {a.encounters} encounters {a.flagged && <Badge tone="red">Below 90% - revise</Badge>}</> : "-"; } }] : []),
+                ...(task === "chart_review" ? [{ key: "agree", header: "Coder agreement", render: (r: Pv) => { const a = agree(r.id); return a ? <>{pct(a.agreement_pct)} over {a.encounters} encounters {a.flagged && <Badge tone="red">Below 90% - revise</Badge>}</> : "-"; } },
+                  { key: "em", header: `E/M level (target ${TARGETS.em_level}%+)`, render: (r: Pv) => <EvalCell c={ev.data?.[r.id]?.em_level} target={TARGETS.em_level} /> },
+                  { key: "proc", header: `Procedure codes (target ${TARGETS.procedure}%+)`, render: (r: Pv) => <EvalCell c={ev.data?.[r.id]?.procedure} target={TARGETS.procedure} /> }] : []),
                 { key: "a", header: "", render: (r) => !r.is_active && <Button variant="ghost" className="!py-1" onClick={() => activate(r.id)}>Make active</Button> }]} />
             </Card>
           ))}
