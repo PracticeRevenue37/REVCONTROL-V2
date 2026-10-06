@@ -1,82 +1,76 @@
-import { BarChart3, FileCheck2, Lock, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
+import { ArrowRight, BarChart3, Check, ChevronDown, FileCheck2, FileSearch, Lock, ShieldCheck, Sparkles, UploadCloud, UserCheck } from "lucide-react";
 import { LinkButton } from "@/components/ui";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
-import { GlassmorphismCta } from "@/components/ui/glassmorphism-cta";
-import AboutSection from "@/components/ui/about-section";
+import auditDesk from "@/assets/landing-audit.jpg";
+import auditTeam from "@/assets/audit-team.jpg";
+
+const features = [
+  { icon: FileSearch, title: "Find the gaps in your revenue", text: "Bring denials, underpayments and aged A/R into one clear view of your practice’s billing." },
+  { icon: BarChart3, title: "Know where to focus first", text: "Dollar estimates and prioritized findings help your team move from reports to a practical action plan." },
+  { icon: ShieldCheck, title: "Safeguards from the start", text: "Sign a Business Associate Agreement before uploading. Access to your practice’s files is limited and logged." },
+];
+const checks = ["Denials by payer", "Contract underpayments", "A/R aging", "NCCI bundling edits", "E/M coding patterns", "Modifier patterns", "Exclusion screening", "Revenue-cycle workflow"];
+const faq = [
+  ["Is the revenue audit really free?", "Yes. The Tier 1 revenue audit is free. Paid options are discussed only after you see your report."],
+  ["What reports do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. Export guidance is available for your practice-management system."],
+  ["How is my practice’s data protected?", "A Business Associate Agreement is signed before any upload. Files are encrypted and access is limited and logged. Data from practices that do not become clients is deleted 90 days after the report."],
+  ["How long does the audit take?", "The report is usually ready within 30 minutes of a complete upload. Findings that require staff review may take longer to release."],
+  ["Are the dollar estimates guaranteed recoveries?", "No. The report provides screening findings and estimated opportunities, not guaranteed collections or legal advice. Review the supporting evidence before taking action."],
+];
 
 export default function Home() {
   return (
-    <div>
-      <section className="bg-gradient-to-b from-brand-50 to-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">Free revenue cycle audit for medical practices</p>
-            <h1 className="mt-3 text-4xl leading-tight md:text-5xl">Find the money your practice is losing to denials, underpayments and coding gaps</h1>
-            <p className="mt-4 text-lg text-slate-600">Upload your billing reports and get a scored, dollar-quantified audit report, built for dermatology practices.
-              Every calculation is done by rules in code and checked by certified coders.</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <LinkButton to="/free-audit" className="px-6 py-3 text-base">Get your free audit</LinkButton>
-              <LinkButton to="/sample-report" variant="secondary" className="px-6 py-3 text-base">See a sample report</LinkButton>
-              <GlassmorphismCta to="/login?next=%2Fapp%2Fassistant" />
-            </div>
-          </div>
-          <LeakCalculator />
-        </div>
-        <div className="mx-auto max-w-6xl px-4 pb-10 md:px-6">
-          <ul className="grid grid-cols-2 gap-3 text-sm font-medium text-brand-800 md:grid-cols-4">
-            {([[ShieldCheck, "HIPAA safeguards"], [FileCheck2, "BAA signed before upload"], [Lock, "Encrypted"], [UserCheck, "Certified coders"]] as const).map(([I, t]) => (
-              <li key={t} className="ui-trust-pill flex min-h-11 select-none items-center gap-2 rounded-md border border-line bg-white px-3 py-2"><I className="h-5 w-5 flex-none" />{t}</li>))}
+    <div className="landing-page">
+      <section className="landing-hero">
+        <img src={auditDesk} alt="" aria-hidden="true" width={1536} height={1024} fetchPriority="high" className="landing-hero-image" />
+        <div className="landing-hero-content mx-auto max-w-6xl px-5 text-center">
+          <div className="landing-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium"><Sparkles className="h-3.5 w-3.5" /> Free revenue cycle audit <ArrowRight className="h-3.5 w-3.5" /></div>
+          <h1 className="mx-auto mt-5 max-w-3xl">UControl Billing</h1>
+          <p className="landing-hero-heading mx-auto mt-2 max-w-3xl">A clearer view of your practice’s revenue.</p>
+          <p className="landing-muted mx-auto mt-5 max-w-xl text-base leading-relaxed">Find what denials, underpayments and coding gaps could be costing you. Turn your billing reports into a dollar-quantified audit and a focused action plan.</p>
+          <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-3 text-xs font-medium">
+            {[[ShieldCheck, "BAA before upload"], [FileCheck2, "Evidence-based findings"], [Lock, "Encrypted files"]].map(([Icon, text]) => { const I = Icon as typeof Lock; return <li key={text as string} className="flex items-center gap-1.5"><I className="landing-icon h-4 w-4" />{text as string}</li>; })}
           </ul>
-        </div>
-      </section>
-
-      <AboutSection />
-
-      <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-center text-3xl">How it works</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {[[UserCheck, "1. Sign up and sign the BAA", "Create your account, add your providers and sign a Business Associate Agreement. Uploads stay locked until it is signed."],
-            [UploadCloud, "2. Upload your reports", "Export payment, charge and A/R aging reports (CSV, Excel, 835 or 837P) from your PM system. We guide you step by step."],
-            [BarChart3, "3. Get your scored report", "Denials, underpayments, A/R, NCCI edits, E/M patterns, modifiers, exclusion screening and workflow, with dollar estimates."]]
-            .map(([Icon, t, d]) => {
-              const I = Icon as typeof UserCheck;
-              return (
-                <div key={t as string} className="rounded-lg border border-slate-200 p-6">
-                  <I className="h-8 w-8 text-brand-700" />
-                  <h3 className="mt-4 text-lg">{t as string}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{d as string}</p>
-                </div>
-              );
-            })}
-        </div>
-      </section>
-
-      <section className="bg-slate-50">
-        <div className="mx-auto max-w-6xl px-4 py-16">
-          <h2 className="text-center text-3xl">What the audit checks</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {["Denials by payer and preventable reasons", "Underpayments vs your contracts", "Days in A/R and aging", "NCCI bundling and unit edits",
-              "E/M levels vs specialty benchmarks", "Modifier 25 and 59 patterns", "OIG / SAM exclusion screening", "Enrollment, credentialing and front-desk workflow"]
-              .map((t) => <div key={t} className="flex items-start gap-2 rounded-md bg-white p-4 text-sm shadow-sm"><FileCheck2 className="h-4 w-4 flex-none text-brand-700" />{t}</div>)}
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <LinkButton to="/free-audit" className="landing-primary min-h-12 px-6">Get your free audit <ArrowRight className="h-4 w-4" /></LinkButton>
+            <LinkButton to="/sample-report" variant="secondary" className="landing-secondary min-h-12 px-6">Explore a sample report</LinkButton>
+          </div>
+          <p className="landing-muted mt-9 text-xs">Your existing reports. One connected view.</p>
+          <div className="landing-report-types mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-5 text-sm font-semibold sm:grid-cols-4">
+            {[[FileCheck2, "Payment detail"], [UploadCloud, "835 / 837P files"], [BarChart3, "A/R aging"], [FileSearch, "Charge detail"]].map(([Icon, text]) => { const I = Icon as typeof Lock; return <span key={text as string} className="flex items-center justify-center gap-2"><I className="h-5 w-5 shrink-0" />{text as string}</span>; })}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="grid gap-6 md:grid-cols-3">
-          {[[ShieldCheck, "BAA before any upload", "We act as your business associate under HIPAA from the first file."],
-            [Lock, "Encrypted, access-logged", "Encryption in transit and at rest, patient identifiers field-encrypted, every access logged."],
-            [UserCheck, "Certified coders verify", "AI assists; a certified coder signs off on every chart-level finding."]]
-            .map(([Icon, t, d]) => {
-              const I = Icon as typeof Lock;
-              return <div key={t as string} className="flex gap-3"><I className="h-6 w-6 flex-none text-brand-700" /><div><div className="font-semibold">{t as string}</div><div className="text-sm text-slate-600">{d as string}</div></div></div>;
-            })}
+      <section className="landing-section mx-auto max-w-6xl px-5 text-center">
+        <span className="landing-eyebrow inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs"><Sparkles className="h-3 w-3" /> A connected approach</span>
+        <h2 className="mx-auto mt-4 max-w-xl text-3xl md:text-4xl">One audit. A complete picture<br className="hidden sm:block" /> of your revenue cycle.</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {features.map(({ icon: Icon, title, text }) => <article key={title} className="landing-feature"><span className="landing-feature-icon mx-auto"><Icon className="h-6 w-6" /></span><h3 className="mt-6 text-lg">{title}</h3><p className="landing-muted mt-3 text-sm leading-relaxed">{text}</p></article>)}
         </div>
-        <div className="mt-12 rounded-xl bg-brand-800 p-10 text-center text-white">
-          <h2 className="text-3xl text-white">See what you're leaving on the table</h2>
-          <p className="mt-2 text-brand-100">Free. About 30 minutes after your reports are uploaded.</p>
-          <LinkButton to="/free-audit" variant="secondary" className="mt-6 px-6 py-3 text-base">Get your free audit</LinkButton>
+      </section>
+
+      <section className="landing-soft-band">
+        <div className="landing-section mx-auto max-w-6xl px-5">
+          <div className="text-center"><span className="landing-kicker">THE REPORT</span><h2 className="mx-auto mt-3 max-w-xl text-3xl md:text-4xl">Less searching through spreadsheets.<br className="hidden sm:block" /> More clarity on what comes next.</h2></div>
+          <div className="mt-10 grid items-center gap-8 md:grid-cols-2">
+            <div className="landing-report-preview"><div className="flex items-center justify-between border-b border-line pb-4"><span className="text-sm font-semibold">RCM &amp; A/R Audit</span><span className="landing-eyebrow rounded-full px-2 py-1 text-xs">Report overview</span></div><div className="mt-6 flex items-start gap-3"><FileCheck2 className="landing-icon h-9 w-9 shrink-0" /><div><h3 className="text-xl">Your practice, your numbers</h3><p className="landing-muted mt-2 text-sm">Findings. Supporting evidence. Next steps.</p></div></div><ul className="mt-6 grid gap-3 sm:grid-cols-2">{checks.map(text => <li key={text} className="flex items-center gap-2 text-sm"><Check className="landing-icon h-4 w-4 shrink-0" />{text}</li>)}</ul><div className="mt-6 border-t border-line pt-4"><LinkButton to="/sample-report" variant="ghost" className="landing-text-link px-0">Open the fictional sample <ArrowRight className="h-4 w-4" /></LinkButton></div></div>
+            <div className="max-w-md"><h3 className="text-2xl">The evidence behind every opportunity.</h3><p className="landing-muted mt-4 leading-relaxed">See estimated revenue opportunities alongside payer trends, coding patterns and a prioritized action plan. Share the full report with your team or save a PDF for review.</p><ul className="mt-5 space-y-3 text-sm">{["Scored revenue-cycle overview", "Dollar estimates with supporting findings", "A practical plan for your team"].map(t => <li key={t} className="flex gap-2"><Check className="landing-icon h-4 w-4 shrink-0" />{t}</li>)}</ul><LinkButton to="/free-audit" className="landing-primary mt-6">Start my free audit <ArrowRight className="h-4 w-4" /></LinkButton></div>
+          </div>
         </div>
+      </section>
+
+      <section id="how-it-works" className="landing-section mx-auto max-w-6xl scroll-mt-24 px-5">
+        <div className="text-center"><span className="landing-kicker">HOW IT WORKS</span><h2 className="mt-3 text-3xl md:text-4xl">From billing reports to a clear plan.</h2></div>
+        <div className="mt-10 grid gap-8 md:grid-cols-3">{[[UserCheck, "01", "Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], [UploadCloud, "02", "Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], [BarChart3, "03", "Review your audit", "See your scored report, estimated opportunities and prioritized findings. Review evidence with your team."]].map(([Icon, n, title, text]) => { const I = Icon as typeof Lock; return <div key={n as string} className="landing-step"><div className="flex items-center justify-between"><I className="landing-icon h-6 w-6" /><span className="landing-step-number font-serif text-3xl">{n as string}</span></div><h3 className="mt-5 text-xl">{title as string}</h3><p className="landing-muted mt-3 text-sm leading-relaxed">{text as string}</p></div>; })}</div>
+      </section>
+
+      <section className="landing-soft-band"><div className="landing-section mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-2"><div><span className="landing-kicker">A CLOSER LOOK</span><h2 className="mt-3 text-3xl md:text-4xl">Put a number on<br />the missed opportunities.</h2><p className="landing-muted mt-5 max-w-md leading-relaxed">Start with an illustrative estimate. Your free audit goes further, using your own billing reports to identify the patterns behind the numbers.</p><img src={auditTeam} alt="Practice administrators reviewing billing reports together" width={1600} height={800} loading="lazy" className="mt-7 aspect-[2/1] w-full rounded-md object-cover" /></div><LeakCalculator /></div></section>
+
+      <section className="landing-section mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-[1fr_1.4fr]"><div><span className="landing-kicker">COMMON QUESTIONS</span><h2 className="mt-3 text-3xl md:text-4xl">A little clarity,<br />before you begin.</h2><p className="landing-muted mt-4 max-w-xs text-sm leading-relaxed">What to expect from your first revenue cycle audit.</p></div><div className="landing-faq">{faq.map(([q, a]) => <details key={q} className="border-b border-line py-5"><summary className="flex list-none items-center justify-between gap-4 text-sm font-semibold">{q}<ChevronDown className="h-4 w-4 shrink-0" /></summary><p className="landing-muted mt-3 pr-6 text-sm leading-relaxed">{a}</p></details>)}</div></section>
+
+      <section className="landing-closing"><div className="mx-auto max-w-3xl px-5 py-16 text-center"><span className="landing-closing-label text-xs font-semibold uppercase">YOUR NEXT STEP</span><h2 className="mt-4 text-3xl md:text-4xl">Start with a clearer picture.</h2><p className="mt-4 text-sm">A free audit. Your real billing reports. A focused action plan.</p><LinkButton to="/free-audit" className="landing-primary mt-7 min-h-12 px-6">Get your free audit <ArrowRight className="h-4 w-4" /></LinkButton></div>
+        <div className="landing-wordmark" aria-hidden="true">UCONTROL BILLING</div>
       </section>
     </div>
   );
