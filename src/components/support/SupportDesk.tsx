@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CheckCircle2, Clock, Inbox, MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/hooks";
@@ -22,7 +23,6 @@ export function SupportDesk({ staff }: { staff: boolean }) {
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const list = useAsync(async () => {
     let q = db.from("support_tickets").select("id,org_id,subject,status,created_at,updated_at,organizations(name)").order("updated_at", { ascending: false }).limit(200);
-    if (filter !== "all") q = q.eq("status", filter);
     const { data, error } = await q;
     if (error) throw error;
     return data as Ticket[];
@@ -42,7 +42,22 @@ export function SupportDesk({ staff }: { staff: boolean }) {
     list.reload(true);
   };
 
+  const all = list.data ?? [];
+  const count = (s: string) => (s === "all" ? all.length : all.filter((t) => t.status === s).length);
+  const shown = { ...list, data: list.data && (filter === "all" ? all : all.filter((t) => t.status === filter)) };
+  const TILES = [["open", "Waiting for support", Clock, "dash-metric-a"], ["answered", "Support replied", MessageCircle, "dash-metric-b"],
+    ["resolved", "Resolved", CheckCircle2, "dash-metric-c"], ["all", "All requests", Inbox, "dash-metric-d"]] as const;
   return (
+    <div className="space-y-6">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {TILES.map(([key, label, Icon, cls]) => (
+        <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
+          className={`dash-metric ${cls} text-left ${filter === key ? "ring-2 ring-brand-700" : ""}`}>
+          <Icon className="h-5 w-5" />
+          <span className="admin-metric-label">{label}</span><strong>{list.data ? count(key) : "–"}</strong>
+          <span className="admin-metric-period">{filter === key ? "Showing now" : "Click to show"}</span>
+        </button>))}
+    </div>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-4">
         {!staff && (
@@ -56,12 +71,8 @@ export function SupportDesk({ staff }: { staff: boolean }) {
         )}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <Card title={staff ? "Requests" : "My questions"}>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {["open", "answered", "resolved", "all"].map((s) => (
-              <Button key={s} variant={filter === s ? "primary" : "secondary"} onClick={() => setFilter(s)}>{s === "all" ? "All" : STATUS[s][0]}</Button>
-            ))}
-          </div>
-          <Loadable state={list}>{(rows) => rows.length === 0 ? <p className="text-sm text-ink-muted">No requests here.</p> : (
+
+          <Loadable state={shown}>{(rows) => rows.length === 0 ? <p className="text-sm text-ink-muted">{staff ? "No requests yet. When a practice asks a question from its Help & support page, it appears here." : "No questions yet. Use the form above to ask our team."}</p> : (
             <ul className="space-y-2">
               {rows.map((t) => (
                 <li key={t.id}>
@@ -81,6 +92,7 @@ export function SupportDesk({ staff }: { staff: boolean }) {
         {selected ? <Thread key={selected} id={selected} staff={staff} onChange={() => list.reload(true)} />
           : <Card><p className="text-sm text-ink-muted">Choose a request to see the conversation.</p></Card>}
       </div>
+    </div>
     </div>
   );
 }
