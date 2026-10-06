@@ -67,7 +67,7 @@ export const demoHearingReport: RcmAuditReport = {
         },
         {
           "kind": "text",
-          "value": "Confidential. This report contains protected health information and is intended only for authorized BVHA staff. Findings are drawn from billing records; each should be confirmed against the clinical chart. Recovery figures are estimates."
+          "value": "Sample report. Every patient, account, date and dollar amount here is fictional and shown only to illustrate the report format. Recovery figures are estimates."
         },
         {
           "kind": "contact",
