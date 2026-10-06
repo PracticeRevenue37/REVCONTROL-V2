@@ -1,4 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import type { ComponentProps } from "react";
+
+/** Chat links to app pages open inside the app; other links open in a new tab. */
+function InAppLink({ href = "", children, node: _n, ...rest }: ComponentProps<"a"> & { node?: unknown }) {
+  if (href.startsWith("/")) return <a href={href} onClick={(e) => { e.preventDefault(); window.history.pushState({}, "", href); window.dispatchEvent(new PopStateEvent("popstate")); }} {...rest}>{children}</a>;
+  return <a href={href} target="_blank" rel="noreferrer" {...rest}>{children}</a>;
+}
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -367,7 +374,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
                         {p.text}
                       </p>
                     ) : (
-                      <MessageResponse key={i}>{p.text}</MessageResponse>
+                      <MessageResponse key={i} linkSafety={{ enabled: false }} components={{ a: InAppLink }}>{p.text}</MessageResponse>
                     );
                   if (p.type === "file" && p.mediaType.startsWith("image/"))
                     return (
