@@ -61,7 +61,7 @@ export function RcmReport({ report, sample = false }: { report: RcmAuditReport; 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const toc = useMemo(() => report.pages.filter((page, i) => i > 0 && report.pages[i-1]?.nav !== page.nav).map(p => ({ nav:p.nav,number:p.number })),[report]);
-  const [mask, setMask] = useState(!sample);
+  const [mask, setMask] = useState(true);
   const categories = useMemo(() => [...new Set(report.pages.filter(p => p.nav === 'Appendix').slice(0,3).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
   useEffect(() => { const previous = document.title; document.title = report.pdfName.replace(/\.pdf$/, ''); return () => {document.title = previous}; },[report]);
   function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }

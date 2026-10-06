@@ -2,7 +2,7 @@ export const BAA_VERSION = "2026-09";
 export const BRAND_NAME = "UControl Billing";
 export const BRAND_TAGLINE = "Revenue Cycle Management";
 export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined) || "";
-export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || "support@yourdomain.com";
+export const SUPPORT_EMAIL = "support@ucontrolbilling.com";
 export const GTM_ID = (import.meta.env.VITE_GTM_ID as string | undefined) || "";
 
 export const SPECIALTIES = ["Dermatology", "Audiology / hearing aids", "Family medicine", "Internal medicine", "Orthopedics", "Cardiology", "Pediatrics", "Other"];
