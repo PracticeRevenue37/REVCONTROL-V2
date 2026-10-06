@@ -20,7 +20,7 @@ export function dateTime(v: string | null | undefined, timeZone?: string) {
 export const ENGINE_LABEL: Record<string, string> = {
   denials: "Denials", ar: "A/R and collections", ncci: "NCCI bundling edits", underpayment: "Underpayments",
   em_distribution: "E/M level patterns", modifiers: "Modifier use", icd10: "ICD-10 and medical necessity",
-  hygiene: "Billing hygiene", specialty: "Dermatology rules", exclusion: "Exclusion screening (OIG / SAM)",
+  hygiene: "Billing hygiene", specialty: "Specialty rules", exclusion: "Exclusion screening (OIG / SAM)",
   enrollment: "Enrollment and credentialing", workflow: "Front-end workflow", chart_review: "Chart review",
 };
 export const BUCKET_LABEL: Record<string, string> = {
