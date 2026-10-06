@@ -60,6 +60,7 @@ export default function AdminReport() {
           <ReportView p={r.payload} runId={runId} readOnly />
         </div>
       )}</Loadable>
+      </div>
       <Modal open={!!edit} onClose={() => setEdit(null)} title="Correct finding" footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save</Button></>}>
         {edit && <div className="space-y-3">
           {err && <Alert kind="error">{err}</Alert>}
