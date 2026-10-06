@@ -19,9 +19,9 @@ export function PublicLayout() {
 
   const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}>
       <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
           <Brand />
           <nav className="hidden items-center gap-6 md:flex">
             {nav.map(([to, label]) => <NavLink key={to} to={to} className="text-sm text-slate-600 no-underline hover:text-slate-900">{label}</NavLink>)}

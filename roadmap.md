@@ -1,4 +1,5 @@
 # Current request
+- [ ] Match the supplied landing-page reference on the homepage; preserve signup, report links, and calculations.
 - [x] Match the supplied practice-dashboard reference; charts/export and narrow-screen layout verified with the existing fictional sample, build passes.
 - [ ] Verify redesigned dashboard with live practice data — blocked: available session is a staff admin requiring the user's authenticator code.
 - [x] Adapt the uploaded About section design for the audit home page.

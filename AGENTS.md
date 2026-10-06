@@ -18,3 +18,4 @@
 - The public About section is a dedicated reusable component with a local editorial image; shared interaction states live in src/styles.css. Why: keep the supplied design adapted to the audit product and interaction behavior consistent across areas.
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
 - Practice dashboard charts are composed in a browser-safe AuditOverview component from the existing published ReportPayload; dashboard-only styles use global semantic tokens. Why: visual changes must not alter audit calculations or other portal pages.
+- Homepage presentation uses landing-scoped semantic CSS roles and existing signup/report destinations. Why: reference-based styling must not change other public pages or audit logic.
