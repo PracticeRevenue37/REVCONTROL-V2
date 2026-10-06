@@ -1,4 +1,6 @@
 # Current request
+- [x] Restyle the admin dashboard from the supplied light-sidebar reference using existing counts and activity data.
+- [ ] Verify the admin redesign while signed in — blocked by the required authenticator step; isolated chart layout can be checked separately.
 - [x] Rebuild the public hearing sample from fixed-seed fictional records; reconcile report totals, preserve the $2,500 FEP cap, and remove prior identifiers/contact details.
 - [x] Match the floating chat icon and hover robot to the supplied blue-and-white robot reference; preview build passes. Signed-in visual check blocked by unavailable portal session.
 - [x] Add robot greeting on floating chat-icon hover; signed-in hover, image, dismissal, keyboard focus, Escape and chat navigation verified.
