@@ -540,6 +540,21 @@ html.dark .guide-suggestion-icon { color: var(--chat-ink); }
 .guide-scroll { background: var(--chat-surface); color: var(--chat-ink); border-color: var(--chat-line); }
 .guide-attachment { border-color: var(--chat-line); background: var(--chat-soft); }
 .guide-error { background: var(--chat-error-surface); color: var(--chat-error-ink); border-color: var(--chat-error-ink); }
+.guide-launcher { position: fixed; right: 16px; bottom: 16px; z-index: 40; }
+.guide-launcher-button.ui-control { width: 64px; height: 64px; padding: 0; border-radius: 50%; background: transparent; }
+.guide-launcher-icon { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(var(--chat-shadow)); transition: transform 200ms ease; }
+.guide-launcher-greeting { position: absolute; bottom: 100%; right: 0; width: min(320px, calc(100vw - 32px)); padding-bottom: 12px; visibility: hidden; opacity: 0; transform: translateY(12px) scale(.96); transform-origin: bottom right; transition: opacity 220ms ease, transform 220ms ease, visibility 220ms; pointer-events: none; }
+.guide-launcher:hover .guide-launcher-greeting, .guide-launcher:focus-within .guide-launcher-greeting { visibility: visible; opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.guide-launcher[data-dismissed="true"] .guide-launcher-greeting { visibility: hidden; opacity: 0; pointer-events: none; }
+.guide-launcher:hover .guide-launcher-icon { transform: translateY(-3px); }
+.guide-launcher-bubble { position: relative; background: var(--chat-surface); color: var(--chat-ink); border: 2px solid var(--chat-line); border-radius: 24px 24px 24px 6px; padding: 18px 22px; box-shadow: var(--chat-shadow); }
+.guide-launcher-bubble::after { content: ""; position: absolute; bottom: -9px; left: 42px; width: 16px; height: 16px; background: var(--chat-surface); border-right: 2px solid var(--chat-line); border-bottom: 2px solid var(--chat-line); transform: rotate(45deg); }
+.guide-launcher-name { display: block; color: var(--chat-muted); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.guide-launcher-bubble p { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.guide-launcher-robot { display: block; width: 148px; height: 148px; object-fit: contain; margin: 8px 0 -12px 8px; transform-origin: bottom center; }
+.guide-launcher:hover .guide-launcher-robot { animation: guide-hello 700ms ease-out; }
+@keyframes guide-hello { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 65% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .guide-launcher-greeting, .guide-launcher-icon { transition: none; transform: none; } .guide-launcher:hover .guide-launcher-robot { animation: none; } }
 @keyframes guide-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1023px) {
   .guide-history { padding: 0; }
