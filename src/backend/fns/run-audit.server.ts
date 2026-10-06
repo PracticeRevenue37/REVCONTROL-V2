@@ -270,9 +270,12 @@ async function narrate(db: SupabaseClient, payload: Payload) {
   const model = Deno.env.get("ANTHROPIC_MODEL") || prompt?.model || DEFAULT_NARRATIVE_MODEL;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey) {
+    const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
+      .map((n) => Math.round(n * 100) / 100).sort((a, b) => a - b).join(", ");
+    const allowedRule = `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;
     for (let i = 0; i < 2; i++) {             // first try + one retry
       try {
-        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)), summary, apiKey, model);
+        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)) + allowedRule, summary, apiKey, model);
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
         const ok = check.ok && ai.pinned;
