@@ -1,31 +1,115 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 
-const SYSTEM = `You are "Audit Guide", the in-app helper for a free AI-assisted billing and revenue cycle audit platform for medical practices.
-Help practice owners and billing staff understand and complete every step: sign-up, practice profile (group NPI, Tax ID last 4, locations, providers, payers), signing the BAA (uploads are blocked until it is signed), the upload center (which reports to export from their PM/EHR system, file status chips Parsing / Needs mapping / Ready / Failed, column mapping), the 10 workflow questions (eligibility checks, prior authorization, credentialing), running the audit, and reading the report (denials, A/R days, net collection rate, underpayments, NCCI edits, E/M distribution, modifier use, exclusion screening, dollar estimates, Tier 2 documentation audit, booking a review call).
-If the user sends a screenshot or image, read it carefully and explain what it shows and what to do next.
-Be friendly and simple; answer in the same language the user writes in (English, Urdu or Roman Urdu). Use short steps and markdown lists.
-Never ask users to paste patient names, dates of birth or other patient details into chat; if they do, remind them not to share patient information here.
-Dollar figures in reports are estimates only, not a determination of overpayment. You do not give legal advice or final coding determinations.`;
+const HOURLY_LIMIT = 40;
+const MAX_MESSAGES = 20;
+const MAX_CHARS = 4000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
-async function verifyUser(request: Request) {
-  const auth = request.headers.get("authorization");
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-  if (!auth?.startsWith("Bearer ") || !url || !key) return false;
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: auth } });
-  return r.ok;
+/** Real pages and the button labels on them. The bot may only mention these. */
+const PAGES = `Pages you may link to (use markdown links like [Upload center](/app/upload); only these pages and buttons exist):
+- [Dashboard](/app) — overview, "Upload reports" button
+- [Setup](/app/onboarding) — practice profile, locations, providers and payers; final step has the "Run my audit" button
+- [Sign BAA](/app/baa) — Business Associate Agreement, "Sign agreement" button (owner only; uploads are blocked until signed)
+- [Upload center](/app/upload) — upload each report; "Retry" on failed files; files needing mapping open a column-mapping screen
+- [Workflow questions](/app/questionnaire) — 10 questions, "Save answers" button
+- [Audits and reports](/app/audits) — past audits; open a report to see "Download PDF", "Book a review call" and "Get the full documentation audit"
+- [Settings](/app/settings) — profile, team, security (6-digit code), CRM sync status
+- [Audit Guide](/app/assistant) — this chat
+Never invent other pages, menus or buttons.`;
+
+const SYSTEM = `You are "Audit Guide", the in-app helper for a free AI-assisted billing and revenue cycle audit platform for medical practices.
+Help practice owners and billing staff understand and complete every step: practice profile (group NPI, Tax ID last 4, locations, providers, payers), signing the BAA, the upload center (which reports to export from their PM/EHR system, file status chips Parsing / Needs mapping / Ready / Failed, column mapping), the 10 workflow questions, running the audit, and reading the report (denials, A/R days, net collection rate, underpayments, NCCI edits, E/M distribution, modifier use, exclusion screening, dollar estimates, Tier 2 documentation audit, booking a review call).
+If the user sends a screenshot, read it carefully and explain what it shows and what to do next.
+Be friendly and simple; answer in the same language the user writes in (English, Urdu or Roman Urdu). Use short steps and markdown lists.
+Use the "User progress" section to tell the user exactly what their next step is, and link that page.
+Never ask users to paste patient names, dates of birth or other patient details into chat; if they do, remind them not to share patient information here.
+Dollar figures in reports are estimates only, not a determination of overpayment. You do not give legal advice or final coding determinations.
+
+${PAGES}`;
+
+const text = (msg: string, status = 400) => new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+
+function validate(messages: UIMessage[]): string | null {
+  if (!Array.isArray(messages) || !messages.length) return "Please type a question.";
+  if (messages.length > MAX_MESSAGES) return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
+  for (const m of messages) {
+    const parts = m.parts ?? [];
+    const chars = parts.reduce((n, p) => n + (p.type === "text" ? p.text.length : 0), 0);
+    if (chars > MAX_CHARS) return `Each message can be at most ${MAX_CHARS} characters. Please shorten it.`;
+    const files = parts.filter((p) => p.type === "file") as { mediaType?: string; url?: string }[];
+    if (files.length > 1) return "Please send one screenshot per message.";
+    for (const f of files) {
+      if (!IMAGE_TYPES.includes(String(f.mediaType).toLowerCase())) return "Only PNG, JPG or WEBP screenshots are supported.";
+      const b64 = String(f.url ?? "").split(",")[1] ?? "";
+      if (b64.length * 0.75 > MAX_IMAGE_BYTES) return "Screenshots can be at most 4 MB. Please crop or resize it.";
+    }
+  }
+  return null;
+}
+
+/** Reads the caller's own progress with their token (RLS applies). Only counts and statuses — never patient data. */
+async function progress(token: string): Promise<{ userId: string | null; summary: string }> {
+  const url = process.env["SUPABASE_URL"] ?? (import.meta.env.VITE_SUPABASE_URL as string | undefined);
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined);
+  if (!url || !key) return { userId: null, summary: "" };
+  const db = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data: u } = await db.auth.getUser(token);
+  if (!u.user) return { userId: null, summary: "" };
+  const [ctx, ob, files, run] = await Promise.all([
+    db.rpc("my_context"), db.rpc("onboarding_status"),
+    db.from("files").select("detected_type,status").is("parent_file_id", null).limit(50),
+    db.from("audit_runs").select("tier,status,created_at").order("created_at", { ascending: false }).limit(1),
+  ]);
+  const c = (ctx.data ?? {}) as { role?: string; org_name?: string };
+  const o = (ob.data ?? {}) as Record<string, boolean>;
+  const yn = (b: unknown) => (b ? "done" : "not done");
+  const fileList = (files.data ?? []) as { detected_type: string | null; status: string }[];
+  const byStatus = fileList.reduce<Record<string, number>>((m, f) => ((m[f.status] = (m[f.status] ?? 0) + 1), m), {});
+  const types = [...new Set(fileList.map((f) => f.detected_type).filter(Boolean))].join(", ");
+  const latest = (run.data ?? [])[0] as { tier: number; status: string } | undefined;
+  const summary = `User progress (from the app, not from the user):
+- Role: ${c.role ?? "unknown"}; practice: ${c.org_name ?? "unknown"}
+- Practice profile: ${yn(o["profile"])}; locations: ${yn(o["locations"])}; providers: ${yn(o["providers"])}; payers: ${yn(o["payers"])}
+- BAA signed: ${o["baa"] ? "yes" : "NO — uploads are blocked until the practice owner signs it at /app/baa"}
+- Files uploaded: ${fileList.length}${fileList.length ? ` (${Object.entries(byStatus).map(([s, n]) => `${n} ${s}`).join(", ")}; types: ${types || "unknown"})` : ""}; required uploads complete: ${o["upload"] ? "yes" : "no"}
+- Workflow questions: ${yn(o["questionnaire"])}
+- Latest audit: ${latest ? `Tier ${latest.tier}, status ${latest.status}` : "none started yet"}`;
+  return { userId: u.user.id, summary };
 }
 
 export const Route = createFileRoute("/api/assistant")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        if (!(await verifyUser(request))) return new Response("Please sign in again.", { status: 401 });
+        const auth = request.headers.get("authorization");
+        if (!auth?.startsWith("Bearer ")) return text("Please sign in again.", 401);
+        const { userId, summary } = await progress(auth.slice(7)).catch(() => ({ userId: null, summary: "" }));
+        if (!userId) return text("Please sign in again.", 401);
         const apiKey = process.env["LOVABLE_API_KEY"];
-        if (!apiKey) return new Response("Assistant is not configured.", { status: 500 });
-        const { messages } = (await request.json()) as { messages: UIMessage[] };
+        if (!apiKey) return text("Assistant is not configured.", 500);
+
+        const body = (await request.json().catch(() => ({}))) as { messages?: UIMessage[] };
+        const messages = body.messages ?? [];
+        const bad = validate(messages);
+        if (bad) return text(bad, 400);
+
+        // Hourly limit, counted and written on the server only (service role).
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const since = new Date(Date.now() - 3600_000).toISOString();
+        const { count, error: cErr } = await supabaseAdmin.from("assistant_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
+        if (cErr) { console.error("[assistant] usage count failed", cErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
+        if ((count ?? 0) >= HOURLY_LIMIT) return text("You've reached the hourly limit, please try again later", 429);
+        const last = messages[messages.length - 1];
+        const hadImage = !!last?.parts?.some((p) => p.type === "file");
+        const { data: row } = await supabaseAdmin.from("assistant_usage").insert({ user_id: userId, had_image: hadImage }).select("id").single();
+
         let runId: string | undefined;
         const anthropic = createAnthropic({
           baseURL: "https://ai.gateway.lovable.dev/v1",
@@ -41,11 +125,15 @@ export const Route = createFileRoute("/api/assistant")({
         });
         const result = streamText({
           model: anthropic("anthropic/claude-sonnet-5"),
-          system: SYSTEM,
+          system: `${SYSTEM}\n\n${summary}`,
           maxOutputTokens: 4000,
           maxRetries: 0,
           abortSignal: request.signal,
           messages: await convertToModelMessages(messages),
+          onFinish: async ({ totalUsage }) => {
+            if (!row?.id) return;
+            await supabaseAdmin.from("assistant_usage").update({ input_tokens: totalUsage.inputTokens ?? null, output_tokens: totalUsage.outputTokens ?? null }).eq("id", row.id);
+          },
         });
         return result.toUIMessageStreamResponse({
           originalMessages: messages,

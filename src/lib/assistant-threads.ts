@@ -2,13 +2,26 @@ import type { UIMessage } from "ai";
 
 export type Thread = { id: string; title: string; updatedAt: number; messages: UIMessage[] };
 const KEY = "rcm-assistant-threads";
+const MAX_THREADS = 10;
 
+/** Threads live in sessionStorage (gone when the tab closes or the user signs out); screenshots are never stored. */
 export function loadThreads(): Thread[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(KEY) || "[]") as Thread[]; } catch { return []; }
+  try { localStorage.removeItem(KEY); } catch { /* old storage */ }
+  try { return JSON.parse(sessionStorage.getItem(KEY) || "[]") as Thread[]; } catch { return []; }
 }
+const stripImages = (messages: UIMessage[]): UIMessage[] => messages.map((m) => {
+  if (!m.parts?.some((p) => p.type === "file")) return m;
+  const parts = m.parts.filter((p) => p.type !== "file");
+  return { ...m, parts: [...parts, { type: "text", text: "[screenshot sent]" }] as UIMessage["parts"] };
+});
 export function saveThreads(t: Thread[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* storage full (large images) */ }
+  const clean = [...t].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_THREADS).map((x) => ({ ...x, messages: stripImages(x.messages) }));
+  try { sessionStorage.setItem(KEY, JSON.stringify(clean)); } catch { /* storage full */ }
+}
+export function clearThreads() {
+  if (typeof window === "undefined") return;
+  try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
 export function createThread(): Thread {
   const t: Thread = { id: crypto.randomUUID().slice(0, 8), title: "New chat", updatedAt: Date.now(), messages: [] };

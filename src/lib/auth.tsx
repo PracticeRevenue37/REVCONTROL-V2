@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { clearThreads } from "./assistant-threads";
 
 export type Role = "practice_owner" | "practice_member" | "coder" | "sales" | "admin";
 export type UserContext = {
@@ -41,7 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadCtx(data.session);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === "SIGNED_OUT") clearThreads();
       setSession(s);
       setTimeout(() => loadCtx(s), 0);
     });
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadCtx]);
 
   const signOut = useCallback(async (reason?: string) => {
+    clearThreads();
     await supabase.auth.signOut();
     setCtx(null);
     if (reason) sessionStorage.setItem("signout_reason", reason);
