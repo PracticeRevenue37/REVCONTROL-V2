@@ -21,6 +21,9 @@ const AuthContext = createContext<AuthState>({ session: null, ctx: null, loading
 export const useAuth = () => useContext(AuthContext);
 export const isInternal = (r?: Role | null) => r === "coder" || r === "sales" || r === "admin";
 
+// Two-step sign-in (6-digit code) enforcement. Set to true to require the code again.
+export const TWO_STEP_SIGNIN_ENABLED = false;
+
 // PRD 13.2: internal session idle timeout 15 minutes, client 60 minutes
 const IDLE_MS = { internal: 15 * 60_000, client: 60 * 60_000 };
 
