@@ -53,17 +53,18 @@ export function render(t: Outbox, base: string): { subject: string; html: string
 export async function processOutbox(db: SupabaseClient) {
   const { data: rows } = await db.from("email_outbox").select("id,to_email,template,data,attempts")
     .in("status", ["pending", "failed"]).lt("attempts", 3).order("id").limit(50);
-  const key = Deno.env.get("RESEND_API_KEY"), from = Deno.env.get("EMAIL_FROM") ?? "Revenue Audit <onboarding@resend.dev>";
+  const key = Deno.env.get("RESEND_API_KEY"), lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  const from = Deno.env.get("EMAIL_FROM") ?? "Revenue Audit <onboarding@resend.dev>";
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { sent: 0, skipped: 0, failed: 0 };
   for (const row of (rows ?? []) as Outbox[]) {
-    if (!key) { await db.from("email_outbox").update({ status: "skipped", error: "RESEND_API_KEY not set" }).eq("id", row.id); out.skipped++; continue; }
+    if (!key || !lovableKey) { await db.from("email_outbox").update({ status: "skipped", error: "email service not configured" }).eq("id", row.id); out.skipped++; continue; }
     const { subject, html } = render(row, base);
     try {
-      const res = await fetch("https://api.resend.com/emails", { method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", { method: "POST",
+        headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" },
         body: JSON.stringify({ from, to: [row.to_email], subject, html }) });
-      if (!res.ok) throw new Error(`Resend ${res.status}`);
+      if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
       await db.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq("id", row.id);
       out.sent++;
     } catch (e) {
