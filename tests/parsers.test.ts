@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parse835, parse837P, parseCsv, x12Type, mapColumns } from "../src/backend/fns/parse-file.server";
+import { isDenied, parse835, parse837P, parseCsv, x12Type, mapColumns } from "../src/backend/fns/parse-file.server";
 
 let dir = "";
 let golden: any;
@@ -38,6 +38,8 @@ test("835: one payment record per claim line; denied lines match golden", () => 
   const billed = recs.reduce((s, r) => s + Number(r.billed ?? 0), 0);
   const goldBilled = golden.denials.Medicare.billed_usd + golden.denials["Blue Cross"].billed_usd;
   expect(Math.round(billed * 100) / 100).toBeCloseTo(goldBilled, 2);
+  const denied = recs.filter((r) => isDenied(r.paid, r.carcs, r.status)).length;
+  expect(denied).toBe(golden.denials.Medicare.denied_lines + golden.denials["Blue Cross"].denied_lines);
 });
 
 test("CSV: charge detail rows, columns map automatically", () => {
