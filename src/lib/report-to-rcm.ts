@@ -158,7 +158,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
   const comp: RcmBlock[] = [];
   const compF = findings.filter((f) => f.direction === "compliance" || ["exclusion", "enrollment"].includes(f.engine));
   compF.slice(0, 6).forEach((f) => comp.push({ kind: "callout", value: `${cap(f.severity)}: ${f.title}`, detail: f.detail ?? f.fix ?? "", tone: f.severity === "high" || f.severity === "critical" ? "flag" : "info" }));
-  comp.push({ kind: "heading", value: "Exclusion screening (OIG / SAM)" }, { kind: "text", value: ex?.message || (ex?.people?.length ? `${ex.people.length} people screened; ${ex.people.filter((x) => x.result !== "clear").length} need review.` : NA) });
+  comp.push({ kind: "heading", value: "Exclusion screening (OIG / SAM)" }, { kind: "text", value: !ran(p, "exclusion") ? (ex?.message || p.checks?.find((c) => c.engine === "exclusion")?.message || NA) : ex?.message || (ex?.people?.length ? `${ex.people.length} people screened; ${ex.people.filter((x) => x.result !== "clear").length} need review.` : NA) });
   comp.push({ kind: "heading", value: "Enrollment (NPPES / PECOS)" });
   const enIssues = (en?.providers ?? []).filter((x) => x.issues?.length);
   if (en?.providers?.length) comp.push(...(enIssues.length ? enIssues.map((x): RcmBlock => ({ kind: "bullet", value: `**${x.provider}:** ${x.issues.join("; ")}` })) : [{ kind: "text", value: `${en.providers.length} providers checked; no enrollment issues found.` } as RcmBlock]));
