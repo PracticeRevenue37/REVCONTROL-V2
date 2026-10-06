@@ -53,7 +53,6 @@ export default function AdminDashboard() {
             {overdue.length ? <ul className="space-y-3 text-sm">{overdue.map((r) => <li key={r.dataset} className="flex items-start gap-2"><AlertTriangle className="h-4 w-4 shrink-0" /><span><strong>{r.dataset}</strong><span className="block text-ink-muted">Overdue{r.next_due ? ` since ${r.next_due}` : ""}</span></span></li>)}</ul>
               : <p className="text-sm text-ink-muted">{refDue.loading ? "Checking…" : refDue.error ? "Reference status unavailable." : "All reference datasets are up to date."}</p>}
           </Card>
-          </div>
           <div className="admin-chart-row">
             <Card title="Runs needing attention">
               <Table rows={x.failing_runs} rowKey={(r) => r.run_id} empty="No failing runs." columns={[
