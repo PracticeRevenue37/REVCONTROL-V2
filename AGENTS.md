@@ -23,3 +23,4 @@
 - The practice chat launcher uses an isolated presentation component, a reference-derived robot asset and existing chat tokens for its hover greeting. Why: keep navigation and assistant behaviour unchanged.
 - The admin funnel uses a browser-safe metric-and-sparkline presentation of existing stage counts, not invented time-series data. Why: reference-inspired charts must preserve the dashboard's actual figures.
 - Admin presentation uses a collapsible light sidebar and browser-safe activity charts from the existing dashboard response. Why: match the supplied dashboard reference without changing access rules or audit logic.
+- Practice-to-staff help requests live in support_tickets/support_messages with RLS (practice users see own org; admin/sales see all) and a shared SupportDesk component. Why: one help desk for both portals, no AI chat content stored.
