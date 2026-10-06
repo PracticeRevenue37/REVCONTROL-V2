@@ -181,7 +181,7 @@ export function checkNumbers(text: string, summary: Summary): { ok: boolean; bad
   for (const m of text.matchAll(/\$?\d[\d,]*(?:\.\d+)?%?/g)) {
     const raw = m[0], n = Number(raw.replace(/[$,%]/g, ""));
     const decimals = (raw.replace(/[$,%]/g, "").split(".")[1] ?? "").length, f = 10 ** decimals;
-    if (!allowed.some((a) => Math.round(a * f) / f === n || (decimals === 0 && Math.round(a) === n))) bad.push(raw);
+    if (!allowed.some((a) => Math.round(a * f) / f === n || (decimals === 0 && (Math.round(a) === n || Math.trunc(a) === n)))) bad.push(raw);
   }
   return { ok: bad.length === 0, bad };
 }
@@ -249,7 +249,8 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
 
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
 const PIN_RULE = (display: string) => `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
-  `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself.`;
+  `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself. ` +
+  `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54).`;
 
 function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
   const display = usd(headline);
