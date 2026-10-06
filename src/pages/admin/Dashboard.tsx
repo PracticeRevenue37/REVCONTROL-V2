@@ -6,7 +6,7 @@ import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, num, usdCents } from "@/lib/format";
 import { Card, Loadable, Stat, Table } from "@/components/ui";
-import { Bars } from "@/components/report/common";
+import { FunnelOverview } from "@/components/report/FunnelOverview";
 
 type Dash = {
   this_week: { signups: number; uploads: number; reports_delivered: number; tier2_requests: number };
@@ -53,9 +53,7 @@ export default function AdminDashboard() {
                 <div className="mt-4 flex items-center justify-between text-xs"><span>{label}</span><span className="text-ink-muted">This week</span></div>
               </div>))}
           </div>
-          <Card title="Funnel">
-            <Bars data={FUNNEL.map(([k, l]) => ({ stage: l, count: x.funnel[k] ?? 0 }))} x="stage" bars={[{ key: "count", label: "Practices" }]} />
-          </Card>
+          <FunnelOverview funnel={x.funnel} />
           <Card title="Funnel by ad campaign">
             <Table rows={x.funnel_by_campaign} rowKey={(r) => `${r.source}-${r.campaign}`} columns={[
               { key: "source", header: "Source" }, { key: "campaign", header: "Campaign" },
