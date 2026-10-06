@@ -250,7 +250,8 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
 const PIN_RULE = (display: string) => `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
   `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself. ` +
-  `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54).`;
+  `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54). ` +
+  `Use only numbers that appear in the data you are given; never add, subtract, combine, or estimate numbers, and never state counts or percentages that are not in the data.`;
 
 function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
   const display = usd(headline);
