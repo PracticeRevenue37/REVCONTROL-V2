@@ -3163,6 +3163,19 @@ export type Database = {
         Returns: number
       }
       reaudit_comparison: { Args: { p_run: string }; Returns: Json }
+      ref_due_status: {
+        Args: never
+        Returns: {
+          dataset: string
+          loaded_at: string
+          next_due: string
+          state: string
+        }[]
+      }
+      ref_next_due: {
+        Args: { p_dataset: string; p_loaded: string }
+        Returns: string
+      }
       register_file: {
         Args: {
           p_original_name: string
