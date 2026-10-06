@@ -41,13 +41,49 @@ export function PublicLayout() {
         )}
       </header>
       <main className="flex-1"><Outlet /></main>
-      <footer className="border-t border-slate-200 bg-slate-50 no-print">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
-          <div>© {new Date().getFullYear()} {BRAND_NAME}. Screening results, not legal advice.</div>
-          <nav className="flex flex-wrap gap-4">
-            <Link to="/security">Security</Link><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link>
-            <Link to="/sample-report">Sample report</Link><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      <footer className="no-print bg-brand-900 text-brand-100">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
+          <div>
+            <Brand light />
+            <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
+              Independent revenue-cycle audits for medical practices — find the money your billing is leaving behind.
+            </p>
+            <div className="mt-5 flex gap-2">
+              {socials.map(({ label, href, path }) => (
+                <a key={label} href={href} aria-label={label} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-brand-100 transition hover:bg-white/20 hover:text-white">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true"><path d={path} /></svg>
+                </a>
+              ))}
+            </div>
+          </div>
+          <nav aria-label="Product">
+            <h3 className="text-sm font-semibold text-white">Product</h3>
+            <ul className="mt-4 space-y-2.5">
+              {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]].map(([to, label]) => (
+                <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+              ))}
+            </ul>
           </nav>
+          <nav aria-label="Legal">
+            <h3 className="text-sm font-semibold text-white">Legal</h3>
+            <ul className="mt-4 space-y-2.5">
+              {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([to, label]) => (
+                <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+              ))}
+            </ul>
+          </nav>
+          <div>
+            <h3 className="text-sm font-semibold text-white">Contact</h3>
+            <ul className="mt-4 space-y-2.5">
+              <li><a href={`mailto:${SUPPORT_EMAIL}`} className="no-underline text-brand-200/90 transition hover:text-white">{SUPPORT_EMAIL}</a></li>
+            </ul>
+            <LinkButton to="/free-audit" className="mt-5 rounded-full">Get your free audit</LinkButton>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
+            © {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Screening results, not legal advice.
+          </p>
         </div>
       </footer>
       {banner && (
