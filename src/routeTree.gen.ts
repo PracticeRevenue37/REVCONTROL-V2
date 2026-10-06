@@ -32,6 +32,7 @@ import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
@@ -40,6 +41,7 @@ import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
 import { Route as PublicSampleReportHearingRouteImport } from './routes/_public.sample-report.hearing'
@@ -173,6 +175,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSupportRoute = AdminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -211,6 +218,11 @@ const AppQuestionnaireRoute = AppQuestionnaireRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUploadRoute = AppUploadRouteImport.update({
@@ -322,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
@@ -329,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -367,6 +381,7 @@ export interface FileRoutesByTo {
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
@@ -374,6 +389,7 @@ export interface FileRoutesByTo {
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -418,6 +434,7 @@ export interface FileRoutesById {
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
@@ -425,6 +442,7 @@ export interface FileRoutesById {
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -470,6 +488,7 @@ export interface FileRouteTypes {
     | '/admin/prompts'
     | '/admin/reference'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
@@ -477,6 +496,7 @@ export interface FileRouteTypes {
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/settings'
+    | '/app/support'
     | '/app/upload'
     | '/admin/'
     | '/app/'
@@ -515,6 +535,7 @@ export interface FileRouteTypes {
     | '/admin/prompts'
     | '/admin/reference'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
@@ -522,6 +543,7 @@ export interface FileRouteTypes {
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/settings'
+    | '/app/support'
     | '/app/upload'
     | '/'
     | '/admin'
@@ -565,6 +587,7 @@ export interface FileRouteTypes {
     | '/admin/prompts'
     | '/admin/reference'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
@@ -572,6 +595,7 @@ export interface FileRouteTypes {
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/settings'
+    | '/app/support'
     | '/app/upload'
     | '/_public/'
     | '/admin/'
@@ -769,6 +793,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/support': {
+      id: '/admin/support'
+      path: '/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AdminSupportRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -823,6 +854,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/support': {
+      id: '/app/support'
+      path: '/support'
+      fullPath: '/app/support'
+      preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/upload': {
@@ -999,6 +1037,7 @@ interface AdminRouteChildren {
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminReferenceRoute: typeof AdminReferenceRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSupportRoute: typeof AdminSupportRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminOrgsOrgIdRoute: typeof AdminOrgsOrgIdRoute
@@ -1014,6 +1053,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPromptsRoute: AdminPromptsRoute,
   AdminReferenceRoute: AdminReferenceRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminSupportRoute: AdminSupportRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminOrgsOrgIdRoute: AdminOrgsOrgIdRoute,
@@ -1042,6 +1082,7 @@ interface AppRouteChildren {
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionnaireRoute: typeof AppQuestionnaireRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAssistantThreadIdRoute: typeof AppAssistantThreadIdRoute
@@ -1057,6 +1098,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionnaireRoute: AppQuestionnaireRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSupportRoute: AppSupportRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAssistantThreadIdRoute: AppAssistantThreadIdRoute,
