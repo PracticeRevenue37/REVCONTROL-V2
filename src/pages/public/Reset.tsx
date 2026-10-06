@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "@/lib/router-compat";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { Alert, Button, Field, Input } from "@/components/ui";
@@ -34,6 +34,16 @@ export function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState("");
+  const [linkOk, setLinkOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    // The reset link signs the person in briefly; wait for that before showing the form.
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { if (s) setLinkOk(true); });
+    const t = setTimeout(async () => {
+      const { data } = await supabase.auth.getSession();
+      setLinkOk(!!data.session);
+    }, 1200);
+    return () => { sub.subscription.unsubscribe(); clearTimeout(t); };
+  }, []);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null);
     if (pw.length < 10) return setErr("Use at least 10 characters.");
@@ -58,12 +68,19 @@ export function ResetPassword() {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="mb-6 text-2xl">Choose a new password</h1>
+      {linkOk === false ? (
+        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <Alert kind="error">This reset link has expired or was already used. Each link works once.</Alert>
+          <Link to="/reset">Send me a new reset link</Link>
+        </div>
+      ) : (
       <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="New password" hint="At least 10 characters"><Input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
         {needCode && <Field label="6-digit code" hint="Your account uses two-step sign-in. Enter the code from your authenticator app."><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}
         <Button type="submit" loading={busy} className="w-full">Save password</Button>
       </form>
+      )}
     </div>
   );
 }
