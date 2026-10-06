@@ -109,7 +109,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <FileStatusChip status={f.status} />
                     {f.status === "needs_mapping" && <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">Match columns</Link>}
                     {(f.status === "failed" || (f.status === "uploaded" && !busy.length)) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
-                    <button onClick={() => remove(f)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Remove file"><Trash2 className="h-4 w-4" /></button>
+                    {(ctx?.role === "practice_owner" || ctx?.role === "admin") && <button onClick={() => remove(f)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Remove file"><Trash2 className="h-4 w-4" /></button>}
                   </div>
                 </div>
                 {f.error?.message && <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{f.error.message}</p>}
