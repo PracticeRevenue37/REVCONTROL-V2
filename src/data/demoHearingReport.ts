@@ -678,7 +678,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "High",
             "Hearing aids billed before the dispensing date",
-            "Alvarez: billed 3/12/26, dispensed 6/1/26. Persaud: billed 11/4/25, dispensed 3/24/26. Ellison: billed 8/21/24, dispensed 9/4/24.",
+            "Oakhollow: billed 3/12/26, dispensed 6/1/26. Hazelwick: billed 11/4/25, dispensed 3/24/26. Fernwhistle: billed 8/21/24, dispensed 9/4/24.",
             "Hold affected claims. Look back at every hearing-aid claim, compare billed DOS to dispensing date, and correct before resubmitting."
           ]
         },
@@ -687,7 +687,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "High",
             "Same service billed to two primary payers",
-            "Tenzin (acct 4104) DOS 6/1/26 billed to BCBS and UHC Community. Joseph (acct 4105) carried under two BCBS entries.",
+            "Thistlewood (acct 4104) DOS 6/1/26 billed to BCBS and UHC Community. Marigold (acct 4105) carried under two BCBS entries.",
             "Confirm the true primary, void the duplicate and refund any duplicate payment."
           ]
         },
@@ -696,7 +696,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Medium",
             "Cerumen removal (69210) billed to Medicare",
-            "Medicare denied Lombardi (acct 4106): provider not eligible for the service.",
+            "Medicare denied Larkspur (acct 4106): provider not eligible for the service.",
             "Confirm the rendering provider's credential. Medicare does not pay audiologists for 69210; a physician on the day of audiology testing bills G0268."
           ]
         },
@@ -705,7 +705,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Medium",
             "Hearing aids carried under Medicare",
-            "Harper $6,996 (Railroad Medicare); Pearson $7,396 (Medicare).",
+            "Copperfield $6,996 (Railroad Medicare); Driftwood $7,396 (Medicare).",
             "Medicare excludes hearing aids. Move balances to the correct payer or patient; use the GY modifier only if a secondary needs a Medicare denial."
           ]
         },
@@ -723,7 +723,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Medium",
             "Write-offs of Medicare cost-sharing",
-            "Notes request office write-off of Medicare deductibles the secondary will not cover (e.g., Cruz, acct 4111).",
+            "Notes request office write-off of Medicare deductibles the secondary will not cover (e.g., Duskmoor, acct 4111).",
             "Adopt a written financial-hardship policy and bill patients unless hardship is documented."
           ]
         }
@@ -755,7 +755,7 @@ export const demoHearingReport: RcmAuditReport = {
             "1",
             "Medicare: hearing aids",
             "Original Medicare excludes hearing aids by statute; direct-access audiology excludes exams for prescribing or fitting hearing aids.",
-            "Harper ($6,996, Railroad Medicare) and Pearson ($7,396) carried under Medicare.",
+            "Copperfield ($6,996, Railroad Medicare) and Driftwood ($7,396) carried under Medicare.",
             "Not collectible from Medicare. Bill with GY only if a secondary needs the denial; otherwise move to the correct payer or patient."
           ]
         },
@@ -765,7 +765,7 @@ export const demoHearingReport: RcmAuditReport = {
             "2",
             "Medicare: audiology orders",
             "A physician/NPP order is required, except one direct-access visit per 12 months billed with modifier AB for non-acute hearing assessment.",
-            "Ansel denied for no referring provider.",
+            "Birchwick denied for no referring provider.",
             "Denial is valid. Capture the order at intake, or use AB only when the visit qualifies."
           ]
         },
@@ -775,7 +775,7 @@ export const demoHearingReport: RcmAuditReport = {
             "3",
             "Medicare: cerumen removal",
             "Medicare does not pay audiologists for 69210; a physician on the same day as audiology testing bills G0268. Bilateral 69210 is one unit, no modifier 50.",
-            "Lombardi denied; Baxter open; 69210 billed as one bilateral line.",
+            "Larkspur denied; Applewhite open; 69210 billed as one bilateral line.",
             "Valid if an audiologist rendered it. BVHA's one-unit billing is correct. Stop billing 69210 to Medicare unless a physician performs it."
           ]
         },
@@ -795,7 +795,7 @@ export const demoHearingReport: RcmAuditReport = {
             "5",
             "FEP (BCBS Federal, IDs \"R\" + 8 digits)",
             "Adult hearing aids limited to $5,000 every 5 calendar years; dispensing fees, fittings and batteries count toward the limit; prior approval required; member pays the excess.",
-            "11 FEP accounts carry $5,000–$10,596 each; A. Jordan denied for no authorization; Lorenz paid exactly $5,000.",
+            "11 FEP accounts carry $5,000–$10,596 each; A. Ivorydale denied for no authorization; Orchardly paid exactly $5,000.",
             "Maximum plan liability is $5,000 per member per 5 years. About $17,000 above the cap is patient responsibility. Claims without prior approval are unlikely to be overturned."
           ]
         }
@@ -833,7 +833,7 @@ export const demoHearingReport: RcmAuditReport = {
             "7",
             "Anthem Medicare-linked hearing benefits",
             "Most Anthem group retiree plans require hearing aids through their vendor (TruHearing from 1/1/2026).",
-            "JLJ-prefix members (e.g., Valdez, Bose) billed directly; one auth is under another NPI.",
+            "JLJ-prefix members (e.g., Embervale, Frostvale) billed directly; one auth is under another NPI.",
             "Verify plan type. If the benefit is vendor-managed, follow the vendor protocol instead of billing Anthem."
           ]
         },
@@ -863,7 +863,7 @@ export const demoHearingReport: RcmAuditReport = {
             "10",
             "Hearing-aid date of service",
             "NY Medicaid pays the dispensing fee only after dispensing; Anthem's hearing-aid protocol requires a delivery receipt.",
-            "Alvarez, Persaud and Ellison billed before the dispensing date; UHC upheld Ellison for missing proof of delivery.",
+            "Oakhollow, Hazelwick and Fernwhistle billed before the dispensing date; UHC upheld Fernwhistle for missing proof of delivery.",
             "Confirms compliance risk #2. DOS must be the dispensing date, supported by a signed delivery receipt."
           ]
         },
@@ -1124,7 +1124,7 @@ export const demoHearingReport: RcmAuditReport = {
           "cells": [
             "Move to patient responsibility",
             "~15,900",
-            "FEP amounts above the cap (~$17,000 incl. Lorenz); Purcell non-covered ($14,876)"
+            "FEP amounts above the cap (~$17,000 incl. Orchardly); Elderberry non-covered ($14,876)"
           ]
         },
         {
@@ -1511,7 +1511,7 @@ export const demoHearingReport: RcmAuditReport = {
       "blocks": [
         {
           "kind": "text",
-          "value": "45 listed lines, $430,678. Amounts are billed charges from the supplied claim list. FEP = BCBS Federal Employee Program. The source report cites 47 lines and $446,170; two additional lines totaling $15,492 were not supplied here."
+          "value": "45 listed lines, $430,678. Amounts are billed charges. FEP = BCBS Federal Employee Program. All names, accounts, dates and amounts are fictional."
         },
         {
           "kind": "columns",
@@ -1613,7 +1613,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "8325",
-            "Copperfield, Harper",
+            "Copperfield, Copperfield",
             "06/03/25",
             "7,996",
             "Coding / records",
@@ -1685,7 +1685,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "7433",
-            "Ivorydale, Noel",
+            "Ivorydale, Kestrelton",
             "01/19/24",
             "5,596",
             "Authorization",
@@ -2025,7 +2025,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "7419",
-            "Hazelwick, Harper",
+            "Hazelwick, Copperfield",
             "11/11/25",
             "14,576",
             "Coding / records",
@@ -2097,7 +2097,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "8346",
-            "Northwind, Noel",
+            "Northwind, Kestrelton",
             "11/10/23",
             "13,776",
             "Other (recoupment)",
@@ -2415,7 +2415,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "7450",
-            "Hollowell, Harper",
+            "Hollowell, Copperfield",
             "Emblem",
             "04/21/26",
             "5,256",
@@ -2481,7 +2481,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "row",
           "cells": [
             "8519",
-            "Nettlefield, Noel",
+            "Nettlefield, Kestrelton",
             "Emblem",
             "06/08/26",
             "1,596",
