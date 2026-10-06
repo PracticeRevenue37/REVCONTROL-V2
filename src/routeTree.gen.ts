@@ -34,6 +34,7 @@ import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
+import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -182,6 +183,11 @@ const ApiAssistantRoute = ApiAssistantRouteImport.update({
   path: '/api/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSignupCheckRoute = ApiSignupCheckRouteImport.update({
+  id: '/api/signup-check',
+  path: '/api/signup-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -318,6 +324,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -362,6 +369,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -412,6 +420,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -463,6 +472,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/signup-check'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/signup-check'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -556,6 +567,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/signup-check'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -589,6 +601,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
@@ -768,6 +781,13 @@ declare module '@tanstack/react-router' {
       path: '/api/assistant'
       fullPath: '/api/assistant'
       preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/signup-check': {
+      id: '/api/signup-check'
+      path: '/api/signup-check'
+      fullPath: '/api/signup-check'
+      preLoaderRoute: typeof ApiSignupCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -1057,6 +1077,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }

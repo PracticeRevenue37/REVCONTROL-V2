@@ -6,6 +6,7 @@ import { consentGiven, storedUtm } from "@/lib/tracking";
 import { CONTACT_CONSENT_TEXT, PM_SYSTEMS, PROVIDER_COUNTS, SPECIALTIES } from "@/lib/constants";
 import { z } from "zod";
 import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 
 const schema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name.").max(100),
@@ -28,6 +29,8 @@ export function SignupForm({ compact }: { compact?: boolean }) {
   const [fe, setFe] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
   const set = (k: keyof typeof f) => (e: { target: { value: string; checked?: boolean; type?: string } }) =>
     setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
