@@ -18,6 +18,7 @@ export function RequirePractice({ children }: { children: ReactNode }) {
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (isInternal(ctx.role)) return <Navigate to="/admin" replace />;
+  if (!TWO_STEP_SIGNIN_ENABLED) return <>{children}</>;
   return <NeedsCode>{children}</NeedsCode>;
 }
 
@@ -39,7 +40,7 @@ export function RequireInternal({ children, roles }: { children: ReactNode; role
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (!isInternal(ctx.role)) return <Navigate to="/app" replace />;
-  if (ctx.mfa_required && ctx.aal !== "aal2") return <Navigate to="/mfa" replace />;
+  if (TWO_STEP_SIGNIN_ENABLED && ctx.mfa_required && ctx.aal !== "aal2") return <Navigate to="/mfa" replace />;
   if (roles && !roles.includes(ctx.role)) return <Navigate to="/admin" replace />;
   return <>{children}</>;
 }
