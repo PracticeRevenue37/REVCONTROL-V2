@@ -1,17 +1,69 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useEffect, useMemo, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import { Compass, ImagePlus, Plus, Send, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUp,
+  ClipboardList,
+  Compass,
+  Copy,
+  FileBarChart,
+  ImagePlus,
+  MessageCircle,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import {
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputFooter,
+  PromptInputButton,
+  PromptInputSubmit,
+  usePromptInputAttachments,
+} from "@/components/ai-elements/prompt-input";
+import { Shimmer } from "@/components/ai-elements/shimmer";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { lastTourPage } from "@/components/tour/TourProvider";
 import { tourForPath } from "@/lib/tours";
 import { BOOKING_URL, SUPPORT_EMAIL } from "@/lib/constants";
-import { createThread, deleteThread, loadThreads, updateThread, type Thread } from "@/lib/assistant-threads";
+import {
+  createThread,
+  deleteThread,
+  loadThreads,
+  updateThread,
+  type Thread,
+} from "@/lib/assistant-threads";
+import robot from "@/assets/audit-guide-robot.png";
 
 export const Route = createFileRoute("/app/assistant/$threadId")({
-  head: () => ({ meta: [{ title: "Audit Guide chat · UControl Billing" }, { name: "description", content: "Chat with the audit guide about your setup, uploads and report." }, { property: "og:title", content: "Audit Guide chat · UControl Billing" }, { property: "og:description", content: "Chat with the audit guide about your setup, uploads and report." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Audit Guide chat · UControl Billing" },
+      {
+        name: "description",
+        content: "Chat with the audit guide about your setup, uploads and report.",
+      },
+      { property: "og:title", content: "Audit Guide chat · UControl Billing" },
+      {
+        property: "og:description",
+        content: "Chat with the audit guide about your setup, uploads and report.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AssistantPage,
 });
 
@@ -19,122 +71,412 @@ function AssistantPage() {
   const { threadId } = Route.useParams();
   const navigate = useNavigate();
   const [threads, setThreads] = useState<Thread[]>(() => loadThreads());
-  const refresh = () => setThreads(loadThreads().sort((a, b) => b.updatedAt - a.updatedAt));
-  const startNew = () => { const t = createThread(); refresh(); navigate({ to: "/app/assistant/$threadId", params: { threadId: t.id } }); };
+  const refresh = useCallback(
+    () => setThreads(loadThreads().sort((a, b) => b.updatedAt - a.updatedAt)),
+    [],
+  );
+  const startNew = () => {
+    const t = createThread();
+    refresh();
+    navigate({ to: "/app/assistant/$threadId", params: { threadId: t.id } });
+  };
   const remove = (id: string) => {
-    deleteThread(id); refresh();
+    if (!window.confirm("Delete this conversation? This cannot be undone.")) return;
+    deleteThread(id);
+    refresh();
     if (id === threadId) navigate({ to: "/app/assistant" });
   };
   return (
-    <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-      <aside className="rounded-lg border border-slate-200 bg-white p-3">
-        <button onClick={startNew} className="mb-3 flex w-full items-center justify-center gap-2 rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700">
-          <Plus className="h-4 w-4" /> New chat
-        </button>
-        <ul className="flex gap-2 overflow-x-auto lg:block lg:space-y-1">
-          {threads.map((t) => (
-            <li key={t.id} className={`flex min-w-40 items-center rounded-md lg:min-w-0 ${t.id === threadId ? "bg-brand-50" : "hover:bg-slate-100"}`}>
-              <Link to="/app/assistant/$threadId" params={{ threadId: t.id }} className="flex-1 truncate px-2 py-2 text-sm text-slate-700 no-underline">{t.title}</Link>
-              <button onClick={() => remove(t.id)} aria-label={`Delete ${t.title}`} className="p-2 text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
-            </li>
-          ))}
-        </ul>
-      </aside>
-      <ChatWindow key={threadId} threadId={threadId} onSaved={refresh} />
-    </div>
+    <TooltipProvider>
+      <div className="audit-guide grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
+        <aside className="guide-history flex min-w-0 flex-col">
+          <div className="mb-5 hidden items-center gap-2 lg:flex">
+            <MessageCircle className="h-5 w-5" />
+            <h2 className="!text-base">Your conversations</h2>
+          </div>
+          <Button onClick={startNew} className="guide-new w-full">
+            <Plus className="h-4 w-4" />
+            New conversation
+          </Button>
+          <p className="guide-muted mb-2 mt-5 hidden text-xs font-medium lg:block">RECENT CHATS</p>
+          <ul
+            aria-label="Conversations"
+            className="mt-3 flex gap-2 overflow-x-auto pb-2 lg:mt-0 lg:block lg:space-y-2"
+          >
+            {threads.map((t) => (
+              <li
+                key={t.id}
+                className={`guide-thread flex min-w-44 items-center lg:min-w-0 ${t.id === threadId ? "guide-thread-active" : ""}`}
+              >
+                <Link
+                  to="/app/assistant/$threadId"
+                  params={{ threadId: t.id }}
+                  aria-current={t.id === threadId ? "page" : undefined}
+                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-3 no-underline"
+                  title={t.title}
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" />
+                  <span className="truncate text-sm">{t.title}</span>
+                </Link>
+                <Button
+                  variant="ghost"
+                  onClick={() => remove(t.id)}
+                  title="Delete conversation"
+                  aria-label={`Delete ${t.title}`}
+                  className="guide-icon !p-2"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <a
+            className="guide-muted mt-auto hidden items-center gap-2 pt-6 text-sm lg:flex"
+            href={`mailto:${SUPPORT_EMAIL}`}
+          >
+            <MessageCircle className="h-4 w-4" />
+            Contact support
+          </a>
+        </aside>
+        <ChatWindow key={threadId} threadId={threadId} onSaved={refresh} />
+      </div>
+    </TooltipProvider>
   );
 }
 
-const SUGGESTIONS = ["Which reports should I upload?", "What does 'Needs mapping' mean?", "Explain my denial rate", "Why do I need to sign the BAA?"];
+const SUGGESTIONS = [
+  { title: "Prepare my uploads", text: "Which reports should I upload?", Icon: UploadCloud },
+  { title: "Understand my report", text: "Explain my denial rate", Icon: FileBarChart },
+  { title: "Complete my setup", text: "Why do I need to sign the BAA?", Icon: ShieldCheck },
+  { title: "Fix a mapping issue", text: "What does 'Needs mapping' mean?", Icon: ClipboardList },
+];
+
+function ComposerAttachments() {
+  const attachments = usePromptInputAttachments();
+  return attachments.files.length ? (
+    <div className="guide-attachments flex w-full flex-wrap gap-2 p-3" aria-label="Attached images">
+      {attachments.files.map((file) => (
+        <div
+          key={file.id}
+          className="guide-attachment flex max-w-full items-center gap-2 rounded-md border p-2"
+        >
+          <img
+            src={file.url}
+            alt="Image preview"
+            className="h-10 w-10 shrink-0 rounded object-cover"
+          />
+          <span className="max-w-40 truncate text-sm">{file.filename || "Screenshot"}</span>
+          <PromptInputButton
+            onClick={() => attachments.remove(file.id)}
+            aria-label={`Remove ${file.filename || "image"}`}
+            tooltip="Remove image"
+          >
+            <X className="h-4 w-4" />
+          </PromptInputButton>
+        </div>
+      ))}
+    </div>
+  ) : null;
+}
+
+function AttachImageButton({ busy }: { busy: boolean }) {
+  const attachments = usePromptInputAttachments();
+  return (
+    <PromptInputButton
+      disabled={busy}
+      onClick={() => attachments.openFileDialog()}
+      aria-label="Attach image"
+      tooltip="Attach screenshot"
+      className="guide-icon"
+    >
+      <ImagePlus className="h-5 w-5" />
+    </PromptInputButton>
+  );
+}
+
+function SendControl({
+  status,
+  input,
+  stop,
+}: {
+  status: ReturnType<typeof useChat>["status"];
+  input: string;
+  stop: () => void;
+}) {
+  const attachments = usePromptInputAttachments();
+  const busy = status === "submitted" || status === "streaming";
+  return (
+    <PromptInputSubmit
+      status={status}
+      onStop={stop}
+      disabled={!busy && !input.trim() && !attachments.files.length}
+      title={busy ? "Stop response" : "Send question"}
+      aria-label={busy ? "Stop" : "Send"}
+      className="guide-send !h-11 !w-11 !p-0"
+    >
+      {!busy && <ArrowUp className="h-5 w-5" />}
+    </PromptInputSubmit>
+  );
+}
 
 function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => void }) {
-  const initial = useMemo(() => loadThreads().find((t) => t.id === threadId)?.messages ?? [], [threadId]);
-  const transport = useMemo(() => new DefaultChatTransport({
-    api: "/api/assistant",
-    headers: async (): Promise<Record<string, string>> => {
-      const { data } = await supabase.auth.getSession();
-      return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
-    },
-  }), []);
-  const { messages, sendMessage, status, stop, error } = useChat({ id: threadId, messages: initial, transport });
+  const initial = useMemo(
+    () => loadThreads().find((t) => t.id === threadId)?.messages ?? [],
+    [threadId],
+  );
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/assistant",
+        headers: async (): Promise<Record<string, string>> => {
+          const { data } = await supabase.auth.getSession();
+          return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+        },
+      }),
+    [],
+  );
+  const { messages, sendMessage, status, stop, error } = useChat({
+    id: threadId,
+    messages: initial,
+    transport,
+  });
   const [input, setInput] = useState("");
-  const [files, setFiles] = useState<FileList | undefined>();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [attachmentError, setAttachmentError] = useState("");
+  const [copied, setCopied] = useState<string | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
-  const goTour = (href: string) => { window.location.assign(href); };
+  const goTour = (href: string) => {
+    window.location.assign(href);
+  };
   const showOnPage = () => {
     const page = lastTourPage();
     const [path, qs = ""] = page.split("?");
     if (!tourForPath(path, qs ? `?${qs}` : "")) return goTour("/app?tour=welcome");
     goTour(`${page}${page.includes("?") ? "&" : "?"}tour=auto`);
   };
-
   useEffect(() => {
-    if (status === "ready" || status === "error") { if (messages.length) { updateThread(threadId, messages); onSaved(); } taRef.current?.focus(); }
+    if (status === "ready" || status === "error") {
+      if (messages.length) {
+        updateThread(threadId, messages);
+        onSaved();
+      }
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        active === taRef.current ||
+        active.tagName === "BUTTON"
+      )
+        taRef.current?.focus();
+    }
   }, [status, messages, threadId, onSaved]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, status]);
 
-  const send = (text: string) => {
-    if (busy || (!text.trim() && !files?.length)) return;
-    sendMessage({ text: text.trim() || "Please look at this image.", files });
-    setInput(""); setFiles(undefined); if (fileRef.current) fileRef.current.value = "";
+  const sendSuggestion = (text: string) => {
+    if (busy) return;
+    sendMessage({ text });
+    taRef.current?.focus();
   };
-
+  const copyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+    } catch {
+      setCopied(null);
+    }
+  };
   return (
-    <section className="flex h-[calc(100vh-9rem)] min-h-[480px] flex-col rounded-lg border border-slate-200 bg-white">
-      <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-700"><Stethoscope className="h-5 w-5" /></span>
-        <div><h1 className="text-base font-semibold">Audit Guide</h1><p className="text-xs text-slate-500">Ask about any step. You can attach screenshots. Don't share patient details.</p></div>
-      </header>
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {messages.length === 0 && (
-          <div className="mx-auto max-w-md pt-8 text-center">
-            <p className="mb-4 text-slate-600">Hi! I can guide you through setup, uploads, workflow questions and your report.</p>
-            <button type="button" onClick={() => goTour("/app?tour=welcome")} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white"><Compass className="h-4 w-4" />Take a 2-minute tour</button>
-            <div className="flex flex-wrap justify-center gap-2">{SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">{s}</button>)}</div>
+    <section
+      className="guide-chat flex min-w-0 flex-col overflow-hidden rounded-lg border"
+      aria-label="Audit Guide chat"
+    >
+      <header className="guide-header flex items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <img
+            src={robot}
+            alt=""
+            width={1024}
+            height={1024}
+            className="guide-header-robot h-12 w-12 shrink-0 object-contain"
+          />
+          <div>
+            <h1 className="!text-xl">Audit Guide</h1>
+            <p className="guide-muted text-sm">Your billing audit companion</p>
           </div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
-            <div className={m.role === "user" ? "max-w-[85%] rounded-2xl bg-brand-600 px-4 py-2 text-white" : "max-w-full text-slate-800"}>
-              {m.parts.map((p, i) => {
-                if (p.type === "text") return m.role === "user" ? <p key={i} className="whitespace-pre-wrap">{p.text}</p> : <div key={i} className="prose prose-sm max-w-none prose-slate"><ReactMarkdown>{p.text}</ReactMarkdown></div>;
-                if (p.type === "file" && p.mediaType.startsWith("image/")) return <img key={i} src={p.url} alt="Attached screenshot" className="my-2 max-h-60 rounded-md" />;
-                return null;
-              })}
-              {m.role === "assistant" && !(busy && m.id === messages[messages.length - 1]?.id) && (
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                  <button type="button" onClick={showOnPage} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 font-medium text-brand-800 hover:bg-slate-50"><Compass className="h-4 w-4" />Show me on this page</button>
-                  <span className="text-slate-500">Still stuck? <a href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>{BOOKING_URL && <> · <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a call</a></>}</span>
+        </div>
+        <Button
+          variant="ghost"
+          onClick={() => goTour("/app?tour=welcome")}
+          title="Take the guided tour"
+          className="guide-tour !px-2 sm:!px-3"
+        >
+          <Compass className="h-4 w-4" />
+          <span className="hidden sm:inline">Guided tour</span>
+        </Button>
+      </header>
+      <Conversation className="min-h-0 flex-1" aria-label="Chat messages">
+        <ConversationContent className="gap-6 p-5 sm:p-7">
+          {messages.length === 0 && (
+            <div className="guide-welcome mx-auto w-full max-w-xl text-center">
+              <img
+                src={robot}
+                alt="Friendly Audit Guide robot waving hello"
+                width={1024}
+                height={1024}
+                className="guide-welcome-robot mx-auto h-40 w-40 object-contain"
+              />
+              <p className="guide-muted mb-2 text-sm">A little guidance. A clearer next step.</p>
+              <h2 className="!text-2xl">Hello! How can I help today?</h2>
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {SUGGESTIONS.map(({ title, text, Icon }) => (
+                  <Button
+                    key={title}
+                    variant="secondary"
+                    onClick={() => sendSuggestion(text)}
+                    className="guide-suggestion !justify-start !whitespace-normal !p-4 !text-left"
+                  >
+                    <span className="guide-suggestion-icon grid h-9 w-9 shrink-0 place-items-center rounded-md">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">{title}</span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.map((m) => (
+            <Message key={m.id} from={m.role} className="guide-message !max-w-full">
+              {m.role === "assistant" && (
+                <div className="guide-muted flex items-center gap-2 text-xs font-medium">
+                  <img
+                    src={robot}
+                    alt=""
+                    width={1024}
+                    height={1024}
+                    className="h-7 w-7 object-contain"
+                  />
+                  Audit Guide
                 </div>
               )}
+              <MessageContent
+                className={m.role === "user" ? "guide-user-message" : "guide-assistant-message"}
+              >
+                {m.parts.map((p, i) => {
+                  if (p.type === "text")
+                    return m.role === "user" ? (
+                      <p key={i} className="whitespace-pre-wrap break-words">
+                        {p.text}
+                      </p>
+                    ) : (
+                      <MessageResponse key={i}>{p.text}</MessageResponse>
+                    );
+                  if (p.type === "file" && p.mediaType.startsWith("image/"))
+                    return (
+                      <img
+                        key={i}
+                        src={p.url}
+                        alt="Attached screenshot"
+                        className="my-2 max-h-60 max-w-full rounded-md object-contain"
+                      />
+                    );
+                  return null;
+                })}
+              </MessageContent>
+              {m.role === "assistant" && !(busy && m.id === messages[messages.length - 1]?.id) && (
+                <div className="guide-message-actions flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      copyMessage(
+                        m.id,
+                        m.parts
+                          .filter((p) => p.type === "text")
+                          .map((p) => p.text)
+                          .join("\n"),
+                      )
+                    }
+                    title="Copy answer"
+                    aria-label="Copy answer"
+                    className="guide-icon !p-2"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  {copied === m.id && (
+                    <span role="status" className="guide-muted text-xs">
+                      Copied
+                    </span>
+                  )}
+                  <Button variant="ghost" onClick={showOnPage} className="!px-2 !text-xs">
+                    <Compass className="h-4 w-4" />
+                    Show me on this page
+                  </Button>
+                  {BOOKING_URL && (
+                    <a
+                      className="text-xs"
+                      href={BOOKING_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Book a call
+                    </a>
+                  )}
+                </div>
+              )}
+            </Message>
+          ))}
+          {(status === "submitted" ||
+            (status === "streaming" &&
+              !messages[messages.length - 1]?.parts.some((p) => p.type === "text" && p.text))) && (
+            <div className="guide-muted text-sm" role="status">
+              <Shimmer>Audit Guide is thinking…</Shimmer>
             </div>
-          </div>
-        ))}
-        {status === "submitted" && <p className="animate-pulse text-sm text-slate-500">Audit Guide is thinking…</p>}
-        {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error.message || "Something went wrong. Please try again."}</p>}
-        <div ref={endRef} />
+          )}
+          {(error || attachmentError) && (
+            <p role="alert" className="guide-error rounded-md border p-3 text-sm">
+              {error?.message || attachmentError}
+            </p>
+          )}
+        </ConversationContent>
+        <ConversationScrollButton className="guide-scroll !h-11 !w-11" />
+      </Conversation>
+      <div className="guide-composer-wrap border-t p-4 sm:px-6">
+        <PromptInput
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          multiple
+          maxFiles={4}
+          maxFileSize={10 * 1024 * 1024}
+          onError={(e) => setAttachmentError(e.message)}
+          className="guide-composer"
+          onSubmit={({ text, files }) => {
+            if (busy || (!text.trim() && !files.length)) return;
+            setAttachmentError("");
+            sendMessage({ text: text.trim() || "Please look at this image.", files });
+            setInput("");
+            taRef.current?.focus();
+          }}
+        >
+          <ComposerAttachments />
+          <PromptInputTextarea
+            ref={taRef}
+            autoFocus
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            aria-label="Your question"
+            placeholder="Ask about your audit…"
+            className="!min-h-16 !max-h-40 !px-4 !py-3"
+            onKeyDown={(e) => {
+              if (busy && e.key === "Enter" && !e.shiftKey) e.preventDefault();
+            }}
+          />
+          <PromptInputFooter className="!justify-between !px-3 !pb-3">
+            <AttachImageButton busy={busy} />
+            <SendControl input={input} status={status} stop={stop} />
+          </PromptInputFooter>
+        </PromptInput>
+        <p className="guide-muted mt-3 flex items-center justify-center gap-1.5 text-center text-xs">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          Please don’t share patient names or personal details.
+        </p>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="border-t border-slate-200 p-3">
-        {files?.length ? (
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-600">
-            <ImagePlus className="h-4 w-4" />{Array.from(files).map((f) => f.name).join(", ")}
-            <button type="button" aria-label="Remove image" onClick={() => { setFiles(undefined); if (fileRef.current) fileRef.current.value = ""; }}><X className="h-4 w-4" /></button>
-          </div>
-        ) : null}
-        <div className="flex items-end gap-2">
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={(e) => setFiles(e.target.files ?? undefined)} />
-          <button type="button" onClick={() => fileRef.current?.click()} aria-label="Attach image" className="grid h-10 w-10 flex-none place-items-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50"><ImagePlus className="h-5 w-5" /></button>
-          <textarea ref={taRef} autoFocus rows={1} value={input} onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-            placeholder="Type your question…" className="max-h-40 min-h-10 flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none" />
-          {busy
-            ? <button type="button" onClick={() => stop()} aria-label="Stop" className="grid h-10 w-10 flex-none place-items-center rounded-md bg-slate-700 text-white"><Square className="h-4 w-4" /></button>
-            : <button type="submit" aria-label="Send" className="grid h-10 w-10 flex-none place-items-center rounded-md bg-brand-600 text-white hover:bg-brand-700"><Send className="h-4 w-4" /></button>}
-        </div>
-      </form>
     </section>
   );
 }

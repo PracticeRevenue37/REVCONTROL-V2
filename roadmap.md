@@ -1,4 +1,5 @@
 # Current request
+- [ ] Refresh Audit Guide from the supplied robot reference; preserve existing chat behavior and verify controls/layout.
 - [x] Match the supplied landing-page reference on the homepage; desktop/mobile, FAQ, signup and sample-report links verified; calculations unchanged.
 - [x] Match the supplied practice-dashboard reference; charts/export and narrow-screen layout verified with the existing fictional sample, build passes.
 - [ ] Verify redesigned dashboard with live practice data — blocked: available session is a staff admin requiring the user's authenticator code.
