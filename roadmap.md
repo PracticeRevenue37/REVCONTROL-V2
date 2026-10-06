@@ -1,4 +1,5 @@
 # Current request
+- [ ] Match the supplied dashboard reference using existing audit data; verify layout and controls.
 - [x] Adapt the uploaded About section design for the audit home page.
 - [x] Apply theme-matched interaction states to public, practice, and admin controls without changing backend behavior.
 - [x] Verify desktop/mobile appearance and preview checks.
