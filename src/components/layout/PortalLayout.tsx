@@ -96,10 +96,10 @@ export function PortalLayout() {
             </div>
           </aside>
         </div>}
-        <Button type="button" variant="ghost" data-tour="help-button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
+        {!onChatPage && <Button type="button" variant="ghost" data-tour="help-button" onClick={() => nav("/app/assistant")} title="Audit Guide (help)" aria-label="Audit Guide (help)"
           className={`no-print fixed right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition-transform hover:scale-105 motion-reduce:transition-none ${onChatPage ? "bottom-24" : "bottom-4"}`}>
           <img src={chatImg} alt="" aria-hidden="true" className="h-16 w-16 object-contain drop-shadow-[0_8px_18px_rgba(11,64,82,0.35)]" />
-        </Button>
+        </Button>}
         <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
