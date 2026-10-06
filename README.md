@@ -136,6 +136,21 @@ Expected results are in `sample-data/golden_expected.json`, including the headli
 
 For Tier 2, request the documentation audit from the report page and upload `chart_notes.zip`.
 
+## 5. Automated tests (PRD 16.3)
+
+None of these change the app. Anything marked STAGING must never be pointed at the live site.
+
+| Test | What it checks | How to run |
+| --- | --- | --- |
+| `tests/parsers.test.ts` | 835, 837P and CSV parsers on the golden synthetic data: row counts, billed total, denied lines | `bun test ./tests/parsers.test.ts` (no backend needed) |
+| `tests/no-client-run-audit.test.ts` | Browser code never calls run-audit or holds a service key | `bun test ./tests/no-client-run-audit.test.ts` |
+| `tests/engine_golden.test.ts` (STAGING) | Loads the synthetic files into a test practice, runs a Tier 1 audit, compares claim lines, denial rate, modifier 25 rate, A/R and underpayments with `golden_expected.json` exactly; the headline is checked within the recoverable-denial window (appeal deadlines depend on today's date) | `RUN_STAGING_TESTS=1 STAGING_APP_URL=... STAGING_SUPABASE_URL=... STAGING_PUBLISHABLE_KEY=... STAGING_OWNER_EMAIL=... STAGING_OWNER_PASSWORD=... bun test ./tests/engine_golden.test.ts` (skipped otherwise). The owner must be a test practice with setup and BAA done. |
+| `supabase-source/tests/rls_test.sql` (STAGING) | Practice users cannot read other orgs; sales cannot read PHI; coders see only assigned orgs; anonymous users see nothing | `psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase-source/tests/rls_test.sql` - ends with `RLS TESTS PASSED`; runs in a transaction that is rolled back |
+| `supabase-source/tests/run_engine_safe_error.sql` (STAGING) | Engine failures never leak raw errors | `psql "$STAGING_DB_URL" -f supabase-source/tests/run_engine_safe_error.sql` |
+| `tools/load_test.ts` (STAGING) | Starts 20 audit runs at once, reports how many finished and the slowest time | `bun ./tools/load_test.ts --staging --accounts staging-accounts.json` - refuses to run without `--staging` |
+
+The AI evaluation (coder agreement per prompt version, E/M target 90%, procedures 95%) is on **Admin → Prompts** and uses existing QA decisions only.
+
 ## Security rules
 
 - Only the anon key goes in the frontend. The service role key and all secrets stay in Supabase.
