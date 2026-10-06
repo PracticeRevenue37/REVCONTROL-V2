@@ -901,7 +901,7 @@ export const demoHearingReport: RcmAuditReport = {
           "kind": "finding",
           "number": "1",
           "value": "BCBS hearing-aid claims are stalled on the Pending Chart",
-          "detail": "47 BCBS lines worth **$446,170**; median 437 days on the chart, 29 items over a year. By DOS: $96,968 from 2023, $216,524 from 2024, $117,886 from 2025, $6,596 from 2026."
+          "detail": "45 BCBS lines worth **$430,678**; median 437 days on the chart, 29 items over a year. By DOS: $105,164 from 2023, $221,004 from 2024, $97,914 from 2025, $6,596 from 2026."
         },
         {
           "kind": "columns",
