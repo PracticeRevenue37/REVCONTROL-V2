@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "@/lib/router-compat";
-import { Building2, ClipboardCheck, Database, FileText, Gauge, LogOut, Menu, MessageSquareCode, ScrollText, SlidersHorizontal, UserX, Users, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Building2, LifeBuoy, ClipboardCheck, Database, FileText, Gauge, LogOut, Menu, MessageSquareCode, ScrollText, SlidersHorizontal, UserX, Users, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth, type Role } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -11,6 +11,7 @@ import { TourProvider } from "@/components/tour/TourProvider";
 const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
   ["/admin/orgs", "Organizations", Building2, ["admin", "sales", "coder"]],
+  ["/admin/support", "Support inbox", LifeBuoy, ["admin", "sales"]],
   ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
   ["/admin/exclusions", "Exclusion review", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],

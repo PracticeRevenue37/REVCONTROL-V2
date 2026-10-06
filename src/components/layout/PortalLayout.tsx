@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "@/lib/router-compat";
-import { ChevronDown, ClipboardList, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
+import { ChevronDown, ClipboardList, LifeBuoy, FileBarChart, Gauge, ListChecks, LogOut, Menu, Settings as SettingsIcon, UploadCloud, UserRound } from "lucide-react";
 import { Brand } from "./Brand";
 import { useAuth } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -11,7 +11,7 @@ import { AuditGuideLauncher } from "./AuditGuideLauncher";
 
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
-  ["/app/questionnaire", "Workflow questions", ClipboardList], ["/app/audits", "Audits and reports", FileBarChart],
+  ["/app/questionnaire", "Workflow questions", ClipboardList], ["/app/audits", "Audits and reports", FileBarChart], ["/app/support", "Help & support", LifeBuoy],
 
 ] as const;
 
