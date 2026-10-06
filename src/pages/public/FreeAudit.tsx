@@ -18,7 +18,7 @@ export default function FreeAudit() {
           <p className="mt-4 text-slate-600">Find denials you can still appeal, payers that underpay your contract, and coding patterns that leave money behind.</p>
           <ul className="mt-6 space-y-3 text-sm">
             {["Scored report with dollar estimates", "Denials, underpayments, A/R and coding patterns", "Exclusion screening for providers and staff",
-              "Built for dermatology practices", "BAA signed before any upload"].map((t) => (
+              "Built for dermatology and hearing-care practices", "BAA signed before any upload"].map((t) => (
               <li key={t} className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-brand-700" />{t}</li>
             ))}
           </ul>
