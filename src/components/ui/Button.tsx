@@ -4,8 +4,8 @@ import { Loader2 } from "lucide-react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const styles: Record<Variant, string> = {
-  primary: "ui-primary bg-brand-700 text-white shadow-sm",
-  secondary: "ui-secondary border border-slate-300 bg-white text-slate-700 shadow-sm",
+  primary: "ui-primary liquid-glass bg-brand-700 text-white shadow-sm",
+  secondary: "ui-secondary liquid-glass border border-slate-300 bg-white text-slate-700 shadow-sm",
   ghost: "ui-ghost text-slate-600",
   danger: "ui-danger bg-red-600 text-white shadow-sm",
 };
