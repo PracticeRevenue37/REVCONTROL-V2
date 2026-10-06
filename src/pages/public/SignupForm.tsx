@@ -42,7 +42,11 @@ export function SignupForm({ compact }: { compact?: boolean }) {
       return setErr("Please fix the highlighted fields.");
     }
     setFe({});
+    if (TURNSTILE_SITE_KEY && !captcha) return setErr("Please complete the security check.");
     setBusy(true);
+    const check = await fetch("/api/signup-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: captcha }) })
+      .then((r) => r.json() as Promise<{ ok?: boolean }>).catch(() => ({ ok: false }));
+    if (!check.ok) { setBusy(false); setResetKey((n) => n + 1); return setErr("Please try again in a few minutes."); }
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(), password: f.password,
       options: {
