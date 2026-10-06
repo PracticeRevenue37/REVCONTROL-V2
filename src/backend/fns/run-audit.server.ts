@@ -181,7 +181,7 @@ export function checkNumbers(text: string, summary: Summary): { ok: boolean; bad
   for (const m of text.matchAll(/\$?\d[\d,]*(?:\.\d+)?%?/g)) {
     const raw = m[0], n = Number(raw.replace(/[$,%]/g, ""));
     const decimals = (raw.replace(/[$,%]/g, "").split(".")[1] ?? "").length, f = 10 ** decimals;
-    if (!allowed.some((a) => Math.round(a * f) / f === n || (decimals === 0 && Math.round(a) === n))) bad.push(raw);
+    if (!allowed.some((a) => Math.round(a * f) / f === n || (decimals === 0 && (Math.round(a) === n || Math.trunc(a) === n)))) bad.push(raw);
   }
   return { ok: bad.length === 0, bad };
 }
@@ -249,7 +249,9 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
 
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
 const PIN_RULE = (display: string) => `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
-  `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself.`;
+  `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself. ` +
+  `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54). ` +
+  `Use only numbers that appear in the data you are given; never add, subtract, combine, or estimate numbers, and never state counts or percentages that are not in the data.`;
 
 function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
   const display = usd(headline);
@@ -268,9 +270,12 @@ async function narrate(db: SupabaseClient, payload: Payload) {
   const model = Deno.env.get("ANTHROPIC_MODEL") || prompt?.model || DEFAULT_NARRATIVE_MODEL;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey) {
+    const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
+      .map((n) => Math.round(n * 100) / 100).sort((a, b) => a - b).join(", ");
+    const allowedRule = `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;
     for (let i = 0; i < 2; i++) {             // first try + one retry
       try {
-        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)), summary, apiKey, model);
+        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)) + allowedRule, summary, apiKey, model);
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
         const ok = check.ok && ai.pinned;
