@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { Navigate, useLocation } from "@/lib/router-compat";
-import { isInternal, useAuth, type Role } from "@/lib/auth";
+import { isInternal, useAuth, TWO_STEP_SIGNIN_ENABLED, type Role } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
