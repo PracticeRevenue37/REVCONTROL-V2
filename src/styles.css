@@ -140,6 +140,23 @@ html.dark .landing-hero-image { opacity: 0.08; }
   @media (max-width: 640px) { .dash-chart-grid { grid-template-columns: minmax(0, 1fr); } .dash-trend { grid-column: auto; } .dash-panel { padding: 16px; } .dash-metric strong { font-size: 22px; } }
 }
 
+.funnel-overview { background: var(--dash-surface); border-radius: 8px; padding: 24px; color: var(--dash-ink); }
+.funnel-heading { margin: 0 0 20px; font-size: 18px; }
+.funnel-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
+.funnel-metric { min-width: 0; padding: 18px 16px 8px; border-radius: 8px; transition: background 180ms ease; }
+.funnel-metric:hover { background: var(--dash-canvas); }
+.funnel-number-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.funnel-number-row strong { font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.funnel-share { font-size: 12px; color: var(--dash-muted); }
+.funnel-metric h3 { margin-top: 6px; font-family: var(--font-sans); font-weight: 500; font-size: 16px; color: var(--dash-muted); }
+.funnel-sparkline { display: block; width: 100%; height: 100px; margin-top: 20px; overflow: visible; }
+.funnel-tone-0 .funnel-sparkline { color: var(--dash-chart-a); }
+.funnel-tone-1 .funnel-sparkline { color: var(--dash-chart-b); }
+.funnel-tone-2 .funnel-sparkline { color: var(--color-brand-700); }
+@media (max-width: 900px) { .funnel-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 540px) { .funnel-overview { padding: 18px 12px; } .funnel-metrics { grid-template-columns: minmax(0, 1fr); gap: 8px; } .funnel-heading { margin-left: 12px; } }
+@media (prefers-reduced-motion: reduce) { .funnel-metric { transition: none; } }
+
 /* Contents of the original src/index.css (Tailwind v3 directives replaced by the two lines above). */
 
 /* Screen-only dark palette. Remap the legacy utility tokens in one place so existing

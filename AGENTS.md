@@ -21,3 +21,4 @@
 - Homepage presentation uses landing-scoped semantic CSS roles and existing signup/report destinations. Why: reference-based styling must not change other public pages or audit logic.
 - Audit Guide presentation uses AI Elements transcript/composer primitives and chat-scoped semantic tokens; its AI endpoint stays unchanged. Why: improve chat usability without changing backend behavior or other pages.
 - The practice chat launcher uses an isolated presentation component, a reference-derived robot asset and existing chat tokens for its hover greeting. Why: keep navigation and assistant behaviour unchanged.
+- The admin funnel uses a browser-safe metric-and-sparkline presentation of existing stage counts, not invented time-series data. Why: reference-inspired charts must preserve the dashboard's actual figures.
