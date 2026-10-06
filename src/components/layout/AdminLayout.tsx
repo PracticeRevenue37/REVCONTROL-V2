@@ -61,7 +61,7 @@ export function AdminLayout() {
             <Button variant="ghost" className="mt-6" onClick={async () => { await signOut(); nav("/login"); }}><LogOut className="h-4 w-4" />Sign out</Button>
           </aside>
         </div>
-        <main className="admin-main"><Outlet /></main>
+        <main className="admin-main audit-dashboard admin-dashboard"><Outlet /></main>
       <FooterNote />
       </div>
     </div>

@@ -97,7 +97,7 @@ export function PortalLayout() {
           </aside>
         </div>}
         {!onChatPage && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}
-        <main className="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
+        <main className="audit-dashboard mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
     </TourProvider>
