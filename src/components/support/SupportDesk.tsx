@@ -52,10 +52,10 @@ export function SupportDesk({ staff }: { staff: boolean }) {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {TILES.map(([key, label, Icon, cls]) => (
         <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
-          className={`dash-metric ${cls} text-left ${filter === key ? "ring-2 ring-brand-700" : ""}`}>
+          className={`dash-metric ${cls} !flex flex-col items-start gap-1 text-left ${filter === key ? "ring-2 ring-brand-700" : ""}`}>
           <Icon className="h-5 w-5" />
-          <span className="admin-metric-label">{label}</span><strong>{list.data ? count(key) : "–"}</strong>
-          <span className="admin-metric-period">{filter === key ? "Showing now" : "Click to show"}</span>
+          <span className="admin-metric-label block">{label}</span><strong className="block text-2xl">{list.data ? count(key) : "–"}</strong>
+          <span className="admin-metric-period block">{filter === key ? "Showing now" : "Click to show"}</span>
         </button>))}
     </div>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
