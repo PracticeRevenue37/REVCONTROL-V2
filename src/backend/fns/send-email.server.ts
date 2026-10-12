@@ -51,25 +51,38 @@ export function render(t: Outbox, base: string): { subject: string; html: string
 }
 
 export async function processOutbox(db: SupabaseClient) {
-  const { data: rows } = await db.from("email_outbox").select("id,to_email,template,data,attempts")
+  const { deliver, providerConfigured, emailProvider, baaPdf } = await import("./email-delivery.server");
+  const { data: rows } = await db.from("email_outbox").select("id,to_email,template,data,attempts,dedupe_key,org_id")
     .in("status", ["pending", "failed"]).lt("attempts", 3).order("id").limit(50);
-  const key = Deno.env.get("RESEND_API_KEY"), lovableKey = Deno.env.get("LOVABLE_API_KEY");
-  const from = Deno.env.get("EMAIL_FROM") ?? "Revenue Audit <onboarding@resend.dev>";
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
-  const out = { sent: 0, skipped: 0, failed: 0 };
-  for (const row of (rows ?? []) as Outbox[]) {
-    if (!key || !lovableKey) { await db.from("email_outbox").update({ status: "skipped", error: "email service not configured" }).eq("id", row.id); out.skipped++; continue; }
+  const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
+  // Log line carries only ids, template and a fixed code — never addresses or content.
+  const log = (id: number, template: string, code: string) => console.log(JSON.stringify({ email: id, template, code }));
+  for (const row of (rows ?? []) as (Outbox & { dedupe_key?: string | null })[]) {
+    if (!providerConfigured()) {
+      await db.from("email_outbox").update({ status: "skipped", error: "EMAIL_NOT_CONFIGURED" }).eq("id", row.id);
+      log(row.id, row.template, "EMAIL_NOT_CONFIGURED"); out.skipped++; continue;
+    }
     const { subject, html } = render(row, base);
-    try {
-      const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", { method: "POST",
-        headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [row.to_email], subject, html }) });
-      if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+    const attachments = [];
+    if (row.template === "baa_signed" && row.dedupe_key?.startsWith("baa:")) {
+      const { data: b } = await db.from("baa_agreements").select("signer_name,signer_title,baa_version,signed_at,signed_ip")
+        .eq("id", row.dedupe_key.slice(4)).maybeSingle();
+      if (b) {
+        try {
+          attachments.push({ filename: `BAA-${b.baa_version}.pdf`, contentType: "application/pdf",
+            contentBase64: await baaPdf({ practice: row.data?.practice ?? "", signer: b.signer_name, title: b.signer_title,
+              version: b.baa_version, signedAt: String(b.signed_at), ip: b.signed_ip ? String(b.signed_ip) : null }) });
+        } catch { log(row.id, row.template, "PDF_FAILED"); }
+      }
+    }
+    const r = await deliver({ to: row.to_email, subject, html, attachments });
+    if (r.ok) {
       await db.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq("id", row.id);
-      out.sent++;
-    } catch (e) {
-      await db.from("email_outbox").update({ status: "failed", attempts: row.attempts + 1, error: e instanceof Error ? e.message : "error" }).eq("id", row.id);
-      out.failed++;
+      log(row.id, row.template, "SENT"); out.sent++;
+    } else {
+      await db.from("email_outbox").update({ status: "failed", attempts: row.attempts + 1, error: r.code }).eq("id", row.id);
+      log(row.id, row.template, r.code); out.failed++;
     }
   }
   return out;
