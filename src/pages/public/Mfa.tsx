@@ -45,10 +45,10 @@ export default function Mfa() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="auth-page">
       <h1 className="text-2xl">Two-step verification</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">{isInternal(ctx?.role) ? "Internal staff must use an authenticator app to access practice data." : "Enter the 6-digit code from your authenticator app."}</p>
-      <form onSubmit={verify} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={verify} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
         {!factorId && !err && <Spinner />}
         {qr && (
