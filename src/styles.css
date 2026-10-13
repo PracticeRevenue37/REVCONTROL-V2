@@ -1169,3 +1169,7 @@ html.uh-zoomed .uh-burger { display:none; }
 .auth-card .ui-error { background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.42); color:#ffd9d9; }
 .auth-card :is(.text-slate-500,.text-slate-600,.text-foreground,.text-muted-foreground) { color:var(--auth-muted); }
 @media print { .auth-shell { display:none; } }
+.auth-a{backdrop-filter:blur(20px) saturate(150%)}
+.auth-b{backdrop-filter:blur(20px)}
+.auth-c{backdrop-filter:saturate(150%) blur(20px)}
+.auth-d{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
