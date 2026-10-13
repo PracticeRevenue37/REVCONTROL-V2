@@ -4,6 +4,7 @@ import { Compass, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { BOOKING_URL, SUPPORT_EMAIL } from "@/lib/constants";
 import { TOURS, isTourDone, markTourDone, tourForPath, type TourStep } from "@/lib/tours";
+import { useTheme } from '@/lib/theme';
 
 type Ctx = { start: (tourId?: string | null) => void; pageTour: string | null };
 const TourContext = createContext<Ctx>({ start: () => {}, pageTour: null });
@@ -33,6 +34,7 @@ function findTarget(s: TourStep): HTMLElement | null {
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function TourProvider({ children }: { children: ReactNode }) {
+  const { appearance } = useTheme();
   const { ctx } = useAuth();
   const userId = ctx?.user_id;
   const { pathname, search } = useLocation();
@@ -46,13 +48,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (!pathname.startsWith("/app/assistant")) lastPage = pathname + search.replace(/[?&]tour=[^&]*/, ""); }, [pathname, search]);
 
   const start = useCallback((tourId?: string | null) => {
+    if (!appearance.tours) return;
     const id = tourId ?? tourForPath(window.location.pathname, window.location.search);
     const tour = id ? TOURS[id] : null;
     if (!tour) return;
     const steps = tour.steps.filter((s) => (!s.tour && !s.text) || findTarget(s));
     setNudge(null);
     setActive({ id: tour.id, steps: steps.length ? steps : [{ title: tour.name, body: "Nothing to point at on this page yet. Once you add data, this tour will show you around." }] });
-  }, []);
+  }, [appearance.tours]);
 
   const finish = useCallback(() => {
     if (active && userId) markTourDone(active.id, userId);
@@ -61,7 +64,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   // ?tour=<id> or ?tour=auto, then first-visit auto start
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !appearance.tours) return;
     const t = setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
       const asked = params.get("tour");
@@ -76,22 +79,22 @@ export function TourProvider({ children }: { children: ReactNode }) {
       if (id && !isTourDone(id, userId)) start(id);
     }, 900);
     return () => clearTimeout(t);
-  }, [pageKey, userId, start]);
+  }, [pageKey, userId, start, appearance.tours]);
 
   // "Stuck" nudge: a failed / needs-mapping file, or 60 s on a setup step
   useEffect(() => {
-    if (!pageTour) return;
+    if (!pageTour || !appearance.tours) return;
     const show = () => { if (!nudged.current.has(pageKey) && !document.querySelector(".tour-layer")) { nudged.current.add(pageKey); setNudge(pageTour); } };
     const poll = setInterval(() => { if (document.querySelector("[data-tour-stuck]")) show(); }, 2500);
     const idle = pathname === "/app/onboarding" ? setTimeout(show, 60_000) : undefined;
     return () => { clearInterval(poll); clearTimeout(idle); setNudge(null); };
-  }, [pageKey, pageTour, pathname]);
+  }, [pageKey, pageTour, pathname, appearance.tours]);
 
   return (
     <TourContext.Provider value={{ start, pageTour }}>
       {children}
-      {active && <TourOverlay steps={active.steps} onClose={finish} onAssistant={() => { finish(); nav("/app/assistant"); }} />}
-      {nudge && !active && (
+      {active && appearance.tours && <TourOverlay steps={active.steps} onClose={finish} onAssistant={() => { finish(); nav("/app/assistant"); }} />}
+      {nudge && !active && appearance.tours && (
         <div role="status" className="tour-nudge no-print">
           <button className="tour-nudge-x" onClick={() => setNudge(null)} aria-label="Dismiss"><X className="h-4 w-4" /></button>
           <p className="font-semibold">Need a hand with this step?</p>
@@ -182,8 +185,9 @@ function TourOverlay({ steps, onClose, onAssistant }: { steps: TourStep[]; onClo
 
 /** "Show me how" button for page headers; renders only when the page has a tour. */
 export function ShowMeHow() {
+  const { appearance } = useTheme();
   const { start, pageTour } = useTour();
-  if (!pageTour) return null;
+  if (!pageTour || !appearance.tours) return null;
   return (
     <button type="button" onClick={() => start(null)} className="ui-control ui-secondary inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700">
       <Compass className="h-4 w-4" />Show me how

@@ -47,6 +47,7 @@ export function TwoStepCard() {
   const turnOff = async () => {
     if (!activeId || !confirm("Turn off two-step sign-in? Your account will only need your password.")) return;
     setBusy(true); setMsg(null);
+    try { await ensureStepUp(); } catch { setBusy(false); setMsg({kind:'error',text:'Please verify your identity again.'}); return; }
     const r = await supabase.auth.mfa.unenroll({ factorId: activeId });
     setBusy(false);
     if (r.error) return setMsg({ kind: "error", text: errorText(r.error) });
