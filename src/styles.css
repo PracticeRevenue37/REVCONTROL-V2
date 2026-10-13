@@ -1044,6 +1044,8 @@ html[data-density=compact] { --ui-space:14px; }
   .urev-home { padding:7px; } .uh-frame,.uh-sec,.uh-strip,.uh-closing { border-radius:16px; }
   .uh-nav { top:16px; left:16px; right:16px; } .uh-hide-sm { display:none; }
   .uh-copy { max-width:none; padding:110px 20px 120px; justify-content:flex-start; }
+  .uh-art { width:100%; top:auto; height:54%; background:radial-gradient(72% 62% at 50% 72%, rgba(8,6,5,.8), transparent 74%); }
+  .uh-art-img { object-position:50% 64%; -webkit-mask-image:linear-gradient(180deg,transparent,#000 52%); mask-image:linear-gradient(180deg,transparent,#000 52%); }
   .uh-scroll { left:20px; } .uh-est { right:20px; max-width:45%; text-align:right; font-size:10px; }
   .uh-wrap { padding:0 20px; } .uh-sec { padding:72px 0; }
   .uh-intro,.uh-split,.uh-cards { grid-template-columns:1fr; gap:24px; }
