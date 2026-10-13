@@ -57,7 +57,7 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
 
 const ascii = (s: string) => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E]/g, " ");
 
-/** PDF copy of a signed BAA: agreement text plus signature block. Contains no PHI. */
+/** Sensitive signed agreement copy for authenticated portal downloads only; never email it. */
 export async function baaPdf(sig: { practice: string; signer: string; title?: string | null; version: string; signedAt: string; ip?: string | null }): Promise<string> {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
