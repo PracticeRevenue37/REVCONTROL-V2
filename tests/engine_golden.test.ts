@@ -15,6 +15,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { assertTestApp } from '../tools/test-target';
 
 const env = (k: string) => process.env[k] ?? "";
 const ENABLED = env("RUN_STAGING_TESTS") === "1" && !!env("STAGING_APP_URL") && !!env("STAGING_SUPABASE_URL");
@@ -36,6 +37,8 @@ async function fn<T>(name: string, body: unknown): Promise<T> {
 
 beforeAll(async () => {
   if (!ENABLED) return;
+  const isolated = assertTestApp();
+  if (env('STAGING_SUPABASE_URL') !== isolated.url || env('STAGING_APP_URL') !== isolated.app) throw new Error('Test/staging target mismatch.');
   if (/rcm-audit\.lovable\.app/.test(env("STAGING_APP_URL"))) throw new Error("Refusing to run against the production app.");
   dir = mkdtempSync(join(tmpdir(), "rcm-golden-"));
   execFileSync("python3", [join(import.meta.dir, "..", "tools", "generate_synthetic_data.py"), dir], { stdio: "ignore" });
@@ -43,7 +46,8 @@ beforeAll(async () => {
   db = createClient(env("STAGING_SUPABASE_URL"), env("STAGING_PUBLISHABLE_KEY"), { auth: { persistSession: false } });
   const s = await db.auth.signInWithPassword({ email: env("STAGING_OWNER_EMAIL"), password: env("STAGING_OWNER_PASSWORD") });
   if (s.error) throw s.error;
-  token = s.data.session!.access_token;
+  if (!s.data.session) throw new Error('Test session missing.');
+  token = s.data.session.access_token;
   orgId = ((await db.rpc("my_org_id")).data as string);
 
   for (const [file, type] of UPLOADS) {

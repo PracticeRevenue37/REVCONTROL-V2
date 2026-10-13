@@ -1,0 +1,35 @@
+# Security testing report
+
+Generated 2026-10-13T11:03:05.065Z. Synthetic-only. No production execution or fallback.
+
+PASS means an executed assertion, not an inferred security guarantee. BLOCKED is not PASS.
+
+| Test | Result | Evidence / blocker |
+|---|---|---|
+| Production target refusal (7 cases) | PASS | Process exit 0; inspect locally, output not retained in report. |
+| Synthetic email privacy (12 templates) and log guards | FAIL | Process exit 1; inspect locally, output not retained in report. |
+| File inspection (11), disclosure (5), auth policy (6), admin gate (4) | PASS | Process exit 0; inspect locally, output not retained in report. |
+| 835 / 837P / CSV parser regressions | PASS | Process exit 0; inspect locally, output not retained in report. |
+| Golden engine staged script | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Existing transactional RLS SQL script | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Every-table tenant read/write matrix | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| 20-concurrent audit load test | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| IDOR: report / upload / signed URL / support thread | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| BAA: UI / server / storage | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Sensitive-action step-up | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Persistent rate limits and 30-minute lockout | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Internal-role MFA through real endpoints | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+| Provider email verification and complete logs/errors PHI scan | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
+
+## Observed failure
+The adversarial BAA email test inserts a generated synthetic patient name into signer metadata. The renderer copies signer metadata into the body and the known-name detector flags it. This is a rendering/privacy failure, not evidence that a real patient email was sent. Application code is deliberately unchanged.
+
+## Coverage limits
+- Local policy tests do not prove hosted rate limiting, lockout duration, MFA or step-up.
+- Every-table SQL deliberately fails for missing B-tenant fixtures; zero rows are not accepted as proof. Shared/reference and service-only tables need explicit permissions review.
+- IDOR tests require successful B-owner read controls before A-owner denial.
+- UI-before-BAA, expired step-up, persistent limiter boundaries and log/error capture require further isolated-app fixtures; these are not certified by the current harness.
+- Existing golden/load scripts can run longer than ten minutes; this runner records timeout as FAIL rather than asserting completion. Run long stages separately with the same target guards.
+
+## Run
+See tests/integration/README.md. No secrets or PHI retained in this report.
