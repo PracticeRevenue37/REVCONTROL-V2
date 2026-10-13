@@ -16,9 +16,9 @@ export function Reset() {
     catch { setErr('Please try again later.'); }
   };
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="auth-page">
       <h1 className="mb-6 text-2xl">Reset your password</h1>
-      <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={submit} className="space-y-4">
         {done ? <Alert kind="success">If an account exists for {email}, we sent a reset link.</Alert> : <>
           {err && <Alert kind="error">{err}</Alert>}
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -68,15 +68,15 @@ export function ResetPassword() {
     nav("/login");
   };
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="auth-page">
       <h1 className="mb-6 text-2xl">Choose a new password</h1>
       {linkOk === false ? (
-        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="space-y-4">
           <Alert kind="error">This reset link has expired or was already used. Each link works once.</Alert>
           <Link to="/reset">Send me a new reset link</Link>
         </div>
       ) : (
-      <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={submit} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="New password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
         {needCode && <Field label="6-digit code" hint="Your account uses two-step sign-in. Enter the code from your authenticator app."><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}

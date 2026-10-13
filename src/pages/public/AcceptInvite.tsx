@@ -30,10 +30,10 @@ export default function AcceptInvite() {
   if (info.loading) return <div className="mx-auto max-w-md p-16"><Spinner /></div>;
   if (!info.data) return <div className="mx-auto max-w-md p-16"><Alert kind="error">This invitation is invalid or has expired. Ask the practice owner to invite you again.</Alert></div>;
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="auth-page">
       <h1 className="text-2xl">Join {info.data.org_name}</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">You were invited as {info.data.role === "practice_owner" ? "a practice owner" : "a team member"} ({info.data.email}).</p>
-      <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={submit} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Your name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Create a password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>

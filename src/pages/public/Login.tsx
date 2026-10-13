@@ -49,10 +49,10 @@ export default function Login() {
     finally { setBusy(false); }
   };
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="auth-page">
       <h1 className="text-2xl">Log in</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">New here? <Link to="/free-audit">Start your free audit</Link></p>
-      <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={submit} className="space-y-4">
         {info && <Alert kind="info">{info}</Alert>}
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
