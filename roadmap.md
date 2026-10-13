@@ -1,5 +1,4 @@
 # Current request
-- [ ] Adjust the hero emblem so it reads as part of the hero background instead of a separate floating image; verify desktop/390px in both themes with no sideways scrolling.
 - [x] Remove the copper sculpture from the homepage hero and place the uploaded 3D emblem on the hero's right side, blended into the dark-to-orange gradient; verify desktop/390px in both themes with no sideways scrolling.
 - [x] Add shared Control Center-derived UI roles, scoped accents, Light/Dark/System headers, account-aware appearance preferences, practice left-menu settings and admin settings sections using existing services only; data rules unchanged.
 - [x] Verify six public pages at desktop/390px in both themes (24 states), public axe checks, theme reload/System behavior and isolated admin layouts (20 checks); 19 regressions pass, preview build OK; document scope in TESTING_REPORT.md.
