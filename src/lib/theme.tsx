@@ -7,7 +7,7 @@ const ThemeContext = createContext<{ theme: ThemeChoice; appearance: Appearance;
   theme: 'system', appearance: defaultAppearance, saving: false, error: null, setTheme: () => {}, updateAppearance: () => {},
 });
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
   const user = session?.user;
   const key = user ? `ucb-appearance:${user.id}` : 'ucb-appearance:public';
   const [appearance, setAppearance] = useState<Appearance>(defaultAppearance);
@@ -20,6 +20,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.dataset.theme = v.theme;
   };
   useEffect(() => {
+    if (loading) return;
     let next = defaultAppearance;
     try {
       const cached = localStorage.getItem(key);
@@ -27,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('ucb-appearance-key', key); localStorage.setItem(key, JSON.stringify(next));
     } catch { /* private browsing still supports the system theme */ }
     setAppearance(next); apply(next);
-  }, [key]);
+  }, [key, loading]);
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const change = () => apply(appearance);

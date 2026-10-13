@@ -109,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var k=localStorage.getItem('ucb-appearance-key')||'ucb-appearance:public',v=JSON.parse(localStorage.getItem(k)||'null')||{theme:localStorage.getItem('ucb-theme')||'system'},r=document.documentElement;r.classList.toggle('dark',v.theme==='dark'||(v.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));r.dataset.theme=v.theme;r.dataset.density=v.density||'comfortable';r.dataset.reduceMotion=String(v.reduceMotion===true);}catch(e){document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches);}})();` }} />
         <HeadContent />

@@ -18,7 +18,8 @@ export function NotEnoughData({ message }: { message?: string | null }) {
   return <Alert kind="info" title="Not enough data to assess">{message ?? "Upload the related report to include this check."}</Alert>;
 }
 
-const BRAND = "#123672", GREY = "#94a3b8", AMBER = "#b5541a";
+const BRAND = "var(--ui-action)", GREY = "var(--control-muted)", AMBER = "var(--control-orange-ink)";
+const tooltipStyle = { background:'var(--control-card)', color:'var(--control-ink)', border:'1px solid var(--control-line)', borderRadius:8 };
 
 export function Bars({ data, x, bars, height = 260, money }: {
   data: Record<string, unknown>[]; x: string; bars: { key: string; label: string; color?: string }[]; height?: number; money?: boolean }) {
@@ -26,10 +27,10 @@ export function Bars({ data, x, bars, height = 260, money }: {
     <div className="report-section" style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey={x} tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => (money ? usd(v) : String(v))} width={money ? 70 : 40} />
-          <Tooltip formatter={(v: number) => (money ? usd(v) : v)} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--control-line)" />
+          <XAxis dataKey={x} tick={{ fontSize: 12, fill:GREY }} />
+          <YAxis tick={{ fontSize: 12, fill:GREY }} tickFormatter={(v) => (money ? usd(v) : String(v))} width={money ? 70 : 40} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => (money ? usd(v) : v)} />
           {bars.length > 1 && <Legend />}
           {bars.map((b, i) => <Bar key={b.key} dataKey={b.key} name={b.label} fill={b.color ?? [BRAND, GREY, AMBER][i % 3]} radius={[3, 3, 0, 0]} isAnimationActive={false} />)}
         </BarChart>
@@ -43,10 +44,10 @@ export function Lines({ data, x, lines, height = 260 }: { data: Record<string, u
     <div className="report-section" style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey={x} tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => usd(v)} width={70} />
-          <Tooltip formatter={(v: number) => usd(v)} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--control-line)" />
+          <XAxis dataKey={x} tick={{ fontSize: 12, fill:GREY }} />
+          <YAxis tick={{ fontSize: 12, fill:GREY }} tickFormatter={(v) => usd(v)} width={70} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => usd(v)} />
           <Legend />
           {lines.map((l, i) => <Line key={l.key} dataKey={l.key} name={l.label} stroke={[BRAND, GREY][i % 2]} strokeWidth={2} dot={false} isAnimationActive={false} />)}
         </LineChart>

@@ -133,7 +133,7 @@ function Privacy() {
     try { await rpc("request_deletion"); reqs.reload(true); } catch (e) { setErr(errorText(e)); }
   };
   return (
-    <><Card title="Signed BAA"><Baa embedded /></Card><RetentionReadOnly /><Card title="Data requests">
+    <><Baa embedded /><RetentionReadOnly /><Card title="Data requests">
       <p className="text-sm text-ink-muted">Data deletion requests are reviewed by an admin. De-identified summary report totals are retained.</p>
       <div className="my-4"><LinkButton to="/app/support" variant="secondary">Request data export</LinkButton></div>
       <p className="settings-unavailable">Account closure is not connected to the deletion queue. Contact support to request account deletion.</p>
