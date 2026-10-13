@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+@theme inline {
+  --color-background: var(--control-bg);
+  --color-foreground: var(--control-ink);
+  --color-muted-foreground: var(--control-muted);
+  --color-border: var(--control-line);
+  --color-input: var(--control-line);
+  --color-primary: var(--ui-action);
+  --color-primary-foreground: var(--control-on-icon);
+}
+
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
   --landing-surface: oklch(1 0 0);
