@@ -5,7 +5,7 @@ import urevLogo from "@/assets/urev-logo.png";
 export function Brand({ to = "/" }: { to?: string; light?: boolean }) {
   return (
     <Link to={to} className="inline-flex items-center no-underline" aria-label="UREV — home">
-      <img src={urevLogo} alt="UREV" className="h-9 w-auto" />
+      <img src={urevLogo} alt="UREV" className="h-6 w-auto" />
     </Link>
   );
 }
