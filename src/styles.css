@@ -955,7 +955,8 @@ html[data-density=compact] { --ui-space:14px; }
 /* Flow button: compact, circle fill + arrow swap on hover */
 .uh-flow { position:relative; overflow:hidden; padding:12px 34px 12px 16px; transition:border-radius .6s cubic-bezier(.23,1,.32,1), color .6s, transform .25s; }
 .uh-flow:hover { transform:none; box-shadow:none; border-radius:12px; }
-.uh-flow-t { position:relative; z-index:1; transition:transform .8s ease-out; }
+.uh-flow,.uh-flow:hover { text-decoration:none !important; }
+.uh-flow-t { text-decoration:none; position:relative; z-index:1; transition:transform .8s ease-out; }
 .uh-flow:hover .uh-flow-t { transform:translateX(18px); }
 .uh-flow-a1,.uh-flow-a2 { position:absolute; top:50%; width:14px; height:14px; margin-top:-7px; z-index:2; transition:left .8s cubic-bezier(.34,1.56,.64,1), right .8s cubic-bezier(.34,1.56,.64,1), color .6s; }
 .uh-flow-a1 { left:-25%; } .uh-flow:hover .uh-flow-a1 { left:14px; }
