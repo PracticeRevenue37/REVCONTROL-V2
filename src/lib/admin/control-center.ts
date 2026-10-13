@@ -17,4 +17,4 @@ export function countBuckets(events: { at: string }[], start: number, buckets: n
   return counts;
 }
 export function allowControlCenter(role: string | undefined, aal: string | undefined) { return role === 'admin' && aal === 'aal2'; }
-export const ADMIN_ACTIONS = ['retry', 'hourly', 'emails'] as const;
+export const ADMIN_ACTIONS = ['hourly', 'emails'] as const;

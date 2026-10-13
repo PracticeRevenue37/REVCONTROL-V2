@@ -32,9 +32,12 @@ export async function handleAdminControl(req: Request) {
     if (!['hourly', 'emails'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
-    const factors = await fetch(`${url}/auth/v1/factors`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
-    const factorData = await factors.json() as { all?: { id: string; status: string; factor_type: string }[] } | { id: string; status: string; factor_type: string }[];
-    const factor = (Array.isArray(factorData) ? factorData : factorData.all ?? []).find(f => f.status === 'verified' && f.factor_type === 'totp');
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!serviceKey) return response({ error: 'Action service unavailable' }, 503);
+    const privileged = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const factors = await privileged.auth.admin.mfa.listFactors({ userId: user.user.id });
+    if (factors.error) return response({ error: 'Authenticator service unavailable' }, 503);
+    const factor = factors.data.factors.find(f => f.status === 'verified' && f.factor_type === 'totp');
     if (!factor) return response({ error: 'Verified authenticator required' }, 403);
     const authHeaders = { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     const ch = await fetch(`${url}/auth/v1/factors/${factor.id}/challenge`, { method: 'POST', headers: authHeaders, body: '{}' });
@@ -42,9 +45,6 @@ export async function handleAdminControl(req: Request) {
     if (!ch.ok || !challenge.id) return response({ error: 'Reauthentication failed' }, 403);
     const verified = await fetch(`${url}/auth/v1/factors/${factor.id}/verify`, { method: 'POST', headers: authHeaders, body: JSON.stringify({ challenge_id: challenge.id, code: body.code }) });
     if (!verified.ok) return response({ error: 'Authenticator code was not accepted' }, 403);
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceKey) return response({ error: 'Action service unavailable' }, 503);
-    const privileged = createClient(url, serviceKey, { auth: { persistSession: false } });
     const logged = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_requested:${body.action}`, entity: 'admin_control' });
     if (logged.error) return response({ error: 'Audit log unavailable; action cancelled' }, 503);
     try {
@@ -91,7 +91,8 @@ export async function handleAdminControl(req: Request) {
     safe('Reference reload', async () => { const { data, error } = await db.from('ref_datasets').select('dataset,status,loaded_at'); if (error) throw error; return data ?? []; }),
     safe('Engine jobs', () => rows(db, 'engine_jobs', 'id,status,started_at,finished_at,error_code', 'started_at', since)),
   ]);
-  const events = (data: Record<string, any>[] | null, ok: (r: any) => boolean): EventRow[] | null => data?.map(r => ({ at: r.created_at ?? r.finished_at ?? r.started_at, ok: ok(r), ...(r.error_code ? { code: /^[A-Z_0-9]{1,60}$/.test(r.error_code) ? r.error_code : 'OPERATION_FAILED' } : {}) })) ?? null;
+  const fixedCodes = new Set(['EMAIL_NOT_CONFIGURED','EMAIL_REJECTED','EMAIL_PROVIDER_UNAVAILABLE','EMAIL_FAILED','DEPENDENCY_UNAVAILABLE','INTERNAL','OPERATION_FAILED']);
+  const events = (data: Record<string, any>[] | null, ok: (r: any) => boolean): EventRow[] | null => data?.map(r => ({ at: r.created_at ?? r.finished_at ?? r.started_at, ok: ok(r), code: fixedCodes.has(r.error_code ?? r.error) ? r.error_code ?? r.error : 'OPERATION_FAILED' })) ?? null;
   const terminalRuns = runs?.filter(r => ['complete', 'failed'].includes(r.status)) ?? null;
   const audits = events(terminalRuns, r => r.status === 'complete');
   const reviewEvents = events(reviews?.filter(r => typeof r.valid === 'boolean') ?? null, r => r.valid);

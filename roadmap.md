@@ -1,6 +1,9 @@
 # Current request
-- [ ] Admin-only Control Center: orange/teal light and dark presentation, real aggregate KPIs, upload/service panels, MFA, secure actions, login activity, audit trends, roles and integration errors; require MFA without changing practice access.
-- [ ] Verify Control Center desktop/390px, data sources, action safeguards; report any unavailable telemetry or blocked verification.
+- [x] Admin-only Control Center presentation: isolated orange/teal themes, operational panels, real aggregate endpoint, admin/MFA gate, empty monitoring states and confirmed fresh-code hourly/email actions. Practice access and audit calculations unchanged.
+- [x] Verify isolated Control Center desktop/390px in both themes, no sideways scrolling; confirmation focus and disabled submit verified; four aggregate/access tests pass. Live endpoint rejects anonymous (401) and AAL1 (403).
+- [ ] Live Control Center metrics and hourly/email actions end-to-end — blocked: available admin session requires the user's authenticator verification. No production jobs were run.
+- [ ] Combined AI health, job health, login activity/15-minute chart, failed logins, suspicious alerts, locked accounts and complete error heatmap — blocked: current backend lacks the necessary telemetry histories; panels explicitly say unavailable.
+- [ ] Retry-only bulk audits, bulk reference reload, cryptographic log integrity verification and chat pause — blocked: dedicated safe services/settings are absent; actions show Not connected, existing individual reference/audit-log pages remain available.
 - [x] Redesign only the homepage hero and three-step strip with existing fictional sample data; six data tests pass, signup tracking and links verified, keyboard tooltips/focus and reduced motion verified, AA text contrast and no horizontal scrolling at desktop/390px in both themes.
 - [x] Restyle the admin dashboard from the supplied light-sidebar reference using existing counts and activity data.
 - [ ] Verify the admin redesign while signed in — blocked by the required authenticator step; isolated chart layout can be checked separately.
