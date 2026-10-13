@@ -909,4 +909,5 @@ html[data-density=compact] { --ui-space:14px; }
   .risk-cta.ui-primary { background:var(--control-orange-ink); color:var(--control-on-icon); }
   html.dark .risk-cta.ui-primary { background:var(--control-orange-ink); color:var(--control-bg); }
   html.dark .rcm-report .rcm-aging-bar>span { color:var(--control-dark-icon); }
+  html.dark .rcm-report .rcm-aging-bar>span:nth-child(4) { color:var(--control-on-icon); }
 }
