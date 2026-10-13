@@ -9,6 +9,7 @@ import { SUPPORT_EMAIL } from "@/lib/constants";
 import { captureUtm, loadMarketingTags, setConsent } from "@/lib/tracking";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./ThemeToggle";
+import { MeshDrift } from "@/components/marketing/MeshDrift";
 
 export function PublicLayout() {
   const loc = useLocation();
