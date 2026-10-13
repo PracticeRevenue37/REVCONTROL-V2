@@ -39,6 +39,7 @@ export function HomeHero() {
 
   return (
     <section className="uh-frame" aria-labelledby="home-hero-title">
+      <MeshDrift className="uh-shader-hero" />
       <header className={`uh-nav ${hidden && !menu ? "is-hidden" : ""} ${solid ? "is-solid" : ""}`}>
         <Link to="/" className="uh-logo" aria-label="UREV home"><img src={urevLogo} alt="UREV" /></Link>
         <nav className="uh-links" aria-label="Main">{links.map(([to, l]) => <Link key={to} to={to} className="uh-link">{l}</Link>)}</nav>
