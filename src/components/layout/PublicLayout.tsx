@@ -9,6 +9,7 @@ import { SUPPORT_EMAIL } from "@/lib/constants";
 import { captureUtm, loadMarketingTags, setConsent } from "@/lib/tracking";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./ThemeToggle";
+import { MeshDrift } from "@/components/marketing/MeshDrift";
 
 export function PublicLayout() {
   const loc = useLocation();
@@ -42,8 +43,9 @@ export function PublicLayout() {
         )}
       </header>
       <main className="flex-1"><Outlet /></main>
-      <footer className="no-print bg-brand-900 text-brand-100">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
+      <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
+        <MeshDrift />
+        <div className="relative z-[1] mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
           <div>
             <Brand light />
             <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
@@ -74,7 +76,7 @@ export function PublicLayout() {
             <LinkButton to="/free-audit" className="mt-5 rounded-full">Get your free audit</LinkButton>
           </div>
         </div>
-        <div className="border-t border-white/10">
+        <div className="relative z-[1] border-t border-white/10">
           <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
             © {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Screening results, not legal advice.
           </p>
