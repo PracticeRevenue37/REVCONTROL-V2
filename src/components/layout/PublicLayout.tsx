@@ -20,7 +20,7 @@ export function PublicLayout() {
 
   const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
   return (
-    <div className={`flex min-h-screen flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}>
+    <div className={`public-shell flex min-h-dvh flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}>
       <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
           <Brand />
