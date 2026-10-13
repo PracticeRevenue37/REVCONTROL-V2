@@ -10,9 +10,13 @@ import { captureUtm, loadMarketingTags, setConsent } from "@/lib/tracking";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./ThemeToggle";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
+import { AuthShell } from "./AuthShell";
 
-/** Focused task screens (PRD 12.1, 12.2): no site navigation bar and no marketing footer. */
-const BARE_ROUTES = ["/login", "/signup", "/reset", "/reset-password", "/mfa", "/accept-invite", "/free-audit", "/sample-report", "/sample-report/hearing"];
+/** Authentication screens (PRD 12.2): shown on a dark glass stage with no site chrome. */
+const AUTH_ROUTES = ["/login", "/signup", "/reset", "/reset-password", "/mfa", "/accept-invite"];
+/** Audit intake and example report (PRD 12.1): no site navigation bar and no marketing footer. */
+const AUDIT_ROUTES = ["/free-audit", "/sample-report", "/sample-report/hearing"];
+const BARE_ROUTES = [...AUTH_ROUTES, ...AUDIT_ROUTES];
 /** Example-report screens are self-contained documents with their own cover, so they need no site mark either. */
 const DOCUMENT_ROUTES = ["/sample-report", "/sample-report/hearing"];
 
@@ -26,6 +30,7 @@ export function PublicLayout() {
 
   const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
   const path = loc.pathname.replace(/\/+$/, "") || "/";
+  const auth = AUTH_ROUTES.includes(path);
   const bare = BARE_ROUTES.includes(path);
   const document = DOCUMENT_ROUTES.includes(path);
 
@@ -52,10 +57,10 @@ export function PublicLayout() {
           )}
         </header>
       )}
-      {bare && !document && (
+      {bare && !document && !auth && (
         <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5"><Brand /></div>
       )}
-      <main className="flex-1"><Outlet /></main>
+      <main className="flex-1">{auth ? <AuthShell bannerOpen={banner}><Outlet /></AuthShell> : <Outlet />}</main>
       {!bare && (
         <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
           <MeshDrift />
@@ -98,7 +103,7 @@ export function PublicLayout() {
         </footer>
       )}
       {banner && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print">
+        <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print ${auth ? "auth-banner" : ""}`}>
           <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm md:flex-row md:items-center md:justify-between">
             <p className="text-slate-600">We use cookies on our marketing pages to measure ads. Never inside the portal, and never with health information.</p>
             <div className="flex gap-2">
