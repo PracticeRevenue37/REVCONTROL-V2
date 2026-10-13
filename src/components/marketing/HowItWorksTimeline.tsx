@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { MeshDrift } from "@/components/marketing/MeshDrift";
 
 /** Pinned horizontal journey: the track slides sideways while the line grows and each step rises in. */
 export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
@@ -37,6 +38,7 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
   return (
     <section ref={sec} id="how-it-works" className="hw-sec scroll-mt-24" aria-labelledby="hw-title">
       <div className="hw-pin">
+        <MeshDrift />
         <div ref={track} className="hw-track">
           <div className="hw-intro">
             <p className="uh-eyebrow">[ How it works ]</p>
