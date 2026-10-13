@@ -6,6 +6,7 @@ import { HomeHero } from "@/components/marketing/HomeHero";
 import { HowItWorksTimeline } from "@/components/marketing/HowItWorksTimeline";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
 import { useHomeMotion } from "@/components/marketing/useMotion";
+import { HyperText } from "@/components/ui/hyper-text";
 import auditTeam from "@/assets/audit-team.jpg";
 
 const checks = ["Denials by payer", "Contract underpayments", "A/R aging", "NCCI bundling edits", "E/M coding patterns", "Modifier patterns", "Exclusion screening", "Revenue-cycle workflow"];
