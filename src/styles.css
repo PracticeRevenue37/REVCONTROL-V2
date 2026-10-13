@@ -921,6 +921,10 @@ html[data-density=compact] { --ui-space:14px; }
   background:var(--uh-cream); color:var(--uh-white); font-family:"Outfit",sans-serif; padding:12px; overflow-x:clip;
   /* Fluid scale: whole design grows/shrinks proportionally with the window (set by Home.tsx) */
   zoom:var(--uh-zoom,1);
+  /* Viewport units must not be double-scaled by zoom: 1vw here renders as a true 1vw */
+  --uh-vw:calc(1vw / var(--uh-zoom,1));
+  --uh-vh:calc(1vh / var(--uh-zoom,1));
+  --uh-dvh:calc(1dvh / var(--uh-zoom,1));
 }
 .public-shell.landing-shell footer { zoom:var(--uh-zoom,1); }
 .public-shell.landing-shell > header { display:none; }
