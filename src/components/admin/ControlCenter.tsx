@@ -44,7 +44,7 @@ function Uploads({ data }: { data: ControlData }) {
   </Panel>;
 }
 const actions = [
-  { id: 'retry', label: 'Retry stuck audits', icon: RefreshCw, available: true, detail: 'Retry eligible queued or failed Tier 1 audits using the existing audit service. Running audits will not be reset.' },
+  { id: 'retry', label: 'Retry stuck audits', icon: RefreshCw, available: false, detail: 'The existing recovery job also sends emails and CRM updates. A dedicated retry-only action is not connected; review individual audits in Organizations.' },
   { id: 'reference', label: 'Reload reference data', icon: Database, available: false, detail: 'CMS files require an official file and dataset selection on Reference data. Bulk reload is not connected.' },
   { id: 'hourly', label: 'Run hourly job now', icon: Clock3, available: true, detail: 'Run the existing hourly job, including upload reminders, alerts and configured retention/deletion processing.' },
   { id: 'emails', label: 'Resend failed emails', icon: Mail, available: true, detail: 'Process pending and failed emails within the existing three-attempt limit. Successful emails will not be resent.' },
