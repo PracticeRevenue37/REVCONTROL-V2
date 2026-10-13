@@ -14,27 +14,39 @@ import { StaffEditor } from "@/components/practice/StaffEditor";
 import { MyProfileCard } from "@/components/practice/MyProfileCard";
 import { TwoStepCard } from "@/components/practice/TwoStepCard";
 import { ActiveSessions } from "@/components/security/ActiveSessions";
+import { AppearanceSettings } from '@/components/settings/AppearanceSettings';
+import { PasswordSettings } from '@/components/settings/PasswordSettings';
+import { useTheme } from '@/lib/theme';
+import { Checkbox, LinkButton } from '@/components/ui';
+import { UserRound, ShieldCheck, Bell, Palette, Building2, Users, Database, LifeBuoy } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/lib/constants';
+import Baa from './Baa';
 
-type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy";
+type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy" | 'appearance' | 'notifications' | 'help';
+const MENU = [['profile','Profile',UserRound],['security','Security',ShieldCheck],['notifications','Notifications',Bell],['appearance','Appearance',Palette],['practice','Practice',Building2],['team','Team & roles',Users],['privacy','Data & privacy',Database],['help','Help',LifeBuoy]] as const;
 
 export default function Settings() {
   const [q, setQ] = useSearchParams();
-  const tab = (q.get("tab") as Tab) ?? "practice";
+  const tab = (q.get("tab") as Tab) ?? "profile";
   return (
     <div>
-      <PageHeader title="Settings" />
-      <Tabs active={tab} onChange={(t) => setQ({ tab: t })} tabs={[["profile", "My profile"], ["practice", "Practice"], ["team", "Team"], ["providers", "Providers"],
-        ["locations", "Locations"], ["payers", "Payers"], ["staff", "Staff roster"], ["sync", "Notifications and CRM"], ["security", "Security"], ["privacy", "Data and privacy"]]} />
+      <PageHeader title="Advanced settings" />
+      <div className="settings-layout"><nav className="settings-nav" aria-label="Settings sections">{MENU.map(([id,label,Icon]) => <Button key={id} variant="ghost" aria-current={tab === id || id === 'practice' && ['providers','locations','payers','staff'].includes(tab) ? 'page' : undefined} onClick={() => setQ({ tab:id })}><Icon className="h-4 w-4 shrink-0" />{label}</Button>)}</nav><div className="settings-content">
       {tab === "profile" && <MyProfileCard />}
-      {tab === "practice" && <Card title="Practice profile"><PracticeProfileForm /></Card>}
+      {tab === "practice" && <><Tabs active="practice" onChange={t => setQ({tab:t})} tabs={[["practice","Profile"],["locations","Locations"],["providers","Providers"],["payers","Payers"],["staff","Staff roster"]]} /><Card title="Practice profile"><PracticeProfileForm /></Card></>}
       {tab === "team" && <Team />}
+      {['providers','locations','payers','staff'].includes(tab) && <Tabs active={tab} onChange={t => setQ({tab:t})} tabs={[["practice","Profile"],["locations","Locations"],["providers","Providers"],["payers","Payers"],["staff","Staff roster"]]} />}
       {tab === "providers" && <Card title="Providers"><ProvidersEditor /></Card>}
       {tab === "locations" && <Card title="Locations"><LocationsEditor /></Card>}
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "security" && <div className="space-y-6"><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><TwoStepCard /><ActiveSessions /></div>}
+      {tab === "security" && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><PasswordSettings /><TwoStepCard /><ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
       {tab === "privacy" && <Privacy />}
+      {tab === 'appearance' && <AppearanceSettings />}
+      {tab === 'notifications' && <Notifications />}
+      {tab === 'help' && <Help />}
+      </div></div>
     </div>
   );
 }
@@ -64,7 +76,7 @@ function Team() {
       <Loadable state={team}>{(rows) => (
         <Table rows={rows} rowKey={(r) => r.email} columns={[
           { key: "name", header: "Name", render: (r) => r.full_name ?? "-" }, { key: "email", header: "Email" },
-          { key: "role", header: "Role", render: (r) => (r.role === "practice_owner" ? "Owner" : "Member") },
+          { key: "role", header: "Role", render: (r) => <>{r.role === "practice_owner" ? "Owner" : "Member"}</> },
           { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : <Badge tone="green">Active</Badge>) },
           ...(owner ? [{ key: "x", header: "", render: (r: Member) => r.user_id === ctx?.user_id ? null :
             <Button variant="ghost" className="!px-2 !py-1 text-red-600" onClick={() => remove(r)}>{r.pending ? "Cancel invite" : "Remove"}</Button> }] : [])]} />
@@ -77,6 +89,7 @@ function Team() {
         </div>
       )}
       {msg && <div className="mt-3"><Alert kind={msg.kind}>{msg.text}{msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}</Alert></div>}
+      {owner && <p className="mt-4 settings-unavailable">Changing an existing member’s role is not connected. Contact support for an access change.</p>}
     </Card>
   );
 }
@@ -109,7 +122,8 @@ type Del = { id: string; status: string; created_at: string; completed_at: strin
 function Privacy() {
   const { ctx } = useAuth();
   const reqs = useAsync(async () => {
-    const { data, error } = await supabase.from("deletion_requests").select("id,status,created_at,completed_at").eq("org_id", ctx!.org_id).order("created_at", { ascending: false });
+    if (!ctx?.org_id) return [];
+    const { data, error } = await supabase.from("deletion_requests").select("id,status,created_at,completed_at").eq("org_id", ctx.org_id).order("created_at", { ascending: false });
     if (error) throw error;
     return data as Del[];
   }, [ctx?.org_id]);
@@ -119,9 +133,10 @@ function Privacy() {
     try { await rpc("request_deletion"); reqs.reload(true); } catch (e) { setErr(errorText(e)); }
   };
   return (
-    <Card title="Data retention and deletion">
-      <p className="text-sm text-slate-600">If your practice does not become a client, raw uploads and chart notes are deleted automatically 90 days after your report.
-        You can ask us to delete them sooner. An admin confirms the request and the deletion is logged.</p>
+    <><Card title="Signed BAA"><Baa embedded /></Card><RetentionReadOnly /><Card title="Data requests">
+      <p className="text-sm text-ink-muted">Data deletion requests are reviewed by an admin. De-identified summary report totals are retained.</p>
+      <div className="my-4"><LinkButton to="/app/support" variant="secondary">Request data export</LinkButton></div>
+      <p className="settings-unavailable">Account closure is not connected to the deletion queue. Contact support to request account deletion.</p>
       {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
       <Loadable state={reqs}>{(rows) => (
         <div className="mt-4">
@@ -131,6 +146,26 @@ function Privacy() {
             <Button variant="danger" onClick={request}>Request data deletion</Button>}
         </div>
       )}</Loadable>
-    </Card>
+    </Card></>
   );
+}
+
+function RetentionReadOnly() {
+  const state = useAsync(async () => {
+    const { data, error } = await supabase.from('engine_settings').select('value').eq('key', 'retention.days_after_release').maybeSingle();
+    if (error || typeof data?.value !== 'number') return null;
+    return data.value;
+  }, []);
+  return <Card title="Data retention"><Loadable state={state}>{days => <p>{days === null ? 'Your configured retention period is unavailable. Contact support.' : `${days} days after report release · Managed by your administrator`}</p>}</Loadable></Card>;
+}
+function Notifications() {
+  return <Card title="Email notifications">
+    {['Report ready','Upload problem','Reminders','Support replies'].map(type => <div className="settings-row" key={type}><strong>{type}</strong><Badge>Preferences not connected</Badge></div>)}
+    <div className="settings-row"><div><strong>Security emails</strong><p>Account protection messages cannot be turned off.</p></div><Badge tone="blue">Always on</Badge></div>
+  </Card>;
+}
+function Help() {
+  const { appearance, updateAppearance } = useTheme();
+  return <Card title="Help"><div className="space-y-5"><Checkbox label="Guided tours" checked={appearance.tours} onChange={e => updateAppearance({ tours:e.target.checked })} />
+    <LinkButton to="/app/support">Contact support</LinkButton><p><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p></div></Card>;
 }

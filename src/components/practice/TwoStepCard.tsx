@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { Alert, Badge, Button, Card, Field, Input, Spinner } from "@/components/ui";
+import { ensureStepUp } from '@/lib/security-client';
 
 /** Optional two-step sign-in with an authenticator app (6-digit code). */
 export function TwoStepCard() {
@@ -21,6 +22,7 @@ export function TwoStepCard() {
 
   const start = async () => {
     setMsg(null); setBusy(true);
+    try { await ensureStepUp(); } catch { setBusy(false); setMsg({kind:'error',text:'Please verify your identity again.'}); return; }
     const { data } = await supabase.auth.mfa.listFactors();
     for (const f of data?.all ?? []) if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
     const en = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Authenticator ${Date.now()}` });
