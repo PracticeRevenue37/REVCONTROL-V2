@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { ensureStepUp, securityRequest } from "./security-client";
 
 /** Human-friendly error text from Supabase / Postgres errors. */
 export function errorText(e: unknown): string {
@@ -10,13 +11,15 @@ export function errorText(e: unknown): string {
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  if (["delete_file", "admin_set_user_role", "admin_set_setting", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
-  if (error) throw new Error(errorText(error));
+  if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
   return data as T;
 }
 
 /** Call a backend service (served by this app) with the signed-in user's token. */
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
+  if (["get-download-url", "manage-users"].includes(fn)) await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();
   const token = s.session?.access_token;
   let res: Response;
@@ -40,6 +43,7 @@ export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").sl
 
 /** Upload to the private per-org folder, then register the file and start parsing. */
 export async function uploadAndParse(orgId: string, file: File, reportType: string) {
+  await securityRequest('upload');
   const path = `${orgId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const up = await supabase.storage.from("uploads").upload(path, file, { upsert: false });
   if (up.error) throw new Error(errorText(up.error));

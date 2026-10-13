@@ -11,6 +11,7 @@ export { getHandler };
 // Only users who may see PHI for that org (practice users, assigned coders, admins).
 // =====================================================================
 import { createClient } from "@supabase/supabase-js";
+import { PHI_URL_SECONDS } from '@/lib/file-security';
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
                "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -26,11 +27,13 @@ Deno.serve(async (req) => {
   let fileId: string | undefined;
   try { fileId = (await req.json()).file_id; } catch { return json({ error: "Invalid body" }, 400); }
   // RLS: files are visible only to users who may see PHI for the org
-  const { data: file } = await userDb.from("files").select("id,org_id,storage_path,original_name").eq("id", fileId ?? "").maybeSingle();
+  const { data: file } = await userDb.from("files").select("id,org_id,storage_path,original_name,validation_status,status").eq("id", fileId ?? "").maybeSingle();
   if (!file) return json({ error: "File not found" }, 404);
+  if (file.validation_status !== 'validated' || file.status === 'quarantined') return json({ error: 'File is not available for download.' }, 403);
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const signed = await db.storage.from("uploads").createSignedUrl(file.storage_path, 600, { download: file.original_name ?? true });
+  const signed = await db.storage.from("uploads").createSignedUrl(file.storage_path, PHI_URL_SECONDS, { download: true });
   if (signed.error) return json({ error: "Could not create the download link" }, 500);
-  await db.from("audit_log").insert({ actor_id: u.user.id, org_id: file.org_id, action: "download_file", entity: "files", entity_id: file.id });
-  return json({ url: signed.data.signedUrl, expires_in: 600 });
+  const logged = await db.from("audit_log").insert({ actor_id: u.user.id, org_id: file.org_id, action: "download_file", entity: "files", entity_id: file.id });
+  if (logged.error) return json({ error: 'Download unavailable.' }, 503);
+  return json({ url: signed.data.signedUrl, expires_in: PHI_URL_SECONDS });
 });

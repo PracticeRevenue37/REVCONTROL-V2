@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { ThemeToggle } from "./ThemeToggle";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { AuditGuideLauncher } from "./AuditGuideLauncher";
+import { MfaRecommendation } from "@/components/security/MfaRecommendation";
 
 const NAV = [
   ["/app", "Dashboard", Gauge], ["/app/onboarding", "Setup", ListChecks], ["/app/upload", "Upload center", UploadCloud],
@@ -97,7 +98,7 @@ export function PortalLayout() {
           </aside>
         </div>}
         {!onChatPage && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}
-        <main className="audit-dashboard mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
+        <main className="audit-dashboard mx-auto w-full max-w-7xl min-w-0 px-4 py-6 md:px-8 md:py-8"><MfaRecommendation /><Outlet /></main>
       </div>
     </div>
     </TourProvider>

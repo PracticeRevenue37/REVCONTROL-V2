@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { clearThreads } from "./assistant-threads";
+import { sessionExpired } from "./security-policy";
+import { useQueryClient } from "@tanstack/react-query";
 
 export type Role = "practice_owner" | "practice_member" | "coder" | "sales" | "admin";
 export type UserContext = {
@@ -28,16 +30,25 @@ export const TWO_STEP_SIGNIN_ENABLED = false;
 const IDLE_MS = { internal: 15 * 60_000, client: 60 * 60_000 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [ctx, setCtx] = useState<UserContext | null>(null);
   const [loading, setLoading] = useState(true);
   const lastActive = useRef(Date.now());
+  const startedAt = useRef<number | null>(null);
 
   const loadCtx = useCallback(async (s: Session | null) => {
-    if (!s) { setCtx(null); return; }
+    if (!s) { setCtx(null); startedAt.current = null; return; }
+    const { data: sessions, error: sessionError } = await supabase.rpc("security_active_sessions");
+    const current = (sessions as { current_session: boolean; started_at: string }[] | null)?.find(row => row.current_session);
+    if (sessionError || !current || sessionExpired(Date.parse(current.started_at), Date.now())) {
+      await queryClient.cancelQueries(); queryClient.clear(); clearThreads();
+      await supabase.auth.signOut({ scope: 'local' }); setCtx(null); setSession(null); return;
+    }
+    startedAt.current = Date.parse(current.started_at);
     const { data } = await supabase.rpc("my_context");
     setCtx((data as UserContext | null) ?? null);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -54,11 +65,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadCtx]);
 
   const signOut = useCallback(async (reason?: string) => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     clearThreads();
     await supabase.auth.signOut();
     setCtx(null);
+    setSession(null);
     if (reason) sessionStorage.setItem("signout_reason", reason);
-  }, []);
+  }, [queryClient]);
 
   // idle timeout
   useEffect(() => {
@@ -67,8 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
     events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
     const id = setInterval(() => {
+      if (startedAt.current !== null && sessionExpired(startedAt.current, Date.now())) { void signOut("Your 12-hour session has ended. Please sign in again."); return; }
       const limit = isInternal(ctx?.role) ? IDLE_MS.internal : IDLE_MS.client;
-      if (Date.now() - lastActive.current > limit) signOut("You were signed out after a period of inactivity.");
+      if (Date.now() - lastActive.current > limit) void signOut("You were signed out after a period of inactivity.");
+      else void supabase.rpc("security_session_valid").then(({ data, error }) => { if (error || !data) void signOut("This session has ended. Please sign in again."); });
     }, 30_000);
     return () => { events.forEach((e) => window.removeEventListener(e, bump)); clearInterval(id); };
   }, [session, ctx?.role, signOut]);

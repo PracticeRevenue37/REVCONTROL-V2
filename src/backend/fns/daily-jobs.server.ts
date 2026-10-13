@@ -22,7 +22,7 @@ async function call(name: string, body: unknown) {
     const r = await fetch(`${url()}/functions/v1/${name}`, { method: "POST", signal: AbortSignal.timeout(25000),
       headers: { Authorization: `Bearer ${serviceKey()}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return r.status;
-  } catch (e) { console.error(`${name}: ${e instanceof Error ? e.message : e}`); return 0; }
+  } catch { console.error('BACKGROUND_CALL_FAILED'); return 0; }
 }
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
@@ -96,6 +96,16 @@ async function resumeRuns(db: SupabaseClient) {
 }
 
 async function purge(db: SupabaseClient, orgId: string, reason: string) {
+  // Remove objects first: failed storage deletion leaves metadata available for retry.
+  const source = await db.from('files').select('storage_path').eq('org_id', orgId);
+  if (source.error) throw new Error('RETENTION_LIST_FAILED');
+  const pending = (source.data ?? []).map(f => f.storage_path);
+  for (let i = 0; i < pending.length; i += 100) {
+    const removed = await db.storage.from('uploads').remove(pending.slice(i, i + 100));
+    if (removed.error) throw new Error('RETENTION_STORAGE_FAILED');
+  }
+  const redacted = await db.rpc('retention_redact_reports', { p_org: orgId });
+  if (redacted.error) throw new Error('RETENTION_REDACTION_FAILED');
   const { data: paths, error } = await db.rpc("purge_org_phi", { p_org: orgId, p_reason: reason });
   if (error) throw new Error(error.message);
   const list = (paths ?? []) as string[];
@@ -182,8 +192,8 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "process_deletions") return json({ completed: await processDeletions(db) });
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
-    console.error(`daily-jobs ${body.action} failed: ${e instanceof Error ? e.message : e}`);
-    return json({ error: e instanceof Error ? e.message : "error" }, 500);
+    console.error('DAILY_JOB_FAILED');
+    return json({ error: 'Background task could not finish.' }, 500);
   }
 }
 

@@ -29,6 +29,7 @@ export function render(t: Outbox, base: string): { subject: string; html: string
       <p style="color:#6b7280;font-size:12px">You receive this because you use the free revenue audit for ${esc(d.practice)}.
       For your privacy this email never contains patient information.</p></div>` });
   switch (t.template) {
+    case "security_lockout": return { subject: "Review your account security", html: `<p><a href="${esc(`${base}/reset`)}">Review your account and reset your password</a></p>` };
     case "welcome": return wrap("Welcome - let's set up your free audit",
       `<p>Your account for ${esc(d.practice)} is ready. Next: practice profile, BAA, then upload your reports.</p>${button("Continue setup")}`);
     case "baa_signed": return wrap("Your Business Associate Agreement is signed",

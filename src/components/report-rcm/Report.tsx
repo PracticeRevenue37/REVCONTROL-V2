@@ -5,6 +5,7 @@ import { BOOKING_URL } from "@/lib/constants";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
+import { ensureStepUp } from "@/lib/security-client";
 
 function Rich({ text = "" }: { text?: string }) {
   return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
@@ -62,11 +63,17 @@ export function RcmReport({ report, sample = false }: { report: RcmAuditReport; 
   const [category, setCategory] = useState('');
   const toc = useMemo(() => report.pages.filter((page, i) => i > 0 && report.pages[i-1]?.nav !== page.nav).map(p => ({ nav:p.nav,number:p.number })),[report]);
   const [mask, setMask] = useState(true);
+  const [securityError, setSecurityError] = useState<string | null>(null);
+  const [unmaskUntil, setUnmaskUntil] = useState(0);
+  useEffect(() => { if (sample || !unmaskUntil) return; const id = window.setTimeout(() => { setMask(true); setUnmaskUntil(0); }, Math.max(0, unmaskUntil - Date.now())); return () => window.clearTimeout(id); }, [sample, unmaskUntil]);
+  const unmask = async (hide: boolean) => { if (hide || sample) { setMask(hide); return; } try { await ensureStepUp(); setMask(false); setUnmaskUntil(Date.now() + 5 * 60_000); } catch { setSecurityError('Identity verification is required to show patient names.'); } };
+  const print = async () => { try { if (!sample) await ensureStepUp(); window.print(); } catch { setSecurityError('Identity verification is required to export this report.'); } };
   const categories = useMemo(() => [...new Set(report.pages.filter(p => p.nav === 'Appendix').slice(0,3).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
   useEffect(() => { const previous = document.title; document.title = report.pdfName.replace(/\.pdf$/, ''); return () => {document.title = previous}; },[report]);
   function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
   return <div className="rcm-report">
-    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => setMask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={() => window.print()}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={() => window.print()}><Download size={16}/>Download PDF</Button></div></div>
+    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => void unmask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={print}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={print}><Download size={16}/>Download PDF</Button></div></div>
+    {securityError && <p role="alert" className="no-print">{securityError}</p>}
     {sample && <div className="rcm-sample no-print">{report.banner}</div>}
     <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>
       <main className="rcm-pages"><div className="rcm-mobile-toc no-print"><label htmlFor="rcm-section">CONTENTS</label><select id="rcm-section" value={section} onChange={e => jump(e.target.value)}>{toc.map(({nav,number})=><option key={number} value={number}>{nav}</option>)}</select></div>

@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
+import { StepUpProvider } from "@/components/security/StepUpProvider";
 
 function NotFoundComponent() {
   return (
@@ -127,7 +128,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ThemeProvider>
         <AuthProvider>
-          <Outlet />
+          <StepUpProvider><Outlet /></StepUpProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

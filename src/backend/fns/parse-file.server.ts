@@ -1,6 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
+import { inspectUpload } from '@/lib/file-security';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -798,12 +799,18 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     .eq("id", fileId).single(), "load file") as FileRow;
   const setStatus = async (status: string, extra: Record<string, unknown> = {}) =>
     must(await db.from("files").update({ status, ...extra }).eq("id", fileId), "update file status");
-  await setStatus("parsing", { error: null });
+  await setStatus("quarantined", { error: null, validation_status: 'quarantined' });
 
   const dl = await db.storage.from("uploads").download(file.storage_path);
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded file");
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
   const name = file.original_name ?? "";
+  try { inspectUpload(bytes); }
+  catch {
+    await setStatus('failed', { validation_status: 'rejected', error: { message: 'File content was rejected. Upload an 837P, 835 or CSV export.' } });
+    return { status: 'failed' };
+  }
+  await setStatus('parsing', { validation_status: 'validated' });
 
   if (/\.pdf$/i.test(name) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) {
     await setStatus("failed", { error: { message: "This looks like a PDF of the report. Please export it as Excel or CSV." } });
@@ -912,7 +919,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   if (type === "charge_detail" || type === "837P") {
     const others = must(await db.from("files").select("id").eq("org_id", file.org_id)
       .in("detected_type", ["payment_detail", "835", "denial_report"]).in("status", ["uploaded", "failed", "parsed"]), "find payment files") as { id: string }[];
-    for (const w of others) await processFile(db, w.id).catch((e) => console.error(`re-link failed for ${w.id}: ${e?.message ?? e}`));
+    for (const w of others) await processFile(db, w.id).catch(() => console.error('RELINK_FAILED'));
   }
   return { status: "parsed", rows: count, type: type ?? undefined };
 }
@@ -949,9 +956,9 @@ async function handler(req: Request): Promise<Response> {
     return json(await processFile(db, fileId));
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
-    console.error(`parse-file failed for file ${fileId}: ${message}`);   // no file contents in logs
-    await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export and try again.", detail: message } }).eq("id", fileId);
-    return json({ status: "failed", message }, 500);
+    console.error('PARSE_FILE_FAILED');
+    await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export and try again." } }).eq("id", fileId);
+    return json({ status: "failed", message: 'File processing failed. Please check your export.' }, 500);
   }
 }
 

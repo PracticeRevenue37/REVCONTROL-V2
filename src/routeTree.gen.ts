@@ -51,6 +51,8 @@ import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
 import { Route as ApiPublicAdminControlRouteImport } from './routes/api/public/admin-control'
+import { Route as ApiPublicAuthSecurityRouteImport } from './routes/api/public/auth-security'
+import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
@@ -273,6 +275,16 @@ const ApiPublicAdminControlRoute = ApiPublicAdminControlRouteImport.update({
   path: '/api/public/admin-control',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAuthSecurityRoute = ApiPublicAuthSecurityRouteImport.update({
+  id: '/api/public/auth-security',
+  path: '/api/public/auth-security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDataSecurityRoute = ApiPublicDataSecurityRouteImport.update({
+  id: '/api/public/data-security',
+  path: '/api/public/data-security',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAssistantIndexRoute = AppAssistantIndexRouteImport.update({
   id: '/assistant/',
   path: '/assistant/',
@@ -363,6 +375,8 @@ export interface FileRoutesByFullPath {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -413,6 +427,8 @@ export interface FileRoutesByTo {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
@@ -468,6 +484,8 @@ export interface FileRoutesById {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -523,6 +541,8 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-security'
+    | '/api/public/data-security'
     | '/app/assistant/$threadId'
     | '/sample-report/'
     | '/admin/orgs/'
@@ -573,6 +593,8 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-security'
+    | '/api/public/data-security'
     | '/app/assistant/$threadId'
     | '/sample-report'
     | '/admin/orgs'
@@ -627,6 +649,8 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-security'
+    | '/api/public/data-security'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
     | '/admin/orgs/'
@@ -651,6 +675,8 @@ export interface RootRouteChildren {
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
+  ApiPublicAuthSecurityRoute: typeof ApiPublicAuthSecurityRoute
+  ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
@@ -951,6 +977,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAdminControlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/auth-security': {
+      id: '/api/public/auth-security'
+      path: '/api/public/auth-security'
+      fullPath: '/api/public/auth-security'
+      preLoaderRoute: typeof ApiPublicAuthSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/data-security': {
+      id: '/api/public/data-security'
+      path: '/api/public/data-security'
+      fullPath: '/api/public/data-security'
+      preLoaderRoute: typeof ApiPublicDataSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/assistant/': {
       id: '/app/assistant/'
       path: '/assistant'
@@ -1162,6 +1202,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAssistantRoute: ApiAssistantRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
+  ApiPublicAuthSecurityRoute: ApiPublicAuthSecurityRoute,
+  ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }

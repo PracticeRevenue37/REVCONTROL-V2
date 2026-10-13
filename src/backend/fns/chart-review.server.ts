@@ -1,6 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
+import { guardDisclosure } from './_shared/disclosure.server';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -130,6 +131,7 @@ async function unknownCodes(db: SupabaseClient, r: any): Promise<string[]> {
 
 // ---------- Claude call ----------
 async function callClaude(system: string, user: string, model: string, apiKey: string) {
+  await guardDisclosure(`${system}\n${user}`, 'ai');
   const t0 = Date.now();
   const body: Record<string, unknown> = { model, max_tokens: 3000, temperature: 0, system, messages: [{ role: "user", content: user }] };
   let res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(120000),
@@ -206,7 +208,7 @@ export async function reviewRun(db: SupabaseClient, runId: string, retryFailed: 
       const id = queue.shift()!;
       try { await reviewEncounter(db, id, prompt ?? null); }
       catch (e) {
-        console.error(`review failed for encounter ${id}: ${e instanceof Error ? e.message : e}`);
+        console.error('CHART_REVIEW_FAILED');
         await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });
       }
     }

@@ -29,7 +29,7 @@ export async function handleAdminControl(req: Request) {
   let body: { action?: string; code?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
   if (body.action && body.action !== 'metrics') {
-    if (!['hourly', 'emails'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
+    if (!['hourly', 'emails', 'integrity'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -48,6 +48,13 @@ export async function handleAdminControl(req: Request) {
     const logged = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_requested:${body.action}`, entity: 'admin_control' });
     if (logged.error) return response({ error: 'Audit log unavailable; action cancelled' }, 503);
     try {
+      if (body.action === 'integrity') {
+        const checked = await privileged.rpc('verify_audit_integrity');
+        if (checked.error) return response({ error: 'Integrity verification unavailable.' }, 503);
+        const valid = (checked.data as { valid?: boolean } | null)?.valid === true;
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: valid ? 'audit_integrity_passed' : 'audit_integrity_failed', entity: 'audit_log' });
+        return response({ ok: valid, message: valid ? 'Audit log integrity verified.' : 'Audit log integrity check failed.' }, valid ? 200 : 409);
+      }
       const { runFunction } = await import('./registry.server');
       const name = body.action === 'emails' ? 'send-email' : 'daily-jobs';
       const action = 'hourly';

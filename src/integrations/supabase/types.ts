@@ -244,6 +244,8 @@ export type Database = {
           id: number
           ip: unknown
           org_id: string | null
+          previous_hash: string | null
+          row_hash: string | null
         }
         Insert: {
           action: string
@@ -254,6 +256,8 @@ export type Database = {
           id?: number
           ip?: unknown
           org_id?: string | null
+          previous_hash?: string | null
+          row_hash?: string | null
         }
         Update: {
           action?: string
@@ -264,6 +268,8 @@ export type Database = {
           id?: number
           ip?: unknown
           org_id?: string | null
+          previous_hash?: string | null
+          row_hash?: string | null
         }
         Relationships: []
       }
@@ -1285,6 +1291,7 @@ export type Database = {
           status: string | null
           storage_path: string
           uploaded_by: string | null
+          validation_status: string
         }
         Insert: {
           created_at?: string | null
@@ -1299,6 +1306,7 @@ export type Database = {
           status?: string | null
           storage_path: string
           uploaded_by?: string | null
+          validation_status?: string
         }
         Update: {
           created_at?: string | null
@@ -1313,6 +1321,7 @@ export type Database = {
           status?: string | null
           storage_path?: string
           uploaded_by?: string | null
+          validation_status?: string
         }
         Relationships: [
           {
@@ -2672,6 +2681,111 @@ export type Database = {
           },
         ]
       }
+      security_events: {
+        Row: {
+          created_at: string
+          email_hash: string | null
+          id: number
+          ip_hash: string | null
+          kind: string
+        }
+        Insert: {
+          created_at?: string
+          email_hash?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind: string
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind?: string
+        }
+        Relationships: []
+      }
+      security_login_state: {
+        Row: {
+          email_hash: string
+          failures: number
+          locked_until: string | null
+          next_allowed: string | null
+          pending_until: string | null
+          window_start: string
+        }
+        Insert: {
+          email_hash: string
+          failures?: number
+          locked_until?: string | null
+          next_allowed?: string | null
+          pending_until?: string | null
+          window_start?: string
+        }
+        Update: {
+          email_hash?: string
+          failures?: number
+          locked_until?: string | null
+          next_allowed?: string | null
+          pending_until?: string | null
+          window_start?: string
+        }
+        Relationships: []
+      }
+      security_rate_buckets: {
+        Row: {
+          bucket: string
+          hits: number
+          reset_at: string
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          reset_at: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          reset_at?: string
+        }
+        Relationships: []
+      }
+      security_revoked_sessions: {
+        Row: {
+          revoked_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          revoked_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          revoked_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      security_session_proofs: {
+        Row: {
+          session_id: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          session_id: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          session_id?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
       signup_attempts: {
         Row: {
           created_at: string
@@ -3074,6 +3188,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      audit_row_hash: {
+        Args: {
+          prev: string
+          r: Database["public"]["Tables"]["audit_log"]["Row"]
+        }
+        Returns: string
+      }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
@@ -3295,6 +3416,8 @@ export type Database = {
       require_admin: { Args: never; Returns: undefined }
       require_reviewer: { Args: { p_org: string }; Returns: undefined }
       retention_due: { Args: never; Returns: string[] }
+      retention_numeric_totals: { Args: { p: Json }; Returns: Json }
+      retention_redact_reports: { Args: { p_org: string }; Returns: undefined }
       review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
@@ -3321,6 +3444,33 @@ export type Database = {
       }
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
+      security_active_sessions: {
+        Args: never
+        Returns: {
+          current_session: boolean
+          device: string
+          last_seen: string
+          session_id: string
+          started_at: string
+        }[]
+      }
+      security_login_begin: { Args: { p_email_hash: string }; Returns: Json }
+      security_login_finish: {
+        Args: {
+          p_email?: string
+          p_email_hash: string
+          p_failed: boolean
+          p_ip_hash: string
+        }
+        Returns: Json
+      }
+      security_require_step_up: { Args: never; Returns: undefined }
+      security_revoke_other_sessions: { Args: never; Returns: undefined }
+      security_session_valid: { Args: never; Returns: boolean }
+      security_take_rate: {
+        Args: { p_bucket: string; p_limit: number; p_window: number }
+        Returns: boolean
+      }
       sign_baa: {
         Args: {
           p_baa_version: string
@@ -3351,6 +3501,7 @@ export type Database = {
         Returns: undefined
       }
       upload_checklist: { Args: never; Returns: Json }
+      verify_audit_integrity: { Args: never; Returns: Json }
       workflow_score: { Args: { p_org: string }; Returns: number }
     }
     Enums: {

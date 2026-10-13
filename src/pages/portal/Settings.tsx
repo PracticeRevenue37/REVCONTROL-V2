@@ -13,6 +13,7 @@ import { PayersEditor } from "@/components/practice/PayersEditor";
 import { StaffEditor } from "@/components/practice/StaffEditor";
 import { MyProfileCard } from "@/components/practice/MyProfileCard";
 import { TwoStepCard } from "@/components/practice/TwoStepCard";
+import { ActiveSessions } from "@/components/security/ActiveSessions";
 
 type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy";
 
@@ -32,7 +33,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "security" && <TwoStepCard />}
+      {tab === "security" && <div className="space-y-6"><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><TwoStepCard /><ActiveSessions /></div>}
       {tab === "privacy" && <Privacy />}
     </div>
   );
