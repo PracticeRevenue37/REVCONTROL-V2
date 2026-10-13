@@ -38,7 +38,7 @@ export function LeakCalculator() {
         </ul>
       </div>
       <p className="mt-3 text-sm text-ink-muted">Illustrative range from industry benchmarks. Your free audit uses your real data.</p>
-      <LinkButton to="/free-audit" className="mt-4 w-full !bg-accent-600 px-6 py-3 text-base hover:!bg-accent-700">Find my exact number, free</LinkButton>
+      <LinkButton to="/free-audit" className="risk-cta mt-4 w-full px-6 py-3 text-base">Find my exact number, free</LinkButton>
     </div>
   );
 }
