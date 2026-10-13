@@ -730,7 +730,7 @@ html.dark {
 .control-admin-shell .admin-sidebar, .control-admin-shell .admin-topbar, .control-admin-shell .admin-mobile-menu { background:var(--control-card); border-color:var(--control-line); }
 .control-admin-shell .admin-nav-link { color:var(--control-muted); border-left:3px solid transparent; border-radius:0 8px 8px 0; }
 .control-admin-shell .admin-nav-link.is-active { color:var(--control-orange-ink); border-left-color:var(--control-orange); background:var(--control-orange-soft); }
-.control-center, .control-dialog { font-family:Inter, 'IBM Plex Sans', sans-serif; color:var(--control-ink); letter-spacing:0; }
+.control-center, .control-dialog { font-family:Outfit, 'IBM Plex Sans', sans-serif; color:var(--control-ink); letter-spacing:0; }
 .control-center { max-width:1600px; margin:auto; display:grid; gap:22px; min-width:0; }
 .control-center h1, .control-center h2, .control-center h3, .control-dialog h2 { font-family:inherit; color:var(--control-ink); letter-spacing:0; }
 .control-center h1 { font-size:26px; font-weight:650; line-height:1.3; margin-top:8px; }
@@ -917,8 +917,8 @@ html[data-density=compact] { --ui-space:14px; }
   --uh-ink:#0A0A0A; --uh-charcoal:#151515; --uh-glass:rgba(20,20,20,.72); --uh-accent:#FF5A1F; --uh-ember:#B8320F;
   --uh-copper:#D9692E; --uh-peach:#F6A47A; --uh-cream:#F3EEE7; --uh-white:#fff; --uh-muted:rgba(255,255,255,.68);
   --uh-border:rgba(255,255,255,.10); --uh-ease:cubic-bezier(.22,1,.36,1); --uh-marquee:36s;
-  --uh-display:"Inter Tight","Inter",sans-serif; --uh-mono:"JetBrains Mono","IBM Plex Mono",monospace;
-  background:var(--uh-cream); color:var(--uh-white); font-family:"Inter",sans-serif; padding:12px; overflow-x:clip;
+  --uh-display:"Outfit","Inter Tight",sans-serif; --uh-mono:"JetBrains Mono","IBM Plex Mono",monospace;
+  background:var(--uh-cream); color:var(--uh-white); font-family:"Outfit",sans-serif; padding:12px; overflow-x:clip;
 }
 .public-shell.landing-shell > header { display:none; }
 .urev-home h1,.urev-home h2,.urev-home h3 { font-family:var(--uh-display); color:inherit; }
