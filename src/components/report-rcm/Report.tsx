@@ -6,7 +6,6 @@ import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
 import { ensureStepUp } from "@/lib/security-client";
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 function Rich({ text = "" }: { text?: string }) {
   return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
@@ -74,7 +73,6 @@ export function RcmReport({ report, sample = false }: { report: RcmAuditReport; 
   function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
   return <div className="rcm-report">
     <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => void unmask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={print}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={print}><Download size={16}/>Download PDF</Button></div></div>
-    <div className="rcm-theme-row no-print"><ThemeToggle /></div>
     {securityError && <p role="alert" className="no-print">{securityError}</p>}
     {sample && <div className="rcm-sample no-print">{report.banner}</div>}
     <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>

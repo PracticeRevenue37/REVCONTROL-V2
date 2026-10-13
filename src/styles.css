@@ -885,9 +885,14 @@ html[data-density=compact] { --ui-space:14px; }
 .rcm-theme-row { display:flex; justify-content:flex-end; padding:8px 16px; }
 @media screen {
   .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); }
-  html.dark .rcm-report { background:var(--control-bg); color:var(--control-ink); }
+  html.dark .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); background:var(--control-bg); color:var(--control-ink); }
   html.dark .rcm-report :is(.rcm-page,.rcm-toolbar,.rcm-search,.rcm-search select,.rcm-toc a:hover,.rcm-toc a.active) { background:var(--control-card); color:var(--control-ink); }
-  html.dark .rcm-report .rcm-cover-band { color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band { background:var(--control-teal); color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band :is(h1,.rcm-brand,.rcm-brand small) { color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band p { color:var(--control-on-icon); }
+  html.dark .rcm-report :is(.rcm-chip,.rcm-mobile-toc select,.rcm-search input) { background:var(--control-card); color:var(--control-ink); }
+  html.dark .rcm-report .rcm-search input::placeholder { color:var(--control-muted); opacity:1; }
+  html.dark .rcm-report .rcm-toolbar strong { color:var(--control-ink); }
   html.dark .rcm-report .rcm-sample { background:var(--ui-warning-soft); color:var(--ui-warning); }
   html.dark .rcm-report :is(.rcm-stat,.rcm-info-grid>div,.rcm-recommendation) { background:var(--control-card); }
 }
