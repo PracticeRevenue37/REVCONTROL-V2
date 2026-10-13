@@ -60,7 +60,7 @@ export function PublicLayout() {
       {bare && !document && !auth && (
         <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5"><Brand /></div>
       )}
-      <main className="flex-1">{auth ? <AuthShell><Outlet /></AuthShell> : <Outlet />}</main>
+      <main className="flex-1">{auth ? <AuthShell bannerOpen={banner}><Outlet /></AuthShell> : <Outlet />}</main>
       {!bare && (
         <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
           <MeshDrift />
@@ -103,7 +103,7 @@ export function PublicLayout() {
         </footer>
       )}
       {banner && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print">
+        <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print ${auth ? "auth-banner" : ""}`}>
           <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm md:flex-row md:items-center md:justify-between">
             <p className="text-slate-600">We use cookies on our marketing pages to measure ads. Never inside the portal, and never with health information.</p>
             <div className="flex gap-2">

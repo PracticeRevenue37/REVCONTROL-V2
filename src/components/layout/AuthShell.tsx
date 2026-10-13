@@ -7,9 +7,9 @@ import urevLogo from "@/assets/urev-logo.png";
  * password reset, two-step verification and team invitations.
  * Presentation only — every form, alert and security step still comes from the page itself.
  */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({ children, bannerOpen = false }: { children: ReactNode; bannerOpen?: boolean }) {
   return (
-    <div className="auth-shell">
+    <div className="auth-shell" data-banner={bannerOpen ? "on" : "off"}>
       <div className="auth-card">
         <Link to="/" className="auth-mark" aria-label="UREV — home"><img src={urevLogo} alt="UREV" /></Link>
         {children}

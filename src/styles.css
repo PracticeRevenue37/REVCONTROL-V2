@@ -1169,3 +1169,9 @@ html.uh-zoomed .uh-burger { display:none; }
 .auth-card .ui-error { background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.42); color:#ffd9d9; }
 .auth-card :is(.text-slate-500,.text-slate-600,.text-foreground,.text-muted-foreground) { color:var(--auth-muted); }
 @media print { .auth-shell { display:none; } }
+/* Cookie notice: never cover the end of a long auth form, and match it to the dark stage. */
+.auth-shell[data-banner="on"] { padding-bottom:132px; }
+.auth-banner { background:rgba(16,12,11,.94); border-top-color:rgba(255,255,255,.16); backdrop-filter:blur(16px); }
+.auth-banner p { color:rgba(255,255,255,.78); }
+.auth-banner .ui-secondary { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.2); color:#fff; }
+.auth-banner .ui-primary { background:#F3EEE7; color:#12100f; }
