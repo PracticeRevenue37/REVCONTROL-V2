@@ -40,7 +40,7 @@ export function AdminLayout() {
   );
   return (
     <TourProvider>
-    <div className={`admin-shell ${collapsed ? "admin-collapsed" : ""}`}>
+    <div className={`admin-shell ${ctx?.role === "admin" ? "control-admin-shell" : ""} ${collapsed ? "admin-collapsed" : ""}`}>
       <aside className="admin-sidebar no-print"><div className="admin-sidebar-brand"><Brand to="/admin" /></div>{links}<div className="admin-sidebar-bottom"><Button variant="ghost" onClick={async () => { await signOut(); nav("/login"); }} title="Sign out" aria-label="Sign out"><LogOut className="h-4 w-4" /><span>Sign out</span></Button></div></aside>
       <div className="admin-content">
       <header className="admin-topbar no-print">

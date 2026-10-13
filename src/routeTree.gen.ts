@@ -31,6 +31,7 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
+import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
@@ -169,6 +170,11 @@ const AdminPromptsRoute = AdminPromptsRouteImport.update({
 const AdminReferenceRoute = AdminReferenceRouteImport.update({
   id: '/reference',
   path: '/reference',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSecurityRoute = AdminSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -339,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
@@ -387,6 +394,7 @@ export interface FileRoutesByTo {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
@@ -441,6 +449,7 @@ export interface FileRoutesById {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
@@ -496,6 +505,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/reference'
+    | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/users'
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/reference'
+    | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/users'
@@ -597,6 +608,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/reference'
+    | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/users'
@@ -797,6 +809,13 @@ declare module '@tanstack/react-router' {
       path: '/reference'
       fullPath: '/admin/reference'
       preLoaderRoute: typeof AdminReferenceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/security': {
+      id: '/admin/security'
+      path: '/security'
+      fullPath: '/admin/security'
+      preLoaderRoute: typeof AdminSecurityRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/settings': {
@@ -1056,6 +1075,7 @@ interface AdminRouteChildren {
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminReferenceRoute: typeof AdminReferenceRoute
+  AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -1072,6 +1092,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminReferenceRoute: AdminReferenceRoute,
+  AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,
   AdminUsersRoute: AdminUsersRoute,
