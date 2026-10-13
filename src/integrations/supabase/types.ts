@@ -2672,6 +2672,111 @@ export type Database = {
           },
         ]
       }
+      security_events: {
+        Row: {
+          created_at: string
+          email_hash: string | null
+          id: number
+          ip_hash: string | null
+          kind: string
+        }
+        Insert: {
+          created_at?: string
+          email_hash?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind: string
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind?: string
+        }
+        Relationships: []
+      }
+      security_login_state: {
+        Row: {
+          email_hash: string
+          failures: number
+          locked_until: string | null
+          next_allowed: string | null
+          pending_until: string | null
+          window_start: string
+        }
+        Insert: {
+          email_hash: string
+          failures?: number
+          locked_until?: string | null
+          next_allowed?: string | null
+          pending_until?: string | null
+          window_start?: string
+        }
+        Update: {
+          email_hash?: string
+          failures?: number
+          locked_until?: string | null
+          next_allowed?: string | null
+          pending_until?: string | null
+          window_start?: string
+        }
+        Relationships: []
+      }
+      security_rate_buckets: {
+        Row: {
+          bucket: string
+          hits: number
+          reset_at: string
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          reset_at: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          reset_at?: string
+        }
+        Relationships: []
+      }
+      security_revoked_sessions: {
+        Row: {
+          revoked_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          revoked_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          revoked_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      security_session_proofs: {
+        Row: {
+          session_id: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          session_id: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          session_id?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
       signup_attempts: {
         Row: {
           created_at: string
@@ -3321,6 +3426,33 @@ export type Database = {
       }
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
+      security_active_sessions: {
+        Args: never
+        Returns: {
+          current_session: boolean
+          device: string
+          last_seen: string
+          session_id: string
+          started_at: string
+        }[]
+      }
+      security_login_begin: { Args: { p_email_hash: string }; Returns: Json }
+      security_login_finish: {
+        Args: {
+          p_email?: string
+          p_email_hash: string
+          p_failed: boolean
+          p_ip_hash: string
+        }
+        Returns: Json
+      }
+      security_require_step_up: { Args: never; Returns: undefined }
+      security_revoke_other_sessions: { Args: never; Returns: undefined }
+      security_session_valid: { Args: never; Returns: boolean }
+      security_take_rate: {
+        Args: { p_bucket: string; p_limit: number; p_window: number }
+        Returns: boolean
+      }
       sign_baa: {
         Args: {
           p_baa_version: string
