@@ -14,32 +14,32 @@
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
   --landing-surface: oklch(1 0 0);
-  --landing-soft: oklch(0.975 0.012 225);
+  --landing-soft: oklch(0.975 0.012 60);
   --landing-tint: oklch(0.93 0.035 55);
   --landing-ink: oklch(0.18 0.005 60);
-  --landing-muted: oklch(0.50 0.025 250);
-  --landing-action: oklch(0.32 0.07 250);
-  --landing-action-hover: oklch(0.38 0.08 250);
+  --landing-muted: oklch(0.50 0.012 60);
+  --landing-action: oklch(0.32 0.005 60);
+  --landing-action-hover: oklch(0.38 0.005 60);
   --landing-on-action: oklch(1 0 0);
   --landing-cta: oklch(0.57 0.15 45);
   --landing-cta-hover: oklch(0.49 0.14 45);
-  --landing-rule: oklch(0.91 0.018 225);
-  --landing-inverse-muted: oklch(0.84 0.025 230);
+  --landing-rule: oklch(0.91 0.012 60);
+  --landing-inverse-muted: oklch(0.84 0.012 60);
   --landing-shadow: 0 12px 40px -24px oklch(0.32 0.07 250 / 0.25);
   --hero-risk: oklch(0.48 0.13 45);
   --hero-risk-soft: oklch(0.97 0.022 45);
-  --hero-ar-recent: oklch(0.43 0.07 250);
-  --hero-ar-mid: oklch(0.56 0.08 220);
+  --hero-ar-recent: oklch(0.43 0.012 60);
+  --hero-ar-mid: oklch(0.56 0.012 60);
   --hero-ar-late: oklch(0.65 0.12 65);
   --hero-ar-old: oklch(0.53 0.14 45);
 }
 html.dark {
-  --landing-surface: oklch(0.22 0.025 250);
-  --landing-soft: oklch(0.25 0.025 250);
+  --landing-surface: oklch(0.22 0.012 60);
+  --landing-soft: oklch(0.25 0.012 60);
   --landing-tint: oklch(0.27 0.04 45);
   --landing-ink: oklch(0.95 0.008 75);
-  --landing-muted: oklch(0.78 0.025 230);
-  --landing-rule: oklch(0.35 0.025 230);
+  --landing-muted: oklch(0.78 0.012 60);
+  --landing-rule: oklch(0.35 0.012 60);
   --hero-risk: oklch(0.80 0.10 55);
   --hero-risk-soft: oklch(0.29 0.025 45);
 }
