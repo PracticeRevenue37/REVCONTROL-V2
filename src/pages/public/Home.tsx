@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
@@ -31,6 +31,23 @@ export default function Home() {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(0);
   useHomeMotion(root);
+  // Fluid scale: at desktop widths the whole design scales proportionally with the window,
+  // so shrinking or growing the window keeps the same look (like a live zoom), not a reflow.
+  useEffect(() => {
+    const apply = () => {
+      const w = window.innerWidth;
+      const z = w >= 1024 && CSS.supports("zoom", "0.8") ? Math.min(1.28, Math.max(0.72, w / 1440)) : 1;
+      document.documentElement.style.setProperty("--uh-zoom", z.toFixed(4));
+      document.documentElement.classList.toggle("uh-zoomed", z !== 1);
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => {
+      window.removeEventListener("resize", apply);
+      document.documentElement.style.removeProperty("--uh-zoom");
+      document.documentElement.classList.remove("uh-zoomed");
+    };
+  }, []);
   return (
     <div ref={root} className="urev-home">
       <div className="uh-progress" aria-hidden="true" />
