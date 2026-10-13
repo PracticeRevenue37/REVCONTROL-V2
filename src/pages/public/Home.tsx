@@ -3,6 +3,7 @@ import { ArrowRight, Check, Plus } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 import { HomeHero } from "@/components/marketing/HomeHero";
+import { HowItWorksTimeline } from "@/components/marketing/HowItWorksTimeline";
 import { useHomeMotion } from "@/components/marketing/useMotion";
 import auditTeam from "@/assets/audit-team.jpg";
 
@@ -16,7 +17,7 @@ const services = [
   ["Exclusion screening", "Providers and staff screened against the OIG exclusion list."],
   ["Chart-level review", "Certified coders review a sample of encounters for a second, deeper look."],
 ];
-const steps = [["Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], ["Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], ["Get your report", "A scored report with estimated opportunities and prioritized findings."], ["Act on it", "Share the action plan with your team or save a PDF for review."]];
+const steps: string[][] = [["Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], ["Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], ["Get your report", "A scored report with estimated opportunities and prioritized findings."], ["Act on it", "Share the action plan with your team or save a PDF for review."]];
 const faq = [
   ["Is the revenue audit really free?", "Yes. The Tier 1 revenue audit is free. Paid options are discussed only after you see your report."],
   ["What reports do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. Export guidance is available for your practice-management system."],
@@ -68,13 +69,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="how-it-works" className="uh-sec scroll-mt-24">
-        <div className="uh-wrap">
-          <p className="uh-eyebrow" data-reveal>[ How it works ]</p>
-          <h2 className="uh-h2" data-reveal>From billing reports to a clear plan</h2>
-          <ol className="uh-timeline">{steps.map(([t, d], i) => <li key={t}><span className="uh-dot"><span className="uh-dot-n">{String(i + 1).padStart(2, "0")}</span><Check className="uh-dot-c" /></span><h3>{t}</h3><p>{d}</p></li>)}</ol>
-        </div>
-      </section>
+      <HowItWorksTimeline steps={steps} />
 
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-split">
