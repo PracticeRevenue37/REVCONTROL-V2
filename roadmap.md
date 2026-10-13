@@ -1,6 +1,6 @@
 # Current request
 - [x] Remove the copper sculpture from the homepage hero and place the uploaded 3D emblem on the hero's right side, blended into the dark-to-orange gradient; verify desktop/390px in both themes with no sideways scrolling.
-- [ ] Use the uploaded warm gradient image as the homepage hero background, remove the emblem's drop shadow and make the emblem read as part of the background; verify desktop/390px in both themes with no sideways scrolling.
+- [x] Use the uploaded warm gradient image as the homepage hero background, remove the emblem's drop shadow and make the emblem read as part of the background; verify desktop/390px in both themes with no sideways scrolling.
 - [x] Add shared Control Center-derived UI roles, scoped accents, Light/Dark/System headers, account-aware appearance preferences, practice left-menu settings and admin settings sections using existing services only; data rules unchanged.
 - [x] Verify six public pages at desktop/390px in both themes (24 states), public axe checks, theme reload/System behavior and isolated admin layouts (20 checks); 19 regressions pass, preview build OK; document scope in TESTING_REPORT.md.
 - [ ] Complete notification preferences, login history/approximate location, practice role-change service, structured export/account-deletion queues, admin branding/provider/security/feature controls and integration verification — blocked: existing services do not support these, and backend/data-rule changes are outside the permitted frontend scope.
