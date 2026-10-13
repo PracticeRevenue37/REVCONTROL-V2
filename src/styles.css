@@ -887,7 +887,7 @@ html[data-density=compact] { --ui-space:14px; }
   .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); }
   html.dark .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); background:var(--control-bg); color:var(--control-ink); }
   html.dark .rcm-report :is(.rcm-page,.rcm-toolbar,.rcm-search,.rcm-search select,.rcm-toc a:hover,.rcm-toc a.active) { background:var(--control-card); color:var(--control-ink); }
-  html.dark .rcm-report .rcm-cover-band { background:var(--control-teal); color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band { background:var(--control-dark-icon); color:var(--control-on-icon); }
   html.dark .rcm-report .rcm-cover-band :is(h1,.rcm-brand,.rcm-brand small) { color:var(--control-on-icon); }
   html.dark .rcm-report .rcm-cover-band p { color:var(--control-on-icon); }
   html.dark .rcm-report :is(.rcm-chip,.rcm-mobile-toc select,.rcm-search input) { background:var(--control-card); color:var(--control-ink); }
@@ -895,4 +895,13 @@ html[data-density=compact] { --ui-space:14px; }
   html.dark .rcm-report .rcm-toolbar strong { color:var(--control-ink); }
   html.dark .rcm-report .rcm-sample { background:var(--ui-warning-soft); color:var(--ui-warning); }
   html.dark .rcm-report :is(.rcm-stat,.rcm-info-grid>div,.rcm-recommendation) { background:var(--control-card); }
+  html.dark .public-shell footer { background:var(--control-dark-icon); color:var(--control-on-icon); }
+  html.dark .public-shell footer :is(p,a,li) { color:var(--control-on-icon); }
+  html.dark .public-shell .landing-hero .ui-primary { background:var(--control-orange-ink)!important; color:var(--control-bg)!important; }
+  .rcm-report .rcm-score-box b { color:var(--control-on-icon); }
+  .rcm-report .rcm-aging-bar>span:first-child { color:var(--control-dark-icon); }
+  html.dark .rcm-report :is(.rcm-table th,.rcm-score-box,.rcm-number,.rcm-cta) { background:var(--control-dark-icon); color:var(--control-on-icon); }
+  html.dark .rcm-report :is(.rcm-table td,.rcm-score-box strong,.rcm-stat strong,.rcm-score-row b,.rcm-page h1,.rcm-subhead,.rcm-table .rcm-first-cell) { color:var(--control-ink); }
+  html.dark .rcm-report :is(.rcm-chip,.rcm-callout,.rcm-stat) { color:var(--control-ink); background:var(--control-card); }
+  html.dark .rcm-report .rcm-cover-eyebrow { color:var(--control-on-icon); }
 }
