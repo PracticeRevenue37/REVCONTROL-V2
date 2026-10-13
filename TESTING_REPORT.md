@@ -33,3 +33,17 @@ The adversarial BAA email test inserts a generated synthetic patient name into s
 
 ## Run
 See tests/integration/README.md. No secrets or PHI retained in this report.
+
+## Playwright journeys and Accessibility Review (axe)
+
+| Check | Desktop 1280px | Mobile 390px | Result detail |
+|---|---|---|---|
+| Owner signup → actual email verification → onboarding → BAA → synthetic EDI → audit → masked print PDF with step-up → support | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Member upload deletion denied in UI and server | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Coder accept/edit/reject and Tier 2 release lock | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Admin support reply round-trip and security center | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Admin exclusion review release block | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Sales organizations with no synthetic PHI | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+| Axe main public/practice/admin pages | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
+
+Accessibility severity counts are unmeasured, not zero. No accessibility fixes applied without executed findings.
