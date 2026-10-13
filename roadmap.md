@@ -1,4 +1,6 @@
 # Current request
+- [ ] Unify public/practice/admin design tokens and Light/Dark/System headers; add advanced practice/admin settings using existing services, preserving data rules.
+- [ ] Verify desktop/390px in both themes; document unavailable settings and signed-in/test-project blockers.
 - [x] Fix BAA email privacy: exact synthetic failure reported, signer details/attachment removed, authenticated five-minute logged portal PDF download added; 27 local tests pass, testing report updated.
 - [ ] Verify signed BAA portal download/audit readback live — blocked by absent isolated test-project credentials/app; no production email or storage writes performed.
 - [x] Add guarded Playwright journeys at 1280px/390px, real verification inbox, print-PDF step-up, role/release/support checks and axe main pages. Python syntax and seven production-refusal tests pass; preview build passes.
