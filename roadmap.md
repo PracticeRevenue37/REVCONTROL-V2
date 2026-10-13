@@ -1,4 +1,5 @@
 # Current request
+- [ ] Redesign only the homepage hero and three-step strip with the existing fictional sample data; verify tracking, security tooltips, themes and 390px layout.
 - [x] Restyle the admin dashboard from the supplied light-sidebar reference using existing counts and activity data.
 - [ ] Verify the admin redesign while signed in — blocked by the required authenticator step; isolated chart layout can be checked separately.
 - [x] Rebuild the public hearing sample from fixed-seed fictional records; reconcile report totals, preserve the $2,500 FEP cap, and remove prior identifiers/contact details.
