@@ -3,10 +3,10 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 export function Field({ label, hint, error, children, required }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; required?: boolean }) {
   return (
     <label className="block">
-      <span className="label">{label}{required && <span className="text-red-600"> *</span>}</span>
+      <span className="label">{label}{required && <span className="text-foreground"> *</span>}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-sm text-slate-500">{hint}</span>}
-      {error && <span className="mt-1 block text-sm text-red-700" role="alert">{error}</span>}
+      {hint && !error && <span className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
+      {error && <span className="ui-error mt-1 block text-sm" role="alert">{error}</span>}
     </label>
   );
 }
@@ -25,8 +25,8 @@ export function Select({ options, placeholder, ...p }: SelectHTMLAttributes<HTML
 }
 export function Checkbox({ label, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
-    <label className="flex items-start gap-2 text-sm text-slate-700">
-      <input type="checkbox" {...p} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600" />
+    <label className="flex items-start gap-2 text-sm text-foreground">
+      <input type="checkbox" {...p} className="mt-0.5 h-4 w-4 rounded border-border accent-primary" />
       <span>{label}</span>
     </label>
   );
