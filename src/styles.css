@@ -714,16 +714,16 @@ html.dark .guide-suggestion-icon { color: var(--chat-ink); }
 
 /* Admin Control Center: isolated operational palette. */
 :root {
- --control-bg: oklch(0.97 0.005 220); --control-card: oklch(1 0 0); --control-ink: oklch(0.29 0.035 220); --control-muted: oklch(0.49 0.026 250);
+ --control-bg: oklch(0.95 0.012 75); --control-card: oklch(0.99 0.004 75); --control-ink: oklch(0.18 0.005 60); --control-muted: oklch(0.45 0.01 60);
  --control-orange: #F26B21; --control-orange-ink: oklch(0.49 0.16 45); --control-orange-soft: oklch(0.96 0.031 50); --control-teal: #0E4C5B; --control-track: #E9ECEF;
- --control-line: oklch(0.90 0.012 220); --control-good: oklch(0.46 0.13 155); --control-bad: oklch(0.51 0.20 27); --control-dark-icon: oklch(0.28 0.027 220); --control-on-icon: oklch(1 0 0);
+ --control-line: oklch(0.88 0.012 70); --control-good: oklch(0.46 0.13 155); --control-bad: oklch(0.51 0.20 27); --control-dark-icon: oklch(0.17 0 0); --control-on-icon: oklch(1 0 0);
  --control-shadow: 0 4px 22px -12px oklch(0.30 0.04 220 / 0.15); --control-role-1: oklch(0.58 0.075 220); --control-role-2: oklch(0.74 0.075 200); --control-role-3: oklch(0.80 0.06 80);
  --control-heat-1: oklch(0.91 0.06 55); --control-heat-2: oklch(0.75 0.14 50); --control-heat-3: oklch(0.52 0.17 43); --control-scrim: oklch(0.2 0.02 220 / 0.55);
 }
 html.dark {
- --control-bg: oklch(0.20 0.016 220); --control-card: oklch(0.25 0.018 220); --control-ink: oklch(0.94 0.012 220); --control-muted: oklch(0.76 0.020 220);
- --control-orange-ink: oklch(0.80 0.12 50); --control-orange-soft: oklch(0.31 0.040 50); --control-teal: oklch(0.74 0.09 220); --control-track: oklch(0.32 0.012 220); --control-line: oklch(0.36 0.016 220);
- --control-good: oklch(0.77 0.13 155); --control-bad: oklch(0.76 0.14 27); --control-dark-icon: oklch(0.35 0.02 220); --control-heat-1: oklch(0.36 0.05 50); --control-heat-2: oklch(0.52 0.12 50); --control-heat-3: oklch(0.70 0.18 43);
+ --control-bg: oklch(0.14 0 0); --control-card: oklch(0.19 0.003 60); --control-ink: oklch(0.95 0.008 75); --control-muted: oklch(0.75 0.01 70);
+ --control-orange-ink: oklch(0.80 0.12 50); --control-orange-soft: oklch(0.31 0.040 50); --control-teal: oklch(0.74 0.09 220); --control-track: oklch(0.32 0.012 220); --control-line: oklch(0.30 0.006 60);
+ --control-good: oklch(0.77 0.13 155); --control-bad: oklch(0.76 0.14 27); --control-dark-icon: oklch(0.12 0 0); --control-heat-1: oklch(0.36 0.05 50); --control-heat-2: oklch(0.52 0.12 50); --control-heat-3: oklch(0.70 0.18 43);
  --control-shadow: 0 4px 22px -12px oklch(0.05 0 0 / 0.3);
 }
 .control-admin-shell .admin-main { background: var(--control-bg); }
@@ -824,8 +824,8 @@ html.dark .control-center .control-range button.selected { background:var(--cont
 @media (min-width:1360px) { .control-kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 
 /* Shared system: Control Center surfaces, scoped brand accents. */
-:root { --ui-action: oklch(0.39 0.09 235); --ui-action-hover: oklch(0.32 0.08 235); --ui-soft: var(--landing-tint); --ui-radius:12px; --ui-space:20px; --ui-warning:oklch(0.47 0.11 65); --ui-warning-soft:oklch(0.96 0.035 70); }
-html.dark { --ui-action:oklch(0.76 0.09 225); --ui-action-hover:oklch(0.83 0.07 225); --ui-warning:oklch(0.83 0.11 70); --ui-warning-soft:oklch(0.31 0.035 65); }
+:root { --ui-action: oklch(0.18 0.005 60); --ui-action-hover: oklch(0.55 0.19 38); --ui-soft: var(--landing-tint); --ui-radius:12px; --ui-space:20px; --ui-warning:oklch(0.47 0.11 65); --ui-warning-soft:oklch(0.96 0.035 70); }
+html.dark { --ui-action:oklch(0.70 0.18 42); --ui-action-hover:oklch(0.78 0.14 50); --ui-warning:oklch(0.83 0.11 70); --ui-warning-soft:oklch(0.31 0.035 65); }
 .admin-shell { --ui-action:var(--control-orange-ink); --ui-action-hover:var(--control-teal); --ui-soft:var(--control-orange-soft); }
 html[data-density=compact] { --ui-space:14px; }
 @media screen {
@@ -1101,3 +1101,12 @@ html[data-density=compact] { --ui-space:14px; }
   .hw-sec { height:auto; padding:96px 0; }
   .hw-pin { position:static; height:auto; overflow-x:auto; }
 }
+
+/* Site-wide homepage look: black header/footer, orange highlights */
+.public-shell>header { background:var(--control-dark-icon)!important; border-color:transparent!important; }
+.public-shell>header :is(a,button):not(.ui-control) { color:oklch(0.95 0.008 75)!important; }
+.public-shell>header .ui-primary { background:oklch(0.62 0.2 40)!important; color:oklch(1 0 0)!important; }
+.public-shell>header img { filter:brightness(0) invert(1); }
+.public-shell>footer, html.dark .public-shell>footer { background:oklch(0.12 0 0)!important; color:oklch(0.85 0.008 75)!important; }
+.public-shell>footer :is(p,a,li) { color:oklch(0.80 0.008 75)!important; } .public-shell>footer a:hover, .public-shell>footer h3 { color:oklch(1 0 0)!important; }
+.public-shell>footer .ui-primary { background:oklch(0.62 0.2 40)!important; color:oklch(1 0 0)!important; }
