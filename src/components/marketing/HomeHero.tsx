@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
 import urevLogo from "@/assets/urev-logo.png";
-import heroArt from "@/assets/urev-hero.jpg";
+import hero3d from "@/assets/urev-hero-3d.png.asset.json";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 
@@ -13,7 +13,6 @@ export function HomeHero() {
   const [solid, setSolid] = useState(false);
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const art = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let last = scrollY;
@@ -35,15 +34,8 @@ export function HomeHero() {
     return () => { document.body.style.overflow = ""; removeEventListener("keydown", esc); };
   }, [menu]);
 
-  const tilt = (e: React.MouseEvent) => {
-    if (!art.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    art.current.style.transform = `perspective(1200px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`;
-  };
-
   return (
-    <section className="uh-frame" aria-labelledby="home-hero-title" onMouseMove={tilt}>
+    <section className="uh-frame" aria-labelledby="home-hero-title">
       <header className={`uh-nav ${hidden && !menu ? "is-hidden" : ""} ${solid ? "is-solid" : ""}`}>
         <Link to="/" className="uh-logo" aria-label="UREV home"><img src={urevLogo} alt="UREV" /></Link>
         <nav className="uh-links" aria-label="Main">{links.map(([to, l]) => <Link key={to} to={to} className="uh-link">{l}</Link>)}</nav>
@@ -59,7 +51,7 @@ export function HomeHero() {
         ))}
       </div>
 
-      <div className="uh-art" aria-hidden="true"><div ref={art} className="uh-art-tilt"><img src={heroArt} alt="" width={1600} height={1200} className="uh-art-img" /></div></div>
+      <div className="uh-art" aria-hidden="true"><img src={hero3d.url} alt="" className="uh-art-img" /></div>
 
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>

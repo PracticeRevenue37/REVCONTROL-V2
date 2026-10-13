@@ -959,12 +959,14 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-menu.open { opacity:1; pointer-events:auto; }
 .uh-menu-link { color:var(--uh-white); font-size:18px; transform:translateX(30px); opacity:0; transition:transform .4s var(--uh-ease), opacity .4s; }
 .uh-menu.open .uh-menu-link { transform:none; opacity:1; }
-.uh-art { position:absolute; top:0; right:0; bottom:0; width:60%; z-index:1; -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%); mask-image:linear-gradient(90deg,transparent,#000 30%); }
-.uh-art-tilt { height:100%; }
-.uh-art-tilt { transition:transform .6s var(--uh-ease); }
-.uh-art-img { width:100%; height:100%; object-fit:cover; object-position:50% 60%; animation:uh-float 6s ease-in-out infinite; }
-@keyframes uh-float { 50% { transform:translateY(-8px); } }
-.uh-copy { position:relative; z-index:2; max-width:min(52%,720px); padding:0 48px; min-height:calc(100dvh - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
+.uh-art { position:absolute; top:0; right:0; bottom:0; width:56%; pointer-events:none;
+  background:radial-gradient(60% 60% at 58% 50%, rgba(8,6,5,.86), rgba(8,6,5,.4) 48%, transparent 74%); }
+.uh-art-img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:58% 50%;
+  mix-blend-mode:screen; filter:saturate(1.12); animation:uh-float 7s ease-in-out infinite;
+  -webkit-mask-image:radial-gradient(56% 54% at 58% 50%, #000 42%, transparent 80%);
+  mask-image:radial-gradient(56% 54% at 58% 50%, #000 42%, transparent 80%); }
+@keyframes uh-float { 50% { transform:translateY(-10px); } }
+.uh-copy { position:relative; z-index:2; max-width:min(68%,820px); padding:0 48px; min-height:calc(100dvh - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
 .uh-eyebrow { color:rgba(255,255,255,.8); display:inline-flex; align-items:center; gap:8px; }
 .uh-h1 { margin:20px 0 18px; font-size:clamp(2.75rem,5vw,4.75rem); font-weight:300; text-transform:uppercase; letter-spacing:-.02em; line-height:.98; color:var(--uh-white)!important; }
 .uh-line { display:block; overflow:hidden; }
@@ -972,7 +974,7 @@ html[data-density=compact] { --ui-space:14px; }
 @keyframes uh-rise { from { transform:translateY(100%); } }
 .uh-in { animation:uh-fadeup .7s var(--uh-ease) both; animation-delay:calc(.2s + var(--i) * .12s); }
 @keyframes uh-fadeup { from { opacity:0; transform:translateY(20px); } }
-.uh-sub { max-width:400px; color:var(--uh-white); font-size:16px; line-height:1.5; }
+.uh-sub { max-width:480px; color:var(--uh-white); font-size:16px; line-height:1.5; }
 .uh-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
 .uh-scroll { position:absolute; left:48px; bottom:28px; z-index:2; display:flex; align-items:center; gap:10px; color:var(--uh-white); transition:opacity .4s; }
 .uh-scroll.gone { opacity:0; pointer-events:none; }
@@ -1042,7 +1044,9 @@ html[data-density=compact] { --ui-space:14px; }
   .urev-home { padding:7px; } .uh-frame,.uh-sec,.uh-strip,.uh-closing { border-radius:16px; }
   .uh-nav { top:16px; left:16px; right:16px; } .uh-hide-sm { display:none; }
   .uh-copy { max-width:none; padding:110px 20px 120px; justify-content:flex-start; }
-  .uh-art { width:100%; top:auto; height:45%; opacity:.6; -webkit-mask-image:linear-gradient(180deg,transparent,#000 40%); mask-image:linear-gradient(180deg,transparent,#000 40%); }
+  .uh-eyebrow { display:block; } .uh-eyebrow svg { display:inline-block; vertical-align:-1px; }
+  .uh-art { width:100%; top:auto; height:44%; background:radial-gradient(56% 50% at 72% 58%, rgba(8,6,5,.66), transparent 72%); }
+  .uh-art-img { object-position:78% 58%; -webkit-mask-image:radial-gradient(32% 34% at 74% 56%, #000 18%, transparent 76%); mask-image:radial-gradient(32% 34% at 74% 56%, #000 18%, transparent 76%); }
   .uh-scroll { left:20px; } .uh-est { right:20px; max-width:45%; text-align:right; font-size:10px; }
   .uh-wrap { padding:0 20px; } .uh-sec { padding:72px 0; }
   .uh-intro,.uh-split,.uh-cards { grid-template-columns:1fr; gap:24px; }
