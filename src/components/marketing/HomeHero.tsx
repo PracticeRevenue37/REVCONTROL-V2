@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
 import urevLogo from "@/assets/urev-logo.png";
-import hero3d from "@/assets/urev-hero-3d-cut.png";
+import hero3d from "@/assets/urev-hero-3d-cut.webp";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 
