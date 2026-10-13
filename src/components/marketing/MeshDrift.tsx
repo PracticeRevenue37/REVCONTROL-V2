@@ -265,8 +265,24 @@ const COLORS: number[] = [
   0.063, 0.063, 0.063, 0.063, 0.063, 0.063,
 ];
 
+// Warm ember palette for the hero — deep maroon drifting into bright orange.
+const COLORS_EMBER: number[] = [
+  0.16, 0.02, 0.02, // deep maroon
+  1.0, 0.42, 0.1, // bright orange
+  0.55, 0.05, 0.04, // crimson
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+];
+
 /** "Mesh drift" animated WebGL background — plain WebGL1, no libraries. */
-export function MeshDrift({ className = "" }: { className?: string }) {
+export function MeshDrift({
+  className = "",
+  variant = "mono",
+}: {
+  className?: string;
+  variant?: "mono" | "ember";
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
