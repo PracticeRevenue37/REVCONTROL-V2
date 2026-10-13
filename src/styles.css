@@ -1045,8 +1045,8 @@ html[data-density=compact] { --ui-space:14px; }
   .uh-nav { top:16px; left:16px; right:16px; } .uh-hide-sm { display:none; }
   .uh-copy { max-width:none; padding:110px 20px 120px; justify-content:flex-start; }
   .uh-eyebrow { display:block; } .uh-eyebrow svg { display:inline-block; vertical-align:-1px; }
-  .uh-art { width:100%; top:auto; height:38%; background:radial-gradient(60% 54% at 74% 72%, rgba(8,6,5,.68), transparent 70%); }
-  .uh-art-img { object-position:82% 76%; -webkit-mask-image:radial-gradient(40% 46% at 82% 78%, #000 20%, transparent 74%); mask-image:radial-gradient(40% 46% at 82% 78%, #000 20%, transparent 74%); }
+  .uh-art { width:100%; top:auto; height:44%; background:radial-gradient(56% 50% at 72% 58%, rgba(8,6,5,.66), transparent 72%); }
+  .uh-art-img { object-position:78% 58%; -webkit-mask-image:radial-gradient(32% 34% at 74% 56%, #000 18%, transparent 76%); mask-image:radial-gradient(32% 34% at 74% 56%, #000 18%, transparent 76%); }
   .uh-scroll { left:20px; } .uh-est { right:20px; max-width:45%; text-align:right; font-size:10px; }
   .uh-wrap { padding:0 20px; } .uh-sec { padding:72px 0; }
   .uh-intro,.uh-split,.uh-cards { grid-template-columns:1fr; gap:24px; }
