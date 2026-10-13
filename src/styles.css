@@ -1041,8 +1041,8 @@ html[data-density=compact] { --ui-space:14px; }
   .uh-nav { top:16px; left:16px; right:16px; } .uh-hide-sm { display:none; }
   .uh-copy { max-width:none; padding:110px 20px 120px; justify-content:flex-start; }
   .uh-eyebrow { display:block; } .uh-eyebrow svg { display:inline-block; vertical-align:-1px; }
-  .uh-art { width:72%; right:-4%; top:auto; bottom:5%; height:auto; display:flex; justify-content:flex-end; }
-  .uh-art-img { width:100%; filter:drop-shadow(0 22px 28px rgba(6,4,3,.5)) drop-shadow(0 6px 12px rgba(6,4,3,.3)); }
+  .uh-art { width:62%; right:6%; top:auto; bottom:16%; height:auto; display:flex; justify-content:flex-end; }
+  .uh-art-img { width:100%; filter:drop-shadow(0 20px 26px rgba(6,4,3,.5)) drop-shadow(0 5px 10px rgba(6,4,3,.3)); }
   .uh-scroll { left:20px; } .uh-est { right:20px; max-width:45%; text-align:right; font-size:10px; }
   .uh-wrap { padding:0 20px; } .uh-sec { padding:72px 0; }
   .uh-intro,.uh-split,.uh-cards { grid-template-columns:1fr; gap:24px; }
