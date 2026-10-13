@@ -49,6 +49,7 @@ import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
 import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
+import { Route as ApiPublicAdminControlRouteImport } from './routes/api/public/admin-control'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
@@ -261,6 +262,11 @@ const AdminQaEncounterIdRoute = AdminQaEncounterIdRouteImport.update({
   path: '/qa/$encounterId',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicAdminControlRoute = ApiPublicAdminControlRouteImport.update({
+  id: '/api/public/admin-control',
+  path: '/api/public/admin-control',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAssistantIndexRoute = AppAssistantIndexRouteImport.update({
   id: '/assistant/',
   path: '/assistant/',
@@ -349,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -397,6 +404,7 @@ export interface FileRoutesByTo {
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/_public/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
+  '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -503,6 +512,7 @@ export interface FileRouteTypes {
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/api/public/admin-control'
     | '/app/assistant/$threadId'
     | '/sample-report/'
     | '/admin/orgs/'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/api/public/admin-control'
     | '/app/assistant/$threadId'
     | '/sample-report'
     | '/admin/orgs'
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
     | '/_public/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
+    | '/api/public/admin-control'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
     | '/admin/orgs/'
@@ -626,6 +638,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
+  ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
@@ -912,6 +925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminQaEncounterIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/admin-control': {
+      id: '/api/public/admin-control'
+      path: '/api/public/admin-control'
+      fullPath: '/api/public/admin-control'
+      preLoaderRoute: typeof ApiPublicAdminControlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/assistant/': {
       id: '/app/assistant/'
       path: '/assistant'
@@ -1120,6 +1140,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiAssistantRoute: ApiAssistantRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
+  ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }
