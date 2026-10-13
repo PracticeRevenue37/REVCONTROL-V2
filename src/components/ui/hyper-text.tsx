@@ -11,57 +11,51 @@ interface HyperTextProps {
 /**
  * Scramble/decode body-text effect: on hover the letters cycle through random
  * characters and settle left to right. Words stay unbreakable so normal
- * paragraph wrapping is preserved.
+ * paragraph wrapping is preserved. Progress is time-based, so the animation
+ * always completes in `duration` ms even when frames are slow.
  */
 export function HyperText({ text, className = "", duration = 800 }: HyperTextProps) {
   const [display, setDisplay] = useState<string[]>(() => text.split(""));
-  const [trigger, setTrigger] = useState(false);
-  const iterations = useRef(0);
+  const raf = useRef(0);
   const reduced = useRef(false);
 
   useEffect(() => {
     reduced.current = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    return () => cancelAnimationFrame(raf.current);
   }, []);
 
-  useEffect(() => {
-    if (!trigger || reduced.current) return;
-    iterations.current = 0;
-    if (typeof window !== "undefined") {
-      const w = window as unknown as Record<string, unknown>;
-      w.__hyperStarts = ((w.__hyperStarts as number) ?? 0) + 1;
-      w.__hyperLen = text.length;
-    }
-    const interval = setInterval(() => {
-      if (iterations.current < text.length) {
-        setDisplay((t) =>
-          t.map((l, i) =>
-            l === " " ? l : i <= iterations.current ? text[i] ?? "" : alphabets[Math.floor(Math.random() * alphabets.length)]
-          )
-        );
-        iterations.current += 0.1;
-        if (typeof window !== "undefined") (window as unknown as Record<string, unknown>).__hyperIter = iterations.current;
-      } else {
-        setDisplay(text.split(""));
-        setTrigger(false);
-        clearInterval(interval);
+  const start = () => {
+    if (reduced.current) return;
+    cancelAnimationFrame(raf.current);
+    const chars = text.split("");
+    const t0 = performance.now();
+    const step = () => {
+      const progress = ((performance.now() - t0) / duration) * text.length;
+      if (progress >= text.length) {
+        setDisplay(chars);
+        return;
       }
-    }, duration / (text.length * 10));
-    return () => clearInterval(interval);
-  }, [text, duration, trigger]);
+      setDisplay(
+        chars.map((c, i) =>
+          c === " " ? c : i <= progress ? c : alphabets[Math.floor(Math.random() * alphabets.length)]
+        )
+      );
+      raf.current = requestAnimationFrame(step);
+    };
+    step();
+  };
 
   let offset = 0;
   const words = text.split(" ").map((w) => {
-    const start = offset;
+    const start2 = offset;
     offset += w.length + 1;
-    return { w, start };
+    return { w, start: start2 };
   });
 
   return (
     <span
       className={`hyper-text inline ${className}`.trim()}
-      onMouseEnter={() => {
-        if (!reduced.current) setTrigger(true);
-      }}
+      onMouseEnter={start}
       aria-label={text}
     >
       {words.map(({ w, start }, wi) => (
