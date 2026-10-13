@@ -27,6 +27,7 @@ export function PublicLayout() {
           <Brand />
           <nav className="hidden items-center gap-6 md:flex">
             {nav.map(([to, label]) => <NavLink key={to} to={to} className="text-sm text-slate-600 no-underline hover:text-slate-900">{label}</NavLink>)}
+            <LinkButton to="/login" variant="secondary">Log in</LinkButton>
             <LinkButton to="/free-audit">Get your free audit</LinkButton>
             <ThemeToggle />
           </nav>

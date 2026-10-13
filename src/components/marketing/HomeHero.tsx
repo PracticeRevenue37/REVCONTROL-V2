@@ -40,6 +40,7 @@ export function HomeHero() {
         <Link to="/" className="uh-logo" aria-label="UREV home"><img src={urevLogo} alt="UREV" /></Link>
         <nav className="uh-links" aria-label="Main">{links.map(([to, l]) => <Link key={to} to={to} className="uh-link">{l}</Link>)}</nav>
         <div className="uh-nav-right">
+          <Link to="/login" className="uh-pill">Log in</Link>
           <Link to="/free-audit" className="uh-btn uh-btn-cream uh-hide-sm">Free audit <ArrowRight className="uh-arrow" /></Link>
           <button className={`uh-burger ${menu ? "open" : ""}`} aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}><span /><span /></button>
         </div>
