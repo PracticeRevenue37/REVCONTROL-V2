@@ -25,4 +25,12 @@ describe('email privacy: adversarial generator-only patient names', () => {
     try { safeServerLog(`patient name: ${generatedName}`); expect(logger).toHaveBeenCalledWith('UNSAFE_LOG_BLOCKED'); } finally { logger.mockRestore(); }
   });
   it('detects a known synthetic patient in outgoing log/error text', () => expect(disclosureViolation(`Failure for ${generatedName}`, 'log', [generatedName])).toBe(true));
+  it('BAA confirmation ignores all signer metadata and uses only the portal BAA link', () => {
+    const message = render({ id: 1, to_email: 'synthetic@example.test', template: 'baa_signed', attempts: 0,
+      data: { signer: generatedName, signer_title: 'SYNTHETIC_TITLE', signed_ip: '192.0.2.123', signed_at: 'SYNTHETIC_TIMESTAMP',
+        practice: generatedName, version: 'SYNTHETIC_VERSION', path: '/unsafe?patient=' + generatedName } }, 'https://example.test');
+    for (const value of [generatedName, 'SYNTHETIC_TITLE', '192.0.2.123', 'SYNTHETIC_TIMESTAMP', 'SYNTHETIC_VERSION', '/unsafe']) expect(message.html).not.toContain(value);
+    expect(message.html).toContain('href="https://example.test/app/baa"');
+    expect(message.html).not.toContain('.pdf');
+  });
 });
