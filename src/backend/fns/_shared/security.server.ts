@@ -1,0 +1,53 @@
+import { createClient } from '@supabase/supabase-js';
+import { requiresInternalMfa } from '@/lib/security-policy';
+
+export const safeSecurityError = (status = 403) => Response.json({ error: status === 429 ? 'Please try again later.' : 'Please verify your identity again.' }, { status, headers: { 'Cache-Control': 'no-store' } });
+export async function securityHash(value: string) {
+  const salt = process.env['SIGNUP_IP_SALT'];
+  if (!salt) throw new Error('SECURITY_CONFIGURATION');
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${value}`));
+  return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
+}
+export function requestIp(request: Request) {
+  // Production trusts only Cloudflare's overwritten connecting-IP header, never caller-supplied forwarding headers.
+  return request.headers.get('cf-connecting-ip') ?? 'unknown';
+}
+export function securityClient(token?: string) {
+  const url = process.env['SUPABASE_URL'];
+  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('SECURITY_CONFIGURATION');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); return fetch(input, { ...init, headers: h }); },
+  } });
+}
+export async function authenticatedSecurity(request: Request) {
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const db = securityClient(token);
+  const { data: user, error } = await db.auth.getUser(token);
+  if (error || !user.user) return null;
+  const [{ data: valid }, { data: claims }, { data: context }] = await Promise.all([db.rpc('security_session_valid'), db.auth.getClaims(token), db.rpc('my_context')]);
+  const sessionId = claims?.claims?.session_id;
+  if (!valid || typeof sessionId !== 'string') return null;
+  const ctx = context as { role?: string; org_id?: string } | null;
+  if (!ctx || (requiresInternalMfa(ctx.role) && claims?.claims?.aal !== 'aal2')) return null;
+  return { db, token, user: user.user, sessionId, ctx };
+}
+export async function takeRate(bucket: string, limit: number, window: number) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data, error } = await supabaseAdmin.rpc('security_take_rate', { p_bucket: bucket, p_limit: limit, p_window: window });
+  return !error && data === true;
+}
+export async function sensitiveServiceGuard(name: string, request: Request) {
+  const protectedServices = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync'];
+  if (!protectedServices.includes(name)) return null;
+  const auth = await authenticatedSecurity(request);
+  if (!auth) return safeSecurityError(401);
+  if (name === 'get-download-url' || name === 'manage-users') {
+    const { error } = await auth.db.rpc('security_require_step_up');
+    if (error) return safeSecurityError();
+  }
+  if (name === 'parse-file' && !await takeRate(`parse:${auth.user.id}`, 60, 3600)) return safeSecurityError(429);
+  return null;
+}
