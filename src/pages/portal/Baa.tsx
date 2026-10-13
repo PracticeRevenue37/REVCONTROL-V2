@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
-import { Printer } from "lucide-react";
+import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { rpc } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
@@ -10,7 +10,7 @@ import { dateTime } from "@/lib/format";
 import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
-type Signed = { baa_version: string; signer_name: string; signer_title: string | null; signed_at: string };
+type Signed = { id: string; baa_version: string; signer_name: string; signer_title: string | null; signed_at: string };
 
 export function BaaDocument() {
   return (
@@ -26,7 +26,8 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const { ctx } = useAuth();
   const nav = useNavigate();
   const signed = useAsync(async () => {
-    const { data, error } = await supabase.from("baa_agreements").select("baa_version,signer_name,signer_title,signed_at").eq("org_id", ctx!.org_id).order("signed_at");
+    if (!ctx?.org_id) return [];
+    const { data, error } = await supabase.from("baa_agreements").select("id,baa_version,signer_name,signer_title,signed_at").eq("org_id", ctx.org_id).order("signed_at");
     if (error) throw error;
     return data as Signed[];
   }, [ctx?.org_id]);
@@ -45,14 +46,28 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
+  const [downloading, setDownloading] = useState(false);
+  const download = async () => {
+    if (!current) return;
+    setDownloading(true); setErr(null);
+    try {
+      const result = await invoke<{ url: string }>('baa-download', { agreement_id: current.id });
+      const link = document.createElement('a');
+      link.href = result.url; link.rel = 'noreferrer'; link.download = 'Signed-BAA.pdf';
+      document.body.appendChild(link); link.click(); link.remove();
+    } catch { setErr('Could not download the signed BAA. Please verify your identity and try again.'); }
+    finally { setDownloading(false); }
+  };
   return (
     <div>
       {!embedded && <PageHeader title="Business Associate Agreement" subtitle="Required before any upload"
-        actions={current && <Button variant="secondary" onClick={() => window.print()}><Printer className="h-4 w-4" />Print a copy</Button>} />}
+        actions={current && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed PDF</Button>} />}
+      {err && current && <Alert kind="error">{err}</Alert>}
       <Loadable state={signed}>{() => current ? (
         <Card>
           <Alert kind="success" title="Signed">{current.signer_name}{current.signer_title ? `, ${current.signer_title}` : ""} signed version {current.baa_version} on {dateTime(current.signed_at)}.</Alert>
           <div className="mt-4"><BaaDocument /></div>
+          {embedded && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed PDF</Button>}
         </Card>
       ) : ctx?.role !== "practice_owner" ? <Alert kind="info">The practice owner needs to sign the BAA before files can be uploaded.</Alert> : (
         <Card>
