@@ -3,7 +3,7 @@ import { SignupForm } from "./SignupForm";
 
 export default function Signup() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12">
+    <div className="auth-page">
       <h1 className="text-2xl">Create your account</h1>
       <p className="mb-6 mt-1 text-sm text-slate-500">Already have one? <Link to="/login">Log in</Link></p>
       <div className="space-y-4"><SignupForm /></div>
