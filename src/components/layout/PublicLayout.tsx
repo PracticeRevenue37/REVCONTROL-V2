@@ -11,6 +11,11 @@ import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "./ThemeToggle";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
 
+/** Focused task screens (PRD 12.1, 12.2): no site navigation bar and no marketing footer. */
+const BARE_ROUTES = ["/login", "/signup", "/reset", "/reset-password", "/mfa", "/accept-invite", "/free-audit", "/sample-report", "/sample-report/hearing"];
+/** Example-report screens are self-contained documents with their own cover, so they need no site mark either. */
+const DOCUMENT_ROUTES = ["/sample-report", "/sample-report/hearing"];
+
 export function PublicLayout() {
   const loc = useLocation();
   const { session } = useAuth();
@@ -20,67 +25,78 @@ export function PublicLayout() {
   useEffect(() => { captureUtm(loc.search); loadMarketingTags(loc.pathname); setOpen(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
 
   const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
+  const path = loc.pathname.replace(/\/+$/, "") || "/";
+  const bare = BARE_ROUTES.includes(path);
+  const document = DOCUMENT_ROUTES.includes(path);
+
   return (
     <div className={`public-shell flex min-h-dvh flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}>
-      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
-          <Brand />
-          <nav className="hidden items-center gap-6 md:flex">
-            {nav.map(([to, label]) => <NavLink key={to} to={to} className="text-sm text-slate-600 no-underline hover:text-slate-900">{label}</NavLink>)}
-            <LinkButton to="/login" variant="secondary">Log in</LinkButton>
-            <LinkButton to="/free-audit">Get your free audit</LinkButton>
-            <ThemeToggle />
-          </nav>
-          <div className="flex items-center gap-1 md:hidden"><ThemeToggle /><Button variant="ghost" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-6 w-6" /></Button></div>
-        </div>
-        {open && (
-          <nav className="space-y-2 border-t border-slate-100 px-4 py-3 md:hidden">
-            {nav.map(([to, label]) => <Link key={to} to={to} className="block text-sm no-underline text-slate-700">{label}</Link>)}
-            <Link to={session ? "/app" : "/login"} className="block text-sm no-underline text-slate-700">{session ? "My portal" : "Log in"}</Link>
-            <LinkButton to="/free-audit" className="w-full">Get your free audit</LinkButton>
-          </nav>
-        )}
-      </header>
+      {!bare && (
+        <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
+            <Brand />
+            <nav className="hidden items-center gap-6 md:flex">
+              {nav.map(([to, label]) => <NavLink key={to} to={to} className="text-sm text-slate-600 no-underline hover:text-slate-900">{label}</NavLink>)}
+              <LinkButton to="/login" variant="secondary">Log in</LinkButton>
+              <LinkButton to="/free-audit">Get your free audit</LinkButton>
+              <ThemeToggle />
+            </nav>
+            <div className="flex items-center gap-1 md:hidden"><ThemeToggle /><Button variant="ghost" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-6 w-6" /></Button></div>
+          </div>
+          {open && (
+            <nav className="space-y-2 border-t border-slate-100 px-4 py-3 md:hidden">
+              {nav.map(([to, label]) => <Link key={to} to={to} className="block text-sm no-underline text-slate-700">{label}</Link>)}
+              <Link to={session ? "/app" : "/login"} className="block text-sm no-underline text-slate-700">{session ? "My portal" : "Log in"}</Link>
+              <LinkButton to="/free-audit" className="w-full">Get your free audit</LinkButton>
+            </nav>
+          )}
+        </header>
+      )}
+      {bare && !document && (
+        <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5"><Brand /></div>
+      )}
       <main className="flex-1"><Outlet /></main>
-      <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
-        <MeshDrift />
-        <div className="relative z-[1] mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
-          <div>
-            <Brand light />
-            <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
-              Independent revenue-cycle audits for medical practices — find the money your billing is leaving behind.
+      {!bare && (
+        <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
+          <MeshDrift />
+          <div className="relative z-[1] mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
+            <div>
+              <Brand light />
+              <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
+                Independent revenue-cycle audits for medical practices — find the money your billing is leaving behind.
+              </p>
+            </div>
+            <nav aria-label="Product">
+              <h3 className="text-sm font-semibold text-white">Product</h3>
+              <ul className="mt-4 space-y-2.5">
+                {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]].map(([to, label]) => (
+                  <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+                ))}
+              </ul>
+            </nav>
+            <nav aria-label="Legal">
+              <h3 className="text-sm font-semibold text-white">Legal</h3>
+              <ul className="mt-4 space-y-2.5">
+                {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([to, label]) => (
+                  <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+                ))}
+              </ul>
+            </nav>
+            <div>
+              <h3 className="text-sm font-semibold text-white">Contact</h3>
+              <ul className="mt-4 space-y-2.5">
+                <li><a href={`mailto:${SUPPORT_EMAIL}`} className="no-underline text-brand-200/90 transition hover:text-white">{SUPPORT_EMAIL}</a></li>
+              </ul>
+              <LinkButton to="/free-audit" className="mt-5 rounded-full">Get your free audit</LinkButton>
+            </div>
+          </div>
+          <div className="relative z-[1] border-t border-white/10">
+            <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
+              © {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Screening results, not legal advice.
             </p>
           </div>
-          <nav aria-label="Product">
-            <h3 className="text-sm font-semibold text-white">Product</h3>
-            <ul className="mt-4 space-y-2.5">
-              {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]].map(([to, label]) => (
-                <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
-              ))}
-            </ul>
-          </nav>
-          <nav aria-label="Legal">
-            <h3 className="text-sm font-semibold text-white">Legal</h3>
-            <ul className="mt-4 space-y-2.5">
-              {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([to, label]) => (
-                <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
-              ))}
-            </ul>
-          </nav>
-          <div>
-            <h3 className="text-sm font-semibold text-white">Contact</h3>
-            <ul className="mt-4 space-y-2.5">
-              <li><a href={`mailto:${SUPPORT_EMAIL}`} className="no-underline text-brand-200/90 transition hover:text-white">{SUPPORT_EMAIL}</a></li>
-            </ul>
-            <LinkButton to="/free-audit" className="mt-5 rounded-full">Get your free audit</LinkButton>
-          </div>
-        </div>
-        <div className="relative z-[1] border-t border-white/10">
-          <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
-            © {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Screening results, not legal advice.
-          </p>
-        </div>
-      </footer>
+        </footer>
+      )}
       {banner && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm md:flex-row md:items-center md:justify-between">
