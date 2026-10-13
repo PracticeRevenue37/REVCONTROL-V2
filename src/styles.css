@@ -937,7 +937,8 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-logo img { height:20px; width:auto; filter:brightness(0) invert(1); transition:filter .3s; }
 .uh-nav.is-solid .uh-logo img { filter:none; }
 .uh-links { display:flex; gap:28px; }
-.uh-link,.uh-pill,.uh-btn,.uh-eyebrow,.uh-menu-link,.uh-scroll,.uh-est,.uh-tags span { font-family:var(--uh-mono); text-transform:uppercase; letter-spacing:.08em; font-size:12px; font-weight:500; text-decoration:none; }
+.uh-link,.uh-pill,.uh-btn,.uh-menu-link { font-family:var(--uh-display); text-transform:uppercase; letter-spacing:.06em; font-size:13px; font-weight:500; text-decoration:none; }
+.uh-eyebrow,.uh-scroll,.uh-est,.uh-tags span { font-family:var(--uh-mono); text-transform:uppercase; letter-spacing:.08em; font-size:12px; font-weight:500; text-decoration:none; }
 .uh-link { color:var(--uh-white); position:relative; }
 .uh-link::after { content:""; position:absolute; left:0; right:0; bottom:-4px; height:1px; background:var(--uh-accent); transform:scaleX(0); transform-origin:left; transition:transform .3s var(--uh-ease); }
 .uh-link:hover::after { transform:scaleX(1); }
