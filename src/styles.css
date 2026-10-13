@@ -62,6 +62,11 @@ html.dark .landing-hero-image { opacity: 0.08; }
 .home-hero-trust-link:hover { text-decoration: underline; }
 .home-hero-tooltip { max-width: 260px; background: var(--landing-action); color: var(--landing-on-action); font-size: 12px; line-height: 1.6; }
 .home-hero a:focus-visible { outline: 3px solid var(--landing-ink); outline-offset: 4px; }
+.landing-page .home-hero a.home-hero-trust-link, html.dark .landing-page .home-hero a.home-hero-trust-link { color: var(--landing-ink); }
+.landing-page .home-hero a.landing-primary, html.dark .landing-page .home-hero a.landing-primary { background: var(--landing-cta-hover); color: var(--landing-on-action); }
+.landing-page .home-hero a.landing-primary:hover, html.dark .landing-page .home-hero a.landing-primary:hover { background: var(--hero-risk); }
+.landing-page .home-hero a.landing-secondary, html.dark .landing-page .home-hero a.landing-secondary { background: var(--landing-surface); color: var(--landing-ink); border-color: var(--landing-rule); }
+.landing-page .home-hero a.landing-secondary:hover, html.dark .landing-page .home-hero a.landing-secondary:hover { background: var(--landing-soft); }
 .home-sample-preview { background: var(--landing-surface); border: 1px solid var(--landing-rule); border-radius: 8px; padding: 24px; box-shadow: var(--landing-shadow); animation-delay: 100ms; }
 .home-sample-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--landing-rule); }
 .home-sample-author { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
