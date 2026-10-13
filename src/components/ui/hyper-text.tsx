@@ -26,6 +26,11 @@ export function HyperText({ text, className = "", duration = 800 }: HyperTextPro
   useEffect(() => {
     if (!trigger || reduced.current) return;
     iterations.current = 0;
+    if (typeof window !== "undefined") {
+      const w = window as unknown as Record<string, unknown>;
+      w.__hyperStarts = ((w.__hyperStarts as number) ?? 0) + 1;
+      w.__hyperLen = text.length;
+    }
     const interval = setInterval(() => {
       if (iterations.current < text.length) {
         setDisplay((t) =>
@@ -34,6 +39,7 @@ export function HyperText({ text, className = "", duration = 800 }: HyperTextPro
           )
         );
         iterations.current += 0.1;
+        if (typeof window !== "undefined") (window as unknown as Record<string, unknown>).__hyperIter = iterations.current;
       } else {
         setDisplay(text.split(""));
         setTrigger(false);
