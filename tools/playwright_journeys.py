@@ -50,7 +50,7 @@ async def login(page, account):
     await page.get_by_label('Password', exact=True).fill(account['password'])
     await page.get_by_role('button',name='Log in',exact=True).click()
     if account.get('totp_secret'):
-        await page.get_by_label(re.compile('(?:authenticator|6-digit)',re.I)).fill(totp(account['totp_secret']))
+        await page.get_by_label('6-digit code',exact=False).fill(totp(account['totp_secret']))
         await page.get_by_role('button',name=re.compile('Verify|Continue')).last.click()
     await page.wait_for_url(re.compile(r'/app|/admin'),timeout=30000)
     await expect(page.get_by_role('main')).to_be_visible()
@@ -99,7 +99,8 @@ async def owner(page,fixture,width):
         await page.get_by_role('button',name='Add provider',exact=True).click()
         await page.get_by_label('Full name',exact=False).fill(name)
         await page.get_by_label('Individual NPI',exact=False).fill(npi)
-        await rpc_result(page,'upsert_provider',lambda: page.get_by_role('button',name='Save',exact=True).click())
+        await rpc_or_table(page,'providers',lambda: page.get_by_role('button',name='Save',exact=True).click())
+        await expect(page.get_by_role('dialog')).to_have_count(0)
     await page.goto(APP+'/app/baa')
     await expect(page.get_by_role('button',name='Sign agreement')).to_be_disabled()
     await page.locator('[data-tour="baa-text"]').evaluate('e=>{e.scrollTop=e.scrollHeight;e.dispatchEvent(new Event("scroll",{bubbles:true}))}')
@@ -165,8 +166,9 @@ async def member(page,fixture,width):
 async def coder(page,fixture,width):
     await login(page,fixture['coder'])
     await page.goto(APP+'/admin/qa')
-    await expect(page.get_by_role('link',name=re.compile('Review')).first).to_be_visible()
-    await page.goto(APP+'/admin/qa/'+fixture['encounter_id'])
+    await expect(page.get_by_role('heading',name='QA queue',exact=True)).to_be_visible()
+    await page.get_by_role('row').filter(has_text=fixture['qa_provider']).first.click()
+    await expect(page).to_have_url(APP+'/admin/qa/'+fixture['encounter_id'])
     for decision in ['Accept (a)','Edit (e)','Reject (r)']:
         if decision=='Accept (a)':
             await rpc_result(page,'qa_decide',lambda:page.get_by_role('button',name=decision,exact=True).first.click())
@@ -182,8 +184,8 @@ async def coder(page,fixture,width):
     await check_layout(page)
 
 async def release_denied(page,run):
-    status=await page.evaluate('''async ({run,storageKey})=>{const s=JSON.parse(localStorage.getItem(storageKey));const r=await fetch('/api/public/fn/audit-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'tier2_publish',run_id:run})});const body=await r.json();return {status:r.status,blocked:!!body.error||!!body.hold_reason}}''',{'run':run,'storageKey':CONFIG['storage_key']})
-    if status['status'] not in [401,403,409,422] and not status['blocked']: raise AssertionError('Release lock did not deny publication')
+    status=await page.evaluate('''async ({run,storageKey,url,key})=>{const s=JSON.parse(localStorage.getItem(storageKey));const headers={apikey:key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'};const q=url+'/rest/v1/reports?select=id&run_id=eq.'+run+'&published_at=not.is.null';const before=await fetch(q,{headers});if(!before.ok)return {status:0,blocked:false};const prior=await before.json();if(prior.length)return {status:0,blocked:false};const r=await fetch('/api/public/fn/audit-action',{method:'POST',headers,body:JSON.stringify({action:'tier2_publish',run_id:run})});const body=await r.json();const after=await fetch(q,{headers});const rows=after.ok?await after.json():null;return {status:r.status,blocked:(!!body.error||!!body.hold_reason)&&rows!==null&&rows.length===0}}''',{'run':run,'storageKey':CONFIG['storage_key'],'url':BACKEND,'key':os.environ['TEST_PUBLISHABLE_KEY']})
+    if not status['blocked']: raise AssertionError('Release lock did not deny publication with readback')
 
 async def admin(page,fixture,width):
     await login(page,fixture['admin'])
@@ -223,6 +225,25 @@ async def sales(page,fixture,width):
     await axe(page,'sales organizations',width)
     await check_layout(page)
 
+async def main_pages(page,fixture,width):
+    for role,paths in [
+        ('member',['/app','/app/onboarding','/app/baa','/app/upload','/app/audits/'+fixture['sales_run_id']+'/report','/app/support','/app/settings']),
+        ('coder',['/admin/qa']),
+        ('admin',['/admin','/admin/orgs','/admin/support','/admin/security','/admin/exclusions','/admin/audit-log','/admin/users','/admin/engine-settings'])
+    ]:
+        context=await page.context.browser.new_context(viewport=page.viewport_size)
+        other=await context.new_page()
+        try:
+            await login(other,fixture[role])
+            for path in paths:
+                try:
+                    await other.goto(APP+path)
+                    await expect(other.get_by_role('heading').first).to_be_visible()
+                    if '/login' in other.url or '/mfa' in other.url: raise AssertionError('Auth gate, not requested page')
+                    await axe(other,role+': '+path,width)
+                except Exception: RESULTS.append(('axe: '+role+': '+path,width,'FAIL','Requested authenticated page or axe unavailable.'))
+        finally: await context.close()
+
 async def main():
     ARTIFACTS.mkdir(parents=True,exist_ok=True)
     async with async_playwright() as p:
@@ -246,7 +267,7 @@ async def main():
                     await expect(page.get_by_role('heading').first).to_be_visible()
                     await axe(page,name,width)
                 except Exception: RESULTS.append((f'axe: {name}',width,'FAIL','Page or axe execution failed; no sensitive output retained.'))
-            for label,flow in [('Owner complete journey',owner),('Member deletion denied',member),('Coder QA and release lock',coder),('Admin support/security/exclusions',admin),('Practice support reply readback',support_readback),('Sales no PHI',sales)]:
+            for label,flow in [('Owner complete journey',owner),('Member deletion denied',member),('Coder QA and release lock',coder),('Admin support/security/exclusions',admin),('Practice support reply readback',support_readback),('Sales no PHI',sales),('Authenticated main-page accessibility coverage',main_pages)]:
                 flow_context=await browser.new_context(viewport={'width':width,'height':1800 if width==1280 else 844})
                 await flow_context.route('**/*',safety)
                 flow_page=await flow_context.new_page()
