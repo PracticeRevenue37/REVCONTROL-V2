@@ -22,7 +22,7 @@ export async function handleAdminControl(req: Request) {
   const db = createClient(url, key, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data: user, error: userError } = await db.auth.getUser(token);
   if (userError || !user.user) return response({ error: 'Sign in required' }, 401);
-  const { data: claims, error: claimsError } = await db.auth.getClaims(token);
+    const { data: claims, error: claimsError } = await db.auth.getClaims(token);
   const { data: admin, error: roleError } = await db.rpc('is_admin');
   if (roleError || !admin) return response({ error: 'Admin only' }, 403);
   if (claimsError || claims?.claims.aal !== 'aal2') return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
