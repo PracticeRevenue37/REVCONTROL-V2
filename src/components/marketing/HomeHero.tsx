@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
 import urevLogo from "@/assets/urev-logo.png";
+import hero3d from "@/assets/urev-hero-3d.png.asset.json";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 
@@ -49,6 +50,8 @@ export function HomeHero() {
           <Link key={to} to={to} className="uh-menu-link" style={{ transitionDelay: menu ? `${0.1 + i * 0.06}s` : "0s" }} onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1}>{l}</Link>
         ))}
       </div>
+
+      <div className="uh-art" aria-hidden="true"><img src={hero3d.url} alt="" className="uh-art-img" /></div>
 
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>
