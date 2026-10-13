@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
+import { TextReveal } from "@/components/ui/cascade-text";
 import urevLogo from "@/assets/urev-logo.png";
 import hero3d from "@/assets/urev-hero-3d-cut.webp";
 
@@ -56,8 +57,8 @@ export function HomeHero() {
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>
         <h1 id="home-hero-title" className="uh-h1">
-          <span className="uh-line"><span style={{ ["--i" as string]: 1 }}>Find the revenue</span></span>
-          <span className="uh-line"><span style={{ ["--i" as string]: 2 }}>your claims leave behind</span></span>
+          <span className="uh-line"><TextReveal text="Find the revenue" style={{ ["--i" as string]: 1 }} hoverColor="var(--uh-accent)" /></span>
+          <span className="uh-line"><TextReveal text="your claims leave behind" style={{ ["--i" as string]: 2 }} hoverColor="var(--uh-accent)" /></span>
         </h1>
         <p className="uh-sub uh-in" style={{ ["--i" as string]: 4 }}>A rule-based audit of your 837P/835 data, findings in days, and chart-level review by certified coders.</p>
         <div className="uh-actions uh-in" style={{ ["--i" as string]: 5 }}>
