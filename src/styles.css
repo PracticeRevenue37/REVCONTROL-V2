@@ -979,8 +979,17 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-menu-link { color:var(--uh-white); font-size:18px; transform:translateX(30px); opacity:0; transition:transform .4s var(--uh-ease), opacity .4s; }
 .uh-menu.open .uh-menu-link { transform:none; opacity:1; }
 .uh-art { position:absolute; top:0; right:0; bottom:0; width:58%; pointer-events:none; display:flex; align-items:center; justify-content:center; }
-.uh-art-img { width:86%; height:auto; object-fit:contain; animation:uh-float 7s ease-in-out infinite; }
+.uh-art-img { width:86%; height:auto; object-fit:contain; animation:uh-float 7s ease-in-out infinite, uh-electric 2s ease-in-out infinite; }
 @keyframes uh-float { 50% { transform:translateY(-12px); } }
+/* Orange electric pulse every 2s: a bright flash with an orange glow that travels over the emblem */
+@keyframes uh-electric {
+  0%, 100% { filter:brightness(1) saturate(1) drop-shadow(0 0 0 rgba(255,110,30,0)); }
+  6% { filter:brightness(1.55) saturate(1.35) drop-shadow(0 0 26px rgba(255,110,30,.85)) drop-shadow(0 0 60px rgba(255,60,10,.45)); }
+  12% { filter:brightness(1.08) saturate(1.1) drop-shadow(0 0 12px rgba(255,110,30,.35)); }
+  16% { filter:brightness(1.35) saturate(1.25) drop-shadow(0 0 20px rgba(255,110,30,.6)); }
+  26% { filter:brightness(1) saturate(1) drop-shadow(0 0 0 rgba(255,110,30,0)); }
+}
+@media (prefers-reduced-motion: reduce) { .uh-art-img { animation:none; } }
 .uh-copy { position:relative; z-index:2; max-width:min(68%,820px); padding:0 48px; min-height:calc(100dvh - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
 .uh-eyebrow { color:rgba(255,255,255,.8); display:inline-flex; align-items:center; gap:8px; }
 .uh-h1 { margin:20px 0 18px; font-size:clamp(2.75rem,5vw,4.75rem); font-weight:300; text-transform:uppercase; letter-spacing:-.02em; line-height:.98; color:var(--uh-white)!important; }
