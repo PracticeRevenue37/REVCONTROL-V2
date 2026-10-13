@@ -244,6 +244,8 @@ export type Database = {
           id: number
           ip: unknown
           org_id: string | null
+          previous_hash: string | null
+          row_hash: string | null
         }
         Insert: {
           action: string
@@ -254,6 +256,8 @@ export type Database = {
           id?: number
           ip?: unknown
           org_id?: string | null
+          previous_hash?: string | null
+          row_hash?: string | null
         }
         Update: {
           action?: string
@@ -264,6 +268,8 @@ export type Database = {
           id?: number
           ip?: unknown
           org_id?: string | null
+          previous_hash?: string | null
+          row_hash?: string | null
         }
         Relationships: []
       }
@@ -1285,6 +1291,7 @@ export type Database = {
           status: string | null
           storage_path: string
           uploaded_by: string | null
+          validation_status: string
         }
         Insert: {
           created_at?: string | null
@@ -1299,6 +1306,7 @@ export type Database = {
           status?: string | null
           storage_path: string
           uploaded_by?: string | null
+          validation_status?: string
         }
         Update: {
           created_at?: string | null
@@ -1313,6 +1321,7 @@ export type Database = {
           status?: string | null
           storage_path?: string
           uploaded_by?: string | null
+          validation_status?: string
         }
         Relationships: [
           {
@@ -3179,6 +3188,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      audit_row_hash: {
+        Args: {
+          prev: string
+          r: Database["public"]["Tables"]["audit_log"]["Row"]
+        }
+        Returns: string
+      }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
@@ -3400,6 +3416,8 @@ export type Database = {
       require_admin: { Args: never; Returns: undefined }
       require_reviewer: { Args: { p_org: string }; Returns: undefined }
       retention_due: { Args: never; Returns: string[] }
+      retention_numeric_totals: { Args: { p: Json }; Returns: Json }
+      retention_redact_reports: { Args: { p_org: string }; Returns: undefined }
       review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
@@ -3483,6 +3501,7 @@ export type Database = {
         Returns: undefined
       }
       upload_checklist: { Args: never; Returns: Json }
+      verify_audit_integrity: { Args: never; Returns: Json }
       workflow_score: { Args: { p_org: string }; Returns: number }
     }
     Enums: {
