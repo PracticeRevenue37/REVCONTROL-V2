@@ -104,6 +104,12 @@ export const Route = createFileRoute("/api/assistant")({
         const messages = body.messages ?? [];
         const bad = validate(messages);
         if (bad) return text(bad, 400);
+        const { guardDisclosure } = await import('@/backend/fns/_shared/disclosure.server');
+        // Screenshots cannot be reliably de-identified server-side without approved OCR.
+        if (messages.some(m => m.parts?.some(p => p.type === 'file'))) return text('For privacy, screenshots are unavailable. Describe the issue without patient details.', 400);
+        try {
+          await guardDisclosure(messages.flatMap(m => m.parts?.filter(p => p.type === 'text').map(p => p.type === 'text' ? p.text : '') ?? []).join('\n'), 'ai');
+        } catch { return text('Remove patient details before sending your question.', 400); }
 
         // Hourly limit, counted and written on the server only (service role).
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

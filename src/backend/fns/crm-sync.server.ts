@@ -150,7 +150,7 @@ async function handler(req: Request): Promise<Response> {
   try {
     return json(await processPending(db, orgId));
   } catch (e) {
-    console.error(`crm-sync failed: ${e instanceof Error ? e.message : e}`);
+    console.error('CRM_SYNC_FAILED');
     return json({ error: "CRM sync failed" }, 500);
   }
 }

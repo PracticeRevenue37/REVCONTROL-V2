@@ -42,6 +42,10 @@ export async function takeRate(bucket: string, limit: number, window: number) {
 export async function sensitiveServiceGuard(name: string, request: Request) {
   const protectedServices = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync'];
   if (!protectedServices.includes(name)) return null;
+  // In-process scheduled work authenticates with the server-only service key.
+  // Browser callers cannot obtain it; downstream handlers retain their own checks.
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (process.env['SUPABASE_SERVICE_ROLE_KEY'] && token === process.env['SUPABASE_SERVICE_ROLE_KEY']) return null;
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
   if (name === 'get-download-url' || name === 'manage-users') {

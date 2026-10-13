@@ -195,15 +195,15 @@ async function handler(req: Request): Promise<Response> {
         if (!hit) { results.push({ file: f.original_name, matched: false, reason: "No sampled encounter matches this file name" }); continue; }
         try { await ingest(db, run.org_id, u.user.id, hit.encounter_id, f.storage_path, f.original_name);
               results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id }); }
-        catch (e) { results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id, reason: e instanceof Error ? e.message : "error" }); }
+        catch { results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id, reason: 'Note could not be processed. Use a safe text PDF.' }); }
       }
       return json({ results });
     }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
-    console.error(`tier2 ${body.action} failed: ${msg}`);
-    return json({ error: msg }, 400);
+    console.error('TIER2_FAILED');
+    return json({ error: 'Note could not be processed. Use a safe text PDF.' }, 400);
   }
 }
 

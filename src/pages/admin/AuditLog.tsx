@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { supabase } from '@/lib/supabase';
+import { ensureStepUp } from '@/lib/security-client';
+import { Alert } from '@/components/ui';
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
@@ -12,13 +15,24 @@ const PAGE = 200;
 export default function AuditLog() {
   const [f, setF] = useState({ org: "", action: "", from: "", to: "" });
   const [page, setPage] = useState(0);
+  const [integrity, setIntegrity] = useState<string | null>(null);
+  const verify = async () => {
+    try {
+      await ensureStepUp();
+      const { data: session } = await supabase.auth.getSession();
+      const res = await fetch('/api/public/data-security', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.session?.access_token ?? ''}` }, body: JSON.stringify({ action: 'integrity' }) });
+      const result = await res.json();
+      setIntegrity(res.ok ? result.message : 'Integrity verification unavailable.');
+    } catch { setIntegrity('Please verify your identity and try again.'); }
+  };
   const orgs = useAsync(() => rpc<{ id: string; name: string }[]>("admin_org_list", {}), []);
   const args = { p_org: f.org || null, p_actor: null, p_action: f.action || null, p_from: f.from || null, p_to: f.to || null };
   const log = useAsync(() => rpc<Row[]>("admin_audit_log", { ...args, p_limit: PAGE, p_offset: page * PAGE }), [f.org, f.action, f.from, f.to, page]);
   const exportCsv = async () => downloadCsv("audit-log.csv", await rpc<Row[]>("admin_audit_log", { ...args, p_limit: 5000, p_offset: 0 }));
   return (
     <div>
-      <PageHeader title="Audit log" actions={<Button variant="secondary" onClick={exportCsv}>Export CSV</Button>} />
+      <PageHeader title="Audit log" actions={<><Button variant="secondary" onClick={verify}>Verify log integrity</Button><Button variant="secondary" onClick={exportCsv}>Export CSV</Button></>} />
+      {integrity && <Alert kind="info">{integrity}</Alert>}
       <Card>
         <div className="mb-4 grid gap-2 sm:grid-cols-4">
           <Select value={f.org} onChange={(e) => { setPage(0); setF({ ...f, org: e.target.value }); }} placeholder="All organizations"

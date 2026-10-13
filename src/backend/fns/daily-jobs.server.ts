@@ -22,7 +22,7 @@ async function call(name: string, body: unknown) {
     const r = await fetch(`${url()}/functions/v1/${name}`, { method: "POST", signal: AbortSignal.timeout(25000),
       headers: { Authorization: `Bearer ${serviceKey()}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return r.status;
-  } catch (e) { console.error(`${name}: ${e instanceof Error ? e.message : e}`); return 0; }
+  } catch { console.error('BACKGROUND_CALL_FAILED'); return 0; }
 }
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
@@ -192,8 +192,8 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "process_deletions") return json({ completed: await processDeletions(db) });
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
-    console.error(`daily-jobs ${body.action} failed: ${e instanceof Error ? e.message : e}`);
-    return json({ error: e instanceof Error ? e.message : "error" }, 500);
+    console.error('DAILY_JOB_FAILED');
+    return json({ error: 'Background task could not finish.' }, 500);
   }
 }
 
