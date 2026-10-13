@@ -33,7 +33,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "security" && <div className="space-y-6"><TwoStepCard /><ActiveSessions /></div>}
+      {tab === "security" && <div className="space-y-6"><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><TwoStepCard /><ActiveSessions /></div>}
       {tab === "privacy" && <Privacy />}
     </div>
   );

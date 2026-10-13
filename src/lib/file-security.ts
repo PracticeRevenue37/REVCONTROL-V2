@@ -34,7 +34,7 @@ export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind 
   if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) throw new Error('TEXT_CONTENT_REJECTED');
   if (text.startsWith('ISA')) {
     const separator = text[3], terminator = text[105];
-    if (!separator || !terminator || text[104] !== ':' && !text[104]) throw new Error('EDI_HEADER_REJECTED');
+    if (!separator || !terminator || !text[104] || text.slice(0, 106).split(separator).length !== 17) throw new Error('EDI_HEADER_REJECTED');
     const segments = text.split(terminator).map(s => s.trim());
     const transactions = segments.filter(s => s.startsWith(`ST${separator}`)).map(s => s.split(separator)[1]);
     if (!transactions.length || !segments.some(s => s.startsWith(`IEA${separator}`))) throw new Error('EDI_HEADER_REJECTED');
