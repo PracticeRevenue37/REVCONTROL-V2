@@ -19,7 +19,7 @@ export function HomeHero() {
     const on = () => {
       const y = scrollY;
       setHidden(y > 80 && y > last);
-      setSolid(y > innerHeight * 0.8);
+      setSolid(y > 60);
       setScrolled(y > 20);
       last = y;
     };
