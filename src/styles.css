@@ -991,7 +991,7 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-art { position:absolute; top:0; right:0; bottom:0; width:50%; pointer-events:none; display:flex; align-items:center; justify-content:center; }
 .uh-art-img { width:88%; height:auto; object-fit:contain; animation:uh-float 7s ease-in-out infinite; }
 @keyframes uh-float { 50% { transform:translateY(-12px); } }
-.uh-copy { position:relative; z-index:2; max-width:min(68%,820px); padding:0 48px; min-height:calc(calc(100 * var(--uh-dvh)) - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
+.uh-copy { position:relative; z-index:2; max-width:min(74%,940px); padding:0 48px; min-height:calc(calc(100 * var(--uh-dvh)) - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
 .uh-eyebrow { color:rgba(255,255,255,.8); display:inline-flex; align-items:center; gap:8px; }
 .uh-h1 { margin:20px 0 18px; font-size:clamp(2.1rem,calc(3.4 * var(--uh-vw)),3.4rem); font-weight:300; text-transform:uppercase; letter-spacing:-.02em; line-height:1.02; color:var(--uh-white)!important; }
 .uh-line { display:block; overflow:hidden; }
