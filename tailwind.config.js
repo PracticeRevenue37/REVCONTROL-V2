@@ -16,8 +16,8 @@ export default {
         slate: { 50: "#f3f9fc", 100: "#e6f3f8", 200: "#d5e7ef", 300: "#bad1dc", 400: "#5b6676", 500: "#5b6676", 600: "#465e6d", 700: "#314c5d", 800: "#263b4b", 900: "#172c3d" },
       },
       fontFamily: {
-        sans: ["IBM Plex Sans", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        serif: ["IBM Plex Serif", "Georgia", "serif"],
+        sans: ["Outfit", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        serif: ["Outfit", "Georgia", "serif"],
       },
     },
   },
