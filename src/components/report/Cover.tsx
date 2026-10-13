@@ -1,7 +1,9 @@
 import type { ReportPayload } from "@/types";
+import urevLogo from "@/assets/urev-logo.png";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
+
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits", ncci_mue: "CMS NCCI MUE limits", mpfs: "Medicare physician fee schedule", icd10: "ICD-10-CM code set",
