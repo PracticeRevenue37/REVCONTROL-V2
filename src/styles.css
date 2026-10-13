@@ -952,6 +952,22 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-btn-ink { background:var(--uh-ink); color:var(--uh-white); }
 .uh-arrow { width:14px; height:14px; transition:transform .25s var(--uh-ease); }
 .uh-btn:hover .uh-arrow,.uh-card:hover .uh-arrow { transform:translateX(4px); }
+/* Flow button: compact, circle fill + arrow swap on hover */
+.uh-flow { position:relative; overflow:hidden; padding:12px 34px 12px 16px; transition:border-radius .6s cubic-bezier(.23,1,.32,1), color .6s, transform .25s; }
+.uh-flow:hover { transform:none; box-shadow:none; border-radius:12px; }
+.uh-flow,.uh-flow:hover { text-decoration:none !important; }
+.uh-flow-t { text-decoration:none; position:relative; z-index:1; transition:transform .8s ease-out; }
+.uh-flow:hover .uh-flow-t { transform:translateX(18px); }
+.uh-flow-a1,.uh-flow-a2 { position:absolute; top:50%; width:14px; height:14px; margin-top:-7px; z-index:2; transition:left .8s cubic-bezier(.34,1.56,.64,1), right .8s cubic-bezier(.34,1.56,.64,1), color .6s; }
+.uh-flow-a1 { left:-25%; } .uh-flow:hover .uh-flow-a1 { left:14px; }
+.uh-flow-a2 { right:14px; } .uh-flow:hover .uh-flow-a2 { right:-25%; }
+.uh-flow-c { position:absolute; top:50%; left:50%; width:12px; height:12px; border-radius:50%; transform:translate(-50%,-50%); opacity:0; transition:width .8s cubic-bezier(.19,1,.22,1), height .8s cubic-bezier(.19,1,.22,1), opacity .8s; }
+.uh-flow:hover .uh-flow-c { width:240px; height:240px; opacity:1; }
+.uh-btn-cream.uh-flow .uh-flow-c { background:var(--uh-ink); }
+.uh-btn-cream.uh-flow:hover { color:var(--uh-white); background:var(--uh-cream); }
+.uh-btn-ink.uh-flow .uh-flow-c { background:var(--uh-cream); }
+.uh-btn-ink.uh-flow:hover { color:var(--uh-ink); }
+@media (prefers-reduced-motion: reduce) { .uh-flow *, .uh-flow { transition:none !important; } }
 .urev-home a:focus-visible,.urev-home button:focus-visible { outline:2px solid var(--uh-accent); outline-offset:3px; }
 .uh-burger { display:none; width:40px; height:40px; position:relative; border-radius:6px; background:var(--uh-cream); }
 .uh-burger span { position:absolute; left:11px; right:11px; height:2px; background:var(--uh-ink); transition:transform .3s var(--uh-ease); }
