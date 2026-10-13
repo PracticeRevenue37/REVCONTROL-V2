@@ -925,8 +925,8 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-progress { position:fixed; inset:0 0 auto; height:3px; background:var(--uh-accent); transform:scaleX(0); transform-origin:left; z-index:60; }
 .uh-frame { position:relative; min-height:calc(100dvh - 24px); border-radius:24px; overflow:hidden; isolation:isolate;
   background:
-    radial-gradient(ellipse 70% 60% at 55% 100%, #ff9a3c 0%, #f26b21 22%, rgba(214,72,20,.85) 42%, rgba(120,22,10,0) 72%),
-    radial-gradient(ellipse 120% 90% at 50% 75%, #c2410c 0%, #8a1f0e 45%, #3d0806 80%, #1a0303 100%); }
+    radial-gradient(ellipse 62% 72% at 92% 74%, #ff9a3c 0%, #f26b21 20%, rgba(214,72,20,.85) 40%, rgba(120,22,10,0) 72%),
+    radial-gradient(ellipse 130% 95% at 62% 78%, #c2410c 0%, #8a1f0e 45%, #3d0806 80%, #1a0303 100%); }
 .uh-frame::after { content:""; position:absolute; inset:0; z-index:3; pointer-events:none; opacity:.04;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .uh-nav { position:fixed; top:28px; left:28px; right:28px; z-index:50; height:56px; display:flex; align-items:center; justify-content:space-between; gap:16px;
