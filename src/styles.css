@@ -919,7 +919,10 @@ html[data-density=compact] { --ui-space:14px; }
   --uh-border:rgba(255,255,255,.10); --uh-ease:cubic-bezier(.22,1,.36,1); --uh-marquee:36s;
   --uh-display:"Outfit","Inter Tight",sans-serif; --uh-mono:"JetBrains Mono","IBM Plex Mono",monospace;
   background:var(--uh-cream); color:var(--uh-white); font-family:"Outfit",sans-serif; padding:12px; overflow-x:clip;
+  /* Fluid scale: whole design grows/shrinks proportionally with the window (set by Home.tsx) */
+  zoom:var(--uh-zoom,1);
 }
+.public-shell.landing-shell footer { zoom:var(--uh-zoom,1); }
 .public-shell.landing-shell > header { display:none; }
 .urev-home h1,.urev-home h2,.urev-home h3 { font-family:var(--uh-display); color:inherit; }
 .uh-progress { position:fixed; inset:0 0 auto; height:3px; background:var(--uh-accent); transform:scaleX(0); transform-origin:left; z-index:60; }
