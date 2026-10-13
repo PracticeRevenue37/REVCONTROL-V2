@@ -981,9 +981,6 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-menu-link { color:var(--uh-white); font-size:18px; transform:translateX(30px); opacity:0; transition:transform .4s var(--uh-ease), opacity .4s; }
 .uh-menu.open .uh-menu-link { transform:none; opacity:1; }
 .uh-art { position:absolute; top:0; right:0; bottom:0; width:58%; pointer-events:none; display:flex; align-items:center; justify-content:center; }
-.uh-art { animation:uh-zap 2s linear infinite; }
-@keyframes uh-zap { 0%,78%,100% { filter:none; } 80% { filter:drop-shadow(0 0 6px #ffb347) drop-shadow(0 0 18px #f26b21) brightness(1.25); } 82% { filter:none; } 84% { filter:drop-shadow(0 0 10px #ffd27a) drop-shadow(0 0 28px #ff6a00) brightness(1.4); } 88% { filter:drop-shadow(0 0 4px #f26b21); } 92% { filter:none; } }
-@media (prefers-reduced-motion: reduce) { .uh-art { animation:none; } }
 .uh-art-img { width:86%; height:auto; object-fit:contain; animation:uh-float 7s ease-in-out infinite; }
 @keyframes uh-float { 50% { transform:translateY(-12px); } }
 .uh-copy { position:relative; z-index:2; max-width:min(68%,820px); padding:0 48px; min-height:calc(100dvh - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
