@@ -96,6 +96,16 @@ async function resumeRuns(db: SupabaseClient) {
 }
 
 async function purge(db: SupabaseClient, orgId: string, reason: string) {
+  // Remove objects first: failed storage deletion leaves metadata available for retry.
+  const source = await db.from('files').select('storage_path').eq('org_id', orgId);
+  if (source.error) throw new Error('RETENTION_LIST_FAILED');
+  const pending = (source.data ?? []).map(f => f.storage_path);
+  for (let i = 0; i < pending.length; i += 100) {
+    const removed = await db.storage.from('uploads').remove(pending.slice(i, i + 100));
+    if (removed.error) throw new Error('RETENTION_STORAGE_FAILED');
+  }
+  const redacted = await db.rpc('retention_redact_reports', { p_org: orgId });
+  if (redacted.error) throw new Error('RETENTION_REDACTION_FAILED');
   const { data: paths, error } = await db.rpc("purge_org_phi", { p_org: orgId, p_reason: reason });
   if (error) throw new Error(error.message);
   const list = (paths ?? []) as string[];

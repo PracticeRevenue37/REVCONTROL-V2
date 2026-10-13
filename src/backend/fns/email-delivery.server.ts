@@ -3,6 +3,7 @@
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
+import { guardDisclosure } from './_shared/disclosure.server';
 
 export type Attachment = { filename: string; contentBase64: string; contentType: string };
 export type Outgoing = { to: string; subject: string; html: string; attachments?: Attachment[] };
@@ -30,6 +31,7 @@ export function providerConfigured(): boolean {
 export async function deliver(m: Outgoing): Promise<SendResult> {
   const from = fromAddress();
   try {
+    await guardDisclosure(`${m.subject}\n${m.html}`, 'email');
     let res: Response;
     if (emailProvider() === "postmark") {
       res = await fetch("https://api.postmarkapp.com/email", {

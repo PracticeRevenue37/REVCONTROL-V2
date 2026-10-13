@@ -1,6 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
+import { inspectUpload } from '@/lib/file-security';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -109,13 +110,24 @@ async function ingest(db: SupabaseClient, orgId: string, actor: string, encounte
   const dl = await db.storage.from("uploads").download(storagePath);
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded note");
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
+  const file = must(await db.from('files').insert({ org_id: orgId, uploaded_by: actor, storage_path: storagePath, original_name: originalName,
+    detected_type: 'chart_note', status: 'quarantined', size_bytes: bytes.length }).select('id').single(), 'quarantine note') as { id: string };
+  let kind;
+  try { kind = inspectUpload(bytes, true); }
+  catch {
+    await db.from('files').update({ validation_status: 'rejected', status: 'failed' }).eq('id', file.id);
+    throw new Error('Note content rejected. Upload a safe PDF or image.');
+  }
+  if (kind !== 'PDF') {
+    await db.from('files').update({ validation_status: 'validated', status: 'quarantined', error: { message: 'Image validated; approved OCR is required before review.' } }).eq('id', file.id);
+    throw new Error('Image validated. Approved OCR is not connected; use a text PDF.');
+  }
   const text = (await extractNoteText(originalName, bytes)).trim();
   if (text.replace(/\s/g, "").length < 40) {
     throw new Error("No readable text found. This looks like a scanned PDF: please upload a text PDF, DOCX or TXT export of the note.");
   }
   const name = await decryptPhi(enc.claims?.patient_name_enc ?? null);
-  const file = must(await db.from("files").insert({ org_id: orgId, uploaded_by: actor, storage_path: storagePath, original_name: originalName,
-    detected_type: "chart_note", status: "parsed", row_count: 1, size_bytes: bytes.length }).select("id").single(), "register note") as { id: string };
+  must(await db.from('files').update({ validation_status: 'validated', status: 'parsed', row_count: 1 }).eq('id', file.id), 'validate note');
   must(await db.from("chart_notes").upsert({ sample_encounter_id: encounterId, org_id: orgId, file_id: file.id,
     text_enc: await encryptPhi(text), deidentified_enc: await encryptPhi(deidentify(text, name ? [name] : [])),
     ocr_used: false, char_count: text.length }, { onConflict: "sample_encounter_id" }), "save note");
