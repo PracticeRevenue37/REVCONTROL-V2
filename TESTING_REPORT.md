@@ -47,3 +47,16 @@ See tests/integration/README.md. No secrets or PHI retained in this report.
 | Axe main public/practice/admin pages | BLOCKED | BLOCKED | Separate test project, paired test app, role fixtures and captured test email inbox required; no production execution. |
 
 Accessibility severity counts are unmeasured, not zero. No accessibility fixes applied without executed findings.
+
+### Accessibility Review: code findings (not executed axe results)
+
+**Critical count: 1 observed in reviewed code**, not a whole-project count.
+
+| Severity | File / component | Finding and impact |
+|---|---|---|
+| Critical | src/pages/admin/QaReview.tsx / finding selection | Clickable div lacks focus/role/keyboard activation; keyboard-only users cannot directly select arbitrary findings. |
+| Warning | src/pages/admin/QaReview.tsx / review wrapper | 960px minimum width can overflow 390px. |
+| Warning | src/components/upload/UploadCenter.tsx / report type | Label is not associated with select; screen readers cannot identify the control reliably. |
+| Warning | src/pages/admin/QaQueue.tsx / practice filter | Select lacks an accessible label. |
+
+Python syntax and seven production-refusal tests PASS. No application changes made; fixes should start with the critical keyboard issue. Axe on the separate project remains BLOCKED. Fixture/run instructions: tests/integration/PLAYWRIGHT.md.
