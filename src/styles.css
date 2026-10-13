@@ -993,7 +993,7 @@ html[data-density=compact] { --ui-space:14px; }
 @keyframes uh-float { 50% { transform:translateY(-12px); } }
 .uh-copy { position:relative; z-index:2; max-width:min(68%,820px); padding:0 48px; min-height:calc(calc(100 * var(--uh-dvh)) - 24px); display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
 .uh-eyebrow { color:rgba(255,255,255,.8); display:inline-flex; align-items:center; gap:8px; }
-.uh-h1 { margin:20px 0 18px; font-size:clamp(2.75rem,calc(5 * var(--uh-vw)),4.75rem); font-weight:300; text-transform:uppercase; letter-spacing:-.02em; line-height:.98; color:var(--uh-white)!important; }
+.uh-h1 { margin:20px 0 18px; font-size:clamp(2.1rem,calc(3.4 * var(--uh-vw)),3.4rem); font-weight:300; text-transform:uppercase; letter-spacing:-.02em; line-height:1.02; color:var(--uh-white)!important; }
 .uh-line { display:block; overflow:hidden; }
 .uh-line > span { display:block; animation:uh-rise .8s var(--uh-ease) both; animation-delay:calc(.2s + var(--i) * .12s); }
 @keyframes uh-rise { from { transform:translateY(100%); } }
