@@ -4,6 +4,7 @@ import { Link } from "@/lib/router-compat";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 import { HomeHero } from "@/components/marketing/HomeHero";
 import { HowItWorksTimeline } from "@/components/marketing/HowItWorksTimeline";
+import { MeshDrift } from "@/components/marketing/MeshDrift";
 import { useHomeMotion } from "@/components/marketing/useMotion";
 import auditTeam from "@/assets/audit-team.jpg";
 
@@ -49,6 +50,7 @@ export default function Home() {
       </section>
 
       <section className="uh-sec">
+        <MeshDrift />
         <div className="uh-wrap">
           <p className="uh-eyebrow" data-reveal>[ The audit ]</p>
           <h2 className="uh-h2" data-reveal>Where the money goes missing</h2>
@@ -79,6 +81,7 @@ export default function Home() {
       </section>
 
       <section id="faq" className="uh-sec scroll-mt-24">
+        <MeshDrift />
         <div className="uh-wrap uh-split">
           <div data-reveal><p className="uh-eyebrow">[ Common questions ]</p><h2 className="uh-h2">A little clarity before you begin</h2></div>
           <div className="uh-faq">{faq.map(([q, a], i) => {
