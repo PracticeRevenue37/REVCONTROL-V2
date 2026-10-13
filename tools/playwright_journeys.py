@@ -232,6 +232,7 @@ async def main_pages(page,fixture,width):
         ('admin',['/admin','/admin/orgs','/admin/support','/admin/security','/admin/exclusions','/admin/audit-log','/admin/users','/admin/engine-settings'])
     ]:
         context=await page.context.browser.new_context(viewport=page.viewport_size)
+        await context.route('**/*',backend_safety)
         other=await context.new_page()
         try:
             await login(other,fixture[role])
@@ -244,6 +245,14 @@ async def main_pages(page,fixture,width):
                 except Exception: RESULTS.append(('axe: '+role+': '+path,width,'FAIL','Requested authenticated page or axe unavailable.'))
         finally: await context.close()
 
+async def backend_safety(route):
+    from urllib.parse import urlparse
+    host=urlparse(route.request.url).hostname or ''
+    allowed=[urlparse(APP).hostname,urlparse(BACKEND).hostname]
+    if host not in allowed and (host.endswith('.supabase.co') or any(s in host for s in ['resend','postmark','anthropic','openai'])):
+        await route.abort()
+    else: await route.continue_()
+
 async def main():
     ARTIFACTS.mkdir(parents=True,exist_ok=True)
     async with async_playwright() as p:
@@ -252,14 +261,7 @@ async def main():
             fixture=CONFIG[str(width)]
             context=await browser.new_context(viewport={'width':width,'height':1800 if width==1280 else 844})
             # Fail closed if the app tries to use any other hosted backend or email/AI provider.
-            async def safety(route):
-                from urllib.parse import urlparse
-                host=urlparse(route.request.url).hostname or ''
-                allowed=[urlparse(APP).hostname,urlparse(BACKEND).hostname]
-                if host not in allowed and (host.endswith('.supabase.co') or any(s in host for s in ['resend','postmark','anthropic','openai'])):
-                    await route.abort()
-                else: await route.continue_()
-            await context.route('**/*',safety)
+            await context.route('**/*',backend_safety)
             page=await context.new_page()
             for name,path in [('home','/'),('signup','/signup'),('login','/login'),('security','/security'),('sample report','/sample-report/hearing')]:
                 try:
@@ -269,7 +271,7 @@ async def main():
                 except Exception: RESULTS.append((f'axe: {name}',width,'FAIL','Page or axe execution failed; no sensitive output retained.'))
             for label,flow in [('Owner complete journey',owner),('Member deletion denied',member),('Coder QA and release lock',coder),('Admin support/security/exclusions',admin),('Practice support reply readback',support_readback),('Sales no PHI',sales),('Authenticated main-page accessibility coverage',main_pages)]:
                 flow_context=await browser.new_context(viewport={'width':width,'height':1800 if width==1280 else 844})
-                await flow_context.route('**/*',safety)
+                await flow_context.route('**/*',backend_safety)
                 flow_page=await flow_context.new_page()
                 try:
                     await flow(flow_page,fixture,width)
