@@ -9,7 +9,8 @@ export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind 
   // Office/ZIP containers, executables and HTML/SVG scripts are not accepted.
   if (/^(MZ|PK\x03\x04|\x7fELF)/.test(ascii) || /<\s*(?:script|html|svg|iframe)\b/i.test(ascii)) throw new Error('ACTIVE_CONTENT_REJECTED');
   if (ascii.startsWith('%PDF-')) {
-    if (!chartNote || !/%%EOF\s*$/.test(ascii) || /\/(?:JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|RichMedia|XFA|Encrypt)\b/i.test(ascii) || /#[0-9a-f]{2}/i.test(ascii)) throw new Error('PDF_CONTENT_REJECTED');
+    // Fail closed for compressed streams until a sandboxed PDF scanner is connected.
+    if (!chartNote || !/%%EOF\s*$/.test(ascii) || /\/(?:JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|RichMedia|XFA|Encrypt|Filter|ObjStm)\b/i.test(ascii) || /#[0-9a-f]{2}/i.test(ascii)) throw new Error('PDF_CONTENT_REJECTED');
     return 'PDF';
   }
   if (prefix.join(',').startsWith('137,80,78,71,13,10,26,10')) {

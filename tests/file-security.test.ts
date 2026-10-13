@@ -8,6 +8,7 @@ describe('server upload rules', () => {
   it('rejects formulas', () => expect(() => inspectUpload(bytes('code,data\n1,"=WEBSERVICE(1)"'))).toThrow());
   it('accepts text PDF only for chart notes', () => { expect(inspectUpload(bytes('%PDF-1.4\n%%EOF'), true)).toBe('PDF'); expect(() => inspectUpload(bytes('%PDF-1.4\n%%EOF'))).toThrow(); });
   it('rejects PDF actions', () => expect(() => inspectUpload(bytes('%PDF-1.4\n/JavaScript (alert)\n%%EOF'), true)).toThrow());
+  it('quarantines compressed PDF streams until approved scanning exists', () => expect(() => inspectUpload(bytes('%PDF-1.4\n/Filter /FlateDecode\n%%EOF'), true)).toThrow());
   it('rejects renamed 837 institutional transactions', () => expect(() => inspectUpload(bytes('ISA*fake~ST*837*0001*005010X223~IEA*1*1~'))).toThrow());
   it('accepts only professional 837 and payment 835 envelopes', () => {
     const isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
