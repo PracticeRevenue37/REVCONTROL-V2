@@ -43,7 +43,7 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
   return (
     <section ref={sec} id="how-it-works" className="hw-sec scroll-mt-24" aria-labelledby="hw-title">
       <div className="hw-pin">
-        <MeshDrift />
+        <MeshDrift variant="ember" />
         <div ref={track} className="hw-track">
           <div className="hw-intro">
             <p className="uh-eyebrow">[ How it works ]</p>
