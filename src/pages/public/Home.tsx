@@ -1,7 +1,7 @@
 import { ArrowRight, BarChart3, Check, ChevronDown, FileCheck2, FileSearch, Lock, ShieldCheck, Sparkles, UploadCloud, UserCheck } from "lucide-react";
 import { LinkButton } from "@/components/ui";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
-import auditDesk from "@/assets/landing-audit.jpg";
+import { HomeHero } from "@/components/marketing/HomeHero";
 import auditTeam from "@/assets/audit-team.jpg";
 
 const features = [
@@ -21,26 +21,7 @@ const faq = [
 export default function Home() {
   return (
     <div className="landing-page">
-      <section className="landing-hero">
-        <img src={auditDesk} alt="" aria-hidden="true" width={1536} height={1024} fetchPriority="high" className="landing-hero-image" />
-        <div className="landing-hero-content mx-auto max-w-6xl px-5 text-center">
-          <div className="landing-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium"><Sparkles className="h-3.5 w-3.5" /> Free revenue cycle audit <ArrowRight className="h-3.5 w-3.5" /></div>
-          <h1 className="mx-auto mt-5 max-w-3xl">UControl Billing</h1>
-          <p className="landing-hero-heading mx-auto mt-2 max-w-3xl">A clearer view of your practice’s revenue.</p>
-          <p className="landing-muted mx-auto mt-5 max-w-xl text-base leading-relaxed">Find what denials, underpayments and coding gaps could be costing you. Turn your billing reports into a dollar-quantified audit and a focused action plan.</p>
-          <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-3 text-xs font-medium">
-            {[[ShieldCheck, "BAA before upload"], [FileCheck2, "Evidence-based findings"], [Lock, "Encrypted files"]].map(([Icon, text]) => { const I = Icon as typeof Lock; return <li key={text as string} className="flex items-center gap-1.5"><I className="landing-icon h-4 w-4" />{text as string}</li>; })}
-          </ul>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton to="/free-audit" className="landing-primary min-h-12 px-6">Get your free audit <ArrowRight className="h-4 w-4" /></LinkButton>
-            <LinkButton to="/sample-report" variant="secondary" className="landing-secondary min-h-12 px-6">Explore a sample report</LinkButton>
-          </div>
-          <p className="landing-muted mt-9 text-xs">Your existing reports. One connected view.</p>
-          <div className="landing-report-types mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-5 text-sm font-semibold sm:grid-cols-4">
-            {[[FileCheck2, "Payment detail"], [UploadCloud, "835 / 837P files"], [BarChart3, "A/R aging"], [FileSearch, "Charge detail"]].map(([Icon, text]) => { const I = Icon as typeof Lock; return <span key={text as string} className="flex items-center justify-center gap-2"><I className="h-5 w-5 shrink-0" />{text as string}</span>; })}
-          </div>
-        </div>
-      </section>
+      <HomeHero />
 
       <section className="landing-section mx-auto max-w-6xl px-5 text-center">
         <span className="landing-eyebrow inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs"><Sparkles className="h-3 w-3" /> A connected approach</span>
