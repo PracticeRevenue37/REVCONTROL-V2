@@ -4,6 +4,7 @@ import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
 import { TextReveal } from "@/components/ui/cascade-text";
 import { HyperText } from "@/components/ui/hyper-text";
+import { MeshDrift } from "@/components/marketing/MeshDrift";
 import urevLogo from "@/assets/urev-logo.png";
 import hero3d from "@/assets/urev-hero-3d-cut.webp";
 
