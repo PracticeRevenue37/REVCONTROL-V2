@@ -1,4 +1,5 @@
 # Current request
+- [ ] Harden authentication without changing audit calculations: mandatory TOTP for admin/coder/sales; optional practice MFA recommendation; login challenge/delay/lockout and hashed security events; 12-character passwords and leaked-password checks; 12-hour sessions and other-device sign-out; server-verified five-minute step-up for sensitive actions; endpoint-specific rate limits. Rate-limit implementation requires confirmation of the custom-limiter tradeoff.
 - [x] Admin-only Control Center presentation: isolated orange/teal themes, operational panels, real aggregate endpoint, admin/MFA gate, empty monitoring states and confirmed fresh-code hourly/email actions. Practice access and audit calculations unchanged.
 - [x] Verify isolated Control Center desktop/390px in both themes, no sideways scrolling; confirmation focus and disabled submit verified; four aggregate/access tests pass. Live endpoint rejects anonymous (401) and AAL1 (403).
 - [ ] Live Control Center metrics and hourly/email actions end-to-end — blocked: available admin session requires the user's authenticator verification. No production jobs were run.
