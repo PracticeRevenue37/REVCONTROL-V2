@@ -3,6 +3,8 @@ import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
+import { securityRequest } from "@/lib/security-client";
 
 export function Reset() {
   const [email, setEmail] = useState("");
@@ -10,8 +12,8 @@ export function Reset() {
   const [err, setErr] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
-    if (error) setErr(errorText(error)); else setDone(true);
+    try { await securityRequest('reset', { email: email.trim() }); setDone(true); }
+    catch { setErr('Please try again later.'); }
   };
   return (
     <div className="mx-auto max-w-md px-4 py-16">
@@ -46,7 +48,7 @@ export function ResetPassword() {
   }, []);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null);
-    if (pw.length < 10) return setErr("Use at least 10 characters.");
+    if (!validNewPassword(pw)) return setErr("Use between 12 and 128 characters.");
     setBusy(true);
     // Accounts with two-step sign-in must enter their 6-digit code before the password can change.
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -76,7 +78,7 @@ export function ResetPassword() {
       ) : (
       <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         {err && <Alert kind="error">{err}</Alert>}
-        <Field label="New password" hint="At least 10 characters"><Input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
+        <Field label="New password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
         {needCode && <Field label="6-digit code" hint="Your account uses two-step sign-in. Enter the code from your authenticator app."><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}
         <Button type="submit" loading={busy} className="w-full">Save password</Button>
       </form>

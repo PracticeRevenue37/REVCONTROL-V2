@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
+import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 
 /** Teammate invitation: /accept-invite?token=... (token is checked on the server). */
 export default function AcceptInvite() {
@@ -17,9 +18,10 @@ export default function AcceptInvite() {
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null);
-    if (pw.length < 10) return setErr("Use at least 10 characters.");
+    if (!validNewPassword(pw)) return setErr("Use between 12 and 128 characters.");
+    if (!info.data) return setErr('This invitation is unavailable.');
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({ email: info.data!.email, password: pw,
+    const { data, error } = await supabase.auth.signUp({ email: info.data.email, password: pw,
       options: { data: { invite_token: token, full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/app` } });
     setBusy(false);
     if (error) return setErr(errorText(error));
@@ -34,7 +36,7 @@ export default function AcceptInvite() {
       <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Your name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Create a password" hint="At least 10 characters"><Input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <Field label="Create a password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Button type="submit" loading={busy} className="w-full">Accept invitation</Button>
       </form>
     </div>

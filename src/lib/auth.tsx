@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadCtx = useCallback(async (s: Session | null) => {
     if (!s) { setCtx(null); startedAt.current = null; return; }
     const { data: sessions, error: sessionError } = await supabase.rpc("security_active_sessions");
-    const current = sessions?.find(row => row.current_session);
+    const current = (sessions as { current_session: boolean; started_at: string }[] | null)?.find(row => row.current_session);
     if (sessionError || !current || sessionExpired(Date.parse(current.started_at), Date.now())) {
       await queryClient.cancelQueries(); queryClient.clear(); clearThreads();
       await supabase.auth.signOut({ scope: 'local' }); setCtx(null); setSession(null); return;

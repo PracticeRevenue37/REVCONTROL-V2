@@ -13,13 +13,17 @@ export async function handleAuthSecurity(request: Request) {
       if (b.action === 'upload') return json({ ok: true });
       let verified = false;
       if (b.code && /^\d{6}$/.test(b.code)) {
-        const { data } = await auth.db.auth.mfa.listFactors();
-        const factor = data?.totp.find(f => f.status === 'verified');
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+        const { data } = await supabaseAdmin.auth.admin.mfa.listFactors({ userId: auth.user.id });
+        const factor = data?.factors.find(f => f.status === 'verified' && f.factor_type === 'totp');
         if (factor) {
-          const challenge = await auth.db.auth.mfa.challenge({ factorId: factor.id });
-          if (challenge.data) {
-            const result = await auth.db.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.data.id, code: b.code });
-            verified = !result.error;
+          const base = process.env['SUPABASE_URL'];
+          const headers = { apikey: process.env['SUPABASE_PUBLISHABLE_KEY'] ?? '', Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' };
+          const response = await fetch(`${base}/auth/v1/factors/${factor.id}/challenge`, { method: 'POST', headers, body: '{}' });
+          const challenge = await response.json() as { id?: string };
+          if (response.ok && challenge.id) {
+            const result = await fetch(`${base}/auth/v1/factors/${factor.id}/verify`, { method: 'POST', headers, body: JSON.stringify({ challenge_id: challenge.id, code: b.code }) });
+            verified = result.ok;
           }
         }
       } else if (b.password && b.password.length <= 128 && auth.user.email) {

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
-import { errorText } from "@/lib/api";
 import { isInternal, useAuth } from "@/lib/auth";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import { Turnstile } from "@/components/Turnstile";
+import { securityRequest } from "@/lib/security-client";
 
 export default function Login() {
   const nav = useNavigate();
@@ -12,26 +13,40 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(() => { const r = sessionStorage.getItem("signout_reason"); sessionStorage.removeItem("signout_reason"); return r; });
+  const [info, setInfo] = useState<string | null>(null);
+  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const [retryAt, setRetryAt] = useState(0);
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => { const r = sessionStorage.getItem('signout_reason'); sessionStorage.removeItem('signout_reason'); setInfo(r); const id = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(id); }, []);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session && ctx) nav(q.get("next") ?? (isInternal(ctx.role) ? "/admin" : "/app"), { replace: true });
+    const next = q.get('next');
+    const destination = next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : (isInternal(ctx?.role) ? '/admin' : '/app');
+    if (session && ctx) nav(isInternal(ctx.role) && ctx.aal !== 'aal2' ? '/mfa' : destination, { replace: true });
   }, [session, ctx, nav, q]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null); setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) return setErr(errorText(error));
-    await refresh();
+    try {
+      const response = await fetch('/api/public/auth-security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: email.trim(), password, token: captcha }) });
+      const result = await response.json();
+      setCaptchaRequired(result.captcha === true); setCaptcha(null); setResetKey(n => n + 1);
+      if (!response.ok || !result.session) { setErr(result.error ?? 'Sign-in unsuccessful. Please try again.'); if (result.retry_after) setRetryAt(Date.now() + result.retry_after * 1000); return; }
+      const { error } = await supabase.auth.setSession({ access_token: result.session.access_token, refresh_token: result.session.refresh_token });
+      if (error) return setErr('Could not complete sign-in. Please try again.');
+      await refresh();
+    } catch { setErr('Sign-in is temporarily unavailable. Please try again.'); }
+    finally { setBusy(false); }
   };
   const magic = async () => {
     if (!email) return setErr("Enter your email first.");
     setErr(null); setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/login` } });
-    setBusy(false);
-    if (error) setErr(errorText(error)); else setInfo(`We sent a sign-in link to ${email}.`);
+    try { await securityRequest('magic', { email: email.trim(), token: captcha }); setInfo('If an account exists, a sign-in link has been sent.'); }
+    catch { setErr('Please try again later.'); }
+    finally { setBusy(false); }
   };
   return (
     <div className="mx-auto max-w-md px-4 py-16">
@@ -42,9 +57,11 @@ export default function Login() {
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
         <Field label="Password"><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
-        <Button type="submit" loading={busy} className="w-full">Log in</Button>
+        {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} />}
+        {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
+        <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
         <div className="flex justify-between text-sm">
-          <button type="button" onClick={magic} className="text-brand-700 hover:underline">Email me a sign-in link</button>
+          <Button type="button" variant="ghost" disabled={busy || retryAt > clock} onClick={magic}>Email me a sign-in link</Button>
           <Link to="/reset">Forgot password?</Link>
         </div>
       </form>
