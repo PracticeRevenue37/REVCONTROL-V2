@@ -1037,7 +1037,14 @@ html[data-density=compact] { --ui-space:14px; }
 .uh-timeline::after { background:var(--uh-accent); transform:scaleX(var(--fill)); transform-origin:left; }
 .uh-timeline li { opacity:.35; transition:opacity .5s var(--uh-ease); }
 .uh-timeline li.lit { opacity:1; }
-.uh-dot { position:absolute; top:0; font-family:var(--uh-mono); font-size:12px; background:var(--uh-ink); padding-right:10px; color:var(--uh-accent); line-height:30px; }
+.uh-dot { position:absolute; top:-2px; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--uh-mono); font-size:11px; letter-spacing:.04em; background:var(--uh-ink); border:1.5px solid rgba(255,255,255,.22); color:rgba(255,255,255,.5); transition:background .45s var(--uh-ease), border-color .45s var(--uh-ease), color .45s var(--uh-ease); }
+.uh-dot-n,.uh-dot-c { position:absolute; display:grid; place-items:center; transition:opacity .35s var(--uh-ease), transform .35s var(--uh-ease); }
+.uh-dot-c { width:15px; height:15px; opacity:0; transform:scale(.4); }
+.uh-timeline li.now .uh-dot { border-color:var(--uh-accent); color:var(--uh-accent); animation:uh-pulse 2.2s var(--uh-ease) infinite; }
+.uh-timeline li.lit .uh-dot { background:var(--uh-accent); border-color:var(--uh-accent); color:var(--uh-ink); }
+.uh-timeline li.lit .uh-dot-n { opacity:0; transform:scale(.4); }
+.uh-timeline li.lit .uh-dot-c { opacity:1; transform:none; }
+@keyframes uh-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb, var(--uh-accent) 45%, transparent); } 70%,100% { box-shadow:0 0 0 12px transparent; } }
 .uh-timeline li h3 { font-size:20px; font-weight:400; text-transform:uppercase; }
 .uh-timeline li p { margin-top:10px; font-size:15px; }
 .uh-cream .ui-card,.uh-cream [class*="calc"] { color:initial; }
@@ -1069,7 +1076,8 @@ html[data-density=compact] { --ui-space:14px; }
   .uh-timeline { grid-template-columns:1fr; padding:0 0 0 32px; gap:36px; }
   .uh-timeline::before,.uh-timeline::after { top:0; bottom:0; left:6px; right:auto; width:2px; height:auto; }
   .uh-timeline::after { transform:scaleY(var(--fill)); transform-origin:top; }
-  .uh-timeline li { position:relative; } .uh-dot { position:static; display:block; padding:0; }
+  .uh-timeline li { position:relative; } .uh-dot { top:0; left:-39px; width:28px; height:28px; font-size:10px; }
+  .uh-dot-c { width:13px; height:13px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .urev-home *,.urev-home *::before { animation:none!important; transition:none!important; }

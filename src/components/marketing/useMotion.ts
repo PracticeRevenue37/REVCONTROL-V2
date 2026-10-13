@@ -34,7 +34,9 @@ export function useHomeMotion(root: React.RefObject<HTMLElement | null>) {
           const r = line.getBoundingClientRect();
           const p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
           line.style.setProperty("--fill", String(p));
-          line.querySelectorAll<HTMLElement>("li").forEach((li, i, a) => li.classList.toggle("lit", p >= i / a.length));
+          const lis = line.querySelectorAll<HTMLElement>("li");
+          const now = Math.min(lis.length - 1, Math.max(0, Math.floor(p * lis.length)));
+          lis.forEach((li, i) => { li.classList.toggle("lit", p >= i / lis.length); li.classList.toggle("now", i === now); });
         }
       });
     };

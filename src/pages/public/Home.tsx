@@ -72,7 +72,7 @@ export default function Home() {
         <div className="uh-wrap">
           <p className="uh-eyebrow" data-reveal>[ How it works ]</p>
           <h2 className="uh-h2" data-reveal>From billing reports to a clear plan</h2>
-          <ol className="uh-timeline">{steps.map(([t, d], i) => <li key={t}><span className="uh-dot">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <ol className="uh-timeline">{steps.map(([t, d], i) => <li key={t}><span className="uh-dot"><span className="uh-dot-n">{String(i + 1).padStart(2, "0")}</span><Check className="uh-dot-c" /></span><h3>{t}</h3><p>{d}</p></li>)}</ol>
         </div>
       </section>
 
