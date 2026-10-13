@@ -1,0 +1,17 @@
+export type DisclosureChannel = 'email' | 'ai' | 'log';
+export function disclosureViolation(text: string, channel: DisclosureChannel, names: string[] = []): boolean {
+  const plain = text.replace(/<[^>]*>/g, ' ').replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (_, hex, dec) => String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)));
+  if (names.some(name => name.trim().length >= 2 && plain.toLowerCase().includes(name.trim().toLowerCase()))) return true;
+  if (/\b\d{3}-\d{2}-\d{4}\b|\b(?:dob|date of birth|member\s*(?:id|number|#)|patient name|mrn)\s*[:=#-]\s*(?!\[REDACTED\]|\[NAME\])[^\s<]+/i.test(plain)) return true;
+  return channel === 'email' && /[$€£]\s*\d|\b\d[\d,.]*\s*(?:USD|dollars)\b/i.test(plain);
+}
+export async function guardDisclosure(text: string, channel: DisclosureChannel, names: string[] = []) {
+  if (!disclosureViolation(text, channel, names)) return;
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  await supabaseAdmin.from('security_events').insert({ kind: `disclosure_blocked:${channel}` });
+  throw new Error('DISCLOSURE_BLOCKED');
+}
+/** Logs a fixed code only; never interpolate exception text or PHI. */
+export function safeServerLog(code: string) {
+  console.error(/^[A-Z_]{1,64}$/.test(code) ? code : 'UNSAFE_LOG_BLOCKED');
+}
