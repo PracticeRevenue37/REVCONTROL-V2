@@ -23,6 +23,9 @@ export async function runFunction(name: string, req: Request): Promise<Response>
   const h = (await load()).getHandler();
   if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
   try {
+    const { sensitiveServiceGuard } = await import('./_shared/security.server');
+    const denied = await sensitiveServiceGuard(name, req);
+    if (denied) return denied;
     return await h(req);
   } catch (e) {
     // error type only (never message text, which may include file contents)

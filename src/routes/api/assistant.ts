@@ -88,6 +88,11 @@ export const Route = createFileRoute("/api/assistant")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { authenticatedSecurity, takeRate, requestIp, securityHash } = await import('@/backend/fns/_shared/security.server');
+        const caller = await authenticatedSecurity(request).catch(() => null);
+        if (!caller) return text('Please sign in again.', 401);
+        const ipHash = await securityHash(`ip:${requestIp(request)}`).catch(() => null);
+        if (!ipHash || !await takeRate(`chat:ip:${ipHash}`, 80, 3600) || !await takeRate(`chat:user:${caller.user.id}`, 40, 3600)) return text('Please try again later.', 429);
         const auth = request.headers.get("authorization");
         if (!auth?.startsWith("Bearer ")) return text("Please sign in again.", 401);
         const { userId, summary } = await progress(auth.slice(7)).catch(() => ({ userId: null, summary: "" }));

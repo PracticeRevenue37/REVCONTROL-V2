@@ -1,0 +1,30 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Button, Field, Input, Modal, Select } from '@/components/ui';
+import { registerVerification, securityRequest } from '@/lib/security-client';
+
+export function StepUpProvider({ children }: { children: ReactNode }) {
+  const [requests, setRequests] = useState<{ resolve: () => void; reject: (error: Error) => void }[]>([]);
+  const [method, setMethod] = useState('password');
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { registerVerification(request => setRequests(existing => [...existing, request])); return () => registerVerification(null); }, []);
+  const close = () => { requests.forEach(r => r.reject(new Error('Verification cancelled.'))); setRequests([]); setValue(''); setError(null); };
+  const verify = async () => {
+    setBusy(true); setError(null);
+    try {
+      await securityRequest('step-up', method === 'password' ? { password: value } : { code: value });
+      requests.forEach(r => r.resolve()); setRequests([]); setValue('');
+    } catch { setError('Verification unsuccessful. Please try again.'); }
+    finally { setBusy(false); }
+  };
+  return <>{children}<Modal open={requests.length > 0} onClose={close} title="Verify your identity">
+    <form className="space-y-4" onSubmit={event => { event.preventDefault(); void verify(); }}>
+      <p className="text-sm text-ink-muted">Confirm your identity before continuing with this sensitive action.</p>
+      {error && <Alert kind="error">{error}</Alert>}
+      <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={[["password","Password"],["mfa","Authenticator code"]]} /></Field>
+      <Field label={method === 'password' ? 'Current password' : '6-digit authenticator code'}><Input required type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} inputMode={method === 'password' ? undefined : 'numeric'} maxLength={method === 'password' ? 128 : 6} value={value} onChange={e => setValue(e.target.value)} /></Field>
+      <div className="flex gap-2"><Button type="submit" loading={busy} disabled={!value}>Verify and continue</Button><Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button></div>
+    </form>
+  </Modal></>;
+}
