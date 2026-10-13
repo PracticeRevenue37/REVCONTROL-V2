@@ -62,7 +62,7 @@ export default function Home() {
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-intro">
           <h2 className="uh-h2" data-reveal>One audit. A complete picture of your revenue cycle.</h2>
-          <p data-reveal>Bring denials, underpayments and aged A/R into one clear view, with dollar estimates that show where your team should focus first.</p>
+          <p data-reveal><HyperText text="Bring denials, underpayments and aged A/R into one clear view, with dollar estimates that show where your team should focus first." /></p>
         </div>
         <dl className="uh-wrap uh-stats" data-stagger>{stats.map(([n, s, l]) => <div key={l}><dt className="uh-stat" data-count={n} data-suffix={s}>{n}{s}</dt><dd>{l}</dd></div>)}</dl>
       </section>
@@ -72,7 +72,7 @@ export default function Home() {
         <div className="uh-wrap">
           <p className="uh-eyebrow" data-reveal>[ The audit ]</p>
           <h2 className="uh-h2" data-reveal>Where the money goes missing</h2>
-          <div className="uh-cards" data-stagger>{services.map(([t, d], i) => <article key={t} className="uh-card"><span className="uh-num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{d}</p><ArrowRight className="uh-arrow uh-card-arrow" /></article>)}</div>
+          <div className="uh-cards" data-stagger>{services.map(([t, d], i) => <article key={t} className="uh-card"><span className="uh-num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p><HyperText text={d} /></p><ArrowRight className="uh-arrow uh-card-arrow" /></article>)}</div>
         </div>
       </section>
 
@@ -93,7 +93,7 @@ export default function Home() {
 
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-split">
-          <div data-reveal><p className="uh-eyebrow">[ A closer look ]</p><h2 className="uh-h2">Put a number on the missed opportunities</h2><p className="uh-body">Start with an illustrative estimate. Your free audit goes further, using your own billing reports.</p></div>
+          <div data-reveal><p className="uh-eyebrow">[ A closer look ]</p><h2 className="uh-h2">Put a number on the missed opportunities</h2><p className="uh-body"><HyperText text="Start with an illustrative estimate. Your free audit goes further, using your own billing reports." /></p></div>
           <div data-reveal><LeakCalculator /></div>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function Home() {
             const on = open === i;
             return <div key={q} className={`uh-faq-item ${on ? "open" : ""}`}>
               <button id={`fq-${i}`} aria-expanded={on} aria-controls={`fa-${i}`} onClick={() => setOpen(on ? null : i)}>{q}<Plus className="uh-plus" /></button>
-              <div id={`fa-${i}`} role="region" aria-labelledby={`fq-${i}`} className="uh-faq-a"><div><p>{a}</p></div></div>
+              <div id={`fa-${i}`} role="region" aria-labelledby={`fq-${i}`} className="uh-faq-a"><div><p><HyperText text={a} /></p></div></div>
             </div>;
           })}</div>
         </div>
@@ -116,7 +116,7 @@ export default function Home() {
         <div className="uh-wrap" data-reveal>
           <p className="uh-eyebrow">[ Your next step ]</p>
           <h2 className="uh-h2">Start with a clearer picture</h2>
-          <p className="uh-body">A free audit. Your real billing reports. A focused action plan.</p>
+          <p className="uh-body"><HyperText text="A free audit. Your real billing reports. A focused action plan." /></p>
           <Link to="/free-audit" className="uh-btn uh-btn-cream mt-7">Get your free audit <ArrowRight className="uh-arrow" /></Link>
         </div>
       </section>
