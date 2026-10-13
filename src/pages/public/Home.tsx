@@ -38,12 +38,14 @@ export default function Home() {
       const w = window.innerWidth;
       const z = w >= 1024 && CSS.supports("zoom", "0.8") ? Math.min(1.28, Math.max(0.72, w / 1440)) : 1;
       document.documentElement.style.setProperty("--uh-zoom", z.toFixed(4));
+      document.documentElement.classList.toggle("uh-zoomed", z !== 1);
     };
     apply();
     window.addEventListener("resize", apply);
     return () => {
       window.removeEventListener("resize", apply);
       document.documentElement.style.removeProperty("--uh-zoom");
+      document.documentElement.classList.remove("uh-zoomed");
     };
   }, []);
   return (

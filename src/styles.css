@@ -1058,6 +1058,9 @@ html[data-density=compact] { --ui-space:14px; }
 .motion-ready [data-reveal],.motion-ready [data-stagger] > * { opacity:0; transform:translateY(34px); filter:blur(6px); transition:opacity .8s var(--uh-ease), transform .8s var(--uh-ease), filter .8s var(--uh-ease); transition-delay:var(--d,0s); }
 .motion-ready [data-reveal].is-in,.motion-ready [data-stagger] > .is-in { opacity:1; transform:none; filter:none; }
 .motion-ready [data-stagger] > .uh-card.is-in:hover { transform:translateY(-4px); }
+/* When the fluid zoom is active the layout is desktop at any width: keep the full nav */
+html.uh-zoomed .uh-links { display:flex; }
+html.uh-zoomed .uh-burger { display:none; }
 @media (max-width:1100px) { .uh-links { display:none; } .uh-burger { display:block; } .uh-cards { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:767px) {
   .urev-home { padding:7px; } .uh-frame,.uh-sec,.uh-strip,.uh-closing { border-radius:16px; }
