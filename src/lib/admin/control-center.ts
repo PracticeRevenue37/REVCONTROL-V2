@@ -1,0 +1,20 @@
+export type WindowKey = '1D' | '1W' | '1M';
+export type EventRow = { at: string; ok: boolean; code?: string };
+export type ControlData = {
+  generatedAt: string; auditRate: number | null; aiRate: number | null;
+  support: { open: number; waiting: number } | null;
+  users: { total: number; enabled: number; active: number; roles: { role: string; count: number; withoutMfa: number }[] } | null;
+  uploads: { at: string; type: string }[] | null;
+  audits: EventRow[] | null;
+  services: { label: string; rate: number | null; events: EventRow[] | null }[];
+  reference: { dataset: string; status: string; loadedAt: string | null }[] | null;
+  unavailable: string[];
+};
+export const percentage = (ok: number, total: number) => total > 0 ? Math.round(ok / total * 1000) / 10 : null;
+export function countBuckets(events: { at: string }[], start: number, buckets: number, width: number) {
+  const counts = Array.from({ length: buckets }, () => 0);
+  for (const e of events) { const i = Math.floor((Date.parse(e.at) - start) / width); if (i >= 0 && i < buckets) counts[i] += 1; }
+  return counts;
+}
+export function allowControlCenter(role: string | undefined, aal: string | undefined) { return role === 'admin' && aal === 'aal2'; }
+export const ADMIN_ACTIONS = ['retry', 'hourly', 'emails'] as const;
