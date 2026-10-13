@@ -3,17 +3,17 @@ import type { ReactNode } from "react";
 export function Card({ title, actions, children, className = "", subtitle }:
   { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`ui-card ${className}`}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <header className="ui-card-header flex flex-wrap items-start justify-between gap-3">
           <div>
             {title && <h2 className="text-base">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className="px-5 py-4">{children}</div>
+      <div className="ui-card-body">{children}</div>
     </section>
   );
 }

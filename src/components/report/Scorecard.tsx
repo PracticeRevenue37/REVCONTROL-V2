@@ -23,7 +23,7 @@ export function Scorecard({ p }: { p: ReportPayload }) {
             <div className={`mt-2 text-xs font-semibold uppercase tracking-wider ${s.band === "on_target" ? "text-emerald-300" : "text-accent-100"}`}>{s.grade}</div>
           </div>
           <div>
-            <div className="relative h-3 rounded-full" style={{ background: "linear-gradient(90deg,#f3c6aa 0%,#f3c6aa 40%,#f6e3a8 40%,#f6e3a8 75%,#cfe5d6 75%,#cfe5d6 85%,#9fd0b2 85%)" }}>
+            <div className="score-spectrum relative h-3 rounded-full">
               {s.total !== null && <Marker at={pos(s.total)} label={`Today: ${s.total}`} tone="text-accent-700" />}
               <Marker at={pos(s.target90)} label={`90-day target: ${s.target90}`} tone="text-amber-700" below />
               <Marker at={pos(s.target180)} label="6-month target: 85+" tone="text-brand-800" />

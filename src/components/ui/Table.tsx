@@ -6,8 +6,8 @@ export function Table<T>({ columns, rows, empty = "Nothing here yet.", rowKey, o
   { columns: Column<T>[]; rows: T[]; empty?: ReactNode; rowKey?: (r: T, i: number) => string; onRowClick?: (r: T) => void }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-slate-500">{empty}</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-slate-200">
+    <div className="ui-table-scroll overflow-x-auto">
+      <table className="ui-table min-w-full">
         <thead className="bg-slate-50">
           <tr>{columns.map((c) => <th key={c.key} className={`th ${c.className ?? ""}`}>{c.header}</th>)}</tr>
         </thead>

@@ -1,5 +1,33 @@
 # Security testing report
 
+## Shared design and advanced settings review — 2026-10-13
+
+No backend schema, permissions, audit calculations or production configuration changed during this design task.
+
+| Check | Result | Evidence / scope |
+|---|---|---|
+| Appearance preferences and existing sample/auth/admin regressions | PASS | 19 assertions across five test files. |
+| Public layout: home, free audit, login, reset password, security, hearing sample | PASS | 24 page states: 1280px and 390px, light and dark; no horizontal page overflow or missing theme selector. |
+| Public accessibility | PASS (automated subset) | axe WCAG A/AA checks on those 24 states: final run has no violations. Fixed shared footer/button and sample-report contrast; report tables are keyboard-focusable. This is not whole-site accessibility certification. |
+| Theme persistence and System selection | PASS (public browser) | Dark selection survives reload; System follows emulated light/dark OS preference. Prepaint script runs before page content; account sync and cross-device loading remain unverified. |
+| Admin settings layout | PASS (isolated presentation) | Five non-mutating sections × two viewports × two themes = 20 checks; no horizontal scrolling. This does not bypass or prove authenticated admin access. |
+| Protected practice/admin settings end-to-end | BLOCKED | Restored available session did not establish working authorized settings access; admin ended at login. No account, email, retention, MFA or role changes were submitted. Isolated test app and authorized practice/admin sessions required. |
+| Preview compilation | PASS | Latest observed build log reports build OK. |
+
+### Added settings presentation
+- Practice sections: Profile, Security, Notifications, Appearance, Practice, Team & roles, Data & privacy and Help.
+- Existing profile, practice editors, MFA, sessions, invitation/removal, BAA download, deletion-request and support services retained. Password change requests identity verification and requires at least 12 characters; appearance/density/motion/tour preferences share the account-aware theme provider.
+- Admin-only settings retain the existing internal MFA gate; retention changes have a confirmation dialog and use the existing step-up-protected, logged setting operation. Existing audit-engine settings remain available unchanged.
+
+### Not finished / not verified
+- Notification per-type delivery preferences: no existing persistent delivery preference service; shown unavailable, not cosmetic toggles.
+- Recent login history and approximate locations: not supplied by the current session service.
+- Changing existing practice member roles: no connected practice-owner role-change service.
+- Structured account-deletion and data-export queues: existing raw-data deletion queue retained; other requests link to support, not an invented queue.
+- Admin sender/provider editing, security policy editing, feature flags and integration status verification: no connected settings services; shown Not verified/Not connected, never key values.
+- Account appearance sync, security setting mutations, retention audit readback and all authenticated content pages in both modes: require authorized isolated testing. Existing pages outside the six public pages have not been certified by this run.
+- Whole-site no-flash behavior, all charts/legacy presentation overrides and full manual WCAG review remain unverified. Print layout stays light.
+
 Generated 2026-10-13T11:03:05.065Z. Synthetic-only. No production execution or fallback.
 
 PASS means an executed assertion, not an inferred security guarantee. BLOCKED is not PASS.

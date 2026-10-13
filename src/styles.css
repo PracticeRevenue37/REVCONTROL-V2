@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+@theme inline {
+  --color-background: var(--control-bg);
+  --color-foreground: var(--control-ink);
+  --color-muted-foreground: var(--control-muted);
+  --color-border: var(--control-line);
+  --color-input: var(--control-line);
+  --color-primary: var(--ui-action);
+  --color-primary-foreground: var(--control-on-icon);
+}
+
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
   --landing-surface: oklch(1 0 0);
@@ -812,3 +822,92 @@ html.dark .control-center .control-header-chips>a { background:var(--control-car
 html.dark .control-center .control-range button.selected { background:var(--control-card); color:var(--control-orange-ink); }
 .control-center .control-header-chips>a { color:var(--control-ink); }
 @media (min-width:1360px) { .control-kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
+/* Shared system: Control Center surfaces, scoped brand accents. */
+:root { --ui-action: oklch(0.39 0.09 235); --ui-action-hover: oklch(0.32 0.08 235); --ui-soft: var(--landing-tint); --ui-radius:12px; --ui-space:20px; --ui-warning:oklch(0.47 0.11 65); --ui-warning-soft:oklch(0.96 0.035 70); }
+html.dark { --ui-action:oklch(0.76 0.09 225); --ui-action-hover:oklch(0.83 0.07 225); --ui-warning:oklch(0.83 0.11 70); --ui-warning-soft:oklch(0.31 0.035 65); }
+.admin-shell { --ui-action:var(--control-orange-ink); --ui-action-hover:var(--control-teal); --ui-soft:var(--control-orange-soft); }
+html[data-density=compact] { --ui-space:14px; }
+@media screen {
+  body { background:var(--control-bg); color:var(--control-ink); }
+  .public-shell,.practice-shell,.admin-shell { background:var(--control-bg); color:var(--control-ink); min-height:100dvh; }
+  .public-shell>header,.practice-shell>aside,.practice-shell>div>header { background:var(--control-card); border-color:var(--control-line); }
+  .public-shell .landing-shell { background:var(--control-card); }
+  .ui-card,.ui-modal { background:var(--control-card); color:var(--control-ink); border:1px solid var(--control-line); border-radius:var(--ui-radius); box-shadow:var(--control-shadow); min-width:0; }
+  .ui-card-header { padding:var(--ui-space); border-bottom:1px solid var(--control-line); }
+  .ui-card-body { padding:var(--ui-space); }
+  .ui-card h2 { color:var(--control-ink); }
+  .ui-control { min-height:44px; border-radius:8px; border:1px solid transparent; box-shadow:none; white-space:normal; text-align:center; line-height:1.4; }
+  .ui-control.ui-primary { background:var(--ui-action); color:var(--control-on-icon); }
+  html.dark .ui-control.ui-primary { color:var(--control-bg); }
+  .ui-control.ui-primary:hover { background:var(--ui-action-hover); }
+  .ui-control.ui-secondary { background:var(--control-card); border-color:var(--control-line); color:var(--control-ink); }
+  .ui-control.ui-ghost { background:transparent; color:var(--control-muted); }
+  .ui-control.ui-secondary:hover,.ui-control.ui-ghost:hover { background:var(--ui-soft); color:var(--control-ink); }
+  .ui-control.ui-danger { background:var(--control-bad); color:var(--control-card); }
+  .input, .ui-card textarea { background:var(--control-card); color:var(--control-ink); border:1px solid var(--control-line); border-radius:8px; min-height:44px; font-size:16px; }
+  .input::placeholder { color:var(--control-muted); opacity:1; }
+  .label { color:var(--control-ink); }
+  :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible { outline:2px solid var(--ui-action); outline-offset:3px; }
+  .ui-table-scroll { max-width:100%; }
+  .ui-table { color:var(--control-ink); }
+  .ui-table th { background:var(--control-bg); color:var(--control-muted); }
+  .ui-table td,.ui-table th { padding:calc(var(--ui-space) * .65); border-bottom:1px solid var(--control-line); }
+  .ui-badge { border-radius:6px; }
+  .ui-neutral { background:var(--control-track); color:var(--control-ink); }
+  .ui-info { background:var(--landing-tint); color:var(--landing-ink); border-color:var(--control-line); }
+  .ui-success { background:color-mix(in oklch,var(--control-good) 10%,var(--control-card)); color:var(--control-good); border-color:var(--control-line); }
+  .ui-warning { background:var(--ui-warning-soft); color:var(--ui-warning); border-color:var(--control-line); }
+  .ui-error { background:color-mix(in oklch,var(--control-bad) 10%,var(--control-card)); color:var(--control-bad); border-color:var(--control-line); }
+  .ui-modal { width:calc(100% - 32px); max-height:90dvh; overflow-y:auto; }
+  .theme-selector { display:flex; padding:2px; gap:2px; border:1px solid var(--control-line); border-radius:8px; background:var(--control-card); flex-shrink:0; }
+  .theme-selector .ui-control { min-width:44px; padding:0; }
+  .theme-selector .ui-control[aria-pressed=true] { color:var(--ui-action); background:var(--ui-soft); }
+  .settings-layout { display:grid; grid-template-columns:205px minmax(0,1fr); gap:28px; align-items:start; }
+  .settings-nav { display:flex; flex-direction:column; gap:5px; position:sticky; top:94px; }
+  .settings-nav .ui-control { justify-content:flex-start; text-align:left; gap:10px; }
+  .settings-nav .ui-control[aria-current=page] { background:var(--ui-soft); color:var(--ui-action); font-weight:600; }
+  .settings-content { min-width:0; display:grid; gap:20px; }
+  .settings-row { display:flex; gap:16px; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--control-line); }
+  .settings-row p { font-size:14px; color:var(--control-muted); margin-top:4px; }
+  .settings-row:last-child { border:0; }
+  .settings-unavailable { font-size:14px; color:var(--control-muted); }
+  .unified-toaster [data-sonner-toast] { background:var(--control-card); color:var(--control-ink); border-color:var(--control-line); box-shadow:var(--control-shadow); border-radius:12px; }
+  .practice-shell nav a { border-radius:8px; }
+  .practice-shell nav a[aria-current=page] { background:var(--ui-soft); color:var(--ui-action); }
+  .public-shell :is(.text-slate-400,.text-slate-500),.practice-shell :is(.text-slate-400,.text-slate-500),.admin-shell :is(.text-slate-400,.text-slate-500) { color:var(--control-muted); }
+  .audit-dashboard section.ui-card { border-radius:var(--ui-radius); background:var(--control-card); box-shadow:var(--control-shadow); }
+  html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[data-reduce-motion=true] *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+}
+@media(max-width:767px) { .settings-layout { grid-template-columns:minmax(0,1fr); gap:20px; } .settings-nav { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; } .settings-nav .ui-control { font-size:13px; } .settings-row { flex-wrap:wrap; } }
+
+.score-spectrum { background:linear-gradient(90deg,var(--control-orange-soft) 0%,var(--control-orange-soft) 40%,var(--ui-warning-soft) 40%,var(--ui-warning-soft) 75%,var(--control-track) 75%,var(--control-track) 85%,var(--control-good) 85%); }
+.rcm-theme-row { display:flex; justify-content:flex-end; padding:8px 16px; }
+@media screen {
+  .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); }
+  html.dark .rcm-report { --rcm-navy:var(--ui-action); --rcm-rust:var(--control-orange-ink); --rcm-blue:var(--ui-action); --rcm-amber:var(--ui-warning); --rcm-green:var(--control-good); --rcm-ink:var(--control-ink); --rcm-muted:var(--control-muted); --rcm-border:var(--control-line); --rcm-zebra:var(--control-bg); --rcm-info:var(--landing-tint); --rcm-flag:var(--control-orange-soft); background:var(--control-bg); color:var(--control-ink); }
+  html.dark .rcm-report :is(.rcm-page,.rcm-toolbar,.rcm-search,.rcm-search select,.rcm-toc a:hover,.rcm-toc a.active) { background:var(--control-card); color:var(--control-ink); }
+  html.dark .rcm-report .rcm-cover-band { background:var(--control-dark-icon); color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band :is(h1,.rcm-brand,.rcm-brand small) { color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-cover-band p { color:var(--control-on-icon); }
+  html.dark .rcm-report :is(.rcm-chip,.rcm-mobile-toc select,.rcm-search input) { background:var(--control-card); color:var(--control-ink); }
+  html.dark .rcm-report .rcm-search input::placeholder { color:var(--control-muted); opacity:1; }
+  html.dark .rcm-report .rcm-toolbar strong { color:var(--control-ink); }
+  html.dark .rcm-report .rcm-sample { background:var(--ui-warning-soft); color:var(--ui-warning); }
+  html.dark .rcm-report :is(.rcm-stat,.rcm-info-grid>div,.rcm-recommendation) { background:var(--control-card); }
+  html.dark .public-shell footer { background:var(--control-dark-icon); color:var(--control-on-icon); }
+  html.dark .public-shell footer :is(p,a,li) { color:var(--control-on-icon); }
+  html.dark .public-shell .landing-hero .ui-primary { background:var(--control-orange-ink)!important; color:var(--control-bg)!important; }
+  .rcm-report .rcm-score-box b { color:var(--control-on-icon); }
+  .rcm-report .rcm-aging-bar>span:first-child { color:var(--control-dark-icon); }
+  html.dark .rcm-report :is(.rcm-table th,.rcm-score-box,.rcm-number,.rcm-cta) { background:var(--control-dark-icon); color:var(--control-on-icon); }
+  html.dark .rcm-report :is(.rcm-table td,.rcm-score-box strong,.rcm-stat strong,.rcm-score-row b,.rcm-page h1,.rcm-subhead,.rcm-table .rcm-first-cell) { color:var(--control-ink); }
+  html.dark .rcm-report :is(.rcm-chip,.rcm-callout,.rcm-stat) { color:var(--control-ink); background:var(--control-card); }
+  html.dark .rcm-report .rcm-cover-eyebrow { color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-table td:first-child { background:var(--control-card); }
+  html.dark .public-shell .ui-control[class*="bg-accent-600"] { background:var(--control-orange-ink)!important; color:var(--control-bg)!important; }
+  .risk-cta.ui-primary { background:var(--control-orange-ink); color:var(--control-on-icon); }
+  html.dark .risk-cta.ui-primary { background:var(--control-orange-ink); color:var(--control-bg); }
+  html.dark .rcm-report .rcm-aging-bar>span { color:var(--control-dark-icon); }
+  html.dark .rcm-report .rcm-aging-bar>span:nth-child(4) { color:var(--control-on-icon); }
+}

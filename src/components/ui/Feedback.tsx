@@ -3,8 +3,8 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from "lucide-reac
 
 type Kind = "info" | "success" | "warning" | "error";
 const kinds: Record<Kind, [string, typeof Info]> = {
-  info: ["border-sky-200 bg-sky-50 text-sky-900", Info], success: ["border-emerald-200 bg-emerald-50 text-emerald-900", CheckCircle2],
-  warning: ["border-amber-200 bg-amber-50 text-amber-900", AlertTriangle], error: ["border-red-200 bg-red-50 text-red-900", XCircle],
+  info: ["ui-info", Info], success: ["ui-success", CheckCircle2],
+  warning: ["ui-warning", AlertTriangle], error: ["ui-error", XCircle],
 };
 export function Alert({ kind = "info", title, children }: { kind?: Kind; title?: ReactNode; children?: ReactNode }) {
   const [cls, Icon] = kinds[kind];

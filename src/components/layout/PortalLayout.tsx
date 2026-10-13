@@ -70,8 +70,8 @@ export function PortalLayout() {
   );
   return (
     <TourProvider>
-    <div className={`flex min-h-screen bg-page ${onDashboard ? "dashboard-shell" : ""}`}>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex no-print">
+    <div className={`practice-shell flex min-h-dvh bg-page ${onDashboard ? "dashboard-shell" : ""}`}>
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex no-print">
         <div className="mb-10 px-2"><Brand to="/app" /></div>
         {links}
         <div className="mt-auto">
