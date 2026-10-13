@@ -7,7 +7,10 @@ PASS means an executed assertion, not an inferred security guarantee. BLOCKED is
 | Test | Result | Evidence / blocker |
 |---|---|---|
 | Production target refusal (7 cases) | PASS | Process exit 0; inspect locally, output not retained in report. |
-| Synthetic email privacy (12 templates) and log guards | FAIL | Process exit 1; inspect locally, output not retained in report. |
+| Synthetic email privacy (12 templates) and log guards | PASS | Re-run: 15 assertions pass, including BAA signer-metadata exclusion and fixed portal link. |
+| BAA email delivery without attachment | PASS | Mocked outbox/provider test passes; no signer query, PDF generation or attachments in outgoing message. No email sent. |
+| Authenticated BAA PDF link security | PASS (unit) | Six mocked tests pass: login, step-up, org-scoped lookup, private bucket, 300-second expiry and fail-closed audit logging. |
+| Live BAA portal download and audit readback | BLOCKED | Separate test-project credentials/app unavailable; no production storage or email operations executed. |
 | File inspection (11), disclosure (5), auth policy (6), admin gate (4) | PASS | Process exit 0; inspect locally, output not retained in report. |
 | 835 / 837P / CSV parser regressions | PASS | Process exit 0; inspect locally, output not retained in report. |
 | Golden engine staged script | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
@@ -21,8 +24,14 @@ PASS means an executed assertion, not an inferred security guarantee. BLOCKED is
 | Internal-role MFA through real endpoints | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
 | Provider email verification and complete logs/errors PHI scan | BLOCKED | Separate TEST_SUPABASE_URL / TEST_SUPABASE_SERVICE_KEY absent or unsafe; no backend contacted. |
 
-## Observed failure
-The adversarial BAA email test inserts a generated synthetic patient name into signer metadata. The renderer copies signer metadata into the body and the known-name detector flags it. This is a rendering/privacy failure, not evidence that a real patient email was sent. Application code is deliberately unchanged.
+## Observed failure and correction
+The reproduced failed body text was: “Patient, Test 0115 signed BAA version 1. You can view and print a copy any time in the portal.” The name came from generator-only signer metadata and triggered the known-name detector; no real patient email was sent.
+
+The BAA email now contains only “Your Business Associate Agreement was signed.” and a link to `/app/baa`. Signer name/title, practice metadata, version, timestamp/IP and PDF attachments are excluded from that email. The outbox no longer fetches signer records or generates attachments.
+
+The portal offers Download signed PDF after authenticated practice access and fresh identity verification. The server scopes the agreement to the current organization, generates the signed copy in the existing private uploads bucket, logs `download_baa` using identifiers only, and issues a signed URL expiring in 300 seconds. Public buckets or failed audit logging block the link. No schema/policy or audit-calculation changes.
+
+Re-run command: `bunx vitest run tests/email-phi.test.ts tests/baa-email-delivery.test.ts tests/baa-download.test.ts tests/disclosure.test.ts` — **27/27 PASS** (15 privacy, 1 delivery, 6 download, 5 disclosure). Preview build OK. These are local synthetic/mocked checks, not live provider, storage, RLS or portal end-to-end certification.
 
 ## Coverage limits
 - Local policy tests do not prove hosted rate limiting, lockout duration, MFA or step-up.
