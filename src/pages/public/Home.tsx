@@ -5,7 +5,6 @@ import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 import { HomeHero } from "@/components/marketing/HomeHero";
 import { HowItWorksTimeline } from "@/components/marketing/HowItWorksTimeline";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
-import { CascadeText } from "@/components/ui/cascade-text";
 import { useHomeMotion } from "@/components/marketing/useMotion";
 import auditTeam from "@/assets/audit-team.jpg";
 
@@ -61,7 +60,7 @@ export default function Home() {
 
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-intro">
-          <h2 className="uh-h2" data-reveal><CascadeText text="One audit. A complete picture of your revenue cycle." /></h2>
+          <h2 className="uh-h2" data-reveal>One audit. A complete picture of your revenue cycle.</h2>
           <p data-reveal>Bring denials, underpayments and aged A/R into one clear view, with dollar estimates that show where your team should focus first.</p>
         </div>
         <dl className="uh-wrap uh-stats" data-stagger>{stats.map(([n, s, l]) => <div key={l}><dt className="uh-stat" data-count={n} data-suffix={s}>{n}{s}</dt><dd>{l}</dd></div>)}</dl>
@@ -71,7 +70,7 @@ export default function Home() {
         <MeshDrift />
         <div className="uh-wrap">
           <p className="uh-eyebrow" data-reveal>[ The audit ]</p>
-          <h2 className="uh-h2" data-reveal><CascadeText text="Where the money goes missing" /></h2>
+          <h2 className="uh-h2" data-reveal>Where the money goes missing</h2>
           <div className="uh-cards" data-stagger>{services.map(([t, d], i) => <article key={t} className="uh-card"><span className="uh-num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{d}</p><ArrowRight className="uh-arrow uh-card-arrow" /></article>)}</div>
         </div>
       </section>
@@ -81,7 +80,7 @@ export default function Home() {
           <figure className="uh-work" data-reveal><img src={auditTeam} alt="Practice administrators reviewing billing reports together" width={1600} height={800} loading="lazy" /></figure>
           <div data-reveal>
             <p className="uh-eyebrow">[ The report ]</p>
-            <h2 className="uh-h2"><CascadeText text="The evidence behind every opportunity" /></h2>
+            <h2 className="uh-h2">The evidence behind every opportunity</h2>
             <ul className="uh-checks">{["Scored revenue-cycle overview", "Dollar estimates with supporting findings", "A practical plan for your team"].map(t => <li key={t}><Check className="h-4 w-4" />{t}</li>)}</ul>
             <div className="uh-tags">{["Fictional data", "Hearing care", "23 pages"].map(t => <span key={t}>{t}</span>)}</div>
             <Link to="/sample-report/hearing" className="uh-btn uh-btn-ink mt-6">View sample report <ArrowRight className="uh-arrow" /></Link>
@@ -93,7 +92,7 @@ export default function Home() {
 
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-split">
-          <div data-reveal><p className="uh-eyebrow">[ A closer look ]</p><h2 className="uh-h2"><CascadeText text="Put a number on the missed opportunities" /></h2><p className="uh-body">Start with an illustrative estimate. Your free audit goes further, using your own billing reports.</p></div>
+          <div data-reveal><p className="uh-eyebrow">[ A closer look ]</p><h2 className="uh-h2">Put a number on the missed opportunities</h2><p className="uh-body">Start with an illustrative estimate. Your free audit goes further, using your own billing reports.</p></div>
           <div data-reveal><LeakCalculator /></div>
         </div>
       </section>
@@ -101,7 +100,7 @@ export default function Home() {
       <section id="faq" className="uh-sec scroll-mt-24">
         <MeshDrift />
         <div className="uh-wrap uh-split">
-          <div data-reveal><p className="uh-eyebrow">[ Common questions ]</p><h2 className="uh-h2"><CascadeText text="A little clarity before you begin" /></h2></div>
+          <div data-reveal><p className="uh-eyebrow">[ Common questions ]</p><h2 className="uh-h2">A little clarity before you begin</h2></div>
           <div className="uh-faq">{faq.map(([q, a], i) => {
             const on = open === i;
             return <div key={q} className={`uh-faq-item ${on ? "open" : ""}`}>
@@ -115,7 +114,7 @@ export default function Home() {
       <section className="uh-closing">
         <div className="uh-wrap" data-reveal>
           <p className="uh-eyebrow">[ Your next step ]</p>
-          <h2 className="uh-h2"><CascadeText text="Start with a clearer picture" /></h2>
+          <h2 className="uh-h2">Start with a clearer picture</h2>
           <p className="uh-body">A free audit. Your real billing reports. A focused action plan.</p>
           <Link to="/free-audit" className="uh-btn uh-btn-cream mt-7">Get your free audit <ArrowRight className="uh-arrow" /></Link>
         </div>
