@@ -265,8 +265,24 @@ const COLORS: number[] = [
   0.063, 0.063, 0.063, 0.063, 0.063, 0.063,
 ];
 
+// Warm ember palette for the hero — deep maroon drifting into bright orange.
+const COLORS_EMBER: number[] = [
+  0.16, 0.02, 0.02, // deep maroon
+  1.0, 0.42, 0.1, // bright orange
+  0.55, 0.05, 0.04, // crimson
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+];
+
 /** "Mesh drift" animated WebGL background — plain WebGL1, no libraries. */
-export function MeshDrift({ className = "" }: { className?: string }) {
+export function MeshDrift({
+  className = "",
+  variant = "mono",
+}: {
+  className?: string;
+  variant?: "mono" | "ember";
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -303,11 +319,12 @@ export function MeshDrift({ className = "" }: { className?: string }) {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    gl.uniform3fv(u("u_colors"), COLORS);
-    gl.uniform4f(u("u_shape"), 2.5, 0.59, 0.5, 0.0);
-    gl.uniform4f(u("u_surface"), 2.4, 0.91, -0.1, 1.0);
-    gl.uniform4f(u("u_finish"), 6.28, 0.0, 0.016, 0.16);
-    gl.uniform4f(u("u_transform"), 1.0, 0.0, 0.03, 0.0);
+    const ember = variant === "ember";
+    gl.uniform3fv(u("u_colors"), ember ? COLORS_EMBER : COLORS);
+    gl.uniform4f(u("u_shape"), 2.5, ember ? 1.0 : 0.59, 0.5, 0.0);
+    gl.uniform4f(u("u_surface"), 2.4, ember ? 1.15 : 0.91, ember ? 0.05 : -0.1, ember ? 1.35 : 1.0);
+    gl.uniform4f(u("u_finish"), 6.28, ember ? 0.15 : 0.0, 0.016, ember ? 0.08 : 0.16);
+    gl.uniform4f(u("u_transform"), 1.0, 0.0, ember ? 0.06 : 0.03, 0.0);
 
     const uScene = u("u_scene");
     const uSpace = u("u_space");
@@ -380,7 +397,7 @@ export function MeshDrift({ className = "" }: { className?: string }) {
       // No loseContext(): React StrictMode remounts re-use the same canvas,
       // and a lost context would make the second mount render nothing.
     };
-  }, []);
+  }, [variant]);
 
   return <canvas ref={ref} className={`uh-shader ${className}`} aria-hidden="true" />;
 }
