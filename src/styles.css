@@ -904,4 +904,6 @@ html[data-density=compact] { --ui-space:14px; }
   html.dark .rcm-report :is(.rcm-table td,.rcm-score-box strong,.rcm-stat strong,.rcm-score-row b,.rcm-page h1,.rcm-subhead,.rcm-table .rcm-first-cell) { color:var(--control-ink); }
   html.dark .rcm-report :is(.rcm-chip,.rcm-callout,.rcm-stat) { color:var(--control-ink); background:var(--control-card); }
   html.dark .rcm-report .rcm-cover-eyebrow { color:var(--control-on-icon); }
+  html.dark .rcm-report .rcm-table td:first-child { background:var(--control-card); }
+  html.dark .public-shell .ui-control[class*="bg-accent-600"] { background:var(--control-orange-ink)!important; color:var(--control-bg)!important; }
 }
