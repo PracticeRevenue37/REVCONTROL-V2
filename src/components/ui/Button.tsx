@@ -4,12 +4,12 @@ import { Loader2 } from "lucide-react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const styles: Record<Variant, string> = {
-  primary: "ui-primary liquid-glass bg-brand-700 text-white shadow-sm",
-  secondary: "ui-secondary liquid-glass border border-slate-300 bg-white text-slate-700 shadow-sm",
-  ghost: "ui-ghost text-slate-600",
-  danger: "ui-danger bg-red-600 text-white shadow-sm",
+  primary: "ui-primary",
+  secondary: "ui-secondary",
+  ghost: "ui-ghost",
+  danger: "ui-danger",
 };
-const base = "ui-control inline-flex whitespace-nowrap items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 no-underline";
+const base = "ui-control inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 no-underline";
 
 export function Button({ variant = "primary", loading, children, className = "", ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
