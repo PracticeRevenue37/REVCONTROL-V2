@@ -1,4 +1,6 @@
 # Current request
+- [ ] Admin-only Control Center: orange/teal light and dark presentation, real aggregate KPIs, upload/service panels, MFA, secure actions, login activity, audit trends, roles and integration errors; require MFA without changing practice access.
+- [ ] Verify Control Center desktop/390px, data sources, action safeguards; report any unavailable telemetry or blocked verification.
 - [x] Redesign only the homepage hero and three-step strip with existing fictional sample data; six data tests pass, signup tracking and links verified, keyboard tooltips/focus and reduced motion verified, AA text contrast and no horizontal scrolling at desktop/390px in both themes.
 - [x] Restyle the admin dashboard from the supplied light-sidebar reference using existing counts and activity data.
 - [ ] Verify the admin redesign while signed in — blocked by the required authenticator step; isolated chart layout can be checked separately.
