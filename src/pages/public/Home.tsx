@@ -68,7 +68,7 @@ export default function Home() {
       </section>
 
       <section className="uh-sec">
-        <MeshDrift variant="ember" />
+        <MeshDrift className="uh-shader-grain" />
         <div className="uh-wrap">
           <p className="uh-eyebrow" data-reveal>[ The audit ]</p>
           <h2 className="uh-h2" data-reveal>Where the money goes missing</h2>
