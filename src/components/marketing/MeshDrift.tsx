@@ -377,7 +377,8 @@ export function MeshDrift({ className = "" }: { className?: string }) {
       canvas.parentElement?.removeEventListener("pointermove", onMove);
       canvas.parentElement?.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // No loseContext(): React StrictMode remounts re-use the same canvas,
+      // and a lost context would make the second mount render nothing.
     };
   }, []);
 
