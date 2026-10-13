@@ -36,7 +36,7 @@ export function useHomeMotion(root: React.RefObject<HTMLElement | null>) {
           line.style.setProperty("--fill", String(p));
           const lis = line.querySelectorAll<HTMLElement>("li");
           const now = Math.min(lis.length - 1, Math.max(0, Math.floor(p * lis.length)));
-          lis.forEach((li, i) => { li.classList.toggle("lit", p >= i / lis.length); li.classList.toggle("now", i === now); });
+          lis.forEach((li, i) => { li.classList.toggle("lit", i < now || p >= 0.999); li.classList.toggle("now", i === now); });
         }
       });
     };
