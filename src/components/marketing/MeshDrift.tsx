@@ -397,7 +397,7 @@ export function MeshDrift({
       // No loseContext(): React StrictMode remounts re-use the same canvas,
       // and a lost context would make the second mount render nothing.
     };
-  }, []);
+  }, [variant]);
 
   return <canvas ref={ref} className={`uh-shader ${className}`} aria-hidden="true" />;
 }
