@@ -23,21 +23,12 @@ export function useHomeMotion(root: React.RefObject<HTMLElement | null>) {
       void all; void i;
     });
     const bar = el.querySelector<HTMLElement>(".uh-progress");
-    const line = el.querySelector<HTMLElement>(".uh-timeline");
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - innerHeight;
         if (bar) bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-        if (line) {
-          const r = line.getBoundingClientRect();
-          const p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
-          line.style.setProperty("--fill", String(p));
-          const lis = line.querySelectorAll<HTMLElement>("li");
-          const now = Math.min(lis.length - 1, Math.max(0, Math.floor(p * lis.length)));
-          lis.forEach((li, i) => { li.classList.toggle("lit", i < now || p >= 0.999); li.classList.toggle("now", i === now); });
-        }
       });
     };
     addEventListener("scroll", onScroll, { passive: true });
