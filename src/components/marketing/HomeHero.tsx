@@ -51,7 +51,13 @@ export function HomeHero() {
         ))}
       </div>
 
-      <div className="uh-art" aria-hidden="true"><img src={hero3d} alt="" className="uh-art-img" /></div>
+      <div className="uh-art" aria-hidden="true">
+        <span className="uh-art-glow" />
+        <div className="uh-art-float">
+          <img src={hero3d} alt="" className="uh-art-img" />
+          <img src={hero3d} alt="" className="uh-art-reflect" />
+        </div>
+      </div>
 
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>
