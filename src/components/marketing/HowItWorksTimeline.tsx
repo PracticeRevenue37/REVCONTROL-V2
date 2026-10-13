@@ -15,9 +15,14 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = s.getBoundingClientRect();
-        const span = Math.max(1, r.height - innerHeight);
+        // Fluid zoom: the page content is scaled with CSS zoom, so convert the
+        // physical viewport width into the track's local (unscaled) units.
+        const z = parseFloat(getComputedStyle(s).getPropertyValue("--uh-zoom")) || 1;
+        const pin = s.querySelector<HTMLElement>(".hw-pin");
+        const pinH = pin ? pin.getBoundingClientRect().height : innerHeight;
+        const span = Math.max(1, r.height - pinH);
         const p = reduce ? 1 : Math.min(1, Math.max(0, -r.top / span));
-        const shift = Math.max(0, t.scrollWidth - innerWidth);
+        const shift = Math.max(0, t.scrollWidth - innerWidth / z);
         t.style.transform = reduce ? "" : `translate3d(${-p * shift}px,0,0)`;
         s.style.setProperty("--hw-line", String(Math.min(1, p * 1.08)));
         const n = steps.length;

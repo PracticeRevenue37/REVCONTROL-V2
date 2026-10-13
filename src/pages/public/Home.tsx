@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
