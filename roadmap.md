@@ -1,4 +1,5 @@
 # Current request
+- [ ] Fix BAA email privacy: report exact failed content, remove signer details/attachment, add authenticated five-minute logged portal PDF download, rerun privacy tests and update report.
 - [x] Add guarded Playwright journeys at 1280px/390px, real verification inbox, print-PDF step-up, role/release/support checks and axe main pages. Python syntax and seven production-refusal tests pass; preview build passes.
 - [ ] Execute Playwright/axe — blocked by absent test-project credentials, isolated app, role fixtures and email inbox. Both viewports reported BLOCKED; one critical keyboard code finding and three warnings documented; no UI behavior changed.
 - [x] Separate-project harness, production-refusal guards, generator-only local tests, staged golden/RLS/20-run orchestration and TESTING_REPORT.md added. Local run: 50 passing assertions, one adversarial BAA-email failure; ten live stages blocked; preview build passes.

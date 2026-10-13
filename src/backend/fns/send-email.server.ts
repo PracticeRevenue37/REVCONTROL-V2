@@ -32,8 +32,8 @@ export function render(t: Outbox, base: string): { subject: string; html: string
     case "security_lockout": return { subject: "Review your account security", html: `<p><a href="${esc(`${base}/reset`)}">Review your account and reset your password</a></p>` };
     case "welcome": return wrap("Welcome - let's set up your free audit",
       `<p>Your account for ${esc(d.practice)} is ready. Next: practice profile, BAA, then upload your reports.</p>${button("Continue setup")}`);
-    case "baa_signed": return wrap("Your Business Associate Agreement is signed",
-      `<p>${esc(d.signer)} signed BAA version ${esc(d.version)}. You can view and print a copy any time in the portal.</p>${button("View the BAA")}`);
+    case "baa_signed": return { subject: "Your Business Associate Agreement is signed",
+      html: `<p>Your Business Associate Agreement was signed.</p><p><a href="${esc(`${base}/app/baa`)}">View the BAA</a></p>` };
     case "upload_problem": return wrap("One of your uploads needs attention",
       `<p>We could not finish reading a file you uploaded${d.status === "needs_mapping" ? " - a few columns need to be matched" : ""}.</p>${button("Fix the upload")}`);
     case "report_ready": return wrap("Your revenue audit report is ready", `<p>Your free audit report is ready to view in the portal.</p>${button("Open my report")}`);
@@ -52,7 +52,7 @@ export function render(t: Outbox, base: string): { subject: string; html: string
 }
 
 export async function processOutbox(db: SupabaseClient) {
-  const { deliver, providerConfigured, emailProvider, baaPdf } = await import("./email-delivery.server");
+  const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
   const { data: rows } = await db.from("email_outbox").select("id,to_email,template,data,attempts,dedupe_key,org_id")
     .in("status", ["pending", "failed"]).lt("attempts", 3).order("id").limit(50);
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
@@ -65,19 +65,7 @@ export async function processOutbox(db: SupabaseClient) {
       log(row.id, row.template, "EMAIL_NOT_CONFIGURED"); out.skipped++; continue;
     }
     const { subject, html } = render(row, base);
-    const attachments = [];
-    if (row.template === "baa_signed" && row.dedupe_key?.startsWith("baa:")) {
-      const { data: b } = await db.from("baa_agreements").select("signer_name,signer_title,baa_version,signed_at,signed_ip")
-        .eq("id", row.dedupe_key.slice(4)).maybeSingle();
-      if (b) {
-        try {
-          attachments.push({ filename: `BAA-${b.baa_version}.pdf`, contentType: "application/pdf",
-            contentBase64: await baaPdf({ practice: row.data?.practice ?? "", signer: b.signer_name, title: b.signer_title,
-              version: b.baa_version, signedAt: String(b.signed_at), ip: b.signed_ip ? String(b.signed_ip) : null }) });
-        } catch { log(row.id, row.template, "PDF_FAILED"); }
-      }
-    }
-    const r = await deliver({ to: row.to_email, subject, html, attachments });
+    const r = await deliver({ to: row.to_email, subject, html });
     if (r.ok) {
       await db.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq("id", row.id);
       log(row.id, row.template, "SENT"); out.sent++;
