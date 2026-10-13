@@ -289,7 +289,8 @@ export function MeshDrift({
     const canvas = ref.current;
     if (!canvas) return;
     const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
-    if (!gl) return;
+    // No WebGL on this device: the CSS ember fallback behind the canvas shows instead.
+    if (!gl) { canvas.dataset.gl = "off"; return; }
 
     const compile = (type: number, src: string) => {
       const sh = gl.createShader(type)!;
@@ -330,7 +331,11 @@ export function MeshDrift({
     const uSpace = u("u_space");
     const uCursor = u("u_cursor");
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The ember glow is a slow, non-flashing ambient drift, so it keeps moving
+    // even when the OS has "reduce animations" on (common default on Windows).
+    const reduced =
+      variant !== "ember" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let visible = true;
     let raf = 0;
     let start = performance.now();
     let mx = 0, my = 0, presence = 0;
@@ -356,9 +361,14 @@ export function MeshDrift({
     };
 
     const loop = (now: number) => {
-      draw(now);
+      if (visible) draw(now);
       raf = requestAnimationFrame(loop);
     };
+    // Only render sections that are on screen so five canvases stay light.
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { rootMargin: "200px" });
+    io.observe(canvas);
+    const onLost = (e: Event) => { e.preventDefault(); canvas.dataset.gl = "off"; cancelAnimationFrame(raf); };
+    canvas.addEventListener("webglcontextlost", onLost);
 
     const onMove = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
@@ -390,6 +400,8 @@ export function MeshDrift({
 
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
+      canvas.removeEventListener("webglcontextlost", onLost);
       window.removeEventListener("resize", resize);
       canvas.parentElement?.removeEventListener("pointermove", onMove);
       canvas.parentElement?.removeEventListener("pointerleave", onLeave);
@@ -399,5 +411,5 @@ export function MeshDrift({
     };
   }, [variant]);
 
-  return <canvas ref={ref} className={`uh-shader ${className}`} aria-hidden="true" />;
+  return <canvas ref={ref} className={`uh-shader uh-shader-${variant} ${className}`} aria-hidden="true" />;
 }
