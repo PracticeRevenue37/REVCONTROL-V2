@@ -17,7 +17,7 @@ const services = [
   ["Exclusion screening", "Providers and staff screened against the OIG exclusion list."],
   ["Chart-level review", "Certified coders review a sample of encounters for a second, deeper look."],
 ];
-const steps = [["Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], ["Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], ["Get your report", "A scored report with estimated opportunities and prioritized findings."], ["Act on it", "Share the action plan with your team or save a PDF for review."]];
+const steps: string[][] = [["Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], ["Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], ["Get your report", "A scored report with estimated opportunities and prioritized findings."], ["Act on it", "Share the action plan with your team or save a PDF for review."]];
 const faq = [
   ["Is the revenue audit really free?", "Yes. The Tier 1 revenue audit is free. Paid options are discussed only after you see your report."],
   ["What reports do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. Export guidance is available for your practice-management system."],
