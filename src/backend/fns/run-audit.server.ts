@@ -230,6 +230,8 @@ Use ONLY the numbers in the JSON you are given; never calculate or invent number
 Compliance items are screening results, never overpayments. Return JSON only: {"paragraphs": ["..."], "next_steps": ["...", "...", "..."]}`;
 
 async function callClaude(system: string, summary: Summary, apiKey: string, model: string) {
+  const { guardDisclosure } = await import('./_shared/disclosure.server');
+  await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, 'ai');
   const body = { model, max_tokens: 900, temperature: 0, system,
     messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }] };
   let res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST",

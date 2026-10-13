@@ -15,12 +15,30 @@ export default function EngineSettings() {
   return (
     <div>
       <PageHeader title="Engine settings" subtitle="Changes apply to the next audit run and are written to the audit log" />
+      <RetentionSetting />
       <Tabs active={tab} onChange={setTab} tabs={[["settings", "Thresholds"], ["fixes", "Fix templates"], ["rules", "Specialty rules"]]} />
       {tab === "settings" && <Settings />}
       {tab === "fixes" && <Fixes />}
       {tab === "rules" && <Rules />}
     </div>
   );
+}
+
+function RetentionSetting() {
+  const state = useAsync(async () => {
+    const { data, error } = await supabase.from('engine_settings').select('value').eq('key', 'retention.days_after_release').maybeSingle();
+    if (error) throw error;
+    return typeof data?.value === 'number' ? data.value : 180;
+  }, []);
+  const [days, setDays] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const save = async () => {
+    const value = Number(days ?? state.data ?? 180);
+    if (!Number.isInteger(value) || value < 1 || value > 3650) { setMessage('Enter 1–3650 whole days.'); return; }
+    try { await rpc('admin_set_setting', { p_key: 'retention.days_after_release', p_value: value }); setMessage('Retention period saved.'); state.reload(true); }
+    catch { setMessage('Please verify your identity and try again.'); }
+  };
+  return <Card title="Data retention"><div className="flex flex-wrap items-end gap-3"><label>Days after report release<Input type="number" min={1} max={3650} value={days ?? String(state.data ?? 180)} onChange={e => setDays(e.target.value)} /></label><Button onClick={save}>Save retention period</Button></div>{message && <Alert kind="info">{message}</Alert>}</Card>;
 }
 
 function Settings() {

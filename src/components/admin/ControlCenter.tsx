@@ -48,7 +48,7 @@ const actions = [
   { id: 'reference', label: 'Reload reference data', icon: Database, available: false, detail: 'CMS files require an official file and dataset selection on Reference data. Bulk reload is not connected.' },
   { id: 'hourly', label: 'Run hourly job now', icon: Clock3, available: true, detail: 'Run the existing hourly job, including upload reminders, alerts and configured retention/deletion processing.' },
   { id: 'emails', label: 'Resend failed emails', icon: Mail, available: true, detail: 'Process pending and failed emails within the existing three-attempt limit. Successful emails will not be resent.' },
-  { id: 'integrity', label: 'Verify audit log integrity', icon: ShieldCheck, available: false, detail: 'Cryptographic audit-log integrity verification is not configured. The audit log is available for review.' },
+  { id: 'integrity', label: 'Verify audit log integrity', icon: ShieldCheck, available: true, detail: 'Verify every stored hash and previous-row link. Confirmation and the result are recorded in the audit log.' },
   { id: 'pause', label: 'Pause Audit Guide chat', icon: Pause, available: false, detail: 'No server-side chat pause setting exists. This action requires a separately approved service control.' },
 ] as const;
 function QuickActions() {
