@@ -62,8 +62,8 @@ export function HomeHero() {
         </h1>
         <p className="uh-sub uh-in" style={{ ["--i" as string]: 4 }}>A rule-based audit of your 837P/835 data, findings in days, and chart-level review by certified coders.</p>
         <div className="uh-actions uh-in" style={{ ["--i" as string]: 5 }}>
-          <Link to="/free-audit" className="uh-btn uh-btn-cream">Start free audit <ArrowRight className="uh-arrow" /></Link>
-          <Link to="/sample-report/hearing" className="uh-btn uh-btn-ink">View sample report <ArrowRight className="uh-arrow" /></Link>
+          <Link to="/free-audit" className="uh-btn uh-btn-cream uh-flow"><ArrowRight className="uh-flow-a1" aria-hidden /><span className="uh-flow-t">Start free audit</span><span className="uh-flow-c" aria-hidden /><ArrowRight className="uh-flow-a2" aria-hidden /></Link>
+          <Link to="/sample-report/hearing" className="uh-btn uh-btn-ink uh-flow"><ArrowRight className="uh-flow-a1" aria-hidden /><span className="uh-flow-t">View sample report</span><span className="uh-flow-c" aria-hidden /><ArrowRight className="uh-flow-a2" aria-hidden /></Link>
         </div>
       </div>
 
