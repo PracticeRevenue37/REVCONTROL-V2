@@ -1,7 +1,9 @@
 import type { ReportPayload } from "@/types";
+import urevLogo from "@/assets/urev-logo.png";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
+
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits", ncci_mue: "CMS NCCI MUE limits", mpfs: "Medicare physician fee schedule", icd10: "ICD-10-CM code set",
@@ -30,7 +32,8 @@ export function Cover({ p }: { p: ReportPayload }) {
     <div className="report-section mb-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="bg-brand-800 px-6 py-8 text-white sm:px-10 sm:py-10">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-white font-serif text-xl font-bold text-brand-800">U</span>
+          <img src={urevLogo} alt="UREV" className="h-10 w-auto" />
+
           <div className="leading-tight"><div className="font-semibold">{BRAND_NAME}</div><div className="text-xs text-brand-100">{BRAND_TAGLINE}</div></div>
         </div>
         <div className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-200">Practice audit report</div>
