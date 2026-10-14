@@ -1,5 +1,6 @@
 import { BRAND_NAME } from "@/lib/constants";
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { Link, NavLink, Outlet, useLocation } from "@/lib/router-compat";
 import { Menu } from "lucide-react";
 import { Brand } from "./Brand";
@@ -25,11 +26,15 @@ export function PublicLayout() {
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState(() => { try { return localStorage.getItem("cookie_consent") === null; } catch { return false; } });
+  // While the next route's code is still loading, the router keeps the old page mounted.
+  // Only switch to the auth/audit shell once the matching route has actually resolved,
+  // so the previous page never flashes inside the new frame.
+  const resolvedPath = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname });
 
   useEffect(() => { captureUtm(loc.search); loadMarketingTags(loc.pathname); setOpen(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
 
   const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
-  const path = loc.pathname.replace(/\/+$/, "") || "/";
+  const path = (resolvedPath || loc.pathname).replace(/\/+$/, "") || "/";
   const auth = AUTH_ROUTES.includes(path);
   const bare = BARE_ROUTES.includes(path);
   const document = DOCUMENT_ROUTES.includes(path);
