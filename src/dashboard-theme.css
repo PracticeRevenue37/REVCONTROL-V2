@@ -57,8 +57,8 @@
     --ui-action: var(--dash-orange);
     --ui-action-hover: var(--dash-orange-ink);
   }
-  .practice-shell.dashboard-shell > aside,
-  .practice-shell.dashboard-shell aside[aria-label="Mobile navigation"] {
+  :is(html, html.dark) .practice-shell.dashboard-shell > aside,
+  :is(html, html.dark) .practice-shell.dashboard-shell aside[aria-label="Mobile navigation"] {
     background: var(--dash-black);
     border-color: var(--dash-sidebar-line);
     --control-ink: var(--dash-on-black);
@@ -68,12 +68,12 @@
   }
   .dashboard-shell aside img[alt="UREV"] { filter: brightness(0) invert(1); }
   .practice-shell.dashboard-shell aside :is(.text-ink-heading,.text-ink-muted,.text-slate-600) { color: var(--dash-inverse-muted); }
-  .practice-shell.dashboard-shell aside .text-ink-heading { color: var(--dash-on-black); }
+  :is(html, html.dark) .practice-shell.dashboard-shell aside .text-ink-heading { color: var(--dash-on-black); }
   .practice-shell.dashboard-shell aside .bg-brand-100 { background: var(--dash-sidebar-hover); color: var(--dash-on-black); }
   .practice-shell.dashboard-shell aside .border-line { border-color: var(--dash-sidebar-line); }
   .practice-shell.dashboard-shell nav a { border-radius: 8px; border-left: 3px solid transparent; color: var(--dash-inverse-muted); }
   .practice-shell.dashboard-shell nav a:hover { background: var(--dash-sidebar-hover); color: var(--dash-on-black); }
-  .practice-shell.dashboard-shell nav a[aria-current="page"] { background: var(--dash-sidebar-hover); color: var(--dash-orange); border-left-color: var(--dash-orange); }
+  :is(html, html.dark) .practice-shell.dashboard-shell nav a[aria-current="page"] { background: var(--dash-sidebar-hover); color: var(--dash-orange); border-left-color: var(--dash-orange); }
   .practice-shell.dashboard-shell > div > header { background: color-mix(in srgb, var(--dash-canvas) 92%, transparent); border-bottom: 1px solid var(--dash-line); backdrop-filter: blur(16px); }
   .practice-shell.dashboard-shell main { padding-top: 24px; }
   .practice-shell.dashboard-shell :is(h1,h2,h3,.text-ink-heading,.text-slate-800,.text-slate-700) { color: var(--dash-ink); }
@@ -93,8 +93,8 @@
   .practice-shell.dashboard-shell .guide-cta { background: var(--dash-on-black); color: var(--dash-black); box-shadow: none; }
   .practice-shell.dashboard-shell .guide-cta::before,
   .practice-shell.dashboard-shell .guide-cta-face::after { display: none; }
-  .practice-shell.dashboard-shell .guide-cta-face,
-  .practice-shell.dashboard-shell .guide-cta:hover .guide-cta-face { background: var(--dash-on-black); color: var(--dash-black); }
+  :is(html, html.dark) .practice-shell.dashboard-shell .guide-cta-face,
+  :is(html, html.dark) .practice-shell.dashboard-shell .guide-cta:hover .guide-cta-face { background: var(--dash-on-black); color: var(--dash-black); }
   .practice-shell.dashboard-shell .guide-cta-avatar { background: var(--dash-on-black); border-color: var(--dash-line); color: var(--dash-black); }
   .practice-shell.dashboard-shell .guide-cta-arrow { background: var(--dash-orange); color: var(--dash-black); }
   .practice-shell.dashboard-shell a:not([class*="text-"]):not(.ui-control):not(.dash-metric):not(nav a) { color: var(--dash-orange-ink); }
