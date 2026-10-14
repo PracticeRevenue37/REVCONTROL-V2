@@ -17,6 +17,6 @@ export function countBuckets(events: { at: string }[], start: number, buckets: n
   return counts;
 }
 // Staff (admin) authenticator requirement for the Control Center. Set to true to require the 6-digit code again.
-export const STAFF_MFA_REQUIRED = false;
+export const STAFF_MFA_REQUIRED = true;
 export function allowControlCenter(role: string | undefined, aal: string | undefined, mfaRequired = STAFF_MFA_REQUIRED) { return role === 'admin' && (!mfaRequired || aal === 'aal2'); }
 export const ADMIN_ACTIONS = ['hourly', 'emails'] as const;

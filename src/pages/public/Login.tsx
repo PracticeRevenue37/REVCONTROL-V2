@@ -28,9 +28,7 @@ export default function Login() {
     const destination = next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : (isInternal(ctx.role) ? '/admin' : '/app');
     // Send to the code screen only when this account has two-step verification turned on.
     if (isInternal(ctx.role) && ctx.aal !== 'aal2') {
-      supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
-        nav(data && data.nextLevel === 'aal2' ? '/mfa' : destination, { replace: true });
-      });
+      nav('/mfa', { replace: true });
     } else {
       nav(destination, { replace: true });
     }
