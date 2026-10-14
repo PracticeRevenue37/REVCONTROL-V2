@@ -24,7 +24,9 @@ export default function Login() {
 
   useEffect(() => {
     if (!session || !ctx) return;
-    const next = q.get('next');
+    let next = q.get('next');
+    // Unwrap a stacked "/login?next=/login?next=..." so sign-in lands on the real page.
+    while (next?.startsWith('/login')) next = new URLSearchParams(next.split('?')[1] ?? '').get('next');
     const destination = next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : (isInternal(ctx.role) ? '/admin' : '/app');
     // Send to the code screen only when this account has two-step verification turned on.
     if (isInternal(ctx.role) && ctx.aal !== 'aal2') {
