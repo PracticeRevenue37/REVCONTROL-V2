@@ -6,13 +6,16 @@ import { rpc } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, PageHeader } from '@/components/ui';
 import EngineSettings from './EngineSettings';
-const sections = [['branding','Branding',Building2],['email','Email provider',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
+import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
+import { KeyRound } from 'lucide-react';
+const sections = [['account','Two-step verification',KeyRound],['branding','Branding',Building2],['email','Email provider',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
 
 export default function AdvancedAdminSettings() {
-  const [tab, setTab] = useState('branding');
+  const [tab, setTab] = useState('account');
   return <div><PageHeader title="Admin settings" /><div className="settings-layout"><nav aria-label="Admin settings sections" className="settings-nav">
     {sections.map(([id,label,Icon]) => <Button key={id} variant="ghost" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon className="h-4 w-4 shrink-0" />{label}</Button>)}
   </nav><div className="settings-content">
+    {tab === 'account' && <TwoFactorCard />}
     {tab === 'branding' && <Card title="Email branding"><UnavailableRows rows={['From name','From email']} /><p className="settings-unavailable">Sender settings are managed securely outside this page. Editing them here is not connected.</p></Card>}
     {tab === 'email' && <Card title="Transactional email"><UnavailableRows rows={['Resend','Postmark']} /><p className="settings-unavailable">The configured provider cannot be verified from this page. Provider switching is not connected here.</p></Card>}
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Internal MFA','Required for admin, coder and sales'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
