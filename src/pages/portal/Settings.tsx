@@ -41,7 +41,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "security" && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><PasswordSettings /><TwoStepCard /><ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
+      {tab === "security" && <>{PRACTICE_MFA_SETUP_ENABLED && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert></>}<PasswordSettings />{PRACTICE_MFA_SETUP_ENABLED && <TwoStepCard />}<ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
       {tab === "privacy" && <Privacy />}
       {tab === 'appearance' && <AppearanceSettings />}
       {tab === 'notifications' && <Notifications />}
