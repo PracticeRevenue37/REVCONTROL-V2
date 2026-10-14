@@ -1188,3 +1188,17 @@ html.uh-zoomed .uh-burger { display:none; }
 @media print { .auth-shell { display:none; } }
 .auth-shell[data-banner="on"] { padding-bottom:132px; }
 .auth-banner { background:#fff; border-top-color:#E6E6E6; }
+
+/* Two-factor authentication settings card */
+:root { --tfa-surface: #F6F5F1; --tfa-line: #E6E4DE; --tfa-lime: #C6F432; --tfa-lime-ink: #0A0A0A; --tfa-ink: #0A0A0A; --tfa-muted: #5B6676; }
+html.dark { --tfa-surface: #1A1A19; --tfa-line: #2E2E2C; --tfa-ink: #F5F4EF; --tfa-muted: #A8B0BC; }
+.tfa-card { display:flex; flex-direction:column; gap:20px; width:100%; padding:22px 24px; border-radius:20px; background:var(--tfa-surface); border:1px solid var(--tfa-line); color:var(--tfa-ink); }
+.tfa-title { font-size:15px; font-weight:700; margin:0; }
+.tfa-sub { font-size:14px; color:var(--tfa-muted); margin:4px 0 0; }
+.tfa-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.tfa-status { font-size:14px; margin:0; }
+.tfa-btn { border-radius:999px; padding:10px 18px; font-size:14px; font-weight:600; background:var(--tfa-lime); color:var(--tfa-lime-ink); border:1px solid var(--tfa-lime); transition:filter .15s; }
+.tfa-btn:hover:not(:disabled) { filter:brightness(.95); }
+.tfa-btn:disabled { opacity:.6; cursor:not-allowed; }
+.tfa-btn--outline { background:transparent; color:var(--tfa-ink); border-color:var(--tfa-line); }
+.tfa-btn:focus-visible { outline:2px solid var(--tfa-ink); outline-offset:2px; }
