@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
-import { isInternal, useAuth } from "@/lib/auth";
+import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 
 /** MFA for internal roles (PRD 5, 13.2): enroll an authenticator app once, then verify at each sign-in. */
