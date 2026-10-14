@@ -30,12 +30,14 @@ export default function Login() {
     const destination = next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : (isInternal(ctx.role) ? '/admin' : '/app');
     // Send to the code screen only when this account has two-step verification turned on
     // (a verified authenticator exists — enabled by the user in Settings, or enrolled staff).
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
-      nav('/mfa', { replace: true });
-    } else {
-      nav(destination, { replace: true });
-    }
+    void (async () => {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        nav('/mfa', { replace: true });
+      } else {
+        nav(destination, { replace: true });
+      }
+    })();
   }, [session, ctx, nav, q]);
 
   const submit = async (e: FormEvent) => {
