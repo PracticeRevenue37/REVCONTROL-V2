@@ -3,7 +3,7 @@ import { useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import { useAuth } from "@/lib/auth";
+import { useAuth, PRACTICE_MFA_SETUP_ENABLED } from "@/lib/auth";
 import { LEAD_STATUS_LABEL, dateTime } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, PageHeader, Select, Table, Tabs } from "@/components/ui";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
