@@ -8,7 +8,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="p-8"><Spinner /></div>;
-  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!session) {
+    if (loc.pathname === "/login") return null; // avoid stacking /login?next=/login?next=...
+    return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  }
   return <>{children}</>;
 }
 
