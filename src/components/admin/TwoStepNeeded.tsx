@@ -1,5 +1,4 @@
 import { ShieldCheck } from 'lucide-react';
-import { Link } from '@/lib/router-compat';
 
 /** Quiet empty state shown when protected admin data is not available (e.g. two-step verification off). No prompts — the admin enables it herself in Settings. */
 export function TwoStepNeeded({ area }: { area: string }) {
