@@ -3,7 +3,7 @@ import { useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import { useAuth } from "@/lib/auth";
+import { useAuth, PRACTICE_MFA_SETUP_ENABLED } from "@/lib/auth";
 import { LEAD_STATUS_LABEL, dateTime } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, PageHeader, Select, Table, Tabs } from "@/components/ui";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
@@ -41,7 +41,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "security" && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert><PasswordSettings /><TwoStepCard /><ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
+      {tab === "security" && <>{PRACTICE_MFA_SETUP_ENABLED && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert></>}<PasswordSettings />{PRACTICE_MFA_SETUP_ENABLED && <TwoStepCard />}<ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
       {tab === "privacy" && <Privacy />}
       {tab === 'appearance' && <AppearanceSettings />}
       {tab === 'notifications' && <Notifications />}
