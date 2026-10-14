@@ -21,12 +21,11 @@ export default function Mfa() {
       const { data } = await supabase.auth.mfa.listFactors();
       const verified = data?.totp?.find((f) => f.status === "verified");
       if (verified) { setFactorId(verified.id); return; }
-      for (const f of data?.all ?? []) if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-      const en = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Authenticator ${Date.now()}` });
-      if (en.error) { setErr(errorText(en.error)); return; }
-      setFactorId(en.data.id); setQr(en.data.totp.qr_code); setSecret(en.data.totp.secret);
+      // Two-step verification is opt-in: setup happens only from Settings, never at sign-in.
+      const { data: c } = await supabase.rpc("my_context");
+      nav(isInternal((c as { role?: Role } | null)?.role) ? "/admin" : "/app", { replace: true });
     })();
-  }, []);
+  }, [nav]);
 
   const home = isInternal(ctx?.role) ? "/admin" : "/app";
   useEffect(() => { if (ctx?.aal === "aal2") nav(home, { replace: true }); }, [ctx?.aal, nav, home]);
