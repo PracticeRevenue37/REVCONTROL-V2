@@ -40,9 +40,9 @@ export function RequireInternal({ children, roles }: { children: ReactNode; role
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (!isInternal(ctx.role)) return <Navigate to="/app" replace />;
-  if (ctx.aal !== "aal2") return <Navigate to="/mfa" replace />;
   if (roles && !roles.includes(ctx.role)) return <Navigate to="/admin" replace />;
-  return <>{children}</>;
+  // Ask for the 6-digit code only when this user has actually turned on two-step verification.
+  return <NeedsCode>{children}</NeedsCode>;
 }
 
 export function Owner({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
