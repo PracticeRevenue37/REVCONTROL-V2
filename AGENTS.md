@@ -18,6 +18,7 @@
 - Shared interaction states live in src/styles.css. Why: keep interaction behavior consistent across areas.
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
 - Practice dashboard charts are composed in a browser-safe AuditOverview component from the existing published ReportPayload; dashboard-only styles use global semantic tokens. Why: visual changes must not alter audit calculations or other portal pages.
+- Practice dashboard theme overrides live in a screen-only stylesheet scoped to the dashboard shell. Why: landing-matched colors must not change admin styling, other portal views or printed reports.
 - Homepage presentation uses landing-scoped semantic CSS roles and existing signup/report destinations. Why: reference-based styling must not change other public pages or audit logic.
 - The homepage hero preview selects score, findings and aging blocks directly from the fictional report payload through sample-hero-preview. Why: website figures must remain identical to the sample without changing audit calculations.
 - Audit Guide presentation uses AI Elements transcript/composer primitives and chat-scoped semantic tokens; its AI endpoint stays unchanged. Why: improve chat usability without changing backend behavior or other pages.
