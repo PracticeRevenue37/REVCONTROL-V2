@@ -16,5 +16,7 @@ export function countBuckets(events: { at: string }[], start: number, buckets: n
   for (const e of events) { const i = Math.floor((Date.parse(e.at) - start) / width); if (i >= 0 && i < buckets) counts[i] += 1; }
   return counts;
 }
-export function allowControlCenter(role: string | undefined, aal: string | undefined) { return role === 'admin' && aal === 'aal2'; }
+// Staff (admin) authenticator requirement for the Control Center. Set to true to require the 6-digit code again.
+export const STAFF_MFA_REQUIRED = false;
+export function allowControlCenter(role: string | undefined, aal: string | undefined, mfaRequired = STAFF_MFA_REQUIRED) { return role === 'admin' && (!mfaRequired || aal === 'aal2'); }
 export const ADMIN_ACTIONS = ['hourly', 'emails'] as const;
