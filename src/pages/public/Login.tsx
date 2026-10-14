@@ -28,12 +28,16 @@ export default function Login() {
     // Unwrap a stacked "/login?next=/login?next=..." so sign-in lands on the real page.
     while (next?.startsWith('/login')) next = new URLSearchParams(next.split('?')[1] ?? '').get('next');
     const destination = next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : (isInternal(ctx.role) ? '/admin' : '/app');
-    // Send to the code screen only when this account has two-step verification turned on.
-    if (isInternal(ctx.role) && ctx.aal !== 'aal2') {
-      nav('/mfa', { replace: true });
-    } else {
-      nav(destination, { replace: true });
-    }
+    // Send to the code screen only when this account has two-step verification turned on
+    // (a verified authenticator exists — enabled by the user in Settings, or enrolled staff).
+    void (async () => {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        nav('/mfa', { replace: true });
+      } else {
+        nav(destination, { replace: true });
+      }
+    })();
   }, [session, ctx, nav, q]);
 
   const submit = async (e: FormEvent) => {
