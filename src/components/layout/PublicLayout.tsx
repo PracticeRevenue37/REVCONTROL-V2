@@ -63,7 +63,7 @@ export function PublicLayout() {
       <main className="flex-1">{auth ? <AuthShell bannerOpen={banner}><Outlet /></AuthShell> : <Outlet />}</main>
       {!bare && (
         <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
-          <MeshDrift variant="ember" />
+          <MeshDrift />
           <div className="relative z-[1] mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
             <div>
               <Brand light />
