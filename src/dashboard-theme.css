@@ -1,0 +1,103 @@
+/* Landing-matched practice dashboard; screen-only so reports keep print styling. */
+@media screen {
+  .practice-shell.dashboard-shell {
+    --dash-canvas: #F3EEE7;
+    --dash-surface: #FFFCF8;
+    --dash-ink: #0A0A0A;
+    --dash-muted: #5B6676;
+    --dash-line: #DED6CC;
+    --dash-tile-a: #FBE4D7;
+    --dash-tile-b: #FFFCF8;
+    --dash-tile-c: #F1E9DF;
+    --dash-tile-d: #FFFCF8;
+    --dash-chart-a: #E0531C;
+    --dash-chart-b: #424242;
+    --dash-chart-c: #C18A58;
+    --dash-chart-d: #8C7380;
+    --dash-chart-e: #8A7B63;
+    --dash-black: #0A0A0A;
+    --dash-on-black: #FFF8F1;
+    --dash-inverse-muted: #C7BFB8;
+    --dash-sidebar-line: #303030;
+    --dash-sidebar-hover: #202020;
+    --dash-orange: #FF5A1F;
+    --dash-orange-ink: #B8320F;
+    --control-bg: var(--dash-canvas);
+    --control-card: var(--dash-surface);
+    --control-ink: var(--dash-ink);
+    --control-muted: var(--dash-muted);
+    --control-line: var(--dash-line);
+    --ui-action: var(--dash-black);
+    --ui-action-hover: var(--dash-orange-ink);
+    --ui-soft: var(--dash-tile-a);
+    --chat-surface: var(--dash-surface);
+    --chat-ink: var(--dash-ink);
+    --chat-muted: var(--dash-muted);
+    --chat-line: var(--dash-line);
+    --dash-shadow: 0 6px 22px -16px color-mix(in srgb, var(--dash-black) 25%, transparent);
+    background: var(--dash-canvas);
+    color: var(--dash-ink);
+  }
+  html.dark .practice-shell.dashboard-shell {
+    --dash-canvas: #121212;
+    --dash-surface: #1C1B1A;
+    --dash-ink: #F3EEE7;
+    --dash-muted: #BFB6AE;
+    --dash-line: #393430;
+    --dash-tile-a: #35231C;
+    --dash-tile-b: #1C1B1A;
+    --dash-tile-c: #27231E;
+    --dash-tile-d: #1C1B1A;
+    --dash-chart-a: #FF7848;
+    --dash-chart-b: #BFB6AE;
+    --dash-chart-c: #D6A271;
+    --dash-chart-d: #B397A2;
+    --dash-chart-e: #B4A07E;
+    --dash-orange-ink: #FF9870;
+    --ui-action: var(--dash-orange);
+    --ui-action-hover: var(--dash-orange-ink);
+  }
+  .practice-shell.dashboard-shell > aside,
+  .practice-shell.dashboard-shell aside[aria-label="Mobile navigation"] {
+    background: var(--dash-black);
+    border-color: var(--dash-sidebar-line);
+    --control-ink: var(--dash-on-black);
+    --control-muted: var(--dash-inverse-muted);
+    --control-line: var(--dash-sidebar-line);
+    --ui-soft: var(--dash-sidebar-hover);
+  }
+  .dashboard-shell aside img[alt="UREV"] { filter: brightness(0) invert(1); }
+  .practice-shell.dashboard-shell aside :is(.text-ink-heading,.text-ink-muted,.text-slate-600) { color: var(--dash-inverse-muted); }
+  .practice-shell.dashboard-shell aside .text-ink-heading { color: var(--dash-on-black); }
+  .practice-shell.dashboard-shell aside .bg-brand-100 { background: var(--dash-sidebar-hover); color: var(--dash-on-black); }
+  .practice-shell.dashboard-shell aside .border-line { border-color: var(--dash-sidebar-line); }
+  .practice-shell.dashboard-shell nav a { border-radius: 8px; border-left: 3px solid transparent; color: var(--dash-inverse-muted); }
+  .practice-shell.dashboard-shell nav a:hover { background: var(--dash-sidebar-hover); color: var(--dash-on-black); }
+  .practice-shell.dashboard-shell nav a[aria-current="page"] { background: var(--dash-sidebar-hover); color: var(--dash-orange); border-left-color: var(--dash-orange); }
+  .practice-shell.dashboard-shell > div > header { background: color-mix(in srgb, var(--dash-canvas) 92%, transparent); border-bottom: 1px solid var(--dash-line); backdrop-filter: blur(16px); }
+  .practice-shell.dashboard-shell main { padding-top: 24px; }
+  .practice-shell.dashboard-shell :is(h1,h2,h3,.text-ink-heading,.text-slate-800,.text-slate-700) { color: var(--dash-ink); }
+  .practice-shell.dashboard-shell :is(.text-ink-muted,.text-slate-500,.text-slate-600) { color: var(--dash-muted); }
+  .practice-shell.dashboard-shell .dash-hero { background: var(--dash-black); border: 0; border-radius: 0; box-shadow: none; padding: 28px; }
+  .practice-shell.dashboard-shell .dash-hero h1 { color: var(--dash-on-black); font-weight: 500; }
+  .practice-shell.dashboard-shell .dash-hero .text-ink-muted { color: var(--dash-inverse-muted); }
+  .practice-shell.dashboard-shell .dash-metric { border: 1px solid var(--dash-line); box-shadow: var(--dash-shadow); color: var(--dash-ink); }
+  .practice-shell.dashboard-shell .dash-metric-icon { background: var(--dash-surface); color: var(--dash-orange-ink); border-radius: 8px; }
+  .practice-shell.dashboard-shell :is(.dash-panel,.ui-card) { background: var(--dash-surface); border-color: var(--dash-line); box-shadow: var(--dash-shadow); }
+  .practice-shell.dashboard-shell .bg-slate-100 { background: var(--dash-line); }
+  .practice-shell.dashboard-shell .bg-brand-700 { background: var(--dash-orange); }
+  .practice-shell.dashboard-shell .hover\:bg-slate-50:hover { background: var(--dash-tile-c); }
+  .practice-shell.dashboard-shell .ui-primary { background: var(--ui-action); color: var(--dash-on-black); }
+  html.dark .practice-shell.dashboard-shell .ui-primary { color: var(--dash-black); }
+  .practice-shell.dashboard-shell .ui-primary:hover { background: var(--ui-action-hover); }
+  .practice-shell.dashboard-shell .guide-cta { background: var(--dash-on-black); color: var(--dash-black); box-shadow: none; }
+  .practice-shell.dashboard-shell .guide-cta::before,
+  .practice-shell.dashboard-shell .guide-cta-face::after { display: none; }
+  .practice-shell.dashboard-shell .guide-cta-face,
+  .practice-shell.dashboard-shell .guide-cta:hover .guide-cta-face { background: var(--dash-on-black); color: var(--dash-black); }
+  .practice-shell.dashboard-shell .guide-cta-avatar { background: var(--dash-on-black); border-color: var(--dash-line); color: var(--dash-black); }
+  .practice-shell.dashboard-shell .guide-cta-arrow { background: var(--dash-orange); color: var(--dash-black); }
+  .practice-shell.dashboard-shell a:not([class*="text-"]):not(.ui-control):not(.dash-metric):not(nav a) { color: var(--dash-orange-ink); }
+  .practice-shell.dashboard-shell :is(a,button):focus-visible { outline-color: var(--dash-orange); }
+  @media (max-width: 640px) { .practice-shell.dashboard-shell .dash-hero { padding: 22px 18px; } }
+}
