@@ -44,9 +44,8 @@ export function RequireInternal({ children, roles }: { children: ReactNode; role
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (!isInternal(ctx.role)) return <Navigate to="/app" replace />;
   if (roles && !roles.includes(ctx.role)) return <Navigate to="/admin" replace />;
-  // Staff always verify with the authenticator code (enrolment happens on the code screen).
-  if (ctx.aal !== "aal2") return <Navigate to="/mfa" replace />;
-  return <>{children}</>;
+  // Ask for the 6-digit code only when this account has two-step verification turned on.
+  return <NeedsCode>{children}</NeedsCode>;
 }
 
 export function Owner({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
