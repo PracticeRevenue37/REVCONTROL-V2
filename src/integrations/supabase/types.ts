@@ -1593,6 +1593,54 @@ export type Database = {
           },
         ]
       }
+      mfa_pending_setups: {
+        Row: {
+          created_at: string
+          expires_at: string
+          factor_id: string
+          payload_enc: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          factor_id: string
+          payload_enc: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          factor_id?: string
+          payload_enc?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       npi_lookups: {
         Row: {
           enumeration_type: string | null
@@ -3290,6 +3338,7 @@ export type Database = {
         Args: { p_encounter: string; p_unavailable?: boolean }
         Returns: undefined
       }
+      mfa_end_all_sessions: { Args: { p_user: string }; Returns: number }
       my_context: { Args: never; Returns: Json }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
