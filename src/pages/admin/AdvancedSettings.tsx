@@ -1,3 +1,4 @@
+import { ensureStepUp } from '@/lib/security-client';
 import { useState } from 'react';
 import { Building2, Mail, ShieldCheck, Database, ToggleLeft, Plug } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,8 +26,8 @@ function StaffMfaSetting() {
     setBusy(true); setError(null);
     // Close the warning first so the identity check is the only open dialog and can receive typing.
     setConfirm(false);
-    try { await rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
-    catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save. Please try again.'); }
+    try { await ensureStepUp(); const { error: saveError } = await supabase.rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); if (saveError) throw new Error(`Could not save: ${saveError.message}`); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
+    catch (e) { toast.error(e instanceof Error && e.message !== 'Verification cancelled.' ? e.message : 'Identity check was cancelled. Please try again.'); }
     finally { setBusy(false); }
   };
   return <Card title="Require two-step sign-in for staff accounts"><Loadable state={state}>{() => <div className="settings-row"><span className="text-sm">{on ? 'On' : 'Off'} — admin, coder and sales {on ? 'must enter an authenticator code' : 'can sign in with just their password'}.</span><Button variant={on ? 'secondary' : 'primary'} onClick={() => { setError(null); setConfirm(true); }}>{on ? 'Turn off' : 'Turn on'}</Button></div>}</Loadable>
