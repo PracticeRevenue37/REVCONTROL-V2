@@ -19,6 +19,7 @@ import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-
 import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit'
 import { Route as PublicLoginRouteImport } from './routes/_public.login'
 import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
+import { Route as PublicMfaChallengeRouteImport } from './routes/_public.mfa-challenge'
 import { Route as PublicPrivacyRouteImport } from './routes/_public.privacy'
 import { Route as PublicResetRouteImport } from './routes/_public.reset'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
@@ -114,6 +115,11 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
 const PublicMfaRoute = PublicMfaRouteImport.update({
   id: '/mfa',
   path: '/mfa',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicMfaChallengeRoute = PublicMfaChallengeRouteImport.update({
+  id: '/mfa-challenge',
+  path: '/mfa-challenge',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
+  '/mfa-challenge': typeof PublicMfaChallengeRoute
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -412,6 +419,7 @@ export interface FileRoutesByTo {
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
+  '/mfa-challenge': typeof PublicMfaChallengeRoute
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/_public/free-audit': typeof PublicFreeAuditRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/mfa': typeof PublicMfaRoute
+  '/_public/mfa-challenge': typeof PublicMfaChallengeRoute
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/reset': typeof PublicResetRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/free-audit'
     | '/login'
     | '/mfa'
+    | '/mfa-challenge'
     | '/privacy'
     | '/reset'
     | '/reset-password'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
     | '/free-audit'
     | '/login'
     | '/mfa'
+    | '/mfa-challenge'
     | '/privacy'
     | '/reset'
     | '/reset-password'
@@ -641,6 +652,7 @@ export interface FileRouteTypes {
     | '/_public/free-audit'
     | '/_public/login'
     | '/_public/mfa'
+    | '/_public/mfa-challenge'
     | '/_public/privacy'
     | '/_public/reset'
     | '/_public/reset-password'
@@ -776,6 +788,13 @@ declare module '@tanstack/react-router' {
       path: '/mfa'
       fullPath: '/mfa'
       preLoaderRoute: typeof PublicMfaRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/mfa-challenge': {
+      id: '/_public/mfa-challenge'
+      path: '/mfa-challenge'
+      fullPath: '/mfa-challenge'
+      preLoaderRoute: typeof PublicMfaChallengeRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/privacy': {
@@ -1121,6 +1140,7 @@ interface PublicRouteChildren {
   PublicFreeAuditRoute: typeof PublicFreeAuditRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicMfaRoute: typeof PublicMfaRoute
+  PublicMfaChallengeRoute: typeof PublicMfaChallengeRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResetRoute: typeof PublicResetRoute
   PublicResetPasswordRoute: typeof PublicResetPasswordRoute
@@ -1136,6 +1156,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicFreeAuditRoute: PublicFreeAuditRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicMfaRoute: PublicMfaRoute,
+  PublicMfaChallengeRoute: PublicMfaChallengeRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResetRoute: PublicResetRoute,
   PublicResetPasswordRoute: PublicResetPasswordRoute,
