@@ -109,7 +109,14 @@ export async function handleMfa(request: Request) {
       if (target === auth.user.id) return json({ error: "You can't reset your own two-step sign-in" }, 400);
       const { data: prof } = await db.from('profiles').select('org_id').eq('id', target).maybeSingle();
       if (!prof) return json({ error: 'User not found' }, 404);
-      await removeAllFactors(target);
+      // One-time approval (2 min) so the staff-MFA watcher treats this removal as approved.
+      await db.from('mfa_reset_approvals' as never).upsert({ user_id: target, approved_by: auth.user.id, expires_at: new Date(Date.now() + 120_000).toISOString() } as never);
+      try {
+        await removeAllFactors(target);
+        await db.from('staff_mfa_state' as never).upsert({ user_id: target, had_verified: false, updated_at: new Date().toISOString() } as never);
+      } finally {
+        await db.from('mfa_reset_approvals' as never).delete().eq('user_id', target);
+      }
       const { data: ended } = await db.rpc('mfa_end_all_sessions' as never, { p_user: target } as never);
       await log(auth.user.id, 'mfa_reset_by_admin', target, prof.org_id);
       await securityEmail(target, 'mfa_reset', prof.org_id);
@@ -169,6 +176,8 @@ export async function handleMfa(request: Request) {
       const list = await db2.auth.admin.mfa.listFactors({ userId: uid });
       for (const f of list.data?.factors ?? []) await db2.auth.admin.mfa.deleteFactor({ id: f.id, userId: uid });
       await db2.from('mfa_pending_setups').delete().eq('user_id', uid);
+      // Recovery-code use is an approved removal; staff must set up a new authenticator.
+      await db2.from('staff_mfa_state' as never).upsert({ user_id: uid, had_verified: false, updated_at: new Date().toISOString() } as never);
       await log(uid, 'mfa_recovery_code_login', uid, me.orgId);
       await securityEmail(uid, 'mfa_recovery_used', me.orgId);
       return json({ ok: true, setup_required: isStaffRole(me.role as never) });
