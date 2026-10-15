@@ -86,7 +86,11 @@ export function TwoFactorCard() {
         {setup && !done && (
           <form onSubmit={verify} className="space-y-3">
             <p className="text-sm">1. Scan this QR code with your authenticator app.</p>
-            <img src={setup.qr} alt="Authenticator QR code" className="h-44 w-44 rounded bg-white p-2" />
+            <img
+              src={setup.qr.startsWith('data:') ? setup.qr : `data:image/svg+xml;utf8,${encodeURIComponent(setup.qr)}`}
+              alt="Authenticator QR code"
+              className="h-44 w-44 rounded bg-white p-2"
+            />
             <p className="break-all text-xs text-muted-foreground">Can't scan? Enter this key: <span className="font-mono">{setup.secret}</span></p>
             <Field label="2. Enter the 6-digit code">
               <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
