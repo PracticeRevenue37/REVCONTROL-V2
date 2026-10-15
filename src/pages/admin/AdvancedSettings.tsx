@@ -9,7 +9,6 @@ import EngineSettings from './EngineSettings';
 import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { KeyRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { ensureStepUp } from '@/lib/security-client';
 
 function StaffMfaSetting() {
   const { refresh } = useAuth();
