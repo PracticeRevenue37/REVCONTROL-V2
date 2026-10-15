@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button, Field, Input, Modal, Select } from '@/components/ui';
 import { registerVerification, securityRequest } from '@/lib/security-client';
+import { supabase } from '@/lib/supabase';
 
 export function StepUpProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<{ resolve: () => void; reject: (error: Error) => void }[]>([]);
@@ -8,7 +9,17 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hasAuthenticator, setHasAuthenticator] = useState(false);
   useEffect(() => { registerVerification(request => setRequests(existing => [...existing, request])); return () => registerVerification(null); }, []);
+  // Only offer the authenticator option when the account has a verified authenticator.
+  useEffect(() => {
+    if (requests.length === 0) return;
+    void supabase.auth.mfa.listFactors().then(({ data }) => {
+      const has = !!data?.totp?.some(f => f.status === 'verified');
+      setHasAuthenticator(has);
+      if (!has) { setMethod('password'); setValue(''); }
+    });
+  }, [requests.length > 0]);
   const close = () => { requests.forEach(r => r.reject(new Error('Verification cancelled.'))); setRequests([]); setValue(''); setError(null); };
   const verify = async () => {
     setBusy(true); setError(null);
@@ -22,7 +33,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void verify(); }}>
       <p className="text-sm text-ink-muted">Confirm your identity before continuing with this sensitive action.</p>
       {error && <Alert kind="error">{error}</Alert>}
-      <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={[["password","Password"],["mfa","Authenticator code"]]} /></Field>
+      <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={hasAuthenticator ? [["password","Password"],["mfa","Authenticator code"]] : [["password","Password"]]} /></Field>
       <Field label={method === 'password' ? 'Current password' : '6-digit authenticator code'}><Input required type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} inputMode={method === 'password' ? undefined : 'numeric'} maxLength={method === 'password' ? 128 : 6} value={value} onChange={e => setValue(e.target.value)} /></Field>
       <div className="flex gap-2"><Button type="submit" loading={busy} disabled={!value}>Verify and continue</Button><Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button></div>
     </form>
