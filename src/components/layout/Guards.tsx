@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { Navigate, useLocation } from "@/lib/router-compat";
-import { isInternal, useAuth, TWO_STEP_SIGNIN_ENABLED, type Role } from "@/lib/auth";
+import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
 import { needsCodeScreen } from "@/lib/mfa-policy";
 
@@ -22,7 +22,7 @@ export function RequirePractice({ children }: { children: ReactNode }) {
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (isInternal(ctx.role)) return <Navigate to="/admin" replace />;
-  if (!TWO_STEP_SIGNIN_ENABLED) return <>{children}</>;
+  // Practice users are only asked for a code once they have turned two-step on themselves.
   return <NeedsCode>{children}</NeedsCode>;
 }
 
@@ -31,8 +31,9 @@ function NeedsCode({ children }: { children: ReactNode }) {
   const { ctx } = useAuth();
   const [state, setState] = useState<"checking" | "ok" | "code">("checking");
   useEffect(() => {
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
-      setState(needsCodeScreen(ctx?.role, data, ctx?.mfa_required !== false) ? "code" : "ok"));
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      .then(({ data, error }) => setState(error ? "code" : needsCodeScreen(ctx?.role, data, ctx?.mfa_required !== false) ? "code" : "ok"))
+      .catch(() => setState("code")); // fail closed: the code screen re-checks and lets users without a factor through
   }, [ctx?.role, ctx?.mfa_required]);
   if (state === "checking") return <div className="p-8"><Spinner /></div>;
   if (state === "code") return <Navigate to="/mfa" replace />;
