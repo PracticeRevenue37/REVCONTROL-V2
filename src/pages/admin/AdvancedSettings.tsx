@@ -24,8 +24,10 @@ function StaffMfaSetting() {
   const on = state.data !== false;
   const save = async () => {
     setBusy(true); setError(null);
-    try { await ensureStepUp(); await rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); setConfirm(false); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
-    catch { setError('Please verify your identity and try again.'); }
+    // Close the warning first so the identity check is the only open dialog and can receive typing.
+    setConfirm(false);
+    try { await rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
+    catch { toast.error('Identity check did not finish. Please try again.'); }
     finally { setBusy(false); }
   };
   return <Card title="Require two-step sign-in for staff accounts"><Loadable state={state}>{() => <div className="settings-row"><span className="text-sm">{on ? 'On' : 'Off'} — admin, coder and sales {on ? 'must enter an authenticator code' : 'can sign in with just their password'}.</span><Button variant={on ? 'secondary' : 'primary'} onClick={() => { setError(null); setConfirm(true); }}>{on ? 'Turn off' : 'Turn on'}</Button></div>}</Loadable>
