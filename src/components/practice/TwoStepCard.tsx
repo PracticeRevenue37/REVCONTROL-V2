@@ -3,9 +3,12 @@ import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { Alert, Badge, Button, Card, Field, Input, Spinner } from "@/components/ui";
 import { ensureStepUp } from '@/lib/security-client';
+import { useAuth } from '@/lib/auth';
+import { canTurnOffTwoStep } from '@/lib/mfa-policy';
 
 /** Optional two-step sign-in with an authenticator app (6-digit code). */
 export function TwoStepCard() {
+  const { ctx } = useAuth();
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
@@ -45,7 +48,7 @@ export function TwoStepCard() {
   };
 
   const turnOff = async () => {
-    if (!activeId || !confirm("Turn off two-step sign-in? Your account will only need your password.")) return;
+    if (!activeId || !confirm("Turn off two-step sign-in? Your current authenticator code will stop working. If you turn it on again, delete the old entry in your app and scan the new QR code.")) return;
     setBusy(true); setMsg(null);
     try { await ensureStepUp(); } catch { setBusy(false); setMsg({kind:'error',text:'Please verify your identity again.'}); return; }
     const r = await supabase.auth.mfa.unenroll({ factorId: activeId });
@@ -78,7 +81,7 @@ export function TwoStepCard() {
               </div>
             </form>
           )}
-          {activeId && <Button variant="danger" onClick={turnOff} loading={busy}>Turn off</Button>}
+          {activeId && (canTurnOffTwoStep(ctx?.role) ? <Button variant="danger" onClick={turnOff} loading={busy}>Turn off</Button> : <p className="text-sm">Two-step sign-in is required for staff accounts and can't be turned off.</p>)}
         </div>
       )}
     </Card>

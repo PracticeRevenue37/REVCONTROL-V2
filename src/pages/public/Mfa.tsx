@@ -1,29 +1,46 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
-import { errorText } from "@/lib/api";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
+import { clearPendingSetup, qrSrc, readPendingSetup, savePendingSetup } from "@/lib/mfa-policy";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 
-/** MFA for internal roles (PRD 5, 13.2): enroll an authenticator app once, then verify at each sign-in. */
+type Setup = { id: string; qr: string; secret: string };
+
+/** Sign-in code screen. Staff without an authenticator set it up here (PRD 13.2). */
 export default function Mfa() {
   const nav = useNavigate();
   const { ctx, refresh, signOut } = useAuth();
   const [factorId, setFactorId] = useState<string | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null);
+  const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lost, setLost] = useState(false);
 
   useEffect(() => {
     (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const userId = u.user?.id;
+      if (!userId) return;
       const { data } = await supabase.auth.mfa.listFactors();
       const verified = data?.totp?.find((f) => f.status === "verified");
-      if (verified) { setFactorId(verified.id); return; }
-      // Two-step verification is opt-in: setup happens only from Settings, never at sign-in.
+      if (verified) { clearPendingSetup(); setFactorId(verified.id); return; }
       const { data: c } = await supabase.rpc("my_context");
-      nav(isInternal((c as { role?: Role } | null)?.role) ? "/admin" : "/app", { replace: true });
+      const role = (c as { role?: Role } | null)?.role;
+      // Practice users turn two-step on from Settings; only staff set it up at sign-in.
+      if (!isInternal(role)) { nav("/app", { replace: true }); return; }
+      const all = data?.all ?? [];
+      const pending = readPendingSetup(userId);
+      if (pending && all.some((f) => f.id === pending.id && f.status !== "verified")) {
+        setSetup(pending); setFactorId(pending.id); return;
+      }
+      for (const f of all) if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+      const en = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Authenticator ${Date.now()}` });
+      if (en.error) { setErr("We could not start setup. Please refresh and try again."); return; }
+      const next = { id: en.data.id, qr: en.data.totp.qr_code, secret: en.data.totp.secret };
+      savePendingSetup({ ...next, userId, createdAt: Date.now() });
+      setSetup(next); setFactorId(next.id);
     })();
   }, [nav]);
 
@@ -33,33 +50,36 @@ export default function Mfa() {
   const verify = async (e: FormEvent) => {
     e.preventDefault();
     if (!factorId) return;
+    if (!/^\d{6}$/.test(code.trim())) return setErr("Enter the 6-digit code from your authenticator app.");
     setBusy(true); setErr(null);
     const ch = await supabase.auth.mfa.challenge({ factorId });
-    if (ch.error) { setBusy(false); return setErr(errorText(ch.error)); }
-    const v = await supabase.auth.mfa.verify({ factorId, challengeId: ch.data.id, code: code.trim() });
+    const v = ch.error ? ch : await supabase.auth.mfa.verify({ factorId, challengeId: ch.data.id, code: code.trim() });
     setBusy(false);
-    if (v.error) return setErr(errorText(v.error));
+    if (v.error) return setErr("That code didn't work. Check your app and try again.");
+    clearPendingSetup();
     await refresh();
     nav(home, { replace: true });
   };
 
   return (
     <div className="auth-page">
-      <h1 className="text-2xl">Two-step verification</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-500">{isInternal(ctx?.role) ? "Internal staff must use an authenticator app to access practice data." : "Enter the 6-digit code from your authenticator app."}</p>
+      <h1 className="text-2xl">{setup ? "Set up your authenticator" : "Two-step verification"}</h1>
+      <p className="mb-6 mt-1 text-sm text-ink-muted">{setup ? "Staff accounts must use an authenticator app to sign in." : "Enter the code from your authenticator app"}</p>
       <form onSubmit={verify} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
         {!factorId && !err && <Spinner />}
-        {qr && (
+        {setup && (
           <div className="text-sm">
-            <p>Scan this code with Google Authenticator, Microsoft Authenticator or 1Password:</p>
-            <img src={qr} alt="Authenticator QR code" className="mx-auto my-3 h-44 w-44" />
-            <p className="break-all text-xs text-slate-500">Or enter this key: {secret}</p>
+            <p className="font-medium">Delete any old entry for this site in your authenticator app first, then scan this new code.</p>
+            <img src={qrSrc(setup.qr)} alt="Authenticator QR code" className="mx-auto my-3 h-44 w-44 rounded bg-white p-2" />
+            <p className="break-all text-xs text-ink-muted">Can't scan? Enter this key: <span className="font-mono">{setup.secret}</span></p>
           </div>
         )}
-        {factorId && <Field label="6-digit code"><Input inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} /></Field>}
+        {factorId && <Field label="6-digit code"><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}
         <Button type="submit" loading={busy} disabled={!factorId} className="w-full">Verify</Button>
-        <button type="button" className="w-full text-sm text-slate-500 hover:underline" onClick={async () => { await signOut(); nav("/login"); }}>Sign out</button>
+        <button type="button" className="w-full text-sm text-ink-muted hover:underline" onClick={() => setLost(v => !v)}>Lost your authenticator?</button>
+        {lost && <Alert kind="info">Contact an admin at your organization. They can reset your two-step sign-in so you can set it up again.</Alert>}
+        <button type="button" className="w-full text-sm text-ink-muted hover:underline" onClick={async () => { await signOut(); nav("/login"); }}>Sign out</button>
       </form>
     </div>
   );

@@ -27,6 +27,11 @@ export default function Users() {
     if (!confirm(`Disable ${u.email}?`)) return;
     try { await invoke("manage-users", { action: "disable_staff", user_id: u.user_id }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
+  const resetMfa = async (u: U) => {
+    if (!confirm(`Reset two-step sign-in for ${u.email}? Their current authenticator will stop working and they'll set it up again at next sign-in.`)) return;
+    try { await invoke("manage-users", { action: "reset_mfa", user_id: u.user_id }); setMsg({ kind: "success", text: `Two-step sign-in reset for ${u.email}.` }); users.reload(true); }
+    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
   return (
     <div>
       <PageHeader title="Users" subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up." />
@@ -46,7 +51,7 @@ export default function Users() {
             { key: "role", header: "Role", render: (r) => r.user_id === ctx?.user_id ? r.role : <Select className="max-w-[140px]" value={r.role} onChange={(e) => setRole(r, e.target.value)} options={ROLES} /> },
             { key: "mfa", header: "MFA", render: (r) => <Badge tone={r.mfa_enrolled ? "green" : "amber"}>{r.mfa_enrolled ? "Enrolled" : "Not yet"}</Badge> },
             { key: "assignments", header: "Assigned practices" }, { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
-            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button> }]} />
+            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <div className="flex gap-1">{ctx?.role === "admin" && r.mfa_enrolled && <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>Reset two-step</Button>}<Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button></div> }]} />
         )}</Loadable>
       </Card>
     </div>

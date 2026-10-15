@@ -17,12 +17,9 @@
 - Appearance uses account cache/metadata and prepaint initialization; shared CSS scopes accents and keeps print light. Why: preferences must not alter PDFs or privileges.
 - Shared interaction states live in src/styles.css. Why: keep interaction behavior consistent across areas.
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
-- Practice dashboard charts are composed in a browser-safe AuditOverview component from the existing published ReportPayload; dashboard-only styles use global semantic tokens. Why: visual changes must not alter audit calculations or other portal pages.
-- Practice dashboard theme overrides live in a screen-only stylesheet scoped to the dashboard shell. Why: landing-matched colors must not change admin styling, other portal views or printed reports.
-- Homepage presentation uses landing-scoped semantic CSS roles and existing signup/report destinations. Why: reference-based styling must not change other public pages or audit logic.
-- The homepage hero preview selects score, findings and aging blocks directly from the fictional report payload through sample-hero-preview. Why: website figures must remain identical to the sample without changing audit calculations.
-- Audit Guide presentation uses AI Elements transcript/composer primitives and chat-scoped semantic tokens; its AI endpoint stays unchanged. Why: improve chat usability without changing backend behavior or other pages.
-- The practice chat launcher uses an isolated presentation component, a reference-derived robot asset and existing chat tokens for its hover greeting. Why: keep navigation and assistant behaviour unchanged.
+- Practice dashboard charts come from the published ReportPayload via browser-safe AuditOverview; theme overrides live in a screen-only stylesheet scoped to the dashboard shell. Why: visuals must not alter audit calculations, admin, other portal pages or printed reports.
+- Homepage styling uses landing-scoped CSS roles; its hero preview takes figures from the fictional report payload via sample-hero-preview. Why: must not change other pages, and figures must match the sample.
+- Audit Guide UI (AI Elements primitives, isolated launcher with robot asset) uses chat-scoped tokens; the AI endpoint stays unchanged. Why: presentation changes must not alter assistant or navigation behaviour.
 - The removed admin funnel stays removed. Why: preserve the requested dashboard scope.
 - Admin Control Center uses isolated semantic CSS, an admin/MFA-gated server aggregate endpoint, and existing services behind fresh server-verified authenticator challenges; missing telemetry stays unavailable. Why: operational presentation must not alter practice access, audit calculations or invent monitoring data.
 - Practice-to-staff help requests live in support_tickets/support_messages with RLS (practice users see own org; admin/sales see all) and a shared SupportDesk component. Why: one help desk for both portals, no AI chat content stored.
@@ -31,3 +28,4 @@
 - File security is enforced at server ingestion and storage policy boundaries; retained reports use numeric-only aggregates, hash-chain verification runs server-side, and outbound disclosure failures log only fixed codes. Why: browser validation and presentation masking cannot protect PHI.
 - Integration/Playwright/axe tests use guarded TEST_* targets, synthetic fixtures and user sessions; omit secrets and raw DOM from reports. Why: never test production or conceal permission failures.
 - Advanced settings reuse existing services and explicitly mark unavailable controls. Why: never imply an unpersisted security or delivery change.
+- Two-step sign-in rules (staff always, practice opt-in, 10-minute pending QR reuse) live in src/lib/mfa-policy.ts and are shared by login, guards, /mfa and settings cards. Why: one tested rule set for every sign-in path.

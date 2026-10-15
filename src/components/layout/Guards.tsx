@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { Navigate, useLocation } from "@/lib/router-compat";
 import { isInternal, useAuth, TWO_STEP_SIGNIN_ENABLED, type Role } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
+import { needsCodeScreen } from "@/lib/mfa-policy";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
@@ -27,11 +28,12 @@ export function RequirePractice({ children }: { children: ReactNode }) {
 
 /** If the user turned on two-step sign-in, require the 6-digit code before showing the portal. */
 function NeedsCode({ children }: { children: ReactNode }) {
+  const { ctx } = useAuth();
   const [state, setState] = useState<"checking" | "ok" | "code">("checking");
   useEffect(() => {
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
-      setState(data && data.nextLevel === "aal2" && data.currentLevel !== "aal2" ? "code" : "ok"));
-  }, []);
+      setState(needsCodeScreen(ctx?.role, data) ? "code" : "ok"));
+  }, [ctx?.role]);
   if (state === "checking") return <div className="p-8"><Spinner /></div>;
   if (state === "code") return <Navigate to="/mfa" replace />;
   return <>{children}</>;
@@ -44,7 +46,7 @@ export function RequireInternal({ children, roles }: { children: ReactNode; role
   if (!ctx) return <div className="p-8"><Spinner label="Loading your account..." /></div>;
   if (!isInternal(ctx.role)) return <Navigate to="/app" replace />;
   if (roles && !roles.includes(ctx.role)) return <Navigate to="/admin" replace />;
-  // Ask for the 6-digit code only when this account has two-step verification turned on.
+  // Staff always need the code (PRD 13.2); first sign-in sets up the authenticator on /mfa.
   return <NeedsCode>{children}</NeedsCode>;
 }
 
