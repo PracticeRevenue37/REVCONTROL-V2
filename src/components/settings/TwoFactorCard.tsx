@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { Button, Field, Input, Modal } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { canTurnOffTwoStep, qrSrc } from '@/lib/mfa-policy';
+import { qrSrc } from '@/lib/mfa-policy';
 import { clearPendingSetup, mfaRequest } from '@/lib/mfa-client';
 
 type Setup = { id: string; qr: string; secret: string };
@@ -94,7 +94,7 @@ export function TwoFactorCard() {
   };
 
   const disable = async () => {
-    if (!activeId || !canTurnOff) return;
+    if (!activeId) return;
     if (!/^\d{6}$/.test(offCode)) { toast.error('Enter the current 6-digit code from your authenticator app.'); return; }
     setBusy(true);
     try {
