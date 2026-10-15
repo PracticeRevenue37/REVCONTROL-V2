@@ -33,7 +33,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void verify(); }}>
       <p className="text-sm text-ink-muted">Confirm your identity before continuing with this sensitive action.</p>
       {error && <Alert kind="error">{error}</Alert>}
-      <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={[["password","Password"],["mfa","Authenticator code"]]} /></Field>
+      <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={hasAuthenticator ? [["password","Password"],["mfa","Authenticator code"]] : [["password","Password"]]} /></Field>
       <Field label={method === 'password' ? 'Current password' : '6-digit authenticator code'}><Input required type={method === 'password' ? 'password' : 'text'} autoComplete={method === 'password' ? 'current-password' : 'one-time-code'} inputMode={method === 'password' ? undefined : 'numeric'} maxLength={method === 'password' ? 128 : 6} value={value} onChange={e => setValue(e.target.value)} /></Field>
       <div className="flex gap-2"><Button type="submit" loading={busy} disabled={!value}>Verify and continue</Button><Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button></div>
     </form>
