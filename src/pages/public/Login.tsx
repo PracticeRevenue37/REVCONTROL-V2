@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { needsCodeScreen } from '@/lib/mfa-policy';
 import { Link, useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth } from "@/lib/auth";
@@ -32,7 +33,7 @@ export default function Login() {
     // (a verified authenticator exists — enabled by the user in Settings, or enrolled staff).
     void (async () => {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      if (needsCodeScreen(ctx.role, aal)) {
         nav('/mfa', { replace: true });
       } else {
         nav(destination, { replace: true });

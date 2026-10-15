@@ -5,7 +5,9 @@ import { clearThreads } from "./assistant-threads";
 import { sessionExpired } from "./security-policy";
 import { useQueryClient } from "@tanstack/react-query";
 
-export type Role = "practice_owner" | "practice_member" | "coder" | "sales" | "admin";
+import type { Role } from "./auth-roles";
+import { clearPendingSetup } from "./mfa-policy";
+export type { Role };
 export type UserContext = {
   user_id: string; full_name: string | null; role: Role; org_id: string; org_name: string;
   is_internal: boolean; mfa_required: boolean; aal: "aal1" | "aal2";
@@ -71,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries();
     queryClient.clear();
     clearThreads();
+    clearPendingSetup();
     await supabase.auth.signOut();
     setCtx(null);
     setSession(null);
