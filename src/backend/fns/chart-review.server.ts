@@ -141,6 +141,8 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
     res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(120000),
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify(body) });
   }
+  const { recordOp } = await import('./_shared/ops-events.server');
+  await recordOp('ai_chart_review', res.ok, res.ok ? undefined : `HTTP_${res.status}`);
   if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 5000)); throw new Error(`Claude API ${res.status}`); }
   if (!res.ok) throw new Error(`Claude API ${res.status}`);
   const data = await res.json();

@@ -29,7 +29,7 @@ export async function handleAdminControl(req: Request) {
   let body: { action?: string; code?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
   if (body.action && body.action !== 'metrics') {
-    if (!['hourly', 'emails', 'integrity'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
+    if (!['hourly', 'emails', 'integrity', 'retry', 'reference', 'pause'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,9 +55,23 @@ export async function handleAdminControl(req: Request) {
         await privileged.from('audit_log').insert({ actor_id: user.user.id, action: valid ? 'audit_integrity_passed' : 'audit_integrity_failed', entity: 'audit_log' });
         return response({ ok: valid, message: valid ? 'Audit log integrity verified.' : 'Audit log integrity check failed.' }, valid ? 200 : 409);
       }
+      if (body.action === 'pause') {
+        const cur = await privileged.from('engine_settings').select('value').eq('key', 'assistant.paused').maybeSingle();
+        if (cur.error) return response({ error: 'Chat setting unavailable.' }, 503);
+        const paused = cur.data?.value !== true;
+        const saved = await privileged.from('engine_settings').upsert({ key: 'assistant.paused', value: paused, description: 'Audit Guide chat paused from the admin Control Center', updated_by: user.user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${saved.error ? 'failed' : 'completed'}:${paused ? 'pause_chat' : 'resume_chat'}`, entity: 'admin_control' });
+        if (saved.error) return response({ error: 'Chat setting could not be saved.' }, 503);
+        return response({ ok: true, message: paused ? 'Audit Guide chat paused. Audit log updated.' : 'Audit Guide chat resumed. Audit log updated.' });
+      }
+      if (body.action === 'reference') {
+        const res = await fetch(new URL('/api/public/cron/monthly-leie', req.url), { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: '{}' });
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${res.ok ? 'completed' : 'failed'}:reference`, entity: 'admin_control' });
+        return response({ ok: res.ok, message: res.ok ? 'OIG exclusion list reloaded. Audit log updated.' : 'Reference reload failed. Audit log updated.' }, res.ok ? 200 : 503);
+      }
       const { runFunction } = await import('./registry.server');
       const name = body.action === 'emails' ? 'send-email' : 'daily-jobs';
-      const action = 'hourly';
+      const action = body.action === 'retry' ? 'resume' : 'hourly';
       const result = await runFunction(name, new Request('http://internal/admin-action', { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body.action === 'emails' ? {} : { action }) }));
       const outcome = result.ok ? 'completed' : 'failed';
       const written = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${outcome}:${body.action}`, entity: 'admin_control' });
@@ -71,7 +85,8 @@ export async function handleAdminControl(req: Request) {
   const now = new Date(), since = new Date(now.getTime() - 30 * 864e5).toISOString(), day = new Date(now.getTime() - 864e5).toISOString();
   const unavailable: string[] = [];
   async function safe<T>(name: string, fn: () => Promise<T>): Promise<T | null> { try { return await fn(); } catch { unavailable.push(name); return null; } }
-  const [runs, files, reviews, emails, tickets, users, refs, engine] = await Promise.all([
+  const opsDb = process.env.SUPABASE_SERVICE_ROLE_KEY ? createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }) : null;
+  const [runs, files, reviews, emails, tickets, users, refs, engine, ops, paused] = await Promise.all([
     safe('Audit runs', () => rows(db, 'audit_runs', 'id,status,created_at,finished_at', 'created_at', since)),
     safe('Uploads', () => rows(db, 'files', 'id,status,detected_type,created_at', 'created_at', since)),
     safe('Chart review', () => rows(db, 'ai_reviews', 'id,valid,created_at', 'created_at', since)),
@@ -97,6 +112,16 @@ export async function handleAdminControl(req: Request) {
     }),
     safe('Reference reload', async () => { const { data, error } = await db.from('ref_datasets').select('dataset,status,loaded_at'); if (error) throw error; return data ?? []; }),
     safe('Engine jobs', () => rows(db, 'engine_jobs', 'id,status,started_at,finished_at,error_code', 'started_at', since)),
+    safe('Service monitoring', async () => {
+      if (!opsDb) throw new Error('DATA_UNAVAILABLE');
+      const { data, error } = await opsDb.from('audit_log').select('action,at').or('action.like.ops:%,action.like.admin_control_completed:hourly,action.like.admin_control_failed:hourly').gte('at', since).order('at', { ascending: false }).limit(2000);
+      if (error) throw error; return (data ?? []) as { action: string; at: string }[];
+    }),
+    safe('Chat setting', async () => {
+      if (!opsDb) throw new Error('DATA_UNAVAILABLE');
+      const { data, error } = await opsDb.from('engine_settings').select('value').eq('key', 'assistant.paused').maybeSingle();
+      if (error) throw error; return data?.value === true;
+    }),
   ]);
   const fixedCodes = new Set(['EMAIL_NOT_CONFIGURED','EMAIL_REJECTED','EMAIL_PROVIDER_UNAVAILABLE','EMAIL_FAILED','DEPENDENCY_UNAVAILABLE','INTERNAL','OPERATION_FAILED']);
   const events = (data: Record<string, any>[] | null, ok: (r: any) => boolean): EventRow[] | null => data?.map(r => ({ at: r.created_at ?? r.finished_at ?? r.started_at, ok: ok(r), code: fixedCodes.has(r.error_code ?? r.error) ? r.error_code ?? r.error : 'OPERATION_FAILED' })) ?? null;
@@ -106,15 +131,27 @@ export async function handleAdminControl(req: Request) {
   const parseEvents = events(files?.filter(r => ['parsed','ready','failed','error'].includes(r.status)) ?? null, r => ['parsed','ready'].includes(r.status));
   const emailEvents = events(emails?.filter(r => ['sent','failed'].includes(r.status)) ?? null, r => r.status === 'sent');
   const rate = (e: EventRow[] | null) => e ? percentage(e.filter(r => r.ok).length, e.length) : null;
+  const opsEvents = (match: (a: string) => boolean): EventRow[] | null => ops ? ops.filter(o => match(o.action)).map(o => ({ at: o.at, ok: o.action.includes(':ok') || o.action.startsWith('admin_control_completed'), code: o.action.includes(':failed') || o.action.startsWith('admin_control_failed') ? 'OPERATION_FAILED' : undefined })) : null;
+  const aiEvents = opsEvents(a => a.startsWith('ops:ai_'));
+  const jobEvents = opsEvents(a => a.startsWith('ops:cron_hourly') || a.endsWith(':hourly'));
+  const leieEvents = opsEvents(a => a.startsWith('ops:cron_leie'));
+  const aiConfigured = !!process.env.ANTHROPIC_API_KEY;
+  const lastOk = (e: EventRow[] | null) => e?.find(r => r.ok)?.at ?? null;
+  const ai: ControlData['ai'] = { configured: aiConfigured, events: aiEvents, lastSuccess: lastOk(aiEvents), lastError: aiEvents?.find(r => !r.ok)?.at ?? null,
+    status: !aiConfigured ? 'not_configured' : !aiEvents?.length ? 'no_calls' : aiEvents[0].ok ? 'connected' : 'error' };
+  const jobs: ControlData['jobs'] = { events: jobEvents, lastRun: jobEvents?.[0]?.at ?? null, lastOk: jobEvents?.[0]?.ok ?? null, lastSuccess: lastOk(jobEvents), nextRun: (await import('./_shared/ops-events.server')).nextHourly(17), schedule: 'Every hour at :17 UTC' };
+  const hasService = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
   const data: ControlData = {
+    ai, jobs, chatPaused: paused,
+    actions: { hourly: hasService, emails: hasService, integrity: hasService, retry: hasService, reference: hasService, pause: hasService && paused !== null },
     generatedAt: now.toISOString(), auditRate: rate(audits), aiRate: null,
     support: tickets ? { open: tickets.filter(r => r.status !== 'resolved').length, waiting: tickets.filter(r => r.status === 'open').length } : null,
     users: users ? { total: users.length, enabled: users.filter(u => u.mfa_enrolled).length, active: users.filter(u => u.last_sign_in_at && u.last_sign_in_at >= day).length,
       roles: ['practice_owner','practice_member','coder','sales','admin'].map(role => ({ role, count: users.filter(u => u.role === role).length, withoutMfa: users.filter(u => u.role === role && !u.mfa_enrolled).length })) } : null,
     uploads: files?.map(r => ({ at: r.created_at, type: r.detected_type ?? 'unknown' })) ?? null, audits,
-    services: [{ label: 'Parser', rate: rate(parseEvents), events: parseEvents }, { label: 'Audit engine', rate: rate(events(engine?.filter(r => ['done','failed'].includes(r.status)) ?? null, r => r.status === 'done')), events: audits }, { label: 'AI summary', rate: null, events: null }, { label: 'Email delivery', rate: rate(emailEvents), events: emailEvents }, { label: 'OIG reload', rate: null, events: null }, { label: 'Tier 2 review', rate: rate(reviewEvents), events: reviewEvents }],
+    services: [{ label: 'Parser', rate: rate(parseEvents), events: parseEvents }, { label: 'Audit engine', rate: rate(events(engine?.filter(r => ['done','failed'].includes(r.status)) ?? null, r => r.status === 'done')), events: audits }, { label: 'AI summary', rate: rate(aiEvents), events: aiEvents }, { label: 'Email delivery', rate: rate(emailEvents), events: emailEvents }, { label: 'OIG reload', rate: rate(leieEvents), events: leieEvents }, { label: 'Tier 2 review', rate: rate(reviewEvents), events: reviewEvents }],
     reference: refs?.map(r => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
-    unavailable: [...unavailable, 'AI summary attempt telemetry', 'Background job execution history', 'Login event history and failed logins', 'Suspicious alerts and locked accounts', 'Storage error history', 'Reference reload attempt history'],
+    unavailable: [...unavailable, 'Login event history and failed logins', 'Suspicious alerts and locked accounts', 'Storage error history'],
   };
   return response(data);
 }

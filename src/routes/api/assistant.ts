@@ -99,6 +99,12 @@ export const Route = createFileRoute("/api/assistant")({
         if (!userId) return text("Please sign in again.", 401);
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) return text("Assistant is not configured.", 500);
+        {
+          // Admin Control Center pause switch (stored server-side; read with the service client).
+          const { supabaseAdmin: settingsDb } = await import("@/integrations/supabase/client.server");
+          const { data: pause } = await settingsDb.from("engine_settings").select("value").eq("key", "assistant.paused").maybeSingle();
+          if (pause?.value === true) return text("The Audit Guide is paused by the UControl Billing team. Please use Support for help.", 503);
+        }
 
         const body = (await request.json().catch(() => ({}))) as { messages?: UIMessage[] };
         const messages = body.messages ?? [];
