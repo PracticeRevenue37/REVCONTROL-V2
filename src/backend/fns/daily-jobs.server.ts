@@ -189,6 +189,7 @@ async function handler(req: Request): Promise<Response> {
       return json({ email, crm, conversions, resumed: await resumeRuns(db) });
     }
     if (body.action === "hourly") return json(await hourly(db));
+    if (body.action === "resume") return json({ resumed: await resumeRuns(db) });
     if (body.action === "process_deletions") return json({ completed: await processDeletions(db) });
     return json({ error: "Unknown action" }, 400);
   } catch (e) {

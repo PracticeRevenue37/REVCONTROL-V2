@@ -30,11 +30,13 @@ async function leieStep(request: Request, token: string, db: any) {
     } else if (s.phase === "finish" && s.version && typeof s.total === "number") {
       const r = await fns.leieFinish(db, s.version, s.total);
       console.log(JSON.stringify({ cron: "monthly-leie", status: "ok", rows: r.rows }));
+      await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", true);
       return Response.json({ job: "monthly-leie", status: "ok", rows: r.rows });
     } else {
       return Response.json({ code: "BAD_REQUEST" }, { status: 400 });
     }
   } catch (e) {
+    await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
     console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: s.phase ?? "start", type: e instanceof Error ? e.name : "unknown" }));
     return Response.json({ job: "monthly-leie", status: "failed", code: "LEIE_RELOAD_FAILED" }, { status: 500 });
   }
@@ -56,7 +58,8 @@ async function handle(request: Request, job: string) {
   const url = process.env.SUPABASE_URL!;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const { data: ok } = await db.rpc("cron_token_ok" as never, { p_token: token } as never);
+  // The server-only service key is also accepted so the admin Control Center can start a run.
+  const { data: ok } = token === serviceKey ? { data: true } : await db.rpc("cron_token_ok" as never, { p_token: token } as never);
   if (ok !== true) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
   if (job === "monthly-leie") return leieStep(request, token, db);
 
@@ -74,6 +77,8 @@ async function handle(request: Request, job: string) {
     results[`${s.fn}:${JSON.stringify(s.body)}`] = res.status;
   }
   console.log(JSON.stringify({ cron: job, results }));
+  const allOk = Object.values(results).every((status) => status < 400);
+  await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
   return Response.json({ job, results });
 }
 

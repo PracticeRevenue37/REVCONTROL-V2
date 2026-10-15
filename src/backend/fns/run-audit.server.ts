@@ -241,6 +241,7 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
     res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST",
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify(rest) });
   }
+  { const { recordOp } = await import('./_shared/ops-events.server'); await recordOp('ai_narrative', res.ok, res.ok ? undefined : `HTTP_${res.status}`); }
   if (!res.ok) throw new Error(`Claude API ${res.status}`);
   const data = await res.json();
   const text = (data.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
