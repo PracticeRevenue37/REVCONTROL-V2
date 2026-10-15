@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { qrSrc } from "@/lib/mfa-policy";
 import { clearPendingSetup, getPendingSetup, mfaRequest, savePendingSetup } from "@/lib/mfa-client";
-import { RecoveryCodesView } from "@/components/settings/TwoFactorCard";
+import { CodeBoxes, RecoveryCodesView } from "@/components/settings/TwoFactorCard";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 
 type Setup = { id: string; qr: string; secret: string };
@@ -112,10 +112,10 @@ export default function Mfa() {
               <p className="break-all text-xs text-ink-muted">Can't scan? Enter this key: <span className="font-mono">{setup.secret}</span></p>
             </div>
           )}
-          {factorId && <Field label="6-digit code"><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}
+          {factorId && <CodeBoxes value={code} onChange={setCode} autoFocus />}
           <Button type="submit" loading={busy} disabled={!factorId} className="w-full">Verify</Button>
           {!setup && factorId && <button type="button" className="w-full text-sm text-ink-muted hover:underline" onClick={() => { setUseRecovery(true); setErr(null); }}>Use a recovery code</button>}
-          <button type="button" className="w-full text-sm text-ink-muted hover:underline" onClick={() => setLost(v => !v)}>Lost your authenticator?</button>
+          <button type="button" className="w-full text-sm text-ink-muted hover:underline" onClick={() => setLost(v => !v)}>Lost your authenticator? Contact an admin</button>
           {lost && <Alert kind="info">Use a recovery code, or contact an admin at your organization. They can reset your two-step sign-in so you can set it up again.</Alert>}
         </form>
       )}
