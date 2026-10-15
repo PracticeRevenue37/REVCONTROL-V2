@@ -29,3 +29,4 @@
 - Integration/Playwright/axe tests use guarded TEST_* targets, synthetic fixtures and user sessions; omit secrets and raw DOM from reports. Why: never test production or conceal permission failures.
 - Advanced settings reuse existing services and explicitly mark unavailable controls. Why: never imply an unpersisted security or delivery change.
 - Two-step sign-in rules (staff always, practice opt-in, 10-minute pending QR reuse) live in src/lib/mfa-policy.ts and are shared by login, guards, /mfa and settings cards. Why: one tested rule set for every sign-in path.
+- Two-step sign-in server actions (pending QR store, recovery codes, turn-off, admin reset) live in src/backend/fns/mfa.server.ts behind /api/public/mfa; pending setups are encrypted server-side, never in browser storage. Why: secrets must not sit in the browser and resets must be enforced server-side.
