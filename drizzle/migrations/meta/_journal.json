@@ -176,6 +176,13 @@
       "when": 1792058268313,
       "tag": "0024_staff_mfa_removal_detection",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792063583083,
+      "tag": "0025_staff_mfa_requirement_switch",
+      "breakpoints": true
     }
   ]
 }

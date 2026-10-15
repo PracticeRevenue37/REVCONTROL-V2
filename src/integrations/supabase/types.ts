@@ -3572,6 +3572,7 @@ export type Database = {
         Args: { p: string }
         Returns: Record<string, unknown>
       }
+      staff_mfa_required: { Args: never; Returns: boolean }
       start_audit: { Args: never; Returns: string }
       start_chart_review: { Args: { p_run: string }; Returns: number }
       start_reaudit: { Args: { p_baseline_run: string }; Returns: string }
