@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button, Field, Input, Modal, Select } from '@/components/ui';
 import { registerVerification, securityRequest } from '@/lib/security-client';
+import { supabase } from '@/lib/supabase';
 
 export function StepUpProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<{ resolve: () => void; reject: (error: Error) => void }[]>([]);
@@ -8,7 +9,17 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hasAuthenticator, setHasAuthenticator] = useState(false);
   useEffect(() => { registerVerification(request => setRequests(existing => [...existing, request])); return () => registerVerification(null); }, []);
+  // Only offer the authenticator option when the account has a verified authenticator.
+  useEffect(() => {
+    if (requests.length === 0) return;
+    void supabase.auth.mfa.listFactors().then(({ data }) => {
+      const has = !!data?.totp?.some(f => f.status === 'verified');
+      setHasAuthenticator(has);
+      if (!has) { setMethod('password'); setValue(''); }
+    });
+  }, [requests.length > 0]);
   const close = () => { requests.forEach(r => r.reject(new Error('Verification cancelled.'))); setRequests([]); setValue(''); setError(null); };
   const verify = async () => {
     setBusy(true); setError(null);
