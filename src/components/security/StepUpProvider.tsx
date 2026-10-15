@@ -29,7 +29,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
     } catch { setError('Verification unsuccessful. Please try again.'); }
     finally { setBusy(false); }
   };
-  return <>{children}<Modal open={requests.length > 0} onClose={close} title="Verify your identity">
+  return <>{children}<Modal stayOpenOnOutside open={requests.length > 0} onClose={close} title="Verify your identity">
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); void verify(); }}>
       <p className="text-sm text-ink-muted">Confirm your identity before continuing with this sensitive action.</p>
       {error && <Alert kind="error">{error}</Alert>}
