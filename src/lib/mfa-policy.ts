@@ -4,14 +4,14 @@ import type { Role } from './auth-roles';
 export const isStaffRole = (r?: Role | null) => r === 'coder' || r === 'sales' || r === 'admin';
 
 /** Staff can never turn two-step sign-in off. */
-export const canTurnOffTwoStep = (r?: Role | null) => !isStaffRole(r);
+export const canTurnOffTwoStep = (r?: Role | null, staffRequired = true) => !staffRequired || !isStaffRole(r);
 
 type Aal = { currentLevel: string | null; nextLevel: string | null } | null | undefined;
 
 /** Whether sign-in must stop at the code / setup screen before opening the app. */
-export function needsCodeScreen(role: Role | null | undefined, aal: Aal): boolean {
+export function needsCodeScreen(role: Role | null | undefined, aal: Aal, staffRequired = true): boolean {
   if (aal?.currentLevel === 'aal2') return false;
-  if (isStaffRole(role)) return true;
+  if (staffRequired && isStaffRole(role)) return true;
   return aal?.nextLevel === 'aal2';
 }
 

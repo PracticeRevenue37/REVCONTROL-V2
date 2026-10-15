@@ -26,3 +26,12 @@ describe('two-step sign-in rules (PRD 13.2)', () => {
   it('pending QR setups last 10 minutes', () => { expect(PENDING_SETUP_MS).toBe(600_000); });
   it('10 recovery codes are issued', () => { expect(RECOVERY_CODE_COUNT).toBe(10); });
 });
+
+import { canTurnOffTwoStep as offSw, needsCodeScreen as codeSw } from '../src/lib/mfa-policy';
+describe('staff two-step switch', () => {
+  it('staff can turn off only when the requirement is Off', () => { expect(offSw('admin', true)).toBe(false); expect(offSw('admin', false)).toBe(true); });
+  it('staff without an authenticator skip the code screen only when Off', () => {
+    const aal = { currentLevel: 'aal1', nextLevel: 'aal1' };
+    expect(codeSw('coder', aal, true)).toBe(true); expect(codeSw('coder', aal, false)).toBe(false);
+  });
+});

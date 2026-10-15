@@ -25,7 +25,8 @@ export async function handleAdminControl(req: Request) {
     const { data: claims, error: claimsError } = await db.auth.getClaims(token);
   const { data: admin, error: roleError } = await db.rpc('is_admin');
   if (roleError || !admin) return response({ error: 'Admin only' }, 403);
-  if (STAFF_MFA_REQUIRED && (claimsError || claims?.claims.aal !== 'aal2')) return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
+  const { data: staffReq } = await db.rpc('staff_mfa_required' as never);
+  if (STAFF_MFA_REQUIRED && staffReq !== false && (claimsError || claims?.claims.aal !== 'aal2')) return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
   let body: { action?: string; code?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
   if (body.action && body.action !== 'metrics') {

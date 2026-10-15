@@ -32,8 +32,8 @@ function NeedsCode({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "ok" | "code">("checking");
   useEffect(() => {
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
-      setState(needsCodeScreen(ctx?.role, data) ? "code" : "ok"));
-  }, [ctx?.role]);
+      setState(needsCodeScreen(ctx?.role, data, ctx?.mfa_required !== false) ? "code" : "ok"));
+  }, [ctx?.role, ctx?.mfa_required]);
   if (state === "checking") return <div className="p-8"><Spinner /></div>;
   if (state === "code") return <Navigate to="/mfa" replace />;
   return <>{children}</>;
