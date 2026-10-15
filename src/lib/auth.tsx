@@ -72,7 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries();
     queryClient.clear();
     clearThreads();
-    clearPendingSetup();
     await supabase.auth.signOut();
     setCtx(null);
     setSession(null);
