@@ -95,7 +95,16 @@ export async function handleMfa(request: Request) {
       if (!isAdmin) return safeSecurityError(403);
       const { error: stepErr } = await auth.db.rpc('security_require_step_up');
       if (stepErr) return safeSecurityError();
-      const target = typeof b?.user_id === 'string' ? b.user_id : '';
+      let target = typeof b?.user_id === 'string' ? b.user_id : '';
+      if (!target && typeof b?.email === 'string') {
+        const email = b.email.trim().toLowerCase();
+        for (let page = 1; page <= 20 && !target; page++) {
+          const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
+          const hit = list?.users.find(x => x.email?.toLowerCase() === email);
+          if (hit) target = hit.id;
+          if (!list || list.users.length < 200) break;
+        }
+      }
       if (!/^[0-9a-f-]{36}$/i.test(target)) return json({ error: 'User not found' }, 400);
       if (target === auth.user.id) return json({ error: "You can't reset your own two-step sign-in" }, 400);
       const { data: prof } = await db.from('profiles').select('org_id').eq('id', target).maybeSingle();

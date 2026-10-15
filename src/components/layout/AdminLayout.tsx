@@ -51,7 +51,7 @@ export function AdminLayout() {
         </div>
         <div className="flex items-center gap-4 text-sm">
           <ThemeToggle />
-          <span className="admin-avatar" aria-hidden="true">{ctx?.full_name?.slice(0, 1) ?? "U"}</span><span className="hidden md:inline">{ctx?.full_name}</span>
+          <NavLink to="/admin/account" className="flex items-center gap-2" title="My account" aria-label="My account"><span className="admin-avatar" aria-hidden="true">{ctx?.full_name?.slice(0, 1) ?? "U"}</span><span className="hidden md:inline">{ctx?.full_name}</span></NavLink>
         </div>
       </header>
         <div className={`fixed inset-0 z-40 lg:hidden no-print ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
