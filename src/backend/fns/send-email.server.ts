@@ -30,6 +30,10 @@ export function render(t: Outbox, base: string): { subject: string; html: string
       For your privacy this email never contains patient information.</p></div>` });
   switch (t.template) {
     case "security_lockout": return { subject: "Review your account security", html: `<p><a href="${esc(`${base}/reset`)}">Review your account and reset your password</a></p>` };
+    case "mfa_reset": return { subject: "Your two-step sign-in was reset",
+      html: `<p>Your two-step sign-in was reset by an administrator. If you didn't request this, contact support@ucontrolbilling.com.</p><p><a href="${esc(`${base}/login`)}">Sign in</a></p>` };
+    case "mfa_recovery_used": return { subject: "A recovery code was used on your account",
+      html: `<p>A recovery code was just used to sign in to your account. If this wasn't you, reset your password and contact support@ucontrolbilling.com.</p><p><a href="${esc(`${base}/login`)}">Sign in</a></p>` };
     case "welcome": return wrap("Welcome - let's set up your free audit",
       `<p>Your account for ${esc(d.practice)} is ready. Next: practice profile, BAA, then upload your reports.</p>${button("Continue setup")}`);
     case "baa_signed": return { subject: "Your Business Associate Agreement is signed",
