@@ -27,6 +27,7 @@ import { Route as PublicSecurityRouteImport } from './routes/_public.security'
 import { Route as PublicSignupRouteImport } from './routes/_public.signup'
 import { Route as PublicTermsRouteImport } from './routes/_public.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAccountRouteImport } from './routes/admin.account'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
@@ -153,6 +154,11 @@ const PublicTermsRoute = PublicTermsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAccountRoute = AdminAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
@@ -359,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -469,6 +477,7 @@ export interface FileRoutesById {
   '/_public/security': typeof PublicSecurityRoute
   '/_public/signup': typeof PublicSignupRoute
   '/_public/terms': typeof PublicTermsRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/security'
     | '/signup'
     | '/terms'
+    | '/admin/account'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/security'
     | '/signup'
     | '/terms'
+    | '/admin/account'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -637,6 +648,7 @@ export interface FileRouteTypes {
     | '/_public/security'
     | '/_public/signup'
     | '/_public/terms'
+    | '/admin/account'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -820,6 +832,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/account': {
+      id: '/admin/account'
+      path: '/account'
+      fullPath: '/admin/account'
+      preLoaderRoute: typeof AdminAccountRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/audit-log': {
@@ -1131,6 +1150,7 @@ const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
 
 interface AdminRouteChildren {
+  AdminAccountRoute: typeof AdminAccountRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
@@ -1148,6 +1168,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAccountRoute: AdminAccountRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,

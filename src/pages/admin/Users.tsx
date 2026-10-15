@@ -56,7 +56,7 @@ export default function Users() {
       <Card title="Reset a practice user's two-step sign-in" className="mt-6">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-3"><Field label="Practice user's email"><Input type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} /></Field></div>
-          <div className="self-end"><Button variant="secondary" disabled={!resetEmail || resetEmail.trim().toLowerCase() === ctx?.email?.toLowerCase()} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
+          <div className="self-end"><Button variant="secondary" disabled={!resetEmail} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
         </div>
       </Card>
       <Card title="Internal users" className="mt-6">
