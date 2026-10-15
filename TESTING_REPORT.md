@@ -102,6 +102,8 @@ Python syntax and seven production-refusal tests PASS. No application changes ma
 | Check | Result |
 |---|---|
 | Rule tests (staff always need code, practice opt-in, 10-min pending, 10 recovery codes) | PASS (7/7) |
+| Staff (admin/coder/sales) calling server turn_off directly is rejected (403, no factor removed) — tests/mfa-staff-turn-off.test.ts | PASS (3/3) |
+| Staff settings hide Disable and show required-MFA message (disable last change reverted) | PASS (code); live check BLOCKED |
 | Typecheck | PASS |
 | Pending QR not in browser storage (moved to encrypted server table, 10-min expiry) | PASS (code review: no sessionStorage/localStorage in MFA code) |
 | Practice: On → QR → code works; Off requires code → next login no code; On again → new QR, old code fails | BLOCKED – needs signed-in test account + phone authenticator |
