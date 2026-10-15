@@ -57,7 +57,7 @@ type Mode = 'idle' | 'setup' | 'codes' | 'off' | 'regen';
 /** Two-factor authentication (TOTP) settings card — setup, disable and recovery codes all inline. */
 export function TwoFactorCard() {
   const { ctx } = useAuth();
-  const canOff = canTurnOffTwoStep(ctx?.role);
+  const canOff = canTurnOffTwoStep(ctx?.role, ctx?.mfa_required !== false);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);

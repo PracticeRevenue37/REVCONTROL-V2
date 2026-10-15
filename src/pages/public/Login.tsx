@@ -33,7 +33,7 @@ export default function Login() {
     // (a verified authenticator exists — enabled by the user in Settings, or enrolled staff).
     void (async () => {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (needsCodeScreen(ctx.role, aal)) {
+      if (needsCodeScreen(ctx.role, aal, ctx.mfa_required !== false)) {
         nav('/mfa', { replace: true });
       } else {
         nav(destination, { replace: true });

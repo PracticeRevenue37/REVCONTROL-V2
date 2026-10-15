@@ -10,6 +10,6 @@ function SecurityCenter() {
   const { ctx } = useAuth();
   if (!ctx) return null;
   if (ctx.role !== 'admin') return <Navigate to="/admin/orgs" replace />;
-  if (ctx.aal !== 'aal2') return <Navigate to="/mfa" replace />;
+  if (ctx.mfa_required !== false && ctx.aal !== 'aal2') return <Navigate to="/mfa" replace />;
   return <div className="control-center"><div className="control-header"><div><p>Administration / Security</p><h1>Security center</h1></div><ShieldCheck /></div><section className="control-panel"><h2>Security event monitoring not connected</h2><p className="control-caption mt-3">Failed login history, suspicious alert detection and account-lock telemetry are not available from the current application records.</p><div className="control-dialog-actions"><Link to="/admin/users">Review users and MFA</Link><Link to="/admin/audit-log">Review audit log</Link></div></section></div>;
 }

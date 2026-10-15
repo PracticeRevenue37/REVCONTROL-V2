@@ -30,8 +30,8 @@ export async function authenticatedSecurity(request: Request) {
   const [{ data: valid }, { data: claims }, { data: context }] = await Promise.all([db.rpc('security_session_valid'), db.auth.getClaims(token), db.rpc('my_context')]);
   const sessionId = claims?.claims?.session_id;
   if (!valid || typeof sessionId !== 'string') return null;
-  const ctx = context as { role?: string; org_id?: string } | null;
-  if (!ctx || (requiresInternalMfa(ctx.role) && claims?.claims?.aal !== 'aal2')) return null;
+  const ctx = context as { role?: string; org_id?: string; mfa_required?: boolean } | null;
+  if (!ctx || (requiresInternalMfa(ctx.role) && ctx.mfa_required !== false && claims?.claims?.aal !== 'aal2')) return null;
   return { db, token, user: user.user, sessionId, ctx };
 }
 export async function takeRate(bucket: string, limit: number, window: number) {

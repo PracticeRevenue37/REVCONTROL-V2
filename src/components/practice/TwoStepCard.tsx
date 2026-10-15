@@ -81,7 +81,7 @@ export function TwoStepCard() {
               </div>
             </form>
           )}
-          {activeId && (canTurnOffTwoStep(ctx?.role) ? <Button variant="danger" onClick={turnOff} loading={busy}>Turn off</Button> : <p className="text-sm">Two-step sign-in is required for staff accounts and can't be turned off.</p>)}
+          {activeId && (canTurnOffTwoStep(ctx?.role, ctx?.mfa_required !== false) ? <Button variant="danger" onClick={turnOff} loading={busy}>Turn off</Button> : <p className="text-sm">Two-step sign-in is required for staff accounts and can't be turned off.</p>)}
         </div>
       )}
     </Card>
