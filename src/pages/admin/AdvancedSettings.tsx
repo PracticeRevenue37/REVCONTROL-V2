@@ -8,6 +8,32 @@ import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, PageHeader }
 import EngineSettings from './EngineSettings';
 import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { KeyRound } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { ensureStepUp } from '@/lib/security-client';
+
+function StaffMfaSetting() {
+  const { refresh } = useAuth();
+  const state = useAsync(async () => {
+    const { data, error } = await supabase.from('engine_settings').select('value').eq('key','security.require_mfa_internal').maybeSingle();
+    if (error) throw new Error('Setting unavailable.');
+    return String(data?.value ?? 'true') !== 'false';
+  },[]);
+  const [confirm,setConfirm] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState<string | null>(null);
+  const on = state.data !== false;
+  const save = async () => {
+    setBusy(true); setError(null);
+    try { await ensureStepUp(); await rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); setConfirm(false); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
+    catch { setError('Please verify your identity and try again.'); }
+    finally { setBusy(false); }
+  };
+  return <Card title="Require two-step sign-in for staff accounts"><Loadable state={state}>{() => <div className="settings-row"><span className="text-sm">{on ? 'On' : 'Off'} — admin, coder and sales {on ? 'must enter an authenticator code' : 'can sign in with just their password'}.</span><Button variant={on ? 'secondary' : 'primary'} onClick={() => { setError(null); setConfirm(true); }}>{on ? 'Turn off' : 'Turn on'}</Button></div>}</Loadable>
+    <Modal open={confirm} onClose={() => setConfirm(false)} title={on ? 'Stop requiring two-step sign-in?' : 'Require two-step sign-in?'} footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button loading={busy} onClick={save}>Verify & save</Button></>}>
+      <Alert kind="warning">{on ? 'Staff will be able to sign in and open admin data with only a password, and can remove their authenticator. This weakens account security.' : 'Staff will need their authenticator code again to sign in and open admin data.'}</Alert>
+      <p className="mt-3 text-sm">This change is recorded in the audit log.</p>{error && <Alert kind="error">{error}</Alert>}</Modal>
+  </Card>;
+}
 const sections = [['account','Two-step verification',KeyRound],['branding','Branding',Building2],['email','Email provider',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
 
 export default function AdvancedAdminSettings() {
@@ -18,7 +44,8 @@ export default function AdvancedAdminSettings() {
     {tab === 'account' && <TwoFactorCard />}
     {tab === 'branding' && <Card title="Email branding"><UnavailableRows rows={['From name','From email']} /><p className="settings-unavailable">Sender settings are managed securely outside this page. Editing them here is not connected.</p></Card>}
     {tab === 'email' && <Card title="Transactional email"><UnavailableRows rows={['Resend','Postmark']} /><p className="settings-unavailable">The configured provider cannot be verified from this page. Provider switching is not connected here.</p></Card>}
-    {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Internal MFA','Required for admin, coder and sales'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
+    {tab === 'security' && <StaffMfaSetting />}
+    {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}
     {tab === 'features' && <Card title="Feature flags"><UnavailableRows rows={['Audit Guide chat','Tier 2','AI summary']} /><p className="settings-unavailable">Feature controls are not connected. No audit or chat behavior has been changed.</p></Card>}
     {tab === 'integrations' && <Card title="Integration status"><UnavailableRows rows={['Resend','Turnstile','SAM.gov','Zoho']} /><p className="settings-unavailable">Connection verification is unavailable. No credentials or key values are displayed.</p></Card>}
