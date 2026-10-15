@@ -1202,3 +1202,11 @@ html.dark { --tfa-surface: #1A1A19; --tfa-line: #2E2E2C; --tfa-ink: #F5F4EF; --t
 .tfa-btn:disabled { opacity:.6; cursor:not-allowed; }
 .tfa-btn--outline { background:transparent; color:var(--tfa-ink); border-color:var(--tfa-line); }
 .tfa-btn:focus-visible { outline:2px solid var(--tfa-ink); outline-offset:2px; }
+.tfa-panel { display:flex; flex-direction:column; gap:12px; padding-top:16px; border-top:1px solid var(--tfa-line); }
+.tfa-qr { width:176px; height:176px; border-radius:12px; background:#fff; padding:8px; }
+.tfa-link { align-self:flex-start; font-size:14px; color:var(--tfa-ink); text-decoration:underline; background:none; border:0; padding:0; }
+.tfa-codes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px; border:1px solid var(--tfa-line); border-radius:12px; font-family:ui-monospace,monospace; font-size:14px; }
+.tfa-otp { display:flex; gap:8px; }
+.tfa-otp-box { width:44px; height:52px; text-align:center; font-size:20px; font-weight:600; border-radius:10px; border:1px solid var(--tfa-line); background:transparent; color:inherit; }
+.tfa-otp-box:focus { outline:2px solid var(--tfa-lime); outline-offset:1px; border-color:var(--tfa-lime); }
+@media (max-width:400px){ .tfa-otp{gap:6px} .tfa-otp-box{width:40px;height:48px} .tfa-card{padding:18px} }
