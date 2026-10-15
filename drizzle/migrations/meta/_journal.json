@@ -169,6 +169,13 @@
       "when": 1792056699068,
       "tag": "0023_mfa_recovery_and_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792058268313,
+      "tag": "0024_staff_mfa_removal_detection",
+      "breakpoints": true
     }
   ]
 }

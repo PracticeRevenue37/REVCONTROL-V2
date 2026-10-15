@@ -1641,6 +1641,24 @@ export type Database = {
         }
         Relationships: []
       }
+      mfa_reset_approvals: {
+        Row: {
+          approved_by: string
+          expires_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_by: string
+          expires_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_by?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       npi_lookups: {
         Row: {
           enumeration_type: string | null
@@ -2736,6 +2754,7 @@ export type Database = {
           id: number
           ip_hash: string | null
           kind: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -2743,6 +2762,7 @@ export type Database = {
           id?: never
           ip_hash?: string | null
           kind: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -2750,6 +2770,7 @@ export type Database = {
           id?: never
           ip_hash?: string | null
           kind?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -2879,6 +2900,24 @@ export type Database = {
           severity?: Database["public"]["Enums"]["severity"]
           specialty?: string
           version?: string
+        }
+        Relationships: []
+      }
+      staff_mfa_state: {
+        Row: {
+          had_verified: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          had_verified?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          had_verified?: boolean
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -3249,6 +3288,7 @@ export type Database = {
       call_app_job: { Args: { p_job: string }; Returns: number }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      check_staff_mfa_removals: { Args: never; Returns: number }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
