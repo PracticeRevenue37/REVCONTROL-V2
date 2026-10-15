@@ -35,7 +35,6 @@ export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: 
 /** Two-factor authentication (TOTP) settings card. */
 export function TwoFactorCard() {
   const { ctx } = useAuth();
-  const canTurnOff = canTurnOffTwoStep(ctx?.role);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
