@@ -53,6 +53,7 @@ import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encou
 import { Route as ApiPublicAdminControlRouteImport } from './routes/api/public/admin-control'
 import { Route as ApiPublicAuthSecurityRouteImport } from './routes/api/public/auth-security'
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
+import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
 import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
@@ -285,6 +286,11 @@ const ApiPublicDataSecurityRoute = ApiPublicDataSecurityRouteImport.update({
   path: '/api/public/data-security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMfaRoute = ApiPublicMfaRouteImport.update({
+  id: '/api/public/mfa',
+  path: '/api/public/mfa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAssistantIndexRoute = AppAssistantIndexRouteImport.update({
   id: '/assistant/',
   path: '/assistant/',
@@ -377,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -429,6 +436,7 @@ export interface FileRoutesByTo {
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
   '/admin/orgs': typeof AdminOrgsIndexRoute
@@ -486,6 +494,7 @@ export interface FileRoutesById {
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
   '/admin/orgs/': typeof AdminOrgsIndexRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/api/public/admin-control'
     | '/api/public/auth-security'
     | '/api/public/data-security'
+    | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/sample-report/'
     | '/admin/orgs/'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/api/public/admin-control'
     | '/api/public/auth-security'
     | '/api/public/data-security'
+    | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/sample-report'
     | '/admin/orgs'
@@ -651,6 +662,7 @@ export interface FileRouteTypes {
     | '/api/public/admin-control'
     | '/api/public/auth-security'
     | '/api/public/data-security'
+    | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
     | '/admin/orgs/'
@@ -677,6 +689,7 @@ export interface RootRouteChildren {
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
   ApiPublicAuthSecurityRoute: typeof ApiPublicAuthSecurityRoute
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
+  ApiPublicMfaRoute: typeof ApiPublicMfaRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
 }
@@ -991,6 +1004,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDataSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mfa': {
+      id: '/api/public/mfa'
+      path: '/api/public/mfa'
+      fullPath: '/api/public/mfa'
+      preLoaderRoute: typeof ApiPublicMfaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/assistant/': {
       id: '/app/assistant/'
       path: '/assistant'
@@ -1204,6 +1224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
   ApiPublicAuthSecurityRoute: ApiPublicAuthSecurityRoute,
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
+  ApiPublicMfaRoute: ApiPublicMfaRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
 }
