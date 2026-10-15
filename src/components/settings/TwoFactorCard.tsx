@@ -3,11 +3,15 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { Button, Field, Input, Modal } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { canTurnOffTwoStep, clearPendingSetup, qrSrc } from '@/lib/mfa-policy';
 
 type Setup = { id: string; qr: string; secret: string };
 
 /** Two-factor authentication (TOTP) settings card. */
 export function TwoFactorCard() {
+  const { ctx } = useAuth();
+  const canTurnOff = canTurnOffTwoStep(ctx?.role);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -48,6 +52,7 @@ export function TwoFactorCard() {
     setBusy(false);
     if (v.error) { toast.error("That code didn't work. Check your app and try again."); return; }
     setDone(true);
+    clearPendingSetup();
     toast.success('Two-factor authentication is enabled.');
     void load();
   };
@@ -58,7 +63,7 @@ export function TwoFactorCard() {
   };
 
   const disable = async () => {
-    if (!activeId) return;
+    if (!activeId || !canTurnOff) return;
     setBusy(true);
     try {
       try { await ensureStepUp(); } catch { toast.error('Please confirm your identity to continue.'); return; }
@@ -78,16 +83,18 @@ export function TwoFactorCard() {
       <div className="tfa-foot">
         <p className="tfa-status">{loading ? 'Checking…' : activeId ? 'Enabled' : 'Not enabled'}</p>
         {!loading && (activeId
-          ? <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
+          ? (canTurnOff
+            ? <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
+            : <p className="tfa-sub">Two-step sign-in is required for staff accounts and can't be turned off.</p>)
           : <button type="button" className="tfa-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Set up two-factor authentication'}</button>)}
       </div>
 
       <Modal open={open} onClose={cancel} title={done ? 'Two-factor authentication enabled' : 'Set up two-factor authentication'}>
         {setup && !done && (
           <form onSubmit={verify} className="space-y-3">
-            <p className="text-sm">1. Scan this QR code with your authenticator app.</p>
+            <p className="text-sm">1. Delete any old entry for this site in your authenticator app first, then scan this new code.</p>
             <img
-              src={setup.qr.startsWith('data:') ? setup.qr : `data:image/svg+xml;utf8,${encodeURIComponent(setup.qr)}`}
+              src={qrSrc(setup.qr)}
               alt="Authenticator QR code"
               className="h-44 w-44 rounded bg-white p-2"
             />
@@ -114,6 +121,7 @@ export function TwoFactorCard() {
       <Modal open={confirmOff} onClose={() => setConfirmOff(false)} title="Disable two-factor authentication?"
         footer={<><Button variant="ghost" onClick={() => setConfirmOff(false)}>Keep it on</Button><Button variant="danger" onClick={disable} loading={busy}>Disable</Button></>}>
         <p className="text-sm">After this, signing in will only need your password.</p>
+        <p className="mt-2 text-sm">Your current authenticator code will stop working. If you turn it on again, delete the old entry in your app and scan the new QR code.</p>
       </Modal>
     </section>
   );

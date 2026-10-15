@@ -94,6 +94,18 @@ async function handler(req: Request): Promise<Response> {
       await db.from("audit_log").insert({ actor_id: u.user.id, action: "disable_staff", entity: "profiles", entity_id: body.user_id });
       return json({ ok: true });
     }
+    if (body.action === "reset_mfa") {
+      if (typeof body.user_id !== "string") return json({ error: "User not found" }, 400);
+      if (body.user_id === u.user.id) return json({ error: "You can't reset your own two-step sign-in" }, 400);
+      const list = await db.auth.admin.mfa.listFactors({ userId: body.user_id });
+      if (list.error) throw new Error("Could not load this user's authenticator");
+      for (const f of list.data?.factors ?? []) {
+        const d = await db.auth.admin.mfa.deleteFactor({ id: f.id, userId: body.user_id });
+        if (d.error) throw new Error("Could not reset this user's authenticator");
+      }
+      await db.from("audit_log").insert({ actor_id: u.user.id, action: "reset_mfa", entity: "profiles", entity_id: body.user_id });
+      return json({ ok: true, removed: list.data?.factors?.length ?? 0 });
+    }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Unknown error" }, 400);
