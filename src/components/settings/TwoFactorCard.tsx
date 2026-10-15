@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { Button, Field, Input, Modal } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { canTurnOffTwoStep, qrSrc } from '@/lib/mfa-policy';
+import { qrSrc } from '@/lib/mfa-policy';
 import { clearPendingSetup, mfaRequest } from '@/lib/mfa-client';
 
 type Setup = { id: string; qr: string; secret: string };
@@ -35,7 +35,6 @@ export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: 
 /** Two-factor authentication (TOTP) settings card. */
 export function TwoFactorCard() {
   const { ctx } = useAuth();
-  const canTurnOff = canTurnOffTwoStep(ctx?.role);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -94,7 +93,7 @@ export function TwoFactorCard() {
   };
 
   const disable = async () => {
-    if (!activeId || !canTurnOff) return;
+    if (!activeId) return;
     if (!/^\d{6}$/.test(offCode)) { toast.error('Enter the current 6-digit code from your authenticator app.'); return; }
     setBusy(true);
     try {
@@ -128,9 +127,7 @@ export function TwoFactorCard() {
         {!loading && (activeId
           ? <div className="flex flex-wrap items-center justify-end gap-2">
               <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => { setCodes(null); setRegen(true); }} disabled={busy}>Regenerate recovery codes</button>
-              {canTurnOff
-                ? <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
-                : <p className="tfa-sub">Two-step sign-in is required for staff accounts and can't be turned off.</p>}
+              <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
             </div>
           : <button type="button" className="tfa-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Set up two-factor authentication'}</button>)}
       </div>
