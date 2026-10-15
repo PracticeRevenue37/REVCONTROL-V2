@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { errorText, invoke, rpc } from "@/lib/api";
+import { ensureStepUp } from "@/lib/security-client";
+import { mfaRequest } from "@/lib/mfa-client";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { dateTime } from "@/lib/format";
@@ -27,11 +29,18 @@ export default function Users() {
     if (!confirm(`Disable ${u.email}?`)) return;
     try { await invoke("manage-users", { action: "disable_staff", user_id: u.user_id }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
-  const resetMfa = async (u: U) => {
-    if (!confirm(`Reset two-step sign-in for ${u.email}? Their current authenticator will stop working and they'll set it up again at next sign-in.`)) return;
-    try { await invoke("manage-users", { action: "reset_mfa", user_id: u.user_id }); setMsg({ kind: "success", text: `Two-step sign-in reset for ${u.email}.` }); users.reload(true); }
-    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  const [resetEmail, setResetEmail] = useState("");
+  const doReset = async (label: string, target: { user_id?: string; email?: string }) => {
+    if (!confirm(`Reset two-step sign-in for ${label}? Their authenticator and recovery codes stop working, all their sessions end, and they get an email.`)) return;
+    setMsg(null);
+    try {
+      await ensureStepUp();
+      await mfaRequest("admin_reset", target);
+      setMsg({ kind: "success", text: `Two-step sign-in reset for ${label}. Their sessions were ended and an email was queued.` });
+      users.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
+  const resetMfa = (u: U) => doReset(u.email, { user_id: u.user_id });
   return (
     <div>
       <PageHeader title="Users" subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up." />
@@ -42,6 +51,12 @@ export default function Users() {
           <Field label="Full name"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
           <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} options={ROLES} /></Field>
           <div className="self-end"><Button onClick={invite} disabled={!f.email}>Invite</Button></div>
+        </div>
+      </Card>
+      <Card title="Reset a practice user's two-step sign-in" className="mt-6">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <div className="sm:col-span-3"><Field label="Practice user's email"><Input type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} /></Field></div>
+          <div className="self-end"><Button variant="secondary" disabled={!resetEmail} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
         </div>
       </Card>
       <Card title="Internal users" className="mt-6">

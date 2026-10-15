@@ -17,24 +17,9 @@ export function needsCodeScreen(role: Role | null | undefined, aal: Aal): boolea
 
 /** A setup (QR code) is reused for this long so reloading /mfa keeps the same code. */
 export const PENDING_SETUP_MS = 10 * 60_000;
-export type PendingSetup = { userId: string; id: string; qr: string; secret: string; createdAt: number };
-const KEY = 'mfa_pending_setup';
-
-export function readPendingSetup(userId: string, now = Date.now(), store: Pick<Storage, 'getItem' | 'removeItem'> = sessionStorage): PendingSetup | null {
-  try {
-    const raw = store.getItem(KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw) as PendingSetup;
-    if (p.userId !== userId || now - p.createdAt > PENDING_SETUP_MS) { store.removeItem(KEY); return null; }
-    return p;
-  } catch { return null; }
-}
-export function savePendingSetup(p: PendingSetup, store: Pick<Storage, 'setItem'> = sessionStorage) {
-  try { store.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
-}
-export function clearPendingSetup(store: Pick<Storage, 'removeItem'> = sessionStorage) {
-  try { store.removeItem(KEY); } catch { /* storage unavailable */ }
-}
+export type PendingSetup = { id: string; qr: string; secret: string };
+/** Number of one-time recovery codes issued after setup. */
+export const RECOVERY_CODE_COUNT = 10;
 
 /** Supabase returns the QR as raw SVG text; turn it into something an <img> can show. */
 export const qrSrc = (qr: string) => (qr.startsWith('data:') ? qr : `data:image/svg+xml;utf8,${encodeURIComponent(qr)}`);

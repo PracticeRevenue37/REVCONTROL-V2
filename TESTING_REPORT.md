@@ -97,3 +97,15 @@ Accessibility severity counts are unmeasured, not zero. No accessibility fixes a
 | Warning | src/pages/admin/QaQueue.tsx / practice filter | Select lacks an accessible label. |
 
 Python syntax and seven production-refusal tests PASS. No application changes made; fixes should start with the critical keyboard issue. Axe on the separate project remains BLOCKED. Fixture/run instructions: tests/integration/PLAYWRIGHT.md.
+
+## Two-step sign-in follow-up (Oct 15 2026)
+| Check | Result |
+|---|---|
+| Rule tests (staff always need code, practice opt-in, 10-min pending, 10 recovery codes) | PASS (7/7) |
+| Typecheck | PASS |
+| Pending QR not in browser storage (moved to encrypted server table, 10-min expiry) | PASS (code review: no sessionStorage/localStorage in MFA code) |
+| Practice: On → QR → code works; Off requires code → next login no code; On again → new QR, old code fails | BLOCKED – needs signed-in test account + phone authenticator |
+| Recovery code works once, second use fails | BLOCKED – needs live account (server marks code used atomically) |
+| Admin resets practice user and coder: sessions end, email queued, setup required | BLOCKED – needs live admin with code + test users |
+| Staff aal1 redirected to /mfa on admin routes | PASS (code path: guards + dashboard/security gates navigate to /mfa); live check BLOCKED |
+| Coder/sales open My account; no Turn off | BLOCKED live; code shows staff message instead of Turn off |

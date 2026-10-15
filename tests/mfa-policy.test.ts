@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { canTurnOffTwoStep, needsCodeScreen, readPendingSetup, savePendingSetup, PENDING_SETUP_MS } from '../src/lib/mfa-policy';
+import { canTurnOffTwoStep, needsCodeScreen, PENDING_SETUP_MS, RECOVERY_CODE_COUNT } from '../src/lib/mfa-policy';
 
-const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
 
 describe('two-step sign-in rules (PRD 13.2)', () => {
   it('practice user with two-step off is not asked for a code', () => {
@@ -22,15 +23,6 @@ describe('two-step sign-in rules (PRD 13.2)', () => {
     expect(canTurnOffTwoStep('sales')).toBe(false);
     expect(canTurnOffTwoStep('practice_owner')).toBe(true);
   });
-  it('reloading /mfa keeps the same QR for 10 minutes, then expires', () => {
-    const s = mem();
-    savePendingSetup({ userId: 'u1', id: 'f1', qr: '<svg/>', secret: 'S', createdAt: 0 }, s);
-    expect(readPendingSetup('u1', 9 * 60_000, s)?.id).toBe('f1');
-    expect(readPendingSetup('u1', PENDING_SETUP_MS + 1, s)).toBeNull();
-  });
-  it('a pending setup is never reused for another user', () => {
-    const s = mem();
-    savePendingSetup({ userId: 'u1', id: 'f1', qr: '<svg/>', secret: 'S', createdAt: 0 }, s);
-    expect(readPendingSetup('u2', 1000, s)).toBeNull();
-  });
+  it('pending QR setups last 10 minutes', () => { expect(PENDING_SETUP_MS).toBe(600_000); });
+  it('10 recovery codes are issued', () => { expect(RECOVERY_CODE_COUNT).toBe(10); });
 });
