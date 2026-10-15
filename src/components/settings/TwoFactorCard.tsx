@@ -128,9 +128,7 @@ export function TwoFactorCard() {
         {!loading && (activeId
           ? <div className="flex flex-wrap items-center justify-end gap-2">
               <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => { setCodes(null); setRegen(true); }} disabled={busy}>Regenerate recovery codes</button>
-              {canTurnOff
-                ? <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
-                : <p className="tfa-sub">Two-step sign-in is required for staff accounts and can't be turned off.</p>}
+              <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => setConfirmOff(true)} disabled={busy}>Disable two-factor authentication</button>
             </div>
           : <button type="button" className="tfa-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Set up two-factor authentication'}</button>)}
       </div>
