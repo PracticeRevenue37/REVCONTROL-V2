@@ -183,7 +183,7 @@ export async function handleMfa(request: Request) {
       return json({ ok: true, setup_required: isStaffRole(me.role as never) });
     }
     if (action === 'turn_off') {
-      const { data: staffReq } = await db.rpc('staff_mfa_required' as never);
+      const { data: staffReq } = await me.db.rpc('staff_mfa_required' as never);
       if (isStaffRole(me.role as never) && staffReq !== false) return json({ error: "Two-step sign-in is required for staff accounts and can't be turned off." }, 403);
       if (!await takeRate(`mfa-off:${uid}`, 10, 900)) return safeSecurityError(429);
       if (!await verifyTotp(uid, me.token, b?.code)) return json({ error: "That code didn't work." }, 403);
