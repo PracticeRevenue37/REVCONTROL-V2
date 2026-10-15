@@ -183,6 +183,13 @@
       "when": 1792063583083,
       "tag": "0025_staff_mfa_requirement_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792065914162,
+      "tag": "0026_fix_sensitive_write_trigger_role_field",
+      "breakpoints": true
     }
   ]
 }
