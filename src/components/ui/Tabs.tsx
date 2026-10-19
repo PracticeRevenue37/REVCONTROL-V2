@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 
 export function Segmented<K extends string>({ tabs, active, onChange, label, role = "tablist", className = "" }: { tabs: [K, ReactNode][]; active: K; onChange: (k: K) => void; label?: string; role?: "tablist" | "group"; className?: string }) {
