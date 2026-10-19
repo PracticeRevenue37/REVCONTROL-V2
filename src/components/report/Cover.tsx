@@ -1,5 +1,5 @@
 import type { ReportPayload } from "@/types";
-import urevLogo from "@/assets/urev-logo.png";
+import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
@@ -32,7 +32,7 @@ export function Cover({ p }: { p: ReportPayload }) {
     <div className="report-section mb-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="bg-brand-800 px-6 py-8 text-white sm:px-10 sm:py-10">
         <div className="flex items-center gap-3">
-          <img src={urevLogo} alt="UREV" className="h-7 w-auto" />
+          <img src={revlensLogo.url} alt="REVLENS" className="h-7 w-auto" />
 
           <div className="leading-tight"><div className="font-semibold">{BRAND_NAME}</div><div className="text-xs text-brand-100">{BRAND_TAGLINE}</div></div>
         </div>

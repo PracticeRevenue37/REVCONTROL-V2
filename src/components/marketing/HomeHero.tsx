@@ -5,8 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { TextReveal } from "@/components/ui/cascade-text";
 import { HyperText } from "@/components/ui/hyper-text";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
-import urevLogo from "@/assets/urev-logo.png";
-import hero3d from "@/assets/urev-hero-3d-cut.webp";
+import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 
@@ -41,7 +40,7 @@ export function HomeHero() {
     <section className="uh-frame" aria-labelledby="home-hero-title">
       <MeshDrift className="uh-shader-hero" variant="ember" />
       <header className={`uh-nav ${hidden && !menu ? "is-hidden" : ""} ${solid ? "is-solid" : ""}`}>
-        <Link to="/" className="uh-logo" aria-label="UREV home"><img src={urevLogo} alt="UREV" /></Link>
+        <Link to="/" className="uh-logo" aria-label="REVLENS home"><img src={revlensLogo.url} alt="REVLENS" /></Link>
         <nav className="uh-links" aria-label="Main">{links.map(([to, l]) => <Link key={to} to={to} className="uh-link">{l}</Link>)}</nav>
         <div className="uh-nav-right">
           <Link to="/login" className="uh-pill">Log in</Link>
@@ -55,7 +54,7 @@ export function HomeHero() {
         ))}
       </div>
 
-      <div className="uh-art" aria-hidden="true"><img src={hero3d} alt="" className="uh-art-img" /></div>
+      <div className="uh-art" aria-hidden="true"><img src={revlensLogo.url} alt="" className="uh-art-img" /></div>
 
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>
