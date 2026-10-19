@@ -138,6 +138,11 @@
  .reference-chart-legend i { width:7px; height:7px; background:var(--workspace-accent); border-radius:2px; }
  .reference-chart-legend span:last-child i { background:var(--workspace-ink); }
  .reference-activities { grid-column:2 / 4; min-width:0; }
+  .workspace-shell .reference-activities .ui-table { width:100%; min-width:660px; border-collapse:collapse; }
+  .workspace-shell .reference-activities .ui-table :is(th,td) { text-align:left; vertical-align:middle; white-space:nowrap; }
+  .workspace-shell .reference-activities .ui-table :is(th,td):first-child { width:40px; text-align:center; }
+  .workspace-shell .reference-activities .ui-table :is(th,td):last-child { width:48px; text-align:center; }
+  .workspace-shell .reference-activities .ui-table tbody tr:last-child td { border-bottom:0; }
  .reference-table-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
  .reference-table-search { display:flex; align-items:center; border:1px solid var(--workspace-line); border-radius:100px; padding:7px 10px; gap:7px; }
  .reference-table-search input { width:140px; border:0; background:transparent; color:var(--workspace-ink); outline-offset:3px; }
