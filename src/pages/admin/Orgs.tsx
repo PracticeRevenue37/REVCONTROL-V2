@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Building2 } from 'lucide-react';
+import { useAdminSearchEntries } from '@/components/ui/admin-presentation';
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
@@ -14,14 +16,17 @@ export default function Orgs() {
   const [status, setStatus] = useState("");
   const [view, setView] = useState<"table" | "pipeline">("table");
   const orgs = useAsync(() => rpc<Org[]>("admin_org_list", { p_search: search || null, p_status: status || null }), [search, status]);
+  const entries = useMemo(() => (orgs.data ?? []).map(org => ({ id: org.id, label: org.name, detail: 'Practice', open: () => nav(`/admin/orgs/${org.id}`) })), [orgs.data, nav]);
+  useAdminSearchEntries('practices', entries);
   return (
     <div>
-      <PageHeader title="Organizations" />
+      <PageHeader title="Organizations" subtitle="Practices, audit progress and team assignments." />
       <div className="mb-4 inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="View">
         {(["table", "pipeline"] as const).map((v) => <Button key={v} type="button" variant="ghost" aria-pressed={view === v} onClick={() => setView(v)}
           className={`rounded-md px-4 py-2 text-sm font-medium ${view === v ? "bg-brand-800 text-white" : "text-ink-muted hover:bg-slate-100"}`}>{v === "table" ? "Table" : "Lead pipeline"}</Button>)}
       </div>
       <Card>
+        {orgs.data && <div className="admin-mini-stats"><Button variant="secondary" aria-pressed={!status} onClick={() => setStatus('')}>Total <strong>{orgs.data.length}</strong></Button>{[...new Set(orgs.data.map(org => org.lead_status).filter((value): value is string => Boolean(value)))].slice(0, 3).map(value => <Button key={value} variant="secondary" aria-pressed={status === value} onClick={() => setStatus(status === value ? '' : value)}>{LEAD_STATUS_LABEL[value] ?? value}<strong>{orgs.data?.filter(org => org.lead_status === value).length}</strong></Button>)}</div>}
         <div className="mb-4 flex flex-wrap gap-2">
           <Input className="max-w-xs" placeholder="Search practice name" value={search} onChange={(e) => setSearch(e.target.value)} />
           <Select className="max-w-[220px]" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All statuses"
@@ -29,7 +34,7 @@ export default function Orgs() {
         </div>
         <Loadable state={orgs}>{(rows) => view === "pipeline" ? <Pipeline rows={rows} onOpen={(id) => nav(`/admin/orgs/${id}`)} /> : (
           <div className="overflow-x-auto"><Table rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(`/admin/orgs/${r.id}`)} columns={[
-            { key: "name", header: "Practice", render: (r) => <><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.specialty} · {r.provider_count ?? "?"} providers</div></> },
+            { key: "name", header: "Practice", render: (r) => <div className="admin-record-identity"><span className="workspace-avatar"><Building2 size={17} /></span><span><span className="font-medium">{r.name}</span><small>{r.specialty} · {r.provider_count ?? "?"} providers</small></span></div> },
             { key: "lead_status", header: "Status", render: (r) => <><Badge tone="brand">{LEAD_STATUS_LABEL[r.lead_status ?? ""] ?? r.lead_status}</Badge>{r.is_client && <span className="ml-1"><Badge tone="green">Client</Badge></span>}</> },
             { key: "headline", header: "Headline $", className: "text-right", render: (r) => (r.headline_usd ? <strong className="text-emerald-700">{usd(r.headline_usd)}</strong> : "-") },
             { key: "coders", header: "Coder", render: (r) => r.coders ?? "-" }, { key: "sales", header: "Sales rep", render: (r) => r.sales_reps ?? "-" },
