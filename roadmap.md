@@ -1,4 +1,5 @@
 # Current request
+- [ ] Remove legacy blue/cyan dashboard colors, including dark-mode navigation, organization tabs, inputs and practice setup; preserve status words and all behavior.
 - [ ] Apply dashboard-wide Flow Button effects to action buttons and icon controls, excluding tabs/switches/menu items; preserve navigation, handlers, loading and disabled behavior. Verify isolated interactions and reduced motion; authenticated verification remains blocked by the existing session issue.
 - [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.
 - [x] Match dashboard to the new Finexy reference: floating pill navigation, icon sidebar, rounded gray app frame, orange-highlight metric cluster, three-column overview and functional recent-audit table; preserve real data and services.

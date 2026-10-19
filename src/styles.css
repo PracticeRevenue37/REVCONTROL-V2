@@ -1229,6 +1229,7 @@ html.dark { --flow-base-primary:var(--flow-paper); --flow-text-primary:var(--flo
  .flow-button:not(:disabled):active { transform:scale(.95); } .flow-button:disabled,.flow-icon-button:disabled { cursor:not-allowed; opacity:.5; } .flow-button[aria-busy=true] .flow-icon { visibility:hidden; }
  .flow-icon-button { --flow-hover:var(--flow-fill-secondary); position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border-radius:50%; cursor:pointer; width:40px; height:40px; padding:0; flex-shrink:0; }
  .flow-icon-symbol { position:relative; z-index:1; display:inline-flex; transition:transform 500ms; }
+ [role=dialog] > .flow-icon-button { position:absolute; right:12px; top:12px; }
  :is(html,html.dark) :is(.workspace-shell,.ui-modal,.control-dialog) .flow-icon-button:not(:disabled):not(.flow-active):hover,:is(html,html.dark) .flow-icon-button:not(:disabled):not(.flow-active):hover { background:transparent; color:var(--flow-on-secondary); }
  .flow-icon-button:not(:disabled):hover .flow-icon-symbol { transform:rotate(-8deg) scale(1.1); }
  :is(html,html.dark) .flow-icon-button.flow-active { background:var(--flow-fill-secondary); color:var(--flow-on-secondary); }
