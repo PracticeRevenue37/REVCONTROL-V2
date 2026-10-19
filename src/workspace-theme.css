@@ -308,7 +308,7 @@ html.dark .pipe-warn { background:rgba(241,90,36,.18); color:#FFB494; }
 .workspace-shell .control-kpi-grid { grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:clamp(1rem,1.3vw,1.5rem); }
 .workspace-shell .control-two-column { grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:clamp(1rem,1.3vw,1.5rem); align-items:stretch; }
 .workspace-shell .control-stack { gap:clamp(1rem,1.3vw,1.5rem); }
-.workspace-shell .control-stack > .control-panel:last-child { flex:1; }
+@media (min-width:1101px) { .workspace-shell .control-two-column > .control-stack { grid-template-rows:auto 1fr; } }
 .workspace-shell .control-upload-bars { height:clamp(14rem,22vw,24rem); margin-inline:0; gap:clamp(1rem,3vw,3rem); }
 .workspace-shell .control-upload-track { max-width:clamp(3rem,6vw,6rem); }
 .workspace-shell .control-upload-bars>div,.workspace-shell .control-role-list,.workspace-shell .control-service strong { font-size:clamp(.75rem,.7rem + .15vw,.9rem); }
