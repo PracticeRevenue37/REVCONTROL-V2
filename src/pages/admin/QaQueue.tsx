@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertTriangle, Check } from "lucide-react";
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
@@ -23,9 +24,11 @@ export default function QaQueue() {
           const list = rows.filter((r) => (!org || r.org_id === org) && (!attention || r.needs_attention));
           return (
             <>
-              <div className="mb-5 mt-4 flex flex-wrap items-center gap-4 px-1">
+              <div className="ui-filter-row">
                 <Select className="max-w-xs" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="All practices" options={orgs} />
-                <Checkbox label="Needs human attention only" checked={attention} onChange={(e) => setAttention(e.target.checked)} />
+                <button type="button" className="ui-filter-chip" aria-pressed={attention} onClick={() => setAttention((v) => !v)}>
+                  {attention ? <Check size={16} aria-hidden /> : <AlertTriangle size={16} aria-hidden />}Needs human attention only
+                </button>
               </div>
               <Table rows={list} rowKey={(r) => r.encounter_id} onRowClick={(r) => nav(`/admin/qa/${r.encounter_id}`)} empty="Queue is empty." columns={[
                 { key: "org_name", header: "Practice" }, { key: "provider", header: "Provider" }, { key: "dos", header: "DOS", render: (r) => date(r.dos) },
