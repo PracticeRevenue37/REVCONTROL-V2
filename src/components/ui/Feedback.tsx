@@ -16,7 +16,7 @@ export function Alert({ kind = "info", title, children }: { kind?: Kind; title?:
   );
 }
 export function Spinner({ label = "Loading..." }: { label?: string }) {
-  return <div className="flex items-center gap-2 py-8 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />{label}</div>;
+  return <div className="ui-loading flex items-center gap-2 py-8 text-sm text-slate-500" role="status"><Loader2 className="ui-loading-spinner h-4 w-4 animate-spin" /><span>{label}</span><div className="workspace-skeleton-lines" aria-hidden="true"><i /><i /><i /></div></div>;
 }
 export function Empty({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (

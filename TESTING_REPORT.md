@@ -1,5 +1,13 @@
 # Security testing report
 
+## Premium workspace presentation — 2026-10-19
+
+- PASS: isolated practice shell at 1280px/390px in light/dark; no page overflow. Sidebar collapses to 76px; navigation search filters to the requested page; account menu exposes Profile; mobile drawer opens and closes, with correct viewport bounds. White REVLENS sidebar mark confirmed in screenshots and computed filter. No runtime errors in this isolated run.
+- PASS: 10 Vitest assertions for appearance, admin access rules and fictional hero figures; two Bun browser-audit safety assertions. Initial Vitest invocation of the Bun-only test failed due to runner mismatch; rerun with Bun passed.
+- PASS: preview compilation reports build OK. Leaf content routes retain individual metadata; routes without head are outlet-only layouts.
+- BLOCKED: supplied authenticated session redirects to `/login?next=%2Fapp`; real practice/staff data flows, per-account preferences and all staff pages were not verified. Isolated visual checks do not establish authorization or end-to-end data behavior.
+- No backend, permissions, audit calculations or production records changed. No invented notification counts, KPI deltas or activity added; existing charts and services remain intact.
+
 ## Shared design and advanced settings review — 2026-10-13
 
 No backend schema, permissions, audit calculations or production configuration changed during this design task.
