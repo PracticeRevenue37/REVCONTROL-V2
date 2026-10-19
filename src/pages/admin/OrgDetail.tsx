@@ -5,7 +5,7 @@ import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { ENGINE_LABEL, LEAD_STATUS_LABEL, REPORT_TYPE_LABEL, RUN_STATUS_LABEL, dateTime, usd } from "@/lib/format";
-import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Select, Table, Tabs, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
 
 type Detail = {
   org: Record<string, any>; owner: { name: string; email: string; phone: string } | null;
@@ -33,7 +33,6 @@ export default function OrgDetail() {
   const [note, setNote] = useState<{ kind: "republish" | "unpublish"; runId: string; reportId?: string } | null>(null);
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
-  const [view, setView] = useState("overview");
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
@@ -46,13 +45,12 @@ export default function OrgDetail() {
 
   return (
     <Loadable state={d}>{(x) => (
-      <div className="admin-detail" data-view={view}>
+      <div>
         <PageHeader title={x.org.name} subtitle={<>{LEAD_STATUS_LABEL[x.org.lead_status] ?? x.org.lead_status} · signed up {dateTime(x.org.created_at)}</>}
           actions={x.org.crm_lead_id && <a className="inline-flex items-center gap-1 text-sm" href={`https://crm.zoho.com/crm/tab/Leads/${x.org.crm_lead_id}`} target="_blank" rel="noreferrer">
             Open in Zoho CRM <ExternalLink className="h-3 w-3" /></a>} />
         {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
-        <Tabs active={view} onChange={setView} tabs={[["overview", "Overview"], ["audits", "Audits"], ["files", "Uploads"], ["activity", "Activity & privacy"]]} />
-        <div className="admin-detail-overview grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-3">
           <Card title="Profile" className="lg:col-span-1">
             <dl className="space-y-1 text-sm">
               {[["Owner", x.owner ? `${x.owner.name} · ${x.owner.email} · ${x.owner.phone ?? ""}` : "-"], ["Specialty", x.org.specialty],
@@ -84,7 +82,7 @@ export default function OrgDetail() {
           </Card>
         </div>
 
-        <Card title="Audit runs" className="admin-detail-audits mt-6">
+        <Card title="Audit runs" className="mt-6">
           <div className="space-y-4">
             {x.runs.map((r) => (
               <div key={r.id} className="rounded-md border border-slate-200 p-4">
@@ -120,16 +118,16 @@ export default function OrgDetail() {
         </Card>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          {x.files && <Card title="Files" className="admin-detail-files">
+          {x.files && <Card title="Files">
             <Table rows={x.files} rowKey={(f) => f.id} columns={[{ key: "name", header: "File" }, { key: "type", header: "Type", render: (f) => REPORT_TYPE_LABEL[f.type] ?? f.type },
               { key: "status", header: "Status" }, { key: "rows", header: "Rows" },
               { key: "dl", header: "", render: (f) => <Button className="text-sm text-brand-700" onClick={() => download(f.id)}>Download</Button> }]} />
           </Card>}
-          <Card title="CRM sync" className="admin-detail-activity">
+          <Card title="CRM sync">
             <Table rows={x.crm} rowKey={(c, i) => c.at + i} columns={[{ key: "event", header: "Event" }, { key: "status", header: "Status" }, { key: "at", header: "When", render: (c) => dateTime(c.at) },
               { key: "note", header: "Note" }]} />
           </Card>
-          <Card title="Deletion requests" className="admin-detail-activity">
+          <Card title="Deletion requests">
             {x.deletion_requests.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1 text-sm">
                 <span>{dateTime(r.created_at)} · <Badge tone={r.status === "completed" ? "green" : "amber"}>{r.status}</Badge></span>
@@ -143,7 +141,7 @@ export default function OrgDetail() {
             {x.connection_requests.length > 0 && <div className="mt-4 text-sm"><div className="font-medium">"Connect my system" requests</div>
               {x.connection_requests.map((c, i) => <div key={i} className="text-slate-600">{c.option} · {c.pm_system} · {dateTime(c.created_at)}</div>)}</div>}
           </Card>
-          {x.audit_log && <Card title="Audit log (latest 100)" className="admin-detail-activity">
+          {x.audit_log && <Card title="Audit log (latest 100)">
             <div className="max-h-80 overflow-y-auto"><Table rows={x.audit_log} rowKey={(l, i) => l.at + i} columns={[{ key: "at", header: "When", render: (l) => dateTime(l.at) },
               { key: "actor", header: "Who", render: (l) => l.actor ?? "system" }, { key: "action", header: "Action" }]} /></div>
           </Card>}
@@ -152,8 +150,7 @@ export default function OrgDetail() {
         <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
             <Button disabled={!noteText.trim()} onClick={async () => {
-              if (!note) return;
-              const n = note; setNote(null);
+              const n = note!; setNote(null);
               await act(() => n.kind === "republish" ? invoke("audit-action", { action: "republish", run_id: n.runId, change_note: noteText })
                 : rpc("admin_unpublish_report", { p_report: n.reportId, p_note: noteText }), n.kind === "republish" ? "New report version published." : "Report unpublished.");
             }}>Confirm</Button></>}>
