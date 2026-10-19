@@ -1,5 +1,5 @@
 # Current request
-- [ ] Remove dashboard outer frame, extend canvas edge to edge in both themes, preserve cards and controls, and verify sticky navigation/mobile spacing.
+- [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.
 - [x] Match dashboard to the new Finexy reference: floating pill navigation, icon sidebar, rounded gray app frame, orange-highlight metric cluster, three-column overview and functional recent-audit table; preserve real data and services.
 - [x] Verify isolated reference layout and shell interactions at desktop/mobile in both themes; 12 regressions pass. Signed-in/populated-table behavior blocked by available session redirecting to login.
 - [x] Make the practice sidebar REVLENS logo white, including collapsed and mobile navigation; keep other branding unchanged.
