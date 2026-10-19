@@ -1,6 +1,7 @@
 import { Segmented } from "@/components/ui/Tabs";
-import { KanbanSquare, Search, Table2, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Inbox, KanbanSquare, Search, Stethoscope, Table2, X } from "lucide-react";
+import { IconFlowButton } from "@/components/ui/flow-button";
+import { useRef, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
 import { useAsync, useDebounced } from "@/lib/hooks";
@@ -29,10 +30,11 @@ export default function Orgs() {
             <Input aria-label="Search practice name" placeholder="Search practice name" value={search} onChange={(e) => setSearch(e.target.value)} />
             {search && <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}><X size={14} /></button>}
           </div>
-          <Select aria-label="Filter by status" className="w-full sm:w-[220px]" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All statuses"
+          <Select aria-label="Filter by status" className="ui-status-select" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All statuses"
             options={Object.entries(LEAD_STATUS_LABEL) as [string, string][]} />
+          {orgs.data && <span className="ui-toolbar-summary">{orgs.data.length} leads · {usd(orgs.data.reduce((t, r) => t + (r.headline_usd ?? 0), 0))} total opportunity</span>}
         </div>
-        <Loadable state={orgs}>{(rows) => view === "pipeline" ? <Pipeline rows={rows} onOpen={(id) => nav(`/admin/orgs/${id}`)} /> : (
+        <Loadable state={orgs}>{(rows) => view === "pipeline" ? <Pipeline rows={rows} q={q} onOpen={(id) => nav(`/admin/orgs/${id}`)} /> : (
           <div className="overflow-x-auto"><Table rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(`/admin/orgs/${r.id}`)} columns={[
             { key: "name", header: "Practice", render: (r) => <><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.specialty} · {r.provider_count ?? "?"} providers</div></> },
             { key: "lead_status", header: "Status", render: (r) => <><Badge tone="brand">{LEAD_STATUS_LABEL[r.lead_status ?? ""] ?? r.lead_status}</Badge>{r.is_client && <span className="ml-1"><Badge tone="green">Client</Badge></span>}</> },
@@ -50,31 +52,48 @@ const STAGES: [string, string, string[]][] = [
   ["report_delivered", "Report delivered", ["report_delivered"]], ["call_booked", "Call booked", ["call_booked"]], ["tier2", "Tier 2", ["tier2_requested", "tier2_delivered"]],
 ];
 const H48 = 48 * 3600 * 1000;
+const STAGE_DOT: Record<string, string> = { signed_up: "#3B82F6", baa_signed: "#8B5CF6", data_uploaded: "#F59E0B", report_delivered: "#F15A24", call_booked: "#16A34A", tier2: "#1A1A1A" };
+const ago = (iso: string) => { const d = Math.floor((Date.now() - Date.parse(iso)) / 86400000); return d < 1 ? "today" : `${d}d ago`; };
+function Mark({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  return i < 0 ? <>{text}</> : <>{text.slice(0, i)}<mark className="pipe-mark">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+}
 /** Kanban of leads by stage. Warns on delivered reports with no call booked after 48 hours (age measured from sign-up). */
-function Pipeline({ rows, onOpen }: { rows: Org[]; onOpen: (id: string) => void }) {
+function Pipeline({ rows, onOpen, q }: { rows: Org[]; onOpen: (id: string) => void; q: string }) {
+  const board = useRef<HTMLDivElement>(null);
+  const scroll = (dir: number) => board.current?.scrollBy({ left: dir * 316, behavior: "smooth" });
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2">
-      <div className="grid auto-cols-[minmax(240px,1fr)] grid-flow-col gap-3">
+    <div className="pipe-wrap">
+      <div className="pipe-arrows">
+        <IconFlowButton label="Scroll left" icon={ChevronLeft} onClick={() => scroll(-1)} />
+        <IconFlowButton label="Scroll right" icon={ChevronRight} onClick={() => scroll(1)} />
+      </div>
+      <div ref={board} className="pipe-board">
         {STAGES.map(([key, label, statuses]) => {
           const items = rows.filter((r) => statuses.includes(r.lead_status ?? "signed_up"));
+          const total = items.reduce((t, r) => t + (r.headline_usd ?? 0), 0);
           return (
-            <section key={key} className="rounded-lg bg-slate-100 p-3">
-              <h3 className="mb-2 flex items-center justify-between font-sans text-sm font-semibold text-ink-heading">{label}<span className="rounded-full bg-white px-2 text-xs text-ink-muted">{items.length}</span></h3>
-              <ul className="space-y-2">
+            <section key={key} className="pipe-col" aria-label={label}>
+              <header className="pipe-col-head">
+                <div className="flex items-center gap-2"><i style={{ background: STAGE_DOT[key] }} /><h3>{label}</h3><span className="pipe-count">{items.length}</span></div>
+                {items.length > 0 && total > 0 && <p>{usd(total)}</p>}
+              </header>
+              <ul className="pipe-list">
                 {items.map((r) => {
                   const stale = key === "report_delivered" && Date.now() - Date.parse(r.created_at) > H48;
                   return (
                     <li key={r.id}>
-                      <Button type="button" variant="secondary" onClick={() => onOpen(r.id)} className={`ui-clickable-card !block w-full !whitespace-normal !rounded-md border bg-white !p-3 !text-left ${stale ? "border-accent-500" : "border-line"} hover:border-brand-500`}>
-                        <div className="font-medium text-ink-heading">{r.name}</div>
-                        <div className="text-sm text-ink-muted">{r.specialty ?? "-"} · {r.provider_count ?? "?"} providers</div>
-                        {r.headline_usd ? <div className="tabular mt-1 text-sm font-semibold text-success-700">{usd(r.headline_usd)}</div> : null}
-                        {stale && <div className="mt-2 rounded bg-accent-50 px-2 py-1 text-xs font-semibold text-accent-700">Warning: waiting over 48 hours for a call</div>}
-                      </Button>
+                      <div role="button" tabIndex={0} className="pipe-card" onClick={() => onOpen(r.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(r.id); } }}>
+                        <strong className="pipe-name" title={r.name}><Mark text={r.name} q={q} /></strong>
+                        <span className="pipe-meta"><Stethoscope size={13} aria-hidden />{r.specialty ?? "-"} · {r.provider_count ?? "?"} providers</span>
+                        {r.headline_usd ? <span className="pipe-amount">{usd(r.headline_usd)}</span> : null}
+                        {stale && <span className="pipe-warn"><Clock size={14} aria-hidden />Waiting 48h+ for a call</span>}
+                        <span className="pipe-foot"><small>Signed up {ago(r.created_at)}</small><span className="pipe-open" aria-hidden><ArrowRight size={15} /></span></span>
+                      </div>
                     </li>
                   );
                 })}
-                {items.length === 0 && <li className="text-sm text-ink-muted">No leads</li>}
+                {items.length === 0 && <li className="pipe-empty"><Inbox size={18} aria-hidden />No leads in this stage</li>}
               </ul>
             </section>
           );
