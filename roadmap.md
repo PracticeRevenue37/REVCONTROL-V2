@@ -1,4 +1,6 @@
 # Current request
+- [ ] Match dashboard to the new Finexy reference: floating pill navigation, icon sidebar, rounded gray app frame, orange-highlight metric cluster, three-column overview and functional recent-audit table; preserve real data and services.
+- [ ] Verify reference layout and interactions at desktop/mobile in both themes; record authenticated blockers.
 - [x] Make the practice sidebar REVLENS logo white, including collapsed and mobile navigation; keep other branding unchanged.
 - [x] Modernize all practice/staff dashboard pages with shared glass navigation, persistent collapse, grouped menus, navigation search, account menus, premium cards/tables and reduced-motion support; preserve all services and business rules.
 - [x] Verify isolated practice desktop/390px light/dark layout, collapse, drawer, search and account menus; 12 existing regressions pass, preview build OK.
