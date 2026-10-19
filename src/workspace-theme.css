@@ -295,3 +295,34 @@ html.dark .pipe-warn { background:rgba(241,90,36,.18); color:#FFB494; }
 .workspace-shell > .workspace-header[data-scrolled=true] { border-bottom-color:var(--workspace-line); box-shadow:0 4px 16px #1a1a1a0d; }
 @media (min-width:1024px) { .workspace-shell > .workspace-sidebar { top:calc(var(--workspace-bar-h) + 16px); height:auto; } }
 @media (max-width:767px) { .workspace-shell > .workspace-header { flex-wrap:nowrap; padding:12px 16px; } .workspace-shell { --workspace-bar-h:72px; } .workspace-shell .workspace-topnav { display:none; } }
+
+/* Admin Control Center: fluid, full-width like other dashboard pages. */
+.workspace-shell .control-center { max-width:none; width:100%; margin:0; gap:clamp(1rem,1.4vw,1.75rem); container-type:inline-size; }
+.workspace-shell .admin-main [role=alert],.workspace-shell .admin-main .mb-4 > div:first-child:has(svg) { border-radius:1rem; }
+.workspace-shell .control-center h1 { font-size:clamp(1.5rem,1.1rem + 1vw,2.25rem); }
+.workspace-shell .control-center h2 { font-size:clamp(.875rem,.8rem + .25vw,1.05rem); }
+.workspace-shell .control-header p,.workspace-shell .control-caption,.workspace-shell .control-kpi-bottom p { font-size:clamp(.75rem,.7rem + .15vw,.875rem); }
+.workspace-shell .control-breadcrumb,.workspace-shell .control-header-chips>span,.workspace-shell .control-header-chips>a,.workspace-shell .control-production { font-size:clamp(.7rem,.65rem + .1vw,.8rem); border-radius:999px; }
+.workspace-shell .control-panel { padding:clamp(1rem,1.3vw,1.75rem); border-radius:1rem; }
+.workspace-shell .control-value,.workspace-shell .control-mfa-number>strong { font-size:clamp(1.5rem,1.1rem + 1vw,2.4rem); }
+.workspace-shell .control-kpi-grid { grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:clamp(1rem,1.3vw,1.5rem); }
+.workspace-shell .control-two-column { grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:clamp(1rem,1.3vw,1.5rem); align-items:stretch; }
+.workspace-shell .control-stack { gap:clamp(1rem,1.3vw,1.5rem); }
+@media (min-width:1101px) { .workspace-shell .control-two-column > .control-stack { grid-template-rows:auto 1fr; } }
+.workspace-shell .control-upload-bars { height:clamp(14rem,22vw,24rem); margin-inline:0; gap:clamp(1rem,3vw,3rem); }
+.workspace-shell .control-upload-track { max-width:clamp(3rem,6vw,6rem); }
+.workspace-shell .control-upload-bars>div,.workspace-shell .control-role-list,.workspace-shell .control-service strong { font-size:clamp(.75rem,.7rem + .15vw,.9rem); }
+.workspace-shell .control-service-grid,.workspace-shell .control-role-counts { grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); }
+.workspace-shell .control-actions { grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); }
+.workspace-shell .control-actions>div { padding:.75rem .5rem; border-radius:1rem; font-size:clamp(.7rem,.65rem + .15vw,.85rem); transition:background 200ms; }
+.workspace-shell .control-actions>div:hover { background:var(--workspace-panel); }
+.workspace-shell .control-hour-tiles { grid-template-columns:repeat(auto-fit,minmax(6rem,1fr)); }
+.workspace-shell .control-hour-tiles>div { font-size:clamp(.7rem,.65rem + .1vw,.8rem); border-radius:.75rem; }
+.workspace-shell .control-hour-tiles strong { font-size:clamp(1.1rem,.9rem + .4vw,1.5rem); }
+.workspace-shell .control-legend,.workspace-shell .control-role-counts span,.workspace-shell .control-heat-row>span,.workspace-shell .control-security-row small { font-size:clamp(.68rem,.64rem + .1vw,.8rem); }
+.workspace-shell .control-area { height:clamp(14rem,25vw,22rem); }
+.workspace-shell .control-security-row b { font-size:clamp(.75rem,.7rem + .15vw,.9rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+.workspace-shell .control-heatmap { overflow-x:auto; }
+.workspace-shell .control-heat-row { min-width:28rem; }
+.workspace-shell .control-range { border-radius:999px; } .workspace-shell .control-center .control-range button { border-radius:999px; font-size:clamp(.68rem,.64rem + .1vw,.8rem); }
+@media (max-width:1100px) { .workspace-shell .control-two-column { grid-template-columns:minmax(0,1fr); } .workspace-shell .control-stack { grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); } }
