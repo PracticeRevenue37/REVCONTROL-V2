@@ -23,7 +23,7 @@ export default function QaQueue() {
           const list = rows.filter((r) => (!org || r.org_id === org) && (!attention || r.needs_attention));
           return (
             <>
-              <div className="mb-4 flex flex-wrap items-center gap-4">
+              <div className="mb-5 mt-4 flex flex-wrap items-center gap-4 px-1">
                 <Select className="max-w-xs" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="All practices" options={orgs} />
                 <Checkbox label="Needs human attention only" checked={attention} onChange={(e) => setAttention(e.target.checked)} />
               </div>
