@@ -17,7 +17,7 @@
 - Appearance uses account cache/metadata and prepaint initialization; shared CSS scopes accents and keeps print light. Why: preferences must not alter PDFs or privileges.
 - Shared CSS and contextual FlowContent style dashboard Button/LinkButton, including portals. Why: preserve handlers and public controls.
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
-- ReportPayload drives charts (charges/payments never stacked); practice overview uses equal-height row grids and AuditOverview slots. DashboardWorkspace and screen-only workspace-theme.css share shell styling. Why: prevent column holes while preserving services, guards, calculations and print.
+- Published ReportPayload drives charts (charges/payments never stacked); DashboardWorkspace and screen-only workspace-theme.css share edge-to-edge styling and sticky navigation; :has scopes root backgrounds. Why: preserve truthful series, services, guards, calculations, public pages and print.
 - Homepage styling uses landing-scoped CSS roles; its hero preview takes figures from the fictional report payload via sample-hero-preview. Why: must not change other pages, and figures must match the sample.
 - Audit Guide UI (AI Elements primitives, isolated launcher with robot asset) uses chat-scoped tokens; the AI endpoint stays unchanged. Why: presentation changes must not alter assistant or navigation behaviour.
 - The removed admin funnel stays removed. Why: preserve the requested dashboard scope.

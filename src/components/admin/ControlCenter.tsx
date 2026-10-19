@@ -8,7 +8,6 @@ import { Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { countBuckets, percentage, type ControlData, type EventRow, type WindowKey } from '@/lib/admin/control-center';
-import { MetricInfo } from '@/components/ui/MetricInfo';
 
 async function request(body: { action: string; code?: string }): Promise<any> {
   const { data } = await supabase.auth.getSession();
@@ -22,14 +21,14 @@ const number = (v: number | null | undefined) => v == null ? 'Unavailable' : v.t
 const pct = (v: number | null | undefined) => v == null ? 'No data' : `${v}%`;
 const roleNames: Record<string, string> = { practice_owner: 'Practice owner', practice_member: 'Practice member', coder: 'Coder', sales: 'Sales', admin: 'Admin' };
 function Empty({ children = 'No recorded activity for this period.' }: { children?: ReactNode }) { return <div className="control-empty"><Activity size={23} aria-hidden="true" /><p>{children}</p></div>; }
-function Panel({ title, aside, children, className = '' }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) { return <section className={`control-panel ${className}`}><div className="control-panel-head"><h2>{title} <MetricInfo text={({ 'Uploads by type': 'Counts of recorded uploads grouped by file type for the selected period.', 'MFA enabled users': 'Accounts with a verified authenticator, compared with all accounts.', 'Audits run per day': 'Completed and failed audit runs recorded each UTC day.', 'User roles distribution': 'The number of accounts assigned to each role.', 'Integration errors (24h)': 'Recorded service errors by hour. Unconnected services are marked unavailable.', 'Login activity': 'Hourly login activity, where monitoring is available.' } as Record<string,string>)[title] ?? 'Recorded operational data; unavailable monitoring is labeled explicitly.'} /></h2>{aside}</div>{children}</section>; }
+function Panel({ title, aside, children, className = '' }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) { return <section className={`control-panel ${className}`}><div className="control-panel-head"><h2>{title}</h2>{aside}</div>{children}</section>; }
 function Range({ value, onChange }: { value: WindowKey; onChange: (v: WindowKey) => void }) { return <div className="control-range" aria-label="Time period">{(['1D','1W','1M'] as const).map(v => <Button key={v} variant="ghost" aria-pressed={value === v} onClick={() => onChange(v)} className={value === v ? 'selected' : ''}>{v}</Button>)}</div>; }
 function Spark({ events, danger = false }: { events: EventRow[] | null; danger?: boolean }) {
   if (!events?.length) return <div className="control-spark-empty" aria-label="No trend data" />;
   const values = countBuckets(events, Date.now() - 7 * 864e5, 7, 864e5), max = Math.max(...values, 1);
   return <svg viewBox="0 0 100 30" className={`control-spark ${danger ? 'danger' : ''}`} role="img" aria-label="Recorded events over the last seven days">{values.map((v,i) => <rect key={i} x={i*14+1} y={30-v/max*28} width="8" height={v/max*28} rx="2" />)}</svg>;
 }
-function KPI({ title, value, caption, icon: Icon, events }: { title: string; value: string; caption: string; icon: typeof Activity; events: EventRow[] | null }) { return <section className="control-panel control-kpi"><div className="control-kpi-title"><h2>{title} <MetricInfo text={caption} /></h2><span className="control-icon"><Icon size={19} /></span></div><strong className="control-value">{value}</strong><div className="control-kpi-bottom"><p>{caption}</p><Spark events={events} /></div></section>; }
+function KPI({ title, value, caption, icon: Icon, events }: { title: string; value: string; caption: string; icon: typeof Activity; events: EventRow[] | null }) { return <section className="control-panel control-kpi"><div className="control-kpi-title"><h2>{title}</h2><span className="control-icon"><Icon size={19} /></span></div><strong className="control-value">{value}</strong><div className="control-kpi-bottom"><p>{caption}</p><Spark events={events} /></div></section>; }
 function Uploads({ data }: { data: ControlData }) {
   const [range, setRange] = useState<WindowKey>('1M');
   const since = Date.now() - ({ '1D': 1, '1W': 7, '1M': 30 }[range]) * 864e5;
