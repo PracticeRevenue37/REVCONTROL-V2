@@ -1,3 +1,5 @@
+import { Segmented } from "@/components/ui/Tabs";
+import { KanbanSquare, Search, Table2, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
@@ -17,14 +19,16 @@ export default function Orgs() {
   return (
     <div>
       <PageHeader title="Organizations" />
-      <div className="mb-4 inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="View">
-        {(["table", "pipeline"] as const).map((v) => <Button key={v} type="button" variant="ghost" aria-pressed={view === v} onClick={() => setView(v)}
-          className={`rounded-md px-4 py-2 text-sm font-medium ${view === v ? "bg-brand-800 text-white" : "text-ink-muted hover:bg-slate-100"}`}>{v === "table" ? "Table" : "Lead pipeline"}</Button>)}
-      </div>
+      <Segmented role="group" label="View" className="mb-4" active={view} onChange={setView}
+        tabs={[["table", <><Table2 size={16} />Table</>], ["pipeline", <><KanbanSquare size={16} />Lead pipeline</>]]} />
       <Card>
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Input className="max-w-xs" placeholder="Search practice name" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <Select className="max-w-[220px]" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All statuses"
+        <div className="ui-toolbar mb-4">
+          <div className="ui-search">
+            <Search size={18} aria-hidden />
+            <Input aria-label="Search practice name" placeholder="Search practice name" value={search} onChange={(e) => setSearch(e.target.value)} />
+            {search && <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => setSearch("")}><X size={14} /></button>}
+          </div>
+          <Select aria-label="Filter by status" className="w-full sm:w-[220px]" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All statuses"
             options={Object.entries(LEAD_STATUS_LABEL) as [string, string][]} />
         </div>
         <Loadable state={orgs}>{(rows) => view === "pipeline" ? <Pipeline rows={rows} onOpen={(id) => nav(`/admin/orgs/${id}`)} /> : (
