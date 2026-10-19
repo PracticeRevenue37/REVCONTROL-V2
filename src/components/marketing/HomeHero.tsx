@@ -6,6 +6,7 @@ import { TextReveal } from "@/components/ui/cascade-text";
 import { HyperText } from "@/components/ui/hyper-text";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
 import revlensLogo from "@/assets/revlens-logo.png.asset.json";
+import heroEmblem from "@/assets/urev-hero-3d-cut.webp";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 
@@ -54,7 +55,7 @@ export function HomeHero() {
         ))}
       </div>
 
-      <div className="uh-art" aria-hidden="true"><img src={revlensLogo.url} alt="" className="uh-art-img" /></div>
+      <div className="uh-art" aria-hidden="true"><img src={heroEmblem} alt="" className="uh-art-img" /></div>
 
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>

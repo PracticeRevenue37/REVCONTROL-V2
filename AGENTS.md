@@ -31,4 +31,4 @@
 - Two-step sign-in rules (staff always, practice opt-in, 10-minute pending QR reuse) live in src/lib/mfa-policy.ts and are shared by login, guards, /mfa and settings cards. Why: one tested rule set for every sign-in path.
 - Two-step sign-in server actions (pending QR store, recovery codes, turn-off, admin reset) live in src/backend/fns/mfa.server.ts behind /api/public/mfa; pending setups are encrypted server-side, never in browser storage. Why: secrets must not sit in the browser and resets must be enforced server-side.
 
-- All brand images use one CDN logo pointer; favicon uses its downscaled symbol. Why: consistent logos across pages and print.
+- Brand images share one CDN logo pointer and favicon uses its downscaled symbol; decorative hero artwork is separate. Why: keep branding consistent without replacing non-brand artwork.
