@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/lib/router-compat";
-import urevLogo from "@/assets/urev-logo.png";
+import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 
 /**
  * Split-screen stage for the authentication screens: soft gradient panel on the left,
@@ -26,7 +26,7 @@ export function AuthShell({ children, bannerOpen = false }: { children: ReactNod
           <span className="auth-blob auth-blob-a" />
           <span className="auth-blob auth-blob-b" />
           <span className="auth-blob auth-blob-c" />
-          <Link to="/" className="auth-mark" aria-label="UREV — home"><img src={urevLogo} alt="UREV" /></Link>
+          <Link to="/" className="auth-mark" aria-label="REVLENS — home"><img src={revlensLogo.url} alt="REVLENS" /></Link>
           <div className="auth-statement">
             <p className="auth-kicker">You can easily</p>
             <p className="auth-big" key={pathname}>{statement}</p>

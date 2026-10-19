@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
+import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
@@ -52,7 +53,7 @@ function Page({ report, page, search, category, mask }: { report: RcmAuditReport
     return <Block key={index} b={b} />;
   });
   return <article className={`rcm-page ${page.number === 1 ? 'rcm-cover' : ''}`} id={`rcm-page-${page.number}`}>
-    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><span className="rcm-logo">U</span><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
+    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><img className="rcm-logo" src={revlensLogo.url} alt="REVLENS" /><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><img className="rcm-logo" src={revlensLogo.url} alt="REVLENS" /><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
     <div className="rcm-page-body">{page.number !== 1 && <><div className="rcm-eyebrow">{page.eyebrow}</div><h1>{page.title}</h1></>}{renderBlocks()}</div>
     {page.number !== 1 && <footer className="rcm-page-footer"><span>{report.footer}</span><b>{page.number} / {report.pages.length}</b></footer>}
   </article>;
