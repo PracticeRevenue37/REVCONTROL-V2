@@ -1,4 +1,8 @@
 # Current request
+- [x] Rebuild practice overview as balanced rows; improve opportunity labels/orientation/values, currency donut legends, health scale/status/target and compact completed setup; preserve data and actions.
+- [x] Standardize shared card headers, grid-card spacing, number alignment and assistant clearance; inspect practice/admin shared layouts and add Control Center chart/metric explanations.
+- [x] Verify isolated actual chart/insight modules at 1668/1024/390px, full donut circles, readable axes, chart click and no overflow; security page desktop/mobile pass; 14 regressions pass.
+- [ ] Complete signed-in all-page and whole-site chart/metric/empty/skeleton coverage — blocked: restored session redirects /app to login; isolated presentation is not live practice/admin verification. No security gates bypassed.
 - [x] Remove legacy blue/cyan dashboard colors, including dark-mode navigation, organization tabs, inputs and practice setup; isolated fields confirmed neutral in both themes, all behavior preserved.
 - [x] Apply shared Flow Button effects to dashboard actions and icon controls, including settings/dialogs; preserve tabs/menu items and behavior. Isolated submit, disabled/loading, meaningful icons, dialog close, navigation, both themes and reduced motion pass; 8 regressions pass. Authenticated verification remains blocked by the existing session issue.
 - [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.
