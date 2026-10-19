@@ -36,7 +36,7 @@ export function Stat({ label, value, hint, tone = "default" }:
   { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: "default" | "good" | "warn" | "bad" | "money" }) {
   const color = { default: "text-slate-900", good: "text-emerald-700", warn: "text-amber-700", bad: "text-red-700", money: "text-emerald-700" }[tone];
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="ui-stat rounded-lg border border-line bg-background p-4">
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
       <div className={`mt-1 text-2xl font-semibold ${color}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}

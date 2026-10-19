@@ -52,7 +52,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2"><GlassmorphismCta to="/app/upload" label="Upload reports" icon="upload" /><GlassmorphismCta to="/app/assistant" /></div>
       </section>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[640px]:grid-cols-2 xl:grid-cols-4">
         <Link to={latest ? `/app/audits/${latest.id}/report` : "/app/audits"} className="dash-metric dash-metric-a">
           <div className="flex items-center justify-between"><span className="dash-metric-icon"><Wallet className="h-5 w-5" /></span><strong>{report.data ? usd(report.data.headline.usd) : "—"}</strong></div>
           <div className="mt-4 flex items-center justify-between gap-2 text-xs"><span>Revenue opportunity</span><span className="text-ink-muted">{report.data ? "Latest report" : "No published report"}</span></div>
