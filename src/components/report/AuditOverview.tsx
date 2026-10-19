@@ -8,6 +8,7 @@ import type { ReportPayload } from "@/types";
 import { MetricInfo } from "@/components/ui/MetricInfo";
 import { OpportunityChart } from "./OpportunityChart";
 import { useNavigate } from "@/lib/router-compat";
+import { scoreDisplayBand } from "@/lib/score-display";
 
 const COLORS = ["var(--dash-chart-a)", "var(--dash-chart-b)", "var(--dash-chart-c)", "var(--dash-chart-d)", "var(--dash-chart-e)"];
 const tooltipStyle = { background: "var(--dash-surface)", border: "1px solid var(--dash-line)", borderRadius: 8, color: "var(--dash-ink)" };
