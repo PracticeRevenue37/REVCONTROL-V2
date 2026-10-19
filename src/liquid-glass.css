@@ -1,0 +1,125 @@
+/* Liquid glass surfaces for client and staff workspaces. Surfaces, borders and shadows only. */
+.workspace-stage {
+  --lg-page:#ececee;
+  --lg-bg:linear-gradient(135deg,rgba(255,255,255,.65),rgba(255,255,255,.40));
+  --lg-bg-hover:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.50));
+  --lg-strong:rgba(255,255,255,.78);
+  --lg-subtle:rgba(255,255,255,.5);
+  --lg-border:rgba(255,255,255,.7);
+  --lg-border-subtle:rgba(255,255,255,.55);
+  --lg-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25),0 8px 32px rgba(17,17,17,.06);
+  --lg-float:inset 0 1px 0 rgba(255,255,255,.9),0 20px 60px rgba(17,17,17,.12);
+  --lg-sheen:linear-gradient(180deg,rgba(255,255,255,.6),transparent 40%);
+  --lg-grain-opacity:.07; --lg-grain-blend:multiply;
+  --lg-blob-o:.12; --lg-blob-a:.10; --lg-blob-b:.10;
+  --workspace-ink:#111111; --workspace-muted:#5b6676;
+}
+html.dark .workspace-stage {
+  --lg-page:#0f0f11;
+  --lg-bg:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.06));
+  --lg-bg-hover:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.09));
+  --lg-strong:rgba(30,30,32,.72);
+  --lg-subtle:rgba(255,255,255,.06);
+  --lg-border:rgba(255,255,255,.12);
+  --lg-border-subtle:rgba(255,255,255,.10);
+  --lg-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 32px rgba(0,0,0,.4);
+  --lg-float:inset 0 1px 0 rgba(255,255,255,.12),0 20px 60px rgba(0,0,0,.5);
+  --lg-sheen:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%);
+  --lg-grain-opacity:.05; --lg-grain-blend:overlay;
+  --lg-blob-o:.10; --lg-blob-a:.07; --lg-blob-b:.08;
+}
+html.dark .workspace-stage .workspace-shell { --workspace-ink:#f5f5f5; --workspace-muted:#b6bbc4; }
+
+/* Background: base, blobs, grain (single fixed layers) */
+html:has(.workspace-stage), html:has(.workspace-stage) body { background:#ececee; }
+html.dark:has(.workspace-stage), html.dark:has(.workspace-stage) body { background:#0f0f11; }
+.workspace-stage { position:relative; isolation:isolate; background:var(--lg-page); }
+.workspace-stage .workspace-shell { background:transparent; }
+.workspace-stage::before {
+  content:""; position:fixed; inset:-10vmax; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(600px 600px at 85% 8%, rgba(241,90,36,var(--lg-blob-o)), transparent 70%),
+    radial-gradient(650px 650px at 10% 92%, rgba(255,176,110,var(--lg-blob-a)), transparent 70%),
+    radial-gradient(560px 560px at 8% 45%, rgba(150,170,195,var(--lg-blob-b)), transparent 70%);
+  filter:blur(60px); will-change:transform; animation:lg-drift 50s ease-in-out infinite alternate;
+}
+.workspace-stage::after {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  opacity:var(--lg-grain-opacity); mix-blend-mode:var(--lg-grain-blend);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes lg-drift { 0% { transform:translate3d(0,0,0); } 50% { transform:translate3d(3vw,-2vh,0); } 100% { transform:translate3d(-2vw,3vh,0); } }
+
+/* Header bar floats */
+.workspace-stage .workspace-header { background:transparent; backdrop-filter:blur(6px); }
+
+/* Strong glass: nav pills, sidebar, menus, dialogs */
+.workspace-stage :is(.workspace-brand,.workspace-topnav,.workspace-tools,.workspace-account.ui-control,.workspace-theme-pill,.workspace-nav-pill,.workspace-bottom-pill),
+.workspace-stage ~ * :is([data-slot=dropdown-menu-content],[data-slot=select-content],[data-slot=tooltip-content],[data-slot=hover-card-content]),
+:is([data-slot=dropdown-menu-content],[data-slot=select-content],[data-slot=hover-card-content]).workspace-popover,
+html:has(.workspace-stage) :is([data-slot=dropdown-menu-content],[data-slot=select-content],[data-slot=hover-card-content],[data-slot=dialog-content],[role=dialog]:not(.workspace-stage *)) {
+  background:var(--lg-strong) !important; backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--lg-border) !important; box-shadow:var(--lg-shadow);
+}
+html:has(.workspace-stage) :is([data-slot=dropdown-menu-content],[data-slot=select-content],[data-slot=hover-card-content],[data-slot=dialog-content],[role=dialog]:not(.workspace-stage *)) { box-shadow:var(--lg-float); }
+html:has(.workspace-stage) [data-slot=dialog-overlay] { background:rgba(20,20,20,.25) !important; backdrop-filter:blur(6px); }
+
+/* Active nav: glossy near-black */
+.workspace-stage :is(.workspace-topnav-link i,.workspace-active-marker) { box-shadow:inset 0 1px 0 rgba(255,255,255,.15); }
+
+/* Default glass: cards and panels */
+.workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card,.reference-stats > *,.reference-activities) {
+  position:relative; background:var(--lg-bg) !important; backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--lg-border) !important; box-shadow:var(--lg-shadow) !important;
+  transition:background .25s ease,border-color .25s ease;
+}
+.workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card)::before {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:0;
+  background:var(--lg-sheen);
+}
+.workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card) > * { position:relative; z-index:1; }
+@media (hover:hover) and (pointer:fine) {
+  .workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card):hover { background:var(--lg-bg-hover) !important; border-color:rgba(255,255,255,.95) !important; }
+  .workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card):hover::before {
+    background:radial-gradient(260px circle at var(--lg-x,50%) var(--lg-y,0%), rgba(255,255,255,.28), transparent 70%), var(--lg-sheen);
+  }
+  html.dark .workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card):hover { border-color:rgba(255,255,255,.2) !important; }
+}
+
+/* Orange highlight cards keep gradient, add gloss */
+.workspace-stage .workspace-shell :is(.ui-card,.dash-metric,.control-kpi):is(.bg-accent,[class*=bg-orange],[class*=from-orange],[data-highlight]) {
+  background:linear-gradient(135deg,rgba(241,90,36,.92),rgba(255,140,80,.88)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 30px rgba(241,90,36,.25) !important;
+}
+
+/* Subtle glass: inner panels, table heads, inputs, segments, chips, pipeline columns */
+.workspace-stage .workspace-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.input,.ui-segment,[role=tablist],.ui-filter-chip,.ui-status-select,.pipe-col,.ui-table thead,.bg-slate-50,.bg-slate-100) {
+  background:var(--lg-subtle) !important; border-color:var(--lg-border-subtle) !important; box-shadow:none;
+}
+.workspace-stage .workspace-shell :is(.pipe-col,.ui-segment,[role=tablist]) { backdrop-filter:blur(12px); }
+.workspace-stage .workspace-shell .ui-table tbody tr { background:rgba(255,255,255,.5); }
+html.dark .workspace-stage .workspace-shell .ui-table tbody tr { background:rgba(255,255,255,.03); }
+.workspace-stage .workspace-shell :is(.bg-white,.bg-background):not(.ui-card) { background-color:var(--lg-subtle); }
+
+/* Secondary Flow buttons rest on subtle glass (shape unchanged) */
+.workspace-stage .workspace-shell :is(.ui-control.secondary,.ui-control[data-variant=secondary],.ui-control[data-variant=outline]):not(:hover) { background-color:var(--lg-subtle); }
+
+/* Warning banners: tinted glass */
+.workspace-stage .workspace-shell :is(.pipe-warn,[role=alert],.bg-amber-50,.bg-yellow-50) {
+  background:rgba(245,180,0,.15) !important; border-color:rgba(245,180,0,.35) !important; backdrop-filter:blur(12px);
+}
+
+/* Fallbacks */
+@supports not (backdrop-filter:blur(1px)) {
+  .workspace-stage { --lg-bg:rgba(255,255,255,.9); --lg-bg-hover:rgba(255,255,255,.95); --lg-strong:rgba(255,255,255,.95); }
+  html.dark .workspace-stage { --lg-bg:rgba(30,30,32,.95); --lg-bg-hover:rgba(36,36,38,.95); --lg-strong:rgba(30,30,32,.97); }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .workspace-stage { --lg-bg:rgba(255,255,255,.96); --lg-bg-hover:#fff; --lg-strong:#fff; --lg-subtle:rgba(255,255,255,.92); }
+  html.dark .workspace-stage { --lg-bg:#1e1e20; --lg-bg-hover:#232325; --lg-strong:#1e1e20; --lg-subtle:#262628; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .workspace-stage::before { animation:none; }
+  .workspace-stage .workspace-shell :is(.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card):hover::before { background:var(--lg-sheen); }
+}
+@media print { .workspace-stage::before,.workspace-stage::after { display:none; } }
