@@ -34,8 +34,8 @@ export function Select({ options, placeholder, value, defaultValue, onChange, cl
 }
 export function Checkbox({ label, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
-    <label className="flex items-start gap-2 text-sm text-foreground">
-      <input type="checkbox" {...p} className="mt-0.5 h-4 w-4 rounded border-border accent-primary" />
+    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+      <input type="checkbox" {...p} className="h-[18px] w-[18px] shrink-0 cursor-pointer rounded-md accent-[var(--ctl-accent)]" />
       <span>{label}</span>
     </label>
   );
