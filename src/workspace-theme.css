@@ -225,3 +225,28 @@ html.dark .ui-filter-row { border-color:#2E2E2E; }
 html.dark .ui-filter-chip[aria-pressed=true] { background:color-mix(in srgb,#F15A24 18%,transparent); color:#FFB494; }
 .ui-filter-chip:focus-visible { outline:2px solid #F15A24; outline-offset:2px; }
 @media (max-width:640px) { .ui-filter-row > * { width:100%; max-width:none; justify-content:center; } }
+/* Fluid layout layer (dashboards): proportional at any zoom / width */
+:root { --fl-page-pad:clamp(1rem,2vw,2rem); --fl-card-pad:clamp(1rem,1.5vw,1.5rem); --fl-gap:clamp(.75rem,1vw,1.25rem);
+  --fl-title:clamp(1.75rem,1.2rem + 1.5vw,2.5rem); --fl-number:clamp(1.5rem,1.1rem + 1vw,2.25rem); --fl-card-title:clamp(1rem,.9rem + .3vw,1.25rem); --fl-body:clamp(.875rem,.84rem + .15vw,1rem); }
+@media screen {
+ html:has(.workspace-shell), .workspace-shell { overflow-x:clip; }
+ .workspace-shell .workspace-main { min-width:0; padding-inline:var(--fl-page-pad); font-size:var(--fl-body); }
+ .workspace-shell .workspace-main :is(div,section,article,header,li) { min-width:0; }
+ .workspace-shell .workspace-main h1 { font-size:var(--fl-title); line-height:1.15; overflow-wrap:anywhere; }
+ .workspace-shell .ui-card-header h2 { font-size:var(--fl-card-title); }
+ .workspace-shell :is(.dash-metric strong,.ui-stat .text-2xl) { font-size:var(--fl-number); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+ .workspace-shell .ui-card { container-type:inline-size; }
+ .workspace-shell .ui-card-body { padding:var(--fl-card-pad); }
+ .workspace-shell .ui-card-header { padding:var(--fl-card-pad) var(--fl-card-pad) .875rem; align-items:center; }
+ .workspace-shell .ui-card-header + .ui-card-body { padding-top:0; }
+ .workspace-shell .workspace-main :is(.grid) { gap:var(--fl-gap); }
+ .workspace-shell :is(.ui-table-wrap,.overflow-x-auto) { max-width:100%; overflow-x:auto; }
+ .workspace-shell .workspace-main table { width:100%; }
+ .workspace-shell .workspace-main td { overflow-wrap:anywhere; }
+ .workspace-shell .workspace-main :is(td,th)[class*="text-right"], .workspace-shell .workspace-main td.num { font-variant-numeric:tabular-nums; }
+ .workspace-shell .workspace-main .recharts-responsive-container { min-width:0; max-width:100%; }
+ .workspace-shell .workspace-main :is(svg,img) { max-width:100%; }
+ .workspace-shell .workspace-main :is(button,a,label) > svg { flex-shrink:0; vertical-align:middle; }
+ .workspace-shell .workspace-main :is(.flex) > :is(input,select,button,.ui-select-trigger) { align-self:center; }
+ @container (max-width: 22rem) { .ui-card-header { flex-direction:column; align-items:flex-start; } }
+}
