@@ -48,7 +48,7 @@ export default function Audits() {
         <span className="min-w-0 text-slate-600">Sample data · Bayview Hearing Associates · 23-page RCM &amp; A/R audit</span>
         <LinkButton to="/sample-report/hearing" variant="secondary" className="shrink-0">View report</LinkButton>
       </div>
-      <Card>
+      <Card className="audits-list-card">
         <Loadable state={runs}>{(rows) => (
           <Table rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(runLink(r))} empty="No audits yet." columns={[
             { key: "tier", header: "Tier", render: (r) => r.tier === 1 ? "Tier 1 · revenue" : r.baseline_run_id ? "Tier 2 · 90-day re-audit" : "Tier 2 · documentation" },

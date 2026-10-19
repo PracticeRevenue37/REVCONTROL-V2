@@ -79,6 +79,17 @@
  .workspace-shell .ui-table th { background:var(--workspace-panel); color:var(--workspace-muted); font-size:11px; font-weight:500; border-color:var(--workspace-line); }
  .workspace-shell .ui-table td { font-size:12px; border-color:var(--workspace-line); }
  .workspace-shell .ui-table tbody tr:hover,.workspace-shell .ui-table tr[data-selected=true] { background:var(--workspace-panel); }
+ .workspace-shell .audits-list-card .ui-card-body { padding:20px; }
+ .workspace-shell .audits-list-card .ui-table { width:100%; min-width:760px; border-collapse:collapse; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td) { padding:16px; vertical-align:middle; text-align:left; white-space:nowrap; }
+ .workspace-shell .audits-list-card .ui-table th { font-size:12px; }
+ .workspace-shell .audits-list-card .ui-table td { font-size:14px; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td):nth-child(1) { width:20%; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td):nth-child(2) { width:28%; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td):nth-child(3) { width:20%; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td):nth-child(4) { width:12%; text-align:right; font-variant-numeric:tabular-nums; }
+ .workspace-shell .audits-list-card .ui-table :is(th,td):nth-child(5) { width:20%; padding-left:24px; }
+ .workspace-shell .audits-list-card .ui-table tbody tr:last-child td { border-bottom:0; }
  .workspace-shell .ui-badge { border-radius:100px; }
  .workspace-shell .control-chart-tip { background:var(--workspace-surface); border:0; border-radius:16px; color:var(--workspace-ink); }
  .workspace-shell .settings-nav { top:24px; }
