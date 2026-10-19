@@ -186,7 +186,8 @@
   .workspace-drawer .workspace-brand { margin-bottom: 16px; }
   .workspace-drawer .workspace-org { margin-bottom: 16px; }
   .ui-modal:has(.workspace-drawer) { position: fixed; inset: 0 auto 0 0; transform: none; translate: 0 0 !important; display: block; width: min(300px, 86vw); max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 20px 16px; animation: workspace-drawer-enter 220ms ease-out; }
-  .ui-modal:has(.workspace-drawer-practice) { --drawer-canvas: oklch(0.18 0.003 60); background: var(--drawer-canvas); }
+  .ui-modal:has(.workspace-drawer-practice) { --drawer-canvas: oklch(0.18 0.003 60); background: var(--drawer-canvas) !important; }
+  .workspace-drawer-practice .workspace-navigation .workspace-nav-link { color: var(--control-muted); }
   .workspace-drawer-practice { --control-ink: oklch(0.97 0.005 75); --control-muted: oklch(0.76 0.01 75); --control-line: oklch(0.30 0.003 60); --control-bg: oklch(0.25 0.005 60); --control-orange-ink: oklch(0.80 0.13 50); --control-orange-soft: oklch(0.29 0.033 50); }
   .workspace-drawer-practice .workspace-brand img { filter: brightness(0) invert(1); }
   .ui-modal:has(.workspace-drawer) > h2, .ui-modal:has(.workspace-drawer) > button { display: none; }
