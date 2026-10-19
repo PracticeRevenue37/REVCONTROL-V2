@@ -1,4 +1,5 @@
 # Current request
+- [ ] Make the practice sidebar REVLENS logo white, including collapsed and mobile navigation; keep other branding unchanged.
 - [ ] Modernize all practice/staff dashboard pages with shared glass navigation, persistent collapse, grouped menus, navigation search, account menus, premium cards/tables and reduced-motion support; preserve all services and business rules.
 - [ ] Verify desktop/390px light/dark navigation, drawer, search, account menus and unchanged data flows; report authenticated verification blockers honestly.
 - [x] Show the homepage hero's REVLENS mark in solid white; desktop, solid scrolled nav and 390px verified, preview build passes.
