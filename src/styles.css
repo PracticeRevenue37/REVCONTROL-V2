@@ -1214,7 +1214,7 @@ html.dark { --tfa-surface: #1A1A19; --tfa-line: #2E2E2C; --tfa-ink: #F5F4EF; --t
 :root { --flow-solid:#1A1A1A; --flow-paper:#FFFFFF; --flow-orange:#F15A24; --flow-base-primary:var(--flow-solid); --flow-text-primary:var(--flow-paper); --flow-base-secondary:var(--flow-paper); --flow-text-secondary:var(--flow-solid); --flow-fill-secondary:var(--flow-solid); --flow-on-secondary:var(--flow-paper); --flow-outline:color-mix(in srgb,var(--flow-solid) 40%,transparent); }
 html.dark { --flow-base-primary:var(--flow-paper); --flow-text-primary:var(--flow-solid); --flow-base-secondary:transparent; --flow-text-secondary:var(--flow-paper); --flow-fill-secondary:var(--flow-paper); --flow-on-secondary:var(--flow-solid); --flow-outline:color-mix(in srgb,var(--flow-paper) 30%,transparent); }
 @media screen {
- .flow-button { --flow-base:var(--flow-base-primary); --flow-text:var(--flow-text-primary); --flow-hover:var(--flow-orange); --flow-on-hover:var(--flow-paper); position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border:1.5px solid transparent; border-radius:100px; font-weight:600; cursor:pointer; gap:4px; transition:color 600ms,border-radius 600ms,transform 600ms cubic-bezier(.23,1,.32,1); }
+ .flow-button { --flow-base:var(--flow-base-primary); --flow-text:var(--flow-text-primary); --flow-hover:var(--flow-orange); --flow-on-hover:var(--flow-paper); position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border:1.5px solid transparent; border-radius:100px; font-weight:600; cursor:pointer; gap:4px; transition:color 600ms,transform 600ms cubic-bezier(.23,1,.32,1); }
  .flow-button.flow-secondary { --flow-base:var(--flow-base-secondary); --flow-text:var(--flow-text-secondary); --flow-hover:var(--flow-fill-secondary); --flow-on-hover:var(--flow-on-secondary); border-color:var(--flow-outline); }
  .flow-button.flow-accent { --flow-base:var(--flow-orange); --flow-text:var(--flow-paper); --flow-hover:var(--flow-solid); }
  :is(html,html.dark) :is(.workspace-shell,.ui-modal,.control-dialog) .flow-button,:is(html,html.dark) .flow-button { background:var(--flow-base); color:var(--flow-text); border-radius:100px; }
@@ -1289,4 +1289,14 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
  .ui-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:24px; border-radius:999px; color:var(--ctl-muted); }
  .ui-search-clear:hover { background:var(--ctl-line); color:var(--ctl-ink); }
  @media (max-width:640px) { .ui-search { width:100%; } .ui-toolbar > * { width:100%; } }
+}
+/* Flow buttons keep their shape in every state: only colour and arrows animate. */
+@media screen {
+ :is(html,html.dark) :is(.workspace-shell,.ui-modal,.control-dialog) .flow-button,
+ :is(html,html.dark) :is(.workspace-shell,.ui-modal,.control-dialog) .flow-button:is(:hover,:focus,:active,:disabled),
+ :is(html,html.dark) .flow-button, :is(html,html.dark) .flow-button:is(:hover,:focus,:active,:disabled) { border-radius:9999px !important; border-width:1.5px !important; box-shadow:none !important; outline:none; }
+ :is(html,html.dark) .flow-icon-button, :is(html,html.dark) .flow-icon-button:is(:hover,:focus,:active,:disabled) { border-radius:50% !important; box-shadow:none !important; outline:none; }
+ .flow-button, .flow-icon-button { overflow:hidden; transition:color 600ms, background-color 600ms, border-color 600ms, transform 150ms cubic-bezier(.23,1,.32,1) !important; }
+ .flow-button:not(:disabled):active, .flow-icon-button:not(:disabled):active { transform:scale(.97); }
+ .flow-button:focus-visible, .flow-icon-button:focus-visible { outline:2px solid var(--flow-orange) !important; outline-offset:3px; }
 }
