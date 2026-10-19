@@ -3,7 +3,7 @@ import { KanbanSquare, Search, Table2, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
-import { useAsync } from "@/lib/hooks";
+import { useAsync, useDebounced } from "@/lib/hooks";
 import { LEAD_STATUS_LABEL, date, usd } from "@/lib/format";
 import { Badge, Button, Card, Input, Loadable, PageHeader, Select, Table } from "@/components/ui";
 
@@ -15,7 +15,8 @@ export default function Orgs() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [view, setView] = useState<"table" | "pipeline">("table");
-  const orgs = useAsync(() => rpc<Org[]>("admin_org_list", { p_search: search || null, p_status: status || null }), [search, status]);
+  const q = useDebounced(search);
+  const orgs = useAsync(() => rpc<Org[]>("admin_org_list", { p_search: q || null, p_status: status || null }), [q, status]);
   return (
     <div>
       <PageHeader title="Organizations" />
