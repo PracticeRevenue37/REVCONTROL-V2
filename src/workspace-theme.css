@@ -282,3 +282,9 @@ html.dark .pipe-warn { background:rgba(241,90,36,.18); color:#FFB494; }
 .pipe-card:hover .pipe-open { background:#1A1A1A; color:#fff; }
 .pipe-empty { display:flex; flex-direction:column; align-items:center; gap:6px; padding:20px 12px; border:1.5px dashed var(--workspace-line,#DDD); border-radius:12px; color:var(--workspace-muted); font-size:.8125rem; text-align:center; }
 @media (max-width:767px) { .pipe-board { grid-auto-columns:100%; } .ui-toolbar-summary { margin-left:0; } .pipe-arrows { display:none; } }
+
+/* Fixed icon sidebar: stays put while the page scrolls; grid column 1 remains as its spacer. */
+@media (min-width:1024px) {
+ .workspace-shell > .workspace-sidebar { position:fixed; left:24px; top:88px; bottom:16px; height:calc(100dvh - 104px); z-index:40; justify-content:space-between; align-self:auto; }
+ .workspace-shell > .workspace-content { grid-column:2; }
+}
