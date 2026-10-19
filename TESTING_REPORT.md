@@ -1,5 +1,12 @@
 # Security testing report
 
+## Finexy reference dashboard — 2026-10-19
+
+- PASS: isolated actual practice Dashboard with empty mocked data at 1280px/390px, light/dark; no horizontal page overflow or runtime errors. Floating top pills, 56px icon sidebar, search filtering, account menu, mobile drawer bounds/open/close and logo loading checked. Screenshots reviewed; obsolete black/cream dashboard stylesheet removed after detecting conflicting colors.
+- PASS: 10 Vitest appearance/admin-access/sample-data assertions and two Bun audit-safety assertions. The Bun-only test initially failed under Vitest; rerun with Bun passed. Preview build OK after correcting the optional collections-panel prop.
+- PRESERVED: existing data queries, permissions, audit calculations, all audit insight panels, CSV export and all setup links. Charges/payments use separate hatched/solid bars, not misleading additive stacking. No banking data or notification counts invented. System theme remains available alongside Light/Dark.
+- BLOCKED: available session still redirects to `/login?next=%2Fapp`; real signed-in practice/staff flows and populated-table search/filter/selection/actions not verified. Empty-state isolated checks are not end-to-end verification. No production mutations or security bypass performed.
+
 ## Premium workspace presentation — 2026-10-19
 
 - PASS: isolated practice shell at 1280px/390px in light/dark; no page overflow. Sidebar collapses to 76px; navigation search filters to the requested page; account menu exposes Profile; mobile drawer opens and closes, with correct viewport bounds. White REVLENS sidebar mark confirmed in screenshots and computed filter. No runtime errors in this isolated run.

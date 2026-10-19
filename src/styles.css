@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./dashboard-theme.css";
 @config "../tailwind.config.js";
 
 @theme inline {
