@@ -21,6 +21,7 @@ export function Spinner({ label = "Loading..." }: { label?: string }) {
 export function Empty({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center">
+      <Info className="mx-auto mb-3 h-6 w-6 text-ink-muted" aria-hidden />
       <div className="font-medium text-slate-700">{title}</div>
       {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
     </div>
