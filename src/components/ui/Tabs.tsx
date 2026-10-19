@@ -1,17 +1,29 @@
 import type { ReactNode } from "react";
-import { Button } from './Button';
+import { motion, useReducedMotion } from "framer-motion";
+import { useId } from "react";
+
+export function Segmented<K extends string>({ tabs, active, onChange, label, role = "tablist", className = "" }: { tabs: [K, ReactNode][]; active: K; onChange: (k: K) => void; label?: string; role?: "tablist" | "group"; className?: string }) {
+  const id = useId();
+  const reduce = useReducedMotion();
+  return (
+    <div className={`ui-segmented ${className}`} role={role} aria-label={label}>
+      {tabs.map(([k, l]) => {
+        const on = active === k;
+        return (
+          <button type="button" key={k} {...(role === "tablist" ? { role: "tab", "aria-selected": on } : { "aria-pressed": on })} data-active={on || undefined} onClick={() => onChange(k)} className="ui-segment">
+            {on && <motion.span layoutId={`seg-${id}`} className="ui-segment-pill" transition={{ duration: reduce ? 0 : 0.3, ease: "easeInOut" }} />}
+            <span className="ui-segment-label">{l}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Tabs<K extends string>({ tabs, active, onChange, wrap = false }: { tabs: [K, ReactNode][]; active: K; onChange: (k: K) => void; wrap?: boolean }) {
   return (
-    <div data-tour="tabs" className="no-print relative mb-6 border-b border-slate-200">
-      <div className={wrap ? "flex flex-wrap gap-x-1 gap-y-1" : "scroll-fade -mb-px flex gap-1 overflow-x-auto pr-8 md:[mask-image:none]"} role="tablist">
-        {tabs.map(([k, label]) => (
-          <Button variant="ghost" key={k} role="tab" aria-selected={active === k} onClick={() => onChange(k)}
-            className={`!whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${active === k ? "!border-primary !text-primary" : "border-transparent text-muted-foreground"}`}>
-            {label}
-          </Button>
-        ))}
-      </div>
+    <div data-tour="tabs" className={`no-print mb-6 ${wrap ? "" : "scroll-fade overflow-x-auto"}`}>
+      <Segmented tabs={tabs} active={active} onChange={onChange} className={wrap ? "flex-wrap" : ""} />
     </div>
   );
 }
