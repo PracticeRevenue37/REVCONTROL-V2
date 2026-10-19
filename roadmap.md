@@ -1,7 +1,8 @@
 # Current request
-- [ ] Make the practice sidebar REVLENS logo white, including collapsed and mobile navigation; keep other branding unchanged.
-- [ ] Modernize all practice/staff dashboard pages with shared glass navigation, persistent collapse, grouped menus, navigation search, account menus, premium cards/tables and reduced-motion support; preserve all services and business rules.
-- [ ] Verify desktop/390px light/dark navigation, drawer, search, account menus and unchanged data flows; report authenticated verification blockers honestly.
+- [x] Make the practice sidebar REVLENS logo white, including collapsed and mobile navigation; keep other branding unchanged.
+- [x] Modernize all practice/staff dashboard pages with shared glass navigation, persistent collapse, grouped menus, navigation search, account menus, premium cards/tables and reduced-motion support; preserve all services and business rules.
+- [x] Verify isolated practice desktop/390px light/dark layout, collapse, drawer, search and account menus; 12 existing regressions pass, preview build OK.
+- [ ] Verify authenticated practice/staff pages, synced theme preferences and unchanged data flows — blocked: supplied session redirects to login; no security gates bypassed or production writes performed. Full staff-page/axe coverage remains unverified.
 - [x] Show the homepage hero's REVLENS mark in solid white; desktop, solid scrolled nav and 390px verified, preview build passes.
 - [x] Restore the previous metallic 3D artwork on the homepage hero's right side; retain REVLENS branding elsewhere.
 - [x] Replace old logo imagery with the supplied REVLENS logo, including hero artwork, shared portal/admin branding, auth, reports and favicon; public/logo image loading and mobile overflow verified, preview build passes. Signed-in pages inherit the shared logo; no authenticated actions changed or tested.
