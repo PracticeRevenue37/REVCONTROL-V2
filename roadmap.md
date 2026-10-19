@@ -1,4 +1,5 @@
 # Current request
+- [x] Show the homepage hero's REVLENS mark in solid white; desktop, solid scrolled nav and 390px verified, preview build passes.
 - [x] Restore the previous metallic 3D artwork on the homepage hero's right side; retain REVLENS branding elsewhere.
 - [x] Replace old logo imagery with the supplied REVLENS logo, including hero artwork, shared portal/admin branding, auth, reports and favicon; public/logo image loading and mobile overflow verified, preview build passes. Signed-in pages inherit the shared logo; no authenticated actions changed or tested.
 - [x] Match practice dashboard colors to the landing palette; isolated desktop/phone light/dark presentation checks and five regressions pass; audit behavior unchanged.
