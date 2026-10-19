@@ -1,11 +1,12 @@
 import { Link } from "@/lib/router-compat";
-import { AlertTriangle, ClipboardList, FileCheck2, UploadCloud, UserPlus } from "lucide-react";
+import { AlertTriangle, Building2, ClipboardList, FileCheck2, UploadCloud, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { greeting } from "@/pages/portal/Dashboard";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, num, usdCents } from "@/lib/format";
 import { Card, Loadable, Stat, Table } from "@/components/ui";
+import { LinkButton } from "@/components/ui/Button";
 import { AdminActivity } from "@/components/report/AdminActivity";
 
 type Dash = {
@@ -26,10 +27,11 @@ export default function AdminDashboard() {
     <div className="audit-dashboard admin-dashboard space-y-5">
       <section className="admin-welcome">
         <div className="min-w-0">
-          <p className="text-sm text-ink-muted">{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</p>
-          <h1 className="mt-1">Admin overview</h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-muted">Welcome back</p>
+          <p className="text-sm text-ink-muted">Admin overview</p>
+          <h1 className="mt-1">{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</h1>
+          <p className="mt-2 max-w-xl text-sm text-ink-muted">Here's what's happening across all practices today.</p>
         </div>
+        <LinkButton to="/admin/orgs"><Building2 className="h-4 w-4" />View practices</LinkButton>
       </section>
       <Loadable state={d}>{(x) => (
         <div className="space-y-6">

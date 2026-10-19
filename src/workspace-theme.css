@@ -205,3 +205,7 @@
  html.dark .dashboard-flow-scope { --control-bg:#161616; --control-card:#1e1e1e; --control-ink:#f5f5f5; --control-muted:#b6bbc4; --control-line:#353535; background:var(--control-card); color:var(--control-ink); border-color:var(--control-line); }
  :is(html,html.dark) .dashboard-flow-scope :is(input,select,textarea) { background:var(--control-bg); color:var(--control-ink); border-color:var(--control-line); }
 }
+.workspace-role-badge { display:inline-flex; margin-left:6px; padding:1px 7px; border-radius:999px; background:var(--workspace-accent); color:#fff; font-size:10px; font-weight:600; letter-spacing:.02em; vertical-align:middle; text-transform:capitalize; }
+.workspace-shell .admin-welcome { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; }
+.workspace-shell .admin-dashboard .dash-metric-a { background:linear-gradient(135deg,#F26B3A,#EE4E1B); color:#fff; }
+.workspace-shell .admin-dashboard .dash-metric-a :is(span,strong,svg) { color:#fff; }
