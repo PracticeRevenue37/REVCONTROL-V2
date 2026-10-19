@@ -6,6 +6,8 @@ import { useAuth } from '@/lib/auth';
 import { canTurnOffTwoStep, qrSrc } from '@/lib/mfa-policy';
 import { clearPendingSetup, mfaRequest } from '@/lib/mfa-client';
 
+import { Button } from '@/components/ui/Button';
+
 type Setup = { id: string; qr: string; secret: string };
 
 /** Six separate digit boxes that behave like one code field. */
@@ -43,11 +45,11 @@ export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: 
       <p className="text-sm">Save these recovery codes. If you lose your phone, each code lets you sign in once. They won't be shown again.</p>
       <ul className="tfa-codes">{codes.map(c => <li key={c}>{c}</li>)}</ul>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => navigator.clipboard.writeText(text).then(() => toast.success('Codes copied.'), () => toast.error('Could not copy.'))}>Copy</button>
-        <button type="button" className="tfa-btn tfa-btn--outline" onClick={download}>Download</button>
+        <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={() => navigator.clipboard.writeText(text).then(() => toast.success('Codes copied.'), () => toast.error('Could not copy.'))}>Copy</Button>
+        <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={download}>Download</Button>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} /> I saved my codes</label>
-      <div className="flex justify-end"><button type="button" className="tfa-btn" onClick={onDone} disabled={!saved}>Done</button></div>
+      <div className="flex justify-end"><Button type="button" className="tfa-btn" onClick={onDone} disabled={!saved}>Done</Button></div>
     </div>
   );
 }
@@ -152,11 +154,11 @@ export function TwoFactorCard() {
           <img src={qrSrc(setup.qr)} alt="Authenticator QR code" className="tfa-qr" />
           {showKey
             ? <p className="tfa-sub break-all">Manual entry key: <span className="font-mono">{setup.secret}</span></p>
-            : <button type="button" className="tfa-link" onClick={() => setShowKey(true)}>Can't scan? Show key</button>}
+            : <Button type="button" variant="ghost" className="tfa-link" onClick={() => setShowKey(true)}>Can't scan? Show key</Button>}
           <CodeBoxes value={code} onChange={setCode} />
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="tfa-btn tfa-btn--outline" onClick={cancel} disabled={busy}>Cancel</button>
-            <button type="submit" className="tfa-btn" disabled={busy}>{busy ? 'Checking…' : 'Confirm'}</button>
+            <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={cancel} disabled={busy}>Cancel</Button>
+            <Button type="submit" className="tfa-btn" disabled={busy}>{busy ? 'Checking…' : 'Confirm'}</Button>
           </div>
         </form>
       )}
@@ -171,8 +173,8 @@ export function TwoFactorCard() {
           <p className="tfa-sub">Enter the current 6-digit code from your app.</p>
           <CodeBoxes value={code} onChange={setCode} autoFocus />
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="tfa-btn tfa-btn--outline" onClick={reset} disabled={busy}>Cancel</button>
-            <button type="submit" className="tfa-btn tfa-btn--outline" disabled={busy}>{busy ? 'Working…' : mode === 'off' ? 'Disable' : 'Create new codes'}</button>
+            <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={reset} disabled={busy}>Cancel</Button>
+            <Button type="submit" variant="secondary" className="tfa-btn tfa-btn--outline" disabled={busy}>{busy ? 'Working…' : mode === 'off' ? 'Disable' : 'Create new codes'}</Button>
           </div>
         </form>
       )}
@@ -186,10 +188,10 @@ export function TwoFactorCard() {
           {!loading && (activeId
             ? <div className="flex flex-wrap items-center justify-end gap-2">
                 {!canOff && <span className="tfa-sub">Required for staff accounts</span>}
-                <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => { setCode(''); setMode('regen'); }} disabled={busy}>Regenerate recovery codes</button>
-                {canOff && <button type="button" className="tfa-btn tfa-btn--outline" onClick={() => { setCode(''); setMode('off'); }} disabled={busy}>Disable two-factor authentication</button>}
+                <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={() => { setCode(''); setMode('regen'); }} disabled={busy}>Regenerate recovery codes</Button>
+                {canOff && <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={() => { setCode(''); setMode('off'); }} disabled={busy}>Disable two-factor authentication</Button>}
               </div>
-            : <button type="button" className="tfa-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Set up two-factor authentication'}</button>)}
+            : <Button type="button" className="tfa-btn" onClick={begin} disabled={busy}>{busy ? 'Starting…' : 'Set up two-factor authentication'}</Button>)}
         </div>
       )}
     </section>

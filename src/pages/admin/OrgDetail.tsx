@@ -65,7 +65,7 @@ export default function OrgDetail() {
           <Card title="Assignments" className="lg:col-span-1">
             <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
               <li key={a.user_id + a.assignment} className="flex items-center justify-between">{a.name} <span className="flex items-center gap-2"><Badge>{a.assignment}</Badge>
-                {admin && <button className="text-xs text-red-600" onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: a.user_id, p_assignment: a.assignment, p_add: false }), "Removed.")}>remove</button>}</span></li>))}
+                {admin && <Button className="text-xs text-red-600" onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: a.user_id, p_assignment: a.assignment, p_add: false }), "Removed.")}>remove</Button>}</span></li>))}
               {x.assignments.length === 0 && <li className="text-slate-500">No coder or sales rep assigned.</li>}</ul>
             {admin && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -97,16 +97,16 @@ export default function OrgDetail() {
                 {r.reports.length > 0 && <div className="mt-2 flex flex-wrap gap-2 text-xs">{r.reports.map((rp) => (
                   <span key={rp.id} className="flex items-center gap-1 rounded bg-slate-100 px-2 py-1">v{rp.version}:
                     {rp.unpublished_at ? " unpublished" : rp.published_at ? " published" : ` held (${rp.hold_reason})`}{rp.change_note ? ` - ${rp.change_note}` : ""}
-                    {admin && rp.published_at && !rp.unpublished_at && <button className="text-red-600" onClick={() => { setNote({ kind: "unpublish", runId: r.id, reportId: rp.id }); setNoteText(""); }}>unpublish</button>}
+                    {admin && rp.published_at && !rp.unpublished_at && <Button className="text-red-600" onClick={() => { setNote({ kind: "unpublish", runId: r.id, reportId: rp.id }); setNoteText(""); }}>unpublish</Button>}
                   </span>))}</div>}
                 {r.engines.length > 0 && (
                   <div className="mt-3 grid gap-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
                     {r.engines.map((e) => (
                       <div key={e.engine} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
                         <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}</span></span>
-                        {admin && <button className="text-brand-700" title={e.error ?? ""} onClick={() => act(async () => {
+                        {admin && <Button className="text-brand-700" title={e.error ?? ""} onClick={() => act(async () => {
                           await invoke("audit-action", { action: "rerun_engine", run_id: r.id, engine: e.engine });
-                        }, `${e.engine} re-run started; the report is republished when it finishes.`)}>re-run</button>}
+                        }, `${e.engine} re-run started; the report is republished when it finishes.`)}>re-run</Button>}
                       </div>
                     ))}
                   </div>
@@ -121,7 +121,7 @@ export default function OrgDetail() {
           {x.files && <Card title="Files">
             <Table rows={x.files} rowKey={(f) => f.id} columns={[{ key: "name", header: "File" }, { key: "type", header: "Type", render: (f) => REPORT_TYPE_LABEL[f.type] ?? f.type },
               { key: "status", header: "Status" }, { key: "rows", header: "Rows" },
-              { key: "dl", header: "", render: (f) => <button className="text-sm text-brand-700" onClick={() => download(f.id)}>Download</button> }]} />
+              { key: "dl", header: "", render: (f) => <Button className="text-sm text-brand-700" onClick={() => download(f.id)}>Download</Button> }]} />
           </Card>}
           <Card title="CRM sync">
             <Table rows={x.crm} rowKey={(c, i) => c.at + i} columns={[{ key: "event", header: "Event" }, { key: "status", header: "Status" }, { key: "at", header: "When", render: (c) => dateTime(c.at) },
