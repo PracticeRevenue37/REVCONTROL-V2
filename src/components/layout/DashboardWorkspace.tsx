@@ -39,6 +39,17 @@ export function DashboardWorkspace({ area, items, children, footer }: { area: 'p
   }, []);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { const onScroll = () => setScrolled(window.scrollY > 8); onScroll(); window.addEventListener('scroll', onScroll, { passive: true }); return () => window.removeEventListener('scroll', onScroll); }, []);
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const onMove = (e: PointerEvent) => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => {
+      const card = (e.target as Element | null)?.closest?.('.ui-card,.control-panel,.control-kpi,.dash-metric,.audits-list-card,.pipe-card') as HTMLElement | null;
+      if (!card) return; const r = card.getBoundingClientRect();
+      card.style.setProperty('--lg-x', `${e.clientX - r.left}px`); card.style.setProperty('--lg-y', `${e.clientY - r.top}px`);
+    }); };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('pointermove', onMove); };
+  }, []);
   const logOut = () => { void signOut().then(() => nav('/login')); };
   const accountMenu = <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="workspace-account" aria-label="Open account menu"><span className="workspace-avatar">{initials}</span><span className="workspace-account-copy"><strong>{name}{area !== 'practice' && ctx?.role && <span className="workspace-role-badge">{ctx.role === 'admin' ? 'Admin' : ctx.role.replaceAll('_', ' ')}</span>}</strong><small>{session?.user.email || ctx?.role?.replaceAll('_', ' ')}</small></span><ChevronDown size={14} /></Button></DropdownMenuTrigger><DropdownMenuContent className="workspace-popover" align="end" sideOffset={10}><DropdownMenuLabel>{name}</DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => nav(profile)}><UserRound />Profile</DropdownMenuItem><DropdownMenuItem onSelect={() => nav(settings)}><Settings />Settings</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={logOut}><LogOut />Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
   const navigation = (mobile = false) => <nav aria-label={mobile ? 'Mobile navigation' : `${area === 'practice' ? 'Practice' : 'Staff'} navigation`} className="workspace-navigation">{groups.map(group => <div className="workspace-nav-group" key={group}>{mobile && <p className="workspace-group-label">{group}</p>}{items.filter(item => item.group === group).map(item => <NavLink key={item.to} to={item.to} end={item.to === base} className="workspace-nav-link" aria-label={item.label} title={!mobile ? item.label : undefined} data-tour={!mobile ? item.tour : undefined} onClick={() => setDrawer(false)}><item.icon size={19} strokeWidth={1.75} /><span>{item.label}</span>{active?.to === item.to && <motion.i layoutId={mobile ? 'workspace-mobile-active' : 'workspace-active'} className="workspace-active-marker" transition={{ duration: reduceMotion ? 0 : .22 }} />}</NavLink>)}</div>)}</nav>;
