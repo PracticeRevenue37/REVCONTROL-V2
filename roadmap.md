@@ -1,4 +1,5 @@
 # Current request
+- [x] Increase the dashboard logo size slightly (132×29 desktop, 110×25 phone, drawer 146px); isolated desktop/390px checks in both themes show the mark fully visible, undistorted, still on the bare canvas, with page overflow identical to the previous size, build OK.
 - [x] Remove the white pill shape behind the dashboard logo so the mark sits directly on the page canvas; isolated desktop/390px checks in both themes confirm no background, radius, border or shadow and identical alignment, build OK.
 - [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.
 - [x] Match dashboard to the new Finexy reference: floating pill navigation, icon sidebar, rounded gray app frame, orange-highlight metric cluster, three-column overview and functional recent-audit table; preserve real data and services.
