@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@/lib/router-compat";
-import { Compass, X } from "lucide-react";
+import { ArrowRight, Compass, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { BOOKING_URL, SUPPORT_EMAIL } from "@/lib/constants";
 import { TOURS, isTourDone, markTourDone, tourForPath, type TourStep } from "@/lib/tours";
@@ -133,7 +133,7 @@ function TourOverlay({ steps, onClose, onAssistant }: { steps: TourStep[]; onClo
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); onClose(); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); if (last) onClose(); else setI((n) => n + 1); }
+      else if (e.key === "ArrowRight" || (e.key === "Enter" && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement))) { e.preventDefault(); if (last) onClose(); else setI((n) => n + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); setI((n) => Math.max(0, n - 1)); }
     };
     window.addEventListener("keydown", onKey);
@@ -142,40 +142,55 @@ function TourOverlay({ steps, onClose, onAssistant }: { steps: TourStep[]; onClo
 
   const sheet = vw < 640;
   const pad = 6;
+  const w = 360;
   let style: React.CSSProperties = {};
+  let arrow: { side: "top" | "bottom"; left: number } | null = null;
   if (!sheet) {
-    const w = 360;
     if (rect) {
-      const below = rect.bottom + 14 + 220 < window.innerHeight;
-      const left = Math.min(Math.max(12, rect.left), window.innerWidth - w - 12);
-      style = below ? { top: rect.bottom + 14, left, width: w } : { bottom: window.innerHeight - rect.top + 14, left, width: w };
+      const below = rect.bottom + 18 + 240 < window.innerHeight;
+      const width = Math.min(w, window.innerWidth - 24);
+      const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+      style = below ? { top: rect.bottom + pad + 14, left, width } : { bottom: window.innerHeight - rect.top + pad + 14, left, width };
+      arrow = { side: below ? "top" : "bottom", left: Math.min(Math.max(rect.left + rect.width / 2 - left - 7, 20), width - 34) };
     } else style = { top: "50%", left: "50%", width: w, transform: "translate(-50%,-50%)" };
   }
+  const radius = (() => {
+    const el = rect ? findTarget(step) : null;
+    const r = el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 : 0;
+    return Math.max(12, Math.min(r + pad, 28));
+  })();
+  const hole = rect && { t: rect.top - pad, l: rect.left - pad, r: rect.right + pad, b: rect.bottom + pad };
+  const clip = hole
+    ? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${hole.l}px ${hole.t}px, ${hole.r}px ${hole.t}px, ${hole.r}px ${hole.b}px, ${hole.l}px ${hole.b}px, ${hole.l}px ${hole.t}px)`
+    : undefined;
 
   return (
     <div className="tour-layer no-print" role="presentation">
-      {rect
-        ? <div className="tour-spot" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
-        : <div className="tour-dim" />}
+      <div className="tour-dim" style={clip ? { clipPath: clip } : undefined} />
+      {rect && <div className="tour-spot" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, borderRadius: radius }} />}
       <div className="tour-block" onClick={(e) => e.stopPropagation()} />
-      <div ref={pop} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
+      <div key={i} ref={pop} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
         className={`tour-pop ${sheet ? "tour-sheet" : ""}`} style={style}>
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium tour-muted">Step {i + 1} of {steps.length}</p>
+        {arrow && <span aria-hidden className={`tour-arrow tour-arrow-${arrow.side}`} style={{ left: arrow.left }} />}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <p className="text-sm font-medium tour-muted">Step {i + 1} of {steps.length}</p>
+            {steps.length > 1 && <span className="tour-dots" aria-hidden>{steps.map((_, n) => <span key={n} className={`tour-dot ${n === i ? "tour-dot-on" : ""}`} />)}</span>}
+          </div>
           <button className="tour-x" onClick={onClose} aria-label="Close tour"><X className="h-4 w-4" /></button>
         </div>
-        <h2 id="tour-title" className="mt-1 text-lg font-semibold">{step.title}</h2>
-        <p id="tour-body" className="mt-1">{step.body}</p>
+        <h2 id="tour-title" className="tour-title mt-3">{step.title}</h2>
+        <p id="tour-body" className="tour-body mt-1">{step.body}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {i > 0 && <button className="tour-btn" onClick={() => setI(i - 1)}>Back</button>}
           {last
-            ? <button className="tour-btn tour-btn-primary" onClick={onClose}>Done</button>
+            ? <button className="tour-btn tour-btn-primary" onClick={onClose}>Finish</button>
             : <button className="tour-btn tour-btn-primary" onClick={() => setI(i + 1)}>Next</button>}
           {!last && <button className="tour-link ml-auto" onClick={onClose}>Skip tour</button>}
         </div>
-        <div className="mt-3 border-t pt-3 text-base tour-foot">
-          <button className="tour-link" onClick={onAssistant}>Still stuck? Ask the assistant</button>
-          {last && <p className="mt-2 tour-muted">Or talk to our team: <a href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>
+        <div className="tour-foot mt-4 pt-3">
+          <button className="tour-ask" onClick={onAssistant}><Sparkles className="h-4 w-4" />Still stuck? Ask the assistant<ArrowRight className="tour-ask-arrow h-4 w-4" /></button>
+          {last && <p className="mt-2 text-sm tour-muted">Or talk to our team: <a href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>
             {BOOKING_URL && <> · <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a call</a></>}</p>}
         </div>
       </div>
