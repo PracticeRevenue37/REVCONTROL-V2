@@ -128,7 +128,7 @@ function Thread({ id, staff, onChange }: { id: string; staff: boolean; onChange:
         <ol className="space-y-3">
           {messages.map((m) => (
             <li key={m.id} className={`rounded-md p-3 ${m.is_staff ? "bg-brand-50" : "bg-slate-50"}`}>
-              <p className="text-xs font-semibold text-ink-muted">{m.is_staff ? `UControl Billing support${m.author_name ? ` · ${m.author_name}` : ""}` : (m.author_name ?? "Practice")} · {dateTime(m.created_at)}</p>
+              <p className="text-xs font-semibold text-ink-muted">{m.is_staff ? `REVLENS support${m.author_name ? ` · ${m.author_name}` : ""}` : (m.author_name ?? "Practice")} · {dateTime(m.created_at)}</p>
               <p className="mt-1 whitespace-pre-wrap break-words text-ink-heading">{m.body}</p>
             </li>
           ))}

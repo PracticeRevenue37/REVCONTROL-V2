@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { SupportDesk } from "@/components/support/SupportDesk";
 
 export const Route = createFileRoute("/app/support")({
-  head: () => ({ meta: [{ title: "Help & support · UControl Billing" }, { name: "description", content: "Ask the UControl Billing team a question." }, { property: "og:title", content: "Help & support · UControl Billing" }, { property: "og:description", content: "Ask the UControl Billing team a question." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Help & support · REVLENS" }, { name: "description", content: "Ask the REVLENS team a question." }, { property: "og:title", content: "Help & support · REVLENS" }, { property: "og:description", content: "Ask the REVLENS team a question." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: () => (
     <div>
       <PageHeader title="Help & support" subtitle="Ask our team anything about your audit. We reply right here." />

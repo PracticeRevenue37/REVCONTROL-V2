@@ -18,7 +18,7 @@ export function emailProvider(): "resend" | "postmark" {
 export function fromAddress(): string {
   const name = env("EMAIL_FROM_NAME"), addr = env("EMAIL_FROM_ADDRESS");
   if (addr) return name ? `${name.replace(/[<>"]/g, "")} <${addr}>` : addr;
-  return env("EMAIL_FROM") ?? "UControl Billing <onboarding@resend.dev>";
+  return env("EMAIL_FROM") ?? "REVLENS <onboarding@resend.dev>";
 }
 
 export function providerConfigured(): boolean {

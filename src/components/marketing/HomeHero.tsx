@@ -6,7 +6,7 @@ import { TextReveal } from "@/components/ui/cascade-text";
 import { HyperText } from "@/components/ui/hyper-text";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
 import revlensLogo from "@/assets/revlens-logo.png.asset.json";
-import heroEmblem from "@/assets/urev-hero-3d-cut.webp";
+import heroEmblem from "@/assets/revlens-hero-3d-cut.webp";
 
 const links: [string, string][] = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"], ["/#faq", "FAQ"]];
 

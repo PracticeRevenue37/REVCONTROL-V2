@@ -286,7 +286,7 @@ add("Recommendations", "RECOMMENDATIONS · BILLING TEAM", "What the billing team
   { kind: "recommendation", number: "6", value: "Report monthly KPIs", detail: "Track denial rate, clean claims, days in A/R, posting lag, and aging by owner.", timing: "Ongoing" },
 ]);
 
-add("Our approach", "OUR APPROACH", "How UControl Billing would take this on", [
+add("Our approach", "OUR APPROACH", "How REVLENS would take this on", [
   { kind: "approach", value: "1. Reconcile", detail: `Tie the ${usd(totalAr)} payer aging to claims, remits, and patient balances.` },
   { kind: "approach", value: "2. Recover", detail: `Post ${usd(paidNotPosted)}, verify unbilled services, then correct supported claims.` },
   { kind: "approach", value: "3. Prevent", detail: "Move benefit, authorization, device, and delivery checks ahead of claim submission." },
@@ -355,7 +355,7 @@ export const demoHearingReport: RcmAuditReport = {
   practiceShort: short,
   brandName: "Harborlight Audiology",
   specialtyLine: `Audiology & Hearing Aids · ${place}`,
-  headerBrand: "UControl Billing",
+  headerBrand: "REVLENS",
   tagline: "Revenue Cycle Management",
   reportDate: "September 2026",
   footer: "Sample report · Fictional data · ucontrolbilling.com",

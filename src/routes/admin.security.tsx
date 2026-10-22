@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/auth';
 import { Navigate, Link } from '@/lib/router-compat';
 import { ShieldCheck } from 'lucide-react';
 export const Route = createFileRoute('/admin/security')({
-  head: () => ({ meta: [{ title: 'Security center · UControl Billing' }, { name:'description',content:'Administrative security monitoring and access review.' }, { property:'og:title',content:'Security center · UControl Billing' }, { property:'og:description',content:'Administrative security monitoring and access review.' }, {property:'og:type',content:'website'}, {name:'twitter:card',content:'summary'}, {name:'robots',content:'noindex'}] }),
+  head: () => ({ meta: [{ title: 'Security center · REVLENS' }, { name:'description',content:'Administrative security monitoring and access review.' }, { property:'og:title',content:'Security center · REVLENS' }, { property:'og:description',content:'Administrative security monitoring and access review.' }, {property:'og:type',content:'website'}, {name:'twitter:card',content:'summary'}, {name:'robots',content:'noindex'}] }),
   component: SecurityCenter,
 });
 function SecurityCenter() {

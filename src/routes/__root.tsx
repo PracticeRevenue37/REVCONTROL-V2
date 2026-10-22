@@ -19,6 +19,7 @@ import { StepUpProvider } from "@/components/security/StepUpProvider";
 import { Toaster } from 'sonner';
 
 function NotFoundComponent() {
+  useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -83,10 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "UControl Billing · Free Revenue Cycle Audit" },
+      { title: "REVLENS · Free Revenue Cycle Audit" },
       { name: "description", content: "Upload your practice's billing reports and get a free, scored revenue cycle audit." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "UControl Billing · Free Revenue Cycle Audit" },
+      { property: "og:title", content: "REVLENS · Free Revenue Cycle Audit" },
       { property: "og:description", content: "Upload your practice's billing reports and get a free, scored revenue cycle audit." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -103,7 +103,7 @@ export const Route = createFileRoute("/api/assistant")({
           // Admin Control Center pause switch (stored server-side; read with the service client).
           const { supabaseAdmin: settingsDb } = await import("@/integrations/supabase/client.server");
           const { data: pause } = await settingsDb.from("engine_settings").select("value").eq("key", "assistant.paused").maybeSingle();
-          if (pause?.value === true) return text("The Audit Guide is paused by the UControl Billing team. Please use Support for help.", 503);
+          if (pause?.value === true) return text("The Audit Guide is paused by the REVLENS team. Please use Support for help.", 503);
         }
 
         const body = (await request.json().catch(() => ({}))) as { messages?: UIMessage[] };

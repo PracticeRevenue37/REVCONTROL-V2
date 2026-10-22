@@ -1,3 +1,4 @@
+import { headlineTotal } from "@/lib/headline";
 import type { ReportPayload } from "@/types";
 import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
@@ -19,11 +20,11 @@ export function Cover({ p }: { p: ReportPayload }) {
   const comp = Object.values(p.headline?.compliance ?? {}).reduce((s, n) => s + Number(n || 0), 0);
   const refs = Object.entries(p.meta.ref_versions ?? {}).filter(([, v]) => v).map(([k]) => REF_LABEL[k] ?? k);
   const stats: { value: string; label: string; tone: "navy" | "accent" }[] = tier2
-    ? [{ value: usd(p.headline.usd), label: p.headline.label, tone: "navy" },
+    ? [{ value: usd(headlineTotal(p.headline)), label: p.headline.label, tone: "navy" },
        { value: `${p.tier2?.accuracy_pct ?? "-"}%`, label: "Coding accuracy in the sample", tone: (p.tier2?.accuracy_pct ?? 100) < 90 ? "accent" : "navy" },
        { value: String(p.tier2?.encounters_sampled ?? "-"), label: "Encounters reviewed by a certified coder", tone: "navy" },
        { value: String(comp), label: "Documentation risk items", tone: comp ? "accent" : "navy" }]
-    : [{ value: usd(p.headline.usd), label: "Estimated annual revenue opportunity", tone: "navy" },
+    : [{ value: usd(headlineTotal(p.headline)), label: "Estimated annual revenue opportunity", tone: "navy" },
        den?.value !== null && den ? { value: `${den.value}%`, label: "Highest payer denial rate (target under 5%)", tone: den.status === "good" ? "navy" : "accent" }
          : { value: ar90?.value !== null && ar90 ? `${ar90.value}%` : "-", label: "of A/R over 90 days", tone: "accent" },
        { value: String(comp), label: "Compliance risk items (not in the dollar figure)", tone: comp ? "accent" : "navy" },
@@ -53,7 +54,7 @@ export function Cover({ p }: { p: ReportPayload }) {
           <p className="mt-1 text-slate-700">Claims, remittances and A/R from {date(p.meta.period_start)} to {date(p.meta.period_end)}, all providers{tier2 ? `, plus a random sample of ${p.tier2?.encounters_sampled ?? ""} chart notes reviewed by AI and a certified coder` : ""}.</p></div>
         <div><div className="eyebrow">Standard applied</div>
           <p className="mt-1 text-slate-700">Every claim line checked by rules in code against {refs.length ? refs.join(", ") : "CMS and payer rules"} and the practice's own payer contracts.</p></div>
-        <div><div className="eyebrow">Prepared by</div><p className="mt-1 text-slate-700">{BRAND_NAME}</p></div>
+        <div><div className="eyebrow">Prepared by</div><p className="mt-1 text-slate-700">UControl Billing</p></div>
         <div><div className="eyebrow">Date</div><p className="mt-1 text-slate-700">{date(p.meta.generated_at?.slice(0, 10))}</p></div>
       </div>
     </div>

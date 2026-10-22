@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Alert, Button, Card, Field, Input, Spinner } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, Select, Spinner } from "@/components/ui";
+import { validNpi, NPI_ERROR } from "@/lib/npi";
+import { SPECIALTIES } from "@/lib/constants";
 
 type Details = { title: string; credentials: string; specialty: string; npi: string; license: string; bio: string; avatar: string };
 const EMPTY: Details = { title: "", credentials: "", specialty: "", npi: "", license: "", bio: "", avatar: "" };
@@ -66,7 +68,7 @@ export function MyProfileCard() {
     e.preventDefault();
     setMsg(null);
     if (!name.trim()) return setMsg({ kind: "error", text: "Please enter your full name." });
-    if (d.npi && !/^\d{10}$/.test(d.npi)) return setMsg({ kind: "error", text: "NPI must be exactly 10 digits." });
+    if (d.npi && !validNpi(d.npi)) return setMsg({ kind: "error", text: NPI_ERROR });
     if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg({ kind: "error", text: "Please enter a valid email." });
     setBusy(true);
     try {
@@ -115,8 +117,8 @@ export function MyProfileCard() {
           <h3 className="mb-3 text-base font-semibold">Doctor details</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Credentials (e.g. MD, DO, NP)"><Input value={d.credentials} onChange={(e) => set("credentials")(e.target.value)} /></Field>
-            <Field label="Specialty"><Input value={d.specialty} onChange={(e) => set("specialty")(e.target.value)} /></Field>
-            <Field label="Individual NPI (10 digits)"><Input inputMode="numeric" maxLength={10} value={d.npi} onChange={(e) => set("npi")(e.target.value.replace(/\D/g, ""))} /></Field>
+            <Field label="Specialty"><Select value={d.specialty} onChange={(e) => set("specialty")(e.target.value)} placeholder="Choose" options={d.specialty && !SPECIALTIES.includes(d.specialty) ? [d.specialty, ...SPECIALTIES] : SPECIALTIES} /></Field>
+            <Field label="Individual NPI (10 digits)" error={d.npi && !validNpi(d.npi) ? NPI_ERROR : undefined}><Input inputMode="numeric" maxLength={10} value={d.npi} onChange={(e) => set("npi")(e.target.value.replace(/\D/g, ""))} /></Field>
             <Field label="License number"><Input value={d.license} onChange={(e) => set("license")(e.target.value)} /></Field>
           </div>
           <div className="mt-4">

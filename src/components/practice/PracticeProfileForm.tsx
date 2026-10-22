@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validNpi, NPI_ERROR } from "@/lib/npi";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
@@ -22,6 +23,7 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
   const f = form ?? state.data;
   const save = async () => {
     if (!f) return;
+    if (f.group_npi && !validNpi(f.group_npi)) return setMsg({ kind: "error", text: NPI_ERROR });
     setBusy(true); setMsg(null);
     try {
       await rpc("update_practice_profile", { p_group_npi: f.group_npi || null, p_tax_id_last4: f.tax_id_last4 || null,
@@ -35,7 +37,7 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Practice name"><Input value={f.name} disabled /></Field>
-          <Field label="Group NPI" required hint="10 digits (type 2 organization NPI)">
+          <Field label="Group NPI" required hint="10 digits (type 2 organization NPI)" error={f.group_npi && !validNpi(f.group_npi) ? NPI_ERROR : undefined}>
             <Input value={f.group_npi ?? ""} disabled={!owner} maxLength={10} onChange={(e) => setForm({ ...f, group_npi: e.target.value.replace(/\D/g, "") })} /></Field>
           <Field label="Tax ID (last 4 digits)" required><Input value={f.tax_id_last4 ?? ""} disabled={!owner} maxLength={4}
             onChange={(e) => setForm({ ...f, tax_id_last4: e.target.value.replace(/\D/g, "") })} /></Field>

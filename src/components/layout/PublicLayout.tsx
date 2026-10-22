@@ -102,7 +102,7 @@ export function PublicLayout() {
           </div>
           <div className="relative z-[1] border-t border-white/10">
             <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
-              © {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Screening results, not legal advice.
+              © {new Date().getFullYear()} {BRAND_NAME} by UControl Billing. All rights reserved. Screening results, not legal advice.
             </p>
           </div>
         </footer>
