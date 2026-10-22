@@ -1,3 +1,4 @@
+import { headlineTotal } from "@/lib/headline";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, Search, Filter, ArrowRight, CheckCircle2, Circle, FileBarChart2, FolderCheck, Wallet, ShieldCheck } from "lucide-react";
@@ -54,7 +55,7 @@ export default function Dashboard() {
   const visibleRuns = (runs.data ?? []).filter(r => (filter === "all" || r.status === filter) && `Tier ${r.tier} ${RUN_STATUS_LABEL[r.status] ?? r.status} ${date(r.period_start)} ${date(r.period_end)}`.toLowerCase().includes(search.toLowerCase()));
   const buckets = report.data ? Object.entries(report.data.headline.buckets).filter(([,value]) => value > 0) : [];
   // Headline = sum of the rounded Money map areas, so the cards always add up.
-  const areaTotal = buckets.reduce((sum, [, value]) => sum + Math.round(Number(value)), 0);
+  const areaTotal = headlineTotal(report.data?.headline);
   return <div className="audit-dashboard">
     <section className="dash-hero"><div><h1>{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</h1><p className="mt-2 text-sm">Audit overview · {ctx?.org_name ?? "Your practice"}</p></div><LinkButton to="/app/upload">Upload reports <ArrowRight size={16} /></LinkButton></section>
     <div className="reference-overview">

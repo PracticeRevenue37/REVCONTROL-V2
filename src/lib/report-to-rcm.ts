@@ -1,3 +1,4 @@
+import { headlineTotal } from "@/lib/headline";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
  * Only numbers already present in the payload are shown; missing sections say "Not enough data to assess".
@@ -76,7 +77,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
 
   // 1. Cover
   add("Cover", tier2 ? "DOCUMENTATION AUDIT REPORT" : "PRACTICE AUDIT REPORT", tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit", [
-    { kind: "stat", value: money(p.headline?.usd), detail: p.headline?.label || "Revenue opportunity", tone: "rust" },
+    { kind: "stat", value: money(headlineTotal(p.headline)), detail: p.headline?.label || "Revenue opportunity", tone: "rust" },
     { kind: "stat", value: kv("denial_rate", "%"), detail: "Highest payer denial rate", tone: "navy" },
     { kind: "stat", value: kv("days_in_ar", " days"), detail: "Days in A/R", tone: "navy" },
     { kind: "stat", value: score.total === null ? "-" : `${score.total}/100`, detail: "Practice score (target 85+)", tone: score.total !== null && score.total < 60 ? "rust" : "blue" },
@@ -94,7 +95,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
     { kind: "heading", value: "The biggest problem" },
     { kind: "text", value: `**${biggest.title}**${Number(biggest.dollar_impact) > 0 ? ` (${money(biggest.dollar_impact)})` : ""}. ${biggest.detail ?? ""}` },
     { kind: "heading", value: "If nothing changes in 90 days" },
-    { kind: "text", value: `The causes behind the **${money(p.headline?.usd)}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials of ${money(p.denials.recoverable_usd)} move closer to their appeal deadlines.` : ""}` },
+    { kind: "text", value: `The causes behind the **${money(headlineTotal(p.headline))}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials of ${money(p.denials.recoverable_usd)} move closer to their appeal deadlines.` : ""}` },
     { kind: "heading", value: "The good news" },
     { kind: "text", value: clean.length ? `${clean.length} of ${RULES.length} guideline checks found no issues: ${clean.map((r) => r.rule).join(", ")}.` : "Every issue in this report has a clear owner and a fix in the action plan." },
   ] : [na()]);
@@ -118,7 +119,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
   add("Summary", "EXECUTIVE SUMMARY", "Executive summary", nar?.paragraphs?.length ? [
     ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
     ...(nar.next_steps?.length ? [{ kind: "heading", value: "Next steps" } as RcmBlock, ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t }))] : []),
-  ] : [{ kind: "text", value: `This audit identified **${money(p.headline?.usd)}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.` }]);
+  ] : [{ kind: "text", value: `This audit identified **${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.` }]);
 
   // 7. A/R snapshot (Tier 1) or provider scorecards (Tier 2)
   if (tier2) {
