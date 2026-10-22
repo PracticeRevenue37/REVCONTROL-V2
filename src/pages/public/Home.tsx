@@ -50,7 +50,7 @@ export default function Home() {
     };
   }, []);
   return (
-    <div ref={root} className="urev-home">
+    <div ref={root} className="revlens-home">
       <div className="uh-progress" aria-hidden="true" />
       <HomeHero />
 
