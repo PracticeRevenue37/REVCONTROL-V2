@@ -212,7 +212,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
   const short = p.meta.practice.split(/\s+/).map((w) => w[0]).join("").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 5) || "RCM";
   return {
     template: "rcm_ar_audit", practiceName: p.meta.practice, practiceShort: short, brandName: p.meta.specialty || "Practice",
-    specialtyLine: [p.meta.specialty, period].filter(Boolean).join(" · "), headerBrand: "UControl Billing", tagline: "Revenue Cycle Management",
+    specialtyLine: [p.meta.specialty, period].filter(Boolean).join(" · "), headerBrand: "REVLENS", tagline: "Revenue Cycle Management",
     reportDate, footer: "Confidential · ucontrolbilling.com", reportTitle: tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit", banner: "",
     pdfName: `${short}_${tier2 ? "Documentation" : "Revenue_Cycle"}_Audit_UControl_Billing.pdf`,
     pages: pages.map((pg, i) => ({ number: i + 1, ...pg })),

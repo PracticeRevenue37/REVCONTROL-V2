@@ -1,5 +1,6 @@
 export const BAA_VERSION = "2026-09";
-export const BRAND_NAME = "UControl Billing";
+export const BRAND_NAME = "REVLENS";
+export const COMPANY_NAME = "UControl Billing";
 export const BRAND_TAGLINE = "Revenue Cycle Management";
 export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined) || "";
 export const SUPPORT_EMAIL = "support@ucontrolbilling.com";

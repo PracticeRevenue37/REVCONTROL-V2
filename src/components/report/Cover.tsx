@@ -53,7 +53,7 @@ export function Cover({ p }: { p: ReportPayload }) {
           <p className="mt-1 text-slate-700">Claims, remittances and A/R from {date(p.meta.period_start)} to {date(p.meta.period_end)}, all providers{tier2 ? `, plus a random sample of ${p.tier2?.encounters_sampled ?? ""} chart notes reviewed by AI and a certified coder` : ""}.</p></div>
         <div><div className="eyebrow">Standard applied</div>
           <p className="mt-1 text-slate-700">Every claim line checked by rules in code against {refs.length ? refs.join(", ") : "CMS and payer rules"} and the practice's own payer contracts.</p></div>
-        <div><div className="eyebrow">Prepared by</div><p className="mt-1 text-slate-700">{BRAND_NAME}</p></div>
+        <div><div className="eyebrow">Prepared by</div><p className="mt-1 text-slate-700">UControl Billing</p></div>
         <div><div className="eyebrow">Date</div><p className="mt-1 text-slate-700">{date(p.meta.generated_at?.slice(0, 10))}</p></div>
       </div>
     </div>

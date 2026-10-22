@@ -962,7 +962,7 @@ html[data-density=compact] { --ui-space:14px; }
   html.dark .rcm-report .rcm-aging-bar>span:nth-child(4) { color:var(--control-on-icon); }
 }
 
-/* ===== UREV cinematic homepage (scoped) ===== */
+/* ===== REVLENS cinematic homepage (scoped) ===== */
 .urev-home {
   --uh-ink:#0A0A0A; --uh-charcoal:#151515; --uh-glass:rgba(20,20,20,.72); --uh-accent:#FF5A1F; --uh-ember:#B8320F;
   --uh-copper:#D9692E; --uh-peach:#F6A47A; --uh-cream:#F3EEE7; --uh-white:#fff; --uh-muted:rgba(255,255,255,.68);

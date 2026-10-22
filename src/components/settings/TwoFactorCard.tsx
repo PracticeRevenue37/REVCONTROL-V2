@@ -34,7 +34,7 @@ export function CodeBoxes({ value, onChange, autoFocus }: { value: string; onCha
 /** Shows recovery codes once with Copy/Download and an "I saved my codes" gate. */
 export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
-  const text = `UControl Billing recovery codes\nEach code works once.\n\n${codes.join('\n')}\n`;
+  const text = `REVLENS recovery codes\nEach code works once.\n\n${codes.join('\n')}\n`;
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));

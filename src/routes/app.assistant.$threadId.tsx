@@ -56,12 +56,12 @@ import robot from "@/assets/audit-guide-robot.png";
 export const Route = createFileRoute("/app/assistant/$threadId")({
   head: () => ({
     meta: [
-      { title: "Audit Guide chat · UControl Billing" },
+      { title: "Audit Guide chat · REVLENS" },
       {
         name: "description",
         content: "Chat with the audit guide about your setup, uploads and report.",
       },
-      { property: "og:title", content: "Audit Guide chat · UControl Billing" },
+      { property: "og:title", content: "Audit Guide chat · REVLENS" },
       {
         property: "og:description",
         content: "Chat with the audit guide about your setup, uploads and report.",
