@@ -12,7 +12,7 @@ import { PASSWORD_MIN_LENGTH } from "@/lib/security-policy";
 const schema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name.").max(100),
   email: z.string().trim().email("Enter a valid email address.").max(255),
-  phone: z.string().trim().regex(/^[0-9+()\-.\s]{7,20}$/, "Enter a valid phone number."),
+  phone: z.string().trim().regex(/^[0-9+()\-.\s]{7,20}$/, "Enter a valid phone number.").refine((v) => (v.match(/\d/g) ?? []).length >= 10, "Enter a phone number with at least 10 digits."),
   practice_name: z.string().trim().min(2, "Enter your practice name.").max(150),
   specialty: z.string().min(1, "Choose a specialty."),
   provider_count: z.string().min(1, "Choose the number of providers."),
@@ -24,7 +24,7 @@ const schema = z.object({
 /** Short lead form (PRD 12.1 /free-audit): creates the account, the practice and the CRM lead. */
 export function SignupForm({ compact }: { compact?: boolean }) {
   const nav = useNavigate();
-  const [f, setF] = useState({ full_name: "", email: "", phone: "", practice_name: "", specialty: "Dermatology", provider_count: "",
+  const [f, setF] = useState({ full_name: "", email: "", phone: "", practice_name: "", specialty: "", provider_count: "",
     pm_system: "", password: "", terms: false, consent: false });
   const [err, setErr] = useState<string | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
@@ -56,7 +56,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
       options: {
         emailRedirectTo: `${window.location.origin}/app/onboarding`,
         data: { full_name: f.full_name.trim(), phone: f.phone.trim(), practice_name: f.practice_name.trim(), specialty: f.specialty,
-          provider_count: parseInt(f.provider_count, 10) || null, pm_system: f.pm_system, utm: { ...storedUtm(), ad_consent: consentGiven() ? "yes" : "no" },
+          provider_count: parseInt(f.provider_count, 10) || null, provider_count_range: f.provider_count || null, pm_system: f.pm_system, utm: { ...storedUtm(), ad_consent: consentGiven() ? "yes" : "no" },
           terms_accepted: f.terms, contact_consent: f.consent, contact_consent_text: f.consent ? CONTACT_CONSENT_TEXT : null },
       },
     });
@@ -77,7 +77,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
         <Field label="Work email" required error={fe["email"]}><Input required type="email" value={f.email} onChange={set("email")} autoComplete="email" /></Field>
         <Field label="Phone" required error={fe["phone"]}><Input required type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" /></Field>
         <Field label="Practice name" required error={fe["practice_name"]}><Input required value={f.practice_name} onChange={set("practice_name")} autoComplete="organization" /></Field>
-        <Field label="Specialty" required error={fe["specialty"]}><Select required value={f.specialty} onChange={set("specialty")} options={SPECIALTIES} /></Field>
+        <Field label="Specialty" required error={fe["specialty"]}><Select required value={f.specialty} onChange={set("specialty")} options={SPECIALTIES} placeholder="Choose" /></Field>
         <Field label="Number of providers" required error={fe["provider_count"]}><Select required value={f.provider_count} onChange={set("provider_count")} options={PROVIDER_COUNTS} placeholder="Choose" /></Field>
         <Field label="PM / EHR system" required error={fe["pm_system"]}><Select required value={f.pm_system} onChange={set("pm_system")} options={PM_SYSTEMS} placeholder="Choose" /></Field>
         <Field label="Create a password" required hint="At least 12 characters" error={fe["password"]}><Input required minLength={PASSWORD_MIN_LENGTH} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" /></Field>

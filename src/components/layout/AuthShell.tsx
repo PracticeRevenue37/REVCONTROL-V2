@@ -28,8 +28,7 @@ export function AuthShell({ children, bannerOpen = false }: { children: ReactNod
           <span className="auth-blob auth-blob-c" />
           <Link to="/" className="auth-mark" aria-label="REVLENS — home"><img src={revlensLogo.url} alt="REVLENS" /></Link>
           <div className="auth-statement">
-            <p className="auth-kicker">You can easily</p>
-            <p className="auth-big" key={pathname}>{statement}</p>
+                        <p className="auth-big" key={pathname}>{statement}</p>
           </div>
         </aside>
         <section className="auth-form">

@@ -10,7 +10,8 @@ export function LeakCalculator() {
   const [providers, setProviders] = useState(3);
   const [monthly, setMonthly] = useState(120000);
   const [specialty, setSpecialty] = useState(SPECIALTIES[0]!);
-  const annual = Math.max(0, monthly) * 12;
+  const outOfRange = monthly < 1000 || monthly > 10_000_000;
+  const annual = Math.min(10_000_000, Math.max(1000, monthly)) * 12;
   const low = annual * 0.06, high = annual * 0.09;
   return (
     <div className="rounded-xl border border-line bg-white p-5 shadow-lg sm:p-6">
@@ -22,7 +23,8 @@ export function LeakCalculator() {
         </label>
         <label className="block">
           <span className="label">Monthly billed charges ($)</span>
-          <input className="input tabular" type="number" inputMode="numeric" min={0} step={1000} value={monthly} onChange={(e) => setMonthly(Number(e.target.value) || 0)} />
+          <input className="input tabular" type="number" inputMode="numeric" step={1000} value={monthly} min={1000} max={10000000} onChange={(e) => setMonthly(Math.round(Number(e.target.value)) || 0)} />
+          {outOfRange && <span className="mt-1 block text-sm text-ink-muted">Enter an amount between $1,000 and $10,000,000 per month.</span>}
         </label>
         <label className="block">
           <span className="label">Specialty</span>
