@@ -10,7 +10,7 @@ import { HyperText } from "@/components/ui/hyper-text";
 import auditTeam from "@/assets/audit-team.jpg";
 
 const checks = ["Denials by payer", "Contract underpayments", "A/R aging", "NCCI bundling edits", "E/M coding patterns", "Modifier patterns", "Exclusion screening", "Revenue-cycle workflow"];
-const stats: [number, string, string][] = [[12, "", "Audit checks per run"], [30, " min", "Typical report time"], [90, " days", "Non-client data deleted"], [2, "", "Specialties supported"]];
+const stats: [number, string, string][] = [[12, "", "Audit checks per run"], [1, " day", "Typical report time"], [90, " days", "Non-client data deleted"], [9, "", "Specialties supported"]];
 const services = [
   ["Denials you can still appeal", "See denied claims grouped by payer and reason, with what is still inside the appeal window."],
   ["Contract underpayments", "Compare what payers paid against your expected rates and spot recurring shortfalls."],
@@ -24,7 +24,7 @@ const faq = [
   ["Is the revenue audit really free?", "Yes. The Tier 1 revenue audit is free. Paid options are discussed only after you see your report."],
   ["What reports do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. Export guidance is available for your practice-management system."],
   ["How is my practice’s data protected?", "A Business Associate Agreement is signed before any upload. Files are encrypted and access is limited and logged. Data from practices that do not become clients is deleted 90 days after the report."],
-  ["How long does the audit take?", "The report is usually ready within 30 minutes of a complete upload. Findings that require staff review may take longer to release."],
+  ["How long does the audit take?", "The report is usually within 1 business day after a complete upload. Findings that require staff review may take longer to release."],
   ["Are the dollar estimates guaranteed recoveries?", "No. The report provides screening findings and estimated opportunities, not guaranteed collections or legal advice."],
 ];
 

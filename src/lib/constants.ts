@@ -5,7 +5,7 @@ export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefin
 export const SUPPORT_EMAIL = "support@ucontrolbilling.com";
 export const GTM_ID = (import.meta.env.VITE_GTM_ID as string | undefined) || "";
 
-export const SPECIALTIES = ["Dermatology", "Audiology / hearing aids", "Family medicine", "Internal medicine", "Orthopedics", "Cardiology", "Pediatrics", "Other"];
+export const SPECIALTIES = ["Dermatology", "Audiology / hearing aids", "Plastic surgery", "Family medicine", "Internal medicine", "Orthopedics", "Cardiology", "Pediatrics", "Other"];
 export const PM_SYSTEMS = ["ModMed (EMA / PM)", "Nextech", "eClinicalWorks", "athenahealth", "AdvancedMD", "Kareo / Tebra", "NextGen", "Other"];
 export const PROVIDER_COUNTS = ["1", "2", "3", "4", "5", "6-10", "11-20", "20+"];
 export const TIMEZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",

@@ -56,7 +56,7 @@ export const TOURS: Record<string, Tour> = {
   ] },
   run: { id: "run", name: "Run your audit", steps: [
     { title: "Anything missing?", body: "If you see a warning, finish those items first.", tour: "run-warning" },
-    { title: "Run my audit", body: "Click to start. It usually takes a few minutes and we email you when it is ready.", text: "Run my audit" },
+    { title: "Run my audit", body: "Click to start. The report is usually within 1 business day after a complete upload and we email you when it is ready.", text: "Run my audit" },
   ] },
   report: { id: "report", name: "Your report", steps: [
     { title: "The headline number", body: "Money we estimate your practice could recover.", tour: "report-headline" },
