@@ -2,6 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import Page from "@/pages/public/FreeAudit";
 
 export const Route = createFileRoute("/_public/free-audit")({
-  head: () => ({ meta: [{ title: 'Get your free audit · UControl Billing' }, { name: "description", content: 'Sign up for a free revenue cycle audit for your practice.' }, { property: "og:title", content: 'Get your free audit · UControl Billing' }, { property: "og:description", content: 'Sign up for a free revenue cycle audit for your practice.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ links: [{ rel: "canonical", href: "https://rcm-audit.lovable.app/free-audit" }], meta: [{ title: 'Get your free audit · UControl Billing' }, { name: "description", content: 'Sign up for a free revenue cycle audit for your practice.' }, { property: "og:title", content: 'Get your free audit · UControl Billing' }, { property: "og:description", content: 'Sign up for a free revenue cycle audit for your practice.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: () => <Page />,
 });
