@@ -47,6 +47,7 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
+import { Route as PublicSampleReportDermatologyRouteImport } from './routes/_public.sample-report.dermatology'
 import { Route as PublicSampleReportHearingRouteImport } from './routes/_public.sample-report.hearing'
 import { Route as AdminOrgsIndexRouteImport } from './routes/admin.orgs.index'
 import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
@@ -257,6 +258,12 @@ const PublicSampleReportIndexRoute = PublicSampleReportIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PublicSampleReportRoute,
 } as any)
+const PublicSampleReportDermatologyRoute =
+  PublicSampleReportDermatologyRouteImport.update({
+    id: '/dermatology',
+    path: '/dermatology',
+    getParentRoute: () => PublicSampleReportRoute,
+  } as any)
 const PublicSampleReportHearingRoute =
   PublicSampleReportHearingRouteImport.update({
     id: '/hearing',
@@ -391,6 +398,7 @@ export interface FileRoutesByFullPath {
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/sample-report/dermatology': typeof PublicSampleReportDermatologyRoute
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
@@ -446,6 +454,7 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
+  '/sample-report/dermatology': typeof PublicSampleReportDermatologyRoute
   '/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
@@ -506,6 +515,7 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/_public/sample-report/dermatology': typeof PublicSampleReportDermatologyRoute
   '/_public/sample-report/hearing': typeof PublicSampleReportHearingRoute
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
@@ -566,6 +576,7 @@ export interface FileRouteTypes {
     | '/app/upload'
     | '/admin/'
     | '/app/'
+    | '/sample-report/dermatology'
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
@@ -621,6 +632,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/sample-report/dermatology'
     | '/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
@@ -680,6 +692,7 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/admin/'
     | '/app/'
+    | '/_public/sample-report/dermatology'
     | '/_public/sample-report/hearing'
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
@@ -986,6 +999,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSampleReportIndexRouteImport
       parentRoute: typeof PublicSampleReportRoute
     }
+    '/_public/sample-report/dermatology': {
+      id: '/_public/sample-report/dermatology'
+      path: '/dermatology'
+      fullPath: '/sample-report/dermatology'
+      preLoaderRoute: typeof PublicSampleReportDermatologyRouteImport
+      parentRoute: typeof PublicSampleReportRoute
+    }
     '/_public/sample-report/hearing': {
       id: '/_public/sample-report/hearing'
       path: '/hearing'
@@ -1123,11 +1143,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface PublicSampleReportRouteChildren {
+  PublicSampleReportDermatologyRoute: typeof PublicSampleReportDermatologyRoute
   PublicSampleReportHearingRoute: typeof PublicSampleReportHearingRoute
   PublicSampleReportIndexRoute: typeof PublicSampleReportIndexRoute
 }
 
 const PublicSampleReportRouteChildren: PublicSampleReportRouteChildren = {
+  PublicSampleReportDermatologyRoute: PublicSampleReportDermatologyRoute,
   PublicSampleReportHearingRoute: PublicSampleReportHearingRoute,
   PublicSampleReportIndexRoute: PublicSampleReportIndexRoute,
 }
