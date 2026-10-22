@@ -23,3 +23,12 @@ export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 
 export const CONTACT_CONSENT_TEXT =
   "I agree to be contacted by phone, text message and email about my audit and related services. Consent is not a condition of purchase.";
+
+/** Illustrative leak-rate range (share of annual billed charges) per specialty, used by the homepage calculator. */
+export const SPECIALTY_LEAK_RATES: Record<string, [number, number]> = {
+  "Dermatology": [0.06, 0.09], "Audiology / hearing aids": [0.07, 0.10], "Plastic surgery": [0.05, 0.08],
+  "Family medicine": [0.05, 0.08], "Internal medicine": [0.05, 0.08], "Orthopedics": [0.06, 0.10],
+  "Cardiology": [0.06, 0.09], "Pediatrics": [0.04, 0.07], "Other": [0.05, 0.09],
+};
+/** Typical monthly billed charges per provider, used only to flag unrealistic inputs. */
+export const MONTHLY_CHARGES_PER_PROVIDER: [number, number] = [20_000, 250_000];

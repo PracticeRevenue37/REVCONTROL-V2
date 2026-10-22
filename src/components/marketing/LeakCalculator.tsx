@@ -1,4 +1,4 @@
-import { SPECIALTIES } from "@/lib/constants";
+import { SPECIALTIES, SPECIALTY_LEAK_RATES, MONTHLY_CHARGES_PER_PROVIDER } from "@/lib/constants";
 import { useState } from "react";
 import { LinkButton } from "@/components/ui";
 import { usd } from "@/lib/format";
@@ -12,7 +12,11 @@ export function LeakCalculator() {
   const [specialty, setSpecialty] = useState(SPECIALTIES[0]!);
   const outOfRange = monthly < 1000 || monthly > 10_000_000;
   const annual = Math.min(10_000_000, Math.max(1000, monthly)) * 12;
-  const low = annual * 0.06, high = annual * 0.09;
+  const [rLow, rHigh] = SPECIALTY_LEAK_RATES[specialty] ?? SPECIALTY_LEAK_RATES["Other"]!;
+  const low = annual * rLow, high = annual * rHigh;
+  const perProvider = Math.min(10_000_000, Math.max(1000, monthly)) / providers;
+  const providerHint = perProvider < MONTHLY_CHARGES_PER_PROVIDER[0] ? "Charges look low for this many providers. Check the monthly amount."
+    : perProvider > MONTHLY_CHARGES_PER_PROVIDER[1] ? "Charges look high for this many providers. Check the provider count." : null;
   return (
     <div className="rounded-xl border border-line bg-white p-5 shadow-lg sm:p-6">
       <h2 className="text-xl sm:text-2xl">Revenue leak calculator</h2>
@@ -39,7 +43,8 @@ export function LeakCalculator() {
           {SPLIT.map(([l, w, c]) => <li key={l} className="flex min-w-0 items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${c}`} />{l} {w}%</span><span className="tabular shrink-0">{usd(((low + high) / 2) * w / 100)}</span></li>)}
         </ul>
       </div>
-      <p className="mt-3 text-sm text-ink-muted">Illustrative range from industry benchmarks. Your free audit uses your real data.</p>
+      <p className="mt-3 text-sm text-ink-muted">{specialty}: {Math.round(rLow * 100)}–{Math.round(rHigh * 100)}% of annual billed charges.{providerHint ? ` ${providerHint}` : ""}</p>
+      <p className="mt-1 text-sm text-ink-muted">Illustrative range from industry benchmarks. Your free audit uses your real data.</p>
       <LinkButton to="/free-audit" className="risk-cta mt-4 w-full px-6 py-3 text-base">Find my exact number, free</LinkButton>
     </div>
   );
