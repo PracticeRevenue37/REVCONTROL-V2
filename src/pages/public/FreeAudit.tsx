@@ -5,7 +5,7 @@ const FAQ: [string, string][] = [
   ["Is it really free?", "Yes. The Tier 1 revenue audit is free. We explain the paid options (billing services, coding education, re-audits) only after you see your report."],
   ["What do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. We show export steps for your PM system."],
   ["Is my data safe?", "We sign a Business Associate Agreement before any upload. Files are encrypted, access is limited and logged, and data from practices that do not become clients is deleted 90 days after the report."],
-  ["How long does it take?", "The report is usually ready within 30 minutes of a complete upload."],
+  ["How long does it take?", "The report is usually within 1 business day after a complete upload."],
 ];
 
 /** Ad landing page (PRD 12.1): headline matching ad copy, short form, trust, FAQ. UTM params are captured by the layout. */

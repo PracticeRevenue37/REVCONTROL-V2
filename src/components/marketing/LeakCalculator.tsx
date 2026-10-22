@@ -1,8 +1,8 @@
+import { SPECIALTIES } from "@/lib/constants";
 import { useState } from "react";
 import { LinkButton } from "@/components/ui";
 import { usd } from "@/lib/format";
 
-const SPECIALTIES = ["Dermatology", "Audiology / hearing aids", "Plastic Surgery", "Family Medicine", "Internal Medicine", "Orthopedics", "Other"];
 const SPLIT: [string, number, string][] = [["Denials", 40, "bg-accent-600"], ["Coding", 25, "bg-accent-500"], ["Underpayments", 20, "bg-brand-500"], ["Aged A/R", 15, "bg-brand-800"]];
 
 /** Illustrative only: 6–9% of annual billed charges, split by industry benchmarks. */

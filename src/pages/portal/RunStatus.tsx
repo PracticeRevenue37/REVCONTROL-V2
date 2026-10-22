@@ -64,7 +64,7 @@ export default function RunStatus() {
           <OpportunityCard jobs={jobs} findings={findings} />
           {run.status === "complete" && <Alert kind="success" title="Your report is ready"><LinkButton to={`/app/audits/${run.id}/report`} className="mt-2">Open my report</LinkButton></Alert>}
           {(run.status === "qa_pending" || run.status === "failed") && (
-            <Alert kind="info" title="We're finishing your report">Our team is doing a final check. We'll email you as soon as it is ready - usually within one business day.</Alert>
+            <Alert kind="info" title="We're finishing your report">Our team is doing a final check. We'll email you as soon as it is ready - usually within 1 business day after a complete upload.</Alert>
           )}
           {stalled && (
             <Alert kind="warning" title="This audit is waiting to start">
