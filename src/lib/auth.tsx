@@ -4,6 +4,9 @@ import { supabase } from "./supabase";
 import { clearThreads } from "./assistant-threads";
 import { sessionExpired } from "./security-policy";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
 
 import type { Role } from "./auth-roles";
 export type { Role };
@@ -32,6 +35,7 @@ export const PRACTICE_MFA_SETUP_ENABLED = false;
 
 // PRD 13.2: internal session idle timeout 15 minutes, client 60 minutes
 const IDLE_MS = { internal: 15 * 60_000, client: 60 * 60_000 };
+const WARN_MS = 2 * 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -40,6 +44,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const lastActive = useRef(Date.now());
   const startedAt = useRef<number | null>(null);
+  const [warn, setWarn] = useState(false);
+  const href = useRouterState({ select: (st) => st.location.href });
+  // In-app page changes count as activity.
+  useEffect(() => { lastActive.current = Date.now(); setWarn(false); }, [href]);
 
   const loadCtx = useCallback(async (s: Session | null) => {
     if (!s) { setCtx(null); startedAt.current = null; return; }
@@ -87,9 +95,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const id = setInterval(() => {
       if (startedAt.current !== null && sessionExpired(startedAt.current, Date.now())) { void signOut("Your 12-hour session has ended. Please sign in again."); return; }
       const limit = isInternal(ctx?.role) ? IDLE_MS.internal : IDLE_MS.client;
-      if (Date.now() - lastActive.current > limit) void signOut("You were signed out after a period of inactivity.");
-      else void supabase.rpc("security_session_valid").then(({ data, error }) => { if (error || !data) void signOut("This session has ended. Please sign in again."); });
-    }, 30_000);
+      const idle = Date.now() - lastActive.current;
+      if (idle > limit) { setWarn(false); void signOut("You were signed out after a period of inactivity."); return; }
+      setWarn(idle > limit - WARN_MS);
+      if (idle > limit - WARN_MS) return;
+      void supabase.rpc("security_session_valid").then(({ data, error }) => { if (error || !data) void signOut("This session has ended. Please sign in again."); });
+    }, 15_000);
     return () => { events.forEach((e) => window.removeEventListener(e, bump)); clearInterval(id); };
   }, [session, ctx?.role, signOut]);
 
@@ -99,5 +110,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadCtx(data.session);
   }, [loadCtx]);
 
-  return <AuthContext.Provider value={{ session, ctx, loading, refresh, signOut }}>{children}</AuthContext.Provider>;
+  const stay = async () => { lastActive.current = Date.now(); setWarn(false); await supabase.auth.refreshSession(); };
+  return <AuthContext.Provider value={{ session, ctx, loading, refresh, signOut }}>{children}
+    <Modal open={warn && !!session} onClose={() => void stay()} title="Still there?" stayOpenOnOutside
+      footer={<><Button variant="secondary" onClick={() => void signOut()}>Sign out</Button><Button onClick={() => void stay()}>Stay signed in</Button></>}>
+      <p className="text-sm">You'll be signed out in about 2 minutes because of inactivity.</p>
+    </Modal>
+  </AuthContext.Provider>;
 }
