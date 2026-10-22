@@ -19,6 +19,7 @@ import { StepUpProvider } from "@/components/security/StepUpProvider";
 import { Toaster } from 'sonner';
 
 function NotFoundComponent() {
+  useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
