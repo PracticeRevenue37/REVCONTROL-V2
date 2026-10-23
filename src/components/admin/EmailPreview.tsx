@@ -21,10 +21,10 @@ export function EmailPreview() {
   return (
     <Card title="Email preview">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Template"><Select value={t} onChange={(e) => setT(e.target.value)}>
-          {EMAIL_TEMPLATES.map((k) => <option key={k} value={k}>{k.replace(/_/g, " ")}</option>)}</Select></Field>
-        <Field label="Version"><Select value={mode} onChange={(e) => setMode(e.target.value as "html" | "text")}>
-          <option value="html">HTML</option><option value="text">Plain text</option></Select></Field>
+        <Field label="Template"><Select value={t} onChange={(e) => setT(e.target.value)}
+          options={EMAIL_TEMPLATES.map((k) => [k, k.replace(/_/g, " ")] as [string, string])} /></Field>
+        <Field label="Version"><Select value={mode} onChange={(e) => setMode(e.target.value as "html" | "text")}
+          options={[["html", "HTML"], ["text", "Plain text"]]} /></Field>
       </div>
       <p className="mt-4 text-sm"><strong>Subject:</strong> {mail.subject}</p>
       {mode === "html"
