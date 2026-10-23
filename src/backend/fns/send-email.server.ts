@@ -17,42 +17,26 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 type Outbox = { id: number; to_email: string; template: string; data: Record<string, string>; attempts: number };
 
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+import { renderEmail } from "@/lib/email-templates";
 
-export function render(t: Outbox, base: string): { subject: string; html: string } {
+export function render(t: Outbox, base: string): { subject: string; html: string; text: string } {
+  // Only whitelisted, non-PHI fields reach the templates.
   const d = t.data ?? {};
-  const link = `${base}${d.path ?? "/app"}`;
-  const button = (label: string) =>
-    `<p><a href="${esc(link)}" style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">${label}</a></p>`;
-  const wrap = (title: string, body: string) => ({ subject: title,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1f2937"><h2>${esc(title)}</h2>${body}
-      <p style="color:#6b7280;font-size:12px">You receive this because you use the free revenue audit for ${esc(d.practice)}.
-      For your privacy this email never contains patient information.</p></div>` });
-  switch (t.template) {
-    case "security_lockout": return { subject: "Review your account security", html: `<p><a href="${esc(`${base}/reset`)}">Review your account and reset your password</a></p>` };
-    case "mfa_reset": return { subject: "Your two-step sign-in was reset",
-      html: `<p>Your two-step sign-in was reset by an administrator. If you didn't request this, contact support@ucontrolbilling.com.</p><p><a href="${esc(`${base}/login`)}">Sign in</a></p>` };
-    case "mfa_recovery_used": return { subject: "A recovery code was used on your account",
-      html: `<p>A recovery code was just used to sign in to your account. If this wasn't you, reset your password and contact support@ucontrolbilling.com.</p><p><a href="${esc(`${base}/login`)}">Sign in</a></p>` };
-    case "welcome": return wrap("Welcome - let's set up your free audit",
-      `<p>Your account for ${esc(d.practice)} is ready. Next: practice profile, BAA, then upload your reports.</p>${button("Continue setup")}`);
-    case "baa_signed": return { subject: "Your Business Associate Agreement is signed",
-      html: `<p>Your Business Associate Agreement was signed.</p><p><a href="${esc(`${base}/app/baa`)}">View the BAA</a></p>` };
-    case "upload_problem": return wrap("One of your uploads needs attention",
-      `<p>We could not finish reading a file you uploaded${d.status === "needs_mapping" ? " - a few columns need to be matched" : ""}.</p>${button("Fix the upload")}`);
-    case "report_ready": return wrap("Your revenue audit report is ready", `<p>Your free audit report is ready to view in the portal.</p>${button("Open my report")}`);
-    case "tier2_report_ready": return wrap("Your documentation audit report is ready", `<p>The coder-verified documentation audit is ready.</p>${button("Open my report")}`);
-    case "sample_ready": return wrap("Your chart note list is ready",
-      `<p>We picked the encounters for the documentation audit. Please upload the chart notes for each one.</p>${button("See the list")}`);
-    case "reminder_upload": return wrap("Your free audit is waiting for your reports",
-      `<p>You're one step away: upload your payment, charge and A/R reports and we'll build your audit report.</p>${button("Upload reports")}`);
-    case "reaudit_due": return wrap("Time for your 90-day re-audit",
-      `<p>It has been 90 days since your documentation audit. A re-audit shows how much has improved.</p>${button("Start the re-audit")}`);
-    case "invite": return wrap(`You're invited to ${d.practice ?? "a practice"} on the audit portal`,
-      `<p>You have been invited to join ${esc(d.practice)} as a ${d.role === "practice_owner" ? "practice owner" : "team member"}. The link is valid for 7 days.</p>${button("Accept invitation")}`);
-    case "admin_alert": return wrap(`Admin alert: ${d.title ?? "action needed"}`, `<p>${esc(d.message)}</p>${button("Open admin")}`);
-    default: return wrap("Update from your audit portal", button("Open the portal"));
-  }
+  const pick = { practice: d.practice, role: d.role, status: d.status, inviter: d.inviter, file_label: d.file_label, title: d.title, message: d.message };
+  return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base);
+}
+
+/** Signed BAA PDF for the confirmation email (user-requested proof copy). Contains no patient data. */
+async function baaAttachment(db: SupabaseClient, orgId: string | null | undefined) {
+  if (!orgId) return undefined;
+  const { data: a } = await db.from("baa_agreements").select("id,baa_version,signer_name,signer_title,signed_ip,signed_at")
+    .eq("org_id", orgId).order("signed_at", { ascending: false }).limit(1).maybeSingle();
+  if (!a) return undefined;
+  const { data: org } = await db.from("organizations").select("name,timezone").eq("id", orgId).maybeSingle();
+  const { baaPdf } = await import("./email-delivery.server");
+  const content = await baaPdf({ practice: org?.name ?? "Practice", signer: a.signer_name, title: a.signer_title, version: a.baa_version,
+    signedAt: a.signed_at, ip: a.signed_ip ? String(a.signed_ip) : null, agreementId: a.id, timezone: org?.timezone ?? null });
+  return [{ filename: "Signed-BAA.pdf", contentBase64: content, contentType: "application/pdf" }];
 }
 
 export async function processOutbox(db: SupabaseClient) {
@@ -63,13 +47,16 @@ export async function processOutbox(db: SupabaseClient) {
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.
   const log = (id: number, template: string, code: string) => console.log(JSON.stringify({ email: id, template, code }));
-  for (const row of (rows ?? []) as (Outbox & { dedupe_key?: string | null })[]) {
+  for (const row of (rows ?? []) as (Outbox & { dedupe_key?: string | null; org_id?: string | null })[]) {
     if (!providerConfigured()) {
       await db.from("email_outbox").update({ status: "skipped", error: "EMAIL_NOT_CONFIGURED" }).eq("id", row.id);
       log(row.id, row.template, "EMAIL_NOT_CONFIGURED"); out.skipped++; continue;
     }
-    const { subject, html } = render(row, base);
-    const r = await deliver({ to: row.to_email, subject, html });
+    const { subject, html, text } = render(row, base);
+    let attachments;
+    if (row.template === "baa_signed") { try { attachments = await baaAttachment(db, row.org_id); } catch { log(row.id, row.template, "BAA_PDF_FAILED"); } }
+    const r = await deliver({ to: row.to_email, subject, html, text, ...(attachments ? { attachments } : {}) });
+
     if (r.ok) {
       await db.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq("id", row.id);
       log(row.id, row.template, "SENT"); out.sent++;
