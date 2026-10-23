@@ -1,6 +1,7 @@
 import { authenticatedSecurity, safeSecurityError, securityClient, securityHash, takeRate } from './_shared/security.server';
 import { isStaffRole, PENDING_SETUP_MS, RECOVERY_CODE_COUNT } from '@/lib/mfa-policy';
 
+const RECENT_CHANGE_MS = 10 * 60_000;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const admin = async () => (await import('@/integrations/supabase/client.server')).supabaseAdmin;
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
@@ -74,12 +75,12 @@ async function log(actor: string, action: string, entityId?: string, orgId?: str
   const db = await admin();
   await db.from('audit_log').insert({ actor_id: actor, action, entity: 'mfa', entity_id: entityId ?? null, org_id: orgId ?? null });
 }
-async function securityEmail(userId: string, template: string, orgId?: string | null) {
+async function securityEmail(userId: string, template: string, orgId?: string | null, dedupe?: string) {
   const db = await admin();
   const { data } = await db.auth.admin.getUserById(userId);
   const email = data.user?.email;
   if (!email) return;
-  await db.rpc('queue_email', { p_org: orgId ?? null, p_template: template, p_data: {}, p_dedupe: `${template}:${userId}:${Date.now()}`, p_to: email } as never);
+  await db.rpc('queue_email', { p_org: orgId ?? null, p_template: template, p_data: {}, p_dedupe: dedupe ?? `${template}:${userId}:${Date.now()}`, p_to: email } as never);
 }
 
 export async function handleMfa(request: Request) {
@@ -119,7 +120,7 @@ export async function handleMfa(request: Request) {
       }
       const { data: ended } = await db.rpc('mfa_end_all_sessions' as never, { p_user: target } as never);
       await log(auth.user.id, 'mfa_reset_by_admin', target, prof.org_id);
-      await securityEmail(target, 'mfa_reset', prof.org_id);
+      await securityEmail(target, 'mfa_disabled', prof.org_id);
       return json({ ok: true, sessions_ended: ended ?? 0 });
     }
 
@@ -127,6 +128,23 @@ export async function handleMfa(request: Request) {
     if (!me) return safeSecurityError(401);
     const uid = me.user.id;
 
+    // Security notices: the caller's own verified session decides the account; the server
+    // re-checks the change really happened, and a dedupe key keeps it to one email per change.
+    if (action === 'notify_enabled') {
+      const { data: f } = await db.auth.admin.mfa.listFactors({ userId: uid });
+      const fresh = f?.factors.find(x => x.status === 'verified' && Date.now() - new Date(x.updated_at).getTime() < RECENT_CHANGE_MS);
+      if (!fresh) return json({ queued: false });
+      await securityEmail(uid, 'mfa_enabled', me.orgId, `mfa_enabled:${fresh.id}`);
+      return json({ queued: true });
+    }
+    if (action === 'notify_password_changed') {
+      if (!await takeRate(`pw-notice:${uid}`, 5, 3600)) return safeSecurityError(429);
+      const changed = me.user.updated_at;
+      if (!changed || Date.now() - new Date(changed).getTime() > RECENT_CHANGE_MS) return json({ queued: false });
+      await securityEmail(uid, 'password_changed', me.orgId, `password_changed:${uid}:${changed}`);
+      await log(uid, 'password_changed', uid, me.orgId);
+      return json({ queued: true });
+    }
     if (action === 'pending_get') {
       const { data } = await db.from('mfa_pending_setups').select('factor_id, payload_enc, expires_at').eq('user_id', uid).maybeSingle();
       if (!data || new Date(data.expires_at).getTime() < Date.now()) return json({ setup: null });
@@ -189,6 +207,7 @@ export async function handleMfa(request: Request) {
       if (!await verifyTotp(uid, me.token, b?.code)) return json({ error: "That code didn't work." }, 403);
       await removeAllFactors(uid);
       await log(uid, 'mfa_turned_off', uid, me.orgId);
+      await securityEmail(uid, 'mfa_disabled', me.orgId);
       return json({ ok: true });
     }
     return json({ error: 'Unknown action' }, 400);
