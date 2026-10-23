@@ -29,6 +29,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
+  const [exists, setExists] = useState(false);
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -62,12 +63,17 @@ export function SignupForm({ compact }: { compact?: boolean }) {
     });
     setBusy(false);
     if (error) return setErr(errorText(error));
-    if (data.session) nav("/app/onboarding");
-    else setSent(true);
+    if (data.session) return nav("/app/onboarding");
+    // An existing email comes back with no identities and no email is sent.
+    if (data.user && (data.user.identities?.length ?? 0) === 0) { setExists(true); return; }
+    setSent(true);
   };
 
+  if (exists) {
+    return <Alert kind="info" title="You already have an account">An account with {f.email} already exists, so no new activation email was sent. Please <a href="/login" className="font-semibold underline">sign in</a>, or use "Forgot password" on the sign-in page if you can't remember it.</Alert>;
+  }
   if (sent) {
-    return <Alert kind="success" title="Check your email">We sent a verification link to {f.email}. Open it to continue setting up your free audit.</Alert>;
+    return <Alert kind="success" title="Check your email">We sent a verification link to {f.email}. Open it to continue setting up your free audit. If it isn't in your inbox within a few minutes, check your spam folder.</Alert>;
   }
   return (
     <form onSubmit={submit} className="space-y-4">
