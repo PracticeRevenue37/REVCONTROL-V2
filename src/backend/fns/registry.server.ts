@@ -8,6 +8,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "chart-review": () => import("./chart-review.server"),
   "crm-sync": () => import("./crm-sync.server"),
   "daily-jobs": () => import("./daily-jobs.server"),
+  "email-test": () => import("./email-test.server"),
   "get-download-url": () => import("./get-download-url.server"),
   "manage-users": () => import("./manage-users.server"),
   "parse-file": () => import("./parse-file.server"),
