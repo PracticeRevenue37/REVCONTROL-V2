@@ -1,3 +1,4 @@
+/* REVLENS shared styles — design tokens, workspace and Flow control styles. */
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
