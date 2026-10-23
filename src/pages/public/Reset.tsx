@@ -64,6 +64,7 @@ export function ResetPassword() {
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return setErr(errorText(error));
+    await notifySecurityChange("password_changed");
     await supabase.auth.signOut();
     nav("/login");
   };

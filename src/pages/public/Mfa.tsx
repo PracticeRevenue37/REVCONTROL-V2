@@ -62,6 +62,7 @@ export default function Mfa() {
     if (v.error) { setBusy(false); return setErr("That code didn't work. Check your app and try again."); }
     if (setup) {
       void clearPendingSetup();
+      void notifySecurityChange("enabled");
       try { setCodes((await mfaRequest<{ codes: string[] }>("recovery_generate", { fresh: true })).codes); setBusy(false); return; }
       catch { /* codes can be created later in settings */ }
     }
