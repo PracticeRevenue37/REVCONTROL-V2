@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const fixtures = vi.hoisted(() => ({
+const fixtures = (({
   auth: vi.fn(), pdf: vi.fn(), getBucket: vi.fn(), upload: vi.fn(), sign: vi.fn(), log: vi.fn(), rpc: vi.fn(), getUser: vi.fn(),
 }));
 vi.mock('../src/backend/fns/_shared/security.server', () => ({ authenticatedSecurity: fixtures.auth }));
@@ -9,7 +9,7 @@ vi.mock('../src/integrations/supabase/client.server', () => ({ supabaseAdmin: {
   from: () => ({ insert: fixtures.log }),
   rpc: fixtures.rpc, auth: { admin: { getUserById: fixtures.getUser } },
 } }));
-import { baaRecipients, handleBaaDownload } from '../src/backend/fns/baa-download.server';
+const { baaRecipients, handleBaaDownload } = await import('../src/backend/fns/baa-download.server');
 
 const orgId = '11111111-1111-4111-8111-111111111111';
 const agreementId = '22222222-2222-4222-8222-222222222222';
