@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -37,6 +37,15 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const [read, setRead] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [redirectIn, setRedirectIn] = useState<number | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    if (redirectIn === null) return;
+    if (redirectIn <= 0) { onSigned ? onSigned() : nav("/app/upload"); return; }
+    const t = setTimeout(() => setRedirectIn(redirectIn - 1), 1000);
+    return () => clearTimeout(t);
+  }, [redirectIn]);
   const sign = async () => {
     setBusy(true); setErr(null);
     try {
@@ -44,7 +53,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
       // Save the signed PDF in the practice's private folder and queue the signer's email copy.
       if (agreementId) await invoke("baa-download", { action: "store", agreement_id: agreementId }).catch(() => null);
       await signed.reload(true);
-      onSigned ? onSigned() : nav("/app/upload");
+      setRedirectIn(3);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
@@ -69,6 +78,12 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
       <Loadable state={signed}>{() => current ? (
         <Card>
           <Alert kind="success" title="Signed">{current.signer_name}{current.signer_title ? `, ${current.signer_title}` : ""} signed version {current.baa_version} on {dateTime(current.signed_at)}.</Alert>
+          {redirectIn !== null && (
+            <div className="mt-3 flex flex-wrap items-center gap-3" role="status" aria-live="polite">
+              <p className="text-sm text-slate-700">Taking you to the next step in {Math.max(redirectIn, 0)} second{redirectIn === 1 ? "" : "s"}…</p>
+              <Button variant="secondary" onClick={() => setRedirectIn(0)}>Continue now</Button>
+            </div>
+          )}
           <div className="mt-4"><BaaDocument /></div>
           {embedded && canDownload && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed BAA (PDF)</Button>}
         </Card>
@@ -82,6 +97,17 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Your full name" required><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Title" required><Input value={title} placeholder="Practice manager, owner physician..." onChange={(e) => setTitle(e.target.value)} /></Field>
+          </div>
+          <div className="mt-4 rounded-md border border-slate-200 p-4" aria-live="polite" data-tour="baa-preview">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">Signature preview</div>
+            <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+              <div><dt className="text-slate-600">Signer</dt><dd className="font-semibold text-slate-900">{name.trim() || "Not entered yet"}</dd></div>
+              <div><dt className="text-slate-600">Title</dt><dd className="font-semibold text-slate-900">{title.trim() || "Not entered yet"}</dd></div>
+              <div><dt className="text-slate-600">Agreement version</dt><dd className="font-semibold text-slate-900">{BAA_VERSION}</dd></div>
+              <div><dt className="text-slate-600">Signing time</dt><dd className="font-semibold text-slate-900">{dateTime(now.toISOString())}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-slate-600">Status</dt><dd className="font-semibold text-slate-900">
+                {!read ? "Read the agreement to the end" : !name.trim() || !title.trim() ? "Enter your name and title" : !agree ? "Tick the agreement box" : "Ready to sign"}</dd></div>
+            </dl>
           </div>
           <div className="mt-4" data-tour="baa-agree"><Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}
             label="I have authority to sign for the practice and I agree to this Business Associate Agreement. Typing my name is my electronic signature." /></div>
