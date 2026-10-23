@@ -33,6 +33,16 @@ export default function OrgDetail() {
   const [note, setNote] = useState<{ kind: "republish" | "unpublish"; runId: string; reportId?: string } | null>(null);
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
+  const [baaBusy, setBaaBusy] = useState(false);
+  const downloadBaa = async () => {
+    setBaaBusy(true); setMsg(null);
+    try {
+      const r = await invoke<{ url: string }>("baa-download", { org_id: orgId });
+      const a = document.createElement("a"); a.href = r.url; a.rel = "noreferrer"; a.download = "Signed-BAA.pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch { setMsg({ kind: "error", text: "Could not download the signed BAA. Please verify your identity and try again." }); }
+    finally { setBaaBusy(false); }
+  };
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
