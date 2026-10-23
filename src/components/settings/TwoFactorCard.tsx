@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { useAuth } from '@/lib/auth';
 import { canTurnOffTwoStep, qrSrc } from '@/lib/mfa-policy';
-import { clearPendingSetup, mfaRequest } from '@/lib/mfa-client';
+import { clearPendingSetup, mfaRequest, notifySecurityChange } from '@/lib/mfa-client';
 
 import { Button } from '@/components/ui/Button';
 

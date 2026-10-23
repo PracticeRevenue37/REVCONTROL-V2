@@ -24,7 +24,7 @@ const faq = [
   ["Is the revenue audit really free?", "Yes. The Tier 1 revenue audit is free. Paid options are discussed only after you see your report."],
   ["What reports do I need to upload?", "Payment detail or 835 remittance files, charge detail or 837P claims, and an A/R aging report by payer. Export guidance is available for your practice-management system."],
   ["How is my practice’s data protected?", "A Business Associate Agreement is signed before any upload. Files are encrypted and access is limited and logged. Data from practices that do not become clients is deleted 90 days after the report."],
-  ["How long does the audit take?", "The report is usually within 1 business day after a complete upload. Findings that require staff review may take longer to release."],
+  ["How long does the audit take?", "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day."],
   ["Are the dollar estimates guaranteed recoveries?", "No. The report provides screening findings and estimated opportunities, not guaranteed collections or legal advice."],
 ];
 

@@ -5,6 +5,7 @@ import { errorText } from "@/lib/api";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { securityRequest } from "@/lib/security-client";
+import { notifySecurityChange } from "@/lib/mfa-client";
 
 export function Reset() {
   const [email, setEmail] = useState("");

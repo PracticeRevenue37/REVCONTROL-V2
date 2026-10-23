@@ -3,7 +3,7 @@ import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { qrSrc } from "@/lib/mfa-policy";
-import { clearPendingSetup, getPendingSetup, mfaRequest, savePendingSetup } from "@/lib/mfa-client";
+import { clearPendingSetup, getPendingSetup, mfaRequest, notifySecurityChange, savePendingSetup } from "@/lib/mfa-client";
 import { CodeBoxes, RecoveryCodesView } from "@/components/settings/TwoFactorCard";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 

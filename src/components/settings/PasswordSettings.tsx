@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
+import { notifySecurityChange } from '@/lib/mfa-client';
 import { Alert, Button, Card, Field, Input } from '@/components/ui';
 export function PasswordSettings() {
   const [password, setPassword] = useState('');
