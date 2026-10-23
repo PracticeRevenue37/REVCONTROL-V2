@@ -67,3 +67,5 @@
 - [x] Review 98 database permission warnings — needs approval — 35 fixed; remaining 61 are intended signed-in actions with own checks, 1 invite-page action, pg_net location, publish-lock table (service-only)
 - [ ] Email service, Zoho CRM, booking link, SAM.gov key — blocked: user accounts/keys
 - [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
+- [x] Finish email work: signed BAA PDF stored on signing, owner/admin download (logged), BAA email to signer + owner once, real two-step on/off and password-changed notices (own session, server-checked), connected admin test email with "Sending domain not verified yet", one report-timing sentence everywhere. Unit tests pass.
+- [ ] Live check: sign BAA, download, two-step on/off, password change against the real backend — blocked: no signed-in owner/admin test session available.

@@ -5,6 +5,7 @@ import { errorText } from "@/lib/api";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { securityRequest } from "@/lib/security-client";
+import { notifySecurityChange } from "@/lib/mfa-client";
 
 export function Reset() {
   const [email, setEmail] = useState("");
@@ -64,6 +65,7 @@ export function ResetPassword() {
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return setErr(errorText(error));
+    await notifySecurityChange("password_changed");
     await supabase.auth.signOut();
     nav("/login");
   };

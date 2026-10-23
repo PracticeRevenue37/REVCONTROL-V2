@@ -3,7 +3,7 @@ import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { qrSrc } from "@/lib/mfa-policy";
-import { clearPendingSetup, getPendingSetup, mfaRequest, savePendingSetup } from "@/lib/mfa-client";
+import { clearPendingSetup, getPendingSetup, mfaRequest, notifySecurityChange, savePendingSetup } from "@/lib/mfa-client";
 import { CodeBoxes, RecoveryCodesView } from "@/components/settings/TwoFactorCard";
 import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
 
@@ -62,6 +62,7 @@ export default function Mfa() {
     if (v.error) { setBusy(false); return setErr("That code didn't work. Check your app and try again."); }
     if (setup) {
       void clearPendingSetup();
+      void notifySecurityChange("enabled");
       try { setCodes((await mfaRequest<{ codes: string[] }>("recovery_generate", { fresh: true })).codes); setBusy(false); return; }
       catch { /* codes can be created later in settings */ }
     }

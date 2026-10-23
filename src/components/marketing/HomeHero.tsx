@@ -63,7 +63,7 @@ export function HomeHero() {
           <span className="uh-line"><TextReveal text="Find the revenue" style={{ ["--i" as string]: 1 }} hoverColor="var(--uh-accent)" /></span>
           <span className="uh-line"><TextReveal text="your claims leave behind" style={{ ["--i" as string]: 2 }} hoverColor="var(--uh-accent)" /></span>
         </h1>
-        <p className="uh-sub uh-in" style={{ ["--i" as string]: 4 }}><HyperText text="A rule-based audit of your 837P/835 data, findings usually within 1 business day after a complete upload, and chart-level review by certified coders." /></p>
+        <p className="uh-sub uh-in" style={{ ["--i" as string]: 4 }}><HyperText text="A rule-based audit of your 837P/835 data, most reports ready in about 30 minutes (up to 1 business day if our team does a final quality check), and chart-level review by certified coders." /></p>
         <div className="uh-actions uh-in" style={{ ["--i" as string]: 5 }}>
           <Link to="/free-audit" className="uh-btn uh-btn-cream uh-flow"><ArrowRight className="uh-flow-a1" aria-hidden /><span className="uh-flow-t">Start free audit</span><span className="uh-flow-c" aria-hidden /><ArrowRight className="uh-flow-a2" aria-hidden /></Link>
           <Link to="/sample-report/hearing" className="uh-btn uh-btn-ink uh-flow"><ArrowRight className="uh-flow-a1" aria-hidden /><span className="uh-flow-t">View sample report</span><span className="uh-flow-c" aria-hidden /><ArrowRight className="uh-flow-a2" aria-hidden /></Link>

@@ -33,6 +33,16 @@ export default function OrgDetail() {
   const [note, setNote] = useState<{ kind: "republish" | "unpublish"; runId: string; reportId?: string } | null>(null);
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
+  const [baaBusy, setBaaBusy] = useState(false);
+  const downloadBaa = async () => {
+    setBaaBusy(true); setMsg(null);
+    try {
+      const r = await invoke<{ url: string }>("baa-download", { org_id: orgId });
+      const a = document.createElement("a"); a.href = r.url; a.rel = "noreferrer"; a.download = "Signed-BAA.pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch { setMsg({ kind: "error", text: "Could not download the signed BAA. Please verify your identity and try again." }); }
+    finally { setBaaBusy(false); }
+  };
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
@@ -79,6 +89,7 @@ export default function OrgDetail() {
           <Card title="BAA" className="lg:col-span-1">
             {x.baa.map((b) => <p key={b.version} className="text-sm">Version {b.version} signed by {b.signer}{b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from {b.ip ?? "unknown IP"}</p>)}
             {x.baa.length === 0 && <p className="text-sm text-slate-500">Not signed yet.</p>}
+            {admin && x.baa.length > 0 && <Button className="mt-3" variant="secondary" loading={baaBusy} onClick={downloadBaa}>Download signed BAA (PDF)</Button>}
           </Card>
         </div>
 

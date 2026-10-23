@@ -40,12 +40,15 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const sign = async () => {
     setBusy(true); setErr(null);
     try {
-      await rpc("sign_baa", { p_signer_name: name, p_signer_title: title, p_baa_version: BAA_VERSION });
+      const agreementId = await rpc<string>("sign_baa", { p_signer_name: name, p_signer_title: title, p_baa_version: BAA_VERSION });
+      // Save the signed PDF in the practice's private folder and queue the signer's email copy.
+      if (agreementId) await invoke("baa-download", { action: "store", agreement_id: agreementId }).catch(() => null);
       await signed.reload(true);
       onSigned ? onSigned() : nav("/app/upload");
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
+  const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
   const [downloading, setDownloading] = useState(false);
   const download = async () => {
     if (!current) return;
@@ -61,13 +64,13 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   return (
     <div>
       {!embedded && <PageHeader title="Business Associate Agreement" subtitle="Required before any upload"
-        actions={current && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed PDF</Button>} />}
+        actions={current && canDownload && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed BAA (PDF)</Button>} />}
       {err && current && <Alert kind="error">{err}</Alert>}
       <Loadable state={signed}>{() => current ? (
         <Card>
           <Alert kind="success" title="Signed">{current.signer_name}{current.signer_title ? `, ${current.signer_title}` : ""} signed version {current.baa_version} on {dateTime(current.signed_at)}.</Alert>
           <div className="mt-4"><BaaDocument /></div>
-          {embedded && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed PDF</Button>}
+          {embedded && canDownload && <Button variant="secondary" loading={downloading} onClick={download}><Download className="h-4 w-4" />Download signed BAA (PDF)</Button>}
         </Card>
       ) : ctx?.role !== "practice_owner" ? <Alert kind="info">The practice owner needs to sign the BAA before files can be uploaded.</Alert> : (
         <Card>

@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { useAuth } from '@/lib/auth';
 import { canTurnOffTwoStep, qrSrc } from '@/lib/mfa-policy';
-import { clearPendingSetup, mfaRequest } from '@/lib/mfa-client';
+import { clearPendingSetup, mfaRequest, notifySecurityChange } from '@/lib/mfa-client';
 
 import { Button } from '@/components/ui/Button';
 
@@ -104,6 +104,7 @@ export function TwoFactorCard() {
     const v = ch.error ? ch : await supabase.auth.mfa.verify({ factorId: setup.id, challengeId: ch.data.id, code });
     if (v.error) { setBusy(false); toast.error("That code didn't work. Check your app and try again."); return; }
     void clearPendingSetup();
+    void notifySecurityChange('enabled');
     toast.success('Two-factor authentication is enabled.');
     try { setCodes((await mfaRequest<{ codes: string[] }>('recovery_generate', { fresh: true })).codes); setMode('codes'); }
     catch { toast.error('Two-step is on, but recovery codes could not be created. Use "Regenerate recovery codes".'); reset(); }

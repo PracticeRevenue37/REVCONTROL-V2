@@ -9,6 +9,9 @@ export async function mfaRequest<T = Record<string, unknown>>(action: string, bo
   if (!r.ok) throw new Error((j as { error?: string }).error ?? 'Please try again later.');
   return j as T;
 }
+/** Ask the server to queue a security notice for the signed-in user's own account (server re-checks the change). */
+export const notifySecurityChange = (kind: 'enabled' | 'password_changed') =>
+  mfaRequest(kind === 'enabled' ? 'notify_enabled' : 'notify_password_changed').catch(() => null);
 export const getPendingSetup = () => mfaRequest<{ setup: PendingSetup | null }>('pending_get').then(r => r.setup).catch(() => null);
 export const savePendingSetup = (setup: PendingSetup) => mfaRequest('pending_save', { setup }).catch(() => null);
 export const clearPendingSetup = () => mfaRequest('pending_clear').catch(() => null);

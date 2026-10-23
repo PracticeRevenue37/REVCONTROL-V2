@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
+import { notifySecurityChange } from '@/lib/mfa-client';
 import { Alert, Button, Card, Field, Input } from '@/components/ui';
 export function PasswordSettings() {
   const [password, setPassword] = useState('');
@@ -17,6 +18,7 @@ export function PasswordSettings() {
       await ensureStepUp();
       const result = await supabase.auth.updateUser({ password });
       if (result.error) throw new Error('PASSWORD_UPDATE_FAILED');
+      await notifySecurityChange('password_changed');
       setPassword(''); setRepeat(''); toast.success('Password updated.');
     } catch { setError('Password could not be updated. Verify your identity and try again.'); }
     finally { setBusy(false); }
