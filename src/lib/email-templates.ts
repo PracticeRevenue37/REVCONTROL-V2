@@ -40,7 +40,8 @@ export function layout(title: string, blocks: Block[]): { html: string; text: st
 }
 
 const notYou = { kind: "note" as const, text: `If this wasn't you, contact ${SUPPORT} right away.` };
-const NEXT = ["Complete your practice profile", "Sign the Business Associate Agreement", "Upload your payment, charge and A/R reports", "Get your free audit — the same day, in about 30 minutes"];
+const NEXT = ["Complete your practice profile", "Sign the Business Associate Agreement", "Upload your payment, charge and A/R reports", "Get your free audit report"];
+export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.";
 
 /** Every template. `base` is the portal origin; paths are fixed per template (never taken from row data). */
 export function renderEmail(template: string, d: EmailData, base: string): RenderedEmail {
@@ -72,7 +73,7 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
       { kind: "p", text: "We picked the encounters for the documentation audit. Please upload the chart note for each one on the list." },
       { kind: "button", label: "See the list", href: u("/app/audits") }]);
     case "reminder_upload": return mk("Your free audit is waiting for your reports", "You're one step away", [
-      { kind: "p", text: "Upload your payment, charge and A/R reports and we'll build your free audit the same day." },
+      { kind: "p", text: "Upload your payment, charge and A/R reports and we'll build your free audit. " + REPORT_TIMING },
       { kind: "button", label: "Upload reports", href: u("/app/upload") },
       { kind: "p", text: "Not sure which reports to export? We're happy to help — book a guided session from the portal or reply to this email." }]);
     case "reaudit_due": return mk("Time for your 90-day re-audit", "Time for your 90-day re-audit", [
