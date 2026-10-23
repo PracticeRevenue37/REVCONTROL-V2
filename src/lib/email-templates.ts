@@ -49,10 +49,14 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
   const practice = d.practice ?? "your practice";
   const mk = (subject: string, title: string, blocks: Block[]) => ({ subject, ...layout(title, blocks) });
   switch (template) {
-    case "welcome": return mk("Welcome to REVLENS – let's set up your free audit", "Welcome to REVLENS", [
-      { kind: "p", text: `Your account for ${practice} is confirmed and ready. Here's what happens next:` },
-      { kind: "list", items: NEXT.slice(0) }, { kind: "p", text: REPORT_TIMING }, { kind: "button", label: "Continue setup", href: u("/app") },
-      { kind: "note", text: "Questions along the way? Open the Audit Guide in the portal — it walks you through every step." }]);
+    case "welcome": return mk("Welcome to REVLENS – your account is ready", "Welcome aboard — your account is ready", [
+      { kind: "p", text: `${d.name ? `Hi ${d.name},` : "Hello,"}` },
+      { kind: "p", text: `Thank you for choosing REVLENS by UControl Billing. Your account for ${practice} is confirmed, and our team is glad to have you with us. REVLENS reviews your billing reports and shows, in plain words, where revenue may be slipping — so you can recover it.` },
+      { kind: "p", text: "Getting your free audit takes four simple steps:" },
+      { kind: "list", items: NEXT.slice(0) }, { kind: "p", text: REPORT_TIMING }, { kind: "button", label: "Start my setup", href: u("/app") },
+      { kind: "p", text: "Your data is protected: files are stored privately, every access is logged, and emails from us never contain patient information." },
+      { kind: "note", text: `Need a hand? Open the Audit Guide in the portal, or simply reply to this email — our support team at ${SUPPORT} is happy to help.` },
+      { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" }]);
     case "baa_signed": return mk("Your Business Associate Agreement with UControl Billing", "Thank you — your BAA is signed", [
       { kind: "p", text: "Thank you for signing the Business Associate Agreement. A signed PDF copy is attached to this email for your records." },
       { kind: "p", text: "Next step: upload your payment, charge and A/R reports so we can build your free audit." },
