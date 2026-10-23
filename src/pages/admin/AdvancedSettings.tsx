@@ -1,3 +1,4 @@
+import { EmailPreview } from '@/components/admin/EmailPreview';
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from 'react';
 import { Building2, Mail, ShieldCheck, Database, ToggleLeft, Plug } from 'lucide-react';
@@ -36,7 +37,7 @@ function StaffMfaSetting() {
       <p className="mt-3 text-sm">This change is recorded in the audit log.</p>{error && <Alert kind="error">{error}</Alert>}</Modal>
   </Card>;
 }
-const sections = [['account','Two-step verification',KeyRound],['branding','Branding',Building2],['email','Email provider',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
+const sections = [['account','Two-step verification',KeyRound],['branding','Branding',Building2],['email','Email provider',Mail],['preview','Email preview',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
 
 export default function AdvancedAdminSettings() {
   const [tab, setTab] = useState('account');
@@ -46,6 +47,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'account' && <TwoFactorCard />}
     {tab === 'branding' && <Card title="Email branding"><UnavailableRows rows={['From name','From email']} /><p className="settings-unavailable">Sender settings are managed securely outside this page. Editing them here is not connected.</p></Card>}
     {tab === 'email' && <Card title="Transactional email"><UnavailableRows rows={['Resend','Postmark']} /><p className="settings-unavailable">The configured provider cannot be verified from this page. Provider switching is not connected here.</p></Card>}
+    {tab === 'preview' && <EmailPreview />}
     {tab === 'security' && <StaffMfaSetting />}
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}
