@@ -331,3 +331,7 @@ html.dark .pipe-warn { background:rgba(241,90,36,.18); color:#FFB494; }
 .workspace-sidebar .workspace-active-marker { position:absolute; inset:0; width:42px; height:42px; z-index:-1; }
 .workspace-sidebar .workspace-nav-link > svg { position:relative; z-index:1; }
 .workspace-sidebar .workspace-nav-pill { display:flex; flex-direction:column; align-items:center; flex:0 1 auto; }
+/* Help & sign-out: keep hover fill a small circle */
+.workspace-sidebar .workspace-bottom-pill { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.workspace-sidebar .workspace-bottom-pill > a,.workspace-sidebar .workspace-bottom-pill > button { position:relative; isolation:isolate; overflow:hidden; flex-shrink:0; width:42px; height:42px; min-height:42px; border-radius:50%; }
+.workspace-sidebar .workspace-bottom-pill > a > svg,.workspace-sidebar .workspace-bottom-pill > button > svg { position:relative; z-index:1; }
