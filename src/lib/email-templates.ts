@@ -57,11 +57,14 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
       { kind: "p", text: "Your data is protected: files are stored privately, every access is logged, and emails from us never contain patient information." },
       { kind: "note", text: `Need a hand? Open the Audit Guide in the portal, or simply reply to this email — our support team at ${SUPPORT} is happy to help.` },
       { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" }]);
-    case "baa_signed": return mk("Your Business Associate Agreement with UControl Billing", "Thank you — your BAA is signed", [
-      { kind: "p", text: "Thank you for signing the Business Associate Agreement. A signed PDF copy is attached to this email for your records." },
+    case "baa_signed": return mk("Your Business Associate Agreement with UControl Billing", "Your BAA is signed and approved", [
+      { kind: "p", text: "Hello," },
+      { kind: "p", text: `Thank you — the Business Associate Agreement between ${practice} and UControl Billing has been signed successfully and is now in effect. This confirms we are approved to securely handle your billing data for your audit.` },
+      { kind: "p", text: "A signed PDF copy of the agreement is attached to this email. Please keep it for your records." },
       { kind: "p", text: "Next step: upload your payment, charge and A/R reports so we can build your free audit." },
       { kind: "button", label: "Go to upload center", href: u("/app/upload") },
-      { kind: "note", text: "You can also download the signed copy any time from the BAA page in the portal." }]);
+      { kind: "note", text: "You can also download the signed copy any time from the BAA page or Settings in the portal." },
+      { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" }]);
     case "upload_problem": return mk("One of your uploads needs attention", "One of your uploads needs attention", [
       { kind: "p", text: `We couldn't finish reading ${d.file_label ? `your ${d.file_label} file` : "a file you uploaded"}.` },
       { kind: "p", text: d.status === "needs_mapping" ? "Reason: a few columns need to be matched to the fields we expect." : "Reason: the file format or contents could not be read." },
