@@ -51,7 +51,7 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
   switch (template) {
     case "welcome": return mk("Welcome to REVLENS – let's set up your free audit", "Welcome to REVLENS", [
       { kind: "p", text: `Your account for ${practice} is confirmed and ready. Here's what happens next:` },
-      { kind: "list", items: NEXT.slice(0) }, { kind: "button", label: "Continue setup", href: u("/app") },
+      { kind: "list", items: NEXT.slice(0) }, { kind: "p", text: REPORT_TIMING }, { kind: "button", label: "Continue setup", href: u("/app") },
       { kind: "note", text: "Questions along the way? Open the Audit Guide in the portal — it walks you through every step." }]);
     case "baa_signed": return mk("Your Business Associate Agreement with UControl Billing", "Thank you — your BAA is signed", [
       { kind: "p", text: "Thank you for signing the Business Associate Agreement. A signed PDF copy is attached to this email for your records." },

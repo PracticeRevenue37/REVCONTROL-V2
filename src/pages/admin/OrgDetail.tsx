@@ -79,6 +79,7 @@ export default function OrgDetail() {
           <Card title="BAA" className="lg:col-span-1">
             {x.baa.map((b) => <p key={b.version} className="text-sm">Version {b.version} signed by {b.signer}{b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from {b.ip ?? "unknown IP"}</p>)}
             {x.baa.length === 0 && <p className="text-sm text-slate-500">Not signed yet.</p>}
+            {admin && x.baa.length > 0 && <Button className="mt-3" variant="secondary" loading={baaBusy} onClick={downloadBaa}>Download signed BAA (PDF)</Button>}
           </Card>
         </div>
 
