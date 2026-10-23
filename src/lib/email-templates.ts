@@ -1,0 +1,105 @@
+// Shared branded email layout + every app email (PRD 14.3). Pure and browser-safe so the
+// admin preview renders the exact same HTML the server sends. Emails never contain PHI or
+// dollar amounts — they link to the secure portal instead.
+export type EmailData = Record<string, string | undefined>;
+export type RenderedEmail = { subject: string; html: string; text: string };
+
+const C = { ink: "#111111", cream: "#F7F2E8", orange: "#F26A21", body: "#2B2F36", muted: "#5B6676", line: "#E6DFD2" };
+export const SUPPORT = "support@ucontrolbilling.com";
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+
+type Block = { kind: "p"; text: string } | { kind: "list"; items: string[] } | { kind: "button"; label: string; href: string } | { kind: "note"; text: string };
+
+export function layout(title: string, blocks: Block[]): { html: string; text: string } {
+  const body = blocks.map((b) => {
+    if (b.kind === "p") return `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:${C.body}">${esc(b.text)}</p>`;
+    if (b.kind === "note") return `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:${C.muted}">${esc(b.text)}</p>`;
+    if (b.kind === "list") return `<ol style="margin:0 0 16px;padding-left:20px;font-size:16px;line-height:1.7;color:${C.body}">${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ol>`;
+    return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 16px"><tr><td style="border-radius:999px;background:${C.ink}">
+      <a href="${esc(b.href)}" style="display:inline-block;padding:13px 26px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;border-bottom:3px solid ${C.orange}">${esc(b.label)}</a></td></tr></table>`;
+  }).join("\n");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:${C.cream};font-family:Outfit,Segoe UI,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden">
+<tr><td style="background:${C.ink};padding:20px 28px">
+  <span style="font-size:22px;font-weight:700;letter-spacing:1px;color:#ffffff">REV<span style="color:${C.orange}">LENS</span></span>
+  <span style="display:block;font-size:12px;color:#d9d4ca">by UControl Billing · Revenue Cycle Management</span></td></tr>
+<tr><td style="padding:28px">
+  <h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${C.ink}">${esc(title)}</h1>
+  ${body}</td></tr>
+<tr><td style="background:${C.cream};padding:18px 28px;font-size:12px;line-height:1.6;color:${C.muted}">
+  REVLENS by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
+  You received this email because you have an account on the REVLENS audit platform. For your privacy, this email never contains patient information.</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = [title, "", ...blocks.map((b) => b.kind === "list" ? b.items.map((i, n) => `${n + 1}. ${i}`).join("\n") : b.kind === "button" ? `${b.label}: ${b.href}` : b.text),
+    "", "—", `REVLENS by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
+    "You received this email because you have an account on the REVLENS audit platform."].join("\n\n").replace(/\n{3,}/g, "\n\n");
+  return { html, text };
+}
+
+const notYou = { kind: "note" as const, text: `If this wasn't you, contact ${SUPPORT} right away.` };
+const NEXT = ["Complete your practice profile", "Sign the Business Associate Agreement", "Upload your payment, charge and A/R reports", "Get your free audit — the same day, in about 30 minutes"];
+
+/** Every template. `base` is the portal origin; paths are fixed per template (never taken from row data). */
+export function renderEmail(template: string, d: EmailData, base: string): RenderedEmail {
+  const u = (p: string) => `${base}${p}`;
+  const practice = d.practice ?? "your practice";
+  const mk = (subject: string, title: string, blocks: Block[]) => ({ subject, ...layout(title, blocks) });
+  switch (template) {
+    case "welcome": return mk("Welcome to REVLENS – let's set up your free audit", "Welcome to REVLENS", [
+      { kind: "p", text: `Your account for ${practice} is confirmed and ready. Here's what happens next:` },
+      { kind: "list", items: NEXT.slice(0) }, { kind: "button", label: "Continue setup", href: u("/app") },
+      { kind: "note", text: "Questions along the way? Open the Audit Guide in the portal — it walks you through every step." }]);
+    case "baa_signed": return mk("Your Business Associate Agreement with UControl Billing", "Thank you — your BAA is signed", [
+      { kind: "p", text: "Thank you for signing the Business Associate Agreement. A signed PDF copy is attached to this email for your records." },
+      { kind: "p", text: "Next step: upload your payment, charge and A/R reports so we can build your free audit." },
+      { kind: "button", label: "Go to upload center", href: u("/app/upload") },
+      { kind: "note", text: "You can also download the signed copy any time from the BAA page in the portal." }]);
+    case "upload_problem": return mk("One of your uploads needs attention", "One of your uploads needs attention", [
+      { kind: "p", text: `We couldn't finish reading ${d.file_label ? `your ${d.file_label} file` : "a file you uploaded"}.` },
+      { kind: "p", text: d.status === "needs_mapping" ? "Reason: a few columns need to be matched to the fields we expect." : "Reason: the file format or contents could not be read." },
+      { kind: "p", text: d.status === "needs_mapping" ? "How to fix it: open the upload, match the highlighted columns and save." : "How to fix it: export the report again as CSV or Excel from your billing system and upload it." },
+      { kind: "button", label: "Open upload center", href: u("/app/upload") }]);
+    case "report_ready": return mk("Your free revenue audit is ready", "Your free revenue audit is ready", [
+      { kind: "p", text: `The audit report for ${practice} is ready to view in the secure portal.` },
+      { kind: "button", label: "View my report", href: u("/app/audits") },
+      { kind: "p", text: "Want to walk through the findings together? Book a short review call with our team from the report page." }]);
+    case "tier2_report_ready": return mk("Your documentation audit report is ready", "Your documentation audit report is ready", [
+      { kind: "p", text: "The coder-verified documentation audit is ready in the portal." }, { kind: "button", label: "View my report", href: u("/app/audits") }]);
+    case "sample_ready": return mk("Your chart note list is ready", "Your chart note list is ready", [
+      { kind: "p", text: "We picked the encounters for the documentation audit. Please upload the chart note for each one on the list." },
+      { kind: "button", label: "See the list", href: u("/app/audits") }]);
+    case "reminder_upload": return mk("Your free audit is waiting for your reports", "You're one step away", [
+      { kind: "p", text: "Upload your payment, charge and A/R reports and we'll build your free audit the same day." },
+      { kind: "button", label: "Upload reports", href: u("/app/upload") },
+      { kind: "p", text: "Not sure which reports to export? We're happy to help — book a guided session from the portal or reply to this email." }]);
+    case "reaudit_due": return mk("Time for your 90-day re-audit", "Time for your 90-day re-audit", [
+      { kind: "p", text: "It has been 90 days since your documentation audit. A re-audit shows how much has improved." },
+      { kind: "button", label: "Start the re-audit", href: u("/app/audits") }]);
+    case "invite": return mk(`You're invited to ${practice} on REVLENS`, `Join ${practice} on REVLENS`, [
+      { kind: "p", text: `${d.inviter ?? "A colleague"} invited you to join ${practice} as a ${d.role === "practice_owner" ? "practice owner" : "team member"}.` },
+      { kind: "button", label: "Accept invitation", href: u("/accept-invite") }, { kind: "note", text: "This invitation expires in 7 days." }]);
+    case "security_lockout": return mk("Review your account security", "Review your account security", [
+      { kind: "p", text: "We noticed several failed sign-in attempts and paused sign-in for a short time." },
+      { kind: "button", label: "Reset my password", href: u("/reset") }, notYou]);
+    case "mfa_enabled": return mk("Two-step sign-in was turned on", "Two-step sign-in was turned on", [
+      { kind: "p", text: "Two-step sign-in is now on for your account. You'll enter a code from your authenticator app when you sign in." }, notYou]);
+    case "mfa_disabled": return mk("Two-step sign-in was turned off", "Two-step sign-in was turned off", [
+      { kind: "p", text: "Two-step sign-in was turned off for your account." }, { kind: "button", label: "Review security settings", href: u("/app/settings") }, notYou]);
+    case "mfa_reset": return mk("Your two-step sign-in was reset", "Your two-step sign-in was reset", [
+      { kind: "p", text: "An administrator reset two-step sign-in on your account. You'll set it up again next time you sign in." }, { kind: "button", label: "Sign in", href: u("/login") }, notYou]);
+    case "mfa_recovery_used": return mk("A recovery code was used on your account", "A recovery code was used", [
+      { kind: "p", text: "A recovery code was just used to sign in to your account." }, { kind: "button", label: "Sign in", href: u("/login") }, notYou]);
+    case "password_changed": return mk("Your password was changed", "Your password was changed", [
+      { kind: "p", text: "The password for your REVLENS account was just changed." }, notYou]);
+    case "admin_alert": return mk(`Admin alert: ${d.title ?? "action needed"}`, `Admin alert: ${d.title ?? "action needed"}`, [
+      { kind: "p", text: d.message ?? "An item needs your attention." }, { kind: "button", label: "Open admin", href: u("/admin") }]);
+    default: return mk("Update from your audit portal", "Update from your audit portal", [{ kind: "button", label: "Open the portal", href: u("/app") }]);
+  }
+}
+
+export const EMAIL_TEMPLATES = ["welcome", "baa_signed", "upload_problem", "report_ready", "tier2_report_ready", "sample_ready", "reminder_upload",
+  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert"] as const;
+export const SAMPLE_DATA: EmailData = { practice: "Harborlight Hearing Center", role: "staff", inviter: "Dana Lee", status: "needs_mapping", file_label: "charge detail", title: "Reference data overdue", message: "Reference tables have not been refreshed in 30 days." };
