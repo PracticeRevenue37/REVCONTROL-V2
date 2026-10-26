@@ -34,6 +34,16 @@ export default function OrgDetail() {
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
   const [baaBusy, setBaaBusy] = useState(false);
+  const [rerun, setRerun] = useState<{ key: string; state: "busy" | "ok" | "error"; text?: string } | null>(null);
+  const rerunEngine = async (runId: string, engine: string) => {
+    const key = `${runId}:${engine}`;
+    setRerun({ key, state: "busy" });
+    try {
+      await invoke("audit-action", { action: "rerun_engine", run_id: runId, engine });
+      setRerun({ key, state: "ok", text: "Re-run started" });
+      d.reload(true);
+    } catch (e) { setRerun({ key, state: "error", text: errorText(e) }); }
+  };
   const downloadBaa = async () => {
     setBaaBusy(true); setMsg(null);
     try {
@@ -115,9 +125,9 @@ export default function OrgDetail() {
                     {r.engines.map((e) => (
                       <div key={e.engine} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
                         <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}</span></span>
-                        {admin && <Button className="text-brand-700" title={e.error ?? ""} onClick={() => act(async () => {
-                          await invoke("audit-action", { action: "rerun_engine", run_id: r.id, engine: e.engine });
-                        }, `${e.engine} re-run started; the report is republished when it finishes.`)}>re-run</Button>}
+                        {admin && (() => { const k = `${r.id}:${e.engine}`; const st = rerun?.key === k ? rerun : null; return <span className="flex items-center gap-2">
+                          {st?.text && <span role="status" className={st.state === "error" ? "text-red-700" : "text-ink-muted"}>{st.text}</span>}
+                          <Button className="text-brand-700" title={e.error ?? ""} disabled={st?.state === "busy"} onClick={() => rerunEngine(r.id, e.engine)}>{st?.state === "busy" ? "Starting…" : "re-run"}</Button></span>; })()}
                       </div>
                     ))}
                   </div>
