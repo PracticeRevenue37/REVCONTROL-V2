@@ -24,7 +24,24 @@ export const PM_SYSTEMS = ["ModMed (EMA / PM)", "Nextech", "eClinicalWorks", "at
 export const PROVIDER_COUNTS = ["1", "2", "3", "4", "5", "6-10", "11-20", "20+"];
 export const TIMEZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",
   "America/Anchorage", "Pacific/Honolulu"];
-export const US_STATES = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
+/** US states, the District of Columbia and US territories. Value = 2-letter code, label = "AL – Alabama". */
+export const US_STATES: [string, string][] = [
+  ["AL", "AL – Alabama"], ["AK", "AK – Alaska"], ["AZ", "AZ – Arizona"], ["AR", "AR – Arkansas"],
+  ["CA", "CA – California"], ["CO", "CO – Colorado"], ["CT", "CT – Connecticut"], ["DE", "DE – Delaware"],
+  ["DC", "DC – District of Columbia"], ["FL", "FL – Florida"], ["GA", "GA – Georgia"], ["HI", "HI – Hawaii"],
+  ["ID", "ID – Idaho"], ["IL", "IL – Illinois"], ["IN", "IN – Indiana"], ["IA", "IA – Iowa"],
+  ["KS", "KS – Kansas"], ["KY", "KY – Kentucky"], ["LA", "LA – Louisiana"], ["ME", "ME – Maine"],
+  ["MD", "MD – Maryland"], ["MA", "MA – Massachusetts"], ["MI", "MI – Michigan"], ["MN", "MN – Minnesota"],
+  ["MS", "MS – Mississippi"], ["MO", "MO – Missouri"], ["MT", "MT – Montana"], ["NE", "NE – Nebraska"],
+  ["NV", "NV – Nevada"], ["NH", "NH – New Hampshire"], ["NJ", "NJ – New Jersey"], ["NM", "NM – New Mexico"],
+  ["NY", "NY – New York"], ["NC", "NC – North Carolina"], ["ND", "ND – North Dakota"], ["OH", "OH – Ohio"],
+  ["OK", "OK – Oklahoma"], ["OR", "OR – Oregon"], ["PA", "PA – Pennsylvania"], ["RI", "RI – Rhode Island"],
+  ["SC", "SC – South Carolina"], ["SD", "SD – South Dakota"], ["TN", "TN – Tennessee"], ["TX", "TX – Texas"],
+  ["UT", "UT – Utah"], ["VT", "VT – Vermont"], ["VA", "VA – Virginia"], ["WA", "WA – Washington"],
+  ["WV", "WV – West Virginia"], ["WI", "WI – Wisconsin"], ["WY", "WY – Wyoming"],
+  ["AS", "AS – American Samoa"], ["GU", "GU – Guam"], ["MP", "MP – Northern Mariana Islands"],
+  ["PR", "PR – Puerto Rico"], ["VI", "VI – U.S. Virgin Islands"],
+];
 export const POS_CODES: [string, string][] = [["11", "11 - Office"], ["19", "19 - Off-campus outpatient hospital"],
   ["22", "22 - On-campus outpatient hospital"], ["24", "24 - Ambulatory surgical center"], ["21", "21 - Inpatient hospital"], ["02", "02 - Telehealth"]];
 
