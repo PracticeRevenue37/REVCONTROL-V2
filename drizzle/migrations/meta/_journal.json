@@ -190,6 +190,13 @@
       "when": 1792065914162,
       "tag": "0026_fix_sensitive_write_trigger_role_field",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793013145250,
+      "tag": "0027_allow_quarantined_file_status",
+      "breakpoints": true
     }
   ]
 }
