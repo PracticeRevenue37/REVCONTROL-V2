@@ -34,7 +34,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [rejected, setRejected] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [connect, setConnect] = useState(false);
-  const [addProvider, setAddProvider] = useState<{ npi: string; name: string } | null>(null);
+  const [addProvider, setAddProvider] = useState<{ npi: string; name: string; fileId: string } | null>(null);
 
   const active = (files.data ?? []).some((f) => f.status === "parsing") || busy.length > 0;
   useInterval(() => { files.reload(true); checklist.reload(true); }, 3000, active);
@@ -108,7 +108,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                   <div className="flex items-center gap-2" data-tour="file-actions" data-tour-stuck={f.status === "failed" || f.status === "needs_mapping" ? "" : undefined}>
                     <FileStatusChip status={f.status} />
                     {f.status === "needs_mapping" && <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">Match columns</Link>}
-                    {(f.status === "failed" || (f.status === "uploaded" && !busy.length)) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
+                    {(f.status === "failed" || (f.status === "uploaded" && !busy.length) || (f.error?.unmatched_providers?.length ?? 0) > 0) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
                     {(ctx?.role === "practice_owner" || ctx?.role === "admin") && <Button variant="secondary" onClick={() => remove(f)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Remove file"><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 </div>
@@ -121,10 +121,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     {f.error!.unmatched_providers!.map((u) => (
                       <div key={u.npi + u.name} className="mt-1 flex items-center justify-between gap-2">
                         <span>{u.name || "(no name)"} · NPI {u.npi || "blank"} · {u.rows} rows</span>
-                        {ctx?.role === "practice_owner" && <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => setAddProvider(u)}>Add provider</Button>}
+                        {ctx?.role === "practice_owner" && <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => setAddProvider({ ...u, fileId: f.id })}>Add provider</Button>}
                       </div>
                     ))}
-                    <p className="mt-2 text-xs text-amber-800">After adding them, press Retry on the file.</p>
+                    <p className="mt-2 text-xs text-amber-800">After adding them, the file is checked again automatically. You can also press Retry on the file.</p>
                   </div>
                 )}
                 {f.error?.members && <div className="mt-1 text-xs text-slate-500">{f.error.members.map((m) => `${m.name}: ${m.status}`).join(" · ")}</div>}
@@ -135,7 +135,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       </Card>
       <ConnectModal open={connect} onClose={() => setConnect(false)} />
       <Modal open={!!addProvider} onClose={() => setAddProvider(null)} title="Add provider" wide>
-        {addProvider && <ProvidersEditor prefill={addProvider} onChange={() => setAddProvider(null)} />}
+        {addProvider && <ProvidersEditor prefill={addProvider} onChange={() => { const fileId = addProvider.fileId; setAddProvider(null); reparse(fileId); }} />}
       </Modal>
     </div>
   );
