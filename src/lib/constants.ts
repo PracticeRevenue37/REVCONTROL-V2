@@ -6,7 +6,20 @@ export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefin
 export const SUPPORT_EMAIL = "support@ucontrolbilling.com";
 export const GTM_ID = (import.meta.env.VITE_GTM_ID as string | undefined) || "";
 
-export const SPECIALTIES = ["Dermatology", "Audiology / hearing aids", "Plastic surgery", "Family medicine", "Internal medicine", "Orthopedics", "Cardiology", "Pediatrics", "Other"];
+export const SPECIALTIES = [
+  "Dermatology", "Audiology / hearing aids", "Plastic surgery", "Family medicine", "Internal medicine", "Orthopedics",
+  "Cardiology", "Pediatrics",
+  "Allergy & Immunology", "Ambulatory Surgical Centers (ASC)", "Anesthesiology", "Bariatric Surgery", "Behavioral Health",
+  "Chiropractic Care", "Clinical Psychology & Counseling", "DME (Durable Medical Equipment)", "Emergency Medicine",
+  "Endocrinology & Metabolism", "Gastroenterology (GI)", "General Surgery", "Geriatrics", "Home Health & Hospice Care",
+  "Hospitalist & Critical Care Medicine", "Infectious Disease", "Laboratory", "Mental Health", "Nephrology & Dialysis",
+  "Neurology", "Neurosurgery & Spine Surgery", "Obstetrics & Gynecology (OB/GYN)", "Occupational Therapy (OT)",
+  "Oncology & Hematology", "Ophthalmology & Eye Surgery", "Otolaryngology (ENT)", "Pain Management & Spine", "Pathology",
+  "Physical Therapy (PT)", "Podiatry & Foot Surgery", "Psychiatry & Behavioral Health", "Pulmonology & Respiratory Medicine",
+  "Radiology & Diagnostic Imaging", "Rheumatology", "Speech-Language Pathology (SLP)", "Sports Medicine", "Urgent Care",
+  "Urology & Urologic Surgery",
+  "Other",
+];
 export const PM_SYSTEMS = ["ModMed (EMA / PM)", "Nextech", "eClinicalWorks", "athenahealth", "AdvancedMD", "Kareo / Tebra", "NextGen", "Other"];
 export const PROVIDER_COUNTS = ["1", "2", "3", "4", "5", "6-10", "11-20", "20+"];
 export const TIMEZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",
