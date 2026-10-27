@@ -143,3 +143,21 @@ Browser: full phone heading verified at 390px. Sample browser title includes REV
 Deep scan was started before this request and has not yet delivered its completion notification; no results inferred or marked fixed.
 
 Verification: 140 Vitest assertions passed across 11 files, plus 4 Bun synthetic-parser tests (144 total). The first attempted Vitest run incorrectly included two Bun test files and failed to import bun:test; the parser file was rerun successfully with Bun. The staging golden-engine integration was not run because it requires an isolated backend. Automatic preview compilation reports build OK. These results do not establish successful authenticated tenant flows, comprehensive handler action matrices, or published runtime behavior.
+
+## Remaining-alert remediation (2026-10-27, second pass)
+
+| Package | Where used | Decision | Result |
+|---|---|---|---|
+| xlsx 0.18.5 (2 high) | Excel uploads (`parse-file.server.ts` readSpreadsheet; Upload Center accepts .xlsx/.xls) and admin reference-data refresh (`refresh-reference.server.ts`) | **Replace** — needed, so swapped npm `xlsx` for the official SheetJS CDN release, pinned exactly: `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` | Before/after read of a synthetic workbook: identical rows |
+| unpdf 0.12.1 (1 critical, 8 high via tar/canvas) | Chart-note text extraction only (`tier2.server.ts` extractNoteText). BAA PDFs use pdf-lib; reports print from the browser — neither uses unpdf | **Upgrade** to 1.9.1 (no canvas/tar dependency chain; same API) | Same text from a synthetic 2-page note; only difference: pages now joined by a line break instead of a space (no effect on audit calculations) |
+| @lovable.dev/mcp-js 3.0.4 (5 high) | `/mcp` endpoint with one static `get_app_info` tool; no app feature used it | **Remove** — package, plugin, `src/lib/mcp`, `/mcp` and `/.well-known/oauth-protected-resource` deleted | Both URLs now return 404 |
+
+**New dependency scan:** 0 known vulnerabilities in 40 production dependencies (was 16 critical/high + 10 medium).
+
+**Tests:** 183 Vitest tests (security, MFA, PHI/email privacy, BAA PDF/download, CSV, soft-launch, new `file-readers.test.ts`) + 11 Bun tests (parsers, engine golden, no-client-run-audit) pass. Build OK.
+
+### Still open
+- **Medium:** the scanner cannot check the SheetJS CDN tarball (not on npm); watch SheetJS advisories manually and bump the pinned URL.
+- **Medium:** unpdf 1.x on the live server runtime is untested with real chart notes (works locally); try one synthetic chart-note upload after the next publish.
+- **Low:** real Excel files from practices were not re-tested — only a synthetic workbook.
+- Nothing was published; the live site still runs the old packages and the old `/mcp` until republished.

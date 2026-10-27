@@ -33,6 +33,6 @@
 
 - Brand images share one CDN logo pointer and favicon uses its downscaled symbol; decorative hero artwork is separate. Why: keep branding consistent without replacing non-brand artwork.
 - Registered data services pass the shared verified-session guard before their modules load, then retain handler-level role and tenant checks; only explicit server-worker services accept the service credential. Why: anonymous requests must fail before private work starts.
-- The existing /mcp catalog contains only static public app information and must not gain data-backed tools without supported OAuth plus role/tenant authorization. Why: its informational public access is not a private-data access channel.
-- Dependency security overrides must stay within consumer ranges; pinned or major PDF, spreadsheet and MCP migrations require separate compatibility evidence. Why: a scanner-clean lockfile must not break parsing or transport behavior.
+- No MCP server is shipped (/mcp removed); re-adding one requires supported OAuth plus role/tenant authorization for any data-backed tool. Why: it served no feature and carried unpatched dependency alerts.
+- Dependency security overrides must stay within consumer ranges; SheetJS comes from its official CDN tarball pinned to an exact version, and PDF/spreadsheet reader upgrades need before/after output comparison. Why: a scanner-clean lockfile must not break parsing or transport behavior.
 - The soft-launch upload switch (engine_settings 'uploads.accept_real', read via uploads_open()) is enforced in register_file and the uploads storage policy, not only the UI. Why: blocking uploads must hold even for direct API calls.
