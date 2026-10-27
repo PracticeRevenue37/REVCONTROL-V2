@@ -1228,6 +1228,26 @@ html.uh-zoomed .uh-burger { display:none; }
 .auth-form-inner .ui-control.ui-secondary { background:#fff; border:1px solid var(--auth-line); color:var(--auth-ink); }
 .auth-form-inner .ui-control.ui-secondary:hover { background:#F5F5F4; }
 .auth-form-inner :is(.text-slate-500,.text-slate-600,.text-muted-foreground) { color:var(--auth-muted); }
+/* Sign-in screens always use the light stage, even when the dark theme is on. */
+html.dark .auth-shell { color-scheme:light; }
+html.dark .auth-shell .auth-form-inner { width:100%; max-width:400px; animation:auth-rise .45s var(--auth-ease) both; }
+html.dark .auth-shell .auth-form-inner :is(h1,h2) { font-size:32px; font-weight:500; letter-spacing:-.02em; color:var(--auth-ink); line-height:1.15; }
+html.dark .auth-shell .auth-form-inner h3 { color:var(--auth-ink); }
+html.dark .auth-shell .auth-form-inner p { color:var(--auth-muted); font-size:13px; }
+html.dark .auth-shell .auth-form-inner a { color:var(--auth-accent); }
+html.dark .auth-shell .auth-form-inner .label { color:var(--auth-ink); font-size:13px; font-weight:500; }
+html.dark .auth-shell .auth-form-inner .input { background:#fff; border:1px solid var(--auth-line); color:var(--auth-ink); border-radius:6px; min-height:44px; font-size:16px; transition:border-color .2s, box-shadow .2s; }
+html.dark .auth-shell .auth-form-inner .input:hover { border-color:#D4D4D4; }
+html.dark .auth-shell .auth-form-inner .input:focus, html.dark .auth-shell .auth-form-inner .input:focus-visible { border-color:var(--auth-accent); box-shadow:0 0 0 3px rgba(255,90,31,.15); outline:none; }
+html.dark .auth-shell .auth-form-inner .ui-control { border-radius:6px; min-height:44px; transition:transform .25s var(--auth-ease), box-shadow .25s; }
+html.dark .auth-shell .auth-form-inner .ui-control:focus-visible { outline:2px solid var(--auth-accent); outline-offset:2px; }
+html.dark .auth-shell .auth-form-inner .ui-control.ui-primary { background:var(--auth-ink); color:#fff; box-shadow:0 8px 20px rgba(0,0,0,.18); }
+html.dark .auth-shell .auth-form-inner .ui-control.ui-primary:hover { transform:translateY(-1px); box-shadow:0 12px 26px rgba(0,0,0,.22); }
+html.dark .auth-shell .auth-form-inner .ui-control:active { transform:scale(.98); }
+html.dark .auth-shell .auth-form-inner .ui-control.ui-secondary { background:#fff; border:1px solid var(--auth-line); color:var(--auth-ink); }
+html.dark .auth-shell .auth-form-inner .ui-control.ui-secondary:hover { background:#F5F5F4; }
+html.dark .auth-shell .auth-form-inner :is(.text-slate-500,.text-slate-600,.text-muted-foreground) { color:var(--auth-muted); }
+html.dark .auth-shell .input::placeholder { color:#9CA3AF; }
 @media (max-width:1023px) { .auth-frame { grid-template-columns:40% 60%; } .auth-big { font-size:22px; } }
 @media (max-width:767px) {
   .auth-shell { padding:8px; }
