@@ -1,4 +1,8 @@
 # Current request
+- [ ] Launch fixes: inventory and safely patch critical/high dependency alerts; re-scan and record risky/unavailable upgrades.
+- [ ] Launch fixes: identify unauthenticated tool endpoint; verify every data handler's session/role boundaries with focused tests, preserving deliberate public access.
+- [ ] Launch fixes: review the already-running deep scan when its completion notification arrives and address critical/high findings; do not publish.
+- [ ] Launch fixes: correct 390px homepage heading wrapping and consistent REVLENS page titles/descriptions; verify browser rendering.
 - [x] Remove legacy blue/cyan dashboard colors, including dark-mode navigation, organization tabs, inputs and practice setup; isolated fields confirmed neutral in both themes, all behavior preserved.
 - [x] Apply shared Flow Button effects to dashboard actions and icon controls, including settings/dialogs; preserve tabs/menu items and behavior. Isolated submit, disabled/loading, meaningful icons, dialog close, navigation, both themes and reduced motion pass; 8 regressions pass. Authenticated verification remains blocked by the existing session issue.
 - [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.
