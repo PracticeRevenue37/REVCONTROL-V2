@@ -81,6 +81,8 @@ export default function OrgDetail() {
             </dl>
             {admin && <div className="mt-3"><Checkbox label="Client (keep data per service agreement)" checked={!!x.org.is_client}
               onChange={(e) => act(() => rpc("admin_set_client", { p_org: orgId, p_is_client: e.target.checked }), "Saved.")} /></div>}
+            {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
+              onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
           </Card>
           <Card title="Assignments" className="lg:col-span-1">
             <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
