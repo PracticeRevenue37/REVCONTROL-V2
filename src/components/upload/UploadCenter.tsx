@@ -20,6 +20,7 @@ type ChecklistItem = { key: string; label: string; period: string; unlocks: stri
 export function UploadCenter({ compact, onChange }: { compact?: boolean; onChange?: () => void }) {
   const { ctx } = useAuth();
   const baa = useAsync(() => rpc<boolean>("has_signed_baa"), []);
+  const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
   const files = useAsync(async () => {
     const { data, error } = await supabase.from("files").select("id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error")
@@ -61,6 +62,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     await rpc("log_event", { p_action: "view_file_errors", p_entity: "files", p_entity_id: f.id }).catch(() => null);
     downloadCsv(`${f.original_name}-errors.csv`, (f.error?.rows ?? []).map((r) => ({ row: r.row, reason: r.reason })), ["row", "reason"]);
   };
+
+  if (open.data === false) return (
+    <Card title="Uploads open soon"><p className="text-sm">Uploads open soon — our team will contact you to schedule your audit.</p></Card>
+  );
 
   return (
     <div className="space-y-6">

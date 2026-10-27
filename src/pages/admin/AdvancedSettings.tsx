@@ -37,6 +37,27 @@ function StaffMfaSetting() {
       <p className="mt-3 text-sm">This change is recorded in the audit log.</p>{error && <Alert kind="error">{error}</Alert>}</Modal>
   </Card>;
 }
+function AcceptUploadsSetting() {
+  const state = useAsync(async () => {
+    const { data, error } = await supabase.from('engine_settings').select('value').eq('key','uploads.accept_real').maybeSingle();
+    if (error) throw new Error('Setting unavailable.');
+    return data?.value === true;
+  },[]);
+  const [confirm,setConfirm] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const on = state.data === true;
+  const save = async () => {
+    setBusy(true); setConfirm(false);
+    try { await ensureStepUp(); const { error } = await supabase.rpc('admin_set_setting',{p_key:'uploads.accept_real',p_value:!on}); if (error) throw new Error(`Could not save: ${error.message}`); state.reload(true); toast.success(on ? 'Real uploads are now closed.' : 'Real uploads are now open.'); }
+    catch (e) { toast.error(e instanceof Error && e.message !== 'Verification cancelled.' ? e.message : 'Identity check was cancelled. Please try again.'); }
+    finally { setBusy(false); }
+  };
+  return <Card title="Accept real uploads"><Loadable state={state}>{() => <div className="settings-row"><span className="text-sm">{on ? 'On' : 'Off'} — practices {on ? 'can upload billing files' : 'see “Uploads open soon” and cannot upload files'}.</span><Button variant={on ? 'secondary' : 'primary'} onClick={() => setConfirm(true)}>{on ? 'Turn off' : 'Turn on'}</Button></div>}</Loadable>
+    <Modal open={confirm} onClose={() => setConfirm(false)} title={on ? 'Stop accepting real uploads?' : 'Start accepting real uploads?'} footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button loading={busy} onClick={save}>Verify & save</Button></>}>
+      <Alert kind="warning">{on ? 'Practices will no longer be able to upload files.' : 'Practices with a signed BAA will be able to upload real billing data.'}</Alert>
+      <p className="mt-3 text-sm">This change is recorded in the audit log.</p></Modal>
+  </Card>;
+}
 const sections = [['account','Two-step verification',KeyRound],['branding','Branding',Building2],['email','Email provider',Mail],['preview','Email preview',Mail],['security','Security policies',ShieldCheck],['retention','Data retention',Database],['features','Feature flags',ToggleLeft],['integrations','Integrations',Plug],['engine','Audit engine',Database]] as const;
 
 export default function AdvancedAdminSettings() {
@@ -48,6 +69,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'branding' && <Card title="Email branding"><UnavailableRows rows={['From name','From email']} /><p className="settings-unavailable">Sender settings are managed securely outside this page. Editing them here is not connected.</p></Card>}
     {tab === 'email' && <Card title="Transactional email"><UnavailableRows rows={['Resend','Postmark']} /><p className="settings-unavailable">The configured provider cannot be verified from this page. Provider switching is not connected here.</p></Card>}
     {tab === 'preview' && <EmailPreview />}
+    {tab === 'security' && <AcceptUploadsSetting />}
     {tab === 'security' && <StaffMfaSetting />}
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}

@@ -3591,6 +3591,7 @@ export type Database = {
         Returns: undefined
       }
       upload_checklist: { Args: never; Returns: Json }
+      uploads_open: { Args: never; Returns: boolean }
       verify_audit_integrity: { Args: never; Returns: Json }
       workflow_score: { Args: { p_org: string }; Returns: number }
     }

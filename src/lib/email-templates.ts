@@ -104,10 +104,13 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
       { kind: "p", text: "The password for your REVLENS account was just changed." }, notYou]);
     case "admin_alert": return mk(`Admin alert: ${d.title ?? "action needed"}`, `Admin alert: ${d.title ?? "action needed"}`, [
       { kind: "p", text: d.message ?? "An item needs your attention." }, { kind: "button", label: "Open admin", href: u("/admin") }]);
+    case "admin_new_signup": return mk("New practice signup on REVLENS", "A new practice signed up", [
+      { kind: "p", text: "A new practice just created an account. Details are in the admin portal." },
+      { kind: "button", label: "Open organizations", href: u("/admin/orgs") }]);
     default: return mk("Update from your audit portal", "Update from your audit portal", [{ kind: "button", label: "Open the portal", href: u("/app") }]);
   }
 }
 
 export const EMAIL_TEMPLATES = ["welcome", "baa_signed", "upload_problem", "report_ready", "tier2_report_ready", "sample_ready", "reminder_upload",
-  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert"] as const;
+  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup"] as const;
 export const SAMPLE_DATA: EmailData = { practice: "Harborlight Hearing Center", role: "staff", inviter: "Dana Lee", status: "needs_mapping", file_label: "charge detail", title: "Reference data overdue", message: "Reference tables have not been refreshed in 30 days." };
