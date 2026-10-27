@@ -99,3 +99,10 @@ Improving the home score means changing the hero/animation design, so it needs y
 Top fixes: (1) pause/lighten the homepage background animation and 3D hero on load and on phones; (2) defer the hero artwork and animation code until after first paint; (3) shrink the first-load script bundle (split vendor code); (4) preload the main font file; (5) on the sample report, defer charts below the fold.
 
 Emails: failed sends are NOT retried automatically; retry only after the sending domain is confirmed verified.
+
+## Re-scan after test-organization allowlist (2026-10-27, 15:48 UTC)
+
+- Live site checked after publish: Reference data page has the SheetJS reminder and the practice page has the Test switch, so the newest version (patched libraries) is live. `/mcp` and `/.well-known/oauth-protected-resource` return 404. Phone heading at 390px: 32px, fits, no sideways scroll.
+- Dependency scan: 0 known vulnerabilities (SheetJS 0.20.3 CDN tarball not scannable → quarterly reminder card in Reference data; medium).
+- Security scan: 0 critical, 0 high. The "Public MCP server" warning came from an old leftover tool list file, not from the live site; that file is removed and the warning marked fixed. Remaining: 7 warn + 7 info open-read rules on reference tables (signed-in only, no practice data) — low, awaiting decision.
+- New: "Test organization" flag (admin only, identity re-check, audit log). While "Accept real uploads" is Off, only Test practices can upload; this is enforced in the upload check the server and storage both use. Summit Dermatology Partners (fizarashid456@gmail.com) is marked Test. Real practices stay blocked.
