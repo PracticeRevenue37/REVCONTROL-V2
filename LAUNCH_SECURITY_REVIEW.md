@@ -141,3 +141,5 @@ Fixed stale coder-assignment authority; legacy admin MFA reset delegates to cano
 Browser: full phone heading verified at 390px. Sample browser title includes REVLENS. All content-route titles and descriptions inspected; descriptions consistently include REVLENS. 18 anonymous private-route requests return 401. No publishing performed. Signed-in tenant/action end-to-end verification remains blocked by isolated role sessions.
 
 Deep scan was started before this request and has not yet delivered its completion notification; no results inferred or marked fixed.
+
+Verification: 140 Vitest assertions passed across 11 files, plus 4 Bun synthetic-parser tests (144 total). The first attempted Vitest run incorrectly included two Bun test files and failed to import bun:test; the parser file was rerun successfully with Bun. The staging golden-engine integration was not run because it requires an isolated backend. Automatic preview compilation reports build OK. These results do not establish successful authenticated tenant flows, comprehensive handler action matrices, or published runtime behavior.
