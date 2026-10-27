@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import { Alert, Button, Field, Input, Spinner } from "@/components/ui";
+import { Alert, Button, Field, Input, PasswordInput, Spinner } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 
 /** Teammate invitation: /accept-invite?token=... (token is checked on the server). */
@@ -36,7 +36,7 @@ export default function AcceptInvite() {
       <form onSubmit={submit} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Your name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Create a password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <Field label="Create a password" hint="At least 12 characters"><PasswordInput minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Button type="submit" loading={busy} className="w-full">Accept invitation</Button>
       </form>
     </div>

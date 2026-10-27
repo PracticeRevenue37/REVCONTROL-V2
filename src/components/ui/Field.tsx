@@ -1,4 +1,6 @@
 import type React from "react";
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Select as RSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
@@ -13,6 +15,27 @@ export function Field({ label, hint, error, children, required }: { label: React
   );
 }
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`input ${p.className ?? ""}`} />;
+
+/** Password field with a show/hide eye button inside the field's right edge. */
+export function PasswordInput({ className = "", ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="ui-password">
+      <Input {...p} type={shown ? "text" : "password"} className={`ui-password-input ${className}`} />
+      <button
+        type="button"
+        className="ui-password-toggle"
+        aria-label={shown ? "Hide password" : "Show password"}
+        title={shown ? "Hide password" : "Show password"}
+        disabled={p.disabled}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => { e.preventDefault(); setShown((s) => !s); }}
+      >
+        {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </span>
+  );
+}
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`input ${p.className ?? ""}`} />;
 const ALL = "__all__";
 export function Select({ options, placeholder, value, defaultValue, onChange, className = "", disabled, id, name, required, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { options: (string | [string, string])[]; placeholder?: string }) {

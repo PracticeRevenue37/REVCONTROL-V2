@@ -1339,6 +1339,13 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
  .ui-search input.input { width:100%; padding-left:44px !important; padding-right:40px !important; }
  .ui-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:24px; border-radius:999px; color:var(--ctl-muted); }
  .ui-search-clear:hover { background:var(--ctl-line); color:var(--ctl-ink); }
+ /* Show/hide password: the eye button sits inside the field's right padding. */
+ .ui-password { display:block; position:relative; }
+ .ui-password > .ui-password-input { padding-right:48px !important; }
+ .ui-password-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:32px; height:32px; min-height:32px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--ctl-muted); cursor:pointer; transition:color .2s, background-color .2s; }
+ .ui-password-toggle:hover { color:var(--ctl-ink); background:var(--ctl-line); }
+ .ui-password-toggle:focus-visible { outline:2px solid var(--ctl-accent); outline-offset:2px; }
+ .ui-password-toggle:disabled { cursor:default; opacity:.5; }
  @media (max-width:640px) { .ui-search { width:100%; } .ui-toolbar > * { width:100%; } }
 }
 /* Flow buttons keep their shape in every state: only colour and arrows animate. */

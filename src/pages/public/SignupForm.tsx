@@ -5,7 +5,7 @@ import { errorText } from "@/lib/api";
 import { consentGiven, storedUtm } from "@/lib/tracking";
 import { CONTACT_CONSENT_TEXT, PM_SYSTEMS, PROVIDER_COUNTS, SPECIALTIES } from "@/lib/constants";
 import { z } from "zod";
-import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Checkbox, Field, Input, PasswordInput, Select } from "@/components/ui";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { PASSWORD_MIN_LENGTH } from "@/lib/security-policy";
 
@@ -86,7 +86,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
         <Field label="Specialty" required error={fe["specialty"]}><Select required value={f.specialty} onChange={set("specialty")} options={SPECIALTIES} placeholder="Choose" /></Field>
         <Field label="Number of providers" required error={fe["provider_count"]}><Select required value={f.provider_count} onChange={set("provider_count")} options={PROVIDER_COUNTS} placeholder="Choose" /></Field>
         <Field label="PM / EHR system" required error={fe["pm_system"]}><Select required value={f.pm_system} onChange={set("pm_system")} options={PM_SYSTEMS} placeholder="Choose" /></Field>
-        <Field label="Create a password" required hint="At least 12 characters" error={fe["password"]}><Input required minLength={PASSWORD_MIN_LENGTH} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" /></Field>
+        <Field label="Create a password" required hint="At least 12 characters" error={fe["password"]}><PasswordInput required minLength={PASSWORD_MIN_LENGTH} value={f.password} onChange={set("password")} autoComplete="new-password" /></Field>
       </div>
       <Checkbox checked={f.terms} onChange={set("terms")} label={<>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</>} />
       {fe["terms"] && <p className="text-sm text-red-700" role="alert">{fe["terms"]}</p>}
