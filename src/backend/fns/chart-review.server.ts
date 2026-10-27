@@ -244,8 +244,10 @@ async function handler(req: Request): Promise<Response> {
     const { data: reviewer } = await userDb.rpc("is_internal_reviewer");
     if (!ok || !reviewer) return json({ error: "Only an assigned coder or an admin can read chart notes" }, 403);
     const { data: note } = await db.from("chart_notes").select("text_enc").eq("sample_encounter_id", body.encounter_id).maybeSingle();
-    await db.from("audit_log").insert({ actor_id: user!.id, org_id: enc.org_id, action: "view_chart_note", entity: "sample_encounters",
+    if (!user) return json({ error: "Not signed in" }, 401);
+    const logged = await db.from("audit_log").insert({ actor_id: user.id, org_id: enc.org_id, action: "view_chart_note", entity: "sample_encounters",
       entity_id: body.encounter_id });
+    if (logged.error) return json({ error: "Chart note unavailable." }, 503);
     return json({ text: note ? await decryptPhi(note.text_enc) : null });
   }
 

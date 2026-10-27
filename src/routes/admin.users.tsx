@@ -3,6 +3,6 @@ import { RequireInternal } from "@/components/layout/Guards";
 import Page from "@/pages/admin/Users";
 
 export const Route = createFileRoute("/admin/users")({
-  head: () => ({ meta: [{ title: 'Users · REVLENS' }, { name: "description", content: 'Users for internal staff.' }, { property: "og:title", content: 'Users · REVLENS' }, { property: "og:description", content: 'Users for internal staff.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: 'Users · REVLENS' }, { name: "description", content: 'REVLENS: Users for internal staff.' }, { property: "og:title", content: 'Users · REVLENS' }, { property: "og:description", content: 'REVLENS: Users for internal staff.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: () => <RequireInternal roles={["admin"]}><Page /></RequireInternal>,
 });

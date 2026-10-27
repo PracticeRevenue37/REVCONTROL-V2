@@ -32,3 +32,6 @@
 - Two-step sign-in server actions (pending QR store, recovery codes, turn-off, admin reset) live in src/backend/fns/mfa.server.ts behind /api/public/mfa; pending setups are encrypted server-side, never in browser storage. Why: secrets must not sit in the browser and resets must be enforced server-side.
 
 - Brand images share one CDN logo pointer and favicon uses its downscaled symbol; decorative hero artwork is separate. Why: keep branding consistent without replacing non-brand artwork.
+- Registered data services pass the shared verified-session guard before their modules load, then retain handler-level role and tenant checks; only explicit server-worker services accept the service credential. Why: anonymous requests must fail before private work starts.
+- The existing /mcp catalog contains only static public app information and must not gain data-backed tools without supported OAuth plus role/tenant authorization. Why: its informational public access is not a private-data access channel.
+- Dependency security overrides must stay within consumer ranges; pinned or major PDF, spreadsheet and MCP migrations require separate compatibility evidence. Why: a scanner-clean lockfile must not break parsing or transport behavior.

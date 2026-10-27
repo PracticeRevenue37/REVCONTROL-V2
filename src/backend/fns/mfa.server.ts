@@ -20,7 +20,8 @@ async function encrypt(text: string) {
 }
 async function decrypt(s: string) {
   const [iv, ct] = s.split('.');
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv!) }, await key(), unb64(ct!)));
+  if (!iv || !ct) throw new Error('MFA_PAYLOAD');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await key(), unb64(ct)));
 }
 
 /** Signed-in user at any assurance level (staff mid-sign-in are aal1). */
@@ -58,8 +59,10 @@ async function removeAllFactors(userId: string) {
     const d = await db.auth.admin.mfa.deleteFactor({ id: f.id, userId });
     if (d.error) throw new Error('MFA_DELETE');
   }
-  await db.from('mfa_recovery_codes').delete().eq('user_id', userId);
-  await db.from('mfa_pending_setups').delete().eq('user_id', userId);
+  const recovery = await db.from('mfa_recovery_codes').delete().eq('user_id', userId);
+  if (recovery.error) throw new Error('MFA_CLEANUP');
+  const pending = await db.from('mfa_pending_setups').delete().eq('user_id', userId);
+  if (pending.error) throw new Error('MFA_CLEANUP');
 }
 
 function newCode() {
@@ -111,14 +114,18 @@ export async function handleMfa(request: Request) {
       const { data: prof } = await db.from('profiles').select('org_id').eq('id', target).maybeSingle();
       if (!prof) return json({ error: 'User not found' }, 404);
       // One-time approval (2 min) so the staff-MFA watcher treats this removal as approved.
-      await db.from('mfa_reset_approvals' as never).upsert({ user_id: target, approved_by: auth.user.id, expires_at: new Date(Date.now() + 120_000).toISOString() } as never);
+      const approval = await db.from('mfa_reset_approvals' as never).upsert({ user_id: target, approved_by: auth.user.id, expires_at: new Date(Date.now() + 120_000).toISOString() } as never);
+      if (approval.error) return safeSecurityError(503);
       try {
         await removeAllFactors(target);
-        await db.from('staff_mfa_state' as never).upsert({ user_id: target, had_verified: false, updated_at: new Date().toISOString() } as never);
+        const state = await db.from('staff_mfa_state' as never).upsert({ user_id: target, had_verified: false, updated_at: new Date().toISOString() } as never);
+        if (state.error) throw new Error('MFA_STATE');
       } finally {
-        await db.from('mfa_reset_approvals' as never).delete().eq('user_id', target);
+        const cleared = await db.from('mfa_reset_approvals' as never).delete().eq('user_id', target);
+        if (cleared.error) throw new Error('MFA_APPROVAL');
       }
-      const { data: ended } = await db.rpc('mfa_end_all_sessions' as never, { p_user: target } as never);
+      const { data: ended, error: endError } = await db.rpc('mfa_end_all_sessions' as never, { p_user: target } as never);
+      if (endError) return safeSecurityError(503);
       await log(auth.user.id, 'mfa_reset_by_admin', target, prof.org_id);
       await securityEmail(target, 'mfa_disabled', prof.org_id);
       return json({ ok: true, sessions_ended: ended ?? 0 });

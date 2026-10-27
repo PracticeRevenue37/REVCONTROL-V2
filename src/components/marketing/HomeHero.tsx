@@ -60,8 +60,9 @@ export function HomeHero() {
       <div className="uh-copy">
         <p className="uh-eyebrow uh-in" style={{ ["--i" as string]: 0 }}>[ For dermatology &amp; hearing-care practices ] <ArrowRight className="h-3 w-3" /></p>
         <h1 id="home-hero-title" className="uh-h1">
-          <span className="uh-line"><TextReveal text="Find the revenue" style={{ ["--i" as string]: 1 }} hoverColor="var(--uh-accent)" /></span>
-          <span className="uh-line"><TextReveal text="your claims leave behind" style={{ ["--i" as string]: 2 }} hoverColor="var(--uh-accent)" /></span>
+          <span className="uh-heading-mobile">Find the revenue your claims leave behind</span>
+          <span className="uh-line uh-heading-desktop"><TextReveal text="Find the revenue" style={{ ["--i" as string]: 1 }} hoverColor="var(--uh-accent)" /></span>
+          <span className="uh-line uh-heading-desktop"><TextReveal text="your claims leave behind" style={{ ["--i" as string]: 2 }} hoverColor="var(--uh-accent)" /></span>
         </h1>
         <p className="uh-sub uh-in" style={{ ["--i" as string]: 4 }}><HyperText text="A rule-based audit of your 837P/835 data, most reports ready in about 30 minutes (up to 1 business day if our team does a final quality check), and chart-level review by certified coders." /></p>
         <div className="uh-actions uh-in" style={{ ["--i" as string]: 5 }}>

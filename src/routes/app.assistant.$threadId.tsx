@@ -59,12 +59,12 @@ export const Route = createFileRoute("/app/assistant/$threadId")({
       { title: "Audit Guide chat · REVLENS" },
       {
         name: "description",
-        content: "Chat with the audit guide about your setup, uploads and report.",
+        content: "REVLENS: Chat with the audit guide about your setup, uploads and report.",
       },
       { property: "og:title", content: "Audit Guide chat · REVLENS" },
       {
         property: "og:description",
-        content: "Chat with the audit guide about your setup, uploads and report.",
+        content: "REVLENS: Chat with the audit guide about your setup, uploads and report.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -22,12 +22,12 @@ const loaders: Record<string, () => Promise<Mod>> = {
 export async function runFunction(name: string, req: Request): Promise<Response> {
   const load = loaders[name];
   if (!load) return Response.json({ error: "Unknown service", code: "NOT_FOUND" }, { status: 404 });
-  const h = (await load()).getHandler();
-  if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
   try {
     const { sensitiveServiceGuard } = await import('./_shared/security.server');
     const denied = await sensitiveServiceGuard(name, req);
     if (denied) return denied;
+    const h = (await load()).getHandler();
+    if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
     return await h(req);
   } catch (e) {
     // error type only (never message text, which may include file contents)
