@@ -82,3 +82,20 @@ Improving the home score means changing the hero/animation design, so it needs y
 3. Fix two small accessibility items on home and heading order on the sample report.
 4. Signed-in role testing with real test accounts (not done in this scan).
 5. Verified sending domain and final legal text (from the earlier review).
+
+## Re-scan after soft-launch follow-ups (2026-10-27)
+
+- Live check: published again; at 390px on rcm-audit.lovable.app the homepage heading is 32px, fits (336px wide, no sideways scroll). `/mcp` returns 404.
+- Dependency scan: **0 known vulnerabilities** in 40 production dependencies (SheetJS CDN tarball 0.20.3 cannot be scanned — watch advisories manually, medium).
+- Security scan: 0 critical, 0 high. MCP warning cleared (server removed). Remaining: 7 warn + 7 info "open read rule" findings on reference tables (fix templates, help articles, NPI lookups, questionnaire questions, benchmarks, LCD codes, specialty rules, code/fee/exclusion lists). Signed-in read only, no practice data — low; awaiting decision.
+- Onboarding: while "Accept real uploads" is Off, setup ends after the BAA and shows "Next step: our team will contact you to schedule your audit."
+
+| Page | Performance | Accessibility | SEO | Best practices | LCP | TBT |
+|---|---|---|---|---|---|---|
+| Home | 32 | 97 | 100 | 100 | 6.4 s | 335 s (animation never idles) |
+| /free-audit | 75 | 100 | 100 | 96 | 3.8 s | 40 ms |
+| /sample-report/hearing | 67 | 95 | 100 | 100 | 4.7 s | 20 ms |
+
+Top fixes: (1) pause/lighten the homepage background animation and 3D hero on load and on phones; (2) defer the hero artwork and animation code until after first paint; (3) shrink the first-load script bundle (split vendor code); (4) preload the main font file; (5) on the sample report, defer charts below the fold.
+
+Emails: failed sends are NOT retried automatically; retry only after the sending domain is confirmed verified.
