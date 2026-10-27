@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { securityRequest } from "@/lib/security-client";
 import { notifySecurityChange } from "@/lib/mfa-client";
@@ -80,7 +80,7 @@ export function ResetPassword() {
       ) : (
       <form onSubmit={submit} className="space-y-4">
         {err && <Alert kind="error">{err}</Alert>}
-        <Field label="New password" hint="At least 12 characters"><Input type="password" minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
+        <Field label="New password" hint="At least 12 characters"><PasswordInput minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
         {needCode && <Field label="6-digit code" hint="Your account uses two-step sign-in. Enter the code from your authenticator app."><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></Field>}
         <Button type="submit" loading={busy} className="w-full">Save password</Button>
       </form>

@@ -3,7 +3,7 @@ import { needsCodeScreen } from '@/lib/mfa-policy';
 import { Link, useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth } from "@/lib/auth";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { Turnstile } from "@/components/Turnstile";
 import { securityRequest } from "@/lib/security-client";
 
@@ -69,7 +69,7 @@ export default function Login() {
         {info && <Alert kind="info">{info}</Alert>}
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
-        <Field label="Password"><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
+        <Field label="Password"><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
         {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} />}
         {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
         <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>

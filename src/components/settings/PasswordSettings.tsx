@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
 import { notifySecurityChange } from '@/lib/mfa-client';
-import { Alert, Button, Card, Field, Input } from '@/components/ui';
+import { Alert, Button, Card, Field, PasswordInput } from '@/components/ui';
 export function PasswordSettings() {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -24,8 +24,8 @@ export function PasswordSettings() {
     finally { setBusy(false); }
   };
   return <Card title="Password"><form onSubmit={save} className="space-y-4">
-    <Field label="New password" hint="At least 12 characters"><Input type="password" autoComplete="new-password" minLength={12} value={password} onChange={e => setPassword(e.target.value)} required /></Field>
-    <Field label="Confirm new password"><Input type="password" autoComplete="new-password" minLength={12} value={repeat} onChange={e => setRepeat(e.target.value)} required /></Field>
+    <Field label="New password" hint="At least 12 characters"><PasswordInput autoComplete="new-password" minLength={12} value={password} onChange={e => setPassword(e.target.value)} required /></Field>
+    <Field label="Confirm new password"><PasswordInput autoComplete="new-password" minLength={12} value={repeat} onChange={e => setRepeat(e.target.value)} required /></Field>
     {error && <Alert kind="error">{error}</Alert>}<Button type="submit" loading={busy}>Change password</Button>
   </form></Card>;
 }
