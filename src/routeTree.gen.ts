@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as TabsCheckTmpRouteImport } from './routes/tabs-check-tmp'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
 import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit'
@@ -78,6 +79,11 @@ const AdminRoute = AdminRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TabsCheckTmpRoute = TabsCheckTmpRouteImport.update({
+  id: '/tabs-check-tmp',
+  path: '/tabs-check-tmp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
+  '/tabs-check-tmp': typeof TabsCheckTmpRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
@@ -406,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
 }
 export interface FileRoutesByTo {
+  '/tabs-check-tmp': typeof TabsCheckTmpRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
@@ -464,6 +472,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
+  '/tabs-check-tmp': typeof TabsCheckTmpRoute
   '/_public/accept-invite': typeof PublicAcceptInviteRoute
   '/_public/free-audit': typeof PublicFreeAuditRoute
   '/_public/login': typeof PublicLoginRoute
@@ -524,6 +533,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/tabs-check-tmp'
     | '/accept-invite'
     | '/free-audit'
     | '/login'
@@ -578,6 +588,7 @@ export interface FileRouteTypes {
     | '/app/upload/$fileId/map'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/tabs-check-tmp'
     | '/accept-invite'
     | '/free-audit'
     | '/login'
@@ -635,6 +646,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/admin'
     | '/app'
+    | '/tabs-check-tmp'
     | '/_public/accept-invite'
     | '/_public/free-audit'
     | '/_public/login'
@@ -694,6 +706,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  TabsCheckTmpRoute: typeof TabsCheckTmpRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
@@ -725,6 +738,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tabs-check-tmp': {
+      id: '/tabs-check-tmp'
+      path: '/tabs-check-tmp'
+      fullPath: '/tabs-check-tmp'
+      preLoaderRoute: typeof TabsCheckTmpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public/': {
@@ -1239,6 +1259,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  TabsCheckTmpRoute: TabsCheckTmpRoute,
   ApiAssistantRoute: ApiAssistantRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
