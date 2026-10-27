@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, safeFileName } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
@@ -31,6 +31,30 @@ export const REF_SOURCES: Record<string, { url: string; site: string; how: strin
   hcpcs: { url: "https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system/quarterly-update", site: "CMS HCPCS quarterly update", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Download the quarterly HCPCS file, save as the CSV below and upload." },
   lcd: { url: "https://www.cms.gov/medicare-coverage-database/downloads/downloads.aspx", site: "CMS Medicare Coverage Database", schedule: "Quarterly", how: "Download the current LCD dataset, extract CPT and ICD-10 pairs and upload the CSV." },
 };
+
+/** Pinned spreadsheet library; must match package.json. Reviewed quarterly by an admin. */
+export const SHEETJS_VERSION = "0.20.3";
+/** Up to date / Due for a quarterly check: due once a new calendar quarter starts after the last check. */
+export function quarterlyDue(lastChecked: string | null, now = new Date()): "up_to_date" | "overdue" {
+  if (!lastChecked) return "overdue";
+  const d = new Date(lastChecked); const q = (x: Date) => x.getUTCFullYear() * 4 + Math.floor(x.getUTCMonth() / 3);
+  return q(now) > q(d) ? "overdue" : "up_to_date";
+}
+const SHEETJS_KEY = "revlens.sheetjs_checked_at";
+function SheetJsReminder() {
+  const [at, setAt] = useState<string | null>(null);
+  useEffect(() => { setAt(window.localStorage.getItem(SHEETJS_KEY)); }, []);
+  const state = quarterlyDue(at);
+  return <Card className="mt-4" title="Check SheetJS security notices">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <Badge tone={state === "up_to_date" ? "green" : "red"}>{state === "up_to_date" ? "Up to date" : "Due"}</Badge>
+      <span>Pinned version <strong>{SHEETJS_VERSION}</strong> (spreadsheet uploads). Quarterly (Jan, Apr, Jul, Oct).</span>
+      <a href="https://sheetjs.com" target="_blank" rel="noreferrer">Official SheetJS site</a>
+      <Button variant="secondary" className="!py-1 text-xs" onClick={() => { const n = new Date().toISOString(); window.localStorage.setItem(SHEETJS_KEY, n); setAt(n); }}>Mark checked</Button>
+    </div>
+    <p className="mt-2 text-xs text-slate-500">{at ? `Last checked ${dateTime(at)} on this browser.` : "Not checked yet on this browser."} The automatic scan cannot check this library, so review its notices each quarter.</p>
+  </Card>;
+}
 
 /** Last refresh date and version per dataset, Run refresh, error log (PRD 12.3, 14.4). */
 export default function Reference() {
@@ -85,6 +109,7 @@ export default function Reference() {
               </div>) }]} />
         )}</Loadable>
       </Card>
+      <SheetJsReminder />
     </div>
   );
 }

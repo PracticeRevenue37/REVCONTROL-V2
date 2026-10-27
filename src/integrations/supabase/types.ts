@@ -1756,6 +1756,7 @@ export type Database = {
           id: string
           is_client: boolean | null
           is_internal: boolean | null
+          is_test: boolean
           lead_status: string | null
           name: string
           phi_purged_at: string | null
@@ -1780,6 +1781,7 @@ export type Database = {
           id?: string
           is_client?: boolean | null
           is_internal?: boolean | null
+          is_test?: boolean
           lead_status?: string | null
           name: string
           phi_purged_at?: string | null
@@ -1804,6 +1806,7 @@ export type Database = {
           id?: string
           is_client?: boolean | null
           is_internal?: boolean | null
+          is_test?: boolean
           lead_status?: string | null
           name?: string
           phi_purged_at?: string | null
@@ -3250,6 +3253,10 @@ export type Database = {
       }
       admin_set_client: {
         Args: { p_is_client: boolean; p_org: string }
+        Returns: undefined
+      }
+      admin_set_org_test: {
+        Args: { p_is_test: boolean; p_org: string }
         Returns: undefined
       }
       admin_set_setting: {

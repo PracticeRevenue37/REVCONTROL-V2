@@ -11,7 +11,7 @@ export function errorText(e: unknown): string {
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  if (["delete_file", "admin_set_user_role", "admin_set_setting", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
+  if (["delete_file", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
   if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
   return data as T;
