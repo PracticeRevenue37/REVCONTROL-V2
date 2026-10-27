@@ -1362,3 +1362,8 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
  .flow-button:not(:disabled):active, .flow-icon-button:not(:disabled):active { transform:scale(.97); }
  .flow-button:focus-visible, .flow-icon-button:focus-visible { outline:2px solid var(--flow-orange) !important; outline-offset:3px; }
 }
+
+/* Scrollable single-row tab bars (report pages) */
+.ui-tabs-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-bottom: 2px; }
+.ui-segmented.ui-segmented-nowrap { display: inline-flex; flex-wrap: nowrap; width: max-content; min-width: 0; }
+.ui-segmented-nowrap .ui-segment { flex: 0 0 auto; white-space: nowrap; }

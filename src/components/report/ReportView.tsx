@@ -67,7 +67,7 @@ export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = t
   return (
     <div>
       <div className="no-print">
-        <Tabs tabs={tabs} active={tab} onChange={setTab} wrap />
+        <Tabs tabs={tabs} active={tab} onChange={setTab} />
         {render(tab)}
       </div>
       {/* PDF: every section in order */}

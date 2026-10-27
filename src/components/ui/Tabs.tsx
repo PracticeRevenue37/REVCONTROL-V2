@@ -22,8 +22,8 @@ export function Segmented<K extends string>({ tabs, active, onChange, label, rol
 
 export function Tabs<K extends string>({ tabs, active, onChange, wrap = false }: { tabs: [K, ReactNode][]; active: K; onChange: (k: K) => void; wrap?: boolean }) {
   return (
-    <div data-tour="tabs" className={`no-print mb-6 ${wrap ? "" : "scroll-fade overflow-x-auto"}`}>
-      <Segmented tabs={tabs} active={active} onChange={onChange} className={wrap ? "flex-wrap" : ""} />
+    <div data-tour="tabs" className={`no-print relative z-10 mb-6 max-w-full ${wrap ? "" : "ui-tabs-scroll scroll-fade overflow-x-auto overflow-y-hidden"}`}>
+      <Segmented tabs={tabs} active={active} onChange={onChange} className={wrap ? "flex-wrap" : "ui-segmented-nowrap"} />
     </div>
   );
 }
