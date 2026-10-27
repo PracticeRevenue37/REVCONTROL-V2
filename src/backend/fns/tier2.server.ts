@@ -179,7 +179,8 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "list") {
       if (!isPractice && !isReviewer) return json({ error: "Not allowed" }, 403);
       const rows = (await sampleRows(db, run.id)).map(({ _name_enc, ...r }) => r);
-      await db.from("audit_log").insert({ actor_id: u.user.id, org_id: run.org_id, action: "view_sample_list", entity: "audit_runs", entity_id: run.id });
+      const logged = await db.from("audit_log").insert({ actor_id: u.user.id, org_id: run.org_id, action: "view_sample_list", entity: "audit_runs", entity_id: run.id });
+      if (logged.error) return json({ error: "Sample list unavailable." }, 503);
       return json({ run_status: run.status, encounters: rows });
     }
     if (!isPractice) return json({ error: "Only practice users can upload notes" }, 403);

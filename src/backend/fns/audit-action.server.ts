@@ -38,6 +38,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type Caller = { isAdmin: boolean; isOwner: boolean; isCoder: boolean };
 export type Run = { tier: number; status: string };
 
+export function currentAssignedCoder(role: unknown, assignments: unknown[] | null): boolean {
+  return role === 'coder' && (assignments ?? []).length > 0;
+}
+
 /** Pure permission rules (unit-tested). */
 export function decide(action: string, c: Caller, run: Run, note?: string): SafeCode | null {
   switch (action) {
@@ -110,7 +114,7 @@ export async function handler(req: Request): Promise<Response> {
   const caller: Caller = {
     isAdmin: !!isAdmin,
     isOwner: prof?.org_id === run.org_id && prof?.role === "practice_owner",
-    isCoder: (asg ?? []).length > 0,
+    isCoder: currentAssignedCoder(prof?.role, asg),
   };
   // Another org's user gets NOT_FOUND (no existence leak).
   if (!caller.isAdmin && !caller.isCoder && prof?.org_id !== run.org_id) return fail("NOT_FOUND", 404);
