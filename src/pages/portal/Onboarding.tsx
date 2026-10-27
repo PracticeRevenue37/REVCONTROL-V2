@@ -40,9 +40,9 @@ export default function Onboarding() {
     <div data-onboarding-step={step}>
       <PageHeader title="Set up your free audit" subtitle="You can leave and come back at any time; your progress is saved." />
       <div className="mb-6">
-        <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-brand-600 transition-all" style={{ width: `${(done / STEPS.length) * 100}%` }} /></div>
+        <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-brand-600 transition-all" style={{ width: `${(done / STEPS_SHOWN.length) * 100}%` }} /></div>
         <ol data-tour="setup-steps" className="mt-3 flex flex-wrap gap-2 text-sm">
-          {STEPS.map(([k, label], i) => (
+          {STEPS_SHOWN.map(([k, label], i) => (
             <li key={k}><button onClick={() => go(k)}
               className={`flex items-center gap-1 rounded-full px-3 py-1 ${k === step ? "bg-brand-700 text-white" : status.data?.[k] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
               {status.data?.[k] && k !== step && <CheckCircle2 className="h-3 w-3" />}{i + 1}. {label}</button></li>
@@ -51,6 +51,7 @@ export default function Onboarding() {
       </div>
       <Loadable state={status}>{(s) => (
         <>
+          {allDone && <div className="mb-4" data-onboarding-complete><Alert kind="success">Setup complete. Next step: our team will contact you to schedule your audit.</Alert></div>}
           {step === "profile" && <Card title="Practice profile" subtitle="Group NPI and Tax ID last 4 identify your practice"><PracticeProfileForm onSaved={next} /></Card>}
           {step === "locations" && <Card title="Locations" subtitle="Where your providers see patients"><LocationsEditor onChange={() => status.reload(true)} />
             <StepNav onNext={next} ok={s.locations} /></Card>}
@@ -62,10 +63,10 @@ export default function Onboarding() {
               <StepNav onNext={next} ok={s.providers} />
             </div>
           )}
-          {step === "baa" && <Baa embedded onSigned={next} />}
-          {step === "upload" && <div><UploadCenter compact onChange={() => status.reload(true)} /><StepNav onNext={next} ok={s.upload} /></div>}
-          {step === "questionnaire" && <Card title="Workflow questions"><QuestionnaireForm onDone={next} /></Card>}
-          {step === "run" && <RunStep status={s} onStarted={(id) => nav(`/app/audits/${id}/status`)} />}
+          {step === "baa" && <Baa embedded onSigned={closed ? () => status.reload(true) : next} />}
+          {!closed && step === "upload" && <div><UploadCenter compact onChange={() => status.reload(true)} /><StepNav onNext={next} ok={s.upload} /></div>}
+          {!closed && step === "questionnaire" && <Card title="Workflow questions"><QuestionnaireForm onDone={next} /></Card>}
+          {!closed && step === "run" && <RunStep status={s} onStarted={(id) => nav(`/app/audits/${id}/status`)} />}
         </>
       )}</Loadable>
     </div>
