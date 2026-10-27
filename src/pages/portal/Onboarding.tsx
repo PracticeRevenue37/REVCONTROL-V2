@@ -23,12 +23,18 @@ export default function Onboarding() {
   const nav = useNavigate();
   const [q, setQ] = useSearchParams();
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
-  const firstOpen = STEPS.find(([k]) => status.data && !status.data[k === "providers" ? "providers" : k])?.[0] ?? "run";
+  // Soft launch: while real uploads are closed, onboarding ends at the BAA.
+  const uploads = useAsync(() => rpc<boolean>("uploads_open"), []);
+  const closed = uploads.data === false;
+  const steps = closed ? STEPS.slice(0, 4) : STEPS;
+  const allDone = closed && steps.every(([k]) => status.data?.[k]);
+  const firstOpen = steps.find(([k]) => status.data && !status.data[k])?.[0] ?? (closed ? "baa" : "run");
   const step = (q.get("step") as Step | null) ?? firstOpen;
   const go = (s: Step) => setQ({ step: s });
-  const idx = STEPS.findIndex(([k]) => k === step);
-  const next = () => { status.reload(true); if (idx < STEPS.length - 1) go(STEPS[idx + 1][0]); };
-  const done = STEPS.filter(([k]) => status.data?.[k]).length;
+  const idx = steps.findIndex(([k]) => k === step);
+  const next = () => { status.reload(true); if (idx >= 0 && idx < steps.length - 1) go(steps[idx + 1][0]); };
+  const done = steps.filter(([k]) => status.data?.[k]).length;
+  const STEPS_SHOWN = steps;
 
   return (
     <div data-onboarding-step={step}>
