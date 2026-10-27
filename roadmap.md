@@ -1,8 +1,10 @@
 # Current request
-- [ ] Launch fixes: inventory and safely patch critical/high dependency alerts; re-scan and record risky/unavailable upgrades.
-- [ ] Launch fixes: identify unauthenticated tool endpoint; verify every data handler's session/role boundaries with focused tests, preserving deliberate public access.
+- [x] Launch fixes: inventory all 33 critical/high dependency alerts and apply seven range-compatible patches; fresh scan clears 17 rows. Full list and status in LAUNCH_SECURITY_REVIEW.md.
+- [ ] Remaining dependency alerts: unpdf major/runtime migration (9 rows), MCP SDK exact-pin compatibility (5 rows), and SheetJS non-npm distribution migration (2 rows); blocked on separately validated risky upgrades, not forced.
+- [x] Launch fixes: identify /mcp static get_app_info only; harden all 14 private registry gates and current coder-role checks, canonical MFA reset and access-log failure handling. Anonymous private route probes rejected; focused mocked authorization tests pass.
+- [ ] Verify all handler-specific tenant/role and successful signed-in flows end-to-end — blocked on isolated owner/admin/coder role sessions; the static public /mcp warning remains until supported own-auth OAuth is configured or its removal is approved.
 - [ ] Launch fixes: review the already-running deep scan when its completion notification arrives and address critical/high findings; do not publish.
-- [ ] Launch fixes: correct 390px homepage heading wrapping and consistent REVLENS page titles/descriptions; verify browser rendering.
+- [x] Launch fixes: complete 390px homepage heading and branded report browser title verified; all 44 metadata-bearing routes inspected and REVLENS descriptions applied. Automatic compilation passes; nothing published.
 - [x] Remove legacy blue/cyan dashboard colors, including dark-mode navigation, organization tabs, inputs and practice setup; isolated fields confirmed neutral in both themes, all behavior preserved.
 - [x] Apply shared Flow Button effects to dashboard actions and icon controls, including settings/dialogs; preserve tabs/menu items and behavior. Isolated submit, disabled/loading, meaningful icons, dialog close, navigation, both themes and reduced motion pass; 8 regressions pass. Authenticated verification remains blocked by the existing session issue.
 - [x] Remove dashboard outer frame and extend canvas edge to edge; isolated checks pass at 1670/1280/2100/390px in both themes, including sticky navigation, bottom sidebar pill, search/account/drawer and no overflow. Signed-in populated data remains unverified; no services changed.

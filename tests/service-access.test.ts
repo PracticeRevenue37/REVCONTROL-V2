@@ -31,4 +31,8 @@ describe('service roles', () => {
     f.rpc.mockImplementation(async(n:string)=>({ data:n==='my_context'?{role,org_id:'synthetic-org'}:true,error:n==='security_require_step_up'?{code:'expired'}:null }));
     expect((await sensitiveServiceGuard(name,req('synthetic')))?.status).toBe(403);
   });
+  it('staff cannot use aal1 while two-step sign-in is required',async()=>{role='admin';f.claims.mockResolvedValue({data:{claims:{session_id:'synthetic-session',aal:'aal1'}}});expect((await sensitiveServiceGuard('email-test',req('synthetic')))?.status).toBe(401);});
+  it('staff can use aal1 only when server context explicitly turns staff MFA off',async()=>{role='admin';f.claims.mockResolvedValue({data:{claims:{session_id:'synthetic-session',aal:'aal1'}}});f.rpc.mockImplementation(async(n:string)=>({data:n==='my_context'?{role,mfa_required:false}:true,error:null}));expect(await sensitiveServiceGuard('email-test',req('synthetic'))).toBeNull();});
+  it('server-only audit worker credential keeps its intended access',async()=>{vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','synthetic-worker');expect(await sensitiveServiceGuard('run-audit',req('synthetic-worker'))).toBeNull();expect(f.getUser).not.toHaveBeenCalled();});
+  it('worker credential cannot bypass owner BAA checks',async()=>{vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY','synthetic-worker');f.getUser.mockResolvedValue({data:{user:null},error:{code:'invalid'}});expect((await sensitiveServiceGuard('baa-download',req('synthetic-worker')))?.status).toBe(401);});
 });
