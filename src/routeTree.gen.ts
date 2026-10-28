@@ -42,6 +42,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAlertsRouteImport } from './routes/app.alerts'
 import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -49,6 +50,7 @@ import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire
 import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
+import { Route as AppTrendsRouteImport } from './routes/app.trends'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
 import { Route as PublicSampleReportDermatologyRouteImport } from './routes/_public.sample-report.dermatology'
@@ -69,6 +71,7 @@ import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
 import { Route as ApiPublicCronJobRouteImport } from './routes/api/public/cron/$job'
 import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
+import { Route as ApiPublicJobsMonitoringMonthlyRouteImport } from './routes/api/public/jobs/monitoring-monthly'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
@@ -238,6 +241,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAlertsRoute = AppAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAppealsRoute = AppAppealsRouteImport.update({
   id: '/appeals',
   path: '/appeals',
@@ -271,6 +279,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppSupportRoute = AppSupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTrendsRoute = AppTrendsRouteImport.update({
+  id: '/trends',
+  path: '/trends',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUploadRoute = AppUploadRouteImport.update({
@@ -375,6 +388,12 @@ const ApiPublicFnNameRoute = ApiPublicFnNameRouteImport.update({
   path: '/api/public/fn/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsMonitoringMonthlyRoute =
+  ApiPublicJobsMonitoringMonthlyRouteImport.update({
+    id: '/api/public/jobs/monitoring-monthly',
+    path: '/api/public/jobs/monitoring-monthly',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
   id: '/audits/$runId/report',
   path: '/audits/$runId/report',
@@ -427,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -434,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -456,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
+  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -488,6 +510,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -495,6 +518,7 @@ export interface FileRoutesByTo {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -518,6 +542,7 @@ export interface FileRoutesByTo {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
+  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -555,6 +580,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -562,6 +588,7 @@ export interface FileRoutesById {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -585,6 +612,7 @@ export interface FileRoutesById {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
+  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -623,6 +651,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -630,6 +659,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/admin/'
     | '/app/'
@@ -652,6 +682,7 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
+    | '/api/public/jobs/monitoring-monthly'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -684,6 +715,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -691,6 +723,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/'
     | '/admin'
@@ -714,6 +747,7 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
+    | '/api/public/jobs/monitoring-monthly'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -750,6 +784,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -757,6 +792,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/_public/'
     | '/admin/'
@@ -780,6 +816,7 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
+    | '/api/public/jobs/monitoring-monthly'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -800,6 +837,7 @@ export interface RootRouteChildren {
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
+  ApiPublicJobsMonitoringMonthlyRoute: typeof ApiPublicJobsMonitoringMonthlyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1035,6 +1073,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/alerts': {
+      id: '/app/alerts'
+      path: '/alerts'
+      fullPath: '/app/alerts'
+      preLoaderRoute: typeof AppAlertsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/appeals': {
       id: '/app/appeals'
       path: '/appeals'
@@ -1082,6 +1127,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/app/support'
       preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/trends': {
+      id: '/app/trends'
+      path: '/trends'
+      fullPath: '/app/trends'
+      preLoaderRoute: typeof AppTrendsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/upload': {
@@ -1224,6 +1276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFnNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/monitoring-monthly': {
+      id: '/api/public/jobs/monitoring-monthly'
+      path: '/api/public/jobs/monitoring-monthly'
+      fullPath: '/api/public/jobs/monitoring-monthly'
+      preLoaderRoute: typeof ApiPublicJobsMonitoringMonthlyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/audits/$runId/report': {
       id: '/app/audits/$runId/report'
       path: '/audits/$runId/report'
@@ -1364,6 +1423,7 @@ const AppUploadRouteWithChildren = AppUploadRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAlertsRoute: typeof AppAlertsRoute
   AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -1371,6 +1431,7 @@ interface AppRouteChildren {
   AppRecoveryRoute: typeof AppRecoveryRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSupportRoute: typeof AppSupportRoute
+  AppTrendsRoute: typeof AppTrendsRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAssistantThreadIdRoute: typeof AppAssistantThreadIdRoute
@@ -1382,6 +1443,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAlertsRoute: AppAlertsRoute,
   AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
@@ -1389,6 +1451,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRecoveryRoute: AppRecoveryRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSupportRoute: AppSupportRoute,
+  AppTrendsRoute: AppTrendsRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAssistantThreadIdRoute: AppAssistantThreadIdRoute,
@@ -1415,6 +1478,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMfaRoute: ApiPublicMfaRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
+  ApiPublicJobsMonitoringMonthlyRoute: ApiPublicJobsMonitoringMonthlyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

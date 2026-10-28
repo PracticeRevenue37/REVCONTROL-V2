@@ -107,6 +107,10 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
     case "appeal_deadline": return mk("Appeal deadlines are coming up", "Appeal deadlines in the next 7 days", [
       { kind: "p", text: `${Number(d.count ?? 0) || "Some"} open appeal${Number(d.count) === 1 ? " has its" : "s have their"} deadline within the next 7 days.` },
       { kind: "button", label: "Open appeals", href: u("/app/appeals") }]);
+    case "monitoring_summary": return mk("Your monthly revenue check is ready", "Your monthly revenue check is ready", [
+      { kind: "p", text: `This month's monitoring update for ${practice} is ready in the secure portal: trends for the last 12 months and any changes that need attention.` },
+      { kind: "button", label: "View my trends", href: u("/app/trends") },
+      { kind: "note", text: "For your privacy this email contains no patient details or figures." }]);
     case "admin_new_signup": return mk("New practice signup on REVLENS", "A new practice signed up", [
       { kind: "p", text: "A new practice just created an account. Details are in the admin portal." },
       { kind: "button", label: "Open organizations", href: u("/admin/orgs") }]);
@@ -115,5 +119,5 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
 }
 
 export const EMAIL_TEMPLATES = ["welcome", "baa_signed", "upload_problem", "report_ready", "tier2_report_ready", "sample_ready", "reminder_upload",
-  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline"] as const;
+  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline", "monitoring_summary"] as const;
 export const SAMPLE_DATA: EmailData = { practice: "Harborlight Hearing Center", role: "staff", inviter: "Dana Lee", status: "needs_mapping", file_label: "charge detail", title: "Reference data overdue", message: "Reference tables have not been refreshed in 30 days." };

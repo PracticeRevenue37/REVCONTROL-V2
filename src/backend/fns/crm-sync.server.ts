@@ -82,7 +82,14 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
   const out = { sent: 0, skipped: 0, failed: 0, waiting: 0 };
 
   const staging = !isProductionEnv(serverAppEnv());
+  const orgIds = [...new Set((rows ?? []).map((r) => r.org_id))];
+  const { data: testOrgs } = orgIds.length ? await db.from("organizations").select("id").in("id", orgIds).eq("is_test", true) : { data: [] };
+  const isTest = new Set((testOrgs ?? []).map((o: { id: string }) => o.id));
   for (const row of rows ?? []) {
+    if (isTest.has(row.org_id)) {   // test practices are never sent to Zoho
+      await db.from("crm_sync_log").update({ status: "skipped", note: "Test practice: never sent to Zoho" }).eq("id", row.id);
+      out.skipped++; continue;
+    }
     if (staging) {
       await db.from("crm_sync_log").update({ status: "skipped", note: "Non-production environment: CRM sync disabled" }).eq("id", row.id);
       out.skipped++; continue;
