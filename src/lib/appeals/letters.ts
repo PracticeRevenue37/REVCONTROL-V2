@@ -91,7 +91,7 @@ export const fillLetter = (text: string, d: LetterData) => {
   return text.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, k: string) => (k in v ? v[k as Ph] : ""));
 };
 
-const numbers = (s: string) => s.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
+const numbers = (s: string) => s.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
 
 /**
  * Number check after filling: every number in the letter must come from the data, and every data value used by the
