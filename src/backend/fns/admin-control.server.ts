@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { STAFF_MFA_REQUIRED, percentage, type ControlData, type EventRow } from '@/lib/admin/control-center';
+import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 
 function response(body: unknown, status = 200) { return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } }); }
 async function rows(db: SupabaseClient, table: string, columns: string, sinceColumn?: string, since?: string) {
@@ -183,7 +185,7 @@ export async function handleAdminControl(req: Request) {
   const hasService = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
   const data: ControlData = {
     ai, jobs, chatPaused: paused,
-    actions: { hourly: hasService, emails: hasService, integrity: hasService, retry: hasService, reference: hasService, pause: hasService && paused !== null },
+    actions: { hourly: hasService, emails: hasService, integrity: hasService, retry: hasService, reference: hasService, pause: hasService && paused !== null, test_error: hasService && !!process.env.SENTRY_DSN, test_alert: hasService && serverAppEnvIsTest() },
     generatedAt: now.toISOString(), auditRate: rate(audits), aiRate: null,
     support: tickets ? { open: tickets.filter(r => r.status !== 'resolved').length, waiting: tickets.filter(r => r.status === 'open').length } : null,
     users: users ? { total: users.length, enabled: users.filter(u => u.mfa_enrolled).length, active: users.filter(u => u.last_sign_in_at && u.last_sign_in_at >= day).length,
@@ -192,7 +194,6 @@ export async function handleAdminControl(req: Request) {
     services: [{ label: 'Parser', rate: rate(parseEvents), events: parseEvents }, { label: 'Audit engine', rate: rate(events(engine?.filter(r => ['done','failed'].includes(r.status)) ?? null, r => r.status === 'done')), events: audits }, { label: 'AI summary', rate: rate(aiEvents), events: aiEvents }, { label: 'Email delivery', rate: rate(emailEvents), events: emailEvents }, { label: 'OIG reload', rate: rate(leieEvents), events: leieEvents }, { label: 'Tier 2 review', rate: rate(reviewEvents), events: reviewEvents }],
     reference: refs?.map(r => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
     security, health,
-    actions: undefined as never,
     unavailable: [...unavailable, 'Storage error history', ...(health?.checks && !process.env.SENTRY_DSN ? ['Error tracking (SENTRY_DSN not set)'] : [])],
   };
   return response(data);
