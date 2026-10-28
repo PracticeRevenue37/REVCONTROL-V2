@@ -10,33 +10,12 @@ import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, PageHeader }
 import EngineSettings from './EngineSettings';
 import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { StagingDataCard } from '@/components/admin/StagingDataCard';
+import { PhiKeyCard } from '@/components/admin/PhiKeyCard';
 import { KeyRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
-function StaffMfaSetting() {
-  const { refresh } = useAuth();
-  const state = useAsync(async () => {
-    const { data, error } = await supabase.from('engine_settings').select('value').eq('key','security.require_mfa_internal').maybeSingle();
-    if (error) throw new Error('Setting unavailable.');
-    return String(data?.value ?? 'true') !== 'false';
-  },[]);
-  const [confirm,setConfirm] = useState(false);
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState<string | null>(null);
-  const on = state.data !== false;
-  const save = async () => {
-    setBusy(true); setError(null);
-    // Close the warning first so the identity check is the only open dialog and can receive typing.
-    setConfirm(false);
-    try { await ensureStepUp(); const { error: saveError } = await supabase.rpc('admin_set_setting',{p_key:'security.require_mfa_internal',p_value:!on}); if (saveError) throw new Error(`Could not save: ${saveError.message}`); state.reload(true); await refresh(); toast.success(on ? 'Two-step sign-in is no longer required for staff.' : 'Two-step sign-in is required for staff again.'); }
-    catch (e) { toast.error(e instanceof Error && e.message !== 'Verification cancelled.' ? e.message : 'Identity check was cancelled. Please try again.'); }
-    finally { setBusy(false); }
-  };
-  return <Card title="Require two-step sign-in for staff accounts"><Loadable state={state}>{() => <div className="settings-row"><span className="text-sm">{on ? 'On' : 'Off'} — admin, coder and sales {on ? 'must enter an authenticator code' : 'can sign in with just their password'}.</span><Button variant={on ? 'secondary' : 'primary'} onClick={() => { setError(null); setConfirm(true); }}>{on ? 'Turn off' : 'Turn on'}</Button></div>}</Loadable>
-    <Modal open={confirm} onClose={() => setConfirm(false)} title={on ? 'Stop requiring two-step sign-in?' : 'Require two-step sign-in?'} footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button loading={busy} onClick={save}>Verify & save</Button></>}>
-      <Alert kind="warning">{on ? 'Staff will be able to sign in and open admin data with only a password, and can remove their authenticator. This weakens account security.' : 'Staff will need their authenticator code again to sign in and open admin data.'}</Alert>
-      <p className="mt-3 text-sm">This change is recorded in the audit log.</p>{error && <Alert kind="error">{error}</Alert>}</Modal>
-  </Card>;
+function StaffMfaNotice() {
+  return <Card title="Two-step sign-in for staff accounts"><p className="text-sm">Always on — admin, coder and sales must enter an authenticator code to sign in. This can't be turned off.</p></Card>;
 }
 function AcceptUploadsSetting() {
   const state = useAsync(async () => {
@@ -71,7 +50,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'email' && <Card title="Transactional email"><UnavailableRows rows={['Resend','Postmark']} /><p className="settings-unavailable">The configured provider cannot be verified from this page. Provider switching is not connected here.</p></Card>}
     {tab === 'preview' && <EmailPreview />}
     {tab === 'security' && <AcceptUploadsSetting />}
-    {tab === 'security' && <StaffMfaSetting />}
+    {tab === 'security' && <><StaffMfaNotice /><PhiKeyCard /></>}
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}
     {tab === 'features' && <Card title="Feature flags"><UnavailableRows rows={['Audit Guide chat','Tier 2','AI summary']} /><p className="settings-unavailable">Feature controls are not connected. No audit or chat behavior has been changed.</p></Card>}
