@@ -53,7 +53,9 @@ import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
 import { Route as ApiPublicAdminControlRouteImport } from './routes/api/public/admin-control'
 import { Route as ApiPublicAuthSecurityRouteImport } from './routes/api/public/auth-security'
+import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/client-error'
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
@@ -287,9 +289,19 @@ const ApiPublicAuthSecurityRoute = ApiPublicAuthSecurityRouteImport.update({
   path: '/api/public/auth-security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicClientErrorRoute = ApiPublicClientErrorRouteImport.update({
+  id: '/api/public/client-error',
+  path: '/api/public/client-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDataSecurityRoute = ApiPublicDataSecurityRouteImport.update({
   id: '/api/public/data-security',
   path: '/api/public/data-security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMfaRoute = ApiPublicMfaRouteImport.update({
@@ -389,7 +401,9 @@ export interface FileRoutesByFullPath {
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
@@ -443,7 +457,9 @@ export interface FileRoutesByTo {
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
@@ -502,7 +518,9 @@ export interface FileRoutesById {
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
+  '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
@@ -561,7 +579,9 @@ export interface FileRouteTypes {
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
     | '/api/public/auth-security'
+    | '/api/public/client-error'
     | '/api/public/data-security'
+    | '/api/public/health'
     | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/sample-report/'
@@ -615,7 +635,9 @@ export interface FileRouteTypes {
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
     | '/api/public/auth-security'
+    | '/api/public/client-error'
     | '/api/public/data-security'
+    | '/api/public/health'
     | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/sample-report'
@@ -673,7 +695,9 @@ export interface FileRouteTypes {
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
     | '/api/public/auth-security'
+    | '/api/public/client-error'
     | '/api/public/data-security'
+    | '/api/public/health'
     | '/api/public/mfa'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
@@ -698,7 +722,9 @@ export interface RootRouteChildren {
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
   ApiPublicAuthSecurityRoute: typeof ApiPublicAuthSecurityRoute
+  ApiPublicClientErrorRoute: typeof ApiPublicClientErrorRoute
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
@@ -1014,11 +1040,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAuthSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/client-error': {
+      id: '/api/public/client-error'
+      path: '/api/public/client-error'
+      fullPath: '/api/public/client-error'
+      preLoaderRoute: typeof ApiPublicClientErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/data-security': {
       id: '/api/public/data-security'
       path: '/api/public/data-security'
       fullPath: '/api/public/data-security'
       preLoaderRoute: typeof ApiPublicDataSecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mfa': {
@@ -1243,7 +1283,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
   ApiPublicAuthSecurityRoute: ApiPublicAuthSecurityRoute,
+  ApiPublicClientErrorRoute: ApiPublicClientErrorRoute,
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicMfaRoute: ApiPublicMfaRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
