@@ -8,6 +8,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "baa-download": () => import("./baa-download.server"),
   "booking-webhook": () => import("./booking-webhook.server"),
   "chart-review": () => import("./chart-review.server"),
+  connectors: () => import("./connectors.server"),
   "crm-sync": () => import("./crm-sync.server"),
   "daily-jobs": () => import("./daily-jobs.server"),
   "email-test": () => import("./email-test.server"),

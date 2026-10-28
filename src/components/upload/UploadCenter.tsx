@@ -4,13 +4,14 @@ import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc, uploadAndParse } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
+import { SOURCE_LABEL } from "@/lib/connections";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import { ACCEPTED_EXT, BOOKING_URL, MAX_UPLOAD_BYTES, PM_SYSTEMS, UPLOAD_TYPES } from "@/lib/constants";
 import { PM_GUIDES } from "@/data/pmGuides";
 import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import type { FileRow } from "@/types";
-import { Alert, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
@@ -24,7 +25,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
   const files = useAsync(async () => {
-    const { data, error } = await supabase.from("files").select("id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error")
+    const { data, error } = await supabase.from("files").select("id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error,source")
       .eq("org_id", ctx!.org_id).is("parent_file_id", null).or("detected_type.is.null,detected_type.neq.chart_note").order("created_at", { ascending: false });
     if (error) throw error;
     return data as FileRow[];
@@ -109,7 +110,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
               <li key={f.id} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-medium">{f.original_name}</div>
+                    <div className="font-medium">{f.original_name}{f.source && f.source !== "upload" && <> <Badge tone="blue">{SOURCE_LABEL[f.source] ?? "Received automatically"}</Badge></>}</div>
                     <div className="text-xs text-slate-500">{f.detected_type ? REPORT_TYPE_LABEL[f.detected_type] ?? f.detected_type : "Type not detected yet"} · {dateTime(f.created_at)}
                       {f.row_count ? ` · ${num(f.row_count)} rows` : ""}</div>
                   </div>

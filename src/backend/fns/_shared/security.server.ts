@@ -40,12 +40,12 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   return !error && data === true;
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
-  const protectedServices = ['appeals','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
+  const protectedServices = ['appeals','connectors','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  const systemServices = ['parse-file','chart-review','audit-action','crm-sync','daily-jobs','refresh-reference','send-email','run-audit','audit-worker'];
+  const systemServices = ['connectors','parse-file','chart-review','audit-action','crm-sync','daily-jobs','refresh-reference','send-email','run-audit','audit-worker'];
   if (systemServices.includes(name) && process.env['SUPABASE_SERVICE_ROLE_KEY'] && token === process.env['SUPABASE_SERVICE_ROLE_KEY']) return null;
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);

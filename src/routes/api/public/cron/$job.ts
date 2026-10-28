@@ -8,6 +8,7 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
     { fn: "daily-jobs", body: { action: "hourly" } },
   ],
   "audit-worker": [{ fn: "audit-worker", body: {} }],
+  "connectors-nightly": [{ fn: "connectors", body: { action: "nightly" } }],
   "monthly-leie": [{ fn: "refresh-reference", body: { dataset: "leie" } }],
 };
 

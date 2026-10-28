@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet } from "@/lib/router-compat";
-import { Building2, LifeBuoy, ClipboardCheck, Database, FileText, Gauge, Gavel, HandCoins, MessageSquareCode, ScrollText, SlidersHorizontal, UserCog, UserX, Users } from "lucide-react";
+import { Building2, LifeBuoy, ClipboardCheck, Database, FileText, Gauge, Gavel, HandCoins, Plug, MessageSquareCode, ScrollText, SlidersHorizontal, UserCog, UserX, Users } from "lucide-react";
 import { useAuth, type Role } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
@@ -15,6 +15,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/appeals", "Appeals", Gavel, ["admin", "coder"]],
   ["/admin/exclusions", "Exclusion review", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],
+  ["/admin/connections", "Data connections", Plug, ["admin"]],
   ["/admin/provider-duplicates", "Duplicate providers", UserCog, ["admin"]],
   ["/admin/settings", "Settings", SlidersHorizontal, ["admin"]],
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
