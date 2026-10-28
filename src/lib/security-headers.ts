@@ -32,6 +32,5 @@ export function securityHeaderList(bookingUrl?: string): [string, string][] {
     ['X-Content-Type-Options', 'nosniff'],
     ['Referrer-Policy', 'strict-origin-when-cross-origin'],
     ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'],
-    ['Cross-Origin-Opener-Policy', 'same-origin'],
   ];
 }
