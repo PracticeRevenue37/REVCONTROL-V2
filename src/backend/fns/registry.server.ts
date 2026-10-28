@@ -15,6 +15,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "refresh-reference": () => import("./refresh-reference.server"),
   "run-audit": () => import("./run-audit.server"),
   "send-email": () => import("./send-email.server"),
+  "staging-data": () => import("./staging-data.server"),
   "start-audit": () => import("./start-audit.server"),
   tier2: () => import("./tier2.server"),
 };

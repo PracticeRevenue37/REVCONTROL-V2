@@ -19,7 +19,7 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
 
 /** Call a backend service (served by this app) with the signed-in user's token. */
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
-  if (["get-download-url", "manage-users"].includes(fn) || (fn === "baa-download" && body?.action !== "store")) await ensureStepUp();
+  if (["get-download-url", "manage-users", "staging-data"].includes(fn) || (fn === "baa-download" && body?.action !== "store")) await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();
   const token = s.session?.access_token;
   let res: Response;

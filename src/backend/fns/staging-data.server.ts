@@ -4,7 +4,7 @@
 // into a test practice, with one test user per role. ALL DATA IS FICTIONAL.
 // Secrets: APP_ENV, STAGING_TEST_PASSWORD (shared password for the seeded test users).
 import { authenticatedSecurity } from './_shared/security.server';
-import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+import { isProductionEnv, parseAppEnv } from '@/lib/app-env';
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -14,7 +14,7 @@ export const seedEmail = (role: string) => `staging+${role.replace('_', '-')}@re
 
 /** Pure guard so it can be unit-tested: only non-production environments may seed or reset. */
 export function stagingActionAllowed(appEnv: string | undefined): boolean {
-  return !isProductionEnv(serverAppEnv.length >= 0 ? (appEnv === 'development' || appEnv === 'staging' ? appEnv : 'production') : 'production');
+  return !isProductionEnv(parseAppEnv(appEnv));
 }
 
 /** Deterministic PRNG (mulberry32) so every seed produces the same synthetic data. */
@@ -40,8 +40,7 @@ const ORG_TABLES = ['claim_lines', 'claims', 'payers', 'provider_locations', 'pr
 
 export async function handleStagingData(request: Request): Promise<Response> {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
-  const env = serverAppEnv();
-  if (isProductionEnv(env)) return reply({ error: 'This action is disabled in production.', code: 'PRODUCTION_REFUSED' }, 403);
+  if (!stagingActionAllowed(process.env['APP_ENV'])) return reply({ error: 'This action is disabled in production.', code: 'PRODUCTION_REFUSED' }, 403);
   const auth = await authenticatedSecurity(request);
   if (!auth) return reply({ error: 'Please sign in again.' }, 401);
   const { data: isAdmin } = await auth.db.rpc('is_admin');

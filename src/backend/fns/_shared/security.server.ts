@@ -40,7 +40,7 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   return !error && data === true;
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
-  const protectedServices = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit'];
+  const protectedServices = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','staging-data'];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
@@ -50,7 +50,7 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
   if (name === 'run-audit') return safeSecurityError(403);
-  if (['email-test','daily-jobs','refresh-reference','send-email'].includes(name) && auth.ctx.role !== 'admin') return safeSecurityError(403);
+  if (['email-test','daily-jobs','refresh-reference','send-email','staging-data'].includes(name) && auth.ctx.role !== 'admin') return safeSecurityError(403);
   if (name === 'baa-download' && !['admin','practice_owner'].includes(auth.ctx.role ?? '')) return safeSecurityError(403);
   if (name === 'start-audit' && auth.ctx.role !== 'practice_owner') return safeSecurityError(403);
   if (name === 'get-download-url' || name === 'manage-users') {
