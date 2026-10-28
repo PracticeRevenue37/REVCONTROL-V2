@@ -2,7 +2,7 @@
 // At most one alert per type per hour (claim_ops_alert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
@@ -31,10 +31,10 @@ export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: s
 
 const TITLES: Record<AlertKind, string> = {
   failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
-  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed',
 };
 const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin',
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log',
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,4 +78,22 @@ export async function runAlertChecks(db: any) {
 export async function sendTestAlert(db: any, kind: AlertKind) {
   if (isProductionEnv(serverAppEnv())) return 'refused' as const;
   return send(db, kind, `Test alert from ${serverAppEnv()} — no action needed.`, `test_${kind}`);
+}
+
+/**
+ * Daily hash-chain verification of the append-only audit log (PRD 13.2).
+ * Runs at most once per UTC day (claimed through ops_alert_state); alerts admins if the chain is broken.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function verifyAuditChainDaily(db: any): Promise<'skipped' | 'valid' | 'broken' | 'error'> {
+  const day = new Date().toISOString().slice(0, 10);
+  const { data: claimed, error } = await db.rpc('claim_ops_alert', { p_kind: `audit_chain_verify:${day}`, p_detail: 'daily verification' });
+  if (error || claimed !== true) return 'skipped';
+  const { data, error: vErr } = await db.rpc('verify_audit_integrity');
+  if (vErr || !data) return 'error';
+  const r = data as { valid: boolean; checked: number; first_invalid_id?: number };
+  if (r.valid) return 'valid';
+  await db.from('security_events').insert({ kind: 'audit_chain_broken' });
+  await send(db, 'audit_chain_broken', `The audit log hash chain failed verification at entry ${r.first_invalid_id} after ${r.checked} valid entries.`, `audit_chain_broken:${day}`);
+  return 'broken';
 }
