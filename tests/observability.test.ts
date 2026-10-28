@@ -41,8 +41,8 @@ describe('PHI scrubbing before Sentry', () => {
 describe('admin alert rules', () => {
   it('fires on any failed audit job in the last hour', () => { expect(kinds({ failed_jobs_1h: 1 })).toEqual(['failed_audit_run']); });
   it('fires when a queue job has waited over 15 minutes', () => { expect(kinds({ queue_stale: 1 })).toEqual(['queue_stale']); });
-  it('fires when email delivery is below 90% over 24 hours', () => {
-    expect(kinds({ email_sent_24h: 8, email_failed_24h: 2 })).toEqual([]); // exactly 80%? no: 8/10 = 80% -> fires
+  it('ignores email rate on fewer than 5 emails in 24 hours', () => {
+    expect(kinds({ email_sent_24h: 3, email_failed_24h: 1 })).toEqual([]);
   });
   it('email at 80% fires, at 90% does not', () => {
     expect(kinds({ email_sent_24h: 80, email_failed_24h: 20 })).toEqual(['email_delivery_low']);
