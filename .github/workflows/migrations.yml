@@ -15,7 +15,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Skips the staging push cleanly (job shows "skipped", not failed) until all three staging
+  # repository secrets exist. Secrets cannot be read in a job-level `if`, so a tiny job checks them.
+  check-secrets:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          A: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          B: ${{ secrets.STAGING_PROJECT_REF }}
+          C: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "::notice::Staging secrets not set - skipping staging migrations."; fi
+
   push:
+    needs: check-secrets
+    if: needs.check-secrets.outputs.ready == 'true'
     runs-on: ubuntu-latest
     environment: staging
     env:

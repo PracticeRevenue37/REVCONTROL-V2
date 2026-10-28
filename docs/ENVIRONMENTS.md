@@ -63,7 +63,7 @@ Migrations live in `supabase-source/migrations/` and run in filename order (`000
 
 Automatic (recommended): add the GitHub repository secrets `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`,
 `STAGING_DB_PASSWORD`, plus a GitHub *Environment* `staging`. Every push to `main` that touches migrations
-runs `.github/workflows/migrations.yml` against staging. The workflow has no production job.
+runs `.github/workflows/migrations.yml` against staging. The workflow has no production job, and it skips (does not fail) until all three staging secrets are set.
 
 Manual (first time or offline):
 
