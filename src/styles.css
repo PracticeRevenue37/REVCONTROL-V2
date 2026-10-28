@@ -1392,3 +1392,8 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
 .env-banner { position: sticky; top: 0; z-index: 2147483000; width: 100%; padding: 2px 12px; text-align: center;
   font: 600 12px/18px var(--font-sans, inherit); letter-spacing: .04em; background: var(--warning, #F59E0B); color: #1A1A1A; }
 @media print { .env-banner { display: none; } }
+.control-hour-tiles.control-hour-tiles-12 { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.control-hour-tiles-12 small { color:var(--control-muted); font-size:10px; }
+.control-hour-tiles-12>div>div.level-0 { background:var(--control-track); }
+@media (max-width:600px) { .control-hour-tiles.control-hour-tiles-12 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.control-dialog select { width:100%; min-height:44px; font-size:16px; border:1px solid var(--control-line); border-radius:8px; padding:0 10px; background:var(--control-card); color:var(--control-ink); margin-bottom:12px; }
