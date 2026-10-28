@@ -7,14 +7,12 @@ language plpgsql security definer set search_path = public as $$
 declare m0 date := date_trunc('month', p_month)::date; m1 date := (date_trunc('month', p_month) + interval '1 month')::date; n int := 0; v_snap date;
 begin
   delete from monthly_metrics where org_id = p_org and month = m0;
-  -- denial rate by payer and overall (claim lines by date of service)
   insert into monthly_metrics (org_id, month, metric, payer_id, value, volume)
   select p_org, m0, 'denial_rate', x.payer_id, round(100.0 * x.denied / nullif(x.total,0), 2), x.total from (
     select c.payer_id, count(*) total, count(*) filter (where exists (select 1 from denials d where d.claim_line_id = l.id)) denied
       from claim_lines l join claims c on c.id = l.claim_id
      where l.org_id = p_org and c.dos >= m0 and c.dos < m1 group by grouping sets ((c.payer_id), ())) x
    where x.total > 0;
-  -- net collection rate (paid / allowed)
   insert into monthly_metrics (org_id, month, metric, value, volume)
   select p_org, m0, 'net_collection_rate', round(100.0 * sum(coalesce(l.paid,0)) / nullif(sum(l.allowed),0), 2), count(*)
     from claim_lines l join claims c on c.id = l.claim_id
@@ -27,7 +25,6 @@ begin
                                       where run_id = ar.id and engine = 'underpayment' and status = 'done' limit 1) j on true
    where ar.org_id = p_org and ar.monitoring_month = m0
      and j.metrics->'underpayment'->>'period_variance_usd' is not null;
-  -- days in A/R: latest snapshot in the month / average daily charges over the 3 months ending with it
   select max(as_of) into v_snap from ar_snapshots where org_id = p_org and as_of >= m0 and as_of < m1;
   if v_snap is not null then
     insert into monthly_metrics (org_id, month, metric, value, volume)
@@ -66,7 +63,7 @@ declare m0 date := date_trunc('month', p_month)::date; r record; st record; v_pr
         v_target numeric; v_drivers jsonb; v_top text; v_adverse boolean; v_sev text; n int := 0;
 begin
   for r in select * from monthly_metrics where org_id = p_org and month = m0 and value is not null loop
-    if r.metric = 'denial_rate' and r.volume < 20 then continue; end if;   -- too few lines to judge
+    if r.metric = 'denial_rate' and r.volume < 20 then continue; end if;
     select avg(value) mean, stddev_samp(value) sd, count(*) cnt into st from monthly_metrics h
      where h.org_id = p_org and h.metric = r.metric and h.payer_id is not distinct from r.payer_id
        and h.month >= (m0 - interval '6 months') and h.month < m0 and h.value is not null;
@@ -83,7 +80,6 @@ begin
     if not (v_sd_hit or v_tg_hit) then continue; end if;
     v_sev := case when (v_sd_hit and v_tg_hit) or (r.metric = 'denial_rate' and v_prev is not null and r.value - v_prev >= 8) then 'high' else 'medium' end;
 
-    -- likely driver: counts and shares only, no dollar amounts or patient data
     if r.metric in ('denial_rate','net_collection_rate') then
       select coalesce(jsonb_agg(x order by x.cnt desc), '[]') into v_drivers from (
         select 'CARC' kind, d.carc code, count(*) cnt,
@@ -157,7 +153,6 @@ end $$;
 revoke execute on function public.monitoring_monthly_tick(date, uuid) from public, anon, authenticated;
 grant execute on function public.monitoring_monthly_tick(date, uuid) to service_role;
 
--- Is this org-month's monitoring report currently published?
 create or replace function public.monitoring_month_published(p_org uuid, p_month date) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from audit_runs ar join reports rp on rp.run_id = ar.id
@@ -167,8 +162,6 @@ $$;
 revoke execute on function public.monitoring_month_published(uuid, date) from public, anon;
 grant execute on function public.monitoring_month_published(uuid, date) to authenticated, service_role;
 
--- Alerts: practice_owner/practice_member only after the month's report is published;
--- coders (assigned) and admins straight away (review); sales read-only as before.
 drop policy if exists "Alerts readable by practice, assigned staff and sales" on public.monitoring_alerts;
 create policy "Alerts readable by staff now, practice after publish" on public.monitoring_alerts
   for select to authenticated using (
@@ -192,8 +185,6 @@ end $$;
 revoke execute on function public.monitoring_set_alert_status(uuid, text) from public, anon;
 grant execute on function public.monitoring_set_alert_status(uuid, text) to authenticated;
 
--- When a monthly run's report is built (held or published): refresh the month's metrics/alerts from the run.
--- When it becomes published: queue the monthly summary email (link only, deduplicated per org-month).
 create or replace function public.monitoring_on_report() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v_month date;
