@@ -189,7 +189,7 @@ function ExportHelp() {
 const OPTIONS: [string, string, string][] = [
   ["guided_session", "We'll do it for you", "Book a short screen-share and our team runs the exports with you."],
   ["clearinghouse_era", "Clearinghouse ERA feed", "Authorize us to receive a copy of your 835 files from your clearinghouse."],
-  ["sftp", "SFTP drop", "A secure folder where your system or clearinghouse drops nightly exports."],
+  ["sftp", "Drop folder", "A secure folder where your system or clearinghouse drops nightly exports."],
   ["pm_api", "Direct PM/EHR connection", "An API connection to your PM system (coming; tell us which one you use)."],
 ];
 function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
