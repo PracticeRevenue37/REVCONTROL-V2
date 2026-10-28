@@ -41,6 +41,16 @@ export default function Users() {
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
   const resetMfa = (u: U) => doReset(u.email, { user_id: u.user_id });
+  const [unlockEmail, setUnlockEmail] = useState("");
+  const unlock = async (label: string, target: { user_id?: string; email?: string }) => {
+    if (!confirm(`Unlock sign-in for ${label}? Use this only after confirming the person's identity.`)) return;
+    setMsg(null);
+    try {
+      await ensureStepUp();
+      const r = await invoke<{ was_locked: boolean }>("manage-users", { action: "unlock_account", ...target });
+      setMsg({ kind: "success", text: r.was_locked ? `${label} is unlocked and can sign in again.` : `${label} was not locked. Nothing changed.` });
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
   return (
     <div>
       <PageHeader title="Users" subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up." />
@@ -59,6 +69,12 @@ export default function Users() {
           <div className="self-end"><Button variant="secondary" disabled={!resetEmail} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
         </div>
       </Card>
+      <Card title="Unlock a locked account" subtitle="Five wrong passwords in 15 minutes lock sign-in for 15 minutes. Unlock early here; staff can also be unlocked from the table below." className="mt-6">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <div className="sm:col-span-3"><Field label="User's email"><Input type="email" value={unlockEmail} onChange={(e) => setUnlockEmail(e.target.value)} /></Field></div>
+          <div className="self-end"><Button variant="secondary" disabled={!unlockEmail} onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}>Unlock</Button></div>
+        </div>
+      </Card>
       <Card title="Internal users" className="mt-6">
         <Loadable state={users}>{(rows) => (
           <Table rows={rows} rowKey={(r) => r.user_id} columns={[
@@ -66,7 +82,7 @@ export default function Users() {
             { key: "role", header: "Role", render: (r) => r.user_id === ctx?.user_id ? r.role : <Select className="max-w-[140px]" value={r.role} onChange={(e) => setRole(r, e.target.value)} options={ROLES} /> },
             { key: "mfa", header: "MFA", render: (r) => <Badge tone={r.mfa_enrolled ? "green" : "amber"}>{r.mfa_enrolled ? "Enrolled" : "Not yet"}</Badge> },
             { key: "assignments", header: "Assigned practices" }, { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
-            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <div className="flex gap-1">{ctx?.role === "admin" && r.mfa_enrolled && <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>Reset two-step</Button>}<Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button></div> }]} />
+            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <div className="flex gap-1">{ctx?.role === "admin" && r.mfa_enrolled && <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>Reset two-step</Button>}{ctx?.role === "admin" && <Button variant="ghost" className="!py-1" onClick={() => unlock(r.email, { user_id: r.user_id })}>Unlock</Button>}<Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button></div> }]} />
         )}</Loadable>
       </Card>
     </div>
