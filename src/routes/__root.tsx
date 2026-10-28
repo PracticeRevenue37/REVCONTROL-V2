@@ -18,6 +18,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { StepUpProvider } from "@/components/security/StepUpProvider";
 import { Toaster } from 'sonner';
 import { EnvBanner } from "@/components/layout/EnvBanner";
+import { installBrowserErrorTracking, reportBrowserError } from "@/lib/observability/browser";
 
 function NotFoundComponent() {
   useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
@@ -47,6 +48,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportBrowserError(error);
   }, [error]);
 
   return (
@@ -129,6 +131,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { installBrowserErrorTracking(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

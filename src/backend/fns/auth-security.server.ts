@@ -68,12 +68,20 @@ export async function handleAuthSecurity(request: Request) {
       const final = await finish(failed);
       if (final.error) return safeSecurityError(503);
       const flags = final.data as { captcha?: boolean } | null;
+      const obs = await import('./_shared/observability.server');
+      if (failed) {
+        const { data: st } = await supabaseAdmin.from('security_login_state').select('failures,locked_until').eq('email_hash', emailHash).maybeSingle();
+        if (st?.locked_until && st.failures === 10) await obs.recordSecurityEvent('account_locked', { emailHash, ipHash });
+      } else await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
       if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: flags?.captcha && captchaEnabled }, 401);
       return json({ session: result.data.session });
     }
     const base = process.env['APP_BASE_URL'];
     if (!base || !/^https:\/\//.test(base)) { await finish(false); return safeSecurityError(503); }
-    if (action === 'reset') await client.auth.resetPasswordForEmail(email, { redirectTo: `${base.replace(/\/$/, '')}/reset-password` });
+    if (action === 'reset') {
+      await client.auth.resetPasswordForEmail(email, { redirectTo: `${base.replace(/\/$/, '')}/reset-password` });
+      await (await import('./_shared/observability.server')).recordSecurityEvent('password_reset_requested', { emailHash, ipHash });
+    }
     else await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${base.replace(/\/$/, '')}/login` } });
     await finish(false);
     return json({ ok: true });

@@ -77,3 +77,5 @@
 - [ ] Live check: sign BAA, download, two-step on/off, password change against the real backend — blocked: no signed-in owner/admin test session available.
 
 - [ ] Staging environment: create staging project + GitHub secrets per docs/ENVIRONMENTS.md (blocked: needs staging project and repository secrets)
+- [x] Observability (PRD 18.3): Sentry relay with PHI scrubbing, JSON request/job logs, security events + admin login panels, /api/public/health + dashboard panel, throttled admin alerts (email/Slack) with staging test trigger.
+- [ ] Observability live checks — blocked: SENTRY_DSN not set (forced test error unverified); no staging project to trigger alerts; alert email needs verified sending domain.

@@ -127,6 +127,7 @@ export async function handleMfa(request: Request) {
       const { data: ended, error: endError } = await db.rpc('mfa_end_all_sessions' as never, { p_user: target } as never);
       if (endError) return safeSecurityError(503);
       await log(auth.user.id, 'mfa_reset_by_admin', target, prof.org_id);
+      await (await import('./_shared/observability.server')).recordSecurityEvent('mfa_removed', { userId: target });
       await securityEmail(target, 'mfa_disabled', prof.org_id);
       return json({ ok: true, sessions_ended: ended ?? 0 });
     }
@@ -142,6 +143,7 @@ export async function handleMfa(request: Request) {
       const fresh = f?.factors.find(x => x.status === 'verified' && Date.now() - new Date(x.updated_at).getTime() < RECENT_CHANGE_MS);
       if (!fresh) return json({ queued: false });
       await securityEmail(uid, 'mfa_enabled', me.orgId, `mfa_enabled:${fresh.id}`);
+      await (await import('./_shared/observability.server')).recordSecurityEvent('mfa_added', { userId: uid });
       return json({ queued: true });
     }
     if (action === 'notify_password_changed') {
@@ -150,6 +152,7 @@ export async function handleMfa(request: Request) {
       if (!changed || Date.now() - new Date(changed).getTime() > RECENT_CHANGE_MS) return json({ queued: false });
       await securityEmail(uid, 'password_changed', me.orgId, `password_changed:${uid}:${changed}`);
       await log(uid, 'password_changed', uid, me.orgId);
+      await (await import('./_shared/observability.server')).recordSecurityEvent('password_changed', { userId: uid });
       return json({ queued: true });
     }
     if (action === 'pending_get') {
@@ -214,6 +217,7 @@ export async function handleMfa(request: Request) {
       if (!await verifyTotp(uid, me.token, b?.code)) return json({ error: "That code didn't work." }, 403);
       await removeAllFactors(uid);
       await log(uid, 'mfa_turned_off', uid, me.orgId);
+      await (await import('./_shared/observability.server')).recordSecurityEvent('mfa_removed', { userId: uid });
       await securityEmail(uid, 'mfa_disabled', me.orgId);
       return json({ ok: true });
     }

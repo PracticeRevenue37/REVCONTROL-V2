@@ -13,7 +13,20 @@ export type ControlData = {
   jobs: { lastRun: string | null; lastOk: boolean | null; lastSuccess: string | null; nextRun: string; schedule: string; events: EventRow[] | null };
   chatPaused: boolean | null;
   actions: Record<string, boolean>;
+  security: { failed24h: number; suspicious: number; locked: number | null; logins: EventRow[]; failedEvents: EventRow[]; lockEvents: EventRow[] } | null;
+  health: import('@/backend/fns/_shared/health.server').Health | null;
 };
+export const ALERT_TYPES = [
+  { kind: 'failed_audit_run', label: 'Failed audit run' }, { kind: 'queue_stale', label: 'Queue waiting > 15 min' },
+  { kind: 'email_delivery_low', label: 'Email delivery < 90%' }, { kind: 'failed_logins_account', label: '10+ failed sign-ins' },
+  { kind: 'reference_overdue', label: 'Reference data overdue' }, { kind: 'ai_errors', label: 'AI service errors' },
+] as const;
+/** Hourly login counts (UTC) for one day, split into successful and failed. */
+export function hourlyLogins(events: EventRow[], date: string) {
+  const start = Date.parse(`${date}T00:00:00Z`);
+  const ok = countBuckets(events.filter(e => e.ok), start, 24, 36e5), failed = countBuckets(events.filter(e => !e.ok), start, 24, 36e5);
+  return ok.map((n, h) => ({ hour: h, ok: n, failed: failed[h] }));
+}
 export const percentage = (ok: number, total: number) => total > 0 ? Math.round(ok / total * 1000) / 10 : null;
 export function countBuckets(events: { at: string }[], start: number, buckets: number, width: number) {
   const counts = Array.from({ length: buckets }, () => 0);

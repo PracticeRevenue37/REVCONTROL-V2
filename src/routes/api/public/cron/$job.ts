@@ -66,7 +66,10 @@ async function handle(request: Request, job: string) {
 
   const { runFunction } = await import("@/backend/fns/registry.server");
   const results: Record<string, number> = {};
+  const obs = await import("@/backend/fns/_shared/observability.server");
+  const requestId = crypto.randomUUID();
   for (const s of steps) {
+    const started = Date.now();
     const res = await runFunction(
       s.fn,
       new Request(`http://internal/functions/v1/${s.fn}`, {
@@ -76,9 +79,17 @@ async function handle(request: Request, job: string) {
       }),
     );
     results[`${s.fn}:${JSON.stringify(s.body)}`] = res.status;
+    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: `${job}/${s.fn}`, duration_ms: Date.now() - started, result: res.status });
   }
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400);
+  if (job === "hourly") {
+    const started = Date.now();
+    const { runAlertChecks } = await import("@/backend/fns/_shared/alerts.server");
+    const alerts = await runAlertChecks(db).catch(() => ({ ok: false, results: {} }));
+    if (Object.values(alerts.results).includes("sent")) await runFunction("send-email", new Request("http://internal/functions/v1/send-email", { method: "POST", headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" }, body: "{}" }));
+    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/alerts", duration_ms: Date.now() - started, result: alerts.ok ? "ok" : "failed" });
+  }
   if (job === "hourly") await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
   return Response.json({ job, results });
 }
