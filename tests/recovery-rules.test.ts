@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEXT_STATUS } from "./types";
+import { NEXT_STATUS } from "@/lib/recovery/types";
 
 describe("recovery ledger status rules", () => {
   it("closed lines can only be reopened as in progress", () => {
