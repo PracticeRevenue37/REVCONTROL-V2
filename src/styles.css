@@ -1387,3 +1387,8 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
 .ui-tabs-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-bottom: 2px; }
 .ui-segmented.ui-segmented-nowrap { display: inline-flex; flex-wrap: nowrap; width: max-content; min-width: 0; }
 .ui-segmented-nowrap .ui-segment { flex: 0 0 auto; white-space: nowrap; }
+
+/* Non-production environment banner (never shown in production or print). */
+.env-banner { position: sticky; top: 0; z-index: 2147483000; width: 100%; padding: 2px 12px; text-align: center;
+  font: 600 12px/18px var(--font-sans, inherit); letter-spacing: .04em; background: var(--warning, #F59E0B); color: #1A1A1A; }
+@media print { .env-banner { display: none; } }
