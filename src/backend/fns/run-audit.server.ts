@@ -26,7 +26,6 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-error.server";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
-const MAX_ATTEMPTS = 3;
 const NPPES_CACHE_DAYS = 30;
 const DEFAULT_NARRATIVE_MODEL = "claude-sonnet-4-5";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
@@ -116,33 +115,24 @@ export async function samChecks(db: SupabaseClient, runId: string, orgId: string
 // ---------------------------------------------------------------------
 // 2. Engines
 // ---------------------------------------------------------------------
-async function runEngines(db: SupabaseClient, runId: string): Promise<string[]> {
-  const { data: jobs } = await db.from("engine_jobs").select("engine,status,attempts").eq("run_id", runId);
-  const todo = (jobs ?? []).filter((j: { status: string }) => j.status === "queued" || j.status === "failed")
-    .map((j: { engine: string }) => j.engine as string);
-  const failed: string[] = [];
-  const runOne = async (engine: string) => {
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const call = db.rpc("run_engine", { p_run: runId, p_engine: engine });
-      const timeout = new Promise<{ error: { message: string } }>((r) => setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS));
-      const res = await Promise.race([call, timeout]) as { error: { message: string; code?: string } | null };
-      if (res.error) {
-        // Never store/log res.error.message (may contain row values). Fixed code only; job stays failed.
-        const code = res.error.message === "timeout" ? "TIMEOUT" : codeForSqlState(res.error.code);
-        await db.from("engine_jobs").update({ status: "failed", error: SAFE_CODES[code], error_code: code, finished_at: new Date().toISOString() })
-          .eq("run_id", runId).eq("engine", engine);
-        safeLog(code, "engine", { run_id: runId, engine, attempt });
-      }
-      const { data: job } = await db.from("engine_jobs").select("status").eq("run_id", runId).eq("engine", engine).single();
-      if (!res.error && job && job.status !== "failed") return;
-      if (attempt === MAX_ATTEMPTS) failed.push(engine);
-    }
-  };
-  // exclusion reads SAM rows written before it; the rest can run in parallel
-  const pool = [...todo];
-  const workers = Array.from({ length: 3 }, async () => { while (pool.length) await runOne(pool.shift()!); });
-  await Promise.all(workers);
-  return failed;
+/** One attempt of one engine (queue worker). Same run_engine SQL as before; 5-minute cap. */
+export async function runEngineOnce(db: SupabaseClient, runId: string, engine: string): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const call = db.rpc("run_engine", { p_run: runId, p_engine: engine });
+  const timeout = new Promise<{ error: { message: string } }>((r) => { timer = setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS); });
+  const res = await Promise.race([call, timeout]) as { error: { message: string; code?: string } | null };
+  if (timer) clearTimeout(timer);
+  if (res.error) {
+    // Never store/log res.error.message (may contain row values). Fixed code only.
+    const code = res.error.message === "timeout" ? "ENGINE_TIMEOUT" : codeForSqlState(res.error.code);
+    await db.from("engine_jobs").update({ status: "failed", error: SAFE_CODES[code as keyof typeof SAFE_CODES] ?? code, error_code: code, finished_at: new Date().toISOString() })
+      .eq("run_id", runId).eq("engine", engine);
+    safeLog(code as keyof typeof SAFE_CODES, "engine", { run_id: runId, engine });
+    return { status: "failed", code };
+  }
+  const { data: job } = await db.from("engine_jobs").select("status,error_code").eq("run_id", runId).eq("engine", engine).single();
+  if (!job || job.status === "failed") return { status: "failed", code: job?.error_code ?? "ENGINE_FAILED" };
+  return { status: job.status === "skipped" ? "skipped" : "done" };
 }
 
 // ---------------------------------------------------------------------
