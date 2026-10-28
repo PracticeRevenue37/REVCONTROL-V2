@@ -3580,6 +3580,7 @@ export type Database = {
           id: string
           org_id: string
           rows: number
+          skipped: Json
           started_at: string
           status: string
           trigger: string
@@ -3592,6 +3593,7 @@ export type Database = {
           id?: string
           org_id: string
           rows?: number
+          skipped?: Json
           started_at?: string
           status?: string
           trigger?: string
@@ -3604,6 +3606,7 @@ export type Database = {
           id?: string
           org_id?: string
           rows?: number
+          skipped?: Json
           started_at?: string
           status?: string
           trigger?: string

@@ -5,7 +5,7 @@ import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { dateTime } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Loadable } from "@/components/ui";
-import { CONNECTION_STATUS, ERROR_TEXT, FHIR_VENDORS, type Connection } from "@/lib/connections";
+import { CONNECTION_STATUS, ERROR_TEXT, FHIR_VENDORS, skippedText, type Connection } from "@/lib/connections";
 
 /** Settings → Connections: practice owners set up feeds, see status/last sync, Sync now and Disconnect. */
 export function ConnectionsSettings() {
@@ -15,7 +15,14 @@ export function ConnectionsSettings() {
     const { data, error } = await supabase.from("connections")
       .select("id,org_id,type,vendor,status,last_sync_at,last_error,scopes,drop_path,details,created_at,updated_at").order("created_at");
     if (error) throw error;
-    return data as Connection[];
+    const ids = (data ?? []).map((c) => c.id);
+    const last: Record<string, Record<string, number>> = {};
+    if (ids.length) {
+      const { data: runs } = await supabase.from("sync_runs").select("connection_id,skipped,started_at")
+        .in("connection_id", ids).not("finished_at", "is", null).order("started_at", { ascending: false }).limit(200);
+      for (const r of runs ?? []) if (!(r.connection_id in last)) last[r.connection_id] = (r.skipped ?? {}) as Record<string, number>;
+    }
+    return (data as Connection[]).map((c) => ({ ...c, lastSkipped: last[c.id] ?? null }));
   }, []);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,23 +46,24 @@ export function ConnectionsSettings() {
           <div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
             <th className="th">Connection</th><th className="th">Status</th><th className="th">Last sync</th><th className="th"><span className="sr-only">Actions</span></th>
           </tr></thead><tbody>{rows.map((c) => { const [label, tone] = CONNECTION_STATUS[c.status]; return <tr key={c.id}>
-            <td className="td">{c.type === "sftp" ? "SFTP drop" : c.type === "clearinghouse" ? `Clearinghouse ERA · ${c.vendor === "availity" ? "Availity" : c.vendor}` : `SMART on FHIR · ${FHIR_VENDORS[c.vendor] ?? c.vendor}`}
+            <td className="td">{c.type === "sftp" ? "Drop folder" : c.type === "clearinghouse" ? `Clearinghouse ERA · ${c.vendor === "availity" ? "Availity" : c.vendor}` : `SMART on FHIR · ${FHIR_VENDORS[c.vendor] ?? c.vendor}`}
               {c.last_error && <div className="text-xs">{ERROR_TEXT[c.last_error] ?? "The last sync had a problem."}</div>}</td>
             <td className="td"><Badge tone={tone}>{label}</Badge></td>
-            <td className="td text-xs">{c.last_sync_at ? dateTime(c.last_sync_at) : "Never"}</td>
+            <td className="td text-xs">{c.last_sync_at ? dateTime(c.last_sync_at) : "Never"}
+              {skippedText(c.lastSkipped) && <div>{skippedText(c.lastSkipped)}</div>}</td>
             <td className="td"><div className="flex flex-wrap gap-2">
               {c.status !== "disconnected" && c.type !== "fhir" && <Button variant="secondary" loading={busy === `sync:${c.id}`} onClick={() => run(`sync:${c.id}`, async () => {
-                const r = await invoke<{ status: string; files: number; code: string | null }>("connectors", { action: "sync", connection_id: c.id });
-                return r.status === "skipped" ? (ERROR_TEXT[r.code ?? ""] ?? "Nothing to sync yet.") : `${r.files} new file${r.files === 1 ? "" : "s"} received.`;
+                const r = await invoke<{ status: string; files: number; code: string | null; skipped?: Record<string, number> }>("connectors", { action: "sync", connection_id: c.id });
+                return r.status === "skipped" ? (ERROR_TEXT[r.code ?? ""] ?? "Nothing to sync yet.") : `${r.files} new file${r.files === 1 ? "" : "s"} received.${skippedText(r.skipped) ? ` ${skippedText(r.skipped)}.` : ""}`;
               })}>Sync now</Button>}
               {c.status !== "disconnected" && <Button variant="ghost" loading={busy === `dis:${c.id}`} onClick={() => confirm("Disconnect this feed? Files already received stay in your Upload center.") && run(`dis:${c.id}`, async () => { await rpc("connection_disconnect", { p_id: c.id }); return "Disconnected."; })}>Disconnect</Button>}
             </div></td>
           </tr>; })}</tbody></table></div>)}</Loadable>
       </Card>
 
-      <Card title="SFTP drop" subtitle="One private folder for your practice. New 835 and 837 files are pulled every night (and when you press Sync now).">
-        {find("sftp") ? <p className="text-sm">Your folder is ready. Our team will send you the SFTP sign-in details separately; they are never shown here.</p>
-          : <Button loading={busy === "req:sftp:sftp_drop"} onClick={() => request("sftp", "sftp_drop")}>Set up SFTP drop</Button>}
+      <Card title="Drop folder" subtitle="One private folder for your practice. New 835 and 837 files are pulled every night (and when you press Sync now).">
+        {find("sftp") ? <p className="text-sm">Your folder is ready. Our team will send you the folder sign-in details separately; they are never shown here.</p>
+          : <Button loading={busy === "req:sftp:sftp_drop"} onClick={() => request("sftp", "sftp_drop")}>Set up drop folder</Button>}
       </Card>
 
       <Card title="Clearinghouse ERA (Availity)" subtitle="Request enrollment so 835 remittances arrive automatically. Until the clearinghouse approves it, this shows Pending enrollment.">
