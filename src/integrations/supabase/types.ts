@@ -1779,6 +1779,24 @@ export type Database = {
         }
         Relationships: []
       }
+      ops_alert_state: {
+        Row: {
+          kind: string
+          last_detail: string | null
+          last_sent_at: string
+        }
+        Insert: {
+          kind: string
+          last_detail?: string | null
+          last_sent_at?: string
+        }
+        Update: {
+          kind?: string
+          last_detail?: string | null
+          last_sent_at?: string
+        }
+        Relationships: []
+      }
       org_assignments: {
         Row: {
           assignment: string
@@ -3391,6 +3409,10 @@ export type Database = {
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       check_staff_mfa_removals: { Args: never; Returns: number }
+      claim_ops_alert: {
+        Args: { p_detail?: string; p_kind: string }
+        Returns: boolean
+      }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -3486,6 +3508,7 @@ export type Database = {
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       onboarding_status: { Args: never; Returns: Json }
+      ops_health_snapshot: { Args: never; Returns: Json }
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
       owner_email: { Args: { p_org: string }; Returns: string }
       purge_org_phi: {

@@ -218,6 +218,13 @@
       "when": 1793181410245,
       "tag": "0030_audit_job_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793183336290,
+      "tag": "0031_observability",
+      "breakpoints": true
     }
   ]
 }
