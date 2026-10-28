@@ -1,5 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
+import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
 const { Deno, getHandler } = makeDeno();
@@ -26,17 +27,7 @@ const CONCURRENCY = 5;
 const VARIANCES = new Set(["match", "overcode", "undercode", "unsupported", "missing_code"]);
 
 // ---------- crypto ----------
-const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g) ?? [], (x) => parseInt(x, 16));
-let key: CryptoKey | null = null;
-async function decryptPhi(v: string | null): Promise<string> {
-  if (!v) return "";
-  if (!key) {
-    const raw = await phiKeyBytes();
-    key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-  }
-  const b = fromHex(v.replace(/^\\x/, ""));
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12)));
-}
+const decryptPhi = (v: string | null, keyId?: string | null) => decryptWithKey(v, keyId);
 
 // ---------- schema validation (PRD 9.5) ----------
 export function validateReview(j: any): string[] {
