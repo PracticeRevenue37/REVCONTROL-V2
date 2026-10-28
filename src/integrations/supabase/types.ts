@@ -3756,6 +3756,13 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       staff_mfa_required: { Args: never; Returns: boolean }
+      staging_make_test_staff: {
+        Args: {
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user: string
+        }
+        Returns: undefined
+      }
       start_audit: { Args: never; Returns: string }
       start_chart_review: { Args: { p_run: string }; Returns: number }
       start_reaudit: { Args: { p_baseline_run: string }; Returns: string }

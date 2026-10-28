@@ -26,9 +26,9 @@ def guard():
     if urlparse(APP).hostname in ('rcm-audit.lovable.app', 'localhost', '127.0.0.1') or 'mcqibmwriatitztyacyd' in BACKEND \
        or '51e0241f-fb2f-410b-8ec9-c7580831a3bf' in APP:
         print('BLOCKED: production or the editor preview is never an E2E target.'); sys.exit(1)
-    h = requests.get(APP + '/api/public/health', timeout=30)
-    if h.ok and h.json().get('environment') == 'production':
-        print('BLOCKED: the target app reports APP_ENV=production.'); sys.exit(1)
+    r = requests.get(f'{BACKEND}/rest/v1/engine_settings?key=eq.env.is_staging&select=value', headers=H(), timeout=30)
+    if not r.ok or not r.json() or r.json()[0].get('value') is not True:
+        print("BLOCKED: target backend is not marked staging (engine_settings 'env.is_staging' = true)."); sys.exit(1)
 
 H = lambda: {'apikey': SERVICE, 'Authorization': f'Bearer {SERVICE}', 'Content-Type': 'application/json'}
 def admin_api(method, path, **kw):
@@ -124,7 +124,6 @@ async def main():
             @step('Questionnaire')
             async def questionnaire():
                 await page.goto(APP + '/app/onboarding?step=questionnaire')
-                groups = page.locator('fieldset, [role=radiogroup]')
                 radios = page.locator('input[type=radio]')
                 await expect(radios.first).to_be_visible(timeout=30000)
                 names = set(await radios.evaluate_all('els => els.map(e => e.name)'))
@@ -194,8 +193,11 @@ async def main():
             await browser.close()
     finally:
         for uid in created:
-            try: admin_api('POST', '/rest/v1/rpc/staging_delete_test_user', json={'p_user': uid})
-            except Exception: RESULTS.append(('Cleanup', 'FAILED', 'could not delete a synthetic test user; delete it on staging'))
+            try: admin_api('DELETE', f'/auth/v1/admin/users/{uid}')
+            except Exception:
+                # Signed BAA rows keep the profile; soft-delete removes the sign-in and anonymizes the account instead.
+                try: admin_api('DELETE', f'/auth/v1/admin/users/{uid}', json={'should_soft_delete': True})
+                except Exception: RESULTS.append(('Cleanup', 'FAILED', 'could not delete a synthetic test user; delete it on staging'))
         report = '\n'.join(f'| {n} | {r} | {d} |' for n, r, d in RESULTS)
         summary = os.environ.get('GITHUB_STEP_SUMMARY')
         if summary: Path(summary).open('a').write('| E2E step | Result | Detail |\n|---|---|---|\n' + report + '\n')
