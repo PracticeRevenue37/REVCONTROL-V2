@@ -79,3 +79,14 @@
 - [ ] Staging environment: create staging project + GitHub secrets per docs/ENVIRONMENTS.md (blocked: needs staging project and repository secrets)
 - [x] Observability (PRD 18.3): Sentry relay with PHI scrubbing, JSON request/job logs, security events + admin login panels, /api/public/health + dashboard panel, throttled admin alerts (email/Slack) with staging test trigger.
 - [ ] Observability live checks — blocked: SENTRY_DSN not set (forced test error unverified); no staging project to trigger alerts; alert email needs verified sending domain.
+
+# Phase 1 – fixes before publish
+- [x] Published-app compatibility review with migrations 0030–0034 (static review; queue empty)
+- [x] Queue: cron only calls worker when a job waits; 5-min limit cancels the DB query, retries once; Admin queue list with ages
+- [x] Migration numbering: supabase-source/migrations renumbered 0001–0038, unique, mirrors live
+- [x] Client error endpoint: 30/min per IP, 8 KB cap
+- [x] Payer names to confirm shown outside the score
+- [x] Admin unlock for locked accounts
+- [x] Script policy without 'unsafe-inline' (nonce + hash)
+- [ ] Live signed-in checks of published app and new admin screens — blocked: needs publish + admin session with authenticator
+- [ ] Fresh-database build of renumbered migrations — blocked: runs in CI (needs a pull request); not runnable here
