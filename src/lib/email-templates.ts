@@ -111,6 +111,11 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
       { kind: "p", text: `This month's monitoring update for ${practice} is ready in the secure portal: trends for the last 12 months and any changes that need attention.` },
       { kind: "button", label: "View my trends", href: u("/app/trends") },
       { kind: "note", text: "For your privacy this email contains no patient details or figures." }]);
+    case "admin_monitoring_review": return mk(d.reminder ? "Reminder: a monthly audit is still waiting for review" : "A monthly audit is waiting for review",
+      d.reminder ? "A monthly audit has waited more than 2 business days" : "A monthly audit is waiting for review", [
+      { kind: "p", text: d.reminder ? "A monthly audit has been waiting for staff review for more than 2 business days. The practice will not see it until it is published." : "A monthly audit was held for staff review instead of publishing automatically. The reason is shown in the review queue." },
+      { kind: "button", label: "Open the review queue", href: u("/admin/exclusions") },
+      { kind: "note", text: "This email contains no patient details or figures." }]);
     case "admin_new_signup": return mk("New practice signup on REVLENS", "A new practice signed up", [
       { kind: "p", text: "A new practice just created an account. Details are in the admin portal." },
       { kind: "button", label: "Open organizations", href: u("/admin/orgs") }]);
@@ -119,5 +124,5 @@ export function renderEmail(template: string, d: EmailData, base: string): Rende
 }
 
 export const EMAIL_TEMPLATES = ["welcome", "baa_signed", "upload_problem", "report_ready", "tier2_report_ready", "sample_ready", "reminder_upload",
-  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline", "monitoring_summary"] as const;
+  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline", "monitoring_summary", "admin_monitoring_review"] as const;
 export const SAMPLE_DATA: EmailData = { practice: "Harborlight Hearing Center", role: "staff", inviter: "Dana Lee", status: "needs_mapping", file_label: "charge detail", title: "Reference data overdue", message: "Reference tables have not been refreshed in 30 days." };
