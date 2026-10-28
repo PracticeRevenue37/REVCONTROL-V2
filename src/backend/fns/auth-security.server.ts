@@ -52,7 +52,7 @@ export async function handleAuthSecurity(request: Request) {
     const s = state as { allowed?: boolean; captcha?: boolean; retry_after?: number } | null;
     if (stateError || !s) return safeSecurityError(503);
     const captchaEnabled = !!(process.env['TURNSTILE_SECRET_KEY'] && import.meta.env.VITE_TURNSTILE_SITE_KEY);
-    if (!s.allowed) return json({ error: 'Please try again later.', captcha: s.captcha && captchaEnabled, retry_after: s.retry_after }, 429);
+    if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: s.captcha && captchaEnabled, retry_after: s.retry_after }, 429);
     const finish = (failed: boolean) => supabaseAdmin.rpc('security_login_finish', { p_email_hash: emailHash, p_ip_hash: ipHash, p_failed: failed, p_email: email });
     if (s.captcha && captchaEnabled) {
       const form = new FormData(); form.set('secret', process.env['TURNSTILE_SECRET_KEY'] ?? ''); form.set('response', b.token ?? '');
