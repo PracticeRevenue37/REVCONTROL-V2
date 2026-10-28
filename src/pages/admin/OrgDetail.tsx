@@ -126,10 +126,10 @@ export default function OrgDetail() {
                   <div className="mt-3 grid gap-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
                     {r.engines.map((e) => (
                       <div key={e.engine} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
-                        <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}</span></span>
+                        <span>{ENGINE_LABEL[e.engine] ?? e.engine}: <span className={e.status === "failed" ? "text-red-700" : ""}>{e.status}{e.status === "failed" && e.attempts ? ` after ${e.attempts} ${e.attempts === 1 ? "try" : "tries"}` : ""}</span></span>
                         {admin && (() => { const k = `${r.id}:${e.engine}`; const st = rerun?.key === k ? rerun : null; return <span className="flex items-center gap-2">
                           {st?.text && <span role="status" className={st.state === "error" ? "text-red-700" : "text-ink-muted"}>{st.text}</span>}
-                          <Button className="text-brand-700" title={e.error ?? ""} disabled={st?.state === "busy"} onClick={() => rerunEngine(r.id, e.engine)}>{st?.state === "busy" ? "Starting…" : "re-run"}</Button></span>; })()}
+                          <Button className="text-brand-700" title={e.error ?? ""} disabled={st?.state === "busy"} onClick={() => rerunEngine(r.id, e.engine)}>{st?.state === "busy" ? "Starting…" : "Re-run this engine"}</Button></span>; })()}
                       </div>
                     ))}
                   </div>
