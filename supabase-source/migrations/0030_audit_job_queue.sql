@@ -1,8 +1,5 @@
 -- lovable-cron-fallback-reviewed: user-required one-minute backstop; start-audit also wakes the worker immediately and the job only calls out when work is waiting
 -- 0030 Audit job queue (PRD 15 "Queue and job rules", PRD 18.1)
--- Audits run as queued jobs: one prepare job (registry lookups), one job per engine,
--- then scoring -> narrative -> publish. Engine SQL (run_engine / engine_*) is unchanged;
--- the worker calls run_engine exactly as before.
 create extension if not exists pgmq;
 select pgmq.create('audit_jobs');
 
@@ -30,15 +27,11 @@ create index audit_job_runs_org_idx on public.audit_job_runs (org_id);
 grant select on public.audit_job_runs to authenticated;
 grant all on public.audit_job_runs to service_role;
 alter table public.audit_job_runs enable row level security;
--- practice_owner / practice_member: own organization. coder / sales: assigned organizations
--- (is_member covers profile org + org_assignments). admin: everything.
 create policy "Members read own audit jobs" on public.audit_job_runs for select to authenticated
   using (public.is_member(org_id));
 create policy "Admins read all audit jobs" on public.audit_job_runs for select to authenticated
   using (public.is_admin());
--- No insert/update/delete policies: only the server worker (service role) writes.
 
--- Send (or re-send) one job row to the queue. A row only accepts its newest message.
 create or replace function public.audit_job_send(p_row uuid, p_delay integer default 0) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_msg bigint;
@@ -49,7 +42,6 @@ begin
    where id = p_row;
 end $$;
 
--- When every engine job is finished and none failed, queue scoring exactly once.
 create or replace function public.audit_try_finalize(p_run uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare v_org uuid; v_id uuid;
@@ -63,7 +55,6 @@ begin
   return false;
 end $$;
 
--- Create/refresh the jobs of a run. Safe to call repeatedly (start, restart, admin re-run, resume).
 create or replace function public.enqueue_audit_run(p_run uuid) returns integer
 language plpgsql security definer set search_path = public as $$
 declare v_org uuid; v_prep text; r record; n integer := 0; v_reset boolean := false;
@@ -77,14 +68,12 @@ begin
     insert into audit_job_runs (run_id, org_id, engine, kind)
       select p_run, v_org, e.engine, 'engine' from engine_jobs e where e.run_id = p_run
       on conflict (run_id, engine) do nothing;
-    -- Admin re-run: engine_jobs put back to queued while the job row already finished.
     update audit_job_runs j set status = 'queued', attempts = 0, error_code = null, msg_id = null,
            started_at = null, finished_at = null, duration_ms = null
       from engine_jobs e
      where j.run_id = p_run and j.kind = 'engine' and e.run_id = p_run and e.engine = j.engine
        and e.status = 'queued' and j.status in ('done','failed','skipped');
     if found then v_reset := true; end if;
-    -- A re-run must score and publish again.
     if v_reset then delete from audit_job_runs where run_id = p_run and kind = 'step'; end if;
   elsif v_prep = 'failed' then
     update audit_job_runs set status = 'queued', attempts = 0, error_code = null, msg_id = null
@@ -101,8 +90,6 @@ begin
   return n;
 end $$;
 
--- Take up to p_limit ready jobs. A message seen again after its 6-minute visibility window
--- means the previous worker died mid-job: that counts as an attempt and the job is retried.
 create or replace function public.audit_claim_jobs(p_limit integer default 5)
 returns table (row_id uuid, run_id uuid, org_id uuid, engine text, kind text, attempts integer)
 language plpgsql security definer set search_path = public as $$
@@ -127,7 +114,6 @@ begin
   end loop;
 end $$;
 
--- Record a finished attempt and queue whatever comes next. p_status: done | skipped | failed.
 create or replace function public.audit_job_finish(p_row uuid, p_status text, p_error text default null, p_result jsonb default null)
 returns text
 language plpgsql security definer set search_path = public as $$
@@ -157,7 +143,6 @@ begin
   update audit_job_runs set error_code = left(coalesce(p_error, 'INTERNAL_ERROR'), 40), finished_at = now(),
          duration_ms = (extract(epoch from (now() - started_at)) * 1000)::int where id = p_row;
   if j.attempts < 3 then
-    -- retry with backoff: 30 s, then 60 s
     if j.msg_id is not null then perform pgmq.delete('audit_jobs', j.msg_id); end if;
     perform public.audit_job_send(p_row, 30 * (2 ^ (j.attempts - 1))::int);
     return 'retry';
@@ -168,7 +153,6 @@ begin
   return 'failed';
 end $$;
 
--- Wake the worker over HTTP only when a job is ready (used by start-audit and worker chaining).
 create or replace function public.audit_wake_worker() returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -186,5 +170,4 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
--- Every minute: wake the worker only when audit work is waiting (backstop for the immediate call).
 select cron.schedule('audit-worker', '* * * * *', $cron$ select public.audit_wake_worker() $cron$);

@@ -42,7 +42,7 @@ async function fetchJson(url: string, ms = 10000): Promise<any> {
   return res.json();
 }
 
-async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
+export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
   const { data: provs } = await db.from("providers").select("npi").eq("org_id", orgId).not("npi", "is", null);
   const npis = [...new Set((provs ?? []).map((p: { npi: string }) => p.npi.trim()).filter((n: string) => /^\d{10}$/.test(n)))];
   const { data: cached } = await db.from("npi_lookups").select("npi,fetched_at,error").in("npi", npis.length ? npis : ["-"]);
@@ -82,7 +82,7 @@ async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
 }
 
 /** SAM.gov exclusions (live per check). Adds exclusion_checks rows with source SAM. */
-async function samChecks(db: SupabaseClient, runId: string, orgId: string) {
+export async function samChecks(db: SupabaseClient, runId: string, orgId: string) {
   const key = Deno.env.get("SAM_API_KEY");
   if (!key) return;
   await db.from("exclusion_checks").delete().eq("run_id", runId).eq("source", "SAM");
@@ -326,11 +326,11 @@ export async function publish(db: SupabaseClient, runId: string, changeNote: str
   }
 }
 
-async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: number }, runId: string, changeNote: string | null, actor: string | null) {
+async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: number }, runId: string, changeNote: string | null, actor: string | null, narrative?: Payload) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
-  payload.narrative = await narrate(db, payload);
+  payload.narrative = narrative ?? await narrate(db, payload);
   const { data: hold } = await db.rpc("run_hold_reason", { p_run: runId });
   const { data: prev } = await db.from("reports").select("version").eq("run_id", runId).order("version", { ascending: false }).limit(1);
   const now = new Date().toISOString();
@@ -356,26 +356,31 @@ async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: num
   return { report_id: ins.data.id, version: ins.data.version, held: !!hold, narrative_source: payload.narrative.source };
 }
 
+/** Queue step "_narrative": build the payload and write the summary (stored on the job row). */
+export async function buildNarrative(db: SupabaseClient, runId: string) {
+  const built = await db.rpc("build_report_payload", { p_run: runId });
+  if (built.error) throw new Error(codeForSqlState(built.error.code));
+  return narrate(db, built.data as Payload);
+}
+
+/** Queue step "_publish": idempotent - skips when a newer version already exists. */
+export async function publishQueued(db: SupabaseClient, runId: string, baseVersion: number, narrative: Payload | undefined) {
+  const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
+  if (!run) throw new Error("NOT_FOUND");
+  const { data: latest } = await db.from("reports").select("id,version").eq("run_id", runId).order("version", { ascending: false }).limit(1).maybeSingle();
+  if (latest && latest.version > baseVersion) return { already_published: true, report_id: latest.id, version: latest.version };
+  return buildAndSave(db, run, runId, null, null, narrative);
+}
+
+/** Tier 1 start / restart / admin re-run / resume: hand the run to the audit job queue. */
 export async function runAudit(db: SupabaseClient, runId: string) {
   const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
   if (!run || run.tier !== 1) throw new Error("NOT_FOUND");
   if (!["queued", "running", "failed"].includes(run.status)) return { status: run.status };
-  await db.from("audit_runs").update({ status: "running", started_at: new Date().toISOString() }).eq("id", runId);
-  try { await refreshNpiLookups(db, run.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "nppes", { run_id: runId }); }
-  try { await samChecks(db, runId, run.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "sam", { run_id: runId }); }
-  const failed = await runEngines(db, runId);
-  if (failed.length) {
-    await db.from("audit_runs").update({ status: "failed" }).eq("id", runId);
-    await db.from("audit_log").insert({ org_id: run.org_id, action: "run_failed:" + failed.join(","), entity: "audit_runs", entity_id: runId });
-    return { status: "failed", failed };
-  }
-  await db.from("audit_runs").update({ status: "scoring" }).eq("id", runId);
-  const scored = await db.rpc("score_audit", { p_run: runId });
-  if (scored.error) {
-    await db.from("audit_runs").update({ status: "failed" }).eq("id", runId);
-    throw new Error(codeForSqlState(scored.error.code));
-  }
-  return { status: "published", ...(await publish(db, runId, null, null)) };
+  const q = await db.rpc("enqueue_audit_run", { p_run: runId });
+  if (q.error) throw new Error(codeForSqlState(q.error.code));
+  await db.rpc("audit_wake_worker");
+  return { status: "queued", sent: q.data };
 }
 
 // ---------------------------------------------------------------------
