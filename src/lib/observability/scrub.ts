@@ -53,7 +53,7 @@ type Frame = { filename?: string; function?: string; lineno?: number; colno?: nu
 
 function frames(stack: string | undefined): Frame[] {
   if (!stack) return [];
-  return stack.split('\n').slice(1, 30).map(line => {
+  return stack.split("\n").slice(1, 30).map((line): Frame | null => {
     const m = line.match(/at\s+(?:(.*?)\s+\()?(.*?):(\d+):(\d+)\)?$/) ?? line.match(/(.*?)@(.*?):(\d+):(\d+)$/);
     if (!m) return null;
     return { function: scrubText(m[1] || '?', 80), filename: scrubUrl(m[2]) ?? '?', lineno: Number(m[3]), colno: Number(m[4]) };
