@@ -10,7 +10,8 @@ import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/compone
 
 const STALL_MS = 3 * 60 * 1000;
 
-type Job = { engine: string; status: string; started_at: string | null; finished_at: string | null; error: string | null };
+type Job = { engine: string; status: string; started_at: string | null; finished_at: string | null; duration_ms?: number | null; attempts?: number };
+const PARALLEL = 5;   // the audit worker runs up to 5 jobs at once
 
 /** One row per engine with status and a spinner; estimated time remaining (PRD 12.2). */
 export default function RunStatus() {
@@ -18,11 +19,17 @@ export default function RunStatus() {
   const state = useAsync(async () => {
     const [r, j, f] = await Promise.all([
       supabase.from("audit_runs").select("*").eq("id", runId!).single(),
-      supabase.from("engine_jobs").select("engine,status,started_at,finished_at,error").eq("run_id", runId!).order("engine"),
+      supabase.from("audit_job_runs").select("engine,status,started_at,finished_at,duration_ms,attempts").eq("run_id", runId!).eq("kind", "engine").order("engine"),
       supabase.from("findings").select("engine,dollar_impact,direction").eq("run_id", runId!),
     ]).then(([r, j, f]) => [r, j, f] as const);
     if (r.error) throw r.error;
-    return { run: r.data as AuditRun, jobs: (j.data ?? []) as Job[], findings: ((f as { data: unknown }).data ?? []) as { engine: string; dollar_impact: number | null; direction: string | null }[] };
+    let jobs = (j.data ?? []) as Job[];
+    // Audits from before the job queue (or still preparing) fall back to the engine list.
+    if (!jobs.length) {
+      const old = await supabase.from("engine_jobs").select("engine,status,started_at,finished_at").eq("run_id", runId!).order("engine");
+      jobs = (old.data ?? []) as Job[];
+    }
+    return { run: r.data as AuditRun, jobs, findings: ((f as { data: unknown }).data ?? []) as { engine: string; dollar_impact: number | null; direction: string | null }[] };
   }, [runId]);
   const run = state.data?.run;
   const jobs = state.data?.jobs ?? [];
@@ -51,10 +58,13 @@ export default function RunStatus() {
     }
   };
 
-  const finished = jobs.filter((j) => j.finished_at && j.started_at);
-  const avg = finished.length ? finished.reduce((s, j) => s + (Date.parse(j.finished_at!) - Date.parse(j.started_at!)), 0) / finished.length : 3000;
+  // Real per-engine timing from the job queue: average finished duration x jobs left / parallel slots.
+  const durations = jobs.filter((j) => ["done", "skipped"].includes(j.status)).map((j) =>
+    j.duration_ms ?? (j.finished_at && j.started_at ? Date.parse(j.finished_at) - Date.parse(j.started_at) : null)).filter((d): d is number => d !== null);
+  const avg = durations.length ? durations.reduce((s, d) => s + d, 0) / durations.length : 3000;
   const left = jobs.filter((j) => ["queued", "running"].includes(j.status)).length;
-  const eta = Math.max(5, Math.round((left * avg) / 3 / 1000) + 5);
+  const eta = Math.max(5, Math.round((Math.ceil(left / PARALLEL) * avg) / 1000) + 5);
+  const engineFailed = jobs.some((j) => j.status === "failed");
 
   return (
     <div>
@@ -63,7 +73,7 @@ export default function RunStatus() {
         <div className="space-y-6">
           <OpportunityCard jobs={jobs} findings={findings} />
           {run.status === "complete" && <Alert kind="success" title="Your report is ready"><LinkButton to={`/app/audits/${run.id}/report`} className="mt-2">Open my report</LinkButton></Alert>}
-          {(run.status === "qa_pending" || run.status === "failed") && (
+          {(run.status === "qa_pending" || run.status === "failed" || engineFailed) && (
             <Alert kind="info" title="We're finishing your report">Our team is doing a final check. We'll email you as soon as it is ready. Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.</Alert>
           )}
           {stalled && (
@@ -76,7 +86,7 @@ export default function RunStatus() {
               </Button>
             </Alert>
           )}
-          {busy && !stalled && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
+          {busy && !stalled && !engineFailed && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
           <Card title="Checks">
             <ul className="divide-y divide-slate-100">
               {jobs.map((j) => (
