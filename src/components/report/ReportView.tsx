@@ -20,14 +20,17 @@ import { Recovery } from "./Recovery";
 import { Recommendations } from "./Recommendations";
 import { Approach } from "./Approach";
 import { ENGINE_LABEL } from "@/lib/format";
+import { DataQualityBox } from "@/components/quality/DataQuality";
+import type { DataQuality } from "@/lib/data-quality";
 
 type Key = "summary" | "score" | "teams" | "recovery" | "roles" | "approach" | "revenue" | "denials" | "underpay" | "coding" | "bundling" | "compliance" | "workflow" | "scorecards"
   | "encounters" | "compare" | "plan" | "findings" | "checks";
 
 /** One component renders the web report and the PDF (print) from the same payload (PRD 11). */
-export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = true }: {
+export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = true, dataQuality, orgId }: {
   p: ReportPayload; runId?: string; cta?: ReactNode; onAppealList?: (kind: "underpayments" | "denials") => void;
-  readOnly?: boolean; liveData?: boolean }) {
+  readOnly?: boolean; liveData?: boolean; dataQuality?: DataQuality | null; orgId?: string }) {
+  const dq = dataQuality ?? p.data_quality ?? null;
   const [tab, setTab] = useState<Key>("summary");
   const [draft, setDraft] = useState<ActionDraft | null>(null);
   const tier2 = p.meta.tier === 2;
@@ -66,6 +69,9 @@ export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = t
   };
   return (
     <div>
+      {dq && <div className="mb-4">
+        <DataQualityBox dq={dq} orgId={liveData ? orgId : undefined} />
+      </div>}
       <div className="no-print">
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
         {render(tab)}

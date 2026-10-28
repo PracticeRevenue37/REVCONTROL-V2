@@ -26,6 +26,8 @@ export type Scorecard = {
 export type Narrative = { paragraphs: string[]; next_steps: string[]; source: "claude" | "template"; model: string | null };
 
 export type ReportPayload = {
+  /** Optional data-quality snapshot (live reports read it from the run; the sample carries it here). */
+  data_quality?: import('@/lib/data-quality').DataQuality | null;
   meta: { run_id: string; tier: 1 | 2; practice: string; specialty: string | null; period_start: string; period_end: string;
           generated_at: string; data_warning: string | null; baseline_run_id: string | null; ref_versions: Record<string, string | null> | null };
   headline: { usd: number; label: string; buckets: Record<string, number>; compliance: Partial<Record<Severity, number>> };
