@@ -131,7 +131,7 @@ export function PlanNotice({ orgId }: { orgId: string }) {
 /** Shows Trends/Alerts only for practices on the monitoring plan; otherwise a short explanation. */
 export function MonitoringGate({ orgId, what, children }: { orgId: string; what: "Trends" | "Alerts"; children: ReactNode }) {
   const state = useAsync(async () => (await supabase.from("organizations").select("plan").eq("id", orgId).maybeSingle()).data?.plan ?? "free", [orgId]);
-  if (state.loading && state.data === undefined) return null;
+  if (state.loading) return null;
   if (state.data !== "monitoring") return <Alert>{what} come with monthly monitoring, which is not on for this practice. With monitoring, REVLENS runs an audit each month and shows {what === "Trends" ? "12-month trends with target lines" : "alerts when a figure moves outside its normal range"}. Ask your REVLENS contact to turn it on.</Alert>;
   return <>{children}</>;
 }
