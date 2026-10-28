@@ -478,6 +478,7 @@ export type Database = {
           id: string
           ocr_used: boolean | null
           org_id: string
+          phi_key_id: string
           sample_encounter_id: string | null
           text_enc: string | null
         }
@@ -489,6 +490,7 @@ export type Database = {
           id?: string
           ocr_used?: boolean | null
           org_id: string
+          phi_key_id?: string
           sample_encounter_id?: string | null
           text_enc?: string | null
         }
@@ -500,6 +502,7 @@ export type Database = {
           id?: string
           ocr_used?: boolean | null
           org_id?: string
+          phi_key_id?: string
           sample_encounter_id?: string | null
           text_enc?: string | null
         }
@@ -608,6 +611,7 @@ export type Database = {
           patient_hash: string | null
           patient_name_enc: string | null
           payer_id: string | null
+          phi_key_id: string
           pos: string | null
           provider_id: string | null
           source_file_id: string | null
@@ -625,6 +629,7 @@ export type Database = {
           patient_hash?: string | null
           patient_name_enc?: string | null
           payer_id?: string | null
+          phi_key_id?: string
           pos?: string | null
           provider_id?: string | null
           source_file_id?: string | null
@@ -642,6 +647,7 @@ export type Database = {
           patient_hash?: string | null
           patient_name_enc?: string | null
           payer_id?: string | null
+          phi_key_id?: string
           pos?: string | null
           provider_id?: string | null
           source_file_id?: string | null
@@ -3019,6 +3025,7 @@ export type Database = {
           last_name: string
           npi: string | null
           org_id: string
+          phi_key_id: string
           role: string | null
           source_file_id: string | null
         }
@@ -3029,6 +3036,7 @@ export type Database = {
           last_name: string
           npi?: string | null
           org_id: string
+          phi_key_id?: string
           role?: string | null
           source_file_id?: string | null
         }
@@ -3039,6 +3047,7 @@ export type Database = {
           last_name?: string
           npi?: string | null
           org_id?: string
+          phi_key_id?: string
           role?: string | null
           source_file_id?: string | null
         }
@@ -3680,6 +3689,7 @@ export type Database = {
         Returns: Json
       }
       security_require_step_up: { Args: never; Returns: undefined }
+      security_revoke_all_sessions: { Args: never; Returns: undefined }
       security_revoke_other_sessions: { Args: never; Returns: undefined }
       security_session_valid: { Args: never; Returns: boolean }
       security_take_rate: {

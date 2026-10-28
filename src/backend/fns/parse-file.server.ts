@@ -2,6 +2,7 @@
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload } from '@/lib/file-security';
+import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -452,22 +453,10 @@ const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).to
 // 5. PHI protection: AES-256-GCM encryption + salted SHA-256 hash
 // ---------------------------------------------------------------------
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-let cryptoKey: CryptoKey | null = null;
-async function getKey(): Promise<CryptoKey> {
-  if (cryptoKey) return cryptoKey;
-  const b64 = Deno.env.get("PHI_KEY");
-  if (!b64) throw new Error("PHI_KEY secret is not set");
-  const raw = await phiKeyBytes();
-  if (raw.length !== 32) throw new Error("PHI_KEY must be 32 bytes (base64)");
-  cryptoKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-  return cryptoKey;
-}
-/** Postgres bytea hex literal: \x + iv(12) + ciphertext */
+/** Postgres bytea hex literal: \x + iv(12) + ciphertext, encrypted with the current key (row stores phi_key_id). */
 export async function encryptPhi(plain: string | undefined | null): Promise<string | null> {
   if (!plain) return null;
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await getKey(), new TextEncoder().encode(plain)));
-  return "\\x" + toHex(iv) + toHex(ct);
+  return encryptWithCurrent(plain);
 }
 export async function hashPatient(orgId: string, key: string): Promise<string> {
   const salt = Deno.env.get("PHI_SALT");
@@ -535,7 +524,7 @@ async function writeClaims(db: SupabaseClient, orgId: string, fileId: string, cl
     valid.push(c);
     claimRows.push({
       org_id: orgId, source_file_id: fileId, claim_number: c.claim_number, dos: c.dos, pos: c.pos || null,
-      patient_account_enc: await encryptPhi(c.acct), patient_name_enc: await encryptPhi(c.patient_name),
+      patient_account_enc: await encryptPhi(c.acct), patient_name_enc: await encryptPhi(c.patient_name), phi_key_id: currentKeyId(),
       patient_hash: await hashPatient(orgId, c.patient_key || c.acct), provider_id: providerId,
       payer_id: await payerId(c.payer), claim_created: c.created,
       total_charge: Math.round(c.lines.reduce((s, l) => s + l.charge, 0) * 100) / 100,
@@ -761,7 +750,7 @@ async function writeStaffRoster(db: SupabaseClient, orgId: string, fileId: strin
     const npi = get(r, "npi");
     if (npi && !/^\d{10}$/.test(npi)) errors.push({ row: firstDataRow + i + 1, reason: "NPI should be 10 digits (kept without NPI)" });
     out.push({ org_id: orgId, source_file_id: fileId, first_name: first, last_name: last, role: get(r, "role") || null,
-      npi: /^\d{10}$/.test(npi) ? npi : null, dob_enc: await encryptPhi(parseDate(get(r, "dob")) ?? undefined) });
+      npi: /^\d{10}$/.test(npi) ? npi : null, dob_enc: await encryptPhi(parseDate(get(r, "dob")) ?? undefined), phi_key_id: currentKeyId() });
   }
   must(await db.from("staff_roster").delete().eq("org_id", orgId).eq("source_file_id", fileId), "clear roster");
   await inChunks(out, async (c) => { must(await db.from("staff_roster").insert(c), "insert staff_roster"); });

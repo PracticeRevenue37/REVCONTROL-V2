@@ -52,7 +52,7 @@ export async function handleAuthSecurity(request: Request) {
     const s = state as { allowed?: boolean; captcha?: boolean; retry_after?: number } | null;
     if (stateError || !s) return safeSecurityError(503);
     const captchaEnabled = !!(process.env['TURNSTILE_SECRET_KEY'] && import.meta.env.VITE_TURNSTILE_SITE_KEY);
-    if (!s.allowed) return json({ error: 'Please try again later.', captcha: s.captcha && captchaEnabled, retry_after: s.retry_after }, 429);
+    if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: s.captcha && captchaEnabled, retry_after: s.retry_after }, 429);
     const finish = (failed: boolean) => supabaseAdmin.rpc('security_login_finish', { p_email_hash: emailHash, p_ip_hash: ipHash, p_failed: failed, p_email: email });
     if (s.captcha && captchaEnabled) {
       const form = new FormData(); form.set('secret', process.env['TURNSTILE_SECRET_KEY'] ?? ''); form.set('response', b.token ?? '');
@@ -67,12 +67,11 @@ export async function handleAuthSecurity(request: Request) {
       const failed = !!result.error || !result.data.session;
       const final = await finish(failed);
       if (final.error) return safeSecurityError(503);
-      const flags = final.data as { captcha?: boolean } | null;
+      const flags = final.data as { captcha?: boolean; locked?: boolean } | null;
       const obs = await import('./_shared/observability.server');
-      if (failed) {
-        const { data: st } = await supabaseAdmin.from('security_login_state').select('failures,locked_until').eq('email_hash', emailHash).maybeSingle();
-        if (st?.locked_until && st.failures === 10) await obs.recordSecurityEvent('account_locked', { emailHash, ipHash });
-      } else await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
+      // account_locked is recorded (and the user emailed) by security_login_finish itself
+      if (failed && flags?.locked) return json({ error: 'Too many unsuccessful attempts. For your security, sign-in is paused for 15 minutes.', locked: true, retry_after: 900 }, 429);
+      if (!failed) await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
       if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: flags?.captcha && captchaEnabled }, 401);
       return json({ session: result.data.session });
     }

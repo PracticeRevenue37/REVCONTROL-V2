@@ -159,6 +159,8 @@ async function hourly(db: SupabaseClient) {
   }
   res.alerts = (alerts ?? []).length;
 
+  // daily audit-log hash-chain verification (PRD 13.2)
+  res.audit_chain = await (await import("./_shared/alerts.server")).verifyAuditChainDaily(db);
   // retention (PRD 13.3) + approved deletion requests
   const { data: dueOrgs } = await db.rpc("retention_due");
   for (const id of (dueOrgs ?? []) as string[]) await purge(db, id, "retention");

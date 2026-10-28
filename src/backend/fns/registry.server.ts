@@ -13,6 +13,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "get-download-url": () => import("./get-download-url.server"),
   "manage-users": () => import("./manage-users.server"),
   "parse-file": () => import("./parse-file.server"),
+  "phi-rekey": () => import("./phi-rekey.server"),
   "refresh-reference": () => import("./refresh-reference.server"),
   "run-audit": () => import("./run-audit.server"),
   "send-email": () => import("./send-email.server"),

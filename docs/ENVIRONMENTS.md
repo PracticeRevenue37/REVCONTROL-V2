@@ -41,6 +41,7 @@ Server secrets (set in the backend's secret store, never in files):
 | `STAGING_EMAIL_ALLOWLIST` | comma list, e.g. `@revlens.test,qa@ucontrolbilling.com` |
 | `STAGING_TEST_PASSWORD` | 12+ characters; password for every seeded test user |
 | `PHI_KEY`, `SIGNUP_IP_SALT`, `LOVABLE_CRON_SECRET`, `TURNSTILE_SECRET_KEY` | **new random values — never copy production's** |
+| `PHI_KEY_ID` (optional, default `k1`), `PHI_KEYS_PREVIOUS` (optional JSON of old keys during rotation) | see docs/SECURITY.md §5 |
 | `SENTRY_DSN` | optional — server-only; browser errors are relayed through `/api/public/client-error`. Missing = error reporting off. |
 | `APP_RELEASE` | optional release tag (server) |
 | `SLACK_WEBHOOK_URL` | optional — admin alerts also post to Slack |

@@ -22,29 +22,13 @@ export { getHandler };
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { unzipSync, strFromU8 } from "fflate";
 import { extractText, getDocumentProxy } from "unpdf";
+import { currentKeyId, decryptWithKey, encryptWithCurrent } from "./_shared/phi-keys.server";
 
 // ---------- crypto (AES-256-GCM, bytea hex "\x" + iv + ciphertext) ----------
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g) ?? [], (x) => parseInt(x, 16));
-let key: CryptoKey | null = null;
-async function getKey() {
-  if (key) return key;
-  const raw = await phiKeyBytes();
-  if (raw.length !== 32) throw new Error("PHI_KEY secret is missing or not 32 bytes");
-  key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-  return key;
-}
-export async function encryptPhi(plain: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await getKey(), new TextEncoder().encode(plain)));
-  return "\\x" + toHex(iv) + toHex(ct);
-}
-export async function decryptPhi(v: string | null): Promise<string> {
-  if (!v) return "";
-  const b = fromHex(v.replace(/^\\x/, ""));
-  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, await getKey(), b.slice(12));
-  return new TextDecoder().decode(pt);
-}
+export async function encryptPhi(plain: string): Promise<string> { return encryptWithCurrent(plain); }
+export async function decryptPhi(v: string | null, keyId?: string | null): Promise<string> { return decryptWithKey(v, keyId); }
 
 // ---------- text extraction ----------
 export async function extractNoteText(name: string, bytes: Uint8Array): Promise<string> {
@@ -87,12 +71,12 @@ const digits = (s: string) => s.replace(/\D/g, "");
 
 async function sampleRows(db: SupabaseClient, runId: string) {
   const rows = must(await db.from("sample_encounters")
-    .select("id,note_status,review_status,stratum,service_type,provider_id,providers(full_name),claims(id,claim_number,dos,patient_account_enc,patient_name_enc,claim_lines(line_no,cpt,modifiers,units))")
+    .select("id,note_status,review_status,stratum,service_type,provider_id,providers(full_name),claims(id,claim_number,dos,patient_account_enc,patient_name_enc,phi_key_id,claim_lines(line_no,cpt,modifiers,units))")
     .eq("run_id", runId).order("provider_id").order("pick_rank").order("id"), "load sample") as any[];
   const out = [];
   for (const r of rows) {
     const lines = [...(r.claims?.claim_lines ?? [])].sort((a: any, b: any) => a.line_no - b.line_no);
-    out.push({ encounter_id: r.id, dos: r.claims?.dos, account: await decryptPhi(r.claims?.patient_account_enc),
+    out.push({ encounter_id: r.id, dos: r.claims?.dos, account: await decryptPhi(r.claims?.patient_account_enc, r.claims?.phi_key_id),
       provider: r.providers?.full_name ?? null, stratum: r.stratum, service_type: r.service_type,
       codes: lines.map((l: any) => l.cpt + (l.modifiers?.length ? "-" + l.modifiers.join(",") : "") + (Number(l.units) > 1 ? ` x${l.units}` : "")).join(", "),
       note_status: r.note_status, review_status: r.review_status, _name_enc: r.claims?.patient_name_enc });
@@ -104,7 +88,7 @@ async function sampleRows(db: SupabaseClient, runId: string) {
 
 async function ingest(db: SupabaseClient, orgId: string, actor: string, encounterId: string, storagePath: string, originalName: string) {
   if (!storagePath.startsWith(`${orgId}/`)) throw new Error("Invalid storage path");
-  const enc = must(await db.from("sample_encounters").select("id,run_id,org_id,claims(patient_name_enc)").eq("id", encounterId).single(),
+  const enc = must(await db.from("sample_encounters").select("id,run_id,org_id,claims(patient_name_enc,phi_key_id)").eq("id", encounterId).single(),
     "load encounter") as any;
   if (enc.org_id !== orgId) throw new Error("Encounter not found");
   const dl = await db.storage.from("uploads").download(storagePath);
@@ -126,11 +110,11 @@ async function ingest(db: SupabaseClient, orgId: string, actor: string, encounte
   if (text.replace(/\s/g, "").length < 40) {
     throw new Error("No readable text found. This looks like a scanned PDF: please upload a text PDF, DOCX or TXT export of the note.");
   }
-  const name = await decryptPhi(enc.claims?.patient_name_enc ?? null);
+  const name = await decryptPhi(enc.claims?.patient_name_enc ?? null, enc.claims?.phi_key_id);
   must(await db.from('files').update({ validation_status: 'validated', status: 'parsed', row_count: 1 }).eq('id', file.id), 'validate note');
   must(await db.from("chart_notes").upsert({ sample_encounter_id: encounterId, org_id: orgId, file_id: file.id,
     text_enc: await encryptPhi(text), deidentified_enc: await encryptPhi(deidentify(text, name ? [name] : [])),
-    ocr_used: false, char_count: text.length }, { onConflict: "sample_encounter_id" }), "save note");
+    ocr_used: false, char_count: text.length, phi_key_id: currentKeyId() }, { onConflict: "sample_encounter_id" }), "save note");
   must(await db.from("sample_encounters").update({ note_status: "uploaded" }).eq("id", encounterId), "update encounter");
   await db.from("audit_log").insert({ actor_id: actor, org_id: orgId, action: "upload_chart_note", entity: "sample_encounters", entity_id: encounterId });
   return { encounter_id: encounterId, chars: text.length };

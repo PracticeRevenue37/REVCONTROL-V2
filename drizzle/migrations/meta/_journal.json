@@ -225,6 +225,13 @@
       "when": 1793183336290,
       "tag": "0031_observability",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793184068965,
+      "tag": "0032_hipaa_review_readiness",
+      "breakpoints": true
     }
   ]
 }
