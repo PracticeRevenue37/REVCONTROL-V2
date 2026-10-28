@@ -108,7 +108,7 @@ export default function OrgDetail() {
             {admin && x.baa.length > 0 && <Button className="mt-3" variant="secondary" loading={baaBusy} onClick={downloadBaa}>Download signed BAA (PDF)</Button>}
           </Card>
         </div>
-        {x.org.plan === "monitoring" && <div className="mt-4"><Card title="Monthly monitoring alerts" subtitle="Check these before publishing. The practice sees a month's alerts only after that month's report is published.">
+        {x.org.plan === "monitoring" && orgId && <div className="mt-4"><Card title="Monthly monitoring alerts" subtitle="Check these before publishing. The practice sees a month's alerts only after that month's report is published.">
           <AlertCentre orgId={orgId} compact /></Card></div>}
 
         <Card title="Audit runs" className="mt-6">
