@@ -61,7 +61,7 @@ export function ConnectionsSettings() {
           </tr>; })}</tbody></table></div>)}</Loadable>
       </Card>
 
-      <Card title="Drop folder" subtitle="One private folder for your practice. New 835 and 837 files are pulled every night (and when you press Sync now).">
+      <Card title="Drop folder" subtitle="One private folder for your practice. New 835 and 837 files are pulled automatically once it's set up.">
         {find("sftp") ? <p className="text-sm">Your folder is ready. Our team will send you the folder sign-in details separately; they are never shown here.</p>
           : <p className="text-sm"><strong>Coming soon</strong> – ask your REVLENS contact. We'll send your folder sign-in details when it's ready.</p>}
       </Card>
