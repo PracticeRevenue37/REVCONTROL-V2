@@ -17,7 +17,7 @@ function AdminConnections() {
         <div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
           <th className="th">Practice</th><th className="th">Connection</th><th className="th">Status</th><th className="th">Last sync</th><th className="th">Last run</th><th className="th">Problem</th>
         </tr></thead><tbody>{rows.map((r) => { const [label, tone] = CONNECTION_STATUS[r.status]; return <tr key={r.id}>
-          <td className="td">{r.org_name}{r.is_test && <> <Badge tone="blue">Test</Badge></>}</td>
+          <td className="td">{r.org_name}{r.is_test && <> <Badge tone="blue">TEST</Badge></>}</td>
           <td className="td">{r.type === "sftp" ? "Drop folder" : r.type === "clearinghouse" ? `Clearinghouse · ${r.vendor}` : `FHIR · ${FHIR_VENDORS[r.vendor] ?? r.vendor}`}</td>
           <td className="td"><Badge tone={tone}>{label}</Badge></td>
           <td className="td text-xs">{r.last_sync_at ? dateTime(r.last_sync_at) : "Never"}</td>

@@ -1,3 +1,4 @@
+import { TestBadge } from "@/components/ui/TestBadge";
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
@@ -68,7 +69,7 @@ export default function OrgDetail() {
   return (
     <Loadable state={d}>{(x) => (
       <div>
-        <PageHeader title={x.org.name} subtitle={<>{LEAD_STATUS_LABEL[x.org.lead_status] ?? x.org.lead_status} · signed up {dateTime(x.org.created_at)}</>}
+        <PageHeader title={<>{x.org.name}<TestBadge show={x.org.is_test} /></>} subtitle={<>{LEAD_STATUS_LABEL[x.org.lead_status] ?? x.org.lead_status} · signed up {dateTime(x.org.created_at)}</>}
           actions={x.org.crm_lead_id && <a className="inline-flex items-center gap-1 text-sm" href={`https://crm.zoho.com/crm/tab/Leads/${x.org.crm_lead_id}`} target="_blank" rel="noreferrer">
             Open in Zoho CRM <ExternalLink className="h-3 w-3" /></a>} />
         {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}</Alert></div>}

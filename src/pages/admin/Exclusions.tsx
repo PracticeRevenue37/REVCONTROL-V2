@@ -1,3 +1,4 @@
+import { TestBadge } from "@/components/ui/TestBadge";
 import { useState } from "react";
 import { Link } from "@/lib/router-compat";
 import { errorText, invoke, rpc } from "@/lib/api";
@@ -5,12 +6,12 @@ import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
 import { Alert, Badge, Button, Card, Checkbox, Loadable, PageHeader, Textarea } from "@/components/ui";
 
-type Check = { id: string; org: string; org_id: string; run_id: string; subject_type: string; subject_name: string; subject_npi: string | null;
+type Check = { id: string; org: string; is_test?: boolean; open_repeats?: number; org_id: string; run_id: string; subject_type: string; subject_name: string; subject_npi: string | null;
   source: string; result: string; matched_record: Record<string, unknown> | null; data_version: string; checked_at: string;
   review_decision: string | null; review_note: string | null; reviewed_at: string | null; reviewer: string | null };
 
 /** Possible matches with the LEIE/SAM record side by side, Confirm / Clear (PRD 8.7, 12.3). */
-type Waiting = { run_id: string; org_id: string; org: string; month: string; reason: string | null; held_at: string; business_days: number };
+type Waiting = { run_id: string; org_id: string; org: string; is_test?: boolean; month: string; reason: string | null; held_at: string; business_days: number };
 
 /** Monthly audits held for review by exception (high alert, data quality below 90, exclusion match). */
 function MonthlyReviewQueue() {
@@ -36,7 +37,7 @@ function MonthlyReviewQueue() {
       {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
       <Loadable state={q}>{(rows) => rows.length === 0 ? <Alert kind="success">No monthly audits waiting.</Alert> : (
         <div className="space-y-4">{rows.map((w) => (
-          <Card key={w.run_id} title={`${w.org} · ${monthLabel(w.month)}`} subtitle={`Waiting since ${dateTime(w.held_at)}`}
+          <Card key={w.run_id} title={<>{w.org} · {monthLabel(w.month)}<TestBadge show={w.is_test} /></>} subtitle={`Waiting since ${dateTime(w.held_at)}`}
             actions={<Badge tone={w.business_days > 2 ? "red" : "amber"}>{w.business_days > 2 ? `Overdue · ${w.business_days} business days` : `${w.business_days} business day${w.business_days === 1 ? "" : "s"}`}</Badge>}>
             <ul className="mb-3 list-disc pl-5 text-sm">{(w.reason ?? "Waiting for review").split("; ").map((r) => <li key={r}>{r}</li>)}</ul>
             <div className="mb-3 flex flex-wrap gap-3 text-sm">
@@ -60,8 +61,9 @@ export default function Exclusions() {
   const review = async (c: Check, decision: "confirmed" | "cleared") => {
     setMsg(null);
     try {
-      const r = await rpc<{ run_id: string; still_held: boolean }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
+      const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
       if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: `Exclusion ${decision}` });
+      for (const run of r.released_runs ?? []) await invoke("audit-action", { action: "republish", run_id: run, change_note: `Exclusion ${decision}` });
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
       q.reload(true);
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
@@ -76,7 +78,7 @@ export default function Exclusions() {
       <Loadable state={q}>{(rows) => rows.length === 0 ? <Alert kind="success">No matches waiting for review.</Alert> : (
         <div className="space-y-4">
           {rows.map((c) => (
-            <Card key={c.id} title={`${c.subject_name} · ${c.org}`} subtitle={`${c.source} · ${c.data_version} · checked ${dateTime(c.checked_at)}`}
+            <Card key={c.id} title={<>{c.subject_name} · {c.org}<TestBadge show={c.is_test} /></>} subtitle={`${c.source} · ${c.data_version} · checked ${dateTime(c.checked_at)}${c.open_repeats ? ` · also found on ${c.open_repeats} later check${c.open_repeats === 1 ? "" : "s"} (one decision covers all)` : ""}`}
               actions={<Badge tone={c.result === "confirmed_match" ? "red" : "amber"}>{c.result === "confirmed_match" ? "Name + NPI match" : "Name match only"}</Badge>}>
               <div className="grid gap-4 md:grid-cols-2 text-sm">
                 <div className="rounded-md bg-slate-50 p-3"><div className="mb-1 font-medium">On file at the practice</div>
