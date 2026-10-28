@@ -476,6 +476,10 @@ export type Database = {
           finished_at: string | null
           id: string
           monitoring_month: string | null
+          monitoring_review_cleared_at: string | null
+          monitoring_review_cleared_by: string | null
+          monitoring_review_held_at: string | null
+          monitoring_review_reminded_at: string | null
           org_id: string
           period_end: string | null
           period_start: string | null
@@ -496,6 +500,10 @@ export type Database = {
           finished_at?: string | null
           id?: string
           monitoring_month?: string | null
+          monitoring_review_cleared_at?: string | null
+          monitoring_review_cleared_by?: string | null
+          monitoring_review_held_at?: string | null
+          monitoring_review_reminded_at?: string | null
           org_id: string
           period_end?: string | null
           period_start?: string | null
@@ -516,6 +524,10 @@ export type Database = {
           finished_at?: string | null
           id?: string
           monitoring_month?: string | null
+          monitoring_review_cleared_at?: string | null
+          monitoring_review_cleared_by?: string | null
+          monitoring_review_held_at?: string | null
+          monitoring_review_reminded_at?: string | null
           org_id?: string
           period_end?: string | null
           period_start?: string | null
@@ -3974,6 +3986,7 @@ export type Database = {
         Args: { p_keep: string; p_remove: string }
         Returns: Json
       }
+      admin_monitoring_review_queue: { Args: never; Returns: Json }
       admin_org_detail: { Args: { p_org: string }; Returns: Json }
       admin_org_list: {
         Args: { p_search?: string; p_status?: string }
@@ -4003,6 +4016,10 @@ export type Database = {
           org_name: string
           provider_id: string
         }[]
+      }
+      admin_release_monitoring_review: {
+        Args: { p_note: string; p_run: string }
+        Returns: Json
       }
       admin_rerun_engine: {
         Args: { p_engine: string; p_run: string }
@@ -4318,6 +4335,7 @@ export type Database = {
         Args: { p_month: string; p_org: string }
         Returns: number
       }
+      monitoring_metric_label: { Args: { p_metric: string }; Returns: string }
       monitoring_month_published: {
         Args: { p_month: string; p_org: string }
         Returns: boolean
@@ -4326,6 +4344,8 @@ export type Database = {
         Args: { p_org?: string; p_today?: string }
         Returns: Json
       }
+      monitoring_review_reason: { Args: { p_run: string }; Returns: string }
+      monitoring_review_reminders: { Args: never; Returns: number }
       monitoring_set_alert_status: {
         Args: { p_alert: string; p_status: string }
         Returns: undefined
