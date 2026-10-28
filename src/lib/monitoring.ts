@@ -49,7 +49,7 @@ export function zohoTaskFor(a: MonitoringAlert, org: { name: string; crm_lead_id
   let change: string;
   if (a.metric === 'underpayment_usd') {
     const pctUp = a.baseline_mean && a.value != null && Number(a.baseline_mean) > 0 ? Math.round((Number(a.value) / Number(a.baseline_mean) - 1) * 100) : null;
-    change = pctUp != null ? `Underpayments are ${pctUp}% above its 6-month average` : 'Underpayments rose well above its 6-month average';
+    change = pctUp != null ? `Underpayments are ${pctUp}% above their 6-month average` : 'Underpayments rose well above their 6-month average';
   } else {
     const d = a.prev_value != null && a.value != null ? Number(a.value) - Number(a.prev_value) : null;
     change = `${fmt(a.metric, a.prev_value)} → ${fmt(a.metric, a.value)}${d != null ? ` (${d >= 0 ? '+' : ''}${d.toFixed(1)}${a.metric === 'days_in_ar' ? ' days' : ' points'})` : ''}`;
