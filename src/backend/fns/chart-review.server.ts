@@ -157,8 +157,8 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   if (enc.note_status === "unavailable") { await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null }); return; }
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || prompt?.model || "claude-sonnet-4-5";
-  const { data: noteRow } = await db.from("chart_notes").select("deidentified_enc").eq("sample_encounter_id", encounterId).single();
-  const note = await decryptPhi(noteRow?.deidentified_enc ?? null);
+  const { data: noteRow } = await db.from("chart_notes").select("deidentified_enc,phi_key_id").eq("sample_encounter_id", encounterId).single();
+  const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });
   let result: any = null, valid = false, usage: any = {}, latency = 0, lastError = "";
   if (apiKey && prompt && note) {
@@ -234,12 +234,12 @@ async function handler(req: Request): Promise<Response> {
     const { data: ok } = await userDb.rpc("is_member", { target_org: enc.org_id });
     const { data: reviewer } = await userDb.rpc("is_internal_reviewer");
     if (!ok || !reviewer) return json({ error: "Only an assigned coder or an admin can read chart notes" }, 403);
-    const { data: note } = await db.from("chart_notes").select("text_enc").eq("sample_encounter_id", body.encounter_id).maybeSingle();
+    const { data: note } = await db.from("chart_notes").select("text_enc,phi_key_id").eq("sample_encounter_id", body.encounter_id).maybeSingle();
     if (!user) return json({ error: "Not signed in" }, 401);
     const logged = await db.from("audit_log").insert({ actor_id: user.id, org_id: enc.org_id, action: "view_chart_note", entity: "sample_encounters",
       entity_id: body.encounter_id });
     if (logged.error) return json({ error: "Chart note unavailable." }, 503);
-    return json({ text: note ? await decryptPhi(note.text_enc) : null });
+    return json({ text: note ? await decryptPhi(note.text_enc, note.phi_key_id) : null });
   }
 
   if (body.action === "review") {
