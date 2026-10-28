@@ -147,6 +147,10 @@ async function hourly(db: SupabaseClient) {
   }
   res.reaudit_reminders = (due ?? []).length;
 
+  // appeal deadline reminders: one count-only email per practice, 7 days ahead
+  const { data: appealReminders } = await db.rpc("appeal_due_reminders");
+  res.appeal_reminders = appealReminders ?? 0;
+
   // admin alerts (PRD 18.3): one email per alert kind per day to every admin
   const { data: alerts } = await db.rpc("admin_alerts_for_job");
   const { data: admins } = await db.rpc("admin_emails");

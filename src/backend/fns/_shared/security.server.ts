@@ -40,7 +40,7 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   return !error && data === true;
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
-  const protectedServices = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
+  const protectedServices = ['appeals','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
