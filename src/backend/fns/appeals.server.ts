@@ -51,7 +51,7 @@ async function source(db: Awaited<ReturnType<typeof authenticatedSecurity>> & ob
   return s;
 }
 
-async function letterPdf(title: string, body: string): Promise<Uint8Array> {
+export async function letterPdf(title: string, body: string): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
