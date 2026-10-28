@@ -40,7 +40,6 @@ type Payload = {
                   overcode_projected_usd: number | null };
 };
 
-const money = (n: number | null | undefined) => "$" + Math.round(Number(n ?? 0)).toLocaleString("en-US");
 
 /** Map our payload to Zoho Lead fields (standard fields + Description). */
 export function toZohoLead(p: Payload, event: string, baseUrl: string) {
