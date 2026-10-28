@@ -853,6 +853,117 @@ export type Database = {
           },
         ]
       }
+      connection_files: {
+        Row: {
+          connection_id: string
+          file_id: string | null
+          id: string
+          org_id: string
+          received_at: string
+          remote_path: string
+          remote_version: string
+        }
+        Insert: {
+          connection_id: string
+          file_id?: string | null
+          id?: string
+          org_id: string
+          received_at?: string
+          remote_path: string
+          remote_version?: string
+        }
+        Update: {
+          connection_id?: string
+          file_id?: string | null
+          id?: string
+          org_id?: string
+          received_at?: string
+          remote_path?: string
+          remote_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connection_files_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connection_files_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connection_files_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connections: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          details: Json
+          drop_path: string | null
+          id: string
+          last_error: string | null
+          last_sync_at: string | null
+          org_id: string
+          scopes: string[]
+          secret_ref: string | null
+          status: string
+          type: string
+          updated_at: string
+          vendor: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          drop_path?: string | null
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          org_id: string
+          scopes?: string[]
+          secret_ref?: string | null
+          status?: string
+          type: string
+          updated_at?: string
+          vendor: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          drop_path?: string | null
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          org_id?: string
+          scopes?: string[]
+          secret_ref?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
+          vendor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connections_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversion_events: {
         Row: {
           attempts: number
@@ -1483,6 +1594,7 @@ export type Database = {
       }
       files: {
         Row: {
+          connection_id: string | null
           created_at: string | null
           detected_type: string | null
           error: Json | null
@@ -1492,12 +1604,14 @@ export type Database = {
           parent_file_id: string | null
           row_count: number | null
           size_bytes: number | null
+          source: string
           status: string | null
           storage_path: string
           uploaded_by: string | null
           validation_status: string
         }
         Insert: {
+          connection_id?: string | null
           created_at?: string | null
           detected_type?: string | null
           error?: Json | null
@@ -1507,12 +1621,14 @@ export type Database = {
           parent_file_id?: string | null
           row_count?: number | null
           size_bytes?: number | null
+          source?: string
           status?: string | null
           storage_path: string
           uploaded_by?: string | null
           validation_status?: string
         }
         Update: {
+          connection_id?: string | null
           created_at?: string | null
           detected_type?: string | null
           error?: Json | null
@@ -1522,12 +1638,20 @@ export type Database = {
           parent_file_id?: string | null
           row_count?: number | null
           size_bytes?: number | null
+          source?: string
           status?: string | null
           storage_path?: string
           uploaded_by?: string | null
           validation_status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "files_connection_fk"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "connections"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "files_org_id_fkey"
             columns: ["org_id"]
@@ -3447,6 +3571,60 @@ export type Database = {
           },
         ]
       }
+      sync_runs: {
+        Row: {
+          connection_id: string
+          error_code: string | null
+          files: number
+          finished_at: string | null
+          id: string
+          org_id: string
+          rows: number
+          started_at: string
+          status: string
+          trigger: string
+        }
+        Insert: {
+          connection_id: string
+          error_code?: string | null
+          files?: number
+          finished_at?: string | null
+          id?: string
+          org_id: string
+          rows?: number
+          started_at?: string
+          status?: string
+          trigger?: string
+        }
+        Update: {
+          connection_id?: string
+          error_code?: string | null
+          files?: number
+          finished_at?: string | null
+          id?: string
+          org_id?: string
+          rows?: number
+          started_at?: string
+          status?: string
+          trigger?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_runs_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_connection_requests: {
         Row: {
           created_at: string | null
@@ -3596,6 +3774,23 @@ export type Database = {
           run_id: string
           started_at: string
           status: string
+        }[]
+      }
+      admin_connections: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          is_test: boolean
+          last_error: string
+          last_run_files: number
+          last_run_status: string
+          last_sync_at: string
+          org_id: string
+          org_name: string
+          status: string
+          type: string
+          vendor: string
         }[]
       }
       admin_create_prompt_version: {
@@ -3849,6 +4044,11 @@ export type Database = {
         Args: { p_payer: string; p_standard: string }
         Returns: undefined
       }
+      connection_disconnect: { Args: { p_id: string }; Returns: undefined }
+      connection_request: {
+        Args: { p_details?: Json; p_type: string; p_vendor: string }
+        Returns: string
+      }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -4084,6 +4284,18 @@ export type Database = {
       }
       ref_next_due: {
         Args: { p_dataset: string; p_loaded: string }
+        Returns: string
+      }
+      register_connector_file: {
+        Args: {
+          p_connection: string
+          p_original_name: string
+          p_remote_path: string
+          p_remote_version: string
+          p_report_type: string
+          p_size_bytes: number
+          p_storage_path: string
+        }
         Returns: string
       }
       register_file: {
