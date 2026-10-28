@@ -27,10 +27,10 @@ export async function handleAdminControl(req: Request) {
   if (roleError || !admin) return response({ error: 'Admin only' }, 403);
   const { data: staffReq } = await db.rpc('staff_mfa_required' as never);
   if (STAFF_MFA_REQUIRED && staffReq !== false && (claimsError || claims?.claims.aal !== 'aal2')) return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
-  let body: { action?: string; code?: string };
+  let body: { action?: string; code?: string; kind?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
   if (body.action && body.action !== 'metrics') {
-    if (!['hourly', 'emails', 'integrity', 'retry', 'reference', 'pause'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
+    if (!['hourly', 'emails', 'integrity', 'retry', 'reference', 'pause', 'test_alert', 'test_error'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,6 +55,23 @@ export async function handleAdminControl(req: Request) {
         const valid = (checked.data as { valid?: boolean } | null)?.valid === true;
         await privileged.from('audit_log').insert({ actor_id: user.user.id, action: valid ? 'audit_integrity_passed' : 'audit_integrity_failed', entity: 'audit_log' });
         return response({ ok: valid, message: valid ? 'Audit log integrity verified.' : 'Audit log integrity check failed.' }, valid ? 200 : 409);
+      }
+      if (body.action === 'test_error') {
+        const obs = await import('./_shared/observability.server');
+        if (!obs.sentryConfigured()) return response({ error: 'Error tracking is not connected (SENTRY_DSN not set).' }, 503);
+        const r = await obs.captureError(obs.errorReport(new Error('REVLENS forced test error'), 'server', { kind: 'forced_test' }));
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${r.sent ? 'completed' : 'failed'}:test_error`, entity: 'admin_control' });
+        return response({ ok: r.sent, message: r.sent ? `Test error sent to Sentry (event ${r.eventId}).` : 'Sentry did not accept the test error.' }, r.sent ? 200 : 503);
+      }
+      if (body.action === 'test_alert') {
+        const { ALERT_KINDS, sendTestAlert } = await import('./_shared/alerts.server');
+        const kind = ALERT_KINDS.find(k => k === body.kind);
+        if (!kind) return response({ error: 'Unknown alert type' }, 400);
+        const r = await sendTestAlert(privileged, kind);
+        if (r === 'sent') { const { runFunction } = await import('./registry.server'); await runFunction('send-email', new Request('http://internal/admin-action', { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: '{}' })); }
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${r === 'sent' ? 'completed' : 'failed'}:test_alert:${kind}`, entity: 'admin_control' });
+        const msg = { sent: 'Test alert sent to admins.', throttled: 'A test alert of this type was already sent in the last hour.', refused: 'Test alerts are only available on staging and development.', failed: 'Test alert could not be sent.' }[r];
+        return response({ ok: r === 'sent', message: msg }, r === 'sent' ? 200 : r === 'refused' ? 403 : 409);
       }
       if (body.action === 'pause') {
         const cur = await privileged.from('engine_settings').select('value').eq('key', 'assistant.paused').maybeSingle();
@@ -87,7 +104,7 @@ export async function handleAdminControl(req: Request) {
   const unavailable: string[] = [];
   async function safe<T>(name: string, fn: () => Promise<T>): Promise<T | null> { try { return await fn(); } catch { unavailable.push(name); return null; } }
   const opsDb = process.env.SUPABASE_SERVICE_ROLE_KEY ? createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }) : null;
-  const [runs, files, reviews, emails, tickets, users, refs, engine, ops, paused] = await Promise.all([
+  const [runs, files, reviews, emails, tickets, users, refs, engine, ops, paused, secEvents, locked, health] = await Promise.all([
     safe('Audit runs', () => rows(db, 'audit_runs', 'id,status,created_at,finished_at', 'created_at', since)),
     safe('Uploads', () => rows(db, 'files', 'id,status,detected_type,created_at', 'created_at', since)),
     safe('Chart review', () => rows(db, 'ai_reviews', 'id,valid,created_at', 'created_at', since)),
@@ -123,7 +140,29 @@ export async function handleAdminControl(req: Request) {
       const { data, error } = await opsDb.from('engine_settings').select('value').eq('key', 'assistant.paused').maybeSingle();
       if (error) throw error; return data?.value === true;
     }),
+    safe('Security events', () => rows(db, 'security_events', 'id,kind,email_hash,created_at', 'created_at', since)),
+    safe('Locked accounts', async () => {
+      if (!opsDb) throw new Error('DATA_UNAVAILABLE');
+      const { count, error } = await opsDb.from('security_login_state').select('email_hash', { count: 'exact', head: true }).gt('locked_until', now.toISOString());
+      if (error) throw error; return count ?? 0;
+    }),
+    safe('Service health', async () => (await import('./_shared/health.server')).checkHealth()),
   ]);
+  const security: ControlData['security'] = secEvents ? (() => {
+    const recent = secEvents.filter(e => e.created_at >= day);
+    const perHour = new Map<string, number>();
+    for (const e of recent) if (e.kind === 'login_failed' && e.email_hash) { const k = `${e.email_hash}:${e.created_at.slice(0, 13)}`; perHour.set(k, (perHour.get(k) ?? 0) + 1); }
+    const bursts = new Set([...perHour].filter(([, n]) => n >= 10).map(([k]) => k.split(':')[0])).size;
+    const flagged = recent.filter(e => e.kind === 'staff_mfa_removal_blocked' || e.kind.startsWith('disclosure_blocked')).length;
+    return {
+      failed24h: recent.filter(e => e.kind === 'login_failed').length,
+      suspicious: bursts + flagged,
+      locked: locked ?? null,
+      logins: secEvents.filter(e => e.kind === 'login_success' || e.kind === 'login_failed').map(e => ({ at: e.created_at, ok: e.kind === 'login_success' })),
+      failedEvents: secEvents.filter(e => e.kind === 'login_failed').map(e => ({ at: e.created_at, ok: false })),
+      lockEvents: secEvents.filter(e => e.kind === 'account_locked').map(e => ({ at: e.created_at, ok: false })),
+    };
+  })() : null;
   const fixedCodes = new Set(['EMAIL_NOT_CONFIGURED','EMAIL_REJECTED','EMAIL_PROVIDER_UNAVAILABLE','EMAIL_FAILED','DEPENDENCY_UNAVAILABLE','INTERNAL','OPERATION_FAILED']);
   const events = (data: Record<string, any>[] | null, ok: (r: any) => boolean): EventRow[] | null => data?.map(r => ({ at: r.created_at ?? r.finished_at ?? r.started_at, ok: ok(r), code: fixedCodes.has(r.error_code ?? r.error) ? r.error_code ?? r.error : 'OPERATION_FAILED' })) ?? null;
   const terminalRuns = runs?.filter(r => ['complete', 'failed'].includes(r.status)) ?? null;
@@ -152,7 +191,9 @@ export async function handleAdminControl(req: Request) {
     uploads: files?.map(r => ({ at: r.created_at, type: r.detected_type ?? 'unknown' })) ?? null, audits,
     services: [{ label: 'Parser', rate: rate(parseEvents), events: parseEvents }, { label: 'Audit engine', rate: rate(events(engine?.filter(r => ['done','failed'].includes(r.status)) ?? null, r => r.status === 'done')), events: audits }, { label: 'AI summary', rate: rate(aiEvents), events: aiEvents }, { label: 'Email delivery', rate: rate(emailEvents), events: emailEvents }, { label: 'OIG reload', rate: rate(leieEvents), events: leieEvents }, { label: 'Tier 2 review', rate: rate(reviewEvents), events: reviewEvents }],
     reference: refs?.map(r => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
-    unavailable: [...unavailable, 'Login event history and failed logins', 'Suspicious alerts and locked accounts', 'Storage error history'],
+    security, health,
+    actions: undefined as never,
+    unavailable: [...unavailable, 'Storage error history', ...(health?.checks && !process.env.SENTRY_DSN ? ['Error tracking (SENTRY_DSN not set)'] : [])],
   };
   return response(data);
 }
