@@ -90,3 +90,6 @@
 - [x] Script policy without 'unsafe-inline' (nonce + hash)
 - [ ] Live signed-in checks of published app and new admin screens — blocked: needs publish + admin session with authenticator
 - [ ] Fresh-database build of renumbered migrations — blocked: runs in CI (needs a pull request); not runnable here
+
+- [ ] Appeals workbench: letters per category, number check, status tracking + reminders, learned overturn rates in denial estimate, ZIP/CSV exports (test on Summit TEST org, clean up)
+- [ ] Recovery ledger: finding->ledger lines, 835 auto-matching, Recovery page + dashboard card, ROI PDF/CSV, admin aggregate totals (synthetic 835 paying 5 denied lines)
