@@ -22,7 +22,7 @@ export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
     try { await samChecks(db, job.run_id, job.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "sam", { run_id: job.run_id }); }
     return { status: "done" };
   }
-  if (job.kind === "engine") return runEngineOnce(db, job.run_id, job.engine);
+  if (job.kind === "engine") return runEngineOnce(db, job.run_id, job.engine, job.row_id);
   if (job.engine === "_scoring") {
     await db.from("audit_runs").update({ status: "scoring" }).eq("id", job.run_id);
     const scored = await db.rpc("score_audit", { p_run: job.run_id });   // updates only: safe to repeat
