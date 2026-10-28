@@ -96,7 +96,7 @@ function PayerMapping({ onSaved }: { onSaved: () => void }) {
         return <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
           <span className="min-w-[10rem] flex-1">{p.name}</span>
           <div className="w-60"><Select aria-label={`Standard name for ${p.name}`} value={value} disabled={!owner}
-            onChange={(e) => setChoice({ ...choice, [p.id]: e.target.value })} options={['', ...STANDARD_PAYER_NAMES]} /></div>
+            onChange={(e) => setChoice({ ...choice, [p.id]: e.target.value })} options={STANDARD_PAYER_NAMES} placeholder="Choose a standard name" /></div>
           {owner && <Button variant="secondary" className="!py-1" loading={busy === p.id} disabled={!value} onClick={() => save(p, value)}>Confirm</Button>}
         </li>;
       })}</ul>}
