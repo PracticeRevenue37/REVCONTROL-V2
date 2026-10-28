@@ -24,14 +24,20 @@ function useTrendData(orgId: string) {
     if (m.error) throw new Error("Trends are unavailable right now.");
     const runIds = (runs.data ?? []).map((r) => r.id);
     const scores: Record<string, number | null> = {};
+    const under: Record<string, number | null> = {};
     if (runIds.length) {
       const { data: reps } = await supabase.from("reports").select("run_id,payload,version").in("run_id", runIds).not("published_at", "is", null).is("unpublished_at", null);
       for (const r of reps ?? []) {
         const month = runs.data!.find((x) => x.id === r.run_id)?.monitoring_month;
-        if (month) scores[month] = practiceScore(r.payload as ReportPayload).total;
+        if (!month) continue;
+        const payload = r.payload as ReportPayload;
+        scores[month] = practiceScore(payload).total;
+        // Same figure the report shows: the audit run's underpayment total for the period
+        const u = (payload as { underpayments?: { period_usd?: number | string | null } }).underpayments?.period_usd;
+        under[month] = u == null ? null : Number(u);
       }
     }
-    return { rows: (m.data ?? []) as unknown as MetricRow[], scores };
+    return { rows: (m.data ?? []) as unknown as MetricRow[], scores, under };
   }, [orgId]);
 }
 
@@ -52,7 +58,7 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
   const state = useTrendData(orgId);
   const charts = useMemo(() => {
     if (!state.data) return null;
-    const { rows, scores } = state.data;
+    const { rows, scores, under } = state.data;
     const months = [...new Set([...rows.map((r) => r.month), ...Object.keys(scores)])].sort().slice(-12);
     const base = months.map((m) => ({ month: m, label: mLabel(m) } as Record<string, unknown>));
     const series = (metric: string) => base.map((b) => ({ ...b, v: rows.find((r) => r.month === b.month && r.metric === metric && !r.payer_id)?.value ?? null }));
@@ -67,7 +73,7 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
       top.forEach(([id]) => { o[id] = rows.find((r) => r.month === b.month && r.metric === "denial_rate" && r.payer_id === id)?.value ?? null; });
       return o;
     });
-    return { months, denial, top, ar: series("days_in_ar"), ncr: series("net_collection_rate"), under: series("underpayment_usd"),
+    return { months, denial, top, ar: series("days_in_ar"), ncr: series("net_collection_rate"), under: base.map((b) => ({ ...b, v: under[b.month as string] ?? null })),
       score: base.map((b) => ({ ...b, v: scores[b.month as string] ?? null })) };
   }, [state.data]);
   const pctF = (v: number) => `${Number(v).toFixed(0)}%`;
@@ -76,7 +82,7 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
       lines={[{ key: "all", name: "All payers" }, ...charts.top.map(([id, p]) => ({ key: id, name: p.name }))]} target={TARGETS.denial_rate} fmt={pctF} /></div>
     <Chart title="Days in A/R" subtitle="Lower is better" data={charts.ar} lines={[{ key: "v", name: "Days in A/R" }]} target={TARGETS.days_in_ar} fmt={(v) => `${Math.round(v)}`} />
     <Chart title="Net collection rate" subtitle="Paid ÷ allowed · higher is better" data={charts.ncr} lines={[{ key: "v", name: "Net collection rate" }]} target={TARGETS.net_collection_rate} fmt={pctF} />
-    <Chart title="Short-paid amount" subtitle="Allowed minus paid and patient share, by month of service" data={charts.under} lines={[{ key: "v", name: "Short-paid" }]} fmt={(v) => usd(v)} />
+    <Chart title="Underpayments" subtitle="From each published monthly report · months without one show no value" data={charts.under} lines={[{ key: "v", name: "Underpayments" }]} fmt={(v) => usd(v)} />
     <Chart title="Practice score" subtitle="From each published monthly report · out of 100" data={charts.score} lines={[{ key: "v", name: "Practice score" }]} target={TARGETS.practice_score} fmt={(v) => `${Math.round(v)}`} />
   </div>}</Loadable>;
 }
