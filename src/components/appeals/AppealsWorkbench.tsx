@@ -122,7 +122,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             </tbody></table></div></div>
             <div className="grid gap-3 lg:hidden">{shown.map((r) => <RowCard key={r.denial_id} r={r} busy={busy} selected={selected}
               onSelect={(id, on) => { const s = new Set(selected); if (on) s.add(id); else s.delete(id); setSelected(s); }}
-              onGenerate={generate} onDownload={downloadLetters} onTrack={setOpen} />)}</div></>)}</div>)}
+              onGenerate={generate} onDownload={downloadLetters} onTrack={setOpen} />)}</div></>)}
         </Card>
         {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
       </div>
