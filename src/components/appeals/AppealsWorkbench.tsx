@@ -80,7 +80,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           <Stat label="Open appeals" value={String(rows.length - closed.length)} />
           <Stat label="Due in 7 days" value={String(rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r)).length)} />
           <Stat label="Estimated recoverable" value={usdCents(estimate)} hint={basis ? `Estimate based on ${basis} past appeals in matching groups` : "Uses the default overturn rate"} />
-          <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="success" />
+          <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
         </div>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <Card title="Recoverable denials" subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
