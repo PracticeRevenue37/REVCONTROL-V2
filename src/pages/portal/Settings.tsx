@@ -19,12 +19,13 @@ import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { PasswordSettings } from '@/components/settings/PasswordSettings';
 import { useTheme } from '@/lib/theme';
 import { Checkbox, LinkButton } from '@/components/ui';
-import { UserRound, ShieldCheck, Bell, Palette, Building2, Users, Database, LifeBuoy } from 'lucide-react';
+import { UserRound, ShieldCheck, Bell, Palette, Building2, Users, Database, LifeBuoy, Plug } from 'lucide-react';
+import { ConnectionsSettings } from '@/components/connections/ConnectionsSettings';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import Baa from './Baa';
 
-type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "security" | "privacy" | 'appearance' | 'notifications' | 'help';
-const MENU = [['profile','Profile',UserRound],['security','Security',ShieldCheck],['notifications','Notifications',Bell],['appearance','Appearance',Palette],['practice','Practice',Building2],['team','Team & roles',Users],['privacy','Data & privacy',Database],['help','Help',LifeBuoy]] as const;
+type Tab = "profile" | "practice" | "team" | "providers" | "locations" | "payers" | "staff" | "sync" | "connections" | "security" | "privacy" | 'appearance' | 'notifications' | 'help';
+const MENU = [['profile','Profile',UserRound],['security','Security',ShieldCheck],['notifications','Notifications',Bell],['appearance','Appearance',Palette],['practice','Practice',Building2],['team','Team & roles',Users],['connections','Connections',Plug],['privacy','Data & privacy',Database],['help','Help',LifeBuoy]] as const;
 
 export default function Settings() {
   const [q, setQ] = useSearchParams();
@@ -42,6 +43,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
+      {tab === "connections" && <ConnectionsSettings />}
       {tab === "security" && <>{PRACTICE_MFA_SETUP_ENABLED && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert></>}<PasswordSettings /><TwoFactorCard />{PRACTICE_MFA_SETUP_ENABLED && <TwoStepCard />}<ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
       {tab === "privacy" && <Privacy />}
       {tab === 'appearance' && <AppearanceSettings />}
