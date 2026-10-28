@@ -14,6 +14,7 @@ const code = (e: unknown) => { const m = e instanceof Error ? e.message : ""; re
 
 export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigger: "schedule" | "manual") {
   const run = (await db.from("sync_runs").insert({ connection_id: c.id, org_id: c.org_id, trigger }).select("id").single()).data as { id: string } | null;
+  const skipped: Record<string, number> = {}; const skip = (k: string) => { skipped[k] = (skipped[k] ?? 0) + 1; };
   let files = 0, rows = 0, failed = 0, status: string = "ok", err: string | null = null, connStatus = c.status;
   try {
     const conn = connectorFor(db, c);
@@ -25,18 +26,20 @@ export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigg
       const { data: seen } = await db.from("connection_files").select("remote_path,remote_version").eq("connection_id", c.id);
       const done = new Set((seen ?? []).map((s) => `${s.remote_path}|${s.remote_version}`));
       const { processFile } = await import("./parse-file.server");
-      for (const f of list.filter((x) => !done.has(`${x.path}|${x.version}`)).slice(0, MAX_FILES_PER_RUN)) {
+      const fresh = list.filter((x) => !done.has(`${x.path}|${x.version}`));
+      if (fresh.length > MAX_FILES_PER_RUN) skipped.OVER_LIMIT = fresh.length - MAX_FILES_PER_RUN;
+      for (const f of fresh.slice(0, MAX_FILES_PER_RUN)) {
         try {
           const bytes = await conn.fetch(f);
           const type = detectX12(bytes);
-          if (!type) { failed++; continue; }
+          if (!type) { skip("NOT_X12"); continue; }
           const safe = f.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-80);
           const path = `${c.org_id}/connectors/${c.id}/${Date.now()}-${safe}`;
           const up = await db.storage.from("uploads").upload(path, bytes, { contentType: "text/plain", upsert: false });
           if (up.error) throw new Error("STORE_FAILED");
           const { data: fileId, error } = await db.rpc("register_connector_file", { p_connection: c.id, p_storage_path: path,
             p_original_name: f.name.slice(0, 200), p_report_type: type, p_size_bytes: bytes.byteLength, p_remote_path: f.path, p_remote_version: f.version });
-          if (error || !fileId) { await db.storage.from("uploads").remove([path]); if (error) throw new Error(code(new Error(error.message))); continue; }
+          if (error || !fileId) { await db.storage.from("uploads").remove([path]); if (!error) skip("REJECTED"); if (error) throw new Error(code(new Error(error.message))); continue; }
           files++;
           const r = await processFile(db, fileId as string).catch(async () => {
             await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export." } }).eq("id", fileId as string);
@@ -50,11 +53,11 @@ export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigg
     }
   } catch (e) { status = "failed"; err = code(e); connStatus = "error"; }
   const now = new Date().toISOString();
-  if (run) await db.from("sync_runs").update({ finished_at: now, files, rows, status, error_code: err }).eq("id", run.id);
+  if (run) await db.from("sync_runs").update({ finished_at: now, files, rows, status, error_code: err, skipped }).eq("id", run.id);
   await db.from("connections").update({ status: connStatus, last_error: status === "ok" ? null : err,
     ...(status === "ok" || status === "partial" ? { last_sync_at: now } : {}), updated_at: now }).eq("id", c.id);
-  console.log(JSON.stringify({ fn: "connectors", type: c.type, status, files, rows, failed, code: err }));
-  return { status, files, rows, failed, code: err };
+  console.log(JSON.stringify({ fn: "connectors", type: c.type, status, files, rows, failed, skipped, code: err }));
+  return { status, files, rows, failed, skipped, code: err };
 }
 
 async function handle(request: Request): Promise<Response> {

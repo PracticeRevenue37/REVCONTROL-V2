@@ -1,0 +1,2 @@
+alter table public.sync_runs add column if not exists skipped jsonb not null default '{}'::jsonb;
+comment on column public.sync_runs.skipped is 'Counts only, keyed by fixed reason code (NOT_X12, REJECTED, OVER_LIMIT). Never file names.';
