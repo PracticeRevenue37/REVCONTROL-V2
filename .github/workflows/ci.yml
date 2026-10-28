@@ -1,0 +1,125 @@
+# Pull-request safety net (PRD 16.3): no change may silently break security or the audit math.
+# Secrets used (names only, set them in GitHub > Settings > Secrets):
+#   STAGING_APP_URL, STAGING_SUPABASE_URL, STAGING_PUBLISHABLE_KEY, STAGING_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
+# Production is never targeted: staging steps refuse the production app and backend.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bunx tsgo --noEmit
+      - name: Lint (files changed in this pull request)
+        run: |
+          files=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.ts' '*.tsx' | grep -v 'routeTree.gen' || true)
+          if [ -n "$files" ]; then bunx eslint --rule 'prettier/prettier: off' $files; else echo "No changed source files."; fi
+      - name: Unit tests (parsers, insights, report builder and the rest)
+        run: |
+          bunx vitest run --exclude tests/parsers.test.ts --exclude tests/engine_golden.test.ts --exclude tests/no-client-run-audit.test.ts
+          bun test tests/parsers.test.ts tests/no-client-run-audit.test.ts
+
+  database:
+    name: Migrations, RLS, audiology and golden engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: bun install --frozen-lockfile
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Disposable database tests
+        run: |
+          echo "| Database check | Result | Detail |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          bash tools/ci_db_tests.sh
+
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      prompt: ${{ steps.f.outputs.prompt }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: f
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -Eq 'chart-review|prompt|ai_regression'; then echo "prompt=true" >> "$GITHUB_OUTPUT"; else echo "prompt=false" >> "$GITHUB_OUTPUT"; fi
+
+  ai-regression:
+    name: Chart-review AI regression (staging)
+    needs: changes
+    if: needs.changes.outputs.prompt == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun test tests/ai-regression-score.test.ts
+      - name: Run regression set on staging
+        env:
+          REQUIRE_AI_REGRESSION: "1"
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bun tools/ai_regression.ts
+
+  e2e:
+    name: End-to-end journeys (staging)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bun install --frozen-lockfile
+      - run: pip install playwright==1.49.1 requests && python -m playwright install --with-deps chromium
+      - name: Staging journeys
+        env:
+          STAGING_APP_URL: ${{ secrets.STAGING_APP_URL }}
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+        run: python tools/staging_e2e.py
+
+  summary:
+    name: Post pass/fail summary
+    needs: [checks, database, ai-regression, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const n = ${{ toJSON(needs) }};
+            const label = { checks: "Typecheck, lint, unit tests", database: "Migrations, RLS, audiology, golden engine",
+              "ai-regression": "Chart-review AI regression", e2e: "End-to-end journeys (staging)" };
+            const icon = (r) => ({ success: "PASS", failure: "FAIL", skipped: "skipped", cancelled: "cancelled" }[r] ?? r);
+            const rows = Object.entries(n).map(([k, v]) => `| ${label[k] ?? k} | ${icon(v.result)} |`);
+            const failed = Object.values(n).some((v) => v.result === "failure");
+            const body = `<!-- revlens-ci -->\n### REVLENS CI: ${failed ? "FAILED" : "passed"}\n| Check | Result |\n|---|---|\n${rows.join("\n")}\n\n` +
+              `Details: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
+            const mine = comments.find((c) => c.body?.includes("<!-- revlens-ci -->"));
+            if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            if (failed) core.setFailed("One or more CI checks failed.");
