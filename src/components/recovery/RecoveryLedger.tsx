@@ -51,6 +51,20 @@ export function RecoveryStats({ s }: { s: RecoverySummary }) {
 }
 
 /** Practice recovery ledger: totals, charts, ledger lines with status/owner/notes, CSV and ROI PDF exports. */
+type Recon = { denials_report: number; denials_ledger: number; underpay_report: number; underpay_period: number; underpay_ledger: number;
+  ar_report: number; ar_ledger: number; bundling_report: number; bundling_ledger: number; prevention: number; ledger_other_runs: number };
+
+/** One line tying the ledger to the latest published report. */
+export function Reconciliation({ orgId }: { orgId: string }) {
+  const r = useAsync(() => rpc<Recon | null>("recovery_reconciliation", { p_org: orgId }), [orgId]);
+  if (!r.data) return null;
+  const x = r.data;
+  return <p className="text-sm text-muted-foreground" data-testid="recovery-reconciliation">
+    Matches your latest report: recoverable denials {usdCents(x.denials_ledger)} (report {usdCents(x.denials_report)}, line rounding) · underpayments {usdCents(x.underpay_ledger)} actually short-paid on these claims (report {usdCents(x.underpay_report)} is that {usdCents(x.underpay_period)} annualized) · aged A/R {usdCents(x.ar_ledger)} · correctable bundling {usdCents(x.bundling_ledger)}.
+    {" "}Preventable future denials ({usdCents(x.prevention)}) are prevention savings, tracked in Trends, not here.{Number(x.ledger_other_runs) > 0 ? ` Plus ${usdCents(x.ledger_other_runs)} carried from earlier audits.` : ""}
+  </p>;
+}
+
 export function RecoveryLedger({ orgId }: { orgId: string }) {
   const sum = useAsync(() => rpc<RecoverySummary>("recovery_summary", { p_org: orgId }), [orgId]);
   const list = useAsync(() => rpc<LedgerRow[]>("recovery_list", { p_org: orgId }), [orgId]);
@@ -88,7 +102,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
 
   return (
     <div className="space-y-4">
-      <Loadable state={sum}>{(s) => <><RecoveryStats s={s} /><RecoveryCharts s={s} /></>}</Loadable>
+      <Loadable state={sum}>{(s) => <><RecoveryStats s={s} /><Reconciliation orgId={orgId} /><RecoveryCharts s={s} /></>}</Loadable>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <Card title="Recovery ledger" subtitle="Lines appear when an audit report is published. A later payment file (835) that pays a denied or underpaid line marks it recovered automatically; part-payments stay in progress."
         actions={<div className="flex flex-wrap gap-2">

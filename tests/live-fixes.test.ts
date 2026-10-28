@@ -19,3 +19,12 @@ describe("live-testing fixes", () => {
     expect(pipelineTotal(rows, true)).toEqual({ leads: 2, total: 26809 });
   });
 });
+
+import { contentSecurityPolicy } from "@/lib/security-headers";
+describe("host-injected analytics", () => {
+  it("published pages only run our own nonced scripts (strict-dynamic)", () => {
+    expect(contentSecurityPolicy(undefined, "abc")).toContain("'nonce-abc' 'sha256");
+    expect(contentSecurityPolicy(undefined, "abc")).toContain("'strict-dynamic'");
+    expect(contentSecurityPolicy(undefined, "abc", true)).not.toContain("'strict-dynamic'");
+  });
+});

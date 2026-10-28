@@ -96,3 +96,5 @@ Sent on every response (`src/lib/security-headers.ts`, applied in `src/start.ts`
 - Authentication emails (sign-up, reset) use the default sender until a sending domain is verified.
 - Database engine queries are not cancelled when a queued audit job exceeds 5 minutes; the job is marked failed and retried.
 - Penetration testing must use the staging environment and synthetic accounts only.
+
+- **Host-injected analytics blocked (2026-10-28):** script-src adds 'strict-dynamic' with the per-request nonce, so only REVLENS's own nonced scripts (and what they load: chunks, Turnstile, consented GTM) run. The hosting platform's ~flock.js page analytics and /__l5e/events telemetry are refused on every page, so nothing is sent to /~api/analytics or /__l5e/trackevents.

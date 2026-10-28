@@ -16,7 +16,9 @@ export function contentSecurityPolicy(bookingUrl?: string, nonce?: string, dev =
   const inline = dev ? "'unsafe-inline'" : [nonce ? `'nonce-${nonce}'` : '', `'${THEME_PREPAINT_HASH}'`].filter(Boolean).join(' ');
   return [
     "default-src 'self'",
-    `script-src 'self' ${inline} https://challenges.cloudflare.com https://www.googletagmanager.com`,
+    // With a nonce, 'strict-dynamic' lets only our nonced scripts (and what they load: chunks, Turnstile, consented GTM)
+    // run. Scripts the host injects without our nonce (~flock.js page analytics, /__l5e/events telemetry) are blocked.
+    `script-src 'self' ${inline}${nonce && !dev ? " 'strict-dynamic'" : ''} https://challenges.cloudflare.com https://www.googletagmanager.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",

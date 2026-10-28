@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { AlertCentre } from "@/components/monitoring/Trends";
+import { AlertCentre, MonitoringGate } from "@/components/monitoring/Trends";
 
 function PortalAlerts() {
   const { ctx } = useAuth();
   return (
     <div className="space-y-4">
       <PageHeader title="Alerts" subtitle="What changed this month, the likely driver and what to do next." />
-      {ctx?.org_id && <AlertCentre orgId={ctx.org_id} />}
+      {ctx?.org_id && <MonitoringGate orgId={ctx.org_id} what="Alerts"><AlertCentre orgId={ctx.org_id} /></MonitoringGate>}
     </div>
   );
 }
