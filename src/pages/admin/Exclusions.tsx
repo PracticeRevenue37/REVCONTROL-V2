@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@/lib/router-compat";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
@@ -39,8 +40,8 @@ function MonthlyReviewQueue() {
             actions={<Badge tone={w.business_days > 2 ? "red" : "amber"}>{w.business_days > 2 ? `Overdue · ${w.business_days} business days` : `${w.business_days} business day${w.business_days === 1 ? "" : "s"}`}</Badge>}>
             <ul className="mb-3 list-disc pl-5 text-sm">{(w.reason ?? "Waiting for review").split("; ").map((r) => <li key={r}>{r}</li>)}</ul>
             <div className="mb-3 flex flex-wrap gap-3 text-sm">
-              <a className="underline" href={`/admin/reports/${w.run_id}`}>Preview report</a>
-              <a className="underline" href={`/admin/orgs/${w.org_id}`}>Practice and alerts</a>
+              <Link className="underline" to={`/admin/audits/${w.run_id}/report`}>Preview report</Link>
+              <Link className="underline" to={`/admin/orgs/${w.org_id}`}>Practice and alerts</Link>
             </div>
             <Textarea rows={2} aria-label="What you checked" placeholder="What did you check? (required, saved in the audit log)" value={notes[w.run_id] ?? ""}
               onChange={(e) => setNotes({ ...notes, [w.run_id]: e.target.value })} />
