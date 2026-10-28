@@ -2419,6 +2419,171 @@ export type Database = {
           },
         ]
       }
+      recovery_events: {
+        Row: {
+          amount: number | null
+          changed_at: string
+          changed_by: string | null
+          from_status: string | null
+          id: number
+          ledger_id: string
+          org_id: string
+          source: string
+          to_status: string
+        }
+        Insert: {
+          amount?: number | null
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: number
+          ledger_id: string
+          org_id: string
+          source: string
+          to_status: string
+        }
+        Update: {
+          amount?: number | null
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: number
+          ledger_id?: string
+          org_id?: string
+          source?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_events_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "recovery_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recovery_ledger: {
+        Row: {
+          baseline_check_date: string | null
+          baseline_paid: number
+          category: string
+          claim_line_id: string | null
+          created_at: string
+          engine: string
+          evidence: Json | null
+          finding_id: string | null
+          id: string
+          identified_amount: number
+          identified_at: string
+          kind: string
+          notes: string | null
+          org_id: string
+          owner: string | null
+          recovered_amount: number | null
+          recovered_at: string | null
+          run_id: string | null
+          source_key: string
+          status: string
+          target_amount: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          baseline_check_date?: string | null
+          baseline_paid?: number
+          category: string
+          claim_line_id?: string | null
+          created_at?: string
+          engine: string
+          evidence?: Json | null
+          finding_id?: string | null
+          id?: string
+          identified_amount: number
+          identified_at?: string
+          kind?: string
+          notes?: string | null
+          org_id: string
+          owner?: string | null
+          recovered_amount?: number | null
+          recovered_at?: string | null
+          run_id?: string | null
+          source_key: string
+          status?: string
+          target_amount?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          baseline_check_date?: string | null
+          baseline_paid?: number
+          category?: string
+          claim_line_id?: string | null
+          created_at?: string
+          engine?: string
+          evidence?: Json | null
+          finding_id?: string | null
+          id?: string
+          identified_amount?: number
+          identified_at?: string
+          kind?: string
+          notes?: string | null
+          org_id?: string
+          owner?: string | null
+          recovered_amount?: number | null
+          recovered_at?: string | null
+          run_id?: string | null
+          source_key?: string
+          status?: string
+          target_amount?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_ledger_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_ledger_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
+          },
+          {
+            foreignKeyName: "recovery_ledger_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "findings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_ledger_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_ledger_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ref_carc_rarc: {
         Row: {
           category: string | null
@@ -3382,6 +3547,7 @@ export type Database = {
       }
     }
     Functions: {
+      _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
       admin_alerts: { Args: never; Returns: Json }
@@ -3862,6 +4028,51 @@ export type Database = {
       }
       reaudit_comparison: { Args: { p_run: string }; Returns: Json }
       record_run_data_quality: { Args: { p_run: string }; Returns: Json }
+      recovery_admin_totals: {
+        Args: { p_include_test?: boolean }
+        Returns: Json
+      }
+      recovery_list: {
+        Args: { p_org: string }
+        Returns: {
+          category: string
+          check_number: string
+          claim_ref: string
+          cpt: string
+          engine: string
+          evidence_source: string
+          id: string
+          identified_amount: number
+          identified_at: string
+          kind: string
+          notes: string
+          owner: string
+          payer: string
+          payment_date: string
+          recovered_amount: number
+          recovered_at: string
+          run_id: string
+          status: string
+          target_amount: number
+          title: string
+          updated_at: string
+        }[]
+      }
+      recovery_set_status: {
+        Args: {
+          p_amount: number
+          p_date: string
+          p_line: string
+          p_status: string
+        }
+        Returns: undefined
+      }
+      recovery_summary: { Args: { p_org: string }; Returns: Json }
+      recovery_sync_run: { Args: { p_run: string }; Returns: number }
+      recovery_update: {
+        Args: { p_line: string; p_notes: string; p_owner: string }
+        Returns: undefined
+      }
       ref_due_status: {
         Args: never
         Returns: {
