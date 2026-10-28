@@ -7,7 +7,7 @@ import { useAsync } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
 import { Alert, Badge, Button, Card, Loadable, Select } from '@/components/ui';
-import { BLOCKING_LABEL, ISSUE_LABEL, STANDARD_PAYER_NAMES, dqBand, dqSummary, suggestPayer, topIssues, type DataQuality } from '@/lib/data-quality';
+import { BLOCKING_LABEL, ISSUE_LABEL, STANDARD_PAYER_NAMES, dqBand, dqSummary, scoredIssues, suggestPayer, topIssues, type DataQuality } from '@/lib/data-quality';
 
 /** Issue list CSV: masked claim reference, date, code, issue. No patient names or account numbers. */
 export async function downloadIssueList(orgId: string, label = 'data-quality-issues') {
@@ -33,7 +33,7 @@ export function DataQualityBox({ dq, orgId, title = 'Data quality' }: { dq: Data
             <p className="text-sm">{dqSummary(dq)}.</p>
           </div>
         </div>
-        {orgId && dq.issues.length > 0 && <Button variant="secondary" className="no-print" onClick={() => downloadIssueList(orgId)}><Download size={15} aria-hidden="true" /> Download issue list</Button>}
+        {orgId && scoredIssues(dq).length > 0 && <Button variant="secondary" className="no-print" onClick={() => downloadIssueList(orgId)}><Download size={15} aria-hidden="true" /> Download issue list</Button>}
       </div>
       {top.length > 0 ? (
         <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-3">
@@ -59,7 +59,7 @@ export function DataQualityPanel() {
       <Loadable state={dq}>{(d) => d && <div className="space-y-3">
         {d.blocking
           ? <Alert kind="error" title="The audit can't start yet">{d.blocking_reasons.map((r) => <div key={r}>{BLOCKING_LABEL[r] ?? r}</div>)}</Alert>
-          : d.issues.length > 0 && <Alert kind="warning">These warnings don't stop the audit, but fixing them makes the dollar figures more reliable.</Alert>}
+          : scoredIssues(d).length > 0 && <Alert kind="warning">These warnings don't stop the audit, but fixing them makes the dollar figures more reliable.</Alert>}
         {d.total_lines > 0 && <DataQualityBox dq={d} orgId={org} />}
         <PayerMapping onSaved={() => dq.reload(true)} />
       </div>}</Loadable>
@@ -90,7 +90,8 @@ function PayerMapping({ onSaved }: { onSaved: () => void }) {
     const pending = rows.filter((r) => !r.standard_confirmed);
     if (!rows.length) return null;
     return <div>
-      <h3 className="text-sm font-semibold">Payer names {pending.length ? `(${pending.length} to confirm)` : '(all confirmed)'}</h3>
+      <h3 className="text-sm font-semibold">{pending.length ? `Payer names to confirm (${pending.length})` : 'Payer names: all confirmed'}</h3>
+      {pending.length > 0 && <p className="mt-1 text-sm">These don't affect your data quality score. Matching each name to a standard payer makes payer comparisons in the report more accurate.</p>}
       {pending.length > 0 && <ul className="mt-2 divide-y divide-slate-100">{pending.map((p) => {
         const value = choice[p.id] ?? suggestPayer(p.name) ?? '';
         return <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">

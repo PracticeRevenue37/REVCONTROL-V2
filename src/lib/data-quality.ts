@@ -43,8 +43,12 @@ export function dqBand(score: number): { label: string; tone: 'green' | 'amber' 
   return { label: 'Low', tone: 'red' };
 }
 
-/** Top issues for display: payer confirmation is listed but never counts against the score. */
-export const topIssues = (dq: DataQuality, n = 3) => [...dq.issues].sort((a, b) => b.count - a.count).slice(0, n);
+/** Payer confirmation is not a data error: it never counts against the score and is shown
+ *  separately as "Payer names to confirm" in the upload center, not among the scored issues. */
+export const NOT_SCORED_ISSUES = new Set(['payer_unconfirmed']);
+export const scoredIssues = (dq: DataQuality) => dq.issues.filter((i) => !NOT_SCORED_ISSUES.has(i.code));
+/** Top scored issues for display (payer confirmation excluded). */
+export const topIssues = (dq: DataQuality, n = 3) => [...scoredIssues(dq)].sort((a, b) => b.count - a.count).slice(0, n);
 
 // ---------- Payer names ----------
 export const STANDARD_PAYERS: { name: string; match: RegExp }[] = [
