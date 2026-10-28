@@ -28,17 +28,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with: { version: latest }
-      - name: Stage migrations with unique, ordered versions
-        # Two files share the 0025 prefix; the CLI needs unique versions, so NNNN_name.sql
-        # becomes NNNNKK_name.sql (KK = position within that prefix). Stable as long as files are only appended.
+      - name: Stage migrations
+        # supabase-source/migrations is numbered 0001, 0002, ... (unique, no gaps). The CLI needs
+        # <digits>_name.sql with unique digits; the 2026 prefix keeps the numbered order.
         run: |
           mkdir -p ci/supabase/migrations
-          prev=""; k=0
-          for f in $(ls supabase-source/migrations/*.sql | sort); do
-            b=$(basename "$f"); n=${b%%_*}; rest=${b#*_}
-            if [ "$n" = "$prev" ]; then k=$((k+1)); else k=0; prev=$n; fi
-            cp "$f" "ci/supabase/migrations/${n}$(printf %02d $k)_${rest}"
-          done
+          dups=$(ls supabase-source/migrations/*.sql | xargs -n1 basename | cut -d_ -f1 | sort | uniq -d)
+          [ -z "$dups" ] || { echo "::error::Duplicate migration numbers: $dups"; exit 1; }
+          for f in supabase-source/migrations/*.sql; do cp "$f" "ci/supabase/migrations/2026$(basename "$f")"; done
           ls ci/supabase/migrations
       - name: Link project
         run: supabase link --workdir ci --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"

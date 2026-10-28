@@ -59,7 +59,7 @@ Server secrets (set in the backend's secret store, never in files):
 ## 2. Run all migrations in order (≈10 min)
 
 Migrations live in `supabase-source/migrations/` and run in filename order (`0001_…` → newest).
-Two files share the `0025` prefix; the CI workflow gives them unique versions automatically.
+`supabase-source/migrations/` is numbered 0001, 0002, ... with no repeats and mirrors, in order, every change applied to the live database (plus `signup_attempts`, which the live database has but was never recorded as a change). CI refuses duplicate numbers. Never run the production job against the Lovable Cloud database: it is migrated by Lovable, not by `supabase db push`.
 
 Automatic (recommended): add the GitHub repository secrets `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`,
 `STAGING_DB_PASSWORD`, `PROD_PROJECT_REF`, `PROD_DB_PASSWORD`, plus GitHub *Environments* `staging` and
