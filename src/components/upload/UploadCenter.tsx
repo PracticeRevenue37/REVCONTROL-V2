@@ -11,7 +11,7 @@ import { ACCEPTED_EXT, BOOKING_URL, MAX_UPLOAD_BYTES, PM_SYSTEMS, UPLOAD_TYPES }
 import { PM_GUIDES } from "@/data/pmGuides";
 import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import type { FileRow } from "@/types";
-import { Alert, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
