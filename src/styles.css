@@ -1397,3 +1397,8 @@ html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#
 .control-hour-tiles-12>div>div.level-0 { background:var(--control-track); }
 @media (max-width:600px) { .control-hour-tiles.control-hour-tiles-12 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 .control-dialog select { width:100%; min-height:44px; font-size:16px; border:1px solid var(--control-line); border-radius:8px; padding:0 10px; background:var(--control-card); color:var(--control-ink); margin-bottom:12px; }
+
+/* Admin Control Center: audit queue table */
+.control-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+.control-table th { text-align:left; font-weight:600; color:var(--control-muted); padding:6px 8px; border-bottom:1px solid var(--control-border, rgba(0,0,0,.08)); }
+.control-table td { padding:6px 8px; border-bottom:1px solid var(--control-border, rgba(0,0,0,.06)); }

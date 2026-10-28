@@ -30,7 +30,7 @@ describe("audit job queue worker", () => {
     const db = fakeDb({ tables: { engine_jobs: { status: "done" } } });
     const out = await runJob(db as never, job("ncci"));
     expect(out.status).toBe("done");
-    expect(db.calls[0]).toEqual({ fn: "run_engine", args: { p_run: "run1", p_engine: "ncci" } });
+    expect(db.calls[0]).toEqual({ fn: "run_engine_job", args: { p_run: "run1", p_engine: "ncci", p_row: "r1" } });
   });
   it("reports a failed engine so the database can retry it", async () => {
     const db = fakeDb({ tables: { engine_jobs: { status: "failed", error_code: "ENGINE_FAILED" } } });

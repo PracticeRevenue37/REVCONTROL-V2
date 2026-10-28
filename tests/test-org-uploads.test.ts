@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import pkg from "../package.json";
 import { SHEETJS_VERSION, quarterlyDue } from "../src/pages/admin/Reference";
 
-const sql = readFileSync("supabase-source/migrations/0025_test_org_upload_allowlist.sql", "utf8");
+const sql = readFileSync("supabase-source/migrations/0030_test_org_upload_allowlist.sql", "utf8");
 
 describe("test organization upload allowlist", () => {
   it("opens uploads only globally or for the caller's own Test organization", () => {

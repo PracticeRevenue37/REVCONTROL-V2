@@ -116,15 +116,18 @@ export async function samChecks(db: SupabaseClient, runId: string, orgId: string
 // 2. Engines
 // ---------------------------------------------------------------------
 /** One attempt of one engine (queue worker). Same run_engine SQL as before; 5-minute cap. */
-export async function runEngineOnce(db: SupabaseClient, runId: string, engine: string): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
+export async function runEngineOnce(db: SupabaseClient, runId: string, engine: string, jobRowId?: string): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const call = db.rpc("run_engine", { p_run: runId, p_engine: engine });
+  // Queue jobs run through run_engine_job, which labels the database session so the query can be cancelled.
+  const call = jobRowId ? db.rpc("run_engine_job" as never, { p_run: runId, p_engine: engine, p_row: jobRowId } as never) : db.rpc("run_engine", { p_run: runId, p_engine: engine });
   const timeout = new Promise<{ error: { message: string } }>((r) => { timer = setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS); });
   const res = await Promise.race([call, timeout]) as { error: { message: string; code?: string } | null };
   if (timer) clearTimeout(timer);
   if (res.error) {
-    // Never store/log res.error.message (may contain row values). Fixed code only.
-    const code = res.error.message === "timeout" ? "ENGINE_TIMEOUT" : codeForSqlState(res.error.code);
+    // 5-minute limit: also stop the database query, not just the wait.
+    if (res.error.message === "timeout" && jobRowId) await db.rpc("audit_cancel_job" as never, { p_row: jobRowId } as never);
+    // Never store/log res.error.message (may contain row values). Fixed code only. 57014 = query cancelled.
+    const code = res.error.message === "timeout" || res.error.code === "57014" ? "ENGINE_TIMEOUT" : codeForSqlState(res.error.code);
     await db.from("engine_jobs").update({ status: "failed", error: SAFE_CODES[code as keyof typeof SAFE_CODES] ?? code, error_code: code, finished_at: new Date().toISOString() })
       .eq("run_id", runId).eq("engine", engine);
     safeLog(code as keyof typeof SAFE_CODES, "engine", { run_id: runId, engine });

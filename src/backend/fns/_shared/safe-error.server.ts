@@ -8,6 +8,7 @@ export const SAFE_CODES = {
   DATABASE_OPERATION_FAILED: "A database step could not finish.",
   REFERENCE_DATA_MISSING: "Required reference data is not loaded.",
   TIMEOUT: "The step took too long and was stopped.",
+  ENGINE_TIMEOUT: "Stopped after 5 minutes (database query cancelled).",
   DEPENDENCY_UNAVAILABLE: "An outside service was not available.",
   VALIDATION_FAILED: "The request was not valid.",
   NOT_SIGNED_IN: "Please sign in again.",

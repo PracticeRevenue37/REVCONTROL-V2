@@ -99,6 +99,22 @@ async function handler(req: Request): Promise<Response> {
       await db.from("audit_log").insert({ actor_id: u.user.id, action: "disable_staff", entity: "profiles", entity_id: body.user_id });
       return json({ ok: true });
     }
+    if (body.action === "unlock_account") {
+      // Clears a sign-in lockout (5 failed sign-ins in 15 minutes) before its 15 minutes are up. Admin only, audit-logged.
+      let email: string | null = null, target: string | null = null;
+      if (typeof body.user_id === "string") {
+        const r = await db.auth.admin.getUserById(body.user_id);
+        email = r.data?.user?.email ?? null; target = r.data?.user?.id ?? null;
+      } else if (validEmail(body.email)) email = body.email.trim().toLowerCase();
+      if (!email) return json({ error: "User not found" }, 404);
+      const { securityHash } = await import("./_shared/security.server");
+      const hash = await securityHash(`email:${email.toLowerCase()}`);
+      const { data: rows, error } = await db.from("security_login_state").update({ failures: 0, locked_until: null, next_allowed: null, pending_until: null })
+        .eq("email_hash", hash).select("email_hash");
+      if (error) return json({ error: "Could not unlock this account. Please try again." }, 503);
+      await db.from("audit_log").insert({ actor_id: u.user.id, action: rows?.length ? "unlock_account" : "unlock_account:not_locked", entity: "security_login_state", entity_id: target });
+      return json({ ok: true, was_locked: !!rows?.length });
+    }
     if (body.action === "reset_mfa") {
       if (typeof body.user_id !== "string") return json({ error: "User not found" }, 400);
       if (body.user_id === u.user.id) return json({ error: "You can't reset your own two-step sign-in" }, 400);

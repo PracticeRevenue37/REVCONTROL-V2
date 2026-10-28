@@ -1,4 +1,4 @@
-import { securityHeaderList } from './lib/security-headers';
+import { newCspNonce, securityHeaderList } from './lib/security-headers';
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
@@ -27,10 +27,13 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+// A fresh nonce per request goes into the router context (src/router.tsx passes it to the framework's
+// inline scripts via ssr.nonce) and into the CSP header, so script-src needs no 'unsafe-inline'.
 const securityHeaders = createMiddleware().server(async ({ next }) => {
-  const result = await next();
+  const cspNonce = newCspNonce();
+  const result = await next({ context: { cspNonce } });
   const headers = result.response.headers;
-  for (const [name, value] of securityHeaderList(import.meta.env.VITE_BOOKING_URL)) headers.set(name, value);
+  for (const [name, value] of securityHeaderList(import.meta.env.VITE_BOOKING_URL, cspNonce, import.meta.env.DEV)) headers.set(name, value);
   return result;
 });
 

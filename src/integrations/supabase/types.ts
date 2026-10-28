@@ -3290,6 +3290,22 @@ export type Database = {
           org: string
         }[]
       }
+      admin_audit_queue: {
+        Args: never
+        Returns: {
+          age_seconds: number
+          attempts: number
+          engine: string
+          error_code: string
+          id: string
+          next_attempt_at: string
+          practice: string
+          queued_at: string
+          run_id: string
+          started_at: string
+          status: string
+        }[]
+      }
       admin_create_prompt_version: {
         Args: {
           p_activate: boolean
@@ -3405,6 +3421,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      audit_cancel_job: { Args: { p_row: string }; Returns: number }
+      audit_cancel_overdue: { Args: never; Returns: number }
       audit_claim_jobs: {
         Args: { p_limit?: number }
         Returns: {
@@ -3692,6 +3710,10 @@ export type Database = {
       review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
+        Returns: undefined
+      }
+      run_engine_job: {
+        Args: { p_engine: string; p_row: string; p_run: string }
         Returns: undefined
       }
       run_hold_reason: { Args: { p_run: string }; Returns: string }
