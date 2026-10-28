@@ -81,6 +81,28 @@ function LoginPanel({ data }: { data: ControlData }) {
     {logins ? <><div className="control-hour-tiles control-hour-tiles-12">{tiles.map(t => <div key={t.start} aria-label={`${label(t.start)} to ${label((t.start+2)%24)} UTC: ${t.ok} successful, ${t.failed} failed sign-ins`}><span>{label(t.start)}</span><strong>{t.ok+t.failed}</strong><small>{t.failed ? `${t.failed} failed` : 'No failures'}</small><div className={`level-${level(t.ok+t.failed)}`} /></div>)}</div><div className="control-legend">{['None','Low','Medium','Peak'].map((v,i) => <span key={v}><i className={`level-${i}`} />{v}</span>)}<span>2-hour blocks · UTC</span></div><p className="control-caption">{dayTotal.toLocaleString()} successful and {dayFailed.toLocaleString()} failed sign-ins on this day · recorded since security event tracking started (last 30 days kept here).</p></> : <Empty>Login records unavailable.</Empty>}
   </Panel>;
 }
+type QueueRow = { id: string; run_id: string; practice: string; engine: string; status: 'queued' | 'running'; attempts: number; queued_at: string; started_at: string | null; next_attempt_at: string | null; age_seconds: number; error_code: string | null };
+export function formatAge(seconds: number): string {
+  if (seconds < 60) return `${Math.max(0, seconds)} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
+}
+/** Admin -> Background jobs: queued and running audit jobs with their age (admin-only database function). */
+function AuditQueuePanel() {
+  const q = useQuery({ queryKey: ['admin-audit-queue'], refetchInterval: 15000, queryFn: async () => {
+    const { data, error } = await supabase.rpc('admin_audit_queue' as never);
+    if (error) throw new Error('Audit queue unavailable');
+    return (data ?? []) as unknown as QueueRow[];
+  } });
+  const rows = q.data ?? [];
+  const running = rows.filter(r => r.status === 'running').length;
+  return <Panel title="Background jobs · audit queue" aside={<Clock3 size={17} aria-hidden="true" />}>
+    {q.isPending ? <Empty>Loading queue…</Empty> : q.error ? <p role="alert">Audit queue unavailable.</p> : !rows.length ? <Empty>No audit jobs waiting or running.</Empty> : <>
+      <p className="control-caption">{rows.length - running} queued · {running} running · refreshes every 15 seconds</p>
+      <div className="overflow-x-auto"><table className="control-table"><thead><tr><th scope="col">Practice</th><th scope="col">Step</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col">Tries</th></tr></thead>
+        <tbody>{rows.map(r => <tr key={r.id}><td>{r.practice}</td><td>{r.engine.replace(/^_/, '')}</td><td>{r.status === 'running' ? 'Running' : r.next_attempt_at && new Date(r.next_attempt_at) > new Date() ? 'Waiting to retry' : 'Queued'}{r.error_code === 'ENGINE_TIMEOUT' ? ' (last try stopped after 5 min)' : ''}</td><td className={r.age_seconds > 900 ? 'control-bad' : ''}>{formatAge(r.age_seconds)}</td><td>{r.attempts}</td></tr>)}</tbody></table></div></>}
+  </Panel>;
+}
 function HealthPanel({ data }: { data: ControlData }) {
   const h = data.health;
   const words: Record<string,string> = { ok:'Working', degraded:'Degraded', down:'Down', not_configured:'Not connected' };
@@ -114,6 +136,6 @@ export function ControlCenter() {
   const data = query.data;
   return <div className="control-center"><Toaster position="bottom-right" richColors /><div className="control-header"><div><div className="control-breadcrumb">REVLENS <ChevronRight size={12} /> Administration <ChevronRight size={12} /> Overview</div><h1>Admin Control Center</h1><p>Operations, access &amp; service health</p></div><div className="control-header-chips"><span><Users size={14} className="control-good" />Active users {number(data?.users?.active)}<small>24h</small></span><Link to="/admin/security"><ShieldAlert size={14} className="control-bad" />Security alerts {data?.security ? data.security.suspicious : '—'}</Link><b className="control-production">Production</b></div></div>
     {query.isPending && <Empty>Loading operational records…</Empty>}{query.error && <Panel title="Monitoring unavailable"><p role="alert">{query.error.message}</p><Button onClick={() => query.refetch()} className="mt-4">Try again</Button></Panel>}
-    {data && <><div className="control-kpi-grid"><KPI title="Audit engine" value={pct(data.auditRate)} caption="Success rate · Last 30 days" icon={Activity} events={data.audits} /><KPI title="AI service" value={aiValue(data)} caption={aiCaption(data)} icon={Bot} events={data.ai?.events ?? null} /><KPI title="Open support tickets" value={number(data.support?.open)} caption={data.support ? `${data.support.waiting} waiting for support` : 'Support records unavailable'} icon={LifeBuoy} events={null} /><KPI title="Background jobs" value={jobValue(data)} caption={jobCaption(data)} icon={Clock3} events={data.jobs?.events ?? null} /></div><div className="control-two-column"><Uploads data={data} /><div className="control-stack"><MfaPanel data={data} /><QuickActions data={data} /></div></div><LoginPanel data={data} /><div className="control-two-column control-bottom"><AuditsPanel data={data} /><div className="control-stack"><HealthPanel data={data} /><RoleDistribution data={data} /><Heatmap data={data} /></div></div><details className="control-data-status"><summary>Data availability · {data.unavailable.length} monitoring gaps</summary><ul>{data.unavailable.map(s => <li key={s}>{s}</li>)}</ul><p>Updated {new Date(data.generatedAt).toLocaleString()} · Aggregate records only</p></details></>}
+    {data && <><div className="control-kpi-grid"><KPI title="Audit engine" value={pct(data.auditRate)} caption="Success rate · Last 30 days" icon={Activity} events={data.audits} /><KPI title="AI service" value={aiValue(data)} caption={aiCaption(data)} icon={Bot} events={data.ai?.events ?? null} /><KPI title="Open support tickets" value={number(data.support?.open)} caption={data.support ? `${data.support.waiting} waiting for support` : 'Support records unavailable'} icon={LifeBuoy} events={null} /><KPI title="Background jobs" value={jobValue(data)} caption={jobCaption(data)} icon={Clock3} events={data.jobs?.events ?? null} /></div><div className="control-two-column"><Uploads data={data} /><div className="control-stack"><MfaPanel data={data} /><QuickActions data={data} /></div></div><LoginPanel data={data} /><AuditQueuePanel /><div className="control-two-column control-bottom"><AuditsPanel data={data} /><div className="control-stack"><HealthPanel data={data} /><RoleDistribution data={data} /><Heatmap data={data} /></div></div><details className="control-data-status"><summary>Data availability · {data.unavailable.length} monitoring gaps</summary><ul>{data.unavailable.map(s => <li key={s}>{s}</li>)}</ul><p>Updated {new Date(data.generatedAt).toLocaleString()} · Aggregate records only</p></details></>}
   </div>;
 }
