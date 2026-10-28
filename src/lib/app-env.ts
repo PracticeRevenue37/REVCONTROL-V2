@@ -15,7 +15,6 @@ const vite = import.meta.env as Record<string, string | undefined>;
 export const APP_ENV: AppEnv = parseAppEnv(vite.VITE_APP_ENV);
 export const IS_PRODUCTION = isProductionEnv(APP_ENV);
 export const APP_BASE_URL = (vite.VITE_APP_BASE_URL ?? "").replace(/\/$/, "");
-export const SENTRY_DSN = vite.VITE_SENTRY_DSN ?? "";
 
 /** Absolute canonical URL for a path, from APP_BASE_URL configuration. */
 export const canonical = (path: string) => `${APP_BASE_URL}${path}`;

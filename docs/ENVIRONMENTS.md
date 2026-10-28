@@ -27,7 +27,7 @@ Browser values (public, set as build environment variables or in `.env.<mode>`):
 | `VITE_APP_BASE_URL` | `https://staging.example.com` (used for canonical links) |
 | `VITE_BOOKING_URL` | staging booking page (optional) |
 | `VITE_GTM_ID` | leave empty on staging |
-| `VITE_SENTRY_DSN` | staging DSN (optional; reserved — no Sentry SDK is installed yet) |
+| `VITE_APP_RELEASE` | release tag sent with error reports (optional) |
 
 Server secrets (set in the backend's secret store, never in files):
 
@@ -41,7 +41,9 @@ Server secrets (set in the backend's secret store, never in files):
 | `STAGING_EMAIL_ALLOWLIST` | comma list, e.g. `@revlens.test,qa@ucontrolbilling.com` |
 | `STAGING_TEST_PASSWORD` | 12+ characters; password for every seeded test user |
 | `PHI_KEY`, `SIGNUP_IP_SALT`, `LOVABLE_CRON_SECRET`, `TURNSTILE_SECRET_KEY` | **new random values — never copy production's** |
-| `SENTRY_DSN` | optional |
+| `SENTRY_DSN` | optional — server-only; browser errors are relayed through `/api/public/client-error`. Missing = error reporting off. |
+| `APP_RELEASE` | optional release tag (server) |
+| `SLACK_WEBHOOK_URL` | optional — admin alerts also post to Slack |
 | Zoho secrets | leave unset on staging (CRM is off anyway) |
 
 ## 1. Create the staging project (≈15 min)
