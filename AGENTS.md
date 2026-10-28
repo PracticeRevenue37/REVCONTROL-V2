@@ -40,3 +40,4 @@
 - CI on pull requests lives in .github/workflows/ci.yml; database checks run only against a disposable local stack (tools/ci_db_tests.sh) and staging tools refuse unless env.is_staging is set. Why: security and audit-math regressions must fail before merge without touching production.
 - Subdirectories have their own AGENTS.md (e.g. src/backend/AGENTS.md); read it before changing files there.
 - Appeals, Recovery ledger and Data quality rules live in src/backend/AGENTS.md; read it before changing those features. Why: keeps this file within budget.
+- Zoho CRM is reached only through the linked connector gateway (src/backend/fns/_shared/zoho.server.ts); a missing link switches CRM features off and health reports crm not_configured. Lead data carries business contact/status only, never patient data, claims or dollar amounts. Why: no Zoho keys in the app and the company CRM stays PHI-free.

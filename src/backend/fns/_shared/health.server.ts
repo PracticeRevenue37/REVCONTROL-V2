@@ -5,13 +5,14 @@ export type CheckStatus = 'ok' | 'degraded' | 'down' | 'not_configured';
 export type Health = {
   status: 'ok' | 'degraded' | 'down';
   checkedAt: string;
-  checks: { database: CheckStatus; storage: CheckStatus; ai: CheckStatus; email: CheckStatus; queue: CheckStatus };
+  checks: { database: CheckStatus; storage: CheckStatus; ai: CheckStatus; email: CheckStatus; queue: CheckStatus; crm?: CheckStatus };
   queue: { waiting: number; running: number; waitingOver15m: number; oldestWaitingSeconds: number } | null;
   emailDelivery24h: number | null;
 };
 
 export function summarize(checks: Health['checks']): Health['status'] {
-  const v = Object.values(checks);
+  const { crm: _crm, ...core } = checks; // Zoho is a sales add-on: never degrades platform health
+  const v = Object.values(core);
   if (checks.database === 'down') return 'down';
   return v.some(c => c === 'down' || c === 'degraded') ? 'degraded' : 'ok';
 }
@@ -40,5 +41,8 @@ export async function checkHealth(): Promise<Health> {
     s = snap; storageOk = !(buckets as { error: unknown }).error;
   } catch { /* reported as down */ }
   const { providerConfigured } = await import('../email-delivery.server');
-  return healthFrom(s, storageOk, !!(process.env['LOVABLE_API_KEY'] || process.env['ANTHROPIC_API_KEY']), providerConfigured());
+  const { zohoStatus } = await import('./zoho.server');
+  const h = healthFrom(s, storageOk, !!(process.env['LOVABLE_API_KEY'] || process.env['ANTHROPIC_API_KEY']), providerConfigured());
+  h.checks.crm = await zohoStatus();
+  return h;
 }

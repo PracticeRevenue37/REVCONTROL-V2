@@ -12,13 +12,15 @@ export { getHandler };
 // Retries up to 3 times with backoff (2, 4, 8 minutes). Without Zoho secrets rows
 // are marked 'skipped' so the demo still works.
 //
-// Secrets: ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN (Zoho "self client"),
-//          ZOHO_ACCOUNTS_URL (default https://accounts.zoho.com; .eu / .in / .com.au for other DCs),
-//          ZOHO_API_URL (default https://www.zohoapis.com), APP_BASE_URL (report links for sales)
+// Zoho access: the linked "Zoho CRM" connector (LOVABLE_API_KEY + ZOHO_CRM_API_KEY via the gateway);
+//          no Zoho keys in this app. APP_BASE_URL gives sales the portal link.
+// Sent to Zoho: practice business contact, status/dates, UTM, top finding titles, portal link.
+// Never patient data, claims or dollar amounts.
 // Callers: signed-in user (their org; admins: all orgs) or the service role (scheduled job).
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
+import { ZOHO_GATEWAY, zohoConfigured, zohoHeaders } from "./_shared/zoho.server";
 
 const STATUS_LABEL: Record<string, string> = {
   signed_up: "Signed up", baa_signed: "BAA signed", data_uploaded: "Data uploaded",
@@ -38,7 +40,6 @@ type Payload = {
                   overcode_projected_usd: number | null };
 };
 
-const money = (n: number | null | undefined) => "$" + Math.round(Number(n ?? 0)).toLocaleString("en-US");
 
 /** Map our payload to Zoho Lead fields (standard fields + Description). */
 export function toZohoLead(p: Payload, event: string, baseUrl: string) {
@@ -53,15 +54,13 @@ export function toZohoLead(p: Payload, event: string, baseUrl: string) {
   if (p.baa_signed_at) lines.push(`BAA signed: ${p.baa_signed_at}`);
   if (p.call_booked_at) lines.push(`Call booked: ${p.call_booked_at}`);
   if (p.audit) {
-    lines.push(`Estimated annual opportunity: ${money(p.audit.headline_usd)}`);
     if (p.audit.max_denial_rate_pct != null) lines.push(`Highest payer denial rate: ${p.audit.max_denial_rate_pct}%`);
     if (p.audit.days_in_ar != null) lines.push(`Days in A/R: ${p.audit.days_in_ar}`);
     if (p.audit.top_findings?.length) lines.push(`Top findings: ${p.audit.top_findings.join("; ")}`);
     lines.push(`Report: ${baseUrl}${p.audit.report_path}`);
   }
   if (p.tier2) {
-    lines.push(`Tier 2: ${p.tier2.status}${p.tier2.accuracy_pct != null ? `, accuracy ${p.tier2.accuracy_pct}%` : ""}` +
-      `${p.tier2.undercode_annual_usd != null ? `, undercoding ${money(p.tier2.undercode_annual_usd)}/yr` : ""}`);
+    lines.push(`Tier 2: ${p.tier2.status}${p.tier2.accuracy_pct != null ? `, accuracy ${p.tier2.accuracy_pct}%` : ""}`);
   }
   return {
     Last_Name: last, First_Name: name.join(" ") || undefined, Company: p.practice.name,
@@ -71,15 +70,6 @@ export function toZohoLead(p: Payload, event: string, baseUrl: string) {
   };
 }
 
-async function zohoToken(): Promise<string> {
-  const base = Deno.env.get("ZOHO_ACCOUNTS_URL") || "https://accounts.zoho.com";
-  const q = new URLSearchParams({ refresh_token: Deno.env.get("ZOHO_REFRESH_TOKEN")!, client_id: Deno.env.get("ZOHO_CLIENT_ID")!,
-    client_secret: Deno.env.get("ZOHO_CLIENT_SECRET")!, grant_type: "refresh_token" });
-  const r = await fetch(`${base}/oauth/v2/token?${q}`, { method: "POST" });
-  const j = await r.json();
-  if (!r.ok || !j.access_token) throw new Error(`Zoho token error ${r.status}`);
-  return j.access_token;
-}
 
 export async function processPending(db: SupabaseClient, orgId: string | null) {
   let q = db.from("crm_sync_log").select("id,org_id,event,request_summary,attempts,status,last_attempt_at")
@@ -87,11 +77,9 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
   if (orgId) q = q.eq("org_id", orgId);
   const { data: rows, error } = await q;
   if (error) throw new Error(error.message);
-  const configured = ["ZOHO_CLIENT_ID", "ZOHO_CLIENT_SECRET", "ZOHO_REFRESH_TOKEN"].every((k) => !!Deno.env.get(k));
+  const configured = zohoConfigured();
   const baseUrl = Deno.env.get("APP_BASE_URL") || "";
-  const api = Deno.env.get("ZOHO_API_URL") || "https://www.zohoapis.com";
   const out = { sent: 0, skipped: 0, failed: 0, waiting: 0 };
-  let token: string | null = null;
 
   const staging = !isProductionEnv(serverAppEnv());
   for (const row of rows ?? []) {
@@ -100,7 +88,7 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
       out.skipped++; continue;
     }
     if (!configured) {
-      await db.from("crm_sync_log").update({ status: "skipped", note: "Zoho secrets not set (demo mode)" }).eq("id", row.id);
+      await db.from("crm_sync_log").update({ status: "skipped", note: "Zoho CRM connector not linked" }).eq("id", row.id);
       out.skipped++; continue;
     }
     if (row.status === "failed" && row.last_attempt_at &&
@@ -108,17 +96,16 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
     try {
       const { data: fresh } = await db.rpc("build_crm_payload", { p_org: row.org_id });   // numbers as of now
       const payload = (fresh ?? row.request_summary) as Payload;
-      token ??= await zohoToken();
-      const headers = { Authorization: `Zoho-oauthtoken ${token}`, "Content-Type": "application/json" };
-      const res = await fetch(`${api}/crm/v2/Leads/upsert`, { method: "POST", headers,
+      const headers = zohoHeaders();
+      const res = await fetch(`${ZOHO_GATEWAY}/Leads/upsert`, { method: "POST", headers,
         body: JSON.stringify({ data: [toZohoLead(payload, row.event, baseUrl)], duplicate_check_fields: ["Email"] }) });
       const body = await res.json().catch(() => ({}));
       const leadId = body?.data?.[0]?.details?.id;
       if (!res.ok || body?.data?.[0]?.status !== "success") throw new Error(`Zoho ${res.status} ${body?.data?.[0]?.code ?? ""}`);
       if (leadId && row.event === "report_delivered" && payload.audit) {
-        await fetch(`${api}/crm/v2/Leads/${leadId}/Notes`, { method: "POST", headers, body: JSON.stringify({ data: [{
+        await fetch(`${ZOHO_GATEWAY}/Leads/${leadId}/Notes`, { method: "POST", headers, body: JSON.stringify({ data: [{
           Note_Title: "Free audit report delivered",
-          Note_Content: `Estimated annual opportunity ${money(payload.audit.headline_usd)}. Top findings: ${payload.audit.top_findings.join("; ")}. Report: ${baseUrl}${payload.audit.report_path}` }] }) })
+          Note_Content: `Top findings: ${payload.audit.top_findings.join("; ")}. Report: ${baseUrl}${payload.audit.report_path}` }] }) })
           .catch(() => null);
       }
       await db.from("crm_sync_log").update({ status: "sent", response_code: res.status, attempts: row.attempts + 1,
