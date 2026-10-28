@@ -105,6 +105,7 @@ end $$;
 create or replace function public.audit_claim_jobs(p_limit integer default 5)
 returns table (row_id uuid, run_id uuid, org_id uuid, engine text, kind text, attempts integer)
 language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
 declare m record; j audit_job_runs;
 begin
   for m in select * from pgmq.read('audit_jobs', 360, least(greatest(p_limit, 1), 5)) loop
