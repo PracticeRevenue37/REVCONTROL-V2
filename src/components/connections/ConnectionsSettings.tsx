@@ -61,9 +61,9 @@ export function ConnectionsSettings() {
           </tr>; })}</tbody></table></div>)}</Loadable>
       </Card>
 
-      <Card title="Drop folder" subtitle="One private folder for your practice. New 835 and 837 files are pulled every night (and when you press Sync now).">
+      <Card title="Drop folder" subtitle="One private folder for your practice. New 835 and 837 files are pulled automatically once it's set up.">
         {find("sftp") ? <p className="text-sm">Your folder is ready. Our team will send you the folder sign-in details separately; they are never shown here.</p>
-          : <Button loading={busy === "req:sftp:sftp_drop"} onClick={() => request("sftp", "sftp_drop")}>Set up drop folder</Button>}
+          : <p className="text-sm"><strong>Coming soon</strong> – ask your REVLENS contact. We'll send your folder sign-in details when it's ready.</p>}
       </Card>
 
       <Card title="Clearinghouse ERA (Availity)" subtitle="Request enrollment so 835 remittances arrive automatically. Until the clearinghouse approves it, this shows Pending enrollment.">
@@ -80,7 +80,7 @@ export function ConnectionsSettings() {
       <Card title="EHR connection (SMART on FHIR)" subtitle="Read-only access. Available once our partner registration with your EHR vendor is approved.">
         <div className="flex flex-wrap gap-2">{Object.entries(FHIR_VENDORS).map(([v, name]) => find("fhir", v)
           ? <Badge key={v} tone="amber">{name}: Pending partner approval</Badge>
-          : <Button key={v} variant="secondary" loading={busy === `req:fhir:${v}`} onClick={() => request("fhir", v)}>Register {name}</Button>)}</div>
+          : <Badge key={v}>{name}: Coming soon – ask your REVLENS contact</Badge>)}</div>
         <p className="mt-3 text-xs">Read-only scopes requested: patients, encounters, claims, explanation of benefits and coverage. REVLENS never writes to your EHR.</p>
       </Card>
     </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
@@ -92,8 +92,8 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>Export CSV</Button>
           </div>}>
           <div className="mb-3"><Checkbox label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /></div>
-          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (
-            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
+          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (<>
+            <div className="hidden xl:block"><div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
               <th className="th"><span className="sr-only">Select</span></th><th className="th">Deadline</th><th className="th">Payer</th><th className="th">CARC / RARC</th>
               <th className="th">Category</th><th className="th text-right">Amount</th><th className="th text-right">Estimate</th><th className="th">Status</th><th className="th">Actions</th>
             </tr></thead><tbody>
@@ -119,10 +119,46 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   </div></td>
                 </tr>;
               })}
-            </tbody></table></div>)}
+            </tbody></table></div></div>
+            <div className="grid gap-3 xl:hidden">{shown.map((r) => <RowCard key={r.denial_id} r={r} busy={busy} selected={selected}
+              onSelect={(id, on) => { const s = new Set(selected); if (on) s.add(id); else s.delete(id); setSelected(s); }}
+              onGenerate={generate} onDownload={downloadLetters} onTrack={setOpen} />)}</div></>)}
         </Card>
         {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
       </div>
+    );
+  }
+
+  function RowCard({ r, busy, selected, onSelect, onGenerate, onDownload, onTrack }: {
+    r: Row; busy: string | null; selected: Set<string>;
+    onSelect: (id: string, on: boolean) => void; onGenerate: (r: Row) => void;
+    onDownload: (ids: string[]) => void; onTrack: (r: Row) => void;
+  }) {
+    const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
+    const facts: [string, ReactNode][] = [
+      ["Payer", <>{r.payer}<div className="text-xs">Claim {r.claim_ref ?? "-"} · {r.cpt}</div></>],
+      ["Denial reason", <>{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</>],
+      ["Category", r.category === "eligibility" ? "Eligibility / coverage" : r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")],
+      ["Amount", usdCents(r.amount)],
+      ["Estimate", r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}<div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate{r.rate_basis > 0 && r.estimate !== null ? ` · your win rate: ${pct(r.rate * 100, 0)} (${r.rate_basis})` : ""}</div></>],
+    ];
+    return (
+      <Card className="p-4 text-sm">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="min-w-0"><Badge tone={tone}>{label}</Badge>
+            <div className="mt-1 font-medium">{r.appeal_deadline ? <>{date(r.appeal_deadline)}<span className="font-normal"> · {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}</span></> : "Deadline not stated"}</div></div>
+          {r.appeal_id && r.has_letter && <input type="checkbox" aria-label={`Select letter for claim ${r.claim_ref ?? ""}`} checked={selected.has(r.appeal_id)}
+            onChange={(e) => onSelect(r.appeal_id!, e.target.checked)} />}
+        </div>
+        <dl className="mt-3 space-y-1.5">{facts.map(([k, v]) => <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+          <dt className="shrink-0 text-xs text-muted-foreground">{k}</dt><dd className="min-w-0 text-right">{v}</dd></div>)}</dl>
+        {r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="mt-2 text-xs">{usdCents(r.recovered_amount)} recovered</div>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => onGenerate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
+          {r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => onDownload([r.appeal_id!])}>PDF</Button>}
+          {r.appeal_id && <Button variant="ghost" onClick={() => onTrack(r)}>Track</Button>}
+        </div>
+      </Card>
     );
   }
 
