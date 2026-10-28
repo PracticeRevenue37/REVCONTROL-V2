@@ -7,7 +7,7 @@ import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
 
 type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
-  rarc: string[] | null; category: string; amount: number; expected: number | null; estimate: number | null; rate: number; rate_basis: number;
+  rarc: string[] | null; category: string; amount: number; expected: number | null; estimate: number | null; rate: number; rate_basis: number; standard_estimate: number | null; default_rate: number;
   appeal_deadline: string | null; days_left: number | null; claim_ref: string | null; cpt: string; has_letter: boolean; letter_ai: boolean;
   sent_at: string | null; pending_at: string | null; closed_at: string | null; recovered_amount: number | null;
   attachments: { key: string; label: string; done: boolean }[]; updated_at: string | null };
@@ -70,7 +70,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const shown = useMemo(() => rows.filter((r) => filter === "all" ? true : filter === "open" ? !["won", "partly_won", "lost"].includes(r.status) : ["won", "partly_won", "lost"].includes(r.status)), [rows]);
     const closed = rows.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
     const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
-    const estimate = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status)).reduce((s, r) => s + Number(r.estimate ?? 0), 0);
+    const openRows = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
+    const estimate = openRows.reduce((s, r) => s + Number(r.standard_estimate ?? 0), 0);
+    const learned = openRows.reduce((s, r) => s + Number(r.estimate ?? 0), 0);
     const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
     const letterIds = shown.filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id)).map((r) => r.appeal_id!) ;
     const current = open && rows.find((r) => r.denial_id === open.denial_id);
@@ -79,7 +81,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Open appeals" value={String(rows.length - closed.length)} />
           <Stat label="Due in 7 days" value={String(rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r)).length)} />
-          <Stat label="Estimated recoverable" value={usdCents(estimate)} hint={basis ? `Estimate based on ${basis} past appeals in matching groups` : "Uses the default overturn rate"} />
+          <Stat label="Estimated recoverable (standard)" value={usdCents(estimate)} hint={basis ? `With your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.` : "Uses the standard overturn rate, same as your audit report"} />
           <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
         </div>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
@@ -105,8 +107,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   <td className="td">{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</td>
                   <td className="td">{r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")}</td>
                   <td className="td text-right">{usdCents(r.amount)}</td>
-                  <td className="td text-right">{r.estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : usdCents(r.estimate)}
-                    <div className="text-xs">{r.rate_basis ? `${pct(r.rate * 100, 0)} · based on ${r.rate_basis} past appeals` : `${pct(r.rate * 100, 0)} default rate`}</div></td>
+                  <td className="td text-right">{r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}
+                    <div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate</div>
+                    {r.rate_basis > 0 && r.estimate !== null && <div className="text-xs">Your win rate: {pct(r.rate * 100, 0)} ({r.rate_basis} closed appeals) → estimate {usdCents(r.estimate)}</div>}</>}</td>
                   <td className="td"><Badge tone={tone}>{label}</Badge>{r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="text-xs">{usdCents(r.recovered_amount)} recovered</div>}</td>
                   <td className="td"><div className="flex flex-wrap gap-2">
                     {(r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => generate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
