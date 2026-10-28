@@ -1,0 +1,156 @@
+import { useMemo, useState } from "react";
+import { errorText, invoke, rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
+import { downloadCsv } from "@/lib/csv";
+import { date, pct, usdCents } from "@/lib/format";
+import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
+import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
+
+type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
+  rarc: string[] | null; category: string; amount: number; expected: number | null; estimate: number | null; rate: number; rate_basis: number;
+  appeal_deadline: string | null; days_left: number | null; claim_ref: string | null; cpt: string; has_letter: boolean; letter_ai: boolean;
+  sent_at: string | null; pending_at: string | null; closed_at: string | null; recovered_amount: number | null;
+  attachments: { key: string; label: string; done: boolean }[]; updated_at: string | null };
+
+const STATUS: Record<string, [string, "gray" | "blue" | "amber" | "green" | "red"]> = {
+  not_started: ["Not started", "gray"], draft: ["Draft", "gray"], sent: ["Sent", "blue"], pending: ["Pending", "amber"],
+  won: ["Won", "green"], partly_won: ["Partly won", "green"], lost: ["Lost", "red"],
+};
+const NEXT: Record<string, [string, string][]> = {
+  draft: [["sent", "Mark sent"]], sent: [["pending", "Payer acknowledged (pending)"], ["won", "Won"], ["partly_won", "Partly won"], ["lost", "Lost"]],
+  pending: [["won", "Won"], ["partly_won", "Partly won"], ["lost", "Lost"]], won: [["pending", "Reopen as pending"]],
+  partly_won: [["pending", "Reopen as pending"]], lost: [["pending", "Reopen as pending"]],
+};
+const today = () => new Date().toISOString().slice(0, 10);
+
+function download(name: string, mime: string, base64: string) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Recoverable denials sorted by appeal deadline, with letters, status tracking and exports. Shared by portal and admin. */
+export function AppealsWorkbench({ orgId }: { orgId: string }) {
+  const q = useAsync(() => rpc<Row[]>("appeal_workbench", { p_org: orgId }), [orgId]);
+  const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState("open");
+  const [open, setOpen] = useState<Row | null>(null);
+  const [useAi, setUseAi] = useState(true);
+
+  const run = async (key: string, fn: () => Promise<string | void>) => {
+    setBusy(key); setMsg(null);
+    try { const text = await fn(); if (text) setMsg({ kind: "success", text }); await q.reload(true); }
+    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    finally { setBusy(null); }
+  };
+  const generate = (r: Row) => run(`gen:${r.denial_id}`, async () => {
+    const id = r.appeal_id ?? await rpc<string>("appeal_start", { p_denial: r.denial_id });
+    const res = await invoke<{ ai: boolean; note: string | null }>("appeals", { action: "generate", appeal_id: id, use_ai: useAi });
+    return `Letter ready and checked against the claim data${res.ai ? " (wording improved by AI)" : ""}.${res.note ? ` ${res.note}` : ""}`;
+  });
+  const downloadLetters = (ids: string[]) => run("download", async () => {
+    const f = await invoke<{ filename: string; mime: string; base64: string }>("appeals", { action: "download", appeal_ids: ids });
+    download(f.filename, f.mime, f.base64);
+    return ids.length > 1 ? `${ids.length} letters downloaded as one ZIP.` : "Letter downloaded.";
+  });
+  const exportCsv = () => run("csv", async () => {
+    const rows = await rpc<Record<string, unknown>[]>("appeal_status_export", { p_org: orgId });
+    downloadCsv("appeal-statuses.csv", rows, ["claim_ref", "payer", "carc", "category", "letter", "amount", "status", "appeal_deadline", "sent_at", "pending_at", "closed_at", "recovered_amount", "checklist_done"]);
+    return `Exported ${rows.length} appeals.`;
+  });
+
+  return (
+    <Loadable state={q}>{(rows) => <Body rows={rows} />}</Loadable>
+  );
+
+  function Body({ rows }: { rows: Row[] }) {
+    const shown = useMemo(() => rows.filter((r) => filter === "all" ? true : filter === "open" ? !["won", "partly_won", "lost"].includes(r.status) : ["won", "partly_won", "lost"].includes(r.status)), [rows]);
+    const closed = rows.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
+    const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
+    const estimate = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status)).reduce((s, r) => s + Number(r.estimate ?? 0), 0);
+    const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
+    const letterIds = shown.filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id)).map((r) => r.appeal_id!) ;
+    const current = open && rows.find((r) => r.denial_id === open.denial_id);
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Open appeals" value={String(rows.length - closed.length)} />
+          <Stat label="Due in 7 days" value={String(rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r)).length)} />
+          <Stat label="Estimated recoverable" value={usdCents(estimate)} hint={basis ? `Estimate based on ${basis} past appeals in matching groups` : "Uses the default overturn rate"} />
+          <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
+        </div>
+        {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+        <Card title="Recoverable denials" subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
+          actions={<div className="flex flex-wrap gap-2">
+            <Select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)} options={[["open", "Open"], ["closed", "Closed"], ["all", "All"]]} />
+            <Button variant="secondary" loading={busy === "download"} disabled={!letterIds.length} onClick={() => downloadLetters(letterIds)}>Download selected ({letterIds.length})</Button>
+            <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>Export CSV</Button>
+          </div>}>
+          <div className="mb-3"><Checkbox label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /></div>
+          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (
+            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
+              <th className="th"><span className="sr-only">Select</span></th><th className="th">Deadline</th><th className="th">Payer</th><th className="th">CARC / RARC</th>
+              <th className="th">Category</th><th className="th text-right">Amount</th><th className="th text-right">Estimate</th><th className="th">Status</th><th className="th">Actions</th>
+            </tr></thead><tbody>
+              {shown.map((r) => {
+                const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
+                return <tr key={r.denial_id}>
+                  <td className="td">{r.appeal_id && r.has_letter && <input type="checkbox" aria-label={`Select letter for claim ${r.claim_ref ?? ""}`} checked={selected.has(r.appeal_id)}
+                    onChange={(e) => { const s = new Set(selected); if (e.target.checked) s.add(r.appeal_id!); else s.delete(r.appeal_id!); setSelected(s); }} />}</td>
+                  <td className="td">{r.appeal_deadline ? <>{date(r.appeal_deadline)}<div className="text-xs">{r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}</div></> : "Not stated"}</td>
+                  <td className="td">{r.payer}<div className="text-xs">Claim {r.claim_ref ?? "-"} · {r.cpt}</div></td>
+                  <td className="td">{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</td>
+                  <td className="td">{r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")}</td>
+                  <td className="td text-right">{usdCents(r.amount)}</td>
+                  <td className="td text-right">{r.estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : usdCents(r.estimate)}
+                    <div className="text-xs">{r.rate_basis ? `${pct(r.rate * 100, 0)} · based on ${r.rate_basis} past appeals` : `${pct(r.rate * 100, 0)} default rate`}</div></td>
+                  <td className="td"><Badge tone={tone}>{label}</Badge>{r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="text-xs">{usdCents(r.recovered_amount)} recovered</div>}</td>
+                  <td className="td"><div className="flex flex-wrap gap-2">
+                    {(r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => generate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
+                    {r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => downloadLetters([r.appeal_id!])}>PDF</Button>}
+                    {r.appeal_id && <Button variant="ghost" onClick={() => setOpen(r)}>Track</Button>}
+                  </div></td>
+                </tr>;
+              })}
+            </tbody></table></div>)}
+        </Card>
+        {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
+      </div>
+    );
+  }
+
+  function TrackModal({ row, onClose }: { row: Row; onClose: () => void }) {
+    const [status, setStatus] = useState(NEXT[row.status]?.[0]?.[0] ?? "");
+    const [when, setWhen] = useState(today());
+    const [amount, setAmount] = useState(status === "won" ? String(row.amount) : "");
+    const needsAmount = status === "won" || status === "partly_won";
+    const save = () => run("status", async () => {
+      await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: needsAmount ? Number(amount) : status === "lost" ? 0 : null });
+      return `Status changed to ${STATUS[status]?.[0] ?? status}.`;
+    });
+    return (
+      <Modal open onClose={onClose} title={`Appeal · claim ${row.claim_ref ?? ""}`}>
+        <div className="space-y-4 text-sm">
+          <p>{row.payer} · {usdCents(row.amount)} denied · {STATUS[row.status]?.[0]}</p>
+          <dl className="grid grid-cols-3 gap-2"><div><dt className="font-medium">Sent</dt><dd>{date(row.sent_at) || "-"}</dd></div>
+            <div><dt className="font-medium">Pending</dt><dd>{date(row.pending_at) || "-"}</dd></div><div><dt className="font-medium">Closed</dt><dd>{date(row.closed_at) || "-"}</dd></div></dl>
+          <fieldset><legend className="label">Attachments checklist</legend>
+            {row.attachments.map((a) => <Checkbox key={a.key} label={a.label} checked={a.done} disabled={busy === `att:${a.key}`}
+              onChange={(e) => run(`att:${a.key}`, async () => { await rpc("appeal_set_attachment", { p_appeal: row.appeal_id, p_key: a.key, p_done: e.target.checked }); })} />)}
+          </fieldset>
+          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="New status"><Select value={status} onChange={(e) => { setStatus(e.target.value); setAmount(e.target.value === "won" ? String(row.amount) : ""); }} options={NEXT[row.status]} /></Field>
+            <Field label="Date"><Input type="date" max={today()} value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
+            {needsAmount && <Field label="Recovered amount ($)"><Input type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
+          </div> : null}
+          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Close</Button>
+            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status || (needsAmount && !(Number(amount) > 0))} onClick={save}>Save status</Button> : null}</div>
+          <p className="text-xs">Every status change is written to the audit log.</p>
+        </div>
+      </Modal>
+    );
+  }
+}

@@ -155,6 +155,132 @@ export type Database = {
           },
         ]
       }
+      appeal_status_events: {
+        Row: {
+          appeal_id: string
+          changed_at: string
+          changed_by: string | null
+          from_status: string | null
+          id: number
+          org_id: string
+          recovered_amount: number | null
+          status_date: string | null
+          to_status: string
+        }
+        Insert: {
+          appeal_id: string
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: never
+          org_id: string
+          recovered_amount?: number | null
+          status_date?: string | null
+          to_status: string
+        }
+        Update: {
+          appeal_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: never
+          org_id?: string
+          recovered_amount?: number | null
+          status_date?: string | null
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appeal_status_events_appeal_id_fkey"
+            columns: ["appeal_id"]
+            isOneToOne: false
+            referencedRelation: "appeals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeal_status_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appeals: {
+        Row: {
+          attachments: Json
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          denial_id: string
+          id: string
+          letter_ai: boolean
+          letter_category: string
+          letter_checked_at: string | null
+          letter_text: string | null
+          org_id: string
+          pending_at: string | null
+          recovered_amount: number | null
+          reminded_at: string | null
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          denial_id: string
+          id?: string
+          letter_ai?: boolean
+          letter_category: string
+          letter_checked_at?: string | null
+          letter_text?: string | null
+          org_id: string
+          pending_at?: string | null
+          recovered_amount?: number | null
+          reminded_at?: string | null
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          denial_id?: string
+          id?: string
+          letter_ai?: boolean
+          letter_category?: string
+          letter_checked_at?: string | null
+          letter_text?: string | null
+          org_id?: string
+          pending_at?: string | null
+          recovered_amount?: number | null
+          reminded_at?: string | null
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appeals_denial_id_fkey"
+            columns: ["denial_id"]
+            isOneToOne: true
+            referencedRelation: "denials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeals_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ar_snapshots: {
         Row: {
           as_of: string
@@ -3420,6 +3546,90 @@ export type Database = {
           p_title: string
         }
         Returns: undefined
+      }
+      appeal_default_attachments: { Args: { p_letter: string }; Returns: Json }
+      appeal_due_reminders: { Args: never; Returns: number }
+      appeal_group_rates: {
+        Args: { p_org: string }
+        Returns: {
+          carc: string
+          category: string
+          closed: number
+          overturned: number
+          payer_id: string
+          rate: number
+        }[]
+      }
+      appeal_letter_category: {
+        Args: { p_denial_category: string }
+        Returns: string
+      }
+      appeal_letter_source: { Args: { p_appeal: string }; Returns: Json }
+      appeal_save_letter: {
+        Args: { p_ai: boolean; p_appeal: string; p_text: string }
+        Returns: undefined
+      }
+      appeal_set_attachment: {
+        Args: { p_appeal: string; p_done: boolean; p_key: string }
+        Returns: undefined
+      }
+      appeal_set_status: {
+        Args: {
+          p_appeal: string
+          p_date: string
+          p_recovered: number
+          p_status: string
+        }
+        Returns: undefined
+      }
+      appeal_start: { Args: { p_denial: string }; Returns: string }
+      appeal_status_export: {
+        Args: { p_org: string }
+        Returns: {
+          amount: number
+          appeal_deadline: string
+          carc: string
+          category: string
+          checklist_done: string
+          claim_ref: string
+          closed_at: string
+          letter: string
+          payer: string
+          pending_at: string
+          recovered_amount: number
+          sent_at: string
+          status: string
+        }[]
+      }
+      appeal_workbench: {
+        Args: { p_org: string }
+        Returns: {
+          amount: number
+          appeal_deadline: string
+          appeal_id: string
+          attachments: Json
+          carc: string
+          category: string
+          claim_ref: string
+          closed_at: string
+          cpt: string
+          days_left: number
+          denial_id: string
+          estimate: number
+          expected: number
+          has_letter: boolean
+          letter_ai: boolean
+          letter_category: string
+          payer: string
+          pending_at: string
+          rarc: string[]
+          rate: number
+          rate_basis: number
+          recovered_amount: number
+          sent_at: string
+          status: string
+          updated_at: string
+        }[]
       }
       audit_cancel_job: { Args: { p_row: string }; Returns: number }
       audit_cancel_overdue: { Args: never; Returns: number }

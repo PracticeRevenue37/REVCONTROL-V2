@@ -27,6 +27,7 @@ import { Route as PublicSignupRouteImport } from './routes/_public.signup'
 import { Route as PublicTermsRouteImport } from './routes/_public.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAccountRouteImport } from './routes/admin.account'
+import { Route as AdminAppealsRouteImport } from './routes/admin.appeals'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
@@ -39,6 +40,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
@@ -158,6 +160,11 @@ const AdminAccountRoute = AdminAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAppealsRoute = AdminAppealsRouteImport.update({
+  id: '/appeals',
+  path: '/appeals',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
   id: '/audit-log',
   path: '/audit-log',
@@ -216,6 +223,11 @@ const ApiSignupCheckRoute = ApiSignupCheckRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAppealsRoute = AppAppealsRouteImport.update({
+  id: '/appeals',
+  path: '/appeals',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBaaRoute = AppBaaRouteImport.update({
@@ -383,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
+  '/admin/appeals': typeof AdminAppealsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -394,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -439,6 +453,7 @@ export interface FileRoutesByTo {
   '/signup': typeof PublicSignupRoute
   '/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
+  '/admin/appeals': typeof AdminAppealsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -450,6 +465,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -501,6 +517,7 @@ export interface FileRoutesById {
   '/_public/signup': typeof PublicSignupRoute
   '/_public/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
+  '/admin/appeals': typeof AdminAppealsRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
@@ -512,6 +529,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
@@ -564,6 +582,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/admin/account'
+    | '/admin/appeals'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -575,6 +594,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -620,6 +640,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/terms'
     | '/admin/account'
+    | '/admin/appeals'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -631,6 +652,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -681,6 +703,7 @@ export interface FileRouteTypes {
     | '/_public/signup'
     | '/_public/terms'
     | '/admin/account'
+    | '/admin/appeals'
     | '/admin/audit-log'
     | '/admin/exclusions'
     | '/admin/prompts'
@@ -692,6 +715,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
@@ -870,6 +894,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAccountRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/appeals': {
+      id: '/admin/appeals'
+      path: '/appeals'
+      fullPath: '/admin/appeals'
+      preLoaderRoute: typeof AdminAppealsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit-log': {
       id: '/admin/audit-log'
       path: '/audit-log'
@@ -952,6 +983,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/appeals': {
+      id: '/app/appeals'
+      path: '/appeals'
+      fullPath: '/app/appeals'
+      preLoaderRoute: typeof AppAppealsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/baa': {
@@ -1212,6 +1250,7 @@ const PublicRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminAccountRoute: typeof AdminAccountRoute
+  AdminAppealsRoute: typeof AdminAppealsRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
@@ -1231,6 +1270,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAccountRoute: AdminAccountRoute,
+  AdminAppealsRoute: AdminAppealsRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,
@@ -1263,6 +1303,7 @@ const AppUploadRouteWithChildren = AppUploadRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionnaireRoute: typeof AppQuestionnaireRoute
@@ -1279,6 +1320,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionnaireRoute: AppQuestionnaireRoute,
