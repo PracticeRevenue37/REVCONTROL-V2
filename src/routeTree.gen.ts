@@ -32,6 +32,7 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
+import { Route as AdminRecoveryRouteImport } from './routes/admin.recovery'
 import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
 import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -44,6 +45,7 @@ import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
+import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
@@ -185,6 +187,11 @@ const AdminProviderDuplicatesRoute = AdminProviderDuplicatesRouteImport.update({
   path: '/provider-duplicates',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminRecoveryRoute = AdminRecoveryRouteImport.update({
+  id: '/recovery',
+  path: '/recovery',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminReferenceRoute = AdminReferenceRouteImport.update({
   id: '/reference',
   path: '/reference',
@@ -243,6 +250,11 @@ const AppOnboardingRoute = AppOnboardingRouteImport.update({
 const AppQuestionnaireRoute = AppQuestionnaireRouteImport.update({
   id: '/questionnaire',
   path: '/questionnaire',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRecoveryRoute = AppRecoveryRouteImport.update({
+  id: '/recovery',
+  path: '/recovery',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -400,6 +412,7 @@ export interface FileRoutesByFullPath {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
+  '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -411,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
@@ -458,6 +472,7 @@ export interface FileRoutesByTo {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
+  '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -469,6 +484,7 @@ export interface FileRoutesByTo {
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
@@ -522,6 +538,7 @@ export interface FileRoutesById {
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
+  '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -533,6 +550,7 @@ export interface FileRoutesById {
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
+  '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/upload': typeof AppUploadRouteWithChildren
@@ -587,6 +605,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
+    | '/admin/recovery'
     | '/admin/reference'
     | '/admin/security'
     | '/admin/settings'
@@ -598,6 +617,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
+    | '/app/recovery'
     | '/app/settings'
     | '/app/support'
     | '/app/upload'
@@ -645,6 +665,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
+    | '/admin/recovery'
     | '/admin/reference'
     | '/admin/security'
     | '/admin/settings'
@@ -656,6 +677,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
+    | '/app/recovery'
     | '/app/settings'
     | '/app/support'
     | '/app/upload'
@@ -708,6 +730,7 @@ export interface FileRouteTypes {
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
+    | '/admin/recovery'
     | '/admin/reference'
     | '/admin/security'
     | '/admin/settings'
@@ -719,6 +742,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/onboarding'
     | '/app/questionnaire'
+    | '/app/recovery'
     | '/app/settings'
     | '/app/support'
     | '/app/upload'
@@ -929,6 +953,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProviderDuplicatesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/recovery': {
+      id: '/admin/recovery'
+      path: '/recovery'
+      fullPath: '/admin/recovery'
+      preLoaderRoute: typeof AdminRecoveryRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/reference': {
       id: '/admin/reference'
       path: '/reference'
@@ -1011,6 +1042,13 @@ declare module '@tanstack/react-router' {
       path: '/questionnaire'
       fullPath: '/app/questionnaire'
       preLoaderRoute: typeof AppQuestionnaireRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/recovery': {
+      id: '/app/recovery'
+      path: '/recovery'
+      fullPath: '/app/recovery'
+      preLoaderRoute: typeof AppRecoveryRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/settings': {
@@ -1255,6 +1293,7 @@ interface AdminRouteChildren {
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
+  AdminRecoveryRoute: typeof AdminRecoveryRoute
   AdminReferenceRoute: typeof AdminReferenceRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -1275,6 +1314,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
+  AdminRecoveryRoute: AdminRecoveryRoute,
   AdminReferenceRoute: AdminReferenceRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
@@ -1307,6 +1347,7 @@ interface AppRouteChildren {
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionnaireRoute: typeof AppQuestionnaireRoute
+  AppRecoveryRoute: typeof AppRecoveryRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSupportRoute: typeof AppSupportRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
@@ -1324,6 +1365,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionnaireRoute: AppQuestionnaireRoute,
+  AppRecoveryRoute: AppRecoveryRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSupportRoute: AppSupportRoute,
   AppUploadRoute: AppUploadRouteWithChildren,

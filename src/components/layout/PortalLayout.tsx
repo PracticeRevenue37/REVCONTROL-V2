@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "@/lib/router-compat";
-import { ClipboardList, Gavel, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, UploadCloud } from "lucide-react";
+import { ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, UploadCloud } from "lucide-react";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { AuditGuideLauncher } from "./AuditGuideLauncher";
@@ -11,6 +11,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, group: "Overview" },
   { to: "/app/audits", label: "Audits and reports", icon: FileBarChart, group: "Overview", tour: "nav-audits" },
   { to: "/app/appeals", label: "Appeals", icon: Gavel, group: "Overview" },
+  { to: "/app/recovery", label: "Recovery", icon: HandCoins, group: "Overview" },
   { to: "/app/upload", label: "Upload center", icon: UploadCloud, group: "Practice", tour: "nav-upload" },
   { to: "/app/onboarding", label: "Practice setup", icon: ListChecks, group: "Practice" },
   { to: "/app/questionnaire", label: "Workflow questions", icon: ClipboardList, group: "Practice" },
