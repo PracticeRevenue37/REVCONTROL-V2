@@ -43,6 +43,7 @@ export const MESSAGES = {
   missing_claims_file: "Upload an 837P claim file or charge-detail report.",
   no_claims: "We could not find any claims in your uploaded files yet.",
   already_running: "An audit is already running for this practice.",
+  data_blocking: "Some required data is missing. Open the Upload center to see what to fix before the audit can start.",
   start_failed: "We couldn't start your audit. Please try again or contact support.",
 } as const;
 
@@ -95,6 +96,12 @@ export async function handler(req: Request): Promise<Response> {
   const { count } = await db.from("claims").select("id", { count: "exact", head: true }).eq("org_id", org);
   if (!count) return fail("no_claims", MESSAGES.no_claims, 409);
 
+  // Data quality: block only when required data is missing; everything else is a warning.
+  const { data: dq } = await db.rpc("data_quality_report", { p_org: org });
+  if ((dq as { blocking?: boolean } | null)?.blocking) {
+    return json({ code: "data_blocking", error: MESSAGES.data_blocking, reasons: (dq as { blocking_reasons?: string[] }).blocking_reasons ?? [] }, 409);
+  }
+
   // Create run + 12 engine jobs + audit_log entry (atomic, security definer).
   const { data: runId, error } = await db.rpc("start_audit");
   if (error || !runId) {
@@ -103,6 +110,7 @@ export async function handler(req: Request): Promise<Response> {
     return json(mapped, mapped.code === "start_failed" ? 500 : 409);
   }
 
+  await db.rpc("record_run_data_quality", { p_run: runId });   // score snapshot for status page and report
   const { data: run } = await db.from("audit_runs").select("totals").eq("id", runId).single();
   const warning = (run?.totals as { data_warning?: string } | null)?.data_warning ?? null;
 
