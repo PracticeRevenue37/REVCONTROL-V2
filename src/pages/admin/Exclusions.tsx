@@ -9,6 +9,48 @@ type Check = { id: string; org: string; org_id: string; run_id: string; subject_
   review_decision: string | null; review_note: string | null; reviewed_at: string | null; reviewer: string | null };
 
 /** Possible matches with the LEIE/SAM record side by side, Confirm / Clear (PRD 8.7, 12.3). */
+type Waiting = { run_id: string; org_id: string; org: string; month: string; reason: string | null; held_at: string; business_days: number };
+
+/** Monthly audits held for review by exception (high alert, data quality below 90, exclusion match). */
+function MonthlyReviewQueue() {
+  const q = useAsync(() => rpc<Waiting[]>("admin_monitoring_review_queue", {}), []);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const release = async (w: Waiting) => {
+    setMsg(null); setBusy(w.run_id);
+    try {
+      const note = (notes[w.run_id] ?? "").trim();
+      const r = await rpc<{ run_id: string; still_held: boolean }>("admin_release_monitoring_review", { p_run: w.run_id, p_note: note });
+      if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: w.run_id, change_note: `Monthly review: ${note}` });
+      setMsg({ kind: "success", text: r.still_held ? "Saved. An exclusion match for this audit still needs review below." : "Reviewed and the report was published." });
+      q.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } finally { setBusy(null); }
+  };
+  const monthLabel = (m: string) => new Date(m + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <section className="mb-8" aria-labelledby="monthly-review-h">
+      <h2 id="monthly-review-h" className="mb-1 text-lg font-semibold">Monthly audits waiting for review</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Held instead of publishing automatically. The practice sees nothing for that month until you publish.</p>
+      {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
+      <Loadable state={q}>{(rows) => rows.length === 0 ? <Alert kind="success">No monthly audits waiting.</Alert> : (
+        <div className="space-y-4">{rows.map((w) => (
+          <Card key={w.run_id} title={`${w.org} · ${monthLabel(w.month)}`} subtitle={`Waiting since ${dateTime(w.held_at)}`}
+            actions={<Badge tone={w.business_days > 2 ? "red" : "amber"}>{w.business_days > 2 ? `Overdue · ${w.business_days} business days` : `${w.business_days} business day${w.business_days === 1 ? "" : "s"}`}</Badge>}>
+            <ul className="mb-3 list-disc pl-5 text-sm">{(w.reason ?? "Waiting for review").split("; ").map((r) => <li key={r}>{r}</li>)}</ul>
+            <div className="mb-3 flex flex-wrap gap-3 text-sm">
+              <a className="underline" href={`/admin/reports/${w.run_id}`}>Preview report</a>
+              <a className="underline" href={`/admin/orgs/${w.org_id}`}>Practice and alerts</a>
+            </div>
+            <Textarea rows={2} aria-label="What you checked" placeholder="What did you check? (required, saved in the audit log)" value={notes[w.run_id] ?? ""}
+              onChange={(e) => setNotes({ ...notes, [w.run_id]: e.target.value })} />
+            <div className="mt-2"><Button loading={busy === w.run_id} disabled={!(notes[w.run_id] ?? "").trim()} onClick={() => release(w)}>Publish report</Button></div>
+          </Card>))}</div>
+      )}</Loadable>
+    </section>
+  );
+}
+
 export default function Exclusions() {
   const [all, setAll] = useState(false);
   const q = useAsync(() => rpc<Check[]>("admin_exclusion_queue", { p_all: all }), [all]);
@@ -25,7 +67,9 @@ export default function Exclusions() {
   };
   return (
     <div>
-      <PageHeader title="Exclusion review" subtitle="A possible match is never shown to the practice until an admin verifies it (NPI, DOB, state)." />
+      <PageHeader title="Review queue" subtitle="Monthly audits held for review, and exclusion matches. A possible match is never shown to the practice until an admin verifies it (NPI, DOB, state)." />
+      <MonthlyReviewQueue />
+      <h2 className="mb-3 text-lg font-semibold">Exclusion matches</h2>
       <div className="mb-4"><Checkbox label="Show reviewed matches too" checked={all} onChange={(e) => setAll(e.target.checked)} /></div>
       {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
       <Loadable state={q}>{(rows) => rows.length === 0 ? <Alert kind="success">No matches waiting for review.</Alert> : (
