@@ -3986,6 +3986,14 @@ export type Database = {
         Args: { p_keep: string; p_remove: string }
         Returns: Json
       }
+      admin_mfa_summary: {
+        Args: never
+        Returns: {
+          last_sign_in_at: string
+          mfa_enrolled: boolean
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
       admin_monitoring_review_queue: { Args: never; Returns: Json }
       admin_org_detail: { Args: { p_org: string }; Returns: Json }
       admin_org_list: {
@@ -3997,6 +4005,7 @@ export type Database = {
           headline_usd: number
           id: string
           is_client: boolean
+          is_test: boolean
           last_run_status: string
           lead_status: string
           name: string
@@ -4259,6 +4268,16 @@ export type Database = {
       engine_underpayment: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
       enqueue_audit_run: { Args: { p_run: string }; Returns: number }
+      exclusion_match_key: {
+        Args: {
+          p_org: string
+          p_rec: Json
+          p_source: string
+          p_subject: string
+          p_type: string
+        }
+        Returns: string
+      }
       fix_for: {
         Args: { p_category: string; p_engine: string }
         Returns: string
