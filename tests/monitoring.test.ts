@@ -31,3 +31,46 @@ describe('Zoho task for a high alert', () => {
     expect(t['$se_module']).toBe('Leads');
   });
 });
+
+// Minimal fake of the database client: returns canned rows per table, records updates.
+function fakeDb(tables: Record<string, unknown[]>) {
+  const updates: { table: string; values: unknown }[] = [];
+  const db = {
+    updates,
+    from(table: string) {
+      const rows = tables[table] ?? [];
+      const q: Record<string, unknown> = {};
+      const chain = () => q;
+      Object.assign(q, {
+        select: chain, eq: chain, in: chain, is: chain,
+        single: async () => ({ data: rows[0] ?? null }),
+        update: (values: unknown) => { updates.push({ table, values }); return { eq: async () => ({}) }; },
+        then: (res: (v: unknown) => void) => res({ data: rows }),
+      });
+      return q;
+    },
+  };
+  return db;
+}
+
+describe('Zoho task timing for monthly monitoring', () => {
+  it('creates no task when the published report is not a monthly monitoring audit', async () => {
+    const { publishMonitoringFollowUps } = await import('@/backend/fns/monitoring.server');
+    const db = fakeDb({ audit_runs: [{ org_id: 'o', monitoring_month: null }], monitoring_alerts: [alert({})] });
+    expect(await publishMonitoringFollowUps(db as never, 'run')).toEqual([]);
+    expect(db.updates).toEqual([]);
+  });
+  it('on publish, a test practice\'s high alert is skipped, never sent', async () => {
+    const { publishMonitoringFollowUps } = await import('@/backend/fns/monitoring.server');
+    const db = fakeDb({ audit_runs: [{ org_id: 'o', monitoring_month: '2026-09-01' }], monitoring_alerts: [alert({})],
+      organizations: [{ name: 'Summit TEST', crm_lead_id: null, is_test: true }] });
+    const out = await publishMonitoringFollowUps(db as never, 'run');
+    expect(out.map((r) => r.status)).toEqual(['skipped_test']);
+    expect(db.updates).toEqual([{ table: 'monitoring_alerts', values: { zoho_status: 'skipped_test' } }]);
+  });
+  it('the monthly job itself no longer creates Zoho tasks', async () => {
+    const { runMonthlyMonitoring } = await import('@/backend/fns/monitoring.server');
+    const db = { rpc: async () => ({ data: [], error: null }) };
+    expect(await runMonthlyMonitoring(db as never)).toEqual({ runs: 0, alerts: 0 });
+  });
+});
