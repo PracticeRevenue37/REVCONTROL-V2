@@ -1,0 +1,81 @@
+// Admin alerts (PRD 18.3): email to every admin, plus Slack when SLACK_WEBHOOK_URL is set.
+// At most one alert per type per hour (claim_ops_alert). Messages carry counts only — never PHI.
+import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors'] as const;
+export type AlertKind = typeof ALERT_KINDS[number];
+
+export type HealthSnapshot = {
+  queue_waiting: number; queue_running: number; queue_stale: number; oldest_waiting_seconds: number; failed_jobs_1h: number;
+  email_sent_24h: number; email_failed_24h: number; failed_login_peak_1h: number; reference_overdue: number; ai_errors_1h: number;
+};
+
+export const EMAIL_MIN_SAMPLE = 5;
+export function emailDeliveryRate(s: Pick<HealthSnapshot, 'email_sent_24h' | 'email_failed_24h'>): number | null {
+  const total = s.email_sent_24h + s.email_failed_24h;
+  return total ? s.email_sent_24h / total : null;
+}
+
+/** Pure rule set: which alert types fire for a snapshot, with a count-only message. */
+export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: string }[] {
+  const out: { kind: AlertKind; message: string }[] = [];
+  if (s.failed_jobs_1h > 0) out.push({ kind: 'failed_audit_run', message: `${s.failed_jobs_1h} audit engine job(s) failed in the last hour.` });
+  if (s.queue_stale > 0) out.push({ kind: 'queue_stale', message: `${s.queue_stale} audit job(s) have been waiting more than 15 minutes.` });
+  const rate = emailDeliveryRate(s);
+  if (rate !== null && rate < 0.9 && s.email_sent_24h + s.email_failed_24h >= EMAIL_MIN_SAMPLE) out.push({ kind: 'email_delivery_low', message: `Email delivery was ${Math.round(rate * 100)}% in the last 24 hours (below 90%).` });
+  if (s.failed_login_peak_1h >= 10) out.push({ kind: 'failed_logins_account', message: `One account had ${s.failed_login_peak_1h} failed sign-ins in the last hour.` });
+  if (s.reference_overdue > 0) out.push({ kind: 'reference_overdue', message: `${s.reference_overdue} reference data set(s) are overdue for refresh.` });
+  if (s.ai_errors_1h > 0) out.push({ kind: 'ai_errors', message: `The AI service returned ${s.ai_errors_1h} error(s) in the last hour.` });
+  return out;
+}
+
+const TITLES: Record<AlertKind, string> = {
+  failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors',
+};
+const PATHS: Record<AlertKind, string> = {
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin',
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function send(db: any, kind: AlertKind, message: string, claimKey: string): Promise<'sent' | 'throttled' | 'failed'> {
+  const { data: claimed, error } = await db.rpc('claim_ops_alert', { p_kind: claimKey, p_detail: message });
+  if (error) return 'failed';
+  if (claimed !== true) return 'throttled';
+  const { data: admins } = await db.rpc('admin_emails');
+  const hour = new Date().toISOString().slice(0, 13);
+  for (const email of (admins ?? []) as string[]) {
+    await db.rpc('queue_email', { p_org: '00000000-0000-0000-0000-000000000001', p_template: 'admin_alert',
+      p_data: { title: TITLES[kind], message, path: PATHS[kind] }, p_dedupe: `ops-alert:${claimKey}:${hour}:${email}`, p_to: email });
+  }
+  const hook = process.env['SLACK_WEBHOOK_URL'];
+  if (hook && /^https:\/\/hooks\.slack\.com\//.test(hook)) {
+    const prefix = isProductionEnv(serverAppEnv()) ? '' : `[${serverAppEnv().toUpperCase()}] `;
+    await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `${prefix}REVLENS alert — ${TITLES[kind]}: ${message}` }) }).catch(() => null);
+  }
+  await db.from('audit_log').insert({ action: `ops:alert:${kind}`, entity: 'ops' });
+  return 'sent';
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function snapshot(db: any): Promise<HealthSnapshot | null> {
+  const { data, error } = await db.rpc('ops_health_snapshot');
+  return error ? null : data as HealthSnapshot;
+}
+
+/** Runs every alert check; called by the hourly job. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function runAlertChecks(db: any) {
+  const s = await snapshot(db);
+  if (!s) return { ok: false, results: {} };
+  const results: Record<string, string> = {};
+  for (const a of evaluateAlerts(s)) results[a.kind] = await send(db, a.kind, a.message, a.kind);
+  return { ok: true, results };
+}
+
+/** Staging/development only: sends one test alert of the given type (own hourly slot, separate from real alerts). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sendTestAlert(db: any, kind: AlertKind) {
+  if (isProductionEnv(serverAppEnv())) return 'refused' as const;
+  return send(db, kind, `Test alert from ${serverAppEnv()} — no action needed.`, `test_${kind}`);
+}
