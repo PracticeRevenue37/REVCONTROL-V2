@@ -234,6 +234,75 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_job_runs: {
+        Row: {
+          attempts: number
+          created_at: string
+          duration_ms: number | null
+          engine: string
+          error_code: string | null
+          finished_at: string | null
+          id: string
+          kind: string
+          msg_id: number | null
+          next_attempt_at: string | null
+          org_id: string
+          result: Json | null
+          run_id: string
+          started_at: string | null
+          status: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          duration_ms?: number | null
+          engine: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          msg_id?: number | null
+          next_attempt_at?: string | null
+          org_id: string
+          result?: Json | null
+          run_id: string
+          started_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          duration_ms?: number | null
+          engine?: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          msg_id?: number | null
+          next_attempt_at?: string | null
+          org_id?: string
+          result?: Json | null
+          run_id?: string
+          started_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_job_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_job_runs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -3282,6 +3351,30 @@ export type Database = {
         }
         Returns: undefined
       }
+      audit_claim_jobs: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          engine: string
+          kind: string
+          org_id: string
+          row_id: string
+          run_id: string
+        }[]
+      }
+      audit_job_finish: {
+        Args: {
+          p_error?: string
+          p_result?: Json
+          p_row: string
+          p_status: string
+        }
+        Returns: string
+      }
+      audit_job_send: {
+        Args: { p_delay?: number; p_row: string }
+        Returns: undefined
+      }
       audit_row_hash: {
         Args: {
           prev: string
@@ -3289,6 +3382,8 @@ export type Database = {
         }
         Returns: string
       }
+      audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
+      audit_wake_worker: { Args: never; Returns: boolean }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
@@ -3323,6 +3418,7 @@ export type Database = {
       engine_specialty: { Args: { p_run: string }; Returns: Json }
       engine_underpayment: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
+      enqueue_audit_run: { Args: { p_run: string }; Returns: number }
       fix_for: {
         Args: { p_category: string; p_engine: string }
         Returns: string
