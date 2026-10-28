@@ -7,6 +7,7 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
     { fn: "daily-jobs", body: { action: "frequent" } },
     { fn: "daily-jobs", body: { action: "hourly" } },
   ],
+  "audit-worker": [{ fn: "audit-worker", body: {} }],
   "monthly-leie": [{ fn: "refresh-reference", body: { dataset: "leie" } }],
 };
 
@@ -78,7 +79,7 @@ async function handle(request: Request, job: string) {
   }
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400);
-  await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
+  if (job === "hourly") await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
   return Response.json({ job, results });
 }
 
