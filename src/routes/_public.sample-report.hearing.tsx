@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canonical } from "@/lib/app-env";
 import { RcmReport } from "@/components/report-rcm/Report";
 import { demoHearingReport } from "@/data/demoHearingReport";
 
 export const Route = createFileRoute("/_public/sample-report/hearing")({
-  head: () => ({ links: [{ rel: "canonical", href: "https://rcm-audit.lovable.app/sample-report/hearing" }], meta: [
+  head: () => ({ links: [{ rel: "canonical", href: canonical("/sample-report/hearing") }], meta: [
     { title: "Harborlight Hearing Center sample audit · REVLENS" },
     { name: "description", content: "REVLENS: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit." },
     { property: "og:title", content: "Harborlight Hearing Center sample audit · REVLENS" },

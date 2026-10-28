@@ -18,6 +18,7 @@ export { getHandler };
 // Callers: signed-in user (their org; admins: all orgs) or the service role (scheduled job).
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 
 const STATUS_LABEL: Record<string, string> = {
   signed_up: "Signed up", baa_signed: "BAA signed", data_uploaded: "Data uploaded",
@@ -92,7 +93,12 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
   const out = { sent: 0, skipped: 0, failed: 0, waiting: 0 };
   let token: string | null = null;
 
+  const staging = !isProductionEnv(serverAppEnv());
   for (const row of rows ?? []) {
+    if (staging) {
+      await db.from("crm_sync_log").update({ status: "skipped", note: "Non-production environment: CRM sync disabled" }).eq("id", row.id);
+      out.skipped++; continue;
+    }
     if (!configured) {
       await db.from("crm_sync_log").update({ status: "skipped", note: "Zoho secrets not set (demo mode)" }).eq("id", row.id);
       out.skipped++; continue;

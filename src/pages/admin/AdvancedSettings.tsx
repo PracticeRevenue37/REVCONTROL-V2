@@ -9,6 +9,7 @@ import { useAsync } from '@/lib/hooks';
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, PageHeader } from '@/components/ui';
 import EngineSettings from './EngineSettings';
 import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
+import { StagingDataCard } from '@/components/admin/StagingDataCard';
 import { KeyRound } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
@@ -76,6 +77,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'features' && <Card title="Feature flags"><UnavailableRows rows={['Audit Guide chat','Tier 2','AI summary']} /><p className="settings-unavailable">Feature controls are not connected. No audit or chat behavior has been changed.</p></Card>}
     {tab === 'integrations' && <Card title="Integration status"><UnavailableRows rows={['Resend','Turnstile','SAM.gov','Zoho']} /><p className="settings-unavailable">Connection verification is unavailable. No credentials or key values are displayed.</p></Card>}
     {tab === 'engine' && <EngineSettings />}
+    {tab === 'features' && <StagingDataCard />}
   </div></div></div>;
 }
 function UnavailableRows({ rows }: { rows:string[] }) {

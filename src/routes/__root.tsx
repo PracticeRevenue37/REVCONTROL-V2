@@ -17,6 +17,7 @@ import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import { StepUpProvider } from "@/components/security/StepUpProvider";
 import { Toaster } from 'sonner';
+import { EnvBanner } from "@/components/layout/EnvBanner";
 
 function NotFoundComponent() {
   useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
@@ -134,7 +135,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
         <ThemeProvider>
-          <StepUpProvider><Outlet /><Toaster className="unified-toaster" /></StepUpProvider>
+          <StepUpProvider><EnvBanner /><Outlet /><Toaster className="unified-toaster" /></StepUpProvider>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

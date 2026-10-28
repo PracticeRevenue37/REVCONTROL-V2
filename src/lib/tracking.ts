@@ -1,4 +1,5 @@
 import { GTM_ID } from "./constants";
+import { IS_PRODUCTION } from "./app-env";
 
 // PRD 13.6: ad tags load ONLY on public marketing pages and only after cookie consent.
 // UTM parameters and click IDs are captured on landing and sent with the signup.
@@ -21,7 +22,7 @@ export function setConsent(yes: boolean) { try { localStorage.setItem("cookie_co
 
 let loaded = false;
 export function loadMarketingTags(pathname: string) {
-  if (loaded || !GTM_ID || !consentGiven() || !PUBLIC_TAG_PATHS.includes(pathname)) return;
+  if (loaded || !IS_PRODUCTION || !GTM_ID || !consentGiven() || !PUBLIC_TAG_PATHS.includes(pathname)) return;
   loaded = true;
   const w = window as unknown as { dataLayer: unknown[] };
   w.dataLayer = w.dataLayer || [];

@@ -4,6 +4,14 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
 import { guardDisclosure } from './_shared/disclosure.server';
+import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+
+/** Outside production, only addresses on STAGING_EMAIL_ALLOWLIST (comma list of emails or @domains) may receive mail. */
+export function stagingAllows(to: string, allowlist = env('STAGING_EMAIL_ALLOWLIST') ?? ''): boolean {
+  const addr = to.trim().toLowerCase();
+  return allowlist.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
+    .some((x) => (x.startsWith('@') ? addr.endsWith(x) : addr === x));
+}
 
 export type Attachment = { filename: string; contentBase64: string; contentType: string };
 export type Outgoing = { to: string; subject: string; html: string; text?: string; attachments?: Attachment[] };
@@ -34,6 +42,7 @@ export function providerConfigured(): boolean {
 /** Sends one email. Never returns provider body text (it may echo addresses) — only a fixed code. */
 export async function deliver(m: Outgoing): Promise<SendResult> {
   const from = fromAddress();
+  if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to)) return { ok: false, code: 'STAGING_SUPPRESSED' };
   try {
     await guardDisclosure(`${m.subject}\n${m.html}`, 'email');
     let res: Response;
