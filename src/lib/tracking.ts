@@ -4,7 +4,23 @@ import { IS_PRODUCTION } from "./app-env";
 // PRD 13.6: ad tags load ONLY on public marketing pages and only after cookie consent.
 // UTM parameters and click IDs are captured on landing and sent with the signup.
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "msclkid"];
-const PUBLIC_TAG_PATHS = ["/", "/free-audit", "/sample-report", "/security"];
+export const PUBLIC_TAG_PATHS = ["/", "/free-audit", "/sample-report", "/security"];
+
+/** True when a browser session exists (any signed-in user). Tags never load for signed-in visitors. */
+export function hasSignedInSession(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? "";
+      if (k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k)) return true;
+    }
+  } catch { /* storage blocked: treat as signed out */ }
+  return false;
+}
+
+/** Tags may load only on the listed public pages, for signed-out visitors, in production, after consent. */
+export function tagsAllowed(pathname: string, signedIn: boolean, consent: boolean, production: boolean, gtmId: string): boolean {
+  return production && !!gtmId && consent && !signedIn && PUBLIC_TAG_PATHS.includes(pathname);
+}
 
 export function captureUtm(search: string) {
   const q = new URLSearchParams(search);
@@ -22,7 +38,7 @@ export function setConsent(yes: boolean) { try { localStorage.setItem("cookie_co
 
 let loaded = false;
 export function loadMarketingTags(pathname: string) {
-  if (loaded || !IS_PRODUCTION || !GTM_ID || !consentGiven() || !PUBLIC_TAG_PATHS.includes(pathname)) return;
+  if (loaded || !tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID)) return;
   loaded = true;
   const w = window as unknown as { dataLayer: unknown[] };
   w.dataLayer = w.dataLayer || [];
@@ -34,6 +50,14 @@ export function loadMarketingTags(pathname: string) {
 }
 
 /** Tags must never run inside the portal or admin: reload the page without them if they were loaded. */
+export function tagsLoaded() { return loaded || !!(window as unknown as { dataLayer?: unknown }).dataLayer; }
+
+/** Site-wide guard: on any page where tags are not allowed (signed in, or not a listed public page), reload without them. */
+export function enforceTagScope(pathname: string) {
+  if (!tagsLoaded()) return;
+  if (!tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID)) window.location.reload();
+}
+
 export function dropTagsForPrivateArea() {
   if ((window as unknown as { dataLayer?: unknown }).dataLayer || loaded) window.location.reload();
 }

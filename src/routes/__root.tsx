@@ -5,6 +5,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -20,6 +21,7 @@ import { Toaster } from 'sonner';
 import { EnvBanner } from "@/components/layout/EnvBanner";
 import { THEME_PREPAINT_SCRIPT } from "@/lib/theme-prepaint";
 import { installBrowserErrorTracking, reportBrowserError } from "@/lib/observability/browser";
+import { enforceTagScope } from "@/lib/tracking";
 
 function NotFoundComponent() {
   useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
@@ -133,6 +135,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => { installBrowserErrorTracking(); }, []);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => { enforceTagScope(pathname); }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

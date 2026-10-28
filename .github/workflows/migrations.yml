@@ -1,29 +1,27 @@
 # Applies supabase-source/migrations (in filename order) with `supabase db push`.
-#   push to main      -> staging
-#   tagged release    -> production (after staging has run the same commit)
-# Repository secrets (names only): SUPABASE_ACCESS_TOKEN, STAGING_PROJECT_REF, STAGING_DB_PASSWORD,
-#                                  PROD_PROJECT_REF, PROD_DB_PASSWORD
+#   push to main      -> staging ONLY
+# There is deliberately no production job: the live database is migrated by Lovable and must never
+# receive `supabase db push`. The fresh-database check on pull requests lives in ci.yml.
+# Repository secrets (names only): SUPABASE_ACCESS_TOKEN, STAGING_PROJECT_REF, STAGING_DB_PASSWORD
 name: Database migrations
 
 on:
   push:
     branches: [main]
     paths: ["supabase-source/migrations/**", ".github/workflows/migrations.yml"]
-  release:
-    types: [published]
 
 concurrency:
-  group: migrations-${{ github.event_name == 'release' && 'production' || 'staging' }}
+  group: migrations-staging
   cancel-in-progress: false
 
 jobs:
   push:
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'release' && 'production' || 'staging' }}
+    environment: staging
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT_REF: ${{ github.event_name == 'release' && secrets.PROD_PROJECT_REF || secrets.STAGING_PROJECT_REF }}
-      SUPABASE_DB_PASSWORD: ${{ github.event_name == 'release' && secrets.PROD_DB_PASSWORD || secrets.STAGING_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
