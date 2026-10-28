@@ -330,6 +330,13 @@
       "when": 1793203168570,
       "tag": "0046_live_testing_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793203940456,
+      "tag": "0047_practice_side_fixes",
+      "breakpoints": true
     }
   ]
 }

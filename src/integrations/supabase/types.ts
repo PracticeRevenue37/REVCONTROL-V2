@@ -4473,6 +4473,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      recovery_reconciliation: { Args: { p_org: string }; Returns: Json }
       recovery_set_status: {
         Args: {
           p_amount: number
