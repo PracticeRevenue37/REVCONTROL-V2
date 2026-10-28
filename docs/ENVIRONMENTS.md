@@ -59,12 +59,11 @@ Server secrets (set in the backend's secret store, never in files):
 ## 2. Run all migrations in order (≈10 min)
 
 Migrations live in `supabase-source/migrations/` and run in filename order (`0001_…` → newest).
-`supabase-source/migrations/` is numbered 0001, 0002, ... with no repeats and mirrors, in order, every change applied to the live database (plus `signup_attempts`, which the live database has but was never recorded as a change). CI refuses duplicate numbers. Never run the production job against the Lovable Cloud database: it is migrated by Lovable, not by `supabase db push`.
+`supabase-source/migrations/` is numbered 0001, 0002, ... with no repeats and mirrors, in order, every change applied to the live database (plus `signup_attempts`, which the live database has but was never recorded as a change). CI refuses duplicate numbers. The live (production) database is migrated by Lovable only; no workflow or person may run `supabase db push` against it. Every pull request builds a fresh throwaway database from these files (`ci.yml`).
 
 Automatic (recommended): add the GitHub repository secrets `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`,
-`STAGING_DB_PASSWORD`, `PROD_PROJECT_REF`, `PROD_DB_PASSWORD`, plus GitHub *Environments* `staging` and
-`production` (add required reviewers on `production`). Every push to `main` that touches migrations
-runs `.github/workflows/migrations.yml` against staging.
+`STAGING_DB_PASSWORD`, plus a GitHub *Environment* `staging`. Every push to `main` that touches migrations
+runs `.github/workflows/migrations.yml` against staging. The workflow has no production job.
 
 Manual (first time or offline):
 
@@ -96,8 +95,7 @@ by the migrations, and insert the setting `uploads.accept_real = true` if stagin
 
 1. Merge to `main` → the workflow applies new migrations to staging.
 2. Test on staging with synthetic data only (see checklist).
-3. Publish a GitHub release with a tag (e.g. `v2026.10.28`) → the workflow applies the same migrations to
-   production after the `production` environment reviewer approves.
+3. Production database changes are applied by Lovable (never by this workflow or `supabase db push`); confirm the change is live.
 4. Publish the production app.
 5. Watch the live site and the audit log for 30 minutes; roll forward with a new migration if needed (never edit an applied migration).
 
@@ -108,7 +106,7 @@ by the migrations, and insert the setting `uploads.accept_real = true` if stagin
 - [ ] `APP_ENV=staging` set on the server; Zoho secrets **not** set
 - [ ] `STAGING_EMAIL_ALLOWLIST` set; a test email to a non-listed address is logged `STAGING_SUPPRESSED`
 - [ ] New random `PHI_KEY`, `SIGNUP_IP_SALT`, cron and Turnstile secrets (not production's)
-- [ ] GitHub secrets and `staging` / `production` environments added
+- [ ] GitHub secrets and `staging` environment added
 - [ ] Migrations ran on staging without errors (`supabase db push --dry-run` clean)
 - [ ] Seed test data works; Reset test data removes it
 - [ ] Every role can sign in and sees only what it should
