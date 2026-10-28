@@ -4,17 +4,27 @@ import { errorText } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { SPECIALTIES } from "@/lib/constants";
+import { validNpi } from "@/lib/npi";
+import { IS_PRODUCTION } from "@/lib/app-env";
+import { NPI_DUPLICATE, TEST_NPIS } from "@/lib/data-quality";
 import { Alert, Badge, Button, Checkbox, Field, Input, Loadable, Modal, Select, Table } from "@/components/ui";
 
-type Provider = { id?: string; full_name: string; npi: string | null; specialty: string | null; credential: string | null; active: boolean; locations?: string[] };
+type Provider = { id?: string; full_name: string; npi: string | null; specialty: string | null; credential: string | null; active: boolean; is_billing?: boolean; locations?: string[] };
 
 /** NPI check digit (Luhn with the 80840 prefix). */
-export function validNpi(npi: string) {
-  if (!/^\d{10}$/.test(npi)) return false;
-  const digits = ("80840" + npi.slice(0, 9)).split("").map(Number);
-  let sum = 0;
-  digits.reverse().forEach((d, i) => { let v = i % 2 === 0 ? d * 2 : d; if (v > 9) v -= 9; sum += v; });
-  return (10 - (sum % 10)) % 10 === Number(npi[9]);
+export { validNpi };
+
+/** Client-side NPI rule (the database enforces the same rule). */
+export function npiProblem(npi: string | null, isBilling: boolean, others: { npi: string | null; active: boolean }[]): { error?: string; warning?: string } {
+  const v = (npi ?? "").trim();
+  if (!v) return isBilling ? { error: "An NPI is required for every billing provider." } : {};
+  if (!/^\d{10}$/.test(v)) return { error: "NPI must be 10 digits." };
+  if (others.some((o) => o.active && o.npi === v)) return { error: `${NPI_DUPLICATE}.` };
+  if (!validNpi(v)) {
+    if (!IS_PRODUCTION && TEST_NPIS.includes(v)) return { warning: "This is a known test NPI. It is accepted on staging only." };
+    return { error: "Enter a valid 10-digit NPI (the check digit doesn't match)." };
+  }
+  return {};
 }
 
 export function ProvidersEditor({ onChange, prefill }: { onChange?: () => void; prefill?: { npi: string; name: string } | null }) {
@@ -22,7 +32,7 @@ export function ProvidersEditor({ onChange, prefill }: { onChange?: () => void; 
   const owner = ctx?.role === "practice_owner";
   const state = useAsync(async () => {
     const [p, l, pl] = await Promise.all([
-      supabase.from("providers").select("id,full_name,npi,specialty,credential,active").eq("org_id", ctx!.org_id).order("full_name"),
+      supabase.from("providers").select("id,full_name,npi,specialty,credential,active,is_billing").eq("org_id", ctx!.org_id).order("full_name"),
       supabase.from("locations").select("id,name").eq("org_id", ctx!.org_id).order("name"),
       supabase.from("provider_locations").select("provider_id,location_id"),
     ]);
@@ -38,12 +48,14 @@ export function ProvidersEditor({ onChange, prefill }: { onChange?: () => void; 
   const save = async () => {
     if (!edit) return;
     if (!edit.full_name.trim()) return setErr("Name is required.");
-    if (edit.npi && !/^\d{10}$/.test(edit.npi)) return setErr("NPI must be 10 digits.");
-    setWarn(edit.npi && !validNpi(edit.npi) ? "This NPI fails the check-digit test. Please double-check it." : null);
+    const others = (state.data?.providers ?? []).filter((p) => p.id !== edit.id);
+    const check = npiProblem(edit.npi, edit.is_billing !== false, others);
+    if (check.error) return setErr(check.error);
+    setWarn(check.warning ?? null);
     const { locations, ...row } = edit;
     const res = edit.id ? await supabase.from("providers").update({ ...row, org_id: ctx!.org_id }).eq("id", edit.id).select("id").single()
       : await supabase.from("providers").insert({ ...row, org_id: ctx!.org_id }).select("id").single();
-    if (res.error) return setErr(errorText(res.error));
+    if (res.error) return setErr(/already added/i.test(res.error.message) ? `${NPI_DUPLICATE}.` : errorText(res.error));
     const id = (res.data as { id: string }).id;
     await supabase.from("provider_locations").delete().eq("provider_id", id);
     if (locations?.length) {
@@ -70,11 +82,13 @@ export function ProvidersEditor({ onChange, prefill }: { onChange?: () => void; 
                 {err && <Alert kind="error">{err}</Alert>}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Full name" required><Input value={edit.full_name} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} /></Field>
-                  <Field label="Individual NPI" required hint="Used to match claims to this provider"><Input value={edit.npi ?? ""} maxLength={10}
+                  <Field label="Individual NPI" required={edit.is_billing !== false} hint="Used to match claims to this provider"><Input value={edit.npi ?? ""} maxLength={10}
                     onChange={(e) => setEdit({ ...edit, npi: e.target.value.replace(/\D/g, "") })} /></Field>
                   <Field label="Specialty"><Select value={edit.specialty ?? ""} onChange={(e) => setEdit({ ...edit, specialty: e.target.value })} options={SPECIALTIES} /></Field>
                   <Field label="Credential"><Input placeholder="MD, DO, PA-C, NP" value={edit.credential ?? ""} onChange={(e) => setEdit({ ...edit, credential: e.target.value })} /></Field>
                 </div>
+                <Checkbox label="Billing provider (claims are billed under this NPI)" checked={edit.is_billing !== false}
+                  onChange={(e) => setEdit({ ...edit, is_billing: e.target.checked })} />
                 {locations.length > 0 && <div><div className="label">Locations served</div>
                   {locations.map((l) => <Checkbox key={l.id} label={l.name} checked={!!edit.locations?.includes(l.id)}
                     onChange={(e) => setEdit({ ...edit, locations: e.target.checked ? [...(edit.locations ?? []), l.id] : (edit.locations ?? []).filter((x) => x !== l.id) })} />)}</div>}

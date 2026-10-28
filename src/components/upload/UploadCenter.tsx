@@ -13,6 +13,7 @@ import type { FileRow } from "@/types";
 import { Alert, Button, Card, FileStatusChip, Input, Loadable, Modal, Select, Textarea } from "@/components/ui";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
+import { DataQualityPanel } from "@/components/quality/DataQuality";
 
 type ChecklistItem = { key: string; label: string; period: string; unlocks: string; required: boolean; done: boolean; types: string[] };
 
@@ -85,6 +86,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
           </ol>
         )}</Loadable>
       </Card>
+
+      <DataQualityPanel key={(files.data ?? []).map((f) => `${f.id}:${f.status}`).join(",")} />
 
       {!compact && <ExportHelp />}
 

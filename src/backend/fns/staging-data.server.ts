@@ -82,6 +82,8 @@ export async function handleStagingData(request: Request): Promise<Response> {
     created.push({ role, email });
   }
 
+  // Staging only (this service refuses production): accept the placeholder test NPIs used below.
+  await db.from('engine_settings').upsert({ key: 'providers.allow_test_npi', value: true, description: 'Staging only: accept known test NPIs' } as never, { onConflict: 'key' });
   const { data: provs } = await db.from('providers').insert([
     { org_id: org.id, full_name: 'Dr Alice Smith (TEST)', npi: '1111111111', specialty: 'Dermatology', credential: 'MD' },
     { org_id: org.id, full_name: 'Dr Bob Lee (TEST)', npi: '2222222222', specialty: 'Dermatology', credential: 'MD' },

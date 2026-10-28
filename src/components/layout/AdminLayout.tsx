@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet } from "@/lib/router-compat";
-import { Building2, LifeBuoy, ClipboardCheck, Database, FileText, Gauge, MessageSquareCode, ScrollText, SlidersHorizontal, UserX, Users } from "lucide-react";
+import { Building2, LifeBuoy, ClipboardCheck, Database, FileText, Gauge, MessageSquareCode, ScrollText, SlidersHorizontal, UserCog, UserX, Users } from "lucide-react";
 import { useAuth, type Role } from "@/lib/auth";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
@@ -13,6 +13,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
   ["/admin/exclusions", "Exclusion review", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],
+  ["/admin/provider-duplicates", "Duplicate providers", UserCog, ["admin"]],
   ["/admin/settings", "Settings", SlidersHorizontal, ["admin"]],
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
   ["/admin/users", "Users", Users, ["admin"]],
@@ -23,7 +24,7 @@ export function AdminLayout() {
   const { ctx } = useAuth();
   useEffect(() => { dropTagsForPrivateArea(); }, []);
   const items: WorkspaceItem[] = NAV.filter(([, , , roles]) => ctx && roles.includes(ctx.role)).map(([to, label, icon]) => ({
-    to, label, icon, group: ["/admin", "/admin/orgs", "/admin/support"].includes(to) ? "Overview" : ["/admin/qa", "/admin/exclusions", "/admin/reference"].includes(to) ? "Audit management" : "Administration",
+    to, label, icon, group: ["/admin", "/admin/orgs", "/admin/support"].includes(to) ? "Overview" : ["/admin/qa", "/admin/exclusions", "/admin/reference", "/admin/provider-duplicates"].includes(to) ? "Audit management" : "Administration",
   }));
   return <TourProvider><DashboardWorkspace area="staff" items={items} footer={<FooterNote />}><Outlet /></DashboardWorkspace></TourProvider>;
 }

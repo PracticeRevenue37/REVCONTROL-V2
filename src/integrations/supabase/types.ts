@@ -346,6 +346,7 @@ export type Database = {
         Row: {
           baseline_run_id: string | null
           created_at: string | null
+          data_quality: Json | null
           finished_at: string | null
           id: string
           org_id: string
@@ -363,6 +364,7 @@ export type Database = {
         Insert: {
           baseline_run_id?: string | null
           created_at?: string | null
+          data_quality?: Json | null
           finished_at?: string | null
           id?: string
           org_id: string
@@ -380,6 +382,7 @@ export type Database = {
         Update: {
           baseline_run_id?: string | null
           created_at?: string | null
+          data_quality?: Json | null
           finished_at?: string | null
           id?: string
           org_id?: string
@@ -1922,6 +1925,8 @@ export type Database = {
           org_id: string
           payer_id_edi: string | null
           payer_type: string | null
+          standard_confirmed: boolean
+          standard_name: string | null
         }
         Insert: {
           confirmed?: boolean | null
@@ -1930,6 +1935,8 @@ export type Database = {
           org_id: string
           payer_id_edi?: string | null
           payer_type?: string | null
+          standard_confirmed?: boolean
+          standard_name?: string | null
         }
         Update: {
           confirmed?: boolean | null
@@ -1938,6 +1945,8 @@ export type Database = {
           org_id?: string
           payer_id_edi?: string | null
           payer_type?: string | null
+          standard_confirmed?: boolean
+          standard_name?: string | null
         }
         Relationships: [
           {
@@ -2131,6 +2140,7 @@ export type Database = {
           credential: string | null
           full_name: string
           id: string
+          is_billing: boolean
           npi: string | null
           org_id: string
           specialty: string | null
@@ -2140,6 +2150,7 @@ export type Database = {
           credential?: string | null
           full_name: string
           id?: string
+          is_billing?: boolean
           npi?: string | null
           org_id: string
           specialty?: string | null
@@ -2149,6 +2160,7 @@ export type Database = {
           credential?: string | null
           full_name?: string
           id?: string
+          is_billing?: boolean
           npi?: string | null
           org_id?: string
           specialty?: string | null
@@ -3307,6 +3319,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_merge_providers: {
+        Args: { p_keep: string; p_remove: string }
+        Returns: Json
+      }
       admin_org_detail: { Args: { p_org: string }; Returns: Json }
       admin_org_list: {
         Args: { p_search?: string; p_status?: string }
@@ -3324,6 +3340,17 @@ export type Database = {
           sales_reps: string
           specialty: string
           utm_campaign: string
+        }[]
+      }
+      admin_provider_duplicates: {
+        Args: never
+        Returns: {
+          claim_count: number
+          full_name: string
+          npi: string
+          org_id: string
+          org_name: string
+          provider_id: string
         }[]
       }
       admin_rerun_engine: {
@@ -3422,6 +3449,10 @@ export type Database = {
         Args: { p_detail?: string; p_kind: string }
         Returns: boolean
       }
+      confirm_payer_mapping: {
+        Args: { p_payer: string; p_standard: string }
+        Returns: undefined
+      }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -3436,7 +3467,20 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      data_quality_issues: {
+        Args: { p_org: string }
+        Returns: {
+          claim_ref: string
+          code: string
+          detail: string
+          dos: string
+          issue: string
+          line_id: string
+        }[]
+      }
+      data_quality_report: { Args: { p_org: string }; Returns: Json }
       delete_file: { Args: { p_file_id: string }; Returns: string }
+      dq_can_read: { Args: { p_org: string }; Returns: boolean }
       engine_ar: { Args: { p_run: string }; Returns: Json }
       engine_denials: { Args: { p_run: string }; Returns: Json }
       engine_em_distribution: { Args: { p_run: string }; Returns: Json }
@@ -3471,6 +3515,7 @@ export type Database = {
       is_org_owner: { Args: { target_org: string }; Returns: boolean }
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
       is_support_staff: { Args: never; Returns: boolean }
+      is_test_npi: { Args: { p: string }; Returns: boolean }
       line_expected_allowed: {
         Args: {
           p_charge: number
@@ -3516,6 +3561,7 @@ export type Database = {
       my_context: { Args: never; Returns: Json }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
+      npi_check_digit_ok: { Args: { p: string }; Returns: boolean }
       onboarding_status: { Args: never; Returns: Json }
       ops_health_snapshot: { Args: never; Returns: Json }
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
@@ -3585,6 +3631,7 @@ export type Database = {
         Returns: number
       }
       reaudit_comparison: { Args: { p_run: string }; Returns: Json }
+      record_run_data_quality: { Args: { p_run: string }; Returns: Json }
       ref_due_status: {
         Args: never
         Returns: {

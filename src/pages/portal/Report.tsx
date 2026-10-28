@@ -95,6 +95,7 @@ export default function Report() {
           </>} />
         {err && <div className="mb-4 no-print"><Alert kind="error">{err}</Alert></div>}
          <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={appeal}
+          dataQuality={(run as { data_quality?: import("@/lib/data-quality").DataQuality | null }).data_quality} orgId={run.org_id}
           cta={<div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-200 bg-brand-50 p-5">
             <div><div className="font-semibold text-brand-900">Talk through your results with our team</div>
               <div className="text-sm text-brand-800">A 20-minute review call: what to fix first and how to recover the money.</div></div>
