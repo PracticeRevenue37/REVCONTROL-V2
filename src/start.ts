@@ -10,6 +10,8 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
       throw error;
     }
     console.error('REQUEST_FAILED');
+    const obs = await import('./backend/fns/_shared/observability.server');
+    await obs.captureError(obs.errorReport(error, 'server', { kind: 'request' }));
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },
@@ -36,6 +38,22 @@ const securityHeaders = createMiddleware().server(async ({ next }) => {
   return result;
 });
 
+// One structured JSON log line per request: request id, role (never the name), path, duration, status.
+const requestLog = createMiddleware().server(async ({ next, request }) => {
+  const started = Date.now();
+  const requestId = request.headers.get('x-request-id') ?? crypto.randomUUID();
+  let status: number | string = 'error';
+  try {
+    const result = await next();
+    status = result.response.status;
+    result.response.headers.set('X-Request-Id', requestId);
+    return result;
+  } finally {
+    const obs = await import('./backend/fns/_shared/observability.server');
+    obs.logLine({ kind: 'request', request_id: requestId, role: obs.roleFromRequest(request), fn: `${request.method} ${new URL(request.url).pathname}`, duration_ms: Date.now() - started, result: status });
+  }
+});
+
 export const startInstance = createStart(() => ({
-  requestMiddleware: [securityHeaders, errorMiddleware, csrfMiddleware],
+  requestMiddleware: [requestLog, securityHeaders, errorMiddleware, csrfMiddleware],
 }));
