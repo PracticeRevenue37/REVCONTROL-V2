@@ -113,22 +113,10 @@ export async function handleAdminControl(req: Request) {
     safe('Email delivery', () => rows(db, 'email_outbox', 'id,status,error,created_at,sent_at', 'created_at', since)),
     safe('Support', () => rows(db, 'support_tickets', 'id,status')),
     safe('Users and MFA', async () => {
-      const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      if (!service) throw new Error('DATA_UNAVAILABLE');
-      // is_admin and signed AAL2 claims have already been verified above.
-      // Auth data stays on the server; only role/MFA counts leave this handler.
-      const access = createClient(url, service, { auth: { persistSession: false } });
-      const profiles = await rows(access, 'profiles', 'id,role');
-      const users: { role: string; mfa_enrolled: boolean; last_sign_in_at: string | null }[] = [];
-      for (let page = 1; ; page++) {
-        const result = await access.auth.admin.listUsers({ page, perPage: 1000 });
-        if (result.error) throw result.error;
-        for (const u of result.data.users) {
-          const profile = profiles.find(p => p.id === u.id);
-          if (profile) users.push({ role: profile.role, mfa_enrolled: (u.factors ?? []).some(f => f.status === 'verified'), last_sign_in_at: u.last_sign_in_at ?? null });
-        }
-        if (result.data.users.length < 1000) return users;
-      }
+      // Same source as Admin > Users (verified authenticator factors); only role/MFA counts leave this handler.
+      const { data, error } = await db.rpc('admin_mfa_summary');
+      if (error) throw error;
+      return (data ?? []) as { role: string; mfa_enrolled: boolean; last_sign_in_at: string | null }[];
     }),
     safe('Reference reload', async () => { const { data, error } = await db.from('ref_datasets').select('dataset,status,loaded_at'); if (error) throw error; return data ?? []; }),
     safe('Engine jobs', () => rows(db, 'engine_jobs', 'id,status,started_at,finished_at,error_code', 'started_at', since)),
