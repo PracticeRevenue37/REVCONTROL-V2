@@ -18,6 +18,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { StepUpProvider } from "@/components/security/StepUpProvider";
 import { Toaster } from 'sonner';
 import { EnvBanner } from "@/components/layout/EnvBanner";
+import { THEME_PREPAINT_SCRIPT } from "@/lib/theme-prepaint";
 import { installBrowserErrorTracking, reportBrowserError } from "@/lib/observability/browser";
 
 function NotFoundComponent() {
@@ -118,7 +119,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var k=localStorage.getItem('ucb-appearance-key')||'ucb-appearance:public',v=JSON.parse(localStorage.getItem(k)||'null')||{theme:localStorage.getItem('ucb-theme')||'system'},r=document.documentElement;r.classList.toggle('dark',v.theme==='dark'||(v.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));r.dataset.theme=v.theme;r.dataset.density=v.density||'comfortable';r.dataset.reduceMotion=String(v.reduceMotion===true);}catch(e){document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches);}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_PREPAINT_SCRIPT }} />
         <HeadContent />
       </head>
       <body className="bg-page text-ink antialiased">
