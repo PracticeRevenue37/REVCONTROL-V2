@@ -21,7 +21,7 @@ Last updated: 2026-10-28. Synthetic data only is used for testing; never test ag
 
 | Control | Value |
 |---|---|
-| Account lockout | 5 failed sign-ins within 15 minutes → sign-in paused for 15 minutes (the 6th attempt is refused). The user is emailed (link only, no details) and `account_locked` is written to `security_events`. Keyed by a salted hash of the email, so it reveals nothing about whether an account exists. |
+| Account lockout | 5 failed sign-ins within 15 minutes → sign-in paused for 15 minutes (the 6th attempt is refused). The user is emailed (link only, no details) and `account_locked` is written to `security_events`. Keyed by a salted hash of the email, so it reveals nothing about whether an account exists. Admins can unlock early from Admin → Users (step-up required, audit-logged as `unlock_account`). |
 | Sign-in throttles | Per IP 60 / 15 min; per email 40 / 15 min; one attempt in flight per account. |
 | CAPTCHA | Cloudflare Turnstile after 3 failures when `TURNSTILE_SECRET_KEY` is configured. |
 | Password reset / magic link | Per IP 10 / 15 min; per email 3 / 15 min. Generic responses. |
@@ -47,7 +47,7 @@ Sent on every response (`src/lib/security-headers.ts`, applied in `src/start.ts`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`
 - CSRF protection on server functions (`createCsrfMiddleware`).
-- Known trade-off: `'unsafe-inline'` remains in `script-src`/`style-src` because the framework injects inline hydration scripts.
+- `script-src` has no `'unsafe-inline'`: the framework's inline hydration scripts carry a fresh per-response nonce, and the one authored inline script (theme pre-paint) is allowed by its SHA-256 hash. `style-src` keeps `'unsafe-inline'` for now (inline style attributes from charts/animation). The Vite dev server alone keeps `'unsafe-inline'` for scripts.
 
 ## 5. Data protection (PHI)
 
@@ -91,8 +91,8 @@ Sent on every response (`src/lib/security-headers.ts`, applied in `src/start.ts`
 
 ## 10. Known gaps / for the tester
 
-- Content Security Policy keeps `'unsafe-inline'` (framework constraint).
-- The browser error relay (`/api/public/client-error`) has no server-side rate limit.
+- Content Security Policy keeps `'unsafe-inline'` for styles only.
+- The browser error relay (`/api/public/client-error`) accepts at most 30 reports per minute per IP (salted IP hash, shared database bucket) and refuses bodies over 8 KB; reports are PHI-scrubbed on the server before forwarding.
 - Authentication emails (sign-up, reset) use the default sender until a sending domain is verified.
 - Database engine queries are not cancelled when a queued audit job exceeds 5 minutes; the job is marked failed and retried.
 - Penetration testing must use the staging environment and synthetic accounts only.
