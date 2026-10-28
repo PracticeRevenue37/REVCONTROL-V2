@@ -12,7 +12,6 @@ import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { StagingDataCard } from '@/components/admin/StagingDataCard';
 import { PhiKeyCard } from '@/components/admin/PhiKeyCard';
 import { KeyRound } from 'lucide-react';
-import { useAuth } from '@/lib/auth';
 
 function StaffMfaNotice() {
   return <Card title="Two-step sign-in for staff accounts"><p className="text-sm">Always on — admin, coder and sales must enter an authenticator code to sign in. This can't be turned off.</p></Card>;
