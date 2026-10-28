@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
+import { AlertCentre } from "@/components/monitoring/Trends";
 import { ENGINE_LABEL, LEAD_STATUS_LABEL, REPORT_TYPE_LABEL, RUN_STATUS_LABEL, dateTime, usd } from "@/lib/format";
 import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
 
@@ -107,6 +108,8 @@ export default function OrgDetail() {
             {admin && x.baa.length > 0 && <Button className="mt-3" variant="secondary" loading={baaBusy} onClick={downloadBaa}>Download signed BAA (PDF)</Button>}
           </Card>
         </div>
+        {x.org.plan === "monitoring" && orgId && <div className="mt-4"><Card title="Monthly monitoring alerts" subtitle="Check these before publishing. The practice sees a month's alerts only after that month's report is published.">
+          <AlertCentre orgId={orgId} compact /></Card></div>}
 
         <Card title="Audit runs" className="mt-6">
           <div className="space-y-4">

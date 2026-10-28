@@ -10,7 +10,7 @@ export type MonitoringAlert = {
 
 export const METRIC_LABEL: Record<MonitoringMetric | 'practice_score', string> = {
   denial_rate: 'Denial rate', days_in_ar: 'Days in A/R', net_collection_rate: 'Net collection rate',
-  underpayment_usd: 'Short-paid amount', practice_score: 'Practice score',
+  underpayment_usd: 'Underpayments', practice_score: 'Practice score',
 };
 /** Industry-default targets (chosen by the practice owner). */
 export const TARGETS = { denial_rate: 5, days_in_ar: 35, net_collection_rate: 96, practice_score: 80 } as const;
@@ -35,7 +35,7 @@ export function alertChange(a: MonitoringAlert) {
 
 export function driverText(d: AlertDriver) {
   if (d.kind === 'CARC') return `CARC ${d.code}: ${d.cnt ?? 0} denials (prior month ${d.prev_cnt ?? 0})${d.cpts ? ` on CPT ${d.cpts}` : ''}`;
-  if (d.kind === 'CPT') return `CPT ${d.code}: ${d.cnt ?? 0} short-paid lines`;
+  if (d.kind === 'CPT') return `CPT ${d.code}: ${d.cnt ?? 0} underpaid lines`;
   return `${d.code}: ${d.share ?? 0}% of A/R`;
 }
 
@@ -49,7 +49,7 @@ export function zohoTaskFor(a: MonitoringAlert, org: { name: string; crm_lead_id
   let change: string;
   if (a.metric === 'underpayment_usd') {
     const pctUp = a.baseline_mean && a.value != null && Number(a.baseline_mean) > 0 ? Math.round((Number(a.value) / Number(a.baseline_mean) - 1) * 100) : null;
-    change = pctUp != null ? `Short-paid amount is ${pctUp}% above its 6-month average` : 'Short-paid amount rose well above its 6-month average';
+    change = pctUp != null ? `Underpayments are ${pctUp}% above their 6-month average` : 'Underpayments rose well above their 6-month average';
   } else {
     const d = a.prev_value != null && a.value != null ? Number(a.value) - Number(a.prev_value) : null;
     change = `${fmt(a.metric, a.prev_value)} → ${fmt(a.metric, a.value)}${d != null ? ` (${d >= 0 ? '+' : ''}${d.toFixed(1)}${a.metric === 'days_in_ar' ? ' days' : ' points'})` : ''}`;

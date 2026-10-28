@@ -1,4 +1,5 @@
-// Monthly monitoring job: SQL tick (runs, metrics, alerts, email) -> enqueue runs -> Zoho tasks for high alerts.
+// Monthly monitoring job: SQL tick (runs, metrics, staff-visible alerts) -> enqueue runs.
+// The summary email (SQL trigger) and Zoho tasks for high alerts (publishMonitoringFollowUps) happen only when the month's report is published.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 import { zohoTaskFor, type MonitoringAlert } from '@/lib/monitoring';
@@ -39,12 +40,14 @@ export async function runMonthlyMonitoring(db: SupabaseClient, today?: string) {
   const created = (tick.data ?? []) as { org_id: string; run_id: string; month: string; alerts: number }[];
   const { runAudit } = await import('./run-audit.server');
   for (const c of created) { try { await runAudit(db, c.run_id); } catch { console.error('MONITORING_ENQUEUE_FAILED'); } }
-  const orgs = created.map((c) => c.org_id);
-  let tasks: TaskResult[] = [];
-  if (orgs.length) {
-    const { data: high } = await db.from('monitoring_alerts').select('id').in('org_id', orgs).eq('severity', 'high').is('zoho_status', null)
-      .in('month', [...new Set(created.map((c) => c.month))]);
-    tasks = await zohoTasksForAlerts(db, (high ?? []).map((h) => h.id));
-  }
-  return { runs: created.length, alerts: created.reduce((n, c) => n + c.alerts, 0), zoho: tasks.map((t) => t.status) };
+  return { runs: created.length, alerts: created.reduce((n, c) => n + c.alerts, 0) };
+}
+
+/** Called right after a report is published: Zoho tasks for that monitoring month's untasked high alerts. */
+export async function publishMonitoringFollowUps(db: SupabaseClient, runId: string) {
+  const { data: run } = await db.from('audit_runs').select('org_id,monitoring_month').eq('id', runId).single();
+  if (!run?.monitoring_month) return [];
+  const { data: high } = await db.from('monitoring_alerts').select('id').eq('org_id', run.org_id).eq('month', run.monitoring_month)
+    .eq('severity', 'high').is('zoho_status', null);
+  return zohoTasksForAlerts(db, (high ?? []).map((h) => h.id));
 }

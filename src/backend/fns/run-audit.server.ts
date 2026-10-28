@@ -345,6 +345,11 @@ async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: num
   }
   await db.from("audit_log").insert({ actor_id: actor, org_id: run.org_id, action: hold ? "hold_report" : "publish_report",
     entity: "reports", entity_id: ins.data.id });
+  if (!hold) {
+    // Monthly monitoring: Zoho tasks for high alerts are created only once the month's report is published.
+    try { const { publishMonitoringFollowUps } = await import("./monitoring.server"); await publishMonitoringFollowUps(db, runId); }
+    catch { safeLog("DEPENDENCY_UNAVAILABLE", "monitoring_followups"); }
+  }
   await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
   return { report_id: ins.data.id, version: ins.data.version, held: !!hold, narrative_source: payload.narrative.source };
 }
