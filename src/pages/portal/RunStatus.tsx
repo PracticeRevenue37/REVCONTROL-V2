@@ -6,6 +6,8 @@ import { errorText, invoke } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { ENGINE_LABEL, RUN_STATUS_LABEL, usd } from "@/lib/format";
 import type { AuditRun } from "@/types";
+import { DataQualityBox } from "@/components/quality/DataQuality";
+import type { DataQuality } from "@/lib/data-quality";
 import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
 
 const STALL_MS = 3 * 60 * 1000;
@@ -87,6 +89,7 @@ export default function RunStatus() {
             </Alert>
           )}
           {busy && !stalled && !engineFailed && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
+          {(run as { data_quality?: DataQuality | null } | null)?.data_quality && <DataQualityBox dq={(run as unknown as { data_quality: DataQuality }).data_quality} orgId={run!.org_id} />}
           <Card title="Checks">
             <ul className="divide-y divide-slate-100">
               {jobs.map((j) => (
