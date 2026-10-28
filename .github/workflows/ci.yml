@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun test tests/ai-regression-score.test.ts
+      - run: bunx vitest run tests/ai-regression-score.test.ts
       - name: Run regression set on staging
         env:
           REQUIRE_AI_REGRESSION: "1"
