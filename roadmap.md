@@ -93,3 +93,7 @@
 
 - [x] Appeals workbench: letters per category, number check, status tracking + reminders, learned overturn rates in denial estimate, ZIP/CSV exports (test on Summit TEST org, clean up)
 - [ ] Recovery ledger: finding->ledger lines, 835 auto-matching, Recovery page + dashboard card, ROI PDF/CSV, admin aggregate totals (synthetic 835 paying 5 denied lines)
+
+## Zoho connector + monthly monitoring (Oct 2026)
+- [ ] Link "Touseef's Zoho CRM", switch CRM sync to connector, real admin status, read-only lead count, list data sent to Zoho
+- [ ] Monthly monitoring service (plan flag, 3rd-of-month runs, Trends, rule anomalies, alert centre/email/Zoho task) — after Zoho
