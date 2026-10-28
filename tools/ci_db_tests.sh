@@ -16,7 +16,7 @@ for f in "$ROOT"/supabase-source/migrations/*.sql; do
   # Supabase CLI needs <digits>_name.sql; prefix 2026 keeps the numbered order.
   cp "$f" "supabase/migrations/2026$(basename "$f")"
 done
-supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor >/tmp/supabase-start.log 2>&1 \
+supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor >/tmp/supabase-start.log 2>&1 \
   || { tail -40 /tmp/supabase-start.log; fail "Migrations" "a migration failed to apply on a fresh database (see log above)"; }
 pass "Migrations ($(ls supabase/migrations | wc -l) files)"
 eval "$(supabase status -o env | sed 's/^/export /')"

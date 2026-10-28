@@ -114,3 +114,14 @@ by the migrations, and insert the setting `uploads.accept_real = true` if stagin
 - [ ] Every role can sign in and sees only what it should
 - [ ] Release tag created only after staging tests pass
 - [ ] Production checked after publish: no banner, emails and CRM working
+
+## Pull-request CI (`.github/workflows/ci.yml`)
+
+Every pull request runs, and a single REVLENS CI comment is posted/updated with pass/fail per check:
+
+1. **Typecheck, lint, unit tests** – `tsgo`, ESLint on the files changed in the PR (formatting rule off), Vitest + the Bun-only parser tests.
+2. **Disposable database** – `tools/ci_db_tests.sh`: `supabase start` in a throwaway folder, applies every `supabase-source/migrations/*.sql`, then `supabase-source/tests/rls_test.sql` (fails on any `FAIL: …` leak), the generated audiology rules test, and `tools/ci_golden_engine.ts` (real parser + `start_audit` + unchanged `run_engine` SQL compared with `golden_expected.json`; fails with `GOLDEN ENGINE FAILED: <metric> <got> (expected <want>)`).
+3. **AI regression** (only when chart-review/prompt files change) – `tools/ai_regression.ts` runs the staging chart_review prompt on `tests/fixtures/ai_regression_set.json`; fails below E/M 90% or procedures 95%. Set `PROMPT_VERSION_ID` to test a candidate prompt before activating it.
+4. **Staging E2E** – `tools/staging_e2e.py`; creates and removes its own synthetic users. Refuses unless the staging backend has `engine_settings` key `env.is_staging` = `true` (never set this on production).
+
+Repository secrets: `STAGING_APP_URL`, `STAGING_SUPABASE_URL`, `STAGING_PUBLISHABLE_KEY`, `STAGING_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`. Without them, the staging jobs report "skipped" rather than passing silently.
