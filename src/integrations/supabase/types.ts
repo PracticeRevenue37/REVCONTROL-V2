@@ -4318,6 +4318,10 @@ export type Database = {
         Args: { p_month: string; p_org: string }
         Returns: number
       }
+      monitoring_month_published: {
+        Args: { p_month: string; p_org: string }
+        Returns: boolean
+      }
       monitoring_monthly_tick: {
         Args: { p_org?: string; p_today?: string }
         Returns: Json
