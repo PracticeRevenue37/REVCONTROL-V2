@@ -15,6 +15,7 @@ import { Button, Card, LinkButton, Loadable } from "@/components/ui";
 import { BUCKET_LABEL } from "@/lib/format";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useNavigate } from "@/lib/router-compat";
+import { TwoStepPrompt } from "@/components/practice/TwoStepPrompt";
 
 export const STEPS: [string, string, string][] = [
   ["profile", "Practice profile", "/app/onboarding?step=profile"], ["locations", "Locations", "/app/onboarding?step=locations"],
@@ -59,6 +60,7 @@ export default function Dashboard() {
   // Headline = sum of the rounded Money map areas, so the cards always add up.
   const areaTotal = headlineTotal(report.data?.headline);
   return <div className="audit-dashboard">
+    <TwoStepPrompt />
     <section className="dash-hero"><div><h1>{greeting()}{ctx?.full_name ? `, ${ctx.full_name.split(" ")[0]}` : ""}</h1><p className="mt-2 text-sm">Audit overview · {ctx?.org_name ?? "Your practice"}</p></div><LinkButton to="/app/upload">Upload reports <ArrowRight size={16} /></LinkButton></section>
     <div className="reference-overview">
       <div className="reference-left">
