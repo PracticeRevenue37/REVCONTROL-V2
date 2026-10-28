@@ -58,15 +58,18 @@ export default function Exclusions() {
   const q = useAsync(() => rpc<Check[]>("admin_exclusion_queue", { p_all: all }), [all]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [busyCheck, setBusyCheck] = useState<string | null>(null);
   const review = async (c: Check, decision: "confirmed" | "cleared") => {
-    setMsg(null);
+    if (busyCheck) return; // one decision at a time: repeated clicks used to republish the report many times
+    setBusyCheck(c.id + decision); setMsg(null);
     try {
       const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
       if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: `Exclusion ${decision}` });
       for (const run of r.released_runs ?? []) await invoke("audit-action", { action: "republish", run_id: run, change_note: `Exclusion ${decision}` });
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
-      q.reload(true);
+      await q.reload(true);
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    finally { setBusyCheck(null); }
   };
   return (
     <div>
@@ -90,8 +93,8 @@ export default function Exclusions() {
                 <div className="mt-3 space-y-2">
                   <Textarea rows={2} placeholder="How did you verify? (required, e.g. DOB and state compared)" value={notes[c.id] ?? ""}
                     onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
-                  <div className="flex gap-2"><Button variant="danger" onClick={() => review(c, "confirmed")}>Confirm match</Button>
-                    <Button variant="secondary" onClick={() => review(c, "cleared")}>Clear (different person)</Button></div>
+                  <div className="flex gap-2"><Button variant="danger" disabled={!!busyCheck} loading={busyCheck === c.id + "confirmed"} onClick={() => review(c, "confirmed")}>Confirm match</Button>
+                    <Button variant="secondary" disabled={!!busyCheck} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button></div>
                 </div>
               )}
             </Card>
