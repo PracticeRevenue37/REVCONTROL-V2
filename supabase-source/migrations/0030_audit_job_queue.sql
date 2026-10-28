@@ -1,3 +1,4 @@
+-- lovable-cron-fallback-reviewed: user-required one-minute backstop; start-audit also wakes the worker immediately and the job only calls out when work is waiting
 -- 0030 Audit job queue (PRD 15 "Queue and job rules", PRD 18.1)
 -- Audits run as queued jobs: one prepare job (registry lookups), one job per engine,
 -- then scoring -> narrative -> publish. Engine SQL (run_engine / engine_*) is unchanged;
@@ -48,6 +49,20 @@ begin
    where id = p_row;
 end $$;
 
+-- When every engine job is finished and none failed, queue scoring exactly once.
+create or replace function public.audit_try_finalize(p_run uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_org uuid; v_id uuid;
+begin
+  if not exists (select 1 from audit_job_runs where run_id = p_run and kind = 'engine') then return false; end if;
+  if exists (select 1 from audit_job_runs where run_id = p_run and kind = 'engine' and status not in ('done','skipped')) then return false; end if;
+  select org_id into v_org from audit_runs where id = p_run;
+  insert into audit_job_runs (run_id, org_id, engine, kind) values (p_run, v_org, '_scoring', 'step')
+    on conflict (run_id, engine) do nothing returning id into v_id;
+  if v_id is not null then perform public.audit_job_send(v_id, 0); return true; end if;
+  return false;
+end $$;
+
 -- Create/refresh the jobs of a run. Safe to call repeatedly (start, restart, admin re-run, resume).
 create or replace function public.enqueue_audit_run(p_run uuid) returns integer
 language plpgsql security definer set search_path = public as $$
@@ -84,20 +99,6 @@ begin
    where id = p_run and status in ('queued','failed');
   perform public.audit_try_finalize(p_run);
   return n;
-end $$;
-
--- When every engine job is finished and none failed, queue scoring exactly once.
-create or replace function public.audit_try_finalize(p_run uuid) returns boolean
-language plpgsql security definer set search_path = public as $$
-declare v_org uuid; v_id uuid;
-begin
-  if not exists (select 1 from audit_job_runs where run_id = p_run and kind = 'engine') then return false; end if;
-  if exists (select 1 from audit_job_runs where run_id = p_run and kind = 'engine' and status not in ('done','skipped')) then return false; end if;
-  select org_id into v_org from audit_runs where id = p_run;
-  insert into audit_job_runs (run_id, org_id, engine, kind) values (p_run, v_org, '_scoring', 'step')
-    on conflict (run_id, engine) do nothing returning id into v_id;
-  if v_id is not null then perform public.audit_job_send(v_id, 0); return true; end if;
-  return false;
 end $$;
 
 -- Take up to p_limit ready jobs. A message seen again after its 6-minute visibility window
