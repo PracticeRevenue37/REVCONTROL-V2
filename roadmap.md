@@ -75,3 +75,5 @@
 - [ ] Vendor BAAs, legal review, certified-coder sign-off — blocked: user/business
 - [x] Finish email work: signed BAA PDF stored on signing, owner/admin download (logged), BAA email to signer + owner once, real two-step on/off and password-changed notices (own session, server-checked), connected admin test email with "Sending domain not verified yet", one report-timing sentence everywhere. Unit tests pass.
 - [ ] Live check: sign BAA, download, two-step on/off, password change against the real backend — blocked: no signed-in owner/admin test session available.
+
+- [ ] Staging environment: create staging project + GitHub secrets per docs/ENVIRONMENTS.md (blocked: needs staging project and repository secrets)
