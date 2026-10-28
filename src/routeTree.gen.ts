@@ -42,6 +42,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAlertsRouteImport } from './routes/app.alerts'
 import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -49,6 +50,7 @@ import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire
 import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
+import { Route as AppTrendsRouteImport } from './routes/app.trends'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
 import { Route as PublicSampleReportDermatologyRouteImport } from './routes/_public.sample-report.dermatology'
@@ -239,6 +241,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAlertsRoute = AppAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAppealsRoute = AppAppealsRouteImport.update({
   id: '/appeals',
   path: '/appeals',
@@ -272,6 +279,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppSupportRoute = AppSupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTrendsRoute = AppTrendsRouteImport.update({
+  id: '/trends',
+  path: '/trends',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUploadRoute = AppUploadRouteImport.update({
@@ -434,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -441,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -496,6 +510,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -503,6 +518,7 @@ export interface FileRoutesByTo {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -564,6 +580,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -571,6 +588,7 @@ export interface FileRoutesById {
   '/app/recovery': typeof AppRecoveryRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
+  '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -633,6 +651,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -640,6 +659,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/admin/'
     | '/app/'
@@ -695,6 +715,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -702,6 +723,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/'
     | '/admin'
@@ -762,6 +784,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/assistant'
     | '/api/signup-check'
+    | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
     | '/app/onboarding'
@@ -769,6 +792,7 @@ export interface FileRouteTypes {
     | '/app/recovery'
     | '/app/settings'
     | '/app/support'
+    | '/app/trends'
     | '/app/upload'
     | '/_public/'
     | '/admin/'
@@ -1049,6 +1073,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/alerts': {
+      id: '/app/alerts'
+      path: '/alerts'
+      fullPath: '/app/alerts'
+      preLoaderRoute: typeof AppAlertsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/appeals': {
       id: '/app/appeals'
       path: '/appeals'
@@ -1096,6 +1127,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/app/support'
       preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/trends': {
+      id: '/app/trends'
+      path: '/trends'
+      fullPath: '/app/trends'
+      preLoaderRoute: typeof AppTrendsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/upload': {
@@ -1385,6 +1423,7 @@ const AppUploadRouteWithChildren = AppUploadRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAlertsRoute: typeof AppAlertsRoute
   AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -1392,6 +1431,7 @@ interface AppRouteChildren {
   AppRecoveryRoute: typeof AppRecoveryRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSupportRoute: typeof AppSupportRoute
+  AppTrendsRoute: typeof AppTrendsRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAssistantThreadIdRoute: typeof AppAssistantThreadIdRoute
@@ -1403,6 +1443,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAlertsRoute: AppAlertsRoute,
   AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,
   AppOnboardingRoute: AppOnboardingRoute,
@@ -1410,6 +1451,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRecoveryRoute: AppRecoveryRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSupportRoute: AppSupportRoute,
+  AppTrendsRoute: AppTrendsRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAssistantThreadIdRoute: AppAssistantThreadIdRoute,
