@@ -126,7 +126,7 @@ export default function OrgDetail() {
                 </div>
                 {r.reports.length > 0 && <div className="mt-2 flex flex-wrap gap-2 text-xs">{r.reports.map((rp) => (
                   <span key={rp.id} className="flex items-center gap-1 rounded bg-slate-100 px-2 py-1">v{rp.version}:
-                    {rp.unpublished_at ? " unpublished" : rp.published_at ? " published" : ` held (${rp.hold_reason})`}{rp.change_note ? ` - ${rp.change_note}` : ""}
+                    {rp.unpublished_at ? " unpublished" : rp.published_at ? " published" : rp.version < Math.max(...r.reports.map((v) => v.version)) ? " superseded (was held, never shown to the practice)" : ` held (${rp.hold_reason})`}{rp.change_note ? ` - ${rp.change_note}` : ""}
                     {admin && rp.published_at && !rp.unpublished_at && <Button className="text-red-600" onClick={() => { setNote({ kind: "unpublish", runId: r.id, reportId: rp.id }); setNoteText(""); }}>unpublish</Button>}
                   </span>))}</div>}
                 {r.engines.length > 0 && (
