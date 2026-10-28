@@ -1,3 +1,4 @@
+import { orgOptionLabel } from "@/components/ui/TestBadge";
 import { useState } from "react";
 import { supabase } from '@/lib/supabase';
 import { ensureStepUp } from '@/lib/security-client';
@@ -25,7 +26,7 @@ export default function AuditLog() {
       setIntegrity(res.ok ? result.message : 'Integrity verification unavailable.');
     } catch { setIntegrity('Please verify your identity and try again.'); }
   };
-  const orgs = useAsync(() => rpc<{ id: string; name: string }[]>("admin_org_list", {}), []);
+  const orgs = useAsync(() => rpc<{ id: string; name: string; is_test: boolean }[]>("admin_org_list", {}), []);
   const args = { p_org: f.org || null, p_actor: null, p_action: f.action || null, p_from: f.from || null, p_to: f.to || null };
   const log = useAsync(() => rpc<Row[]>("admin_audit_log", { ...args, p_limit: PAGE, p_offset: page * PAGE }), [f.org, f.action, f.from, f.to, page]);
   const exportCsv = async () => downloadCsv("audit-log.csv", await rpc<Row[]>("admin_audit_log", { ...args, p_limit: 5000, p_offset: 0 }));
@@ -36,7 +37,7 @@ export default function AuditLog() {
       <Card>
         <div className="mb-4 grid gap-2 sm:grid-cols-4">
           <Select value={f.org} onChange={(e) => { setPage(0); setF({ ...f, org: e.target.value }); }} placeholder="All organizations"
-            options={(orgs.data ?? []).map((o) => [o.id, o.name] as [string, string])} />
+            options={(orgs.data ?? []).map((o) => [o.id, orgOptionLabel(o)] as [string, string])} />
           <Input placeholder="Action contains..." value={f.action} onChange={(e) => { setPage(0); setF({ ...f, action: e.target.value }); }} />
           <Input type="date" value={f.from} onChange={(e) => { setPage(0); setF({ ...f, from: e.target.value }); }} />
           <Input type="date" value={f.to} onChange={(e) => { setPage(0); setF({ ...f, to: e.target.value }); }} />

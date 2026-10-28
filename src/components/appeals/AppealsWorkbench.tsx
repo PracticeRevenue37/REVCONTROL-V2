@@ -4,6 +4,7 @@ import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usdCents } from "@/lib/format";
 import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
+import { appealTotals } from "@/lib/appeals/totals";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
 
 type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
@@ -71,8 +72,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const closed = rows.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
     const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
     const openRows = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
-    const estimate = openRows.reduce((s, r) => s + Number(r.standard_estimate ?? 0), 0);
-    const learned = openRows.reduce((s, r) => s + Number(r.estimate ?? 0), 0);
+    const { standard: estimate, learned } = appealTotals(openRows);
     const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
     const letterIds = shown.filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id)).map((r) => r.appeal_id!) ;
     const current = open && rows.find((r) => r.denial_id === open.denial_id);
@@ -105,14 +105,15 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   <td className="td">{r.appeal_deadline ? <>{date(r.appeal_deadline)}<div className="text-xs">{r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}</div></> : "Not stated"}</td>
                   <td className="td">{r.payer}<div className="text-xs">Claim {r.claim_ref ?? "-"} · {r.cpt}</div></td>
                   <td className="td">{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</td>
-                  <td className="td">{r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")}</td>
+                  <td className="td">{r.category === "eligibility" ? <>Eligibility / coverage<div className="text-xs">Verify coverage and bill the correct payer. No appeal letter.</div></> : r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")}</td>
                   <td className="td text-right">{usdCents(r.amount)}</td>
                   <td className="td text-right">{r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}
                     <div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate</div>
+                    {r.expected !== null && <div className="text-xs">Expected payment {usdCents(r.expected)} × {pct(r.default_rate * 100, 0)} = {usdCents(r.standard_estimate)}</div>}
                     {r.rate_basis > 0 && r.estimate !== null && <div className="text-xs">Your win rate: {pct(r.rate * 100, 0)} ({r.rate_basis} closed appeals) → estimate {usdCents(r.estimate)}</div>}</>}</td>
                   <td className="td"><Badge tone={tone}>{label}</Badge>{r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="text-xs">{usdCents(r.recovered_amount)} recovered</div>}</td>
                   <td className="td"><div className="flex flex-wrap gap-2">
-                    {(r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => generate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
+                    {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => generate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
                     {r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => downloadLetters([r.appeal_id!])}>PDF</Button>}
                     {r.appeal_id && <Button variant="ghost" onClick={() => setOpen(r)}>Track</Button>}
                   </div></td>
