@@ -3,6 +3,7 @@ type Mod = { getHandler: () => ((req: Request) => Response | Promise<Response>) 
 
 const loaders: Record<string, () => Promise<Mod>> = {
   "audit-action": () => import("./audit-action.server"),
+  "audit-worker": () => import("./audit-worker.server"),
   "baa-download": () => import("./baa-download.server"),
   "booking-webhook": () => import("./booking-webhook.server"),
   "chart-review": () => import("./chart-review.server"),

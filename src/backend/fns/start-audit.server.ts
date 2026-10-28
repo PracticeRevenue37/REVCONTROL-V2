@@ -106,7 +106,8 @@ export async function handler(req: Request): Promise<Response> {
   const { data: run } = await db.from("audit_runs").select("totals").eq("id", runId).single();
   const warning = (run?.totals as { data_warning?: string } | null)?.data_warning ?? null;
 
-  // Hand off to the existing worker (service role, fire-and-forget). Swappable for pgmq later.
+  // Hand off to the audit job queue: run-audit only enqueues the jobs and wakes the worker,
+  // so this returns within a second whatever the practice size.
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (serviceKey) {
     const kick = fetch(`${url}/functions/v1/run-audit`, {
