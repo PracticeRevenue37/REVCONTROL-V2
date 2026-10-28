@@ -87,6 +87,8 @@ export async function sendTestAlert(db: any, kind: AlertKind) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function verifyAuditChainDaily(db: any): Promise<'skipped' | 'valid' | 'broken' | 'error'> {
   const day = new Date().toISOString().slice(0, 10);
+  const { data: ran } = await db.from('ops_alert_state').select('kind').eq('kind', `audit_chain_verify:${day}`).maybeSingle();
+  if (ran) return 'skipped';
   const { data: claimed, error } = await db.rpc('claim_ops_alert', { p_kind: `audit_chain_verify:${day}`, p_detail: 'daily verification' });
   if (error || claimed !== true) return 'skipped';
   const { data, error: vErr } = await db.rpc('verify_audit_integrity');
