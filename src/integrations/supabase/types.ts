@@ -475,9 +475,11 @@ export type Database = {
           data_quality: Json | null
           finished_at: string | null
           id: string
+          monitoring_month: string | null
           org_id: string
           period_end: string | null
           period_start: string | null
+          previous_run_id: string | null
           reaudit_reminded_at: string | null
           sample_seed: number | null
           sample_size_per_provider: number | null
@@ -493,9 +495,11 @@ export type Database = {
           data_quality?: Json | null
           finished_at?: string | null
           id?: string
+          monitoring_month?: string | null
           org_id: string
           period_end?: string | null
           period_start?: string | null
+          previous_run_id?: string | null
           reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
@@ -511,9 +515,11 @@ export type Database = {
           data_quality?: Json | null
           finished_at?: string | null
           id?: string
+          monitoring_month?: string | null
           org_id?: string
           period_end?: string | null
           period_start?: string | null
+          previous_run_id?: string | null
           reaudit_reminded_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
@@ -536,6 +542,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_runs_previous_run_id_fkey"
+            columns: ["previous_run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
             referencedColumns: ["id"]
           },
           {
@@ -1987,6 +2000,135 @@ export type Database = {
         }
         Relationships: []
       }
+      monitoring_alerts: {
+        Row: {
+          baseline_mean: number | null
+          baseline_sd: number | null
+          created_at: string
+          drivers: Json
+          id: string
+          metric: string
+          month: string
+          org_id: string
+          payer_id: string | null
+          payer_name: string | null
+          prev_value: number | null
+          rule: string
+          severity: string
+          status: string
+          suggested_action: string
+          target: number | null
+          updated_at: string
+          value: number | null
+          zoho_status: string | null
+        }
+        Insert: {
+          baseline_mean?: number | null
+          baseline_sd?: number | null
+          created_at?: string
+          drivers?: Json
+          id?: string
+          metric: string
+          month: string
+          org_id: string
+          payer_id?: string | null
+          payer_name?: string | null
+          prev_value?: number | null
+          rule: string
+          severity: string
+          status?: string
+          suggested_action: string
+          target?: number | null
+          updated_at?: string
+          value?: number | null
+          zoho_status?: string | null
+        }
+        Update: {
+          baseline_mean?: number | null
+          baseline_sd?: number | null
+          created_at?: string
+          drivers?: Json
+          id?: string
+          metric?: string
+          month?: string
+          org_id?: string
+          payer_id?: string | null
+          payer_name?: string | null
+          prev_value?: number | null
+          rule?: string
+          severity?: string
+          status?: string
+          suggested_action?: string
+          target?: number | null
+          updated_at?: string
+          value?: number | null
+          zoho_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monitoring_alerts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "monitoring_alerts_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      monthly_metrics: {
+        Row: {
+          computed_at: string
+          id: number
+          metric: string
+          month: string
+          org_id: string
+          payer_id: string | null
+          value: number | null
+          volume: number
+        }
+        Insert: {
+          computed_at?: string
+          id?: number
+          metric: string
+          month: string
+          org_id: string
+          payer_id?: string | null
+          value?: number | null
+          volume?: number
+        }
+        Update: {
+          computed_at?: string
+          id?: number
+          metric?: string
+          month?: string
+          org_id?: string
+          payer_id?: string | null
+          value?: number | null
+          volume?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_metrics_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "monthly_metrics_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       npi_lookups: {
         Row: {
           enumeration_type: string | null
@@ -2106,6 +2248,7 @@ export type Database = {
           lead_status: string | null
           name: string
           phi_purged_at: string | null
+          plan: string
           pm_system: string | null
           provider_count: number | null
           specialty: string | null
@@ -2131,6 +2274,7 @@ export type Database = {
           lead_status?: string | null
           name: string
           phi_purged_at?: string | null
+          plan?: string
           pm_system?: string | null
           provider_count?: number | null
           specialty?: string | null
@@ -2156,6 +2300,7 @@ export type Database = {
           lead_status?: string | null
           name?: string
           phi_purged_at?: string | null
+          plan?: string
           pm_system?: string | null
           provider_count?: number | null
           specialty?: string | null
@@ -3884,6 +4029,10 @@ export type Database = {
         Args: { p_is_client: boolean; p_org: string }
         Returns: undefined
       }
+      admin_set_org_plan: {
+        Args: { p_org: string; p_plan: string }
+        Returns: undefined
+      }
       admin_set_org_test: {
         Args: { p_is_test: boolean; p_org: string }
         Returns: undefined
@@ -4157,6 +4306,26 @@ export type Database = {
         Returns: undefined
       }
       mfa_end_all_sessions: { Args: { p_user: string }; Returns: number }
+      monitoring_action_for: {
+        Args: { p_code: string; p_metric: string }
+        Returns: string
+      }
+      monitoring_compute_metrics: {
+        Args: { p_month: string; p_org: string }
+        Returns: number
+      }
+      monitoring_detect: {
+        Args: { p_month: string; p_org: string }
+        Returns: number
+      }
+      monitoring_monthly_tick: {
+        Args: { p_org?: string; p_today?: string }
+        Returns: Json
+      }
+      monitoring_set_alert_status: {
+        Args: { p_alert: string; p_status: string }
+        Returns: undefined
+      }
       my_context: { Args: never; Returns: Json }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
