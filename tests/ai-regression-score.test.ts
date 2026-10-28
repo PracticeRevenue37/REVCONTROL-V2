@@ -1,0 +1,35 @@
+import { describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import { passes, score } from "../tools/ai_regression_score";
+
+const set = JSON.parse(readFileSync("tests/fixtures/ai_regression_set.json", "utf8"));
+
+describe("AI regression scoring", () => {
+  test("PRD targets are E/M 90% and procedure codes 95%", () => {
+    expect(set.targets).toEqual({ em_pct: 90, procedure_pct: 95 });
+  });
+  test("perfect answers pass", () => {
+    const cases = set.encounters.map((e: any) => ({ expected: e.expected, billedEm: e.billed_lines[0].cpt,
+      review: { em_review: { variance: "overcoded", supported_code: e.expected.em }, procedure_review: e.expected.procedures.map((p: string) => ({ billed_cpt: p, variance: "match" })) } }));
+    const s = score(cases);
+    expect(s.em_pct).toBe(100);
+    expect(passes(s, set.targets)).toBe(true);
+  });
+  test("E/M agreement of 89% fails", () => {
+    const ok = { expected: { em: "99213", procedures: [] }, billedEm: "99213", review: { em_review: { variance: "match" } } };
+    const bad = { ...ok, review: { em_review: { variance: "overcoded", supported_code: "99212" } } };
+    const s = score([...Array(89).fill(ok), ...Array(11).fill(bad)]);
+    expect(s.em_pct).toBe(89);
+    expect(passes(s, set.targets)).toBe(false);
+  });
+  test("procedure agreement of 94% fails even with perfect E/M", () => {
+    const mk = (hit: boolean) => ({ expected: { em: null, procedures: ["11102"] }, billedEm: null,
+      review: { procedure_review: [{ billed_cpt: hit ? "11102" : "17000", variance: "match" }] } });
+    const s = score([...Array(94).fill(mk(true)), ...Array(6).fill(mk(false))]);
+    expect(s.procedure_pct).toBe(94);
+    expect(passes(s, set.targets)).toBe(false);
+  });
+  test("fixture notes are marked synthetic", () => {
+    for (const e of set.encounters) expect(e.note).toContain("SYNTHETIC TEST RECORD");
+  });
+});
