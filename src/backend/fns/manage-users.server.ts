@@ -39,6 +39,11 @@ async function handler(req: Request): Promise<Response> {
   try { body = await req.json(); } catch { return json({ error: "Invalid body" }, 400); }
 
   try {
+    if (body.action === "invite_member" || body.action === "invite_staff") {
+      // PRD 13.2: rate-limit invitations (20 per inviter per hour)
+      const { data: ok } = await db.rpc("security_take_rate", { p_bucket: `invite:${u.user.id}`, p_limit: 20, p_window: 3600 });
+      if (ok !== true) return json({ error: "Too many invitations. Please try again later." }, 429);
+    }
     if (body.action === "invite_member") {
       const { data: orgId } = await userDb.rpc("my_org_id");
       const { data: owner } = await userDb.rpc("is_org_owner", { target_org: orgId });

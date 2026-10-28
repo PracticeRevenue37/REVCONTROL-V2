@@ -67,12 +67,11 @@ export async function handleAuthSecurity(request: Request) {
       const failed = !!result.error || !result.data.session;
       const final = await finish(failed);
       if (final.error) return safeSecurityError(503);
-      const flags = final.data as { captcha?: boolean } | null;
+      const flags = final.data as { captcha?: boolean; locked?: boolean } | null;
       const obs = await import('./_shared/observability.server');
-      if (failed) {
-        const { data: st } = await supabaseAdmin.from('security_login_state').select('failures,locked_until').eq('email_hash', emailHash).maybeSingle();
-        if (st?.locked_until && st.failures === 10) await obs.recordSecurityEvent('account_locked', { emailHash, ipHash });
-      } else await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
+      // account_locked is recorded (and the user emailed) by security_login_finish itself
+      if (failed && flags?.locked) return json({ error: 'Too many unsuccessful attempts. For your security, sign-in is paused for 15 minutes.', locked: true, retry_after: 900 }, 429);
+      if (!failed) await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
       if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: flags?.captcha && captchaEnabled }, 401);
       return json({ session: result.data.session });
     }
