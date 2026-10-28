@@ -9,7 +9,7 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(0.07, 0.07, 0.07), muted = rgb(0.36, 0.4, 0.46), orange = rgb(0.95, 0.42, 0.09), green = rgb(0.02, 0.47, 0.34);
-  const clean = (t: string) => t.replace(/[–—]/g, "-").replace(/[^\x20-\x7E]/g, "");
+  const clean = (t: string) => t.replace(/[–—·]/g, "-").replace(/[^\x20-\x7E]/g, "");
   let page = pdf.addPage([612, 792]); let y = 792;
   page.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: ink });
   page.drawText("REVLENS", { x: 48, y: 760, size: 16, font: bold, color: rgb(1, 1, 1) });
