@@ -1,30 +1,14 @@
--- =====================================================================
--- AI Billing & Revenue Cycle Audit Platform
--- Migration 0001: full schema + RLS  (PRD sections 6, 13.2)
--- Run in: Supabase Dashboard -> SQL Editor -> New query -> Run
---
--- Fixes vs PRD (gaps found during review):
---  * Added tables the PRD mentions but never defines: help_articles,
---    specialty_rules, ref_lcd_codes
---  * Added missing columns: organizations (timezone, tax_id_last4, consent,
---    lead_status), audit_runs (sample_seed, baseline_run_id),
---    findings (sample_encounter_id, priority_score, fix_recommendation),
---    claims (patient_name_enc)
---  * Added org_id to ai_reviews, qa_reviews, provider_scores, reports,
---    engine_jobs so RLS stays simple
---  * run_status gets 'awaiting_notes' for Tier 2
---  * profiles.role defaults to least-privileged 'practice_member'
--- =====================================================================
-
 create extension if not exists pgcrypto;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to authenticated, service_role;
+alter default privileges in schema public grant execute on functions to authenticated, service_role;
 
--- ---------- ENUMS ----------------------------------------------------
 create type app_role as enum ('practice_owner','practice_member','coder','sales','admin');
 create type run_status as enum ('draft','queued','running','scoring','awaiting_notes','qa_pending','complete','failed');
 create type finding_direction as enum ('overcode','undercode','lost_revenue','compliance','info');
 create type severity as enum ('low','medium','high','critical');
 
--- ---------- ORG STRUCTURE & ACCESS -----------------------------------
 create table organizations (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -121,14 +105,13 @@ create table baa_agreements (
   pdf_path text
 );
 
--- ---------- INGESTION ------------------------------------------------
 create table files (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references organizations(id),
   uploaded_by uuid references profiles(id),
   storage_path text not null,
   original_name text,
-  detected_type text,  -- '835','837P','ar_aging','denial_report','charge_detail','cpt_frequency','fee_schedule','chart_note','unknown'
+  detected_type text,
   status text default 'uploaded'
     check (status in ('uploaded','parsing','needs_mapping','parsed','failed')),
   row_count int,
@@ -138,11 +121,11 @@ create table files (
 
 create table column_mappings (
   id uuid primary key default gen_random_uuid(),
-  org_id uuid references organizations(id),   -- null = global template
+  org_id uuid references organizations(id),
   pm_system text,
   report_type text not null,
   header_signature text not null,
-  mapping jsonb not null,                      -- {"their column": "our_field"}
+  mapping jsonb not null,
   created_at timestamptz default now()
 );
 
@@ -160,9 +143,9 @@ create table claims (
   org_id uuid not null references organizations(id),
   source_file_id uuid references files(id),
   claim_number text,
-  patient_account_enc bytea,   -- encrypted with pgcrypto
-  patient_name_enc bytea,      -- encrypted with pgcrypto
-  patient_hash text,           -- salted hash for matching without decrypting
+  patient_account_enc bytea,
+  patient_name_enc bytea,
+  patient_hash text,
   provider_id uuid references providers(id),
   payer_id uuid references payers(id),
   dos date not null,
@@ -197,7 +180,7 @@ create table remits (
   claim_status_code text,
   billed numeric(12,2), allowed numeric(12,2), paid numeric(12,2),
   patient_resp numeric(12,2),
-  adjustments jsonb,           -- [{group:'CO', carc:'97', amount: 45.00}]
+  adjustments jsonb,
   rarc text[],
   check_date date,
   check_number text
@@ -226,7 +209,7 @@ create table ar_snapshots (
 
 create table fee_schedules (
   id uuid primary key default gen_random_uuid(),
-  org_id uuid references organizations(id),   -- null = Medicare PFS
+  org_id uuid references organizations(id),
   payer_id uuid references payers(id),
   cpt text not null,
   modifier text,
@@ -251,10 +234,9 @@ create table help_articles (
   unique (pm_system, report_type)
 );
 
--- ---------- AI PROMPTS -----------------------------------------------
 create table prompt_versions (
   id uuid primary key default gen_random_uuid(),
-  task text not null,          -- 'chart_review','narrative'
+  task text not null,
   version int not null,
   body text not null,
   model text not null,
@@ -264,7 +246,6 @@ create table prompt_versions (
   unique (task, version)
 );
 
--- ---------- RUNS & RESULTS -------------------------------------------
 create table audit_runs (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references organizations(id),
@@ -275,7 +256,7 @@ create table audit_runs (
   sample_seed bigint,
   sample_size_per_provider int,
   baseline_run_id uuid references audit_runs(id),
-  totals jsonb,                -- {undercode_usd, overcode_risk_usd, denial_recoverable_usd, underpayment_usd, ...}
+  totals jsonb,
   created_at timestamptz default now(),
   started_at timestamptz,
   finished_at timestamptz
@@ -294,7 +275,7 @@ create table engine_jobs (
 );
 
 create table engine_settings (
-  key text primary key,        -- e.g. 'denials.high_rate_threshold'
+  key text primary key,
   value jsonb not null,
   description text,
   updated_by uuid references profiles(id),
@@ -327,7 +308,7 @@ create table findings (
   id uuid primary key default gen_random_uuid(),
   run_id uuid references audit_runs(id) on delete cascade,
   org_id uuid not null references organizations(id),
-  engine text not null,        -- 'denials','ar','ncci','underpayment','em_distribution','modifiers','exclusion','enrollment','workflow','icd10','hygiene','specialty','chart_review'
+  engine text not null,
   category text not null,
   title text not null,
   detail text,
@@ -349,8 +330,8 @@ create table chart_notes (
   sample_encounter_id uuid references sample_encounters(id) on delete cascade,
   org_id uuid not null references organizations(id),
   file_id uuid references files(id),
-  text_enc bytea,              -- full text, encrypted
-  deidentified_enc bytea,      -- text sent to AI, encrypted
+  text_enc bytea,
+  deidentified_enc bytea,
   ocr_used boolean default false
 );
 
@@ -415,7 +396,6 @@ create table exclusion_checks (
   checked_at timestamptz default now()
 );
 
--- ---------- GOVERNANCE -----------------------------------------------
 create table crm_sync_log (
   id bigserial primary key,
   org_id uuid references organizations(id),
@@ -441,14 +421,13 @@ create table audit_log (
   id bigserial primary key,
   actor_id uuid,
   org_id uuid,
-  action text not null,        -- 'view_file','download_report','view_chart_note','update_finding', ...
+  action text not null,
   entity text,
   entity_id uuid,
   ip inet,
   at timestamptz default now()
 );
 
--- ---------- REFERENCE DATA (no org_id; read-only for users) ----------
 create table ref_ncci_ptp (col1 text, col2 text, effective date, deletion date, modifier_indicator smallint, rationale text, version text);
 create table ref_ncci_mue (cpt text, mue_value int, mai smallint, rationale text, version text);
 create table ref_mpfs (year int, locality text, cpt text, modifier text, nonfacility_rate numeric(10,2), facility_rate numeric(10,2), global_days text, mult_proc_indicator text, version text);
@@ -459,7 +438,6 @@ create table ref_hcpcs (code text primary key, status text, effective date, dele
 create table ref_leie (last_name text, first_name text, mid_name text, npi text, dob date, excl_type text, excl_date date, reinstate_date date, state text, version text);
 create table ref_lcd_codes (lcd_id text, cpt text, icd10 text, covered boolean, effective date, version text);
 
--- ---------- INDEXES --------------------------------------------------
 create index on profiles(org_id);
 create index on providers(org_id);
 create index on files(org_id);
@@ -485,7 +463,10 @@ create index on ref_carc_rarc(code, code_type);
 create index on ref_leie(last_name, first_name);
 create index on ref_lcd_codes(cpt);
 
--- ---------- RLS HELPER FUNCTIONS -------------------------------------
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+
 create or replace function public.current_app_role() returns app_role
 language sql stable security definer set search_path = public as $$
   select role from profiles where id = auth.uid()
@@ -501,7 +482,6 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select role in ('coder','admin') from profiles where id = auth.uid()), false)
 $$;
 
--- member of org, assigned to org, or admin (PRD section 6 "RLS pattern")
 create or replace function public.is_member(target_org uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles p where p.id = auth.uid() and p.org_id = target_org)
@@ -509,28 +489,24 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin');
 $$;
 
--- PHI access: member AND not sales
 create or replace function public.can_see_phi(target_org uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_member(target_org)
      and coalesce(public.current_app_role() <> 'sales', false);
 $$;
 
--- practice_owner of this org
 create or replace function public.is_org_owner(target_org uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles p where p.id = auth.uid()
                  and p.org_id = target_org and p.role = 'practice_owner');
 $$;
 
--- practice_owner or practice_member of this org
 create or replace function public.is_practice_user(target_org uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles p where p.id = auth.uid()
                  and p.org_id = target_org and p.role in ('practice_owner','practice_member'));
 $$;
 
--- ---------- ENABLE RLS ON EVERY TABLE --------------------------------
 do $$
 declare t text;
 begin
@@ -539,10 +515,6 @@ begin
   end loop;
 end $$;
 
--- ---------- READ POLICIES --------------------------------------------
--- PHI tables: members only, never sales.
--- NOTE: 'findings' is treated as PHI (safe default) until the PRD question
--- "can sales read findings?" is answered.
 do $$
 declare t text;
 begin
@@ -554,7 +526,6 @@ begin
   end loop;
 end $$;
 
--- Aggregate / non-PHI org tables: any member incl. assigned sales
 do $$
 declare t text;
 begin
@@ -579,23 +550,19 @@ create policy org_assignments_read on org_assignments for select to authenticate
 create policy provider_locations_read on provider_locations for select to authenticated
   using (exists (select 1 from providers p where p.id = provider_id and public.is_member(p.org_id)));
 
--- null org_id = global template / Medicare rates
 create policy fee_schedules_read on fee_schedules for select to authenticated
   using (org_id is null or public.is_member(org_id));
 create policy column_mappings_read on column_mappings for select to authenticated
   using (org_id is null or public.is_member(org_id));
 
--- Internal QA notes: coders/admins only (practice users must not see them)
 create policy qa_reviews_read on qa_reviews for select to authenticated
   using (public.is_internal_reviewer() and public.is_member(org_id));
 
--- Admin-only tables
 create policy audit_log_read on audit_log for select to authenticated using (public.is_admin());
 create policy engine_settings_read on engine_settings for select to authenticated using (public.is_admin());
 create policy prompt_versions_read on prompt_versions for select to authenticated using (public.is_admin());
 create policy crm_sync_log_read on crm_sync_log for select to authenticated using (public.is_admin());
 
--- Reference data + help content: readable by all signed-in users
 do $$
 declare t text;
 begin
@@ -605,9 +572,6 @@ begin
   end loop;
 end $$;
 
--- ---------- WRITE POLICIES (small set for onboarding screens) --------
--- Everything else (claims, findings, AI, reports...) is written ONLY by
--- Edge Functions using the service role, which bypasses RLS.
 create policy providers_owner_write on providers for all to authenticated
   using (public.is_org_owner(org_id)) with check (public.is_org_owner(org_id));
 create policy locations_owner_write on locations for all to authenticated
@@ -622,7 +586,6 @@ create policy profiles_self_update on profiles for update to authenticated
   with check (id = auth.uid() and role = (select p.role from profiles p where p.id = auth.uid())
               and org_id = (select p.org_id from profiles p where p.id = auth.uid()));
 
--- ---------- AUDIT LOG IS APPEND-ONLY (even for service role) ---------
 create or replace function public.block_audit_log_changes() returns trigger
 language plpgsql as $$
 begin
