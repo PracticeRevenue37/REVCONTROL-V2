@@ -74,3 +74,16 @@ describe('Zoho task timing for monthly monitoring', () => {
     expect(await runMonthlyMonitoring(db as never)).toEqual({ runs: 0, alerts: 0 });
   });
 });
+
+describe('admin email for a monthly audit waiting for review', () => {
+  it('links to the review queue and carries no practice name or figures', async () => {
+    const { renderEmail } = await import('@/lib/email-templates');
+    for (const reminder of [false, true]) {
+      const e = renderEmail('admin_monitoring_review', { practice: 'Summit TEST', reminder } as never, 'https://x');
+      const all = JSON.stringify(e);
+      expect(all).toContain('https://x/admin/exclusions');
+      expect(all).not.toContain('Summit TEST');
+      expect(all).not.toMatch(/\$\d/);
+    }
+  });
+});
