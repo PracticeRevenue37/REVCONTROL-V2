@@ -92,7 +92,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>Export CSV</Button>
           </div>}>
           <div className="mb-3"><Checkbox label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /></div>
-          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (
+          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (<>
             <div className="hidden lg:block"><div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
               <th className="th"><span className="sr-only">Select</span></th><th className="th">Deadline</th><th className="th">Payer</th><th className="th">CARC / RARC</th>
               <th className="th">Category</th><th className="th text-right">Amount</th><th className="th text-right">Estimate</th><th className="th">Status</th><th className="th">Actions</th>
