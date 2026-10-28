@@ -79,7 +79,7 @@ async function handle(request: Request, job: string) {
   }
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400);
-  await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
+  if (job === "hourly") await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
   return Response.json({ job, results });
 }
 
