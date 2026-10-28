@@ -3614,6 +3614,7 @@ export type Database = {
           closed_at: string
           cpt: string
           days_left: number
+          default_rate: number
           denial_id: string
           estimate: number
           expected: number
@@ -3627,6 +3628,7 @@ export type Database = {
           rate_basis: number
           recovered_amount: number
           sent_at: string
+          standard_estimate: number
           status: string
           updated_at: string
         }[]
