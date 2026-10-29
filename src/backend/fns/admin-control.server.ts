@@ -31,8 +31,21 @@ export async function handleAdminControl(req: Request) {
   if (STAFF_MFA_REQUIRED && staffReq !== false && (claimsError || claims?.claims.aal !== 'aal2')) return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
   let body: { action?: string; code?: string; kind?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
+  if (body.action === 'integrations') {
+    // Read-only status; never returns key values or any part of them.
+    const { checkTurnstileSecret } = await import('@/lib/turnstile.server');
+    const { turnstileSiteKey } = await import('@/lib/turnstile-keys');
+    const secret = await checkTurnstileSecret();
+    const prodSiteKey = !!(import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined);
+    const { data: sam } = await db.from('ref_datasets').select('version,loaded_at,status,error').eq('dataset', 'sam').maybeSingle();
+    const fresh = !!sam?.loaded_at && Date.now() - new Date(sam.loaded_at).getTime() < 2 * 86400000;
+    return response({
+      turnstile: { secret, site_key: prodSiteKey ? 'set' : 'missing', preview_test_keys: import.meta.env.DEV && !!turnstileSiteKey() },
+      sam: { key: process.env.SAM_API_KEY ? 'set' : 'missing', status: sam?.status ?? 'never', error: sam?.error ?? null, version: sam?.version ?? null, loaded_at: sam?.loaded_at ?? null, fresh },
+    });
+  }
   if (body.action && body.action !== 'metrics') {
-    if (!['hourly', 'emails', 'integrity', 'retry', 'reference', 'pause', 'test_alert', 'test_error'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
+    if (!['hourly', 'sam', 'emails', 'integrity', 'retry', 'reference', 'pause', 'test_alert', 'test_error'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -83,6 +96,11 @@ export async function handleAdminControl(req: Request) {
         await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${saved.error ? 'failed' : 'completed'}:${paused ? 'pause_chat' : 'resume_chat'}`, entity: 'admin_control' });
         if (saved.error) return response({ error: 'Chat setting could not be saved.' }, 503);
         return response({ ok: true, message: paused ? 'Audit Guide chat paused. Audit log updated.' : 'Audit Guide chat resumed. Audit log updated.' });
+      }
+      if (body.action === 'sam') {
+        const res = await fetch(new URL('/api/public/cron/daily-sam', req.url), { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: '{}' });
+        await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${res.ok ? 'completed' : 'failed'}:sam`, entity: 'admin_control' });
+        return response({ ok: res.ok, message: res.ok ? 'SAM.gov exclusion list is up to date. Audit log updated.' : 'SAM.gov reload failed. Audit log updated.' }, res.ok ? 200 : 503);
       }
       if (body.action === 'reference') {
         const res = await fetch(new URL('/api/public/cron/monthly-leie', req.url), { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: '{}' });
