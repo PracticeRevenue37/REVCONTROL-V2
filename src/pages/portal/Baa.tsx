@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { invoke, rpc } from "@/lib/api";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
@@ -63,11 +63,8 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     if (!current) return;
     setDownloading(true); setErr(null);
     try {
-      const result = await invoke<{ url: string }>('baa-download', { agreement_id: current.id });
-      const link = document.createElement('a');
-      link.href = result.url; link.rel = 'noreferrer'; link.download = 'Signed-BAA.pdf';
-      document.body.appendChild(link); link.click(); link.remove();
-    } catch { setErr('Could not download the signed BAA. Please verify your identity and try again.'); }
+      await downloadProtected('baa-download', { agreement_id: current.id }, 'Signed-BAA.pdf');
+    } catch (e) { setErr(errorText(e) === 'Access removed' ? 'Access removed' : 'Could not download the signed BAA. Please verify your identity and try again.'); }
     finally { setDownloading(false); }
   };
   return (

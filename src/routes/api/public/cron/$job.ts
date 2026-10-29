@@ -26,8 +26,8 @@ async function samStep(request: Request, token: string, db: any) {
       const r = await fns.samStart(db);
       if (!r) return Response.json({ job: "daily-sam", status: "current" });
       next = { phase: "chunk", version: r.version, offset: 0, total: r.total };
-    } else if (s.phase === "chunk" && s.version && typeof s.offset === "number") {
-      const r = await fns.samChunk(db, s.version, s.offset);
+    } else if (s.phase === "chunk" && s.version && typeof s.offset === "number" && typeof s.total === "number") {
+      const r = await fns.samChunk(db, s.version, s.offset, s.total);
       next = r.next === null ? { phase: "finish", version: s.version, total: r.total } : { phase: "chunk", version: s.version, offset: r.next, total: r.total };
     } else if (s.phase === "finish" && s.version && typeof s.total === "number") {
       const r = await fns.samFinish(db, s.version, s.total);

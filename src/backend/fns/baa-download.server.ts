@@ -1,6 +1,5 @@
 import { authenticatedSecurity } from './_shared/security.server';
 import { baaPdf } from './email-delivery.server';
-import { PHI_URL_SECONDS } from '@/lib/file-security';
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -8,7 +7,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 /**
  * Signed BAA PDF in the practice's private folder.
  * - action "store": owner, right after signing — saves the PDF and queues the signer's copy of the BAA email.
- * - action "download" (default): owner or admin, fresh step-up — logs then returns a short-lived private link.
+ * - action "download" (default): owner or admin, fresh step-up — logs then streams the PDF (no reusable link).
  */
 export async function handleBaaDownload(request: Request): Promise<Response> {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
@@ -16,7 +15,8 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   if (!auth) return reply({ error: 'Please sign in again.' }, 401);
   const role = auth.ctx.role ?? '';
   const isAdmin = role === 'admin';
-  if (!isAdmin && (role !== 'practice_owner' || !auth.ctx.org_id)) return reply({ error: 'Not allowed.' }, 403);
+  // Role and organisation are read live on every request, so removed users are refused at once.
+  if (!isAdmin && (role !== 'practice_owner' || !auth.ctx.org_id)) return reply({ error: 'Access removed' }, 403);
   const body = await request.json().catch(() => null);
   const action = body?.action === 'store' ? 'store' : 'download';
   if (action === 'store' && isAdmin) return reply({ error: 'Not allowed.' }, 403);
@@ -35,7 +35,7 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   let q = reader.from('baa_agreements').select('id,org_id,signer_id,signer_name,signer_title,baa_version,signed_at,signed_ip').eq('org_id', orgId);
   q = agreementId ? q.eq('id', agreementId) : q.order('signed_at', { ascending: false }).limit(1);
   const { data: agreement, error } = await q.maybeSingle();
-  if (error || !agreement) return reply({ error: 'Agreement not found.' }, 404);
+  if (error || !agreement) return reply({ error: isAdmin ? 'Agreement not found.' : 'Access removed' }, isAdmin ? 404 : 403);
   const { data: org, error: orgError } = await reader.from('organizations').select('name,timezone').eq('id', orgId).maybeSingle();
   if (orgError || !org) return reply({ error: 'Download unavailable.' }, 503);
   const bucket = await supabaseAdmin.storage.getBucket('uploads');
@@ -64,9 +64,8 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     }
     return reply({ ok: true, stored: true });
   }
-  const signed = await storage.createSignedUrl(path, PHI_URL_SECONDS, { download: 'Signed-BAA.pdf' });
-  if (signed.error || !signed.data?.signedUrl) return reply({ error: 'Download unavailable.' }, 503);
-  return reply({ url: signed.data.signedUrl, expires_in: PHI_URL_SECONDS });
+  return new Response(bytes, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store',
+    'Content-Disposition': 'attachment; filename="Signed-BAA.pdf"' } });
 }
 
 /** Unique BAA email recipients: signer and practice owner, once each (case-insensitive). */

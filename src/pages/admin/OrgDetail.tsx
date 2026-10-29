@@ -3,7 +3,7 @@ import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
 import { ExternalLink } from "lucide-react";
-import { errorText, invoke, rpc } from "@/lib/api";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { AlertCentre } from "@/components/monitoring/Trends";
@@ -50,9 +50,7 @@ export default function OrgDetail() {
   const downloadBaa = async () => {
     setBaaBusy(true); setMsg(null);
     try {
-      const r = await invoke<{ url: string }>("baa-download", { org_id: orgId });
-      const a = document.createElement("a"); a.href = r.url; a.rel = "noreferrer"; a.download = "Signed-BAA.pdf";
-      document.body.appendChild(a); a.click(); a.remove();
+      await downloadProtected("baa-download", { org_id: orgId }, "Signed-BAA.pdf");
     } catch { setMsg({ kind: "error", text: "Could not download the signed BAA. Please verify your identity and try again." }); }
     finally { setBaaBusy(false); }
   };
@@ -62,7 +60,7 @@ export default function OrgDetail() {
     try { await fn(); setMsg({ kind: "success", text: ok }); d.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
   const download = async (fileId: string) => {
-    try { const r = await invoke<{ url: string }>("get-download-url", { file_id: fileId }); window.open(r.url, "_blank", "noopener"); }
+    try { await downloadProtected("get-download-url", { file_id: fileId }, "file"); }
     catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
 
