@@ -1,4 +1,8 @@
 # Current request
+- [ ] Claim scrubber: isolated 837P/CSV intake and connector dispatch; reuse existing rules without modifying audit engines.
+- [ ] Claim scrubber: persisted transparent 0–100 scores, top three reasons, tenant-scoped history and suggested corrections.
+- [ ] Claim scrubber: risk worklist, corrected/submitted tracking, masked export and weekly historically estimated prevention.
+- [ ] Claim scrubber: role/RLS tests, planted-error and clean synthetic tests on Summit TEST only, cleanup and exact migration report.
 - [x] Repair Turnstile failed-script recovery and verify one automatic retry, fallback and manual retry using synthetic browser failures; no account or database writes.
 - [x] Launch fixes: inventory all 33 critical/high dependency alerts and apply seven range-compatible patches; fresh scan clears 17 rows. Full list and status in LAUNCH_SECURITY_REVIEW.md.
 - [ ] Remaining dependency alerts: unpdf major/runtime migration (9 rows), MCP SDK exact-pin compatibility (5 rows), and SheetJS non-npm distribution migration (2 rows); blocked on separately validated risky upgrades, not forced.
