@@ -32,6 +32,7 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminClaimsRouteImport } from './routes/admin.claims'
 import { Route as AdminConnectionsRouteImport } from './routes/admin.connections'
 import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
+import { Route as AdminEnterpriseRouteImport } from './routes/admin.enterprise'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
@@ -49,6 +50,7 @@ import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppClaimsRouteImport } from './routes/app.claims'
 import { Route as AppContractsRouteImport } from './routes/app.contracts'
+import { Route as AppEnterpriseRouteImport } from './routes/app.enterprise'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
 import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
@@ -197,6 +199,11 @@ const AdminContractsRoute = AdminContractsRouteImport.update({
   path: '/contracts',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEnterpriseRoute = AdminEnterpriseRouteImport.update({
+  id: '/enterprise',
+  path: '/enterprise',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminExclusionsRoute = AdminExclusionsRouteImport.update({
   id: '/exclusions',
   path: '/exclusions',
@@ -280,6 +287,11 @@ const AppClaimsRoute = AppClaimsRouteImport.update({
 const AppContractsRoute = AppContractsRouteImport.update({
   id: '/contracts',
   path: '/contracts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEnterpriseRoute = AppEnterpriseRouteImport.update({
+  id: '/enterprise',
+  path: '/enterprise',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -474,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -490,6 +503,7 @@ export interface FileRoutesByFullPath {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -544,6 +558,7 @@ export interface FileRoutesByTo {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -560,6 +575,7 @@ export interface FileRoutesByTo {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -620,6 +636,7 @@ export interface FileRoutesById {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -636,6 +653,7 @@ export interface FileRoutesById {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -697,6 +715,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -713,6 +732,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -767,6 +787,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -783,6 +804,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -842,6 +864,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -858,6 +881,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -1078,6 +1102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminContractsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/enterprise': {
+      id: '/admin/enterprise'
+      path: '/enterprise'
+      fullPath: '/admin/enterprise'
+      preLoaderRoute: typeof AdminEnterpriseRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/exclusions': {
       id: '/admin/exclusions'
       path: '/exclusions'
@@ -1195,6 +1226,13 @@ declare module '@tanstack/react-router' {
       path: '/contracts'
       fullPath: '/app/contracts'
       preLoaderRoute: typeof AppContractsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/enterprise': {
+      id: '/app/enterprise'
+      path: '/enterprise'
+      fullPath: '/app/enterprise'
+      preLoaderRoute: typeof AppEnterpriseRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/onboarding': {
@@ -1488,6 +1526,7 @@ interface AdminRouteChildren {
   AdminClaimsRoute: typeof AdminClaimsRoute
   AdminConnectionsRoute: typeof AdminConnectionsRoute
   AdminContractsRoute: typeof AdminContractsRoute
+  AdminEnterpriseRoute: typeof AdminEnterpriseRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
@@ -1512,6 +1551,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminClaimsRoute: AdminClaimsRoute,
   AdminConnectionsRoute: AdminConnectionsRoute,
   AdminContractsRoute: AdminContractsRoute,
+  AdminEnterpriseRoute: AdminEnterpriseRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
@@ -1549,6 +1589,7 @@ interface AppRouteChildren {
   AppBaaRoute: typeof AppBaaRoute
   AppClaimsRoute: typeof AppClaimsRoute
   AppContractsRoute: typeof AppContractsRoute
+  AppEnterpriseRoute: typeof AppEnterpriseRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionnaireRoute: typeof AppQuestionnaireRoute
   AppRecoveryRoute: typeof AppRecoveryRoute
@@ -1571,6 +1612,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBaaRoute: AppBaaRoute,
   AppClaimsRoute: AppClaimsRoute,
   AppContractsRoute: AppContractsRoute,
+  AppEnterpriseRoute: AppEnterpriseRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionnaireRoute: AppQuestionnaireRoute,
   AppRecoveryRoute: AppRecoveryRoute,
