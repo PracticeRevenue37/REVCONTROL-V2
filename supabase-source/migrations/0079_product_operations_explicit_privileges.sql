@@ -1,0 +1,9 @@
+REVOKE ALL ON public.feature_flags FROM anon,authenticated;
+GRANT SELECT ON public.feature_flags TO authenticated;
+GRANT ALL ON public.feature_flags TO service_role;
+REVOKE ALL ON public.status_incidents FROM anon,authenticated;
+GRANT SELECT ON public.status_incidents TO anon,authenticated;
+GRANT ALL ON public.status_incidents TO service_role;
+REVOKE ALL ON public.release_notes FROM anon,authenticated;
+GRANT SELECT ON public.release_notes TO authenticated;
+GRANT ALL ON public.release_notes TO service_role;

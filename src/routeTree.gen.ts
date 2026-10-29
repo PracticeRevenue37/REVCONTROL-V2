@@ -25,6 +25,7 @@ import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-
 import { Route as PublicSampleReportRouteImport } from './routes/_public.sample-report'
 import { Route as PublicSecurityRouteImport } from './routes/_public.security'
 import { Route as PublicSignupRouteImport } from './routes/_public.signup'
+import { Route as PublicStatusRouteImport } from './routes/_public.status'
 import { Route as PublicTermsRouteImport } from './routes/_public.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAccountRouteImport } from './routes/admin.account'
@@ -35,6 +36,7 @@ import { Route as AdminConnectionsRouteImport } from './routes/admin.connections
 import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
 import { Route as AdminEnterpriseRouteImport } from './routes/admin.enterprise'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
+import { Route as AdminProductRouteImport } from './routes/admin.product'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
 import { Route as AdminRecoveryRouteImport } from './routes/admin.recovery'
@@ -44,6 +46,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAlertsRouteImport } from './routes/app.alerts'
@@ -59,6 +62,7 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AppTrendsRouteImport } from './routes/app.trends'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
+import { Route as AppWhatsNewRouteImport } from './routes/app.whats-new'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
 import { Route as PublicSampleReportDermatologyRouteImport } from './routes/_public.sample-report.dermatology'
 import { Route as PublicSampleReportHearingRouteImport } from './routes/_public.sample-report.hearing'
@@ -166,6 +170,11 @@ const PublicSignupRoute = PublicSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => PublicRoute,
 } as any)
+const PublicStatusRoute = PublicStatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicTermsRoute = PublicTermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -216,6 +225,11 @@ const AdminExclusionsRoute = AdminExclusionsRouteImport.update({
   path: '/exclusions',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminProductRoute = AdminProductRouteImport.update({
+  id: '/product',
+  path: '/product',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPromptsRoute = AdminPromptsRouteImport.update({
   id: '/prompts',
   path: '/prompts',
@@ -259,6 +273,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
   id: '/api/assistant',
   path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSignupCheckRoute = ApiSignupCheckRouteImport.update({
@@ -334,6 +353,11 @@ const AppTrendsRoute = AppTrendsRouteImport.update({
 const AppUploadRoute = AppUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWhatsNewRoute = AppWhatsNewRouteImport.update({
+  id: '/whats-new',
+  path: '/whats-new',
   getParentRoute: () => AppRoute,
 } as any)
 const PublicSampleReportIndexRoute = PublicSampleReportIndexRouteImport.update({
@@ -492,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/sample-report': typeof PublicSampleReportRouteWithChildren
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
+  '/status': typeof PublicStatusRoute
   '/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/appeals': typeof AdminAppealsRoute
@@ -501,6 +526,7 @@ export interface FileRoutesByFullPath {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
@@ -510,6 +536,7 @@ export interface FileRoutesByFullPath {
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
@@ -524,6 +551,7 @@ export interface FileRoutesByFullPath {
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
+  '/app/whats-new': typeof AppWhatsNewRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/sample-report/dermatology': typeof PublicSampleReportDermatologyRoute
@@ -566,6 +594,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof PublicResetPasswordRoute
   '/security': typeof PublicSecurityRoute
   '/signup': typeof PublicSignupRoute
+  '/status': typeof PublicStatusRoute
   '/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/appeals': typeof AdminAppealsRoute
@@ -575,6 +604,7 @@ export interface FileRoutesByTo {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
@@ -584,6 +614,7 @@ export interface FileRoutesByTo {
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
@@ -598,6 +629,7 @@ export interface FileRoutesByTo {
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
+  '/app/whats-new': typeof AppWhatsNewRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
@@ -646,6 +678,7 @@ export interface FileRoutesById {
   '/_public/sample-report': typeof PublicSampleReportRouteWithChildren
   '/_public/security': typeof PublicSecurityRoute
   '/_public/signup': typeof PublicSignupRoute
+  '/_public/status': typeof PublicStatusRoute
   '/_public/terms': typeof PublicTermsRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/appeals': typeof AdminAppealsRoute
@@ -655,6 +688,7 @@ export interface FileRoutesById {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
@@ -664,6 +698,7 @@ export interface FileRoutesById {
   '/admin/support': typeof AdminSupportRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/assistant': typeof ApiAssistantRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
@@ -678,6 +713,7 @@ export interface FileRoutesById {
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
   '/app/upload': typeof AppUploadRouteWithChildren
+  '/app/whats-new': typeof AppWhatsNewRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -727,6 +763,7 @@ export interface FileRouteTypes {
     | '/sample-report'
     | '/security'
     | '/signup'
+    | '/status'
     | '/terms'
     | '/admin/account'
     | '/admin/appeals'
@@ -736,6 +773,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
     | '/admin/recovery'
@@ -745,6 +783,7 @@ export interface FileRouteTypes {
     | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/health'
     | '/api/signup-check'
     | '/app/alerts'
     | '/app/appeals'
@@ -759,6 +798,7 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/trends'
     | '/app/upload'
+    | '/app/whats-new'
     | '/admin/'
     | '/app/'
     | '/sample-report/dermatology'
@@ -801,6 +841,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/security'
     | '/signup'
+    | '/status'
     | '/terms'
     | '/admin/account'
     | '/admin/appeals'
@@ -810,6 +851,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
     | '/admin/recovery'
@@ -819,6 +861,7 @@ export interface FileRouteTypes {
     | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/health'
     | '/api/signup-check'
     | '/app/alerts'
     | '/app/appeals'
@@ -833,6 +876,7 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/trends'
     | '/app/upload'
+    | '/app/whats-new'
     | '/'
     | '/admin'
     | '/app'
@@ -880,6 +924,7 @@ export interface FileRouteTypes {
     | '/_public/sample-report'
     | '/_public/security'
     | '/_public/signup'
+    | '/_public/status'
     | '/_public/terms'
     | '/admin/account'
     | '/admin/appeals'
@@ -889,6 +934,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
     | '/admin/recovery'
@@ -898,6 +944,7 @@ export interface FileRouteTypes {
     | '/admin/support'
     | '/admin/users'
     | '/api/assistant'
+    | '/api/health'
     | '/api/signup-check'
     | '/app/alerts'
     | '/app/appeals'
@@ -912,6 +959,7 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/trends'
     | '/app/upload'
+    | '/app/whats-new'
     | '/_public/'
     | '/admin/'
     | '/app/'
@@ -949,6 +997,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   ApiAssistantRoute: typeof ApiAssistantRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
   ApiPublicAuthSecurityRoute: typeof ApiPublicAuthSecurityRoute
@@ -1078,6 +1127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSignupRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_public/status': {
+      id: '/_public/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof PublicStatusRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/terms': {
       id: '/_public/terms'
       path: '/terms'
@@ -1148,6 +1204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminExclusionsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/product': {
+      id: '/admin/product'
+      path: '/product'
+      fullPath: '/admin/product'
+      preLoaderRoute: typeof AdminProductRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/prompts': {
       id: '/admin/prompts'
       path: '/prompts'
@@ -1209,6 +1272,13 @@ declare module '@tanstack/react-router' {
       path: '/api/assistant'
       fullPath: '/api/assistant'
       preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/signup-check': {
@@ -1314,6 +1384,13 @@ declare module '@tanstack/react-router' {
       path: '/upload'
       fullPath: '/app/upload'
       preLoaderRoute: typeof AppUploadRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/whats-new': {
+      id: '/app/whats-new'
+      path: '/whats-new'
+      fullPath: '/app/whats-new'
+      preLoaderRoute: typeof AppWhatsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_public/sample-report/': {
@@ -1536,6 +1613,7 @@ interface PublicRouteChildren {
   PublicSampleReportRoute: typeof PublicSampleReportRouteWithChildren
   PublicSecurityRoute: typeof PublicSecurityRoute
   PublicSignupRoute: typeof PublicSignupRoute
+  PublicStatusRoute: typeof PublicStatusRoute
   PublicTermsRoute: typeof PublicTermsRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
@@ -1553,6 +1631,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicSampleReportRoute: PublicSampleReportRouteWithChildren,
   PublicSecurityRoute: PublicSecurityRoute,
   PublicSignupRoute: PublicSignupRoute,
+  PublicStatusRoute: PublicStatusRoute,
   PublicTermsRoute: PublicTermsRoute,
   PublicIndexRoute: PublicIndexRoute,
 }
@@ -1569,6 +1648,7 @@ interface AdminRouteChildren {
   AdminContractsRoute: typeof AdminContractsRoute
   AdminEnterpriseRoute: typeof AdminEnterpriseRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
+  AdminProductRoute: typeof AdminProductRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
   AdminRecoveryRoute: typeof AdminRecoveryRoute
@@ -1594,6 +1674,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContractsRoute: AdminContractsRoute,
   AdminEnterpriseRoute: AdminEnterpriseRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
+  AdminProductRoute: AdminProductRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
   AdminRecoveryRoute: AdminRecoveryRoute,
@@ -1638,6 +1719,7 @@ interface AppRouteChildren {
   AppSupportRoute: typeof AppSupportRoute
   AppTrendsRoute: typeof AppTrendsRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
+  AppWhatsNewRoute: typeof AppWhatsNewRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAssistantThreadIdRoute: typeof AppAssistantThreadIdRoute
   AppAssistantIndexRoute: typeof AppAssistantIndexRoute
@@ -1661,6 +1743,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSupportRoute: AppSupportRoute,
   AppTrendsRoute: AppTrendsRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
+  AppWhatsNewRoute: AppWhatsNewRoute,
   AppIndexRoute: AppIndexRoute,
   AppAssistantThreadIdRoute: AppAssistantThreadIdRoute,
   AppAssistantIndexRoute: AppAssistantIndexRoute,
@@ -1677,6 +1760,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   ApiAssistantRoute: ApiAssistantRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
   ApiPublicAuthSecurityRoute: ApiPublicAuthSecurityRoute,

@@ -1972,6 +1972,30 @@ export type Database = {
           },
         ]
       }
+      feature_flags: {
+        Row: {
+          enabled: boolean
+          flag: string
+          organization_allow_list: string[]
+          rollout_percent: number
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          flag: string
+          organization_allow_list?: string[]
+          rollout_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          flag?: string
+          organization_allow_list?: string[]
+          rollout_percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fee_schedules: {
         Row: {
           cpt: string
@@ -3946,6 +3970,30 @@ export type Database = {
         }
         Relationships: []
       }
+      release_notes: {
+        Row: {
+          body: string
+          id: string
+          published_at: string
+          title: string
+          version: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          published_at?: string
+          title: string
+          version: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          published_at?: string
+          title?: string
+          version?: string
+        }
+        Relationships: []
+      }
       remits: {
         Row: {
           adjustments: Json | null
@@ -4065,6 +4113,7 @@ export type Database = {
       reports: {
         Row: {
           change_note: string | null
+          findings_updated: number | null
           hold_reason: string | null
           id: string
           org_id: string
@@ -4073,11 +4122,13 @@ export type Database = {
           published_at: string | null
           published_by: string | null
           run_id: string | null
+          superseded_at: string | null
           unpublished_at: string | null
           version: number
         }
         Insert: {
           change_note?: string | null
+          findings_updated?: number | null
           hold_reason?: string | null
           id?: string
           org_id: string
@@ -4086,11 +4137,13 @@ export type Database = {
           published_at?: string | null
           published_by?: string | null
           run_id?: string | null
+          superseded_at?: string | null
           unpublished_at?: string | null
           version?: number
         }
         Update: {
           change_note?: string | null
+          findings_updated?: number | null
           hold_reason?: string | null
           id?: string
           org_id?: string
@@ -4099,6 +4152,7 @@ export type Database = {
           published_at?: string | null
           published_by?: string | null
           run_id?: string | null
+          superseded_at?: string | null
           unpublished_at?: string | null
           version?: number
         }
@@ -4816,6 +4870,33 @@ export type Database = {
           },
         ]
       }
+      status_incidents: {
+        Row: {
+          component: string
+          created_at: string
+          id: string
+          note: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          component: string
+          created_at?: string
+          id?: string
+          note: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          component?: string
+          created_at?: string
+          id?: string
+          note?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           author_id: string
@@ -5179,6 +5260,10 @@ export type Database = {
           utm_campaign: string
         }[]
       }
+      admin_post_product_note: {
+        Args: { p_data: Json; p_kind: string }
+        Returns: string
+      }
       admin_provider_duplicates: {
         Args: never
         Returns: {
@@ -5201,6 +5286,15 @@ export type Database = {
       admin_review_exclusion: {
         Args: { p_check: string; p_decision: string; p_note: string }
         Returns: Json
+      }
+      admin_save_feature_flag: {
+        Args: {
+          p_allow: string[]
+          p_enabled: boolean
+          p_flag: string
+          p_rollout: number
+        }
+        Returns: undefined
       }
       admin_save_fix_template: {
         Args: { p_category: string; p_engine: string; p_text: string }
@@ -5538,6 +5632,10 @@ export type Database = {
         }
         Returns: string
       }
+      feature_enabled: {
+        Args: { p_flag: string; p_org?: string }
+        Returns: boolean
+      }
       fix_for: {
         Args: { p_category: string; p_engine: string }
         Returns: string
@@ -5858,6 +5956,7 @@ export type Database = {
           variance: number
         }[]
       }
+      report_version_history: { Args: { p_run: string }; Returns: Json }
       request_deletion: { Args: never; Returns: string }
       request_system_connection: {
         Args: { p_notes?: string; p_option: string }
@@ -6037,6 +6136,10 @@ export type Database = {
       start_audit: { Args: never; Returns: string }
       start_chart_review: { Args: { p_run: string }; Returns: number }
       start_reaudit: { Args: { p_baseline_run: string }; Returns: string }
+      submit_product_feedback: {
+        Args: { p_body: string; p_subject: string }
+        Returns: string
+      }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
       tier2_encounter_detail: { Args: { p_run: string }; Returns: Json }

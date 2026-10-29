@@ -1,7 +1,8 @@
 # Current request
-- [ ] Product operations: Stripe billing/portal/invoices and verified plan entitlements; pending Stripe activation, prices and Prompt 11 rules.
-- [ ] Organisation-aware flags with admin controls, public status/incidents, immutable report version history, What's new and support feedback.
-- [ ] Product operations acceptance: synthetic test checkout entitlement, one-practice flag and report republish/history; document SQL, tests and blockers without publishing.
+- [ ] Product billing — blocked: Stripe activation declined; exact prices and Prompt 11 entitlement rules not supplied. No checkout/portal/invoices or paid-access changes implemented.
+- [x] Organisation-aware flags/admin controls, public status/incidents, superseded report history and SQL change counts, What's new and atomic support feedback; applied source migrations 0077–0079.
+- [x] Product operations synthetic feedback and one-practice flag save/readback at 390/1024/1440, previous-version selector, public actual health, 35 focused tests and build OK; exact SQL/files/results in docs/PRODUCT_OPERATIONS.md. No publish or practice mutations.
+- [ ] Product operations authentic acceptance — blocked: authorized practice/admin sessions and disposable SQL stack unavailable; real republish/full history, all-role RLS, billing checkout and full WCAG remain unverified.
 - [x] Enterprise group/partner memberships, published-only SQL rollups, explicit delegated client management and step-up/audit; no broad PHI predicate changes.
 - [x] Partner name/PNG/colors applied to portal, shared email/report print and aggregate API PDF; domain stored inactive until verified.
 - [x] API v1: hashed scoped expiring keys, atomic rotation/revocation, safe summaries/PDF tickets, OpenAPI documentation and request-ticket log redaction.

@@ -526,6 +526,27 @@
       "when": 1793276427794,
       "tag": "0074_enterprise_api_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1793277697884,
+      "tag": "0075_product_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1793278351139,
+      "tag": "0076_report_history_withdrawal_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1793278388373,
+      "tag": "0077_product_operations_explicit_privileges",
+      "breakpoints": true
     }
   ]
 }

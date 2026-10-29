@@ -303,7 +303,9 @@ async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: num
   if (ins.error) throw new Error(codeForSqlState(ins.error.code));
   if (!hold) {
     // older published versions stay (versioned) but only the newest is shown
-    await db.from("reports").update({ unpublished_at: now }).eq("run_id", runId).lt("version", ins.data.version).is("unpublished_at", null);
+    const historyFlag = await db.rpc('feature_enabled', { p_flag: 'report_history', p_org: run.org_id });
+    const supersede = await db.from("reports").update({ unpublished_at: now, ...(historyFlag.data === true ? { superseded_at: now } : {}) }).eq("run_id", runId).lt("version", ins.data.version).is("unpublished_at", null).not('published_at', 'is', null);
+    if (supersede.error) throw new Error(codeForSqlState(supersede.error.code));
   }
   await db.from("audit_runs").update({ status: hold ? "qa_pending" : "complete", finished_at: hold ? null : now }).eq("id", runId);
   if (!hold) {
