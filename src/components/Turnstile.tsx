@@ -23,7 +23,7 @@ export function useTurnstileSiteKey(): string {
 /** Reports a Turnstile failure code only (no email, no IP) so admins can see how often checks fail. */
 function reportFailure(code: string) {
   const c = String(code || "unknown").toLowerCase().replace(/[^0-9a-z]/g, "").slice(0, 12) || "unknown";
-  void fetch("/api/public/turnstile-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c }), keepalive: true }).catch(() => {});
+  void fetch("/api/public/turnstile-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, host: location.hostname.toLowerCase() }), keepalive: true }).catch(() => {});
 }
 
 export const TURNSTILE_FAILED_TEXT = "Security check didn't complete. Refresh the page, turn off VPN or ad-blockers, or try another browser.";
