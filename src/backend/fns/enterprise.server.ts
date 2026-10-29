@@ -46,10 +46,7 @@ export async function handleEnterprise(request:Request) {
     const step=await auth.db.rpc('security_require_step_up');if(step.error)return safeSecurityError();
     if(b.action==='key-revoke'){
       const id=z.string().uuid().parse(b.data?.id);
-      // Audit before revocation; fail closed if the audit chain is unavailable.
-      const logged=await db.from('audit_log').insert({actor_id:auth.user.id,org_id:org,action:'api_key_revoked',entity:'organization_api_keys',entity_id:id});
-      if(logged.error)return safeSecurityError(503);
-      const result=await db.from('organization_api_keys').update({revoked_at:new Date().toISOString()}).eq('id',id).eq('org_id',org);
+      const result=await db.rpc('enterprise_key_revoke',{p_org:org,p_key:id,p_actor:auth.user.id});
       return result.error?safeSecurityError(503):json({ok:true});
     }
     const d=z.object({name:z.string().trim().min(1).max(80),scopes:z.array(z.enum(API_SCOPES)).min(1).max(3),days:z.number().int().min(1).max(365),replace_id:z.string().uuid().optional()}).parse(b.data);

@@ -14,6 +14,7 @@ import { ReportView } from "@/components/report/ReportView";
 import { RcmReport } from "@/components/report-rcm/Report";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
+import { validatedBrand } from '@/lib/enterprise';
 
 type ReportRow = { id: string; version: number; template?: string; payload: ReportPayload | RcmAuditReport; published_at: string | null; unpublished_at: string | null };
 
@@ -21,11 +22,13 @@ export default function Report() {
   const { runId } = useParams();
   const { ctx, session } = useAuth();
   const nav = useNavigate();
+  const brand=useAsync(()=>ctx?.org_id?rpc('enterprise_brand',{p_org:ctx.org_id}).then(validatedBrand):Promise.resolve(null),[ctx?.org_id]);
   const state = useAsync(async () => {
+    if(!runId)throw new Error('Report unavailable');
     const [r, rep, t2] = await Promise.all([
-      supabase.from("audit_runs").select("*").eq("id", runId!).single(),
-       supabase.from("reports").select("*").eq("run_id", runId!).order("version", { ascending: false }),
-      supabase.from("audit_runs").select("id,status").eq("source_run_id", runId!).eq("tier", 2).is("baseline_run_id", null).limit(1),
+      supabase.from("audit_runs").select("*").eq("id", runId).single(),
+       supabase.from("reports").select("*").eq("run_id", runId).order("version", { ascending: false }),
+      supabase.from("audit_runs").select("id,status").eq("source_run_id", runId).eq("tier", 2).is("baseline_run_id", null).limit(1),
     ]);
     if (r.error) throw r.error;
     const report = ((rep.data ?? []) as ReportRow[]).find((x) => x.published_at && !x.unpublished_at) ?? null;
@@ -73,7 +76,7 @@ export default function Report() {
           <Alert kind="info" title="We're finishing your report">Our team is doing a final check before your report is released. We'll email you when it is ready.</Alert>}
       </div>
     ) : report.template === "rcm_ar_audit" || (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
-      <RcmReport report={report.payload as RcmAuditReport} />
+      <RcmReport report={report.payload as RcmAuditReport} partner={brand.data} />
     ) : !((payload: Partial<ReportPayload>) => payload.meta && payload.headline && Array.isArray(payload.kpis) && Array.isArray(payload.findings))(report.payload as Partial<ReportPayload>) ? (
       <div>
         <PageHeader title="Audit report" />
