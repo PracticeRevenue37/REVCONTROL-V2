@@ -53,7 +53,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}
     {tab === 'features' && <Card title="Feature flags"><UnavailableRows rows={['Audit Guide chat','Tier 2','AI summary']} /><p className="settings-unavailable">Feature controls are not connected. No audit or chat behavior has been changed.</p></Card>}
-    {tab === 'integrations' && <Card title="Integration status"><ZohoStatusRow /><UnavailableRows rows={['Resend','Turnstile','SAM.gov']} /><p className="settings-unavailable">Connection verification is unavailable. No credentials or key values are displayed.</p></Card>}
+    {tab === 'integrations' && <Card title="Integration status"><ZohoStatusRow /><KeyStatusRows /><UnavailableRows rows={['Resend']} /><p className="settings-unavailable">Turnstile and SAM.gov are checked on the server. No credentials or key values are displayed.</p></Card>}
     {tab === 'engine' && <EngineSettings />}
     {tab === 'features' && <StagingDataCard />}
   </div></div></div>;
@@ -66,6 +66,25 @@ function ZohoStatusRow() {
   }, []);
   const label: Record<string,string> = { ok: 'Connected', down: 'Connection error', not_configured: 'Not connected', unknown: 'Status unavailable' };
   return <div className="settings-row"><strong>Zoho CRM</strong>{state.loading ? <Badge>Checking…</Badge> : <Badge>{label[state.data ?? 'unknown'] ?? 'Status unavailable'}</Badge>}</div>;
+}
+function KeyStatusRows() {
+  const state = useAsync(async () => {
+    const { data } = await supabase.auth.getSession();
+    const r = await fetch('/api/public/admin-control', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'integrations' }) });
+    if (!r.ok) throw new Error('unavailable');
+    return await r.json() as { turnstile: { secret: string; site_key: string; preview_test_keys: boolean }; sam: { key: string; status: string; error: string | null; version: string | null; loaded_at: string | null; fresh: boolean } };
+  }, []);
+  if (state.loading) return <><div className="settings-row"><strong>Turnstile</strong><Badge>Checking…</Badge></div><div className="settings-row"><strong>SAM.gov</strong><Badge>Checking…</Badge></div></>;
+  const d = state.data;
+  if (!d) return <UnavailableRows rows={['Turnstile','SAM.gov']} />;
+  const t = d.turnstile.secret === 'verified' && d.turnstile.site_key === 'set' ? 'Verified'
+    : d.turnstile.secret === 'rejected' ? 'Secret key rejected' : d.turnstile.secret === 'not_configured' ? 'Secret key not set'
+    : d.turnstile.secret === 'verified' ? 'Secret verified · site key not set' : 'Status unavailable';
+  const s = d.sam.key === 'missing' ? 'Key not set' : d.sam.error === 'SAM_KEY_REJECTED' ? 'Key rejected — renew' : d.sam.status === 'ok' && d.sam.fresh ? 'Verified' : d.sam.status === 'running' ? 'Loading list…' : d.sam.status === 'never' ? 'Waiting for first load' : 'Reload failed';
+  return <>
+    <div className="settings-row"><strong>Turnstile</strong><Badge>{t}</Badge></div>
+    <div className="settings-row"><strong>SAM.gov</strong><Badge>{s}</Badge>{d.sam.version && <span className="text-xs text-ink-muted">{d.sam.version}</span>}</div>
+  </>;
 }
 function UnavailableRows({ rows }: { rows:string[] }) {
   return <div>{rows.map(label => <div key={label} className="settings-row"><strong>{label}</strong><Badge>Not verified</Badge></div>)}</div>;
