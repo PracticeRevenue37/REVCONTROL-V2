@@ -15,13 +15,16 @@ import { RcmReport } from "@/components/report-rcm/Report";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
 import { validatedBrand } from '@/lib/enterprise';
+import { versionLabel } from '@/lib/product-operations';
+import { Select } from '@/components/ui';
 
-type ReportRow = { id: string; version: number; template?: string; payload: ReportPayload | RcmAuditReport; published_at: string | null; unpublished_at: string | null };
+type ReportRow = { id: string; version: number; template?: string; payload: ReportPayload | RcmAuditReport; published_at: string | null; unpublished_at?: string | null; change_note?: string | null; findings_updated?: number | null };
 
 export default function Report() {
   const { runId } = useParams();
   const { ctx, session } = useAuth();
   const nav = useNavigate();
+  const [selectedVersion,setSelectedVersion] = useState('');
   const brand=useAsync(()=>ctx?.org_id?rpc('enterprise_brand',{p_org:ctx.org_id}).then(validatedBrand):Promise.resolve(null),[ctx?.org_id]);
   const state = useAsync(async () => {
     if(!runId)throw new Error('Report unavailable');
@@ -31,9 +34,13 @@ export default function Report() {
       supabase.from("audit_runs").select("id,status").eq("source_run_id", runId).eq("tier", 2).is("baseline_run_id", null).limit(1),
     ]);
     if (r.error) throw r.error;
-    const report = ((rep.data ?? []) as ReportRow[]).find((x) => x.published_at && !x.unpublished_at) ?? null;
-    return { run: r.data as AuditRun, report, tier2: (t2.data ?? [])[0] as { id: string; status: string } | undefined };
-  }, [runId]);
+    if (rep.error) throw rep.error;
+    const flag = await rpc<boolean>('feature_enabled', { p_flag:'report_history', p_org:r.data.org_id });
+    const versions = flag ? await rpc<ReportRow[]>('report_version_history',{p_run:runId}) : [];
+    const latest = ((rep.data ?? []) as ReportRow[]).find((x) => x.published_at && !x.unpublished_at) ?? null;
+    const report = versions.find(x=>String(x.version)===selectedVersion) ?? versions[0] ?? latest;
+    return { run: r.data as AuditRun, report, versions, historical: !!report && !!latest && report.version < latest.version, tier2: (t2.data ?? [])[0] as { id: string; status: string } | undefined };
+  }, [runId,selectedVersion]);
   const [book, setBook] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -69,7 +76,7 @@ export default function Report() {
   const bookingSrc = BOOKING_URL ? `${BOOKING_URL}${BOOKING_URL.includes("?") ? "&" : "?"}name=${encodeURIComponent(ctx?.full_name ?? "")}&email=${encodeURIComponent(session?.user.email ?? "")}` : "";
 
   return (
-    <Loadable state={state}>{({ run, report, tier2 }) => !report ? (
+    <><div className="no-print mb-5 space-y-2">{(state.data?.versions.length ?? 0)>0 && <><FieldVersion versions={state.data?.versions ?? []} selected={selectedVersion||String(state.data?.report?.version??'')} onChange={setSelectedVersion} />{state.data?.report?.change_note && <p className="text-sm text-ink-muted">{state.data.report.change_note}</p>}{state.data?.historical&&<Alert kind="info">Previous published version. Exports and current action lists are available from the latest version.</Alert>}</>}</div><Loadable state={state}>{({ run, report, tier2, historical }) => !report ? (
       <div>
         <PageHeader title="Audit report" />
         {run.status === "scoring" ? <Spinner label="Publishing your report..." /> :
@@ -89,7 +96,7 @@ export default function Report() {
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}
           subtitle={`${(report.payload as ReportPayload).meta.practice} · ${date(run.period_start)} – ${date(run.period_end)} · version ${report.version}`}
           actions={<>
-            <Button variant="secondary" onClick={print} loading={pdf.busy}><Printer className="h-4 w-4" />Download PDF</Button>
+            <Button variant="secondary" onClick={print} loading={pdf.busy} disabled={historical}><Printer className="h-4 w-4" />Download PDF</Button>
             <Button variant="secondary" onClick={() => setBook(true)}><CalendarDays className="h-4 w-4" />Book a review call</Button>
             {run.tier === 1 && owner && (tier2
               ? <Button onClick={() => nav(tier2.status === "complete" ? `/app/audits/${tier2.id}/report` : `/app/audits/${tier2.id}/sample`)}><FileSearch className="h-4 w-4" />Open documentation audit</Button>
@@ -97,7 +104,7 @@ export default function Report() {
             {run.tier === 2 && owner && !run.baseline_run_id && <Button variant="secondary" onClick={reaudit} loading={busy}><RefreshCw className="h-4 w-4" />Start 90-day re-audit</Button>}
           </>} />
         {err && <div className="mb-4 no-print"><Alert kind="error">{err}</Alert></div>}
-         <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={appeal}
+          <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={historical ? undefined : appeal}
           dataQuality={(run as { data_quality?: import("@/lib/data-quality").DataQuality | null }).data_quality} orgId={run.org_id}
           cta={<div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-200 bg-brand-50 p-5">
             <div><div className="font-semibold text-brand-900">Talk through your results with our team</div>
@@ -111,6 +118,9 @@ export default function Report() {
         </Modal>
         </div>
       </div>
-    )}</Loadable>
+    )}</Loadable></>
   );
+}
+function FieldVersion({versions,selected,onChange}:{versions:ReportRow[];selected:string;onChange:(v:string)=>void}) {
+ return <div className="max-w-xl"><label className="label" htmlFor="report-version">Report version</label><Select id="report-version" value={selected} onChange={e=>onChange(e.target.value)} options={versions.map(v=>[String(v.version),versionLabel(v.version,v.findings_updated??null)])} /></div>;
 }
