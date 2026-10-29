@@ -56,6 +56,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(), password: f.password,
       options: {
+        captchaToken: captcha ?? undefined,
         emailRedirectTo: `${window.location.origin}/app/onboarding`,
         data: { full_name: f.full_name.trim(), phone: f.phone.trim(), practice_name: f.practice_name.trim(), specialty: f.specialty,
           provider_count: parseInt(f.provider_count, 10) || null, provider_count_range: f.provider_count || null, pm_system: f.pm_system, utm: { ...storedUtm(), ad_consent: consentGiven() ? "yes" : "no" },

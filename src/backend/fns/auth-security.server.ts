@@ -27,7 +27,7 @@ export async function handleAuthSecurity(request: Request) {
           }
         }
       } else if (b.password && b.password.length <= 128 && auth.user.email) {
-        const check = securityClient();
+        const check = await stepUpClient();
         const result = await check.auth.signInWithPassword({ email: auth.user.email, password: b.password });
         verified = !result.error && result.data.user?.id === auth.user.id;
         if (result.data.session) await check.auth.signOut({ scope: 'local' });
@@ -55,14 +55,16 @@ export async function handleAuthSecurity(request: Request) {
     const captchaEnabled = turnstile.turnstileEnabled();
     if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: captchaEnabled, retry_after: s.retry_after }, 429);
     const finish = (failed: boolean) => supabaseAdmin.rpc('security_login_finish', { p_email_hash: emailHash, p_ip_hash: ipHash, p_failed: failed, p_email: email });
-    // Turnstile is required on every sign-in, sign-in link and password reset request once keys are set.
-    if (captchaEnabled && !(await turnstile.verifyTurnstile(b.token))) {
+    // Turnstile is required on every sign-in, sign-in link and password reset request once keys are set;
+    // the token is also forwarded so the sign-in service can enforce CAPTCHA itself once it is switched on.
+    const captchaToken = b.token && b.token.length <= 4096 ? b.token : undefined;
+    if (!(await turnstile.authTurnstileOk(b.token))) {
       await finish(false); return json({ error: 'Please complete the security check.', captcha: true }, 400);
     }
     const client = securityClient();
     if (action === 'login') {
       if (!b.password || b.password.length > 128) { await finish(true); return json({ error: 'Sign-in unsuccessful. Check your details and try again.' }, 401); }
-      const result = await client.auth.signInWithPassword({ email, password: b.password });
+      const result = await client.auth.signInWithPassword({ email, password: b.password, options: { captchaToken } });
       const failed = !!result.error || !result.data.session;
       const final = await finish(failed);
       if (final.error) return safeSecurityError(503);
@@ -77,11 +79,19 @@ export async function handleAuthSecurity(request: Request) {
     const base = process.env['APP_BASE_URL'];
     if (!base || !/^https:\/\//.test(base)) { await finish(false); return safeSecurityError(503); }
     if (action === 'reset') {
-      await client.auth.resetPasswordForEmail(email, { redirectTo: `${base.replace(/\/$/, '')}/reset-password` });
+      await client.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: `${base.replace(/\/$/, '')}/reset-password` });
       await (await import('./_shared/observability.server')).recordSecurityEvent('password_reset_requested', { emailHash, ipHash });
     }
-    else await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${base.replace(/\/$/, '')}/login` } });
+    else await client.auth.signInWithOtp({ email, options: { captchaToken, shouldCreateUser: false, emailRedirectTo: `${base.replace(/\/$/, '')}/login` } });
     await finish(false);
     return json({ ok: true });
   } catch { return safeSecurityError(503); }
+}
+
+/** Password re-check for step-up has no widget; requests made with the server key skip the sign-in service's CAPTCHA. */
+async function stepUpClient() {
+  const { createClient } = await import('@supabase/supabase-js');
+  const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  if (!url || !key) return securityClient();
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
