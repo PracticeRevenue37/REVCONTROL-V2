@@ -133,3 +133,4 @@
 - [ ] SAM.gov daily automatic reload: step chain exceeds ~100 s request limit; needs step-by-step scheduling (blocked on your OK)
 - [x] Downloads: live check then 60-second signed link; 40 MB PDF tested
 - [x] Test-org upload allowlist verified + TESTING_REPORT.md + publish
+- [ ] English summary of 28–29 Oct work (after current step)
