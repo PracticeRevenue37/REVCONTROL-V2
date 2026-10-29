@@ -4880,6 +4880,10 @@ export type Database = {
       contract_dashboard: { Args: { p_org: string }; Returns: Json }
       contract_health: { Args: { p_org: string }; Returns: Json }
       contract_import_localities: { Args: { p_rows: Json }; Returns: number }
+      contract_pre_reduction: {
+        Args: { p_line: Json; p_terms: Json }
+        Returns: number
+      }
       contract_report_evidence: { Args: { p_run: string }; Returns: Json }
       contract_save: {
         Args: { p_activate?: boolean; p_org: string; p_payload: Json }

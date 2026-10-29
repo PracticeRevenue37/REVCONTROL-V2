@@ -477,6 +477,13 @@
       "when": 1793274269305,
       "tag": "0067_contract_calculation_completeness",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793274392279,
+      "tag": "0068_contract_modifier_adjusted_ranking",
+      "breakpoints": true
     }
   ]
 }
