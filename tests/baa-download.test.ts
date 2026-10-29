@@ -51,7 +51,9 @@ describe('signed BAA portal download', () => {
   });
   it('cannot download an agreement absent from the current organization', async () => {
     lookup.mockResolvedValue({ data: null, error: null });
-    expect((await handleBaaDownload(request())).status).toBe(404);
+    const res = await handleBaaDownload(request());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'Access removed' });
     expect(equal).toHaveBeenCalledWith('org_id', orgId);
     expect(fixtures.upload).not.toHaveBeenCalled();
   });
@@ -60,11 +62,11 @@ describe('signed BAA portal download', () => {
     expect((await handleBaaDownload(request())).status).toBe(503);
     expect(fixtures.sign).not.toHaveBeenCalled();
   });
-  it('returns a signed URL with exactly five-minute expiry and logs only identifiers', async () => {
+  it('streams the PDF after the live check (no reusable signed link) and logs only identifiers', async () => {
     const response = await handleBaaDownload(request());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ url: 'https://example.test/signed-synthetic', expires_in: 300 });
-    expect(fixtures.sign).toHaveBeenCalledWith(`${orgId}/baa/${agreementId}.pdf`, 300, { download: 'Signed-BAA.pdf' });
+    expect(response.headers.get('Content-Type')).toBe('application/pdf');
+    expect(fixtures.sign).not.toHaveBeenCalled();
     expect(fixtures.log).toHaveBeenCalledWith({ actor_id: 'synthetic-owner', org_id: orgId, action: 'download_baa', entity: 'baa_agreements', entity_id: agreementId });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
@@ -73,9 +75,11 @@ describe('signed BAA portal download', () => {
     expect((await handleBaaDownload(request())).status).toBe(503);
     expect(fixtures.sign).not.toHaveBeenCalled();
   });
-  it('blocks practice members from downloading', async () => {
+  it('refuses a user whose owner role was removed, immediately', async () => {
     fixtures.auth.mockResolvedValue({ db: {}, user: { id: 'm' }, ctx: { org_id: orgId, role: 'practice_member' } });
-    expect((await handleBaaDownload(request())).status).toBe(403);
+    const res = await handleBaaDownload(request());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'Access removed' });
   });
   it('stores the signed PDF in the private org folder on signing, logs it, and queues the signer copy', async () => {
     const response = await handleBaaDownload(request({ action: 'store' }));
