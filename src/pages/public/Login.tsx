@@ -83,7 +83,7 @@ export default function Login() {
         {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} />}
         {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
         <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
-        <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>
+        {ssoAvailable && <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>}
         <div className="flex justify-between text-sm">
           <Button type="button" variant="ghost" disabled={busy || retryAt > clock} onClick={magic}>Email me a sign-in link</Button>
           <Link to="/reset">Forgot password?</Link>

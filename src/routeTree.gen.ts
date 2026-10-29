@@ -76,6 +76,7 @@ import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/cl
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
+import { Route as ApiPublicSsoAvailableRouteImport } from './routes/api/public/sso-available'
 import { Route as ApiPublicTurnstileConfigRouteImport } from './routes/api/public/turnstile-config'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
@@ -427,6 +428,11 @@ const ApiPublicMfaRoute = ApiPublicMfaRouteImport.update({
   path: '/api/public/mfa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSsoAvailableRoute = ApiPublicSsoAvailableRouteImport.update({
+  id: '/api/public/sso-available',
+  path: '/api/public/sso-available',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTurnstileConfigRoute =
   ApiPublicTurnstileConfigRouteImport.update({
     id: '/api/public/turnstile-config',
@@ -564,6 +570,7 @@ export interface FileRoutesByFullPath {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
@@ -643,6 +650,7 @@ export interface FileRoutesByTo {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
@@ -727,6 +735,7 @@ export interface FileRoutesById {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
@@ -811,6 +820,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/sample-report/'
@@ -890,6 +900,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/sample-report'
@@ -973,6 +984,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
@@ -1005,6 +1017,7 @@ export interface RootRouteChildren {
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
+  ApiPublicSsoAvailableRoute: typeof ApiPublicSsoAvailableRoute
   ApiPublicTurnstileConfigRoute: typeof ApiPublicTurnstileConfigRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
@@ -1484,6 +1497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMfaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sso-available': {
+      id: '/api/public/sso-available'
+      path: '/api/public/sso-available'
+      fullPath: '/api/public/sso-available'
+      preLoaderRoute: typeof ApiPublicSsoAvailableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/turnstile-config': {
       id: '/api/public/turnstile-config'
       path: '/api/public/turnstile-config'
@@ -1768,6 +1788,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicMfaRoute: ApiPublicMfaRoute,
+  ApiPublicSsoAvailableRoute: ApiPublicSsoAvailableRoute,
   ApiPublicTurnstileConfigRoute: ApiPublicTurnstileConfigRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
