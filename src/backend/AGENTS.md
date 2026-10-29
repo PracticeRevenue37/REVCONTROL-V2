@@ -1,4 +1,5 @@
 # Backend rules
+- Payer contracts use immutable effective-dated versions and SQL expected-allowance traces; engine_underpayment retains its legacy lookup/reduction path and overrides only applicable new contracts, with published snapshots immutable. Why: no-contract results and unrelated engines must remain unchanged.
 - Claim scrubber stores drafts/evaluations separately, evaluates supported reference predicates in scrub_evaluate and scores in SQL; it never writes audit inputs/findings. Purpose dispatch prevents payment relinking; masked reads/exports are audited. Why: pre-submission corrections must not alter reports or recovered money.
 
 - Two-step sign-in server actions (pending QR store, recovery codes, turn-off, admin reset) live in src/backend/fns/mfa.server.ts behind /api/public/mfa; pending setups are encrypted server-side, never in browser storage. Why: secrets must not sit in the browser and resets must be enforced server-side.

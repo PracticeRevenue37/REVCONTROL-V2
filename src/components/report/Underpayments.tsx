@@ -31,6 +31,7 @@ export function Underpayments({ p, onDownloadAppeals }: { p: ReportPayload; onDo
           Upload fee schedules for {u.payers_without_contract.join(", ")} to check their payments against your contracts.
         </Alert>
       )}
+      {!!u.calculation_lines?.length && <Section title="Expected allowance calculations"><div className="space-y-3">{u.calculation_lines.map((l,i)=><div key={i} className="border-b border-border pb-3"><strong>{l.cpt} · {l.expected===null?'Not evaluated':`Expected ${usdCents(l.expected)}`}</strong><p className="text-sm">{l.steps.map(s=>`${s.step}${s.amount!==undefined?` ${usdCents(s.amount)}`:''}${s.factor!==undefined?` × ${s.factor}`:''}${s.rank!==undefined?` (rank ${s.rank})`:''}`).join(' → ')}</p></div>)}</div></Section>}
     </div>
   );
 }

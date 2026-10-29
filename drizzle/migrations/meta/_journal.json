@@ -414,6 +414,62 @@
       "when": 1793272053928,
       "tag": "0058_pre_submission_reference_applicability",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793272881781,
+      "tag": "0059_payer_contract_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793272945664,
+      "tag": "0060_payer_contract_calculator",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1793272985956,
+      "tag": "0061_contract_underpayment_integration",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1793273071427,
+      "tag": "0062_contract_access_and_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1793273269494,
+      "tag": "0063_contract_validation_and_locality_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1793273363925,
+      "tag": "0064_contract_validation_alias_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1793273397085,
+      "tag": "0065_contract_validation_consistency",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1793273556955,
+      "tag": "0066_contract_reference_and_trace_consistency",
+      "breakpoints": true
     }
   ]
 }

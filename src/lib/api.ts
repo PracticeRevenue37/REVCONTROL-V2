@@ -11,7 +11,7 @@ export function errorText(e: unknown): string {
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  if (["scrub_set_policy", "scrub_connection_purpose", "delete_file", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
+  if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
   if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
   return data as T;
@@ -19,7 +19,7 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
 
 /** Call a backend service (served by this app) with the signed-in user's token. */
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
-  if (["get-download-url", "manage-users", "staging-data"].includes(fn) || (fn === "claim-scrubber" && body?.action === "export") || (fn === "baa-download" && body?.action !== "store") || (fn === "appeals" && body?.action === "download")) await ensureStepUp();
+  if (["get-download-url", "manage-users", "staging-data"].includes(fn) || (fn === 'contracts' && ['save','export','localities'].includes(String(body.action))) || (fn === "claim-scrubber" && body?.action === "export") || (fn === "baa-download" && body?.action !== "store") || (fn === "appeals" && body?.action === "download")) await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();
   const token = s.session?.access_token;
   let res: Response;

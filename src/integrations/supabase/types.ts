@@ -992,6 +992,156 @@ export type Database = {
           },
         ]
       }
+      contract_benchmarks: {
+        Row: {
+          commercial_pct: number
+          org_id: string
+        }
+        Insert: {
+          commercial_pct?: number
+          org_id: string
+        }
+        Update: {
+          commercial_pct?: number
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_benchmarks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_line_calculations: {
+        Row: {
+          allowed: number | null
+          contract_id: string | null
+          cpt: string
+          dos: string
+          expected: number | null
+          flagged: boolean
+          id: string
+          line_id: string
+          org_id: string
+          payer_id: string
+          run_id: string
+          trace: Json
+          variance: number | null
+        }
+        Insert: {
+          allowed?: number | null
+          contract_id?: string | null
+          cpt: string
+          dos: string
+          expected?: number | null
+          flagged?: boolean
+          id?: string
+          line_id: string
+          org_id: string
+          payer_id: string
+          run_id: string
+          trace: Json
+          variance?: number | null
+        }
+        Update: {
+          allowed?: number | null
+          contract_id?: string | null
+          cpt?: string
+          dos?: string
+          expected?: number | null
+          flagged?: boolean
+          id?: string
+          line_id?: string
+          org_id?: string
+          payer_id?: string
+          run_id?: string
+          trace?: Json
+          variance?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_line_calculations_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "payer_contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_medicare_rates: {
+        Row: {
+          cpt: string
+          facility_rate: number | null
+          locality: string
+          modifier: string
+          mult_proc_indicator: string | null
+          nonfacility_rate: number | null
+          source: string
+          version: string
+          year: number
+        }
+        Insert: {
+          cpt: string
+          facility_rate?: number | null
+          locality: string
+          modifier?: string
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          source: string
+          version: string
+          year: number
+        }
+        Update: {
+          cpt?: string
+          facility_rate?: number | null
+          locality?: string
+          modifier?: string
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          source?: string
+          version?: string
+          year?: number
+        }
+        Relationships: []
+      }
       conversion_events: {
         Row: {
           attempts: number
@@ -2329,6 +2479,78 @@ export type Database = {
           utm?: Json | null
         }
         Relationships: []
+      }
+      payer_contracts: {
+        Row: {
+          active: boolean
+          basis: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          effective_to: string | null
+          id: string
+          locality: string
+          multiplier: number
+          org_id: string
+          payer_id: string
+          plan_type: string
+          rates: Json
+          source: string
+          terms: Json
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          basis: string
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          locality: string
+          multiplier?: number
+          org_id: string
+          payer_id: string
+          plan_type: string
+          rates?: Json
+          source: string
+          terms?: Json
+          version: number
+        }
+        Update: {
+          active?: boolean
+          basis?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          locality?: string
+          multiplier?: number
+          org_id?: string
+          payer_id?: string
+          plan_type?: string
+          rates?: Json
+          source?: string
+          terms?: Json
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payer_contracts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payer_contracts_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payers: {
         Row: {
@@ -4652,6 +4874,35 @@ export type Database = {
         Args: { p_details?: Json; p_type: string; p_vendor: string }
         Returns: string
       }
+      contract_activate: { Args: { p_id: string }; Returns: undefined }
+      contract_apply_underpayment: {
+        Args: { p_run: string }
+        Returns: undefined
+      }
+      contract_benchmark_status: {
+        Args: { p_commercial?: number; p_plan: string; p_ratio: number }
+        Returns: string
+      }
+      contract_calculate: {
+        Args: { p_contract: Json; p_lines: Json }
+        Returns: Json
+      }
+      contract_claim_expected: {
+        Args: { p_claim: string; p_contract: string }
+        Returns: Json
+      }
+      contract_dashboard: { Args: { p_org: string }; Returns: Json }
+      contract_health: { Args: { p_org: string }; Returns: Json }
+      contract_import_localities: { Args: { p_rows: Json }; Returns: number }
+      contract_report_evidence: { Args: { p_run: string }; Returns: Json }
+      contract_save: {
+        Args: { p_activate?: boolean; p_org: string; p_payload: Json }
+        Returns: string
+      }
+      contract_set_benchmark: {
+        Args: { p_org: string; p_pct: number }
+        Returns: undefined
+      }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -4691,6 +4942,7 @@ export type Database = {
       engine_ncci: { Args: { p_run: string }; Returns: Json }
       engine_specialty: { Args: { p_run: string }; Returns: Json }
       engine_underpayment: { Args: { p_run: string }; Returns: Json }
+      engine_underpayment_legacy: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
       enqueue_audit_run: { Args: { p_run: string }; Returns: number }
       exclusion_match_key: {

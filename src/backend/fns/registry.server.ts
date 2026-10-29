@@ -2,6 +2,7 @@
 type Mod = { getHandler: () => ((req: Request) => Response | Promise<Response>) | undefined };
 
 const loaders: Record<string, () => Promise<Mod>> = {
+  contracts: () => import('./contracts.server'),
   "claim-scrubber": () => import("./claim-scrubber.server"),
   appeals: () => import("./appeals.server"),
   "audit-action": () => import("./audit-action.server"),
