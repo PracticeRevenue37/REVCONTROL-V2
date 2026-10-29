@@ -105,9 +105,9 @@ export default function QaReview() {
               <div className="mt-2 text-xs text-slate-500">{d.ai ? `${d.ai.model} · prompt v${d.ai.prompt_version ?? "?"} · ${d.ai.valid ? "valid JSON" : "AI failed: " + (d.ai.result?.error ?? "")}` : "No AI review"}</div>
             </div>
             {d.findings.map((f, i) => (
-              <div key={f.id} data-tour={i === 0 ? "qa-findings" : undefined} onClick={() => setSel(i)} className={`rounded-md border bg-white p-4 text-sm ${i === sel ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"}`}>
+              <div key={f.id} data-tour={i === 0 ? "qa-findings" : undefined} onClick={() => setSel(i)} className={`rounded-md border bg-card p-4 text-sm ${i === sel ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium">{f.title}</div>
+                  <Button variant="ghost" aria-pressed={i===sel} onClick={()=>setSel(i)}>{f.title}</Button>
                   <div className="flex gap-1"><SeverityBadge severity={f.severity} />
                     {f.evidence?.needs_human_attention && <Badge tone="amber">Attention</Badge>}
                     {f.evidence?.evidence_found === false && <Badge tone="red">Evidence not found</Badge>}

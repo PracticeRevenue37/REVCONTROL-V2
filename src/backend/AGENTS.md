@@ -1,4 +1,5 @@
 # Backend rules
+- Coder QA snapshots prompt/review attribution, times active review sessions, and gates chart prompt activation by trusted current-fixture regression certification; exact spans are revalidated against the displayed note and chart text never goes through the gateway under a direct-only BAA. Why: review quality must be measurable without changing audit math or expanding PHI disclosure.
 - Payer contracts use immutable effective-dated versions and SQL expected-allowance traces; engine_underpayment retains its legacy lookup/reduction path and overrides only applicable new contracts, with published snapshots immutable. Why: no-contract results and unrelated engines must remain unchanged.
 - Claim scrubber stores drafts/evaluations separately, evaluates supported reference predicates in scrub_evaluate and scores in SQL; it never writes audit inputs/findings. Purpose dispatch prevents payment relinking; masked reads/exports are audited. Why: pre-submission corrections must not alter reports or recovered money.
 

@@ -24,7 +24,7 @@ describe("AI regression scoring", () => {
   });
   test("procedure agreement of 94% fails even with perfect E/M", () => {
     const mk = (hit: boolean) => ({ expected: { em: null, procedures: ["11102"] }, billedEm: null,
-      review: { procedure_review: [{ billed_cpt: hit ? "11102" : "17000", variance: "match" }] } });
+      review: { procedure_review: hit ? [{ billed_cpt: "11102", variance: "match" }] : [] } });
     const s = score([...Array(94).fill(mk(true)), ...Array(6).fill(mk(false))]);
     expect(s.procedure_pct).toBe(94);
     expect(passes(s, set.targets)).toBe(false);
