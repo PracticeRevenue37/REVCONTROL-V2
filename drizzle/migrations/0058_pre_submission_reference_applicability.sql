@@ -1,0 +1,9 @@
+DO $migration$ DECLARE body text;BEGIN SELECT pg_get_functiondef('public.scrub_evaluate(uuid,date)'::regprocedure) INTO body;
+body:=replace(body,'IF pname=''medicare'' THEN IF EXISTS(SELECT 1 FROM ref_lcd_codes WHERE cpt=l.cpt AND covered) AND NOT EXISTS(SELECT 1 FROM ref_lcd_codes WHERE cpt=l.cpt AND covered AND replace(icd10,''.'','''')=ANY(l.icd10)) THEN f:=f||scrub_factor(''LCD'',l.line_no,''Diagnosis not in loaded LCD coverage'',''Verify jurisdiction and medical necessity.'',10,true); END IF;','IF pname=''medicare'' THEN');
+body:=replace(body,'IF total>r.mue_value THEN','IF r.mai=1 THEN total:=l.units; END IF; IF total>r.mue_value THEN');
+body:=replace(body,'''Verify total units and adjudication guidance.'',25,true,''rule''','''Verify total units and adjudication guidance; MAI 3 may permit documented exceptions.'',CASE WHEN r.mai=3 THEN 10 ELSE 25 END,true,''rule''');
+body:=replace(body,'''Verify effective enrollment.'',25,true);','''Verify effective enrollment.'',10,true,''rule'',jsonb_build_object(''fetched_at'',r.fetched_at,''source'',''Current PECOS cache, not effective-dated evidence''));');
+body:=replace(body,'v_score:=scrub_score(f);','cov:=cov||jsonb_build_array(jsonb_build_object(''check'',''Payer enrollment on service date'',''status'',''Not evaluated'',''reason'',''Effective-dated payer enrollment evidence unavailable'')); v_score:=scrub_score(f);');
+EXECUTE body;
+END $migration$;
+COMMENT ON FUNCTION public.scrub_evaluate(uuid,date) IS 'Isolated draft evaluator; no jurisdiction-specific LCD verdict without applicability. MUE MAI 1 uses line units, MAI 2/3 patient-day units; MAI 3 conditional. Payer enrollment remains unevaluated without effective-dated evidence.';

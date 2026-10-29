@@ -1,8 +1,10 @@
 # Current request
-- [ ] Claim scrubber: isolated 837P/CSV intake and connector dispatch; reuse existing rules without modifying audit engines.
-- [ ] Claim scrubber: persisted transparent 0–100 scores, top three reasons, tenant-scoped history and suggested corrections.
-- [ ] Claim scrubber: risk worklist, corrected/submitted tracking, masked export and weekly historically estimated prevention.
-- [ ] Claim scrubber: role/RLS tests, planted-error and clean synthetic tests on Summit TEST only, cleanup and exact migration report.
+- [x] Claim scrubber: isolated 837P/CSV intake and purpose-aware connector dispatch; shared references, no audit-engine changes.
+- [x] Claim scrubber: persisted SQL 0–100 scores, top three reasons, own-practice exact-modifier 835 history and corrections.
+- [x] Claim scrubber: risk worklist, versioned corrected/submitted tracking, audited masked export and weekly estimated prevention.
+- [x] Claim scrubber: Summit TEST synthetic SQL scores 75/0 and correction 75→0; 20-line history and modifier exclusion; temporary rows cleaned. Responsive mocked UI flow and masked download pass; exact SQL in docs/CLAIM_SCRUBBER.md.
+- [ ] Claim scrubber release verification — blocked: authorized owner/member/coder/admin app sessions and disposable CI database unavailable; real upload/connector journey, all-role tenant isolation, weekly eligible submission and full accessibility not certified.
+- [ ] Claim scrubber full clearance — blocked: effective-dated payer enrollment, jurisdiction-specific LCD and unsupported specialty references absent; display Not evaluated and refuse Ready/submission, even at score 0.
 - [x] Repair Turnstile failed-script recovery and verify one automatic retry, fallback and manual retry using synthetic browser failures; no account or database writes.
 - [x] Launch fixes: inventory all 33 critical/high dependency alerts and apply seven range-compatible patches; fresh scan clears 17 rows. Full list and status in LAUNCH_SECURITY_REVIEW.md.
 - [ ] Remaining dependency alerts: unpdf major/runtime migration (9 rows), MCP SDK exact-pin compatibility (5 rows), and SheetJS non-npm distribution migration (2 rows); blocked on separately validated risky upgrades, not forced.

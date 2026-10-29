@@ -11,6 +11,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, group: "Overview" },
   { to: "/app/audits", label: "Audits and reports", icon: FileBarChart, group: "Overview", tour: "nav-audits" },
   { to: "/app/appeals", label: "Appeals", icon: Gavel, group: "Overview" },
+  { to: "/app/claims", label: "Claim scrubber", icon: ListChecks, group: "Overview" },
   { to: "/app/recovery", label: "Recovery", icon: HandCoins, group: "Overview" },
   { to: "/app/trends", label: "Trends", icon: TrendIcon, group: "Overview" },
   { to: "/app/alerts", label: "Alerts", icon: BellRing, group: "Overview" },

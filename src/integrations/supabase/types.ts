@@ -3487,6 +3487,7 @@ export type Database = {
           file_id: string | null
           id: string
           org_id: string
+          payload_hash: string | null
           status: string
         }
         Insert: {
@@ -3494,6 +3495,7 @@ export type Database = {
           file_id?: string | null
           id?: string
           org_id: string
+          payload_hash?: string | null
           status?: string
         }
         Update: {
@@ -3501,6 +3503,7 @@ export type Database = {
           file_id?: string | null
           id?: string
           org_id?: string
+          payload_hash?: string | null
           status?: string
         }
         Relationships: [
@@ -4945,6 +4948,27 @@ export type Database = {
         }
         Returns: string
       }
+      register_scrub_connector_file: {
+        Args: {
+          p_connection: string
+          p_original_name: string
+          p_remote_path: string
+          p_remote_version: string
+          p_report_type: string
+          p_size_bytes: number
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      register_scrub_file: {
+        Args: {
+          p_original_name: string
+          p_report_type: string
+          p_size_bytes: number
+          p_storage_path: string
+        }
+        Returns: string
+      }
       remove_team_member: {
         Args: { p_invitation?: string; p_user: string }
         Returns: undefined
@@ -5011,10 +5035,32 @@ export type Database = {
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
       screen_sam: { Args: { p_run: string }; Returns: Json }
+      scrub_bind_payload: {
+        Args: { p_file: string; p_hash: string }
+        Returns: undefined
+      }
       scrub_can_access: { Args: { p_org: string }; Returns: boolean }
       scrub_connection_purpose: {
         Args: { p_connection: string; p_purpose: string }
         Returns: undefined
+      }
+      scrub_correct: {
+        Args: {
+          p_actor: string
+          p_claim: string
+          p_lines: Json
+          p_pos: string
+          p_revision: number
+        }
+        Returns: undefined
+      }
+      scrub_due_files: {
+        Args: never
+        Returns: {
+          id: string
+          org_id: string
+          storage_path: string
+        }[]
       }
       scrub_evaluate: {
         Args: { p_claim: string; p_on?: string }
@@ -5043,8 +5089,33 @@ export type Database = {
         }
         Returns: Json
       }
+      scrub_ingest: {
+        Args: { p_actor: string; p_claims: Json; p_file: string }
+        Returns: number
+      }
       scrub_mods: { Args: { p: string[] }; Returns: string[] }
+      scrub_recheck: {
+        Args: { p_actor: string; p_claim: string; p_revision: number }
+        Returns: undefined
+      }
       scrub_score: { Args: { p: Json }; Returns: number }
+      scrub_set_policy: {
+        Args: {
+          p_auth: boolean
+          p_cpt: string
+          p_days: number
+          p_effective: string
+          p_expires: string
+          p_org: string
+          p_payer: string
+          p_source: string
+        }
+        Returns: undefined
+      }
+      scrub_submit: {
+        Args: { p_actor: string; p_claim: string; p_revision: number }
+        Returns: undefined
+      }
       scrub_summary: { Args: { p_org: string }; Returns: Json }
       scrub_worklist: { Args: { p_org: string }; Returns: Json }
       security_active_sessions: {

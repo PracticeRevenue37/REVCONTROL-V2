@@ -4,7 +4,7 @@ import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { dateTime } from "@/lib/format";
-import { Alert, Badge, Button, Card, Field, Input, Loadable } from "@/components/ui";
+import { Alert, Badge, Button, Card, Field, Input, Loadable, Select } from "@/components/ui";
 import { CONNECTION_STATUS, ERROR_TEXT, FHIR_VENDORS, skippedText, type Connection } from "@/lib/connections";
 
 /** Settings → Connections: practice owners set up feeds, see status/last sync, Sync now and Disconnect. */
@@ -13,7 +13,7 @@ export function ConnectionsSettings() {
   const owner = ctx?.role === "practice_owner";
   const q = useAsync(async () => {
     const { data, error } = await supabase.from("connections")
-      .select("id,org_id,type,vendor,status,last_sync_at,last_error,scopes,drop_path,details,created_at,updated_at").order("created_at");
+      .select("id,org_id,type,vendor,status,last_sync_at,last_error,scopes,drop_path,details,created_at,updated_at,intake_purpose").order("created_at");
     if (error) throw error;
     const ids = (data ?? []).map((c) => c.id);
     const last: Record<string, Record<string, number>> = {};
@@ -22,7 +22,7 @@ export function ConnectionsSettings() {
         .in("connection_id", ids).not("finished_at", "is", null).order("started_at", { ascending: false }).limit(200);
       for (const r of runs ?? []) if (!(r.connection_id in last)) last[r.connection_id] = (r.skipped ?? {}) as Record<string, number>;
     }
-    return (data as Connection[]).map((c) => ({ ...c, lastSkipped: last[c.id] ?? null }));
+    return (data as (Connection & {intake_purpose?:string})[]).map((c) => ({ ...c, lastSkipped: last[c.id] ?? null }));
   }, []);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,6 +52,7 @@ export function ConnectionsSettings() {
             <td className="td text-xs">{c.last_sync_at ? dateTime(c.last_sync_at) : "Never"}
               {skippedText(c.lastSkipped) && <div>{skippedText(c.lastSkipped)}</div>}</td>
             <td className="td"><div className="flex flex-wrap gap-2">
+              {c.type === 'sftp' && c.status !== 'disconnected' && <Select aria-label="Feed purpose" value={c.intake_purpose ?? 'audit'} options={[["audit","Historical audit data"],["pre_submission","Unsubmitted claim scrubber"]]} onChange={e=>run(`purpose:${c.id}`,async()=>{await rpc('scrub_connection_purpose',{p_connection:c.id,p_purpose:e.target.value});return 'Feed purpose saved.';})}/>} 
               {c.status !== "disconnected" && c.type !== "fhir" && <Button variant="secondary" loading={busy === `sync:${c.id}`} onClick={() => run(`sync:${c.id}`, async () => {
                 const r = await invoke<{ status: string; files: number; code: string | null; skipped?: Record<string, number> }>("connectors", { action: "sync", connection_id: c.id });
                 return r.status === "skipped" ? (ERROR_TEXT[r.code ?? ""] ?? "Nothing to sync yet.") : `${r.files} new file${r.files === 1 ? "" : "s"} received.${skippedText(r.skipped) ? ` ${skippedText(r.skipped)}.` : ""}`;
