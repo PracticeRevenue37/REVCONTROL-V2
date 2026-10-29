@@ -58,7 +58,7 @@ async def main():
   await page.screenshot(path=str(OUT/'login-recovered.png'))
   print('PASS: verification gate, consumed token reset, stale callbacks, bounded retry, manual recovery')
   await page.unroute('**/api/public/auth-security')
-  await page.route('**/api/health',lambda r:r.fulfill(status=503,json={'error':'Status unavailable'}))
+  await page.route('**/api/health',lambda r:r.fulfill(json={'comingSoon':True}))
   for path in ['/status','/security','/']:
    await page.goto('http://localhost:8080'+path,wait_until='domcontentloaded')
    await page.wait_for_timeout(1000)
