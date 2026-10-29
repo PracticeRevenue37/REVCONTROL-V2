@@ -526,6 +526,13 @@
       "when": 1793276427794,
       "tag": "0074_enterprise_api_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1793277697884,
+      "tag": "0075_product_operations",
+      "breakpoints": true
     }
   ]
 }
