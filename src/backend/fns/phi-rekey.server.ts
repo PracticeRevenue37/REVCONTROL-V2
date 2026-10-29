@@ -11,6 +11,7 @@ export const REKEY_TABLES = {
   claims: ['patient_account_enc', 'patient_name_enc'],
   chart_notes: ['text_enc', 'deidentified_enc'],
   staff_roster: ['dob_enc'],
+  scrub_lines: ['auth_number_enc'],
 } as const;
 type Table = keyof typeof REKEY_TABLES;
 
