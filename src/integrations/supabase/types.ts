@@ -937,6 +937,7 @@ export type Database = {
           details: Json
           drop_path: string | null
           id: string
+          intake_purpose: string
           last_error: string | null
           last_sync_at: string | null
           org_id: string
@@ -953,6 +954,7 @@ export type Database = {
           details?: Json
           drop_path?: string | null
           id?: string
+          intake_purpose?: string
           last_error?: string | null
           last_sync_at?: string | null
           org_id: string
@@ -969,6 +971,7 @@ export type Database = {
           details?: Json
           drop_path?: string | null
           id?: string
+          intake_purpose?: string
           last_error?: string | null
           last_sync_at?: string | null
           org_id?: string
@@ -1624,6 +1627,7 @@ export type Database = {
           detected_type: string | null
           error: Json | null
           id: string
+          intake_purpose: string
           org_id: string
           original_name: string | null
           parent_file_id: string | null
@@ -1641,6 +1645,7 @@ export type Database = {
           detected_type?: string | null
           error?: Json | null
           id?: string
+          intake_purpose?: string
           org_id: string
           original_name?: string | null
           parent_file_id?: string | null
@@ -1658,6 +1663,7 @@ export type Database = {
           detected_type?: string | null
           error?: Json | null
           id?: string
+          intake_purpose?: string
           org_id?: string
           original_name?: string | null
           parent_file_id?: string | null
@@ -3216,6 +3222,7 @@ export type Database = {
           patient_resp: number | null
           payer_id: string | null
           rarc: string[] | null
+          remitted_modifiers: string[] | null
           source_file_id: string | null
         }
         Insert: {
@@ -3232,6 +3239,7 @@ export type Database = {
           patient_resp?: number | null
           payer_id?: string | null
           rarc?: string[] | null
+          remitted_modifiers?: string[] | null
           source_file_id?: string | null
         }
         Update: {
@@ -3248,6 +3256,7 @@ export type Database = {
           patient_resp?: number | null
           payer_id?: string | null
           rarc?: string[] | null
+          remitted_modifiers?: string[] | null
           source_file_id?: string | null
         }
         Relationships: [
@@ -3468,6 +3477,374 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_batches: {
+        Row: {
+          created_at: string
+          file_id: string | null
+          id: string
+          org_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          file_id?: string | null
+          id?: string
+          org_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          file_id?: string | null
+          id?: string
+          org_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_batches_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: true
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_batches_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_claims: {
+        Row: {
+          baseline_n: number
+          baseline_rate: number | null
+          batch_id: string
+          checked_at: string | null
+          claim_key: string
+          claim_ref: string
+          coverage: Json
+          dos: string
+          factors: Json
+          fixed: boolean
+          history_n: number
+          history_rate: number | null
+          id: string
+          org_id: string
+          patient_hash: string
+          payer_id: string | null
+          payer_label: string
+          pos: string
+          provider_id: string | null
+          rendering_npi: string
+          revision: number
+          score: number
+          status: string
+          submitted_at: string | null
+          top_reasons: Json
+        }
+        Insert: {
+          baseline_n?: number
+          baseline_rate?: number | null
+          batch_id: string
+          checked_at?: string | null
+          claim_key: string
+          claim_ref: string
+          coverage?: Json
+          dos: string
+          factors?: Json
+          fixed?: boolean
+          history_n?: number
+          history_rate?: number | null
+          id?: string
+          org_id: string
+          patient_hash: string
+          payer_id?: string | null
+          payer_label: string
+          pos?: string
+          provider_id?: string | null
+          rendering_npi?: string
+          revision?: number
+          score?: number
+          status?: string
+          submitted_at?: string | null
+          top_reasons?: Json
+        }
+        Update: {
+          baseline_n?: number
+          baseline_rate?: number | null
+          batch_id?: string
+          checked_at?: string | null
+          claim_key?: string
+          claim_ref?: string
+          coverage?: Json
+          dos?: string
+          factors?: Json
+          fixed?: boolean
+          history_n?: number
+          history_rate?: number | null
+          id?: string
+          org_id?: string
+          patient_hash?: string
+          payer_id?: string | null
+          payer_label?: string
+          pos?: string
+          provider_id?: string | null
+          rendering_npi?: string
+          revision?: number
+          score?: number
+          status?: string
+          submitted_at?: string | null
+          top_reasons?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_claims_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "scrub_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_claims_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_claims_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_claims_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_evaluations: {
+        Row: {
+          claim_id: string
+          coverage: Json
+          created_at: string
+          evaluated_on: string
+          factors: Json
+          id: string
+          line_snapshot: Json
+          org_id: string
+          policy_version: string
+          revision: number
+          score: number
+        }
+        Insert: {
+          claim_id: string
+          coverage: Json
+          created_at?: string
+          evaluated_on: string
+          factors: Json
+          id?: string
+          line_snapshot: Json
+          org_id: string
+          policy_version?: string
+          revision: number
+          score: number
+        }
+        Update: {
+          claim_id?: string
+          coverage?: Json
+          created_at?: string
+          evaluated_on?: string
+          factors?: Json
+          id?: string
+          line_snapshot?: Json
+          org_id?: string
+          policy_version?: string
+          revision?: number
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_evaluations_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "scrub_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_evaluations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          claim_id: string | null
+          created_at: string
+          id: string
+          org_id: string
+          revision: number | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          claim_id?: string | null
+          created_at?: string
+          id?: string
+          org_id: string
+          revision?: number | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          claim_id?: string | null
+          created_at?: string
+          id?: string
+          org_id?: string
+          revision?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "scrub_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_lines: {
+        Row: {
+          auth_number_enc: string | null
+          claim_id: string
+          cpt: string
+          dos: string
+          icd10: string[]
+          id: string
+          line_no: number
+          modifiers: string[]
+          org_id: string
+          phi_key_id: string | null
+          units: number
+        }
+        Insert: {
+          auth_number_enc?: string | null
+          claim_id: string
+          cpt: string
+          dos: string
+          icd10?: string[]
+          id?: string
+          line_no: number
+          modifiers?: string[]
+          org_id: string
+          phi_key_id?: string | null
+          units: number
+        }
+        Update: {
+          auth_number_enc?: string | null
+          claim_id?: string
+          cpt?: string
+          dos?: string
+          icd10?: string[]
+          id?: string
+          line_no?: number
+          modifiers?: string[]
+          org_id?: string
+          phi_key_id?: string | null
+          units?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_lines_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "scrub_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_lines_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrub_payer_policies: {
+        Row: {
+          auth_required: boolean
+          cpt: string
+          created_at: string
+          created_by: string | null
+          effective: string
+          expires: string | null
+          filing_days: number
+          id: string
+          org_id: string
+          payer_id: string
+          source: string
+        }
+        Insert: {
+          auth_required: boolean
+          cpt: string
+          created_at?: string
+          created_by?: string | null
+          effective: string
+          expires?: string | null
+          filing_days: number
+          id?: string
+          org_id: string
+          payer_id: string
+          source: string
+        }
+        Update: {
+          auth_required?: boolean
+          cpt?: string
+          created_at?: string
+          created_by?: string | null
+          effective?: string
+          expires?: string | null
+          filing_days?: number
+          id?: string
+          org_id?: string
+          payer_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrub_payer_policies_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrub_payer_policies_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
             referencedColumns: ["id"]
           },
         ]
@@ -4634,6 +5011,42 @@ export type Database = {
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
       screen_sam: { Args: { p_run: string }; Returns: Json }
+      scrub_can_access: { Args: { p_org: string }; Returns: boolean }
+      scrub_connection_purpose: {
+        Args: { p_connection: string; p_purpose: string }
+        Returns: undefined
+      }
+      scrub_evaluate: {
+        Args: { p_claim: string; p_on?: string }
+        Returns: Json
+      }
+      scrub_factor: {
+        Args: {
+          b: boolean
+          category?: string
+          e?: Json
+          fix: string
+          k: string
+          n: number
+          points: number
+          t: string
+        }
+        Returns: Json
+      }
+      scrub_history: {
+        Args: {
+          p_cpt: string
+          p_mods: string[]
+          p_on: string
+          p_org: string
+          p_payer: string
+        }
+        Returns: Json
+      }
+      scrub_mods: { Args: { p: string[] }; Returns: string[] }
+      scrub_score: { Args: { p: Json }; Returns: number }
+      scrub_summary: { Args: { p_org: string }; Returns: Json }
+      scrub_worklist: { Args: { p_org: string }; Returns: Json }
       security_active_sessions: {
         Args: never
         Returns: {
