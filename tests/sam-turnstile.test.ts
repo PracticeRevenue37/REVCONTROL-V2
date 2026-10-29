@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { samFileName, samRowsFromZip, SAM_DAILY_CALL_CAP } from "@/backend/fns/sam-reference.server";
 import { samKeyAlert } from "@/backend/fns/_shared/alerts.server";
 import { TURNSTILE_TEST_SITE_KEY } from "@/lib/turnstile-keys";
-import { buildCsp } from "@/lib/security-headers";
+import { contentSecurityPolicy } from "@/lib/security-headers";
 
 const H = '"Classification","Name","Prefix","First","Middle","Last","Suffix","Address 1","Address 2","Address 3","Address 4","City","State / Province","Country","Zip Code","Open Data Flag","Blank (Deprecated)","Unique Entity ID","Exclusion Program","Excluding Agency","CT Code","Exclusion Type","Additional Comments","Active Date","Termination Date","Record Status","Cross-Reference","SAM Number","CAGE","NPI","Creation_Date"';
 const row = (cls: string, first: string, last: string, term: string, npi = "") =>
@@ -31,7 +31,7 @@ describe("SAM.gov daily extract", () => {
 describe("Turnstile", () => {
   it("uses Cloudflare's official test site key in preview", () => { expect(TURNSTILE_TEST_SITE_KEY).toBe("1x00000000000000000000AA"); });
   it("security policy still allows challenges.cloudflare.com for scripts and frames", () => {
-    const csp = buildCsp({ nonce: "abc", dev: false } as never);
+    const csp = contentSecurityPolicy(undefined, "abc", false);
     expect(csp).toMatch(/script-src[^;]*https:\/\/challenges\.cloudflare\.com/);
     expect(csp).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
   });
