@@ -3487,6 +3487,7 @@ export type Database = {
           file_id: string | null
           id: string
           org_id: string
+          payload_hash: string | null
           status: string
         }
         Insert: {
@@ -3494,6 +3495,7 @@ export type Database = {
           file_id?: string | null
           id?: string
           org_id: string
+          payload_hash?: string | null
           status?: string
         }
         Update: {
@@ -3501,6 +3503,7 @@ export type Database = {
           file_id?: string | null
           id?: string
           org_id?: string
+          payload_hash?: string | null
           status?: string
         }
         Relationships: [
@@ -5032,6 +5035,10 @@ export type Database = {
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
       screen_sam: { Args: { p_run: string }; Returns: Json }
+      scrub_bind_payload: {
+        Args: { p_file: string; p_hash: string }
+        Returns: undefined
+      }
       scrub_can_access: { Args: { p_org: string }; Returns: boolean }
       scrub_connection_purpose: {
         Args: { p_connection: string; p_purpose: string }
@@ -5046,6 +5053,14 @@ export type Database = {
           p_revision: number
         }
         Returns: undefined
+      }
+      scrub_due_files: {
+        Args: never
+        Returns: {
+          id: string
+          org_id: string
+          storage_path: string
+        }[]
       }
       scrub_evaluate: {
         Args: { p_claim: string; p_on?: string }

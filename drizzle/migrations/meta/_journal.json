@@ -386,6 +386,13 @@
       "when": 1793270988916,
       "tag": "0054_pre_submission_intake_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1793271615882,
+      "tag": "0055_pre_submission_claim_safeguards",
+      "breakpoints": true
     }
   ]
 }
