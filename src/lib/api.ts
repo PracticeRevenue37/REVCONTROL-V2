@@ -17,14 +17,12 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
   return data as T;
 }
 
-/** Call a backend service (served by this app) with the signed-in user's token. */
-export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
+async function call(fn: string, body: Record<string, unknown>): Promise<Response> {
   if (["get-download-url", "manage-users", "staging-data"].includes(fn) || (fn === 'enterprise' && ['configure','key-create','key-revoke'].includes(String(body.action))) || (fn === 'contracts' && ['save','export','localities'].includes(String(body.action))) || (fn === "claim-scrubber" && body?.action === "export") || (fn === "baa-download" && body?.action !== "store") || (fn === "appeals" && body?.action === "download")) await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();
   const token = s.session?.access_token;
-  let res: Response;
   try {
-    res = await fetch(`/api/public/fn/${fn}`, {
+    return await fetch(`/api/public/fn/${fn}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body ?? {}),
@@ -32,11 +30,30 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
   } catch {
     throw new Error(`the "${fn}" service is not available on the server right now`);
   }
+}
+
+/** Call a backend service (served by this app) with the signed-in user's token. */
+export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
+  const res = await call(fn, body);
   let data: unknown = null;
   try { data = await res.json(); } catch { /* empty body */ }
   const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
   if (!res.ok || err) throw new Error(err ?? `Request failed (${res.status})`);
   return data as T;
+}
+
+/** Downloads a protected file: the server re-checks access on every open, so no reusable link exists. */
+export async function downloadProtected(fn: string, body: Record<string, unknown>, fallbackName: string) {
+  const res = await call(fn, body);
+  if (!res.ok) {
+    const err = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+    throw new Error(err ?? `Request failed (${res.status})`);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-120);
