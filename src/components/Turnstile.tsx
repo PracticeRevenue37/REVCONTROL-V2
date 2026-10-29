@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { loadTurnstile } from "@/lib/turnstile-loader";
 
 declare global {
   interface Window {
@@ -6,7 +8,6 @@ declare global {
   }
 }
 
-const SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 let cached: Promise<string> | null = null;
 function fetchSiteKey(): Promise<string> {
   cached ??= fetch("/api/public/turnstile-config").then((r) => r.json() as Promise<{ siteKey?: string }>).then((d) => d.siteKey || "").catch(() => { cached = null; return ""; });
@@ -17,16 +18,6 @@ export function useTurnstileSiteKey(): string {
   const [k, setK] = useState("");
   useEffect(() => { let on = true; fetchSiteKey().then((v) => { if (on) setK(v); }); return () => { on = false; }; }, []);
   return k;
-}
-
-function load(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  return new Promise((res, rej) => {
-    let s = document.querySelector<HTMLScriptElement>(`script[src="${SRC}"]`);
-    if (!s) { s = document.createElement("script"); s.src = SRC; s.async = true; document.head.appendChild(s); }
-    s.addEventListener("load", () => res());
-    s.addEventListener("error", () => rej(new Error("turnstile")));
-  });
 }
 
 /** Reports a Turnstile failure code only (no email, no IP) so admins can see how often checks fail. */
@@ -48,22 +39,28 @@ export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) =
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY || !ref.current || failed) return;
     let gone = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const fail = (code: string) => {
+      if (gone) return;
       onToken(null); reportFailure(code);
-      if (!retried.current && id.current && window.turnstile) { retried.current = true; window.turnstile.reset(id.current); return; }
+      if (!retried.current) {
+        retried.current = true;
+        retryTimer = setTimeout(() => { if (!gone) setAttempt((n) => n + 1); }, 1000);
+        return;
+      }
       setFailed(true);
     };
-    load().then(() => {
+    loadTurnstile().then(() => {
       if (gone || !ref.current || !window.turnstile) return;
       id.current = window.turnstile.render(ref.current, {
         sitekey: TURNSTILE_SITE_KEY, size: "flexible", retry: "never",
-        callback: (t: string) => { retried.current = false; onToken(t); },
-        "expired-callback": () => onToken(null),
+        callback: (t: string) => { if (!gone) { clearTimeout(retryTimer); retried.current = false; onToken(t); } },
+        "expired-callback": () => { if (!gone) { onToken(null); setAttempt((n) => n + 1); } },
         "timeout-callback": () => fail("timeout"),
         "error-callback": (code: string) => { fail(code); return true; },
       });
     }).catch(() => fail("load"));
-    return () => { gone = true; if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
+    return () => { gone = true; clearTimeout(retryTimer); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [TURNSTILE_SITE_KEY, failed, attempt]);
   useEffect(() => { if (resetKey && id.current && window.turnstile) { window.turnstile.reset(id.current); onToken(null); } }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,7 +68,7 @@ export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) =
   if (failed) return (
     <div role="alert" className="rounded-xl border border-border bg-muted p-3 text-sm text-foreground">
       <p>{TURNSTILE_FAILED_TEXT}</p>
-      <button type="button" className="mt-2 font-semibold underline" onClick={() => { retried.current = false; setFailed(false); setAttempt((n) => n + 1); }}>Try again</button>
+      <Button type="button" variant="ghost" className="mt-2 font-semibold underline" onClick={() => { retried.current = false; onToken(null); setFailed(false); setAttempt((n) => n + 1); }}>Try again</Button>
     </div>
   );
   return <div ref={ref} className="min-h-[65px] w-full" />;

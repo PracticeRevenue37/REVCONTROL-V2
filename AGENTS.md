@@ -41,3 +41,4 @@
 - Subdirectories have their own AGENTS.md (e.g. src/backend/AGENTS.md); read it before changing files there.
 - Appeals, Recovery ledger and Data quality rules live in src/backend/AGENTS.md; read it before changing those features. Why: keeps this file within budget.
 - Zoho CRM is reached only through the linked connector gateway (src/backend/fns/_shared/zoho.server.ts); a missing link switches CRM features off and health reports crm not_configured. Lead data carries business contact/status only, never patient data, claims or dollar amounts. Why: no Zoho keys in the app and the company CRM stays PHI-free.
+- Turnstile uses a shared bounded script loader that removes failed scripts before retry; widget retries remount and ignore stale callbacks. Why: failed security checks must recover without bypassing server verification.
