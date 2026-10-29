@@ -49,6 +49,14 @@ async function handler(req: Request): Promise<Response> {
       const { data: owner } = await userDb.rpc("is_org_owner", { target_org: orgId });
       if (!owner) return json({ error: "Only the practice owner can invite teammates" }, 403);
       if (!validEmail(body.email)) return json({ error: "Enter a valid email" }, 400);
+      const inviteEmail = body.email.trim().toLowerCase();
+      // Per practice: 10 invites a day; per address: first send plus 3 re-sends a day. Refusals are logged too.
+      const { data: orgOk } = await db.rpc("security_take_rate", { p_bucket: `invite_org:${orgId}`, p_limit: 10, p_window: 86400 });
+      const { data: addrOk } = orgOk === true ? await db.rpc("security_take_rate", { p_bucket: `invite_addr:${orgId}:${await sha256(inviteEmail)}`, p_limit: 4, p_window: 86400 }) : { data: false };
+      if (orgOk !== true || addrOk !== true) {
+        await db.from("audit_log").insert({ actor_id: u.user.id, org_id: orgId, action: orgOk !== true ? "invite_refused:practice_daily_limit" : "invite_refused:address_resend_limit", entity: "invitations" });
+        return json({ error: orgOk !== true ? "Your practice has sent 10 invitations today. Please try again tomorrow." : "This address has already been invited 3 extra times today. Please try again tomorrow." }, 429);
+      }
       const role = body.role === "practice_owner" ? "practice_owner" : "practice_member";
       const raw = toHex(crypto.getRandomValues(new Uint8Array(32)));
       const ins = await db.from("invitations").insert({ org_id: orgId, email: body.email.trim().toLowerCase(), role, invited_by: u.user.id,
