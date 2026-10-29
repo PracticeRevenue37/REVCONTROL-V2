@@ -1,0 +1,9 @@
+-- Preserve provenance of earlier decisions without changing the decision or any dollar value.
+UPDATE public.qa_reviews q SET ai_review_id=a.id,prompt_version_id=a.prompt_version_id,finding_type=f.category,rejection_category=CASE WHEN q.decision='reject' THEN 'other' END FROM public.findings f JOIN public.ai_reviews a ON a.id=CASE WHEN coalesce(f.evidence->>'ai_review_id','')~'^[0-9a-f-]{36}$' THEN (f.evidence->>'ai_review_id')::uuid END WHERE q.finding_id=f.id AND q.ai_review_id IS NULL;
+CREATE FUNCTION public.qa_history_immutable() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Coder decisions are immutable; record a new review';END $$;
+CREATE TRIGGER qa_history_no_update BEFORE UPDATE ON public.qa_reviews FOR EACH ROW EXECUTE FUNCTION public.qa_history_immutable();
+REVOKE UPDATE,DELETE,INSERT ON public.qa_reviews FROM authenticated,anon;
+-- Retry of an AI review must not reset the chart-ready SLA clock.
+DO $migration$ DECLARE body text;BEGIN SELECT pg_get_functiondef('public.qa_coder_queue()'::regprocedure) INTO body;body:=replace(body,'max(a.created_at)','min(a.created_at)');EXECUTE body;END $migration$;
+CREATE OR REPLACE FUNCTION public.qa_regression_pass(p_em_ok integer,p_em_n integer,p_proc_ok integer,p_proc_n integer,p_failed integer) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT coalesce(p_em_n>0 AND p_proc_n>0 AND p_failed=0 AND p_em_ok>=0 AND p_em_ok<=p_em_n AND p_proc_ok>=0 AND p_proc_ok<=p_proc_n AND p_em_ok*100.0/p_em_n>=90 AND p_proc_ok*100.0/p_proc_n>=95,false) $$;
+REVOKE ALL ON FUNCTION public.qa_history_immutable() FROM public,anon,authenticated;
