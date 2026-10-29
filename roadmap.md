@@ -1,4 +1,5 @@
 # Current request
+- [ ] Phase 3: rollback-only live synthetic practice/group/partner/API access checks, direct-only chart AI and blocked promotion verification; Stripe stays off; report unpublished scope and practice impact. No publish or audit math changes.
 - [ ] Product billing — blocked: Stripe activation declined; exact prices and Prompt 11 entitlement rules not supplied. No checkout/portal/invoices or paid-access changes implemented.
 - [x] Organisation-aware flags/admin controls, public status/incidents, superseded report history and SQL change counts, What's new and atomic support feedback; applied source migrations 0077–0079.
 - [x] Product operations synthetic feedback and one-practice flag save/readback at 390/1024/1440, previous-version selector, public actual health, 35 focused tests and build OK; exact SQL/files/results in docs/PRODUCT_OPERATIONS.md. No publish or practice mutations.
