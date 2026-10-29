@@ -2,7 +2,7 @@
 // name and outcome to the audit log — never prompts, responses, PHI or error text.
 import { createClient } from '@supabase/supabase-js';
 
-export type OpsSource = 'ai_chart_review' | 'ai_narrative' | 'cron_hourly' | 'cron_leie';
+export type OpsSource = 'ai_chart_review' | 'ai_narrative' | 'cron_hourly' | 'cron_leie' | 'cron_sam';
 
 export async function recordOp(source: OpsSource, ok: boolean, code?: string) {
   try {

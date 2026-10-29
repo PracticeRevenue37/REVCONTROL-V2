@@ -10,7 +10,39 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
   "audit-worker": [{ fn: "audit-worker", body: {} }],
   "connectors-nightly": [{ fn: "connectors", body: { action: "nightly" } }],
   "monthly-leie": [{ fn: "refresh-reference", body: { dataset: "leie" } }],
+  "daily-sam": [],
 };
+
+// Daily SAM.gov extract reload: same short-request chain as the OIG reload.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function samStep(request: Request, token: string, db: any) {
+  const fns = await import("@/backend/fns/sam-reference.server");
+  const ops = await import("@/backend/fns/_shared/ops-events.server");
+  let s: Step = {};
+  try { s = (await request.json()) as Step; } catch { s = {}; }
+  let next: Step | null;
+  try {
+    if (!s.phase) {
+      const r = await fns.samStart(db);
+      if (!r) return Response.json({ job: "daily-sam", status: "current" });
+      next = { phase: "chunk", version: r.version, offset: 0, total: r.total };
+    } else if (s.phase === "chunk" && s.version && typeof s.offset === "number") {
+      const r = await fns.samChunk(db, s.version, s.offset);
+      next = r.next === null ? { phase: "finish", version: s.version, total: r.total } : { phase: "chunk", version: s.version, offset: r.next, total: r.total };
+    } else if (s.phase === "finish" && s.version && typeof s.total === "number") {
+      const r = await fns.samFinish(db, s.version, s.total);
+      await ops.recordOp("cron_sam", true);
+      return Response.json({ job: "daily-sam", status: "ok", rows: r.rows });
+    } else return Response.json({ code: "BAD_REQUEST" }, { status: 400 });
+  } catch (e) {
+    const code = e instanceof fns.SamError ? e.code : "SAM_RELOAD_FAILED";
+    await ops.recordOp("cron_sam", false, code);
+    console.log(JSON.stringify({ cron: "daily-sam", status: "failed", phase: s.phase ?? "start", code }));
+    return Response.json({ job: "daily-sam", status: "failed", code }, { status: 500 });
+  }
+  const res = await fetch(request.url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(next) });
+  return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/json" } });
+}
 
 type Step = { phase?: "chunk" | "finish"; version?: string; offset?: number; total?: number };
 
@@ -64,6 +96,7 @@ async function handle(request: Request, job: string) {
   const { data: ok } = token === serviceKey ? { data: true } : await db.rpc("cron_token_ok" as never, { p_token: token } as never);
   if (ok !== true) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
   if (job === "monthly-leie") return leieStep(request, token, db);
+  if (job === "daily-sam") return samStep(request, token, db);
 
   const { runFunction } = await import("@/backend/fns/registry.server");
   const results: Record<string, number> = {};
