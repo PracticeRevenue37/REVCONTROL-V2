@@ -992,6 +992,120 @@ export type Database = {
           },
         ]
       }
+      contract_benchmarks: {
+        Row: {
+          commercial_pct: number
+          org_id: string
+        }
+        Insert: {
+          commercial_pct?: number
+          org_id: string
+        }
+        Update: {
+          commercial_pct?: number
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_benchmarks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_line_calculations: {
+        Row: {
+          allowed: number | null
+          contract_id: string | null
+          cpt: string
+          dos: string
+          expected: number | null
+          flagged: boolean
+          id: string
+          line_id: string
+          org_id: string
+          payer_id: string
+          run_id: string
+          trace: Json
+          variance: number | null
+        }
+        Insert: {
+          allowed?: number | null
+          contract_id?: string | null
+          cpt: string
+          dos: string
+          expected?: number | null
+          flagged?: boolean
+          id?: string
+          line_id: string
+          org_id: string
+          payer_id: string
+          run_id: string
+          trace: Json
+          variance?: number | null
+        }
+        Update: {
+          allowed?: number | null
+          contract_id?: string | null
+          cpt?: string
+          dos?: string
+          expected?: number | null
+          flagged?: boolean
+          id?: string
+          line_id?: string
+          org_id?: string
+          payer_id?: string
+          run_id?: string
+          trace?: Json
+          variance?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_line_calculations_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "payer_contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_line_calculations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversion_events: {
         Row: {
           attempts: number
@@ -2329,6 +2443,78 @@ export type Database = {
           utm?: Json | null
         }
         Relationships: []
+      }
+      payer_contracts: {
+        Row: {
+          active: boolean
+          basis: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          effective_to: string | null
+          id: string
+          locality: string
+          multiplier: number
+          org_id: string
+          payer_id: string
+          plan_type: string
+          rates: Json
+          source: string
+          terms: Json
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          basis: string
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          locality: string
+          multiplier?: number
+          org_id: string
+          payer_id: string
+          plan_type: string
+          rates?: Json
+          source: string
+          terms?: Json
+          version: number
+        }
+        Update: {
+          active?: boolean
+          basis?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          locality?: string
+          multiplier?: number
+          org_id?: string
+          payer_id?: string
+          plan_type?: string
+          rates?: Json
+          source?: string
+          terms?: Json
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payer_contracts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payer_contracts_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payers: {
         Row: {
@@ -4650,6 +4836,10 @@ export type Database = {
       connection_disconnect: { Args: { p_id: string }; Returns: undefined }
       connection_request: {
         Args: { p_details?: Json; p_type: string; p_vendor: string }
+        Returns: string
+      }
+      contract_benchmark_status: {
+        Args: { p_commercial?: number; p_plan: string; p_ratio: number }
         Returns: string
       }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
