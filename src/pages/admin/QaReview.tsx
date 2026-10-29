@@ -27,7 +27,7 @@ export default function QaReview() {
   const timer = useQaTimer(encounterId);
   const [busy, setBusy] = useState(false);
   const enc = useAsync(() => rpc<Enc>("qa_encounter", { p_encounter: encounterId }), [encounterId]);
-  const note = useAsync(() => invoke<{ text: string | null }>("chart-review", { action: "get_note", encounter_id: encounterId }), [encounterId]);
+  const note = useAsync(() => invoke<{ text: string | null; evidence:Record<string,unknown> }>("chart-review", { action: "get_note", encounter_id: encounterId }), [encounterId]);
   const [sel, setSel] = useState(0);
   const [modal, setModal] = useState<{ kind: "edit" | "reject" | "add"; f?: F } | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -71,7 +71,7 @@ export default function QaReview() {
     return () => window.removeEventListener("keydown", onKey);
   }, [findings.length, current, modal, decide, complete]);
 
-  const spans=useMemo(()=>verifiedSpans(note.data?.text??"",current?.evidence?.spans),[note.data,current]);
+  const spans=useMemo(()=>verifiedSpans(note.data?.text??"",current?note.data?.evidence?.[current.id]:[]),[note.data,current]);
   const highlighted=useMemo(()=>noteSegments(note.data?.text??"",spans),[note.data,spans]);
   useEffect(()=>{setSel(0);setMsg(null);},[encounterId]);
 
