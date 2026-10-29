@@ -104,7 +104,7 @@ export default function Report() {
             {run.tier === 2 && owner && !run.baseline_run_id && <Button variant="secondary" onClick={reaudit} loading={busy}><RefreshCw className="h-4 w-4" />Start 90-day re-audit</Button>}
           </>} />
         {err && <div className="mb-4 no-print"><Alert kind="error">{err}</Alert></div>}
-          <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={historical ? undefined : appeal}
+          <ReportView p={report.payload as ReportPayload} runId={run.id} onAppealList={historical ? undefined : appeal} readOnly={historical} liveData={!historical}
           dataQuality={(run as { data_quality?: import("@/lib/data-quality").DataQuality | null }).data_quality} orgId={run.org_id}
           cta={<div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-brand-200 bg-brand-50 p-5">
             <div><div className="font-semibold text-brand-900">Talk through your results with our team</div>
