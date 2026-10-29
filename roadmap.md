@@ -1,4 +1,8 @@
 # Current request
+- [ ] Payer contracts: dated contract setup, schedule/locality references, explicit reduction/modifier/carve-out terms.
+- [ ] Expected payment: SQL calculation trace and contract-aware underpayment path with identical no-contract results.
+- [ ] Contract variance/health: published-only practice analytics, masked payer export and Medicare benchmark comparison.
+- [ ] Contract verification: synthetic Blue Cross golden parity, two-procedure reductions, access/rounding/immutability checks, cleanup and migration report.
 - [x] Claim scrubber: isolated 837P/CSV intake and purpose-aware connector dispatch; shared references, no audit-engine changes.
 - [x] Claim scrubber: persisted SQL 0–100 scores, top three reasons, own-practice exact-modifier 835 history and corrections.
 - [x] Claim scrubber: risk worklist, versioned corrected/submitted tracking, audited masked export and weekly estimated prevention.
