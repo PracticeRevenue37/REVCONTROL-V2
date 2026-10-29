@@ -20,7 +20,7 @@
 - Published ReportPayload drives charts (charges/payments never stacked); DashboardWorkspace + screen-only workspace-theme.css give edge-to-edge styling and sticky nav; :has scopes root backgrounds. Why: truthful series, unchanged print.
 - Homepage styling uses landing-scoped CSS roles; its hero preview takes figures from the fictional report payload via sample-hero-preview. Why: must not change other pages, and figures must match the sample.
 - Audit Guide UI (AI Elements primitives, isolated launcher with robot asset) uses chat-scoped tokens; the AI endpoint stays unchanged. Why: presentation changes must not alter assistant or navigation behaviour.
-- The removed admin funnel stays removed. Why: preserve the requested dashboard scope.
+- The removed admin funnel stays removed. Why: requested scope.
 - Admin Control Center: isolated CSS, admin/MFA-gated server aggregates, actions behind fresh server-verified authenticator codes; missing telemetry shows unavailable. Why: must not alter access, calculations or invent data.
 - Practice-to-staff help requests live in support_tickets/support_messages with RLS (practice users see own org; admin/sales see all) and a shared SupportDesk component. Why: one help desk for both portals, no AI chat content stored.
 - Email delivery uses email-delivery.server.ts with provider switching and fixed error codes; every app email renders from the shared layout in src/lib/email-templates.ts (HTML + plain text, also used by the admin preview); the BAA-signed email attaches the signed PDF by explicit client request, while the body carries no signer details. Why: one consistent design and no PHI or dollar amounts in email bodies.
