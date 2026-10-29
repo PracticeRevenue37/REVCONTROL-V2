@@ -70,6 +70,9 @@ export function samRowsFromZip(zip: Uint8Array): SamRow[] {
   return out;
 }
 
+// Staged as compact arrays (column order below) to keep each reload step small.
+const COLS = ["last_name", "first_name", "mid_name", "npi", "excl_type", "excl_program", "agency", "active_date", "termination_date", "state", "sam_number"] as const;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function callsToday(db: any) {
   const { count } = await db.from("audit_log").select("id", { count: "exact", head: true })
@@ -122,7 +125,7 @@ export async function samStart(db: any, now = new Date()) {
     if (!zip) throw new SamError("SAM_FILE_NOT_POSTED");
     const rows = samRowsFromZip(zip);
     if (rows.length < 10000) throw new SamError("SAM_FILE_INCOMPLETE");
-    const up = await db.storage.from("reference").upload(stagePath(name), new Blob([JSON.stringify(rows)], { type: "application/json" }),
+    const up = await db.storage.from("reference").upload(stagePath(name), new Blob([JSON.stringify(rows.map((r) => COLS.map((c) => r[c])))], { type: "application/json" }),
       { upsert: true, contentType: "application/json" });
     if (up.error) throw new SamError("SAM_STAGE_FAILED");
     return { version: name, total: rows.length };
@@ -134,7 +137,7 @@ export async function samChunk(db: any, version: string, offset: number) {
   try {
     const dl = await db.storage.from("reference").download(stagePath(version));
     if (dl.error || !dl.data) throw new SamError("SAM_STAGE_MISSING");
-    const rows = JSON.parse(await dl.data.text()) as SamRow[];
+    const rows = (JSON.parse(await dl.data.text()) as (string | null)[][]).map((a) => Object.fromEntries(COLS.map((c, i) => [c, a[i]])) as SamRow);
     const end = Math.min(rows.length, offset + SAM_CHUNK_ROWS);
     if (offset === 0) await db.from("ref_sam").delete().eq("version", version);
     for (let i = offset; i < end; i += INSERT_CHUNK) {
