@@ -19,6 +19,8 @@ export default function Login() {
   const captchaRequired = !!TURNSTILE_SITE_KEY;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [ssoAvailable, setSsoAvailable] = useState(false);
+  useEffect(() => { fetch('/api/public/sso-available').then(r => r.json() as Promise<{ sso?: boolean }>).then(d => setSsoAvailable(!!d.sso)).catch(() => {}); }, []);
   const [retryAt, setRetryAt] = useState(0);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => { const r = sessionStorage.getItem('signout_reason'); sessionStorage.removeItem('signout_reason'); setInfo(r); const id = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(id); }, []);

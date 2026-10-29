@@ -66,7 +66,7 @@ export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) =
   useEffect(() => { if (resetKey && id.current && window.turnstile) { window.turnstile.reset(id.current); onToken(null); } }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!TURNSTILE_SITE_KEY) return null;
   if (failed) return (
-    <div role="alert" className="rounded-xl border border-border bg-muted p-3 text-sm text-foreground">
+    <div role="alert" className="rounded-md border px-4 py-3 text-sm ui-warning">
       <p>{TURNSTILE_FAILED_TEXT}</p>
       <Button type="button" variant="ghost" className="mt-2 font-semibold underline" onClick={() => { retried.current = false; onToken(null); setFailed(false); setAttempt((n) => n + 1); }}>Try again</Button>
     </div>
