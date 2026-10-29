@@ -14,6 +14,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
   ["/admin/appeals", "Appeals", Gavel, ["admin", "coder"]],
   ["/admin/claims", "Claim scrubber", ClipboardCheck, ["admin", "coder"]],
+  ["/admin/contracts", "Payer contracts", FileText, ["admin", "coder"]],
   ["/admin/exclusions", "Review queue", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],
   ["/admin/connections", "Data connections", Plug, ["admin"]],
