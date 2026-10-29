@@ -24,6 +24,7 @@ const schema = z.object({
 /** Short lead form (PRD 12.1 /free-audit): creates the account, the practice and the CRM lead. */
 export function SignupForm({ compact }: { compact?: boolean }) {
   const nav = useNavigate();
+  const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   const [f, setF] = useState({ full_name: "", email: "", phone: "", practice_name: "", specialty: "", provider_count: "",
     pm_system: "", password: "", terms: false, consent: false });
   const [err, setErr] = useState<string | null>(null);
