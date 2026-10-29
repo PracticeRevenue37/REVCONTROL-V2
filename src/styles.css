@@ -1253,6 +1253,8 @@ html.dark .auth-shell .auth-form-inner .ui-control.ui-secondary { background:#ff
 html.dark .auth-shell .auth-form-inner .ui-control.ui-secondary:hover { background:#F5F5F4; }
 html.dark .auth-shell .auth-form-inner :is(.text-slate-500,.text-slate-600,.text-muted-foreground) { color:var(--auth-muted); }
 html.dark .auth-shell .input::placeholder { color:#9CA3AF; }
+:is(html, html.dark) .auth-shell .ui-warning :is(p, a, .ui-control) { color:var(--ui-warning); }
+:is(html, html.dark) .auth-shell .ui-warning .ui-control:hover { background:var(--ui-warning-soft); color:var(--ui-warning); }
 @media (max-width:1023px) { .auth-frame { grid-template-columns:40% 60%; } .auth-big { font-size:22px; } }
 @media (max-width:767px) {
   .auth-shell { padding:8px; }

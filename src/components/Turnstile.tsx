@@ -29,13 +29,14 @@ function reportFailure(code: string) {
 export const TURNSTILE_FAILED_TEXT = "Security check didn't complete. Refresh the page, turn off VPN or ad-blockers, or try another browser.";
 
 /** Cloudflare Turnstile widget. Renders nothing when no site key is configured. Retries once on failure, then offers Try again. */
-export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) => void; resetKey?: number }) {
+export function Turnstile({ onToken, resetKey, fallbackHref }: { onToken: (t: string | null) => void; resetKey?: number; fallbackHref?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
   const retried = useRef(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
+  useEffect(() => { onToken(null); retried.current = false; setFailed(false); }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY || !ref.current || failed) return;
     let gone = false;
@@ -62,13 +63,13 @@ export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) =
     }).catch(() => fail("load"));
     return () => { gone = true; clearTimeout(retryTimer); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [TURNSTILE_SITE_KEY, failed, attempt]);
-  useEffect(() => { if (resetKey && id.current && window.turnstile) { window.turnstile.reset(id.current); onToken(null); } }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [TURNSTILE_SITE_KEY, failed, attempt, resetKey]);
   if (!TURNSTILE_SITE_KEY) return null;
   if (failed) return (
     <div role="alert" className="rounded-md border px-4 py-3 text-sm ui-warning">
       <p>{TURNSTILE_FAILED_TEXT}</p>
       <Button type="button" variant="ghost" className="mt-2 font-semibold underline" onClick={() => { retried.current = false; onToken(null); setFailed(false); setAttempt((n) => n + 1); }}>Try again</Button>
+      {fallbackHref && <a href={fallbackHref} target="_blank" rel="noopener noreferrer" className="mt-2 block underline">Open login in a new tab</a>}
     </div>
   );
   return <div ref={ref} className="min-h-[65px] w-full" />;

@@ -55,13 +55,12 @@ export default function Login() {
     try {
       const response = await fetch('/api/public/auth-security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: email.trim(), password, token: captcha }) });
       const result = await response.json();
-      setCaptcha(null); setResetKey(n => n + 1);
       if (!response.ok || !result.session) { setErr(result.error ?? 'Sign-in unsuccessful. Please try again.'); if (result.retry_after) setRetryAt(Date.now() + result.retry_after * 1000); return; }
       const { error } = await supabase.auth.setSession({ access_token: result.session.access_token, refresh_token: result.session.refresh_token });
       if (error) return setErr('Could not complete sign-in. Please try again.');
       await refresh();
     } catch { setErr('Sign-in is temporarily unavailable. Please try again.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setCaptcha(null); setResetKey(n => n + 1); }
   };
   const magic = async () => {
     if (!email) return setErr("Enter your email first.");
@@ -80,7 +79,7 @@ export default function Login() {
         {err && <Alert kind="error">{err}</Alert>}
         <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
         <Field label="Password"><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
-        {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} />}
+        {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} fallbackHref="/login" />}
         {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
         <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
         {ssoAvailable && <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>}
