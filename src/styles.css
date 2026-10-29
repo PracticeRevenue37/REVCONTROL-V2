@@ -1330,6 +1330,8 @@ html[data-reduce-motion=true] .flow-icon-button:hover .flow-icon-symbol { transf
 /* Rounded control system (site-wide) */
 :root { --ctl-bg:#F5F5F5; --ctl-ink:#1A1A1A; --ctl-muted:#6B6B6B; --ctl-ph:#9E9E9E; --ctl-line:#EAEAEA; --ctl-menu:#FFFFFF; --ctl-accent:#F15A24; }
 html.dark { --ctl-bg:#262626; --ctl-ink:#F5F5F5; --ctl-muted:#B6BBC4; --ctl-ph:#8A8A8A; --ctl-line:#333333; --ctl-menu:#1E1E1E; }
+/* Sign-in screens stay light under the dark theme: restore the light control colours there. */
+html.dark .auth-shell { --ctl-bg:#F5F5F5; --ctl-ink:#1A1A1A; --ctl-muted:#6B6B6B; --ctl-ph:#9E9E9E; --ctl-line:#EAEAEA; --ctl-menu:#FFFFFF; }
 @media screen {
  input.input:not([type=checkbox]):not([type=radio]), .ui-select-trigger { min-height:44px; border-radius:999px !important; background:var(--ctl-bg) !important; border:1px solid transparent !important; color:var(--ctl-ink) !important; padding:0 16px; font-size:14px; transition:background-color .2s, box-shadow .2s; }
  textarea.input { border-radius:16px !important; background:var(--ctl-bg) !important; border:1px solid transparent !important; color:var(--ctl-ink) !important; transition:background-color .2s, box-shadow .2s; }
