@@ -435,6 +435,13 @@
       "when": 1793272985956,
       "tag": "0061_contract_underpayment_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1793273071427,
+      "tag": "0062_contract_access_and_analytics",
+      "breakpoints": true
     }
   ]
 }
