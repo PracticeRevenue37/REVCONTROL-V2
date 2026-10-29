@@ -29,25 +29,50 @@ function load(): Promise<void> {
   });
 }
 
-/** Cloudflare Turnstile widget. Renders nothing when no site key is configured. */
+/** Reports a Turnstile failure code only (no email, no IP) so admins can see how often checks fail. */
+function reportFailure(code: string) {
+  const c = String(code || "unknown").toLowerCase().replace(/[^0-9a-z]/g, "").slice(0, 12) || "unknown";
+  void fetch("/api/public/turnstile-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c }), keepalive: true }).catch(() => {});
+}
+
+export const TURNSTILE_FAILED_TEXT = "Security check didn't complete. Refresh the page, turn off VPN or ad-blockers, or try another browser.";
+
+/** Cloudflare Turnstile widget. Renders nothing when no site key is configured. Retries once on failure, then offers Try again. */
 export function Turnstile({ onToken, resetKey }: { onToken: (t: string | null) => void; resetKey?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
+  const retried = useRef(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || !ref.current) return;
+    if (!TURNSTILE_SITE_KEY || !ref.current || failed) return;
     let gone = false;
+    const fail = (code: string) => {
+      onToken(null); reportFailure(code);
+      if (!retried.current && id.current && window.turnstile) { retried.current = true; window.turnstile.reset(id.current); return; }
+      setFailed(true);
+    };
     load().then(() => {
       if (gone || !ref.current || !window.turnstile) return;
       id.current = window.turnstile.render(ref.current, {
-        sitekey: TURNSTILE_SITE_KEY, size: "flexible",
-        callback: (t: string) => onToken(t), "expired-callback": () => onToken(null), "error-callback": () => onToken(null),
+        sitekey: TURNSTILE_SITE_KEY, size: "flexible", retry: "never",
+        callback: (t: string) => { retried.current = false; onToken(t); },
+        "expired-callback": () => onToken(null),
+        "timeout-callback": () => fail("timeout"),
+        "error-callback": (code: string) => { fail(code); return true; },
       });
-    }).catch(() => onToken(null));
+    }).catch(() => fail("load"));
     return () => { gone = true; if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [TURNSTILE_SITE_KEY]);
+  }, [TURNSTILE_SITE_KEY, failed, attempt]);
   useEffect(() => { if (resetKey && id.current && window.turnstile) { window.turnstile.reset(id.current); onToken(null); } }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!TURNSTILE_SITE_KEY) return null;
+  if (failed) return (
+    <div role="alert" className="rounded-xl border border-border bg-muted p-3 text-sm text-foreground">
+      <p>{TURNSTILE_FAILED_TEXT}</p>
+      <button type="button" className="mt-2 font-semibold underline" onClick={() => { retried.current = false; setFailed(false); setAttempt((n) => n + 1); }}>Try again</button>
+    </div>
+  );
   return <div ref={ref} className="min-h-[65px] w-full" />;
 }
