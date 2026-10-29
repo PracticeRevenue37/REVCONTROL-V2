@@ -10,7 +10,7 @@ import { HyperText } from "@/components/ui/hyper-text";
 import auditTeam from "@/assets/audit-team.jpg";
 
 const checks = ["Denials by payer", "Contract underpayments", "A/R aging", "NCCI bundling edits", "E/M coding patterns", "Modifier patterns", "Exclusion screening", "Revenue-cycle workflow"];
-const stats: [number, string, string][] = [[12, "", "Audit checks per run"], [1, " day", "Typical report time"], [90, " days", "Non-client data deleted"], [9, "", "Specialties supported"]];
+const stats: [number, string, string][] = [[12, "", "Audit checks per run"], [30, " min", "About 30 minutes, up to 1 business day"], [90, " days", "Non-client data deleted"], [2, "", "Specialty rule packs: Dermatology & Audiology"]];
 const services = [
   ["Denials you can still appeal", "See denied claims grouped by payer and reason, with what is still inside the appeal window."],
   ["Contract underpayments", "Compare what payers paid against your expected rates and spot recurring shortfalls."],
