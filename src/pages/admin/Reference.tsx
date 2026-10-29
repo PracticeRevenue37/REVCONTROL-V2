@@ -120,6 +120,7 @@ export default function Reference() {
         )}</Loadable>
       </Card>
       <SheetJsReminder />
+      <LocalityImport />
     </div>
   );
 }
