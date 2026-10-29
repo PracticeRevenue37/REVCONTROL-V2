@@ -3,6 +3,7 @@
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
+import { verifiedSpans } from '@/lib/qa-quality';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -239,7 +240,10 @@ async function handler(req: Request): Promise<Response> {
     const logged = await db.from("audit_log").insert({ actor_id: user.id, org_id: enc.org_id, action: "view_chart_note", entity: "sample_encounters",
       entity_id: body.encounter_id });
     if (logged.error) return json({ error: "Chart note unavailable." }, 503);
-    return json({ text: note ? await decryptPhi(note.text_enc, note.phi_key_id) : null });
+    const text=note ? await decryptPhi(note.text_enc, note.phi_key_id) : null;
+    const {data:findings,error:findingsError}=await db.from('findings').select('id,evidence').eq('sample_encounter_id',body.encounter_id).eq('org_id',enc.org_id);
+    if(findingsError)return json({error:'Chart evidence unavailable.'},503);
+    return json({text,evidence:Object.fromEntries((findings??[]).map(f=>[f.id,verifiedSpans(text??'',f.evidence?.spans)]))});
   }
 
   if (body.action === "review") {
