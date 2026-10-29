@@ -150,3 +150,10 @@ Not verified: the upload page in a browser signed in as each user; a removed use
 
 ## 2026-10-29 — SAM.gov reload
 Live start step (download + unpack) no longer exceeds the worker memory limit. The automatic step chain was cut off at ~138 s (gateway 524), so the remaining steps were driven one at a time with the operator-only single-step mode. Result: version SAM_Exclusions_Public_Extract_V2_26302.ZIP, 133,901 active individual rows, loaded 16:24:34 UTC, no leftover staging files. Peak memory was not measurable from the available logs.
+
+## 2026-10-29 — Claim scrubber / Payer contracts errors
+- Cause 1: `register_scrub_file` raised 42702 (`id` ambiguous) → every claim-scrubber upload failed. Fixed (Drizzle 0079 / source 0081). Live rolled-back re-run as the Test practice user: OK.
+- Cause 2: `contract_dashboard` raised 42702 (`v` ambiguous) → Payer contracts always errored. Fixed (Drizzle 0080 / source 0082). Live rolled-back re-run: OK.
+- Empty claim list now reads "No unsubmitted claims yet — upload an 837P file to start".
+- Synthetic browser check (mocked data) at 1280 light / 390 dark: Claims, Appeals, Payer contracts, Recovery all render inside the portal shell, including when every lookup fails.
+- tests/plpgsql-ambiguity.test.ts passes.
