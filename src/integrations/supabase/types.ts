@@ -1524,6 +1524,60 @@ export type Database = {
           },
         ]
       }
+      engine_job_attempts: {
+        Row: {
+          attempt: number
+          duration_ms: number | null
+          engine: string
+          error_code: string | null
+          finished_at: string | null
+          id: string
+          org_id: string
+          run_id: string
+          started_at: string
+          status: string
+        }
+        Insert: {
+          attempt: number
+          duration_ms?: number | null
+          engine: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          org_id: string
+          run_id: string
+          started_at: string
+          status?: string
+        }
+        Update: {
+          attempt?: number
+          duration_ms?: number | null
+          engine?: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          org_id?: string
+          run_id?: string
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_job_attempts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "engine_job_attempts_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       engine_jobs: {
         Row: {
           attempts: number | null
