@@ -6,7 +6,7 @@ import { consentGiven, storedUtm } from "@/lib/tracking";
 import { CONTACT_CONSENT_TEXT, PM_SYSTEMS, PROVIDER_COUNTS, SPECIALTIES } from "@/lib/constants";
 import { z } from "zod";
 import { Alert, Button, Checkbox, Field, Input, PasswordInput, Select } from "@/components/ui";
-import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { Turnstile, useTurnstileSiteKey } from "@/components/Turnstile";
 import { PASSWORD_MIN_LENGTH } from "@/lib/security-policy";
 
 const schema = z.object({
