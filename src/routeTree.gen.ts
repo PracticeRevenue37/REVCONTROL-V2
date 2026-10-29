@@ -76,6 +76,7 @@ import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/cl
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
+import { Route as ApiPublicRpcErrorRouteImport } from './routes/api/public/rpc-error'
 import { Route as ApiPublicSsoAvailableRouteImport } from './routes/api/public/sso-available'
 import { Route as ApiPublicTurnstileConfigRouteImport } from './routes/api/public/turnstile-config'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
@@ -428,6 +429,11 @@ const ApiPublicMfaRoute = ApiPublicMfaRouteImport.update({
   path: '/api/public/mfa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRpcErrorRoute = ApiPublicRpcErrorRouteImport.update({
+  id: '/api/public/rpc-error',
+  path: '/api/public/rpc-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSsoAvailableRoute = ApiPublicSsoAvailableRouteImport.update({
   id: '/api/public/sso-available',
   path: '/api/public/sso-available',
@@ -570,6 +576,7 @@ export interface FileRoutesByFullPath {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
@@ -650,6 +657,7 @@ export interface FileRoutesByTo {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
@@ -735,6 +743,7 @@ export interface FileRoutesById {
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
+  '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
@@ -820,6 +829,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/rpc-error'
     | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
@@ -900,6 +910,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/rpc-error'
     | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
@@ -984,6 +995,7 @@ export interface FileRouteTypes {
     | '/api/public/data-security'
     | '/api/public/health'
     | '/api/public/mfa'
+    | '/api/public/rpc-error'
     | '/api/public/sso-available'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
@@ -1017,6 +1029,7 @@ export interface RootRouteChildren {
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
+  ApiPublicRpcErrorRoute: typeof ApiPublicRpcErrorRoute
   ApiPublicSsoAvailableRoute: typeof ApiPublicSsoAvailableRoute
   ApiPublicTurnstileConfigRoute: typeof ApiPublicTurnstileConfigRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
@@ -1497,6 +1510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMfaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/rpc-error': {
+      id: '/api/public/rpc-error'
+      path: '/api/public/rpc-error'
+      fullPath: '/api/public/rpc-error'
+      preLoaderRoute: typeof ApiPublicRpcErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/sso-available': {
       id: '/api/public/sso-available'
       path: '/api/public/sso-available'
@@ -1788,6 +1808,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicMfaRoute: ApiPublicMfaRoute,
+  ApiPublicRpcErrorRoute: ApiPublicRpcErrorRoute,
   ApiPublicSsoAvailableRoute: ApiPublicSsoAvailableRoute,
   ApiPublicTurnstileConfigRoute: ApiPublicTurnstileConfigRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
