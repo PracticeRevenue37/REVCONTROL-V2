@@ -4,6 +4,7 @@ import { errorText, invoke, safeFileName } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { dateTime, num } from "@/lib/format";
 import { Alert, Badge, Button, Card, Loadable, PageHeader, Table } from "@/components/ui";
+import { LocalityImport } from '@/components/contracts/LocalityImport';
 
 type Ds = { dataset: string; version: string | null; row_count: number | null; loaded_at: string | null; status: string; error: string | null; source: string | null };
 const FORMAT: Record<string, string> = {
