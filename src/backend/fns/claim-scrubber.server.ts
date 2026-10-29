@@ -35,7 +35,7 @@ export async function processScrubFile(db:SupabaseClient,fileId:string):Promise<
   const {hashPatient}=await import('./parse-file.server');const inputs=[];
   for(const c of drafts){const ck=await hashPatient(file.org_id,`scrub:${c.claim_number}|${c.dos}`);inputs.push({claim_key:ck,claim_ref:`•••${ck.slice(-8)}`,patient_hash:c.patient_key?await hashPatient(file.org_id,c.patient_key):'',payer:c.payer,rendering_npi:c.rendering_npi,dos:c.dos,pos:c.pos,lines:await Promise.all(c.lines.map(async l=>({...l,auth_number_enc:l.auth_number?await encryptWithCurrent(l.auth_number):null,phi_key_id:l.auth_number?currentKeyId():null,auth_number:undefined})))});}
   const count=await must(db.rpc('scrub_ingest',{p_file:fileId,p_claims:inputs,p_actor:file.uploaded_by}));const batch=await must(db.from('scrub_batches').select('id').eq('file_id',fileId).single());
-  const claims=await must(db.from('scrub_claims').select('id').eq('batch_id',batch.id));for(const c of claims??[])await must(db.rpc('scrub_evaluate',{p_claim:c.id}));
+  if(!batch)throw new Error('SCRUB_BATCH_UNAVAILABLE');const claims=await must(db.from('scrub_claims').select('id').eq('batch_id',batch.id));for(const c of claims??[])await must(db.rpc('scrub_evaluate',{p_claim:c.id}));
   await must(db.from('files').update({status:'parsed',validation_status:'validated',row_count:count,error:null}).eq('id',fileId));return{status:'parsed',rows:Number(count)};
  }catch{await db.from('files').update({status:'failed',error:{message:'Claim check failed. Verify CSV columns, dates and format, then retry.'}}).eq('id',fileId);throw new Error('SCRUB_PROCESS_FAILED');}
 }
@@ -50,7 +50,7 @@ export async function handleScrubber(request:Request):Promise<Response>{
    if((await auth.db.rpc('security_require_step_up')).error)return reply({error:'Please verify your identity again.'},403);
    const rows=await must(auth.db.rpc('scrub_worklist',{p_org:v.org_id})) as unknown as import('@/lib/claims/types').ScrubClaim[];const ids=new Set(v.ids??[]);
    const out=rows.filter(r=>ids.has(r.id)).flatMap(r=>r.factors.filter(f=>f.category!=='history').map(f=>({claim_ref:r.claim_ref,payer:r.payer,line_no:f.line_no,rule:f.key,reason:f.title,suggested_correction:f.fix,risk_score:r.score,revision:r.revision})));
-   await must(db.from('audit_log').insert({actor_id:auth.user.id,org_id:v.org_id,action:'export_scrub_corrections',entity:'scrub_claims',details:{count:ids.size}}));return reply({rows:out});
+   await must(db.from('audit_log').insert({actor_id:auth.user.id,org_id:v.org_id,action:'export_scrub_corrections',entity:'scrub_claims'}));return reply({rows:out});
   }
   if(!v.claim_id||!v.revision)return reply({error:'Invalid request.'},400);const c=await must(db.from('scrub_claims').select('id').eq('id',v.claim_id).eq('org_id',v.org_id).maybeSingle());if(!c)return reply({error:'Not allowed.'},403);
   if(v.action==='correct'&&v.lines&&v.pos!==undefined){const lines=await Promise.all(v.lines.map(async l=>({...l,auth_number:undefined,auth_action:l.auth_action??'keep',auth_number_enc:l.auth_action==='replace'&&l.auth_number?await encryptWithCurrent(l.auth_number):null,phi_key_id:currentKeyId()})));await must(db.rpc('scrub_correct',{p_claim:c.id,p_revision:v.revision,p_lines:lines,p_pos:v.pos,p_actor:auth.user.id}));await must(db.rpc('scrub_evaluate',{p_claim:c.id}));}
