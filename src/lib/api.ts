@@ -9,10 +9,20 @@ export function errorText(e: unknown): string {
   return m.replace(/^.*?ERROR:\s*/, "");
 }
 
+/** Fire-and-forget: records only the call name and error code (server adds time + org). Never the message. */
+export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, code: string) {
+  void supabase.auth.getSession().then(({ data: s }) => {
+    const token = s.session?.access_token;
+    if (!token) return;
+    return fetch('/api/public/rpc-error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ source, fn, code: String(code).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40) }) });
+  }).catch(() => { /* reporting must never break the page */ });
+}
+
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
   if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
+  if (error) reportCallError('rpc', fn, error.code || 'RPC_ERROR');
   if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
   return data as T;
 }
@@ -38,6 +48,7 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
   let data: unknown = null;
   try { data = await res.json(); } catch { /* empty body */ }
   const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
+  if (!res.ok || err) reportCallError('service', fn, res.ok ? 'APP_ERROR' : `HTTP_${res.status}`);
   if (!res.ok || err) throw new Error(err ?? `Request failed (${res.status})`);
   return data as T;
 }

@@ -4,7 +4,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { requestLogPath } from './lib/request-log-path';
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
   } catch (error) {
@@ -14,6 +14,7 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
     console.error('REQUEST_FAILED');
     const obs = await import('./backend/fns/_shared/observability.server');
     await obs.captureError(obs.errorReport(error, 'server', { kind: 'request' }));
+    await obs.recordServerError({ source: 'request', fn: requestLogPath(request.url), code: error instanceof Error ? error.name : 'UNKNOWN' });
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },
