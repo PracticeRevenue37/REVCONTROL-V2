@@ -147,3 +147,6 @@ Badges: "TEST ORGANIZATION" in the admin organisation list and detail page, and 
 Downloads: access is checked again each time a file or BAA is opened (current membership/role); removed users get "Access removed" (unit tests). After the check, a 60-second link is issued. A synthetic 40 MB PDF (no patient data) downloaded intact in 5.9 s through a 60-second link; the same link returned 400 after 65 s; the file was deleted afterwards.
 
 Not verified: the upload page in a browser signed in as each user; a removed user clicking a link in the browser.
+
+## 2026-10-29 — SAM.gov reload
+Live start step (download + unpack) no longer exceeds the worker memory limit. The automatic step chain was cut off at ~138 s (gateway 524), so the remaining steps were driven one at a time with the operator-only single-step mode. Result: version SAM_Exclusions_Public_Extract_V2_26302.ZIP, 133,901 active individual rows, loaded 16:24:34 UTC, no leftover staging files. Peak memory was not measurable from the available logs.
