@@ -11,6 +11,7 @@ export interface Connector {
 }
 
 export type ConnectionRow = {
+  intake_purpose?: 'audit' | 'pre_submission';
   id: string; org_id: string; type: "clearinghouse" | "sftp" | "fhir"; vendor: string; status: string;
   last_sync_at: string | null; drop_path: string | null; secret_ref: string | null;
 };

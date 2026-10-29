@@ -5,11 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { authenticatedSecurity, takeRate } from "./_shared/security.server";
 import { connectorFor } from "./connectors/sources.server";
 import { detectX12, type ConnectionRow } from "./connectors/types";
+import { inspectUpload } from '@/lib/file-security';
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_FILES_PER_RUN = 25;
-const COLS = "id,org_id,type,vendor,status,last_sync_at,drop_path,secret_ref";
+const COLS = "id,org_id,type,vendor,status,last_sync_at,drop_path,secret_ref,intake_purpose";
 const code = (e: unknown) => { const m = e instanceof Error ? e.message : ""; return /^[A-Z_]{3,40}$/.test(m) ? m : "SYNC_FAILED"; };
 
 export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigger: "schedule" | "manual") {
@@ -31,13 +32,14 @@ export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigg
       for (const f of fresh.slice(0, MAX_FILES_PER_RUN)) {
         try {
           const bytes = await conn.fetch(f);
-          const type = detectX12(bytes);
+          const kind = c.intake_purpose === 'pre_submission' ? inspectUpload(bytes) : null;
+          const type = c.intake_purpose === 'pre_submission' ? (kind === '837P' ? '837P' : kind === 'CSV' ? 'charge_detail' : null) : detectX12(bytes);
           if (!type) { skip("NOT_X12"); continue; }
           const safe = f.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-80);
           const path = `${c.org_id}/connectors/${c.id}/${Date.now()}-${safe}`;
           const up = await db.storage.from("uploads").upload(path, bytes, { contentType: "text/plain", upsert: false });
           if (up.error) throw new Error("STORE_FAILED");
-          const { data: fileId, error } = await db.rpc("register_connector_file", { p_connection: c.id, p_storage_path: path,
+          const { data: fileId, error } = await db.rpc(c.intake_purpose === 'pre_submission' ? "register_scrub_connector_file" : "register_connector_file", { p_connection: c.id, p_storage_path: path,
             p_original_name: f.name.slice(0, 200), p_report_type: type, p_size_bytes: bytes.byteLength, p_remote_path: f.path, p_remote_version: f.version });
           if (error || !fileId) { await db.storage.from("uploads").remove([path]); if (!error) skip("REJECTED"); if (error) throw new Error(code(new Error(error.message))); continue; }
           files++;
