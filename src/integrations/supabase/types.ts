@@ -5016,6 +5016,16 @@ export type Database = {
         Args: { p_connection: string; p_purpose: string }
         Returns: undefined
       }
+      scrub_correct: {
+        Args: {
+          p_actor: string
+          p_claim: string
+          p_lines: Json
+          p_pos: string
+          p_revision: number
+        }
+        Returns: undefined
+      }
       scrub_evaluate: {
         Args: { p_claim: string; p_on?: string }
         Returns: Json
@@ -5043,8 +5053,33 @@ export type Database = {
         }
         Returns: Json
       }
+      scrub_ingest: {
+        Args: { p_actor: string; p_claims: Json; p_file: string }
+        Returns: number
+      }
       scrub_mods: { Args: { p: string[] }; Returns: string[] }
+      scrub_recheck: {
+        Args: { p_actor: string; p_claim: string; p_revision: number }
+        Returns: undefined
+      }
       scrub_score: { Args: { p: Json }; Returns: number }
+      scrub_set_policy: {
+        Args: {
+          p_auth: boolean
+          p_cpt: string
+          p_days: number
+          p_effective: string
+          p_expires: string
+          p_org: string
+          p_payer: string
+          p_source: string
+        }
+        Returns: undefined
+      }
+      scrub_submit: {
+        Args: { p_actor: string; p_claim: string; p_revision: number }
+        Returns: undefined
+      }
       scrub_summary: { Args: { p_org: string }; Returns: Json }
       scrub_worklist: { Args: { p_org: string }; Returns: Json }
       security_active_sessions: {
