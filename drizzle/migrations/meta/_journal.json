@@ -421,6 +421,13 @@
       "when": 1793272881781,
       "tag": "0059_payer_contract_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793272945664,
+      "tag": "0060_payer_contract_calculator",
+      "breakpoints": true
     }
   ]
 }

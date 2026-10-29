@@ -4842,6 +4842,14 @@ export type Database = {
         Args: { p_commercial?: number; p_plan: string; p_ratio: number }
         Returns: string
       }
+      contract_calculate: {
+        Args: { p_contract: Json; p_lines: Json }
+        Returns: Json
+      }
+      contract_claim_expected: {
+        Args: { p_claim: string; p_contract: string }
+        Returns: Json
+      }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
