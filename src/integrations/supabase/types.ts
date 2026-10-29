@@ -1106,6 +1106,42 @@ export type Database = {
           },
         ]
       }
+      contract_medicare_rates: {
+        Row: {
+          cpt: string
+          facility_rate: number | null
+          locality: string
+          modifier: string
+          mult_proc_indicator: string | null
+          nonfacility_rate: number | null
+          source: string
+          version: string
+          year: number
+        }
+        Insert: {
+          cpt: string
+          facility_rate?: number | null
+          locality: string
+          modifier?: string
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          source: string
+          version: string
+          year: number
+        }
+        Update: {
+          cpt?: string
+          facility_rate?: number | null
+          locality?: string
+          modifier?: string
+          mult_proc_indicator?: string | null
+          nonfacility_rate?: number | null
+          source?: string
+          version?: string
+          year?: number
+        }
+        Relationships: []
+      }
       conversion_events: {
         Row: {
           attempts: number
@@ -4857,6 +4893,7 @@ export type Database = {
       }
       contract_dashboard: { Args: { p_org: string }; Returns: Json }
       contract_health: { Args: { p_org: string }; Returns: Json }
+      contract_import_localities: { Args: { p_rows: Json }; Returns: number }
       contract_report_evidence: { Args: { p_run: string }; Returns: Json }
       contract_save: {
         Args: { p_activate?: boolean; p_org: string; p_payload: Json }
