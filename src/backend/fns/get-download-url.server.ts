@@ -42,4 +42,3 @@ Deno.serve(async (req) => {
   if (signed.error) return json({ error: "Could not create the download link" }, 500);
   return json({ url: signed.data.signedUrl, expires_in: OPEN_LINK_SECONDS });
 });
-});
