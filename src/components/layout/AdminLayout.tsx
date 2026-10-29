@@ -23,6 +23,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
   ["/admin/users", "Users", Users, ["admin"]],
   ["/admin/enterprise", "Groups & partners", Building2, ["admin"]],
+  ["/admin/product", "Product operations", SlidersHorizontal, ["admin"]],
   ["/admin/audit-log", "Audit log", ScrollText, ["admin"]],
 ];
 

@@ -12,6 +12,7 @@ import { TwoFactorCard } from '@/components/settings/TwoFactorCard';
 import { StagingDataCard } from '@/components/admin/StagingDataCard';
 import { PhiKeyCard } from '@/components/admin/PhiKeyCard';
 import { KeyRound } from 'lucide-react';
+import { LinkButton } from '@/components/ui';
 
 function StaffMfaNotice() {
   return <Card title="Two-step sign-in for staff accounts"><p className="text-sm">Always on — admin, coder and sales must enter an authenticator code to sign in. This can't be turned off.</p></Card>;
@@ -52,7 +53,7 @@ export default function AdvancedAdminSettings() {
     {tab === 'security' && <><StaffMfaNotice /><PhiKeyCard /></>}
     {tab === 'security' && <Card title="Security policies"><dl>{[['Password length','At least 12 characters'],['Absolute session maximum','12 hours'],['Idle timeout','15 minutes internal · 60 minutes practice'],['Failed sign-ins','Challenge after 5 in 15 minutes · Lock after 10 for 30 minutes'],['Sensitive action verification','Within 5 minutes']].map(([label,value]) => <div className="settings-row" key={label}><dt>{label}</dt><dd className="text-sm">{value}</dd></div>)}</dl><Alert>These are application policy requirements, not verified hosted settings. Policy editing and rate-limit configuration are not connected.</Alert></Card>}
     {tab === 'retention' && <AdminRetention />}
-    {tab === 'features' && <Card title="Feature flags"><UnavailableRows rows={['Audit Guide chat','Tier 2','AI summary']} /><p className="settings-unavailable">Feature controls are not connected. No audit or chat behavior has been changed.</p></Card>}
+    {tab === 'features' && <LinkButton to="/admin/product" variant="secondary">Manage product feature flags</LinkButton>}
     {tab === 'integrations' && <Card title="Integration status"><ZohoStatusRow /><KeyStatusRows /><UnavailableRows rows={['Resend']} /><p className="settings-unavailable">Turnstile and SAM.gov are checked on the server. No credentials or key values are displayed.</p></Card>}
     {tab === 'engine' && <EngineSettings />}
     {tab === 'features' && <StagingDataCard />}

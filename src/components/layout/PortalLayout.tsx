@@ -23,6 +23,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app/settings", label: "Settings", icon: Settings, group: "Account" },
   { to: "/app/enterprise", label: "Groups & partners", icon: ClipboardList, group: "Account" },
   { to: "/app/support", label: "Help & support", icon: LifeBuoy, group: "Account" },
+  { to: "/app/whats-new", label: "What's new & feedback", icon: BellRing, group: "Account" },
 ];
 
 export function PortalLayout() {
