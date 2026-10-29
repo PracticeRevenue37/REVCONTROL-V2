@@ -4838,6 +4838,10 @@ export type Database = {
         Args: { p_details?: Json; p_type: string; p_vendor: string }
         Returns: string
       }
+      contract_apply_underpayment: {
+        Args: { p_run: string }
+        Returns: undefined
+      }
       contract_benchmark_status: {
         Args: { p_commercial?: number; p_plan: string; p_ratio: number }
         Returns: string
@@ -4850,6 +4854,7 @@ export type Database = {
         Args: { p_claim: string; p_contract: string }
         Returns: Json
       }
+      contract_report_evidence: { Args: { p_run: string }; Returns: Json }
       conversion_payload: { Args: { p_id: number }; Returns: Json }
       create_chart_findings: {
         Args: { p_encounter: string; p_review: string }
@@ -4889,6 +4894,7 @@ export type Database = {
       engine_ncci: { Args: { p_run: string }; Returns: Json }
       engine_specialty: { Args: { p_run: string }; Returns: Json }
       engine_underpayment: { Args: { p_run: string }; Returns: Json }
+      engine_underpayment_legacy: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
       enqueue_audit_run: { Args: { p_run: string }; Returns: number }
       exclusion_match_key: {
