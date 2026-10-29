@@ -1,4 +1,7 @@
 # Current request
+- [ ] Product operations: Stripe billing/portal/invoices and verified plan entitlements; pending Stripe activation, prices and Prompt 11 rules.
+- [ ] Organisation-aware flags with admin controls, public status/incidents, immutable report version history, What's new and support feedback.
+- [ ] Product operations acceptance: synthetic test checkout entitlement, one-practice flag and report republish/history; document SQL, tests and blockers without publishing.
 - [x] Enterprise group/partner memberships, published-only SQL rollups, explicit delegated client management and step-up/audit; no broad PHI predicate changes.
 - [x] Partner name/PNG/colors applied to portal, shared email/report print and aggregate API PDF; domain stored inactive until verified.
 - [x] API v1: hashed scoped expiring keys, atomic rotation/revocation, safe summaries/PDF tickets, OpenAPI documentation and request-ticket log redaction.
