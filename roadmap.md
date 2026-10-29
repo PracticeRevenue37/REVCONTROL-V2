@@ -1,4 +1,8 @@
 # Current request
+- [ ] Enterprise groups and partners: SAML per company/SSO-only, published-summary-only group dashboard and tenant-safe permissions.
+- [ ] Partner branding: client portal, emails, report PDF and verified custom domain.
+- [ ] Tenant API v1: hashed/scoped/rotatable keys, PHI-free summaries, safe report links, signed retrying webhooks and OpenAPI docs.
+- [ ] Enterprise verification: synthetic two-practice group, branded PDF, cross-tenant API/RLS tests, 390/1024/1440 checks; no publish requested.
 - [x] Coder QA: exact existing-span validation and confidence, keyboard decisions and active timing; synthetic 390/1024/1440 journey passed.
 - [x] Coder learning: prompt/type attribution, controlled rejection reasons, 3-business-day queue and personal 30-day metrics.
 - [x] Prompt promotion: SQL current-fixture 90%/95% gate, immutable prompts and trusted-only evaluation storage; migrations listed in docs/CODER_QA.md.
