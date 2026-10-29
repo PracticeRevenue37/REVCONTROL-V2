@@ -5,7 +5,7 @@ type StatusData = { status: string; checkedAt: string; checks: Record<string,str
 type StatusResult = StatusData | { comingSoon: true };
 const labels: Record<string,string> = { ok: 'Operational', degraded: 'Degraded', down: 'Unavailable', not_configured: 'Not configured' };
 export default function Status() {
-  const state = useAsync(async (): Promise<StatusResult> => { const r = await fetch('/api/health', { cache: 'no-store' }); const data = await r.json(); if (r.status === 503 && data.error === 'Status unavailable') return { comingSoon: true }; if (!data.checks) throw new Error('Status is currently unavailable.'); return data as StatusData; }, []);
+  const state = useAsync(async (): Promise<StatusResult> => { const r = await fetch('/api/health', { cache: 'no-store' }); const data = await r.json(); if (data.comingSoon === true) return { comingSoon: true }; if (!data.checks) throw new Error('Status is currently unavailable.'); return data as StatusData; }, []);
   useInterval(() => state.reload(true), 60000);
   return <section className="mx-auto max-w-4xl px-4 py-10"><PageHeader title="REVLENS status" actions={<Button variant="secondary" onClick={() => state.reload()}>Refresh</Button>} /><Loadable state={state}>{data => 'comingSoon' in data ? <h2 className="text-xl font-semibold">Status page coming soon</h2> : <>
     <Alert title={labels[data.status] ?? 'Status unavailable'}>Checked {new Date(data.checkedAt).toLocaleString()}</Alert>
