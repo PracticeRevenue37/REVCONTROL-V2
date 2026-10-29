@@ -62,6 +62,8 @@ async def main():
   for path in ['/status','/security','/']:
    await page.goto('http://localhost:8080'+path,wait_until='domcontentloaded')
    await page.wait_for_timeout(1000)
+   await page.evaluate('window.scrollTo(0,0)')
+   if path != '/': await page.get_by_role('heading',name='Status page coming soon' if path == '/status' else 'Security and HIPAA',exact=True).wait_for()
    for width in [390,1024,1440]:
     await page.set_viewport_size({'width':width,'height':1800})
     if path=='/':
