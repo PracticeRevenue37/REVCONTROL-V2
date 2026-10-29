@@ -47,10 +47,10 @@ export default function QaReview() {
   const complete = useCallback(async () => {
     if(busy)return;setBusy(true);
     try {
-      await timer.flush(true);
       const r = await rpc<string>("qa_complete_encounter", { p_encounter: encounterId });
+      await timer.flush(true);
       if (r === "run_scoring" && enc.data) await invoke("audit-action", { action: "tier2_publish", run_id: enc.data.encounter.run_id });
-      const next = (await rpc<QueueRow[]>("qa_queue")).find((q) => q.encounter_id !== encounterId);
+      const next = (await rpc<QueueRow[]>("qa_coder_queue")).find((q) => q.encounter_id !== encounterId);
       nav(next ? `/admin/qa/${next.encounter_id}` : "/admin/qa");
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } finally {setBusy(false);}
   }, [encounterId, enc.data, nav, busy, timer]);

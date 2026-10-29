@@ -32,4 +32,5 @@ describe("AI regression scoring", () => {
   test("fixture notes are marked synthetic", () => {
     for (const e of set.encounters) expect(e.note).toContain("SYNTHETIC TEST RECORD");
   });
+  test("extra unsupported procedure predictions reduce accuracy",()=>{const s=score([{expected:{em:null,procedures:['11102']},billedEm:null,review:{procedure_review:[{billed_cpt:'11102',variance:'match'},{billed_cpt:'17000',variance:'match'}]}}]);expect(s.procedure_pct).toBe(50);});
 });

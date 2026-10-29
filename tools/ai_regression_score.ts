@@ -26,7 +26,9 @@ export function score(cases: { expected: Expected; billedEm: string | null; revi
   for (const c of cases) {
     if (c.expected.em) { emTotal++; if (emCode(c.review, c.billedEm) === c.expected.em) emOk++; }
     const got = new Set(procCodes(c.review));
-    for (const p of c.expected.procedures) { prTotal++; if (got.has(p)) prOk++; }
+    const expected=new Set(c.expected.procedures);
+    for (const p of expected) { prTotal++; if (got.has(p)) prOk++; }
+    for (const p of got) if(!expected.has(p)) prTotal++;
   }
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 100);
   return { em_pct: pct(emOk, emTotal), procedure_pct: pct(prOk, prTotal), em: `${emOk}/${emTotal}`, procedures: `${prOk}/${prTotal}` };
