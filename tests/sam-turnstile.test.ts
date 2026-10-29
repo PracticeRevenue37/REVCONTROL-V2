@@ -44,3 +44,15 @@ describe("sign-in service CAPTCHA detection", () => {
     expect(isCaptchaFailure({ error_code: "otp_disabled", msg: "Signups not allowed for otp" })).toBe(false);
   });
 });
+
+import { TURNSTILE_FAILED_TEXT } from "@/components/Turnstile";
+import { readFileSync } from "node:fs";
+describe("Turnstile failure fallback", () => {
+  it("failure reports store only a short code, never email or IP", () => {
+    const src = readFileSync("src/routes/api/public/turnstile-config.ts", "utf8");
+    const insert = src.slice(src.indexOf("security_events"));
+    expect(insert).toContain("kind: `turnstile_failed:${code}`");
+    expect(insert.split("\n")[0]).not.toMatch(/email|ip_hash/);
+    expect(TURNSTILE_FAILED_TEXT).toContain("turn off VPN or ad-blockers");
+  });
+});
