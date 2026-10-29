@@ -456,6 +456,13 @@
       "when": 1793273363925,
       "tag": "0064_contract_validation_alias_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1793273397085,
+      "tag": "0065_contract_validation_consistency",
+      "breakpoints": true
     }
   ]
 }
