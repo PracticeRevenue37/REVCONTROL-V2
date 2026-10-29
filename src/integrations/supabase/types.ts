@@ -5499,6 +5499,10 @@ export type Database = {
         Args: { p_org: string; p_report: string }
         Returns: Json
       }
+      enterprise_key_revoke: {
+        Args: { p_actor: string; p_key: string; p_org: string }
+        Returns: undefined
+      }
       enterprise_key_write: {
         Args: {
           p_actor?: string
