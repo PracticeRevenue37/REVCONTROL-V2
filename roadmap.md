@@ -1,4 +1,5 @@
 # Current request
+- [x] Repair Turnstile failed-script recovery and verify one automatic retry, fallback and manual retry using synthetic browser failures; no account or database writes.
 - [x] Launch fixes: inventory all 33 critical/high dependency alerts and apply seven range-compatible patches; fresh scan clears 17 rows. Full list and status in LAUNCH_SECURITY_REVIEW.md.
 - [ ] Remaining dependency alerts: unpdf major/runtime migration (9 rows), MCP SDK exact-pin compatibility (5 rows), and SheetJS non-npm distribution migration (2 rows); blocked on separately validated risky upgrades, not forced.
 - [x] Launch fixes: identify /mcp static get_app_info only; harden all 14 private registry gates and current coder-role checks, canonical MFA reset and access-log failure handling. Anonymous private route probes rejected; focused mocked authorization tests pass.
