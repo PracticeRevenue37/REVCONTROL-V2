@@ -26,7 +26,7 @@ async def main():
   await page.route('**/challenges.cloudflare.com/turnstile/v0/api.js*', lambda r: r.fulfill(content_type='application/javascript', body=WIDGET))
   await page.route('**/api/public/auth-security', lambda r: r.fulfill(status=502, content_type='text/plain', body='synthetic disconnected response'))
   await page.goto('http://localhost:8080/login', wait_until='domcontentloaded')
-  await page.wait_for_function('window.widgets?.length === 1')
+  await page.wait_for_function('() => window.widgets?.length === 1')
   login = page.get_by_role('button',name='Log in',exact=True)
   assert await login.is_disabled(), 'Challenge must block login'
   await page.get_by_label('Email',exact=True).fill('synthetic@example.invalid')
@@ -34,12 +34,12 @@ async def main():
   await page.evaluate("window.widgets[0].callback('synthetic-token')")
   assert await login.is_enabled(), 'Completed challenge must enable login'
   await login.click()
-  await page.wait_for_function('window.widgets.length === 2')
+  await page.wait_for_function('() => window.widgets.length === 2')
   assert await login.is_disabled(), 'Non-JSON failure must discard spent token'
   await page.evaluate("window.widgets[0].callback('stale-token')")
   assert await login.is_disabled(), 'Old challenge callback must not restore token'
   await page.evaluate("window.widgets[1]['error-callback']('300030')")
-  await page.wait_for_function('window.widgets.length === 3')
+  await page.wait_for_function('() => window.widgets.length === 3')
   await page.evaluate("window.widgets[2]['error-callback']('300030')")
   alert = page.get_by_role('alert').filter(has=page.get_by_role('button',name='Try again'))
   await alert.wait_for()
@@ -52,7 +52,7 @@ async def main():
     print('warning colors',width,dark,colors)
     assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Login must not overflow'
   await page.get_by_role('button',name='Try again').click()
-  await page.wait_for_function('window.widgets.length === 4')
+  await page.wait_for_function('() => window.widgets.length === 4')
   await page.evaluate("window.widgets[3].callback('new-synthetic-token')")
   assert await login.is_enabled(), 'Manual retry must recover login'
   await page.screenshot(path=str(OUT/'login-recovered.png'))
