@@ -34,6 +34,7 @@ async def main():
   await page.evaluate("window.widgets[0].callback('synthetic-token')")
   assert await login.is_enabled(), 'Completed challenge must enable login'
   await login.click()
+  print('submitted',await page.locator('form').evaluate('(f) => f.checkValidity()'),await page.evaluate('window.widgets.length'),await page.get_by_role('alert').count()); await page.screenshot(path=str(OUT/'submit-debug.png'))
   await page.wait_for_function('() => window.widgets.length === 2')
   assert await login.is_disabled(), 'Non-JSON failure must discard spent token'
   await page.evaluate("window.widgets[0].callback('stale-token')")
