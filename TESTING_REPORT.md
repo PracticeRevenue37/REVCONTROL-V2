@@ -157,3 +157,11 @@ Live start step (download + unpack) no longer exceeds the worker memory limit. T
 - Empty claim list now reads "No unsubmitted claims yet — upload an 837P file to start".
 - Synthetic browser check (mocked data) at 1280 light / 390 dark: Claims, Appeals, Payer contracts, Recovery all render inside the portal shell, including when every lookup fails.
 - tests/plpgsql-ambiguity.test.ts passes.
+
+## 2026-10-29 — Error log, orphan files, full suite
+- Why logs were empty: backend log search returned zero rows for every source (platform log feed unavailable to us), and the failing calls were browser→database calls that never pass through our server, so nothing of ours recorded them.
+- Fix: new `server_errors` table (code, function, time, org id; admin-read only; server-only writes) fed by every failed database/service call from the app (`/api/public/rpc-error`, signed-in only, org looked up server-side, 60/min per user) and by unhandled request errors. Admin → Security center shows "Server errors · last 24 hours".
+- Proof: harmless test error (`harmless_test_error` / `TEST_001`) recorded at 16:49:50 UTC; unsigned request → 401; non-fixed function text → 400.
+- Orphan storage files (stored, no file record): 19 total — Test practice 8, real-marked Summit (dfb6c8fe) 11 (all 5 Oct). Deleted only the Test practice's 837P (`SummitTEST_837P_claims.txt`). Other 18 kept pending approval.
+- Full suite: Vitest 57/57 files, 375/375 tests passed. Bun audit-math files: 6 pass, 5 skipped (need a disposable database), 0 fail.
+- Quick security scan: 13 findings, all previously dismissed; no new ones. Deep scan started.
