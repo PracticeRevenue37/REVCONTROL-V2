@@ -1,4 +1,6 @@
 # Current request
+- [x] Phase 3: 104 live rollback-only access assertions plus coder and fully isolated group/partner checks passed; cleanup confirmed. Direct Anthropic path/key present, uncertified prompt activation rejected, zero certifications; Stripe stays off. Full case results and unpublished impact in docs/PHASE3_CHECKS.md. No publish, engine/math changes, migrations or new secrets.
+- [ ] Phase 3 authentic HTTP API-key acceptance — blocked: app requests use a separate connection and cannot see rollback-only uncommitted fixtures. Live SQL ticket/tenant boundaries and eight mocked handler tests pass; actual live bearer-key request remains unverified.
 - [ ] Product billing — blocked: Stripe activation declined; exact prices and Prompt 11 entitlement rules not supplied. No checkout/portal/invoices or paid-access changes implemented.
 - [x] Organisation-aware flags/admin controls, public status/incidents, superseded report history and SQL change counts, What's new and atomic support feedback; applied source migrations 0077–0079.
 - [x] Product operations synthetic feedback and one-practice flag save/readback at 390/1024/1440, previous-version selector, public actual health, 35 focused tests and build OK; exact SQL/files/results in docs/PRODUCT_OPERATIONS.md. No publish or practice mutations.
