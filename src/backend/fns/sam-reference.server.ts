@@ -8,7 +8,8 @@ import { Unzip, UnzipInflate } from "fflate";
 export const SAM_CHUNK_ROWS = 15000;
 export const SAM_DAILY_CALL_CAP = 6; // personal key allows ~10/day; leave headroom
 const INSERT_CHUNK = 1000;
-const stagePath = (v: string) => `_staging/sam-${v.replace(/[^A-Za-z0-9-]/g, "_")}.json`;
+const stagePath = (v: string, part: number) => `_staging/sam-${v.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
+const partPaths = (v: string, total: number) => Array.from({ length: Math.ceil(total / SAM_CHUNK_ROWS) }, (_, i) => stagePath(v, i));
 
 export class SamError extends Error { constructor(public code: string) { super(code); } }
 
@@ -24,9 +25,13 @@ const ymd = (v: string) => (/^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null
 export type SamRow = { last_name: string; first_name: string; mid_name: string | null; npi: string | null; excl_type: string | null;
   excl_program: string | null; agency: string | null; active_date: string | null; termination_date: string | null; state: string | null; sam_number: string | null };
 
-/** Streaming CSV reader over the unzipped text; keeps active individuals only. */
-export function samRowsFromZip(zip: Uint8Array): SamRow[] {
-  const out: SamRow[] = [];
+// Staged as compact arrays (column order below) to keep each reload step small.
+const COLS = ["last_name", "first_name", "mid_name", "npi", "excl_type", "excl_program", "agency", "active_date", "termination_date", "state", "sam_number"] as const;
+type Packed = (string | null)[];
+
+/** Streaming unzip + CSV reader; keeps active individuals only, as compact arrays (low memory). */
+function samParser() {
+  const out: Packed[] = [];
   let header: string[] | null = null, row: string[] = [], field = "", q = false, pendingQuote = false;
   const today = new Date().toISOString().slice(0, 10);
   const emit = () => {
@@ -35,9 +40,8 @@ export function samRowsFromZip(zip: Uint8Array): SamRow[] {
     const h = header, g = (n: string) => (row[h.indexOf(n)] ?? "").trim();
     if (g("Classification") === "Individual" && g("Last") && g("Record Status") !== "Inactive") {
       const term = ymd(g("Termination Date"));
-      if (!term || term > today) out.push({ last_name: g("Last"), first_name: g("First"), mid_name: g("Middle") || null, npi: g("NPI") || null,
-        excl_type: g("Exclusion Type") || null, excl_program: g("Exclusion Program") || null, agency: g("Excluding Agency") || null,
-        active_date: ymd(g("Active Date")), termination_date: term, state: g("State / Province") || null, sam_number: g("SAM Number") || null });
+      if (!term || term > today) out.push([g("Last"), g("First"), g("Middle") || null, g("NPI") || null, g("Exclusion Type") || null,
+        g("Exclusion Program") || null, g("Excluding Agency") || null, ymd(g("Active Date")), term, g("State / Province") || null, g("SAM Number") || null]);
     }
     row = [];
   };
@@ -65,13 +69,17 @@ export function samRowsFromZip(zip: Uint8Array): SamRow[] {
     file.start();
   });
   unzip.register(UnzipInflate);
-  unzip.push(zip, true);
-  if (!found) throw new SamError("SAM_FILE_UNREADABLE");
-  return out;
+  return {
+    push: (chunk: Uint8Array, final: boolean) => unzip.push(chunk, final),
+    done: () => { if (!found) throw new SamError("SAM_FILE_UNREADABLE"); return out; },
+  };
 }
 
-// Staged as compact arrays (column order below) to keep each reload step small.
-const COLS = ["last_name", "first_name", "mid_name", "npi", "excl_type", "excl_program", "agency", "active_date", "termination_date", "state", "sam_number"] as const;
+/** Whole-ZIP helper kept for tests and small files. */
+export function samRowsFromZip(zip: Uint8Array): SamRow[] {
+  const p = samParser(); p.push(zip, true);
+  return p.done().map((a) => Object.fromEntries(COLS.map((c, i) => [c, a[i]])) as SamRow);
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function callsToday(db: any) {
@@ -81,7 +89,7 @@ async function callsToday(db: any) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function download(db: any, fileName: string): Promise<Uint8Array | null> {
+async function download(db: any, fileName: string): Promise<Packed[] | null> {
   const key = process.env["SAM_API_KEY"];
   if (!key) throw new SamError("SAM_KEY_MISSING");
   if ((await callsToday(db)) >= SAM_DAILY_CALL_CAP) throw new SamError("SAM_CALL_LIMIT");
@@ -93,17 +101,30 @@ async function download(db: any, fileName: string): Promise<Uint8Array | null> {
   if (res.status === 429) throw new SamError("SAM_CALL_LIMIT");
   if (res.status === 400 || res.status === 404) return null; // file not posted yet
   if (!res.ok) throw new SamError("SAM_DOWNLOAD_FAILED");
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-    const text = new TextDecoder().decode(bytes.slice(0, 400)).toLowerCase();
-    throw new SamError(/api[_ ]?key|forbidden|unauthori/.test(text) ? "SAM_KEY_REJECTED" : "SAM_DOWNLOAD_FAILED");
+  // Stream the ZIP straight into the parser; holding the whole file and its rows at once exceeded the worker memory limit.
+  if (!res.body) throw new SamError("SAM_DOWNLOAD_FAILED");
+  const reader = res.body.getReader();
+  const parser = samParser();
+  let first = true;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) { parser.push(new Uint8Array(0), true); break; }
+    if (first && value.length >= 2) {
+      first = false;
+      if (value[0] !== 0x50 || value[1] !== 0x4b) {
+        const text = new TextDecoder().decode(value.slice(0, 400)).toLowerCase();
+        await reader.cancel().catch(() => null);
+        throw new SamError(/api[_ ]?key|forbidden|unauthori/.test(text) ? "SAM_KEY_REJECTED" : "SAM_DOWNLOAD_FAILED");
+      }
+    }
+    parser.push(value, false);
   }
-  return bytes;
+  return parser.done();
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function fail(db: any, version: string | null, e: unknown): Promise<never> {
-  if (version) { await db.from("ref_sam").delete().eq("version", version); await db.storage.from("reference").remove([stagePath(version)]); }
+async function fail(db: any, version: string | null, e: unknown, total = 0): Promise<never> {
+  if (version) { await db.from("ref_sam").delete().eq("version", version); if (total) await db.storage.from("reference").remove(partPaths(version, total)); }
   const code = e instanceof SamError ? e.code : "SAM_RELOAD_FAILED";
   await db.from("ref_datasets").upsert({ dataset: "sam", status: "failed", error: code }, { onConflict: "dataset" });
   throw e instanceof SamError ? e : new SamError(code);
@@ -117,35 +138,37 @@ export async function samStart(db: any, now = new Date()) {
   if (cur?.status === "ok" && cur.version === todayName) return null;
   await db.from("ref_datasets").upsert({ dataset: "sam", status: "running", error: null }, { onConflict: "dataset" });
   try {
-    let name = todayName, zip = await download(db, todayName);
-    if (!zip) {
+    let name = todayName, rows = await download(db, todayName);
+    if (!rows) {
       if (cur?.version === yName) { await db.from("ref_datasets").upsert({ dataset: "sam", status: "ok", error: null }, { onConflict: "dataset" }); return null; }
-      name = yName; zip = await download(db, yName);
+      name = yName; rows = await download(db, yName);
     }
-    if (!zip) throw new SamError("SAM_FILE_NOT_POSTED");
-    const rows = samRowsFromZip(zip);
+    if (!rows) throw new SamError("SAM_FILE_NOT_POSTED");
     if (rows.length < 10000) throw new SamError("SAM_FILE_INCOMPLETE");
-    const up = await db.storage.from("reference").upload(stagePath(name), new Blob([JSON.stringify(rows.map((r) => COLS.map((c) => r[c])))], { type: "application/json" }),
-      { upsert: true, contentType: "application/json" });
-    if (up.error) throw new SamError("SAM_STAGE_FAILED");
+    // One small staged file per chunk, so each later step reads only its own rows.
+    for (let i = 0; i * SAM_CHUNK_ROWS < rows.length; i++) {
+      const up = await db.storage.from("reference").upload(stagePath(name, i),
+        new Blob([JSON.stringify(rows.slice(i * SAM_CHUNK_ROWS, (i + 1) * SAM_CHUNK_ROWS))], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+      if (up.error) throw new SamError("SAM_STAGE_FAILED");
+    }
     return { version: name, total: rows.length };
   } catch (e) { return await fail(db, null, e); }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function samChunk(db: any, version: string, offset: number) {
+export async function samChunk(db: any, version: string, offset: number, total: number) {
   try {
-    const dl = await db.storage.from("reference").download(stagePath(version));
+    const dl = await db.storage.from("reference").download(stagePath(version, Math.floor(offset / SAM_CHUNK_ROWS)));
     if (dl.error || !dl.data) throw new SamError("SAM_STAGE_MISSING");
-    const rows = (JSON.parse(await dl.data.text()) as (string | null)[][]).map((a) => Object.fromEntries(COLS.map((c, i) => [c, a[i]])) as SamRow);
-    const end = Math.min(rows.length, offset + SAM_CHUNK_ROWS);
+    const rows = (JSON.parse(await dl.data.text()) as Packed[]).map((a) => Object.fromEntries(COLS.map((c, i) => [c, a[i]])) as SamRow);
     if (offset === 0) await db.from("ref_sam").delete().eq("version", version);
-    for (let i = offset; i < end; i += INSERT_CHUNK) {
-      const r = await db.from("ref_sam").insert(rows.slice(i, Math.min(end, i + INSERT_CHUNK)).map((x) => ({ ...x, version })));
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+      const r = await db.from("ref_sam").insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version })));
       if (r.error) throw new SamError("SAM_INSERT_FAILED");
     }
-    return { version, total: rows.length, next: end >= rows.length ? null : end };
-  } catch (e) { return await fail(db, version, e); }
+    const end = offset + rows.length;
+    return { version, total, next: end >= total ? null : end };
+  } catch (e) { return await fail(db, version, e, total); }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -155,9 +178,9 @@ export async function samFinish(db: any, version: string, total: number) {
     if (count !== total) throw new SamError("SAM_RELOAD_INCOMPLETE");
     const del = await db.from("ref_sam").delete().neq("version", version);
     if (del.error) throw new SamError("SAM_SWAP_FAILED");
-    await db.storage.from("reference").remove([stagePath(version)]);
+    await db.storage.from("reference").remove(partPaths(version, total));
     await db.from("ref_datasets").upsert({ dataset: "sam", version, row_count: total, loaded_at: new Date().toISOString(), status: "ok", error: null },
       { onConflict: "dataset" });
     return { version, rows: total };
-  } catch (e) { return await fail(db, version, e); }
+  } catch (e) { return await fail(db, version, e, total); }
 }
