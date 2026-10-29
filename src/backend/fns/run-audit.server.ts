@@ -16,7 +16,7 @@ export { getHandler };
 // Work runs in the background (EdgeRuntime.waitUntil); the app follows progress in
 // engine_jobs / audit_runs. Each engine: own call, 5-minute timeout, 2 retries.
 // Before the engines: NPPES + PECOS lookups (public CMS APIs) and SAM.gov exclusions
-// (only when SAM_API_KEY is set).
+// (matched against the stored daily SAM extract).
 //
 // Secrets: ANTHROPIC_API_KEY (optional; template summary without it), ANTHROPIC_MODEL
 // (optional override), SAM_API_KEY (optional), PECOS_DATASET_ID (optional).
@@ -80,41 +80,12 @@ export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
   }
 }
 
-/** SAM.gov exclusions (live per check). Adds exclusion_checks rows with source SAM. */
-export async function samChecks(db: SupabaseClient, runId: string, orgId: string) {
-  const key = Deno.env.get("SAM_API_KEY");
-  if (!key) return;
-  await db.from("exclusion_checks").delete().eq("run_id", runId).eq("source", "SAM");
-  const { data: provs } = await db.from("providers").select("id,full_name,npi").eq("org_id", orgId).neq("active", false);
-  const { data: staff } = await db.from("staff_roster").select("id,first_name,last_name,npi").eq("org_id", orgId);
-  const people = [
-    ...(provs ?? []).map((p: any) => ({ type: "provider", id: p.id, name: p.full_name as string, npi: p.npi as string | null })),
-    ...(staff ?? []).map((s: any) => ({ type: "staff", id: s.id, name: `${s.first_name} ${s.last_name}`, npi: s.npi as string | null })),
-  ];
-  for (const p of people) {
-    const clean = p.name.replace(/,.*$/, "").replace(/\b(dr|md|do|np|pa-c|pa|rn)\b\.?/gi, "").trim();
-    try {
-      const url = `https://api.sam.gov/entity-information/v4/exclusions?api_key=${encodeURIComponent(key)}&exclusionName=${encodeURIComponent(clean)}`;
-      const j = await fetchJson(url, 15000);
-      const list: any[] = j?.excludedEntity ?? j?.exclusionDetails ?? [];
-      const hit = list.find((x) => !p.npi || !x?.exclusionIdentification?.npi || x.exclusionIdentification.npi === p.npi) ?? null;
-      const npiMatch = !!(hit && p.npi && hit?.exclusionIdentification?.npi === p.npi);
-      await db.from("exclusion_checks").insert({ run_id: runId, org_id: orgId, subject_type: p.type, subject_id: p.id,
-        subject_name: p.name, subject_npi: p.npi, source: "SAM", result: !hit ? "clear" : npiMatch ? "confirmed_match" : "possible_match",
-        matched_record: hit ? { name: [hit.exclusionIdentification?.firstName, hit.exclusionIdentification?.lastName].filter(Boolean).join(" "),
-          npi: hit.exclusionIdentification?.npi ?? null, exclusion_type: hit.exclusionDetails?.exclusionType ?? null,
-          activate_date: hit.exclusionActions?.listOfActions?.[0]?.activateDate ?? null } : null,
-        data_version: `SAM live ${new Date().toISOString().slice(0, 10)}` });
-    } catch (e) {
-      safeLog("DEPENDENCY_UNAVAILABLE", "sam_check");
-      return;   // SAM unavailable: LEIE screening still runs
-    }
-  }
+/** SAM.gov exclusions: matched in the database against the daily stored extract (no SAM API calls per audit). */
+export async function samChecks(db: SupabaseClient, runId: string, _orgId: string) {
+  const { error } = await db.rpc("screen_sam", { p_run: runId });
+  if (error) throw new Error("SAM_SCREEN_FAILED");
 }
 
-// ---------------------------------------------------------------------
-// 2. Engines
-// ---------------------------------------------------------------------
 /** One attempt of one engine (queue worker). Same run_engine SQL as before; 5-minute cap. */
 export async function runEngineOnce(db: SupabaseClient, runId: string, engine: string, jobRowId?: string): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
