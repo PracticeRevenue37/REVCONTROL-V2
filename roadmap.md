@@ -129,3 +129,6 @@
 ## Zoho connector + monthly monitoring (Oct 2026)
 - [x] Link "Touseef's Zoho CRM", switch CRM sync to connector, real admin status, read-only lead count, list data sent to Zoho
 - [x] Monthly monitoring service (plan flag, 3rd-of-month runs, Trends, rule anomalies, alert centre/email/Zoho task) — after Zoho
+- [ ] SAM.gov full reload now: report version, rows, peak memory, duration
+- [ ] Downloads: live check then 60-second signed link (no streaming); test 40 MB PDF
+- [ ] Test-org upload allowlist verified + TESTING_REPORT.md + publish
