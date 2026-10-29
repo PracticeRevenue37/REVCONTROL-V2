@@ -463,6 +463,13 @@
       "when": 1793273397085,
       "tag": "0065_contract_validation_consistency",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1793273556955,
+      "tag": "0066_contract_reference_and_trace_consistency",
+      "breakpoints": true
     }
   ]
 }
