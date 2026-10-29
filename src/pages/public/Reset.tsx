@@ -6,15 +6,19 @@ import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { securityRequest } from "@/lib/security-client";
 import { notifySecurityChange } from "@/lib/mfa-client";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 
 export function Reset() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
   const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    try { await securityRequest('reset', { email: email.trim() }); setDone(true); }
-    catch { setErr('Please try again later.'); }
+    e.preventDefault(); setErr(null);
+    if (TURNSTILE_SITE_KEY && !captcha) return setErr('Please complete the security check.');
+    try { await securityRequest('reset', { email: email.trim(), token: captcha }); setDone(true); }
+    catch { setErr('Please try again later.'); setCaptcha(null); setResetKey(n => n + 1); }
   };
   return (
     <div className="auth-page">
@@ -23,7 +27,8 @@ export function Reset() {
         {done ? <Alert kind="success">If an account exists for {email}, we sent a reset link.</Alert> : <>
           {err && <Alert kind="error">{err}</Alert>}
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Button type="submit" className="w-full">Send reset link</Button></>}
+          <Turnstile onToken={setCaptcha} resetKey={resetKey} />
+          <Button type="submit" className="w-full" disabled={!!TURNSTILE_SITE_KEY && !captcha}>Send reset link</Button></>}
       </form>
     </div>
   );

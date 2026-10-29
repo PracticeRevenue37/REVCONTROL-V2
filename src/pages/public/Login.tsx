@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth } from "@/lib/auth";
 import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
-import { Turnstile } from "@/components/Turnstile";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { securityRequest } from "@/lib/security-client";
 
 export default function Login() {
@@ -15,7 +15,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const captchaRequired = !!TURNSTILE_SITE_KEY;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [retryAt, setRetryAt] = useState(0);
@@ -46,7 +46,7 @@ export default function Login() {
     try {
       const response = await fetch('/api/public/auth-security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: email.trim(), password, token: captcha }) });
       const result = await response.json();
-      setCaptchaRequired(result.captcha === true); setCaptcha(null); setResetKey(n => n + 1);
+      setCaptcha(null); setResetKey(n => n + 1);
       if (!response.ok || !result.session) { setErr(result.error ?? 'Sign-in unsuccessful. Please try again.'); if (result.retry_after) setRetryAt(Date.now() + result.retry_after * 1000); return; }
       const { error } = await supabase.auth.setSession({ access_token: result.session.access_token, refresh_token: result.session.refresh_token });
       if (error) return setErr('Could not complete sign-in. Please try again.');
@@ -57,9 +57,10 @@ export default function Login() {
   const magic = async () => {
     if (!email) return setErr("Enter your email first.");
     setErr(null); setBusy(true);
+    if (captchaRequired && !captcha) { setBusy(false); return setErr('Please complete the security check.'); }
     try { await securityRequest('magic', { email: email.trim(), token: captcha }); setInfo('If an account exists, a sign-in link has been sent.'); }
     catch { setErr('Please try again later.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setCaptcha(null); setResetKey(n => n + 1); }
   };
   return (
     <div className="auth-page">

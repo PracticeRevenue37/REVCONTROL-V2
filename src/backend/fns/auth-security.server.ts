@@ -51,14 +51,13 @@ export async function handleAuthSecurity(request: Request) {
     const { data: state, error: stateError } = await supabaseAdmin.rpc('security_login_begin', { p_email_hash: emailHash });
     const s = state as { allowed?: boolean; captcha?: boolean; retry_after?: number } | null;
     if (stateError || !s) return safeSecurityError(503);
-    const captchaEnabled = !!(process.env['TURNSTILE_SECRET_KEY'] && import.meta.env.VITE_TURNSTILE_SITE_KEY);
-    if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: s.captcha && captchaEnabled, retry_after: s.retry_after }, 429);
+    const turnstile = await import('@/lib/turnstile.server');
+    const captchaEnabled = turnstile.turnstileEnabled();
+    if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: captchaEnabled, retry_after: s.retry_after }, 429);
     const finish = (failed: boolean) => supabaseAdmin.rpc('security_login_finish', { p_email_hash: emailHash, p_ip_hash: ipHash, p_failed: failed, p_email: email });
-    if (s.captcha && captchaEnabled) {
-      const form = new FormData(); form.set('secret', process.env['TURNSTILE_SECRET_KEY'] ?? ''); form.set('response', b.token ?? '');
-      const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form }).catch(() => null);
-      const check = await response?.json().catch(() => null) as { success?: boolean } | null;
-      if (!check?.success) { await finish(false); return json({ error: 'Please complete the security check.', captcha: true }, 400); }
+    // Turnstile is required on every sign-in, sign-in link and password reset request once keys are set.
+    if (captchaEnabled && !(await turnstile.verifyTurnstile(b.token))) {
+      await finish(false); return json({ error: 'Please complete the security check.', captcha: true }, 400);
     }
     const client = securityClient();
     if (action === 'login') {
@@ -72,7 +71,7 @@ export async function handleAuthSecurity(request: Request) {
       // account_locked is recorded (and the user emailed) by security_login_finish itself
       if (failed && flags?.locked) return json({ error: 'Too many unsuccessful attempts. For your security, sign-in is paused for 15 minutes.', locked: true, retry_after: 900 }, 429);
       if (!failed) await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
-      if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: flags?.captcha && captchaEnabled }, 401);
+      if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: captchaEnabled }, 401);
       return json({ session: result.data.session });
     }
     const base = process.env['APP_BASE_URL'];

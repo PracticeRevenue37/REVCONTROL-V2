@@ -7,7 +7,8 @@ declare global {
 }
 
 const SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-export const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) || "";
+import { turnstileSiteKey } from "@/lib/turnstile-keys";
+export const TURNSTILE_SITE_KEY = turnstileSiteKey();
 
 function load(): Promise<void> {
   if (window.turnstile) return Promise.resolve();
