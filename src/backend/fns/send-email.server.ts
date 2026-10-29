@@ -18,12 +18,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 type Outbox = { id: number; to_email: string; template: string; data: Record<string, string>; attempts: number };
 
 import { renderEmail } from "@/lib/email-templates";
+import { validatedBrand,type PartnerBrand } from '@/lib/enterprise';
 
-export function render(t: Outbox, base: string): { subject: string; html: string; text: string } {
+export function render(t: Outbox, base: string,brand?:PartnerBrand|null): { subject: string; html: string; text: string } {
   // Only whitelisted, non-PHI fields reach the templates.
   const d = t.data ?? {};
   const pick = { practice: d.practice, role: d.role, status: d.status, inviter: d.inviter, file_label: d.file_label, title: d.title, message: d.message };
-  return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base);
+  return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base,brand);
 }
 
 /** Signed BAA PDF for the confirmation email (user-requested proof copy). Contains no patient data. */
@@ -52,7 +53,9 @@ export async function processOutbox(db: SupabaseClient) {
       await db.from("email_outbox").update({ status: "skipped", error: "EMAIL_NOT_CONFIGURED" }).eq("id", row.id);
       log(row.id, row.template, "EMAIL_NOT_CONFIGURED"); out.skipped++; continue;
     }
-    const { subject, html, text } = render(row, base);
+    let brand:PartnerBrand|null=null;
+    if(row.org_id){const resolved=await db.rpc('enterprise_brand',{p_org:row.org_id});if(resolved.error){log(row.id,row.template,'BRAND_READ_FAILED');out.failed++;continue;}brand=validatedBrand(resolved.data);}
+    const { subject, html, text } = render(row, brand?.custom_domain?`https://${brand.custom_domain}`:base,brand);
     let attachments;
     if (row.template === "baa_signed") { try { attachments = await baaAttachment(db, row.org_id); } catch { log(row.id, row.template, "BAA_PDF_FAILED"); } }
     const r = await deliver({ to: row.to_email, subject, html, text, ...(attachments ? { attachments } : {}) });

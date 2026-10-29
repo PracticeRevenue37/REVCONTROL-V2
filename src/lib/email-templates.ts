@@ -5,9 +5,9 @@ export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand,type PartnerBrand } from './enterprise';
 
-const C = { ink: "#111111", cream: "#F7F2E8", orange: "#F26A21", body: "#2B2F36", muted: "#5B6676", line: "#E6DFD2" };
+const COLORS = { ink: "#111111", cream: "#F7F2E8", orange: "#F26A21", body: "#2B2F36", muted: "#5B6676", line: "#E6DFD2" };
 export const SUPPORT = "support@ucontrolbilling.com";
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]??c));
 
 type Block = { kind: "p"; text: string } | { kind: "list"; items: string[] } | { kind: "button"; label: string; href: string } | { kind: "note"; text: string };
 
