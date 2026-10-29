@@ -1070,20 +1070,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "contract_line_calculations_line_id_fkey"
-            columns: ["line_id"]
-            isOneToOne: false
-            referencedRelation: "claim_lines"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "contract_line_calculations_line_id_fkey"
-            columns: ["line_id"]
-            isOneToOne: false
-            referencedRelation: "v_audit_lines"
-            referencedColumns: ["line_id"]
-          },
-          {
             foreignKeyName: "contract_line_calculations_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
