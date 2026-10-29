@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { invoke, rpc } from "@/lib/api";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";

@@ -3,7 +3,7 @@ import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
 import { ExternalLink } from "lucide-react";
-import { errorText, invoke, rpc } from "@/lib/api";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { AlertCentre } from "@/components/monitoring/Trends";

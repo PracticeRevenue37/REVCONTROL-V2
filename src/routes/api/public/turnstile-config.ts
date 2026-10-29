@@ -4,7 +4,7 @@ export const Route = createFileRoute('/api/public/turnstile-config')({ server: {
   const { turnstileEnabled } = await import('@/lib/turnstile.server');
   const { turnstileSiteKey } = await import('@/lib/turnstile-keys');
   const siteKey = turnstileEnabled() ? turnstileSiteKey() : '';
-  return Response.json({ siteKey }, { headers: { 'Cache-Control': 'public, max-age=300' } });
+  return Response.json({ siteKey }, { headers: { 'Cache-Control': 'public, max-age=60' } });
 },
   // Failure counter: stores only a short code and website address (no email, no IP); rate-limited per hashed IP.
   POST: async ({ request }) => {
