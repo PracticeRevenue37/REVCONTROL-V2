@@ -31,6 +31,7 @@ import { unzipSync } from "fflate";
 type RowError = { row: number; reason: string };
 type Mapping = Record<string, number>;
 type FileRow = {
+  intake_purpose?: string;
   id: string; org_id: string; uploaded_by: string | null; storage_path: string; detected_type: string | null;
   original_name: string; parent_file_id: string | null;
 };
@@ -99,6 +100,7 @@ const x12Date = (v?: string) => (v && /^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.
 const num = (v?: string) => (v === undefined || v === "" ? null : Math.round(parseFloat(v) * 100) / 100);
 
 export type PaymentRecord = {
+  remitted_modifiers?: string[];
   row: number; claim_number: string; line_no: number | null; cpt: string | null; payer: string | null;
   billed: number | null; allowed: number | null; paid: number | null; patient_resp: number | null;
   group: string | null; carcs: string[]; pr_carcs: string[]; rarc: string[]; status: string | null;
@@ -124,6 +126,7 @@ export function parse835(text: string): PaymentRecord[] {
         lineIdx++;
         const proc = (s[1] ?? "").split(component);
         cur = { row: i + 1, claim_number: clp[1], line_no: lineIdx, cpt: (proc[1] ?? "").toUpperCase() || null, payer,
+          remitted_modifiers: proc.slice(2,6).filter(Boolean).map(m=>m.toUpperCase()),
           billed: num(s[2]), allowed: null, paid: num(s[3]), patient_resp: 0, group: null, carcs: [], pr_carcs: [], rarc: [],
           status: clp[2] ?? null, check_date: checkDate, check_number: checkNo };
         break;
@@ -638,6 +641,7 @@ async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, 
       ...r.pr_carcs.map((c) => ({ group: "PR", carc: c, amount: r.patient_resp })),
     ];
     remitsBy.set(line.id, { org_id: orgId, claim_line_id: line.id, source_file_id: fileId, payer_id: pId,
+      ...(r.remitted_modifiers ? {remitted_modifiers:r.remitted_modifiers} : {}),
       claim_status_code: r.status, billed, allowed: r.allowed, paid: r.paid, patient_resp: r.patient_resp, adjustments,
       rarc: r.rarc, check_date: r.check_date, check_number: r.check_number });
     lineUpdates.push({ id: line.id, claim_id: line.claim_id, org_id: orgId, line_no: line.line_no, cpt: line.cpt, charge: line.charge, allowed: r.allowed, paid: r.paid, carc: [...r.carcs, ...r.pr_carcs], rarc: r.rarc });
@@ -784,11 +788,15 @@ const templateSummary = () => Object.fromEntries(Object.entries(TEMPLATES).map((
   [k, { label: t.label, required: t.required, fields: Object.keys(t.fields) }]));
 
 export async function processFile(db: SupabaseClient, fileId: string): Promise<{ status: string; rows?: number; type?: string }> {
-  const file = must(await db.from("files").select("id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id")
+  const file = must(await db.from("files").select("id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose")
     .eq("id", fileId).single(), "load file") as FileRow;
   const setStatus = async (status: string, extra: Record<string, unknown> = {}) =>
     must(await db.from("files").update({ status, ...extra }).eq("id", fileId), "update file status");
   await setStatus("quarantined", { error: null, validation_status: 'quarantined' });
+  if (file.intake_purpose === 'pre_submission') {
+    const { processScrubFile } = await import('./claim-scrubber.server');
+    return processScrubFile(db,fileId);
+  }
 
   const dl = await db.storage.from("uploads").download(file.storage_path);
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded file");
