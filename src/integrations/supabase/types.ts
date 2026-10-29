@@ -4807,6 +4807,33 @@ export type Database = {
         }
         Relationships: []
       }
+      server_errors: {
+        Row: {
+          at: string
+          code: string
+          fn: string
+          id: number
+          org_id: string | null
+          source: string
+        }
+        Insert: {
+          at?: string
+          code: string
+          fn: string
+          id?: number
+          org_id?: string | null
+          source: string
+        }
+        Update: {
+          at?: string
+          code?: string
+          fn?: string
+          id?: number
+          org_id?: string | null
+          source?: string
+        }
+        Relationships: []
+      }
       signup_attempts: {
         Row: {
           created_at: string

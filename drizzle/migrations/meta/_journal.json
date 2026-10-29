@@ -568,6 +568,13 @@
       "when": 1793291742881,
       "tag": "0080_fix_contract_dashboard_ambiguous_v",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1793292499636,
+      "tag": "0081_server_error_log",
+      "breakpoints": true
     }
   ]
 }
