@@ -15,6 +15,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   const captchaRequired = !!TURNSTILE_SITE_KEY;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);

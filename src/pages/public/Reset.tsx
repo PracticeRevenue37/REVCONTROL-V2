@@ -9,6 +9,7 @@ import { notifySecurityChange } from "@/lib/mfa-client";
 import { Turnstile, useTurnstileSiteKey } from "@/components/Turnstile";
 
 export function Reset() {
+  const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
