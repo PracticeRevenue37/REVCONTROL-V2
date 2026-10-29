@@ -40,7 +40,7 @@ export async function handleAdminControl(req: Request) {
     const { data: sam } = await db.from('ref_datasets').select('version,loaded_at,status,error').eq('dataset', 'sam').maybeSingle();
     const fresh = !!sam?.loaded_at && Date.now() - new Date(sam.loaded_at).getTime() < 2 * 86400000;
     return response({
-      turnstile: { secret, site_key: prodSiteKey ? 'set' : 'missing', preview_test_keys: import.meta.env.DEV && !!turnstileSiteKey() },
+      turnstile: { secret, site_key: prodSiteKey ? 'set' : 'missing', preview_test_keys: usesTestKeys() },
       sam: { key: process.env.SAM_API_KEY ? 'set' : 'missing', status: sam?.status ?? 'never', error: sam?.error ?? null, version: sam?.version ?? null, loaded_at: sam?.loaded_at ?? null, fresh },
     });
   }

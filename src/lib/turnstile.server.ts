@@ -1,11 +1,11 @@
 // Server-side Turnstile verification shared by sign-up, sign-in, magic link and password reset.
 // The secret is read only here, inside the call; it is never returned or logged.
-import { TURNSTILE_TEST_SECRET, turnstileSiteKey } from "./turnstile-keys";
+import { TURNSTILE_TEST_SECRET, turnstileSiteKey, usesTestKeys } from "./turnstile-keys";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 function secret(): string | null {
-  if (import.meta.env.DEV) return TURNSTILE_TEST_SECRET;
+  if (usesTestKeys()) return TURNSTILE_TEST_SECRET;
   return process.env["TURNSTILE_SECRET_KEY"] || null;
 }
 
@@ -51,6 +51,7 @@ export async function checkTurnstileSecret(): Promise<"verified" | "rejected" | 
  */
 let probe: { at: number; on: boolean } | null = null;
 export async function authCaptchaEnforced(): Promise<boolean> {
+  if (usesTestKeys()) return false; // test tokens are verified by us; the sign-in service only knows the real secret
   if (probe && Date.now() - probe.at < 300_000) return probe.on;
   const url = process.env["SUPABASE_URL"]; const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) return false;
