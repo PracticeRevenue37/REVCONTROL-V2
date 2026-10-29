@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const API_SCOPES = ['audits:read', 'findings:read', 'reports:read'] as const;
 export const WEBHOOK_EVENTS = ['report.published', 'appeal.updated', 'sync.failed'] as const;
-export const brandSchema = z.object({ name:z.string().trim().min(1).max(120), logo_data:z.string().max(350000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/).nullable().optional(), primary_color:z.string().regex(/^#[0-9a-f]{6}$/i), accent_color:z.string().regex(/^#[0-9a-f]{6}$/i), custom_domain:z.string().max(253).nullable().optional(), domain_verified:z.boolean().optional() });
+export const brandSchema = z.object({ name:z.string().trim().min(1).max(120), logo_data:z.string().max(350000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/).nullable().optional(), primary_color:z.string().regex(/^#[0-9a-f]{6}$/i), accent_color:z.string().regex(/^#[0-9a-f]{6}$/i), custom_domain:z.string().max(253).regex(/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/).nullable().optional(), domain_verified:z.boolean().optional() });
 export type PartnerBrand = z.infer<typeof brandSchema>;
 export type EnterpriseAccount = { id:string; name:string; kind:'group'|'partner' };
 export type ReportSummary = { report_id:string; run_id:string; org_id:string; version:number; published_at:string; opportunity:number|null; underpayments:number|null; recoverable_denials:number|null; findings:number };

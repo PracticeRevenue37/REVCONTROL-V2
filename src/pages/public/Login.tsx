@@ -23,6 +23,12 @@ export default function Login() {
   const [clock, setClock] = useState(Date.now());
   useEffect(() => { const r = sessionStorage.getItem('signout_reason'); sessionStorage.removeItem('signout_reason'); setInfo(r); const id = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(id); }, []);
   const [busy, setBusy] = useState(false);
+  const sso=async()=>{
+    const domain=email.trim().split('@')[1];if(!domain)return setErr('Enter your company email first.');
+    setErr(null);setBusy(true);
+    try{const {data,error}=await supabase.auth.signInWithSSO({domain,options:{redirectTo:`${window.location.origin}/login`,captchaToken:captcha??undefined}});if(error||!data?.url){setErr('Company sign-in is not configured for this domain. Contact your REVLENS contact.');return;}window.location.assign(data.url);}
+    catch{setErr('Company sign-in is temporarily unavailable.');}finally{setBusy(false);setCaptcha(null);setResetKey(n=>n+1);}
+  };
 
   useEffect(() => {
     if (!session || !ctx) return;
@@ -75,6 +81,7 @@ export default function Login() {
         {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} />}
         {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
         <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
+        <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>
         <div className="flex justify-between text-sm">
           <Button type="button" variant="ghost" disabled={busy || retryAt > clock} onClick={magic}>Email me a sign-in link</Button>
           <Link to="/reset">Forgot password?</Link>

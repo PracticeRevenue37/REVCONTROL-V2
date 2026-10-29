@@ -54,7 +54,7 @@ export async function handleEnterprise(request:Request) {
     }
     const d=z.object({name:z.string().trim().min(1).max(80),scopes:z.array(z.enum(API_SCOPES)).min(1).max(3),days:z.number().int().min(1).max(365),replace_id:z.string().uuid().optional()}).parse(b.data);
     const credential=randomCredential();
-    const {data:id,error}=await db.rpc('enterprise_key_write',{p_org:org,p_name:d.name,p_hash:await digestCredential(credential),p_scopes:d.scopes,p_expires:new Date(Date.now()+d.days*86400000).toISOString(),p_replace:d.replace_id??null,p_actor:auth.user.id});
+    const {data:id,error}=await db.rpc('enterprise_key_write',{p_org:org,p_name:d.name,p_hash:await digestCredential(credential),p_scopes:d.scopes,p_expires:new Date(Date.now()+d.days*86400000).toISOString(),...(d.replace_id?{p_replace:d.replace_id}:{}),p_actor:auth.user.id});
     if(error)return safeSecurityError(503);return json({id,key:credential});
   } catch {return safeSecurityError(400);}
 }

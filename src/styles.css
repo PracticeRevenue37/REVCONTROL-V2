@@ -2,6 +2,11 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* Verified tenant brand roles affect only the practice workspace, never public/staff/print defaults. */
+html[data-partner-brand] .workspace-practice .workspace-header { border-bottom: 3px solid var(--partner-accent); }
+html[data-partner-brand] .workspace-practice .workspace-sidebar { background:var(--partner-primary); }
+html[data-partner-brand] .workspace-practice { --ui-action:var(--partner-primary); }
+
 @theme inline {
   --color-background: var(--control-bg);
   --color-foreground: var(--control-ink);
