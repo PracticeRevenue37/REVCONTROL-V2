@@ -1,0 +1,13 @@
+export const PRODUCT_FLAGS = ['report_history', 'status_page', 'release_notes', 'feedback', 'billing'] as const;
+export type ProductFlag = typeof PRODUCT_FLAGS[number];
+export type FeatureFlag = { flag: string; enabled: boolean; rollout_percent: number; organization_allow_list: string[] };
+export type Incident = { id: string; component: string; note: string; status: 'investigating' | 'monitoring' | 'resolved'; created_at: string };
+export type ReleaseNote = { id: string; version: string; title: string; body: string; published_at: string };
+export function flagMatches(flag: FeatureFlag | null, orgId: string | null, bucket: number): boolean {
+  if (!flag?.enabled) return false;
+  if (orgId && flag.organization_allow_list.includes(orgId)) return true;
+  return Number.isInteger(bucket) && bucket >= 0 && bucket < 100 && bucket < flag.rollout_percent;
+}
+export function versionLabel(version: number, count: number | null) {
+  return `Version ${version}${count === null ? '' : ` – ${count} finding${count === 1 ? '' : 's'} updated`}`;
+}
