@@ -33,9 +33,11 @@ export const Route = createFileRoute("/api/signup-check")({
         const turnstile = await import("@/lib/turnstile.server");
         if (!turnstile.turnstileEnabled()) {
           console.warn("[signup-check] Turnstile keys not set — CAPTCHA skipped, rate limit still enforced");
-        } else if (!(await turnstile.verifyTurnstile(body.data.token, ip))) {
+        } else if (!(await turnstile.authTurnstileOk(body.data.token, ip))) {
           return fail(400);
         }
+        // When the sign-in service enforces CAPTCHA, the browser's token is left unspent for it.
+        const enforced = turnstile.turnstileEnabled() && (await turnstile.authCaptchaEnforced());
 
         // 2. Rate limit: 5 per IP-hash per hour
         const salt = process.env["SIGNUP_IP_SALT"];
@@ -49,7 +51,7 @@ export const Route = createFileRoute("/api/signup-check")({
         if ((count ?? 0) >= LIMIT) return fail(429);
         const ins = await db.from("signup_attempts").insert({ ip_hash: ipHash });
         if (ins.error) { console.error("[signup-check] insert failed", ins.error.code); return fail(500); }
-        return Response.json({ ok: true });
+        return Response.json({ ok: true, enforced });
       },
     },
   },

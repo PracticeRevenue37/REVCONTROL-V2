@@ -34,6 +34,17 @@ ${PAGES}`;
 
 const text = (msg: string, status = 400) => new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
+/** Keeps only user and assistant lines with text parts; the server always supplies its own instructions. */
+export function sanitizeMessages(input: unknown): UIMessage[] {
+  if (!Array.isArray(input)) return [];
+  return input.flatMap((m: any, i: number) => {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) return [];
+    const parts = (Array.isArray(m.parts) ? m.parts : []).filter((p: any) => p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"))
+      .map((p: any) => p.type === "text" ? { type: "text" as const, text: p.text } : p);
+    return [{ id: typeof m.id === "string" ? m.id.slice(0, 100) : `m${i}`, role: m.role, parts } as UIMessage];
+  });
+}
+
 function validate(messages: UIMessage[]): string | null {
   if (!Array.isArray(messages) || !messages.length) return "Please type a question.";
   if (messages.length > MAX_MESSAGES) return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
@@ -107,8 +118,8 @@ export const Route = createFileRoute("/api/assistant")({
           if (pause?.value === true) return text("The Audit Guide is paused by the REVLENS team. Please use Support for help.", 503);
         }
 
-        const body = (await request.json().catch(() => ({}))) as { messages?: UIMessage[] };
-        const messages = body.messages ?? [];
+        const body = (await request.json().catch(() => ({}))) as { messages?: unknown };
+        const messages = sanitizeMessages(body.messages);
         const bad = validate(messages);
         if (bad) return text(bad, 400);
         const { guardDisclosure } = await import('@/backend/fns/_shared/disclosure.server');

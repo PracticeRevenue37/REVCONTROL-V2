@@ -36,3 +36,11 @@ describe("Turnstile", () => {
     expect(csp).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
   });
 });
+
+import { isCaptchaFailure } from "@/lib/turnstile.server";
+describe("sign-in service CAPTCHA detection", () => {
+  it("recognises the sign-in service's CAPTCHA rejection", () => {
+    expect(isCaptchaFailure({ error_code: "captcha_failed" })).toBe(true);
+    expect(isCaptchaFailure({ error_code: "otp_disabled", msg: "Signups not allowed for otp" })).toBe(false);
+  });
+});

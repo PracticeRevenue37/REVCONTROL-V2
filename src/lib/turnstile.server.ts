@@ -43,3 +43,33 @@ export async function checkTurnstileSecret(): Promise<"verified" | "rejected" | 
   if (codes.includes("invalid-input-secret")) return "rejected";
   return codes.includes("invalid-input-response") ? "verified" : "unavailable";
 }
+
+/**
+ * Whether the sign-in service itself enforces CAPTCHA. Turnstile tokens are single-use, so when the
+ * sign-in service checks the token we must not spend it first. Probed with a fake token on a
+ * no-create sign-in-link request for a reserved .invalid address (never sends email); cached 5 min.
+ */
+let probe: { at: number; on: boolean } | null = null;
+export async function authCaptchaEnforced(): Promise<boolean> {
+  if (probe && Date.now() - probe.at < 300_000) return probe.on;
+  const url = process.env["SUPABASE_URL"]; const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) return false;
+  const r = await fetch(`${url}/auth/v1/otp`, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "captcha-probe@revlens.invalid", create_user: false, gotrue_meta_security: { captcha_token: "revlens-probe" } }),
+    signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!r) return probe?.on ?? false;
+  const body = (await r.json().catch(() => ({}))) as { error_code?: string; msg?: string };
+  const on = isCaptchaFailure(body);
+  probe = { at: Date.now(), on };
+  return on;
+}
+export function isCaptchaFailure(b: { error_code?: string; code?: string; msg?: string; message?: string }): boolean {
+  return b.error_code === "captcha_failed" || /captcha/i.test(b.msg ?? b.message ?? "");
+}
+
+/** Gate for sign-in actions: our own check while the sign-in service does not verify, else leave the token for it. */
+export async function authTurnstileOk(token: string | null | undefined, ip?: string): Promise<boolean> {
+  if (!turnstileEnabled()) return true;
+  if (await authCaptchaEnforced()) return !!token && token.length <= 4096;
+  return verifyTurnstile(token, ip);
+}

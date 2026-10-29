@@ -344,6 +344,13 @@
       "when": 1793261496300,
       "tag": "0048_sam_daily_extract",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793264653560,
+      "tag": "0049_npi_lookups_scoped_read",
+      "breakpoints": true
     }
   ]
 }
