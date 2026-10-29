@@ -1,4 +1,5 @@
 # Current request
+- [ ] Public accuracy: verify Anthropic chart handling and implemented specialty packs; align report timing and disabled status text; repair cloud-browser Turnstile recovery without bypassing verification.
 - [x] Phase 3: 104 live rollback-only access assertions plus coder and fully isolated group/partner checks passed; cleanup confirmed. Direct Anthropic path/key present, uncertified prompt activation rejected, zero certifications; Stripe stays off. Full case results and unpublished impact in docs/PHASE3_CHECKS.md. No publish, engine/math changes, migrations or new secrets.
 - [ ] Phase 3 authentic HTTP API-key acceptance — blocked: app requests use a separate connection and cannot see rollback-only uncommitted fixtures. Live SQL ticket/tenant boundaries and eight mocked handler tests pass; actual live bearer-key request remains unverified.
 - [ ] Product billing — blocked: Stripe activation declined; exact prices and Prompt 11 entitlement rules not supplied. No checkout/portal/invoices or paid-access changes implemented.
