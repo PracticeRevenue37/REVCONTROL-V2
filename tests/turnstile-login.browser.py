@@ -34,7 +34,6 @@ async def main():
   await page.evaluate("window.widgets[0].callback('synthetic-token')")
   assert await login.is_enabled(), 'Completed challenge must enable login'
   await login.click()
-  print('submitted',await page.locator('form').evaluate('(f) => f.checkValidity()'),await page.evaluate('window.widgets.length'),await page.get_by_role('alert').count()); await page.screenshot(path=str(OUT/'submit-debug.png'))
   await page.wait_for_function('() => window.widgets.length === 2')
   assert await login.is_disabled(), 'Non-JSON failure must discard spent token'
   await page.evaluate("window.widgets[0].callback('stale-token')")
@@ -55,7 +54,7 @@ async def main():
   await page.get_by_role('button',name='Try again').click()
   await page.wait_for_function('() => window.widgets.length === 4')
   await page.evaluate("window.widgets[3].callback('new-synthetic-token')")
-  assert await login.is_enabled(), 'Manual retry must recover login'
+  await page.wait_for_function('() => !document.querySelector("button[type=submit]").disabled')
   await page.screenshot(path=str(OUT/'login-recovered.png'))
   print('PASS: verification gate, consumed token reset, stale callbacks, bounded retry, manual recovery')
   await page.unroute('**/api/public/auth-security')
