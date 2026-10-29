@@ -40,6 +40,7 @@ export type ReportPayload = {
              trend: { month: string; denied_lines: number; denied_usd: number }[]; preventable_share_pct: number | null;
              recoverable_usd: number | null; timely_filing_lines: number | null };
   underpayments: { lines: number | null; period_usd: number | null; annualized_usd: number | null;
+                   calculation_lines?: {cpt:string;expected:number|null;allowed:number|null;variance:number|null;status:string;steps:{step:string;amount?:number;factor?:number;rank?:number;reference?:unknown}[]}[];
                    by_payer: { payer: string; lines: number; usd: number }[]; by_cpt: { payer: string; cpt: string; lines: number; usd: number }[];
                    payers_without_contract: string[]; note: string | null };
   coding: { em: { provider_id: string; provider: string; patient_type: string; lines: number; share_pct: Record<string, number>;
