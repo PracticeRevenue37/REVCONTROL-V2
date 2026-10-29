@@ -2614,6 +2614,59 @@ export type Database = {
           },
         ]
       }
+      prompt_regressions: {
+        Row: {
+          created_at: string
+          em_correct: number
+          em_total: number
+          failed_cases: number
+          fixture_hash: string
+          id: string
+          procedure_correct: number
+          procedure_total: number
+          prompt_fingerprint: string
+          prompt_version_id: string
+          scorer_version: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          em_correct: number
+          em_total: number
+          failed_cases?: number
+          fixture_hash: string
+          id?: string
+          procedure_correct: number
+          procedure_total: number
+          prompt_fingerprint: string
+          prompt_version_id: string
+          scorer_version?: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          em_correct?: number
+          em_total?: number
+          failed_cases?: number
+          fixture_hash?: string
+          id?: string
+          procedure_correct?: number
+          procedure_total?: number
+          prompt_fingerprint?: string
+          prompt_version_id?: string
+          scorer_version?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_regressions_prompt_version_id_fkey"
+            columns: ["prompt_version_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prompt_versions: {
         Row: {
           body: string
@@ -2796,41 +2849,101 @@ export type Database = {
           },
         ]
       }
+      qa_review_sessions: {
+        Row: {
+          active_seconds: number
+          coder_id: string
+          completed_at: string | null
+          encounter_id: string
+          id: string
+          last_seen_at: string
+          org_id: string
+          started_at: string
+        }
+        Insert: {
+          active_seconds?: number
+          coder_id: string
+          completed_at?: string | null
+          encounter_id: string
+          id?: string
+          last_seen_at?: string
+          org_id: string
+          started_at?: string
+        }
+        Update: {
+          active_seconds?: number
+          coder_id?: string
+          completed_at?: string | null
+          encounter_id?: string
+          id?: string
+          last_seen_at?: string
+          org_id?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qa_review_sessions_encounter_id_fkey"
+            columns: ["encounter_id"]
+            isOneToOne: false
+            referencedRelation: "sample_encounters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qa_reviews: {
         Row: {
+          ai_review_id: string | null
           coder_id: string
           decided_at: string | null
           decision: string
           edited_values: Json | null
           finding_id: string | null
+          finding_type: string | null
           id: string
           is_second_review: boolean | null
           org_id: string
+          prompt_version_id: string | null
           reason: string | null
+          rejection_category: string | null
         }
         Insert: {
+          ai_review_id?: string | null
           coder_id: string
           decided_at?: string | null
           decision: string
           edited_values?: Json | null
           finding_id?: string | null
+          finding_type?: string | null
           id?: string
           is_second_review?: boolean | null
           org_id: string
+          prompt_version_id?: string | null
           reason?: string | null
+          rejection_category?: string | null
         }
         Update: {
+          ai_review_id?: string | null
           coder_id?: string
           decided_at?: string | null
           decision?: string
           edited_values?: Json | null
           finding_id?: string | null
+          finding_type?: string | null
           id?: string
           is_second_review?: boolean | null
           org_id?: string
+          prompt_version_id?: string | null
           reason?: string | null
+          rejection_category?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "qa_reviews_ai_review_id_fkey"
+            columns: ["ai_review_id"]
+            isOneToOne: false
+            referencedRelation: "ai_reviews"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "qa_reviews_coder_id_fkey"
             columns: ["coder_id"]
@@ -2850,6 +2963,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qa_reviews_prompt_version_id_fkey"
+            columns: ["prompt_version_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_versions"
             referencedColumns: ["id"]
           },
         ]
@@ -5062,6 +5182,7 @@ export type Database = {
         Returns: string
       }
       qa_agreement_stats: { Args: never; Returns: Json }
+      qa_coder_queue: { Args: never; Returns: Json }
       qa_complete_encounter: { Args: { p_encounter: string }; Returns: string }
       qa_decide: {
         Args: {
@@ -5072,7 +5193,14 @@ export type Database = {
         }
         Returns: string
       }
+      qa_due_at: { Args: { p_ready: string }; Returns: string }
       qa_encounter: { Args: { p_encounter: string }; Returns: Json }
+      qa_personal_metrics: { Args: never; Returns: Json }
+      qa_prompt_fingerprint: {
+        Args: { p_body: string; p_model: string }
+        Returns: string
+      }
+      qa_prompt_learning: { Args: never; Returns: Json }
       qa_queue: {
         Args: never
         Returns: {
@@ -5089,6 +5217,31 @@ export type Database = {
           run_id: string
           total_findings: number
         }[]
+      }
+      qa_record_decision: {
+        Args: {
+          p_decision: string
+          p_edited?: Json
+          p_finding: string
+          p_reason?: string
+          p_rejection_category?: string
+        }
+        Returns: string
+      }
+      qa_regression_pass: {
+        Args: {
+          p_em_n: number
+          p_em_ok: number
+          p_failed: number
+          p_proc_n: number
+          p_proc_ok: number
+        }
+        Returns: boolean
+      }
+      qa_session_start: { Args: { p_encounter: string }; Returns: string }
+      qa_session_tick: {
+        Args: { p_finish?: boolean; p_seconds: number; p_session: string }
+        Returns: number
       }
       queue_conversion: {
         Args: { p_event: string; p_org: string }
