@@ -124,6 +124,18 @@ async function processDeletions(db: SupabaseClient) {
 
 async function hourly(db: SupabaseClient) {
   const res: Record<string, unknown> = {};
+  // Drafts have no report-release date: expire after the configured retention period from receipt.
+  const scrubDue = await db.rpc('scrub_due_files');
+  if (scrubDue.error) throw new Error('SCRUB_RETENTION_LIST_FAILED');
+  let scrubPurged = 0;
+  for (const f of scrubDue.data ?? []) {
+    const removed = await db.storage.from('uploads').remove([f.storage_path]);
+    if (removed.error) throw new Error('SCRUB_RETENTION_STORAGE_FAILED');
+    const deleted = await db.from('files').delete().eq('id',f.id).eq('intake_purpose','pre_submission');
+    if (deleted.error) throw new Error('SCRUB_RETENTION_DELETE_FAILED');
+    scrubPurged++;
+  }
+  res.scrub_retention_purged = scrubPurged;
   // upload reminders: signed up, no upload after 2 and 5 days
   const { data: orgs } = await db.from("organizations").select("id,created_at").eq("is_internal", false).lt("created_at", ago(2 * 1440));
   let reminders = 0;

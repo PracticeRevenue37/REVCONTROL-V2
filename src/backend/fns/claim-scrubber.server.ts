@@ -31,7 +31,10 @@ export async function processScrubFile(db:SupabaseClient,fileId:string):Promise<
  await must(db.from('files').update({status:'quarantined',validation_status:'quarantined'}).eq('id',fileId));
  try{
   const blob=await must(db.storage.from('uploads').download(file.storage_path));if(!blob)throw new Error('SCRUB_SOURCE_UNAVAILABLE');
-  const drafts=await parseDrafts(new Uint8Array(await blob.arrayBuffer()));if(drafts.length>500)throw new Error('BATCH_SIZE');
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  await must(db.rpc('scrub_bind_payload',{p_file:fileId,p_hash:digest}));
+  const drafts=await parseDrafts(bytes);if(drafts.length>500)throw new Error('BATCH_SIZE');
   const {hashPatient}=await import('./parse-file.server');const inputs=[];
   for(const c of drafts){const ck=await hashPatient(file.org_id,`scrub:${c.claim_number}|${c.dos}`);inputs.push({claim_key:ck,claim_ref:`•••${ck.slice(-8)}`,patient_hash:c.patient_key?await hashPatient(file.org_id,c.patient_key):'',payer:c.payer,rendering_npi:c.rendering_npi,dos:c.dos,pos:c.pos,lines:await Promise.all(c.lines.map(async l=>({...l,auth_number_enc:l.auth_number?await encryptWithCurrent(l.auth_number):null,phi_key_id:l.auth_number?currentKeyId():null,auth_number:undefined})))});}
   const count=await must(db.rpc('scrub_ingest',{p_file:fileId,p_claims:inputs,p_actor:file.uploaded_by}));const batch=await must(db.from('scrub_batches').select('id').eq('file_id',fileId).single());
@@ -53,7 +56,9 @@ export async function handleScrubber(request:Request):Promise<Response>{
    await must(db.from('audit_log').insert({actor_id:auth.user.id,org_id:v.org_id,action:'export_scrub_corrections',entity:'scrub_claims'}));return reply({rows:out});
   }
   if(!v.claim_id||!v.revision)return reply({error:'Invalid request.'},400);const c=await must(db.from('scrub_claims').select('id').eq('id',v.claim_id).eq('org_id',v.org_id).maybeSingle());if(!c)return reply({error:'Not allowed.'},403);
-  if(v.action==='correct'&&v.lines&&v.pos!==undefined){const lines=await Promise.all(v.lines.map(async l=>({...l,auth_number:undefined,auth_action:l.auth_action??'keep',auth_number_enc:l.auth_action==='replace'&&l.auth_number?await encryptWithCurrent(l.auth_number):null,phi_key_id:currentKeyId()})));await must(db.rpc('scrub_correct',{p_claim:c.id,p_revision:v.revision,p_lines:lines,p_pos:v.pos,p_actor:auth.user.id}));await must(db.rpc('scrub_evaluate',{p_claim:c.id}));}
+  if(v.action==='correct'&&v.lines&&v.pos!==undefined){
+   if(!v.lines.length||new Set(v.lines.map(l=>l.line_no)).size!==v.lines.length)return reply({error:'Each existing line must be corrected exactly once.'},400);
+   const lines=await Promise.all(v.lines.map(async l=>({...l,auth_number:undefined,auth_action:l.auth_action??'keep',auth_number_enc:l.auth_action==='replace'&&l.auth_number?await encryptWithCurrent(l.auth_number):null,phi_key_id:currentKeyId()})));await must(db.rpc('scrub_correct',{p_claim:c.id,p_revision:v.revision,p_lines:lines,p_pos:v.pos,p_actor:auth.user.id}));}
   else if(v.action==='recheck')await must(db.rpc('scrub_recheck',{p_claim:c.id,p_revision:v.revision,p_actor:auth.user.id}));
   else if(v.action==='submit')await must(db.rpc('scrub_submit',{p_claim:c.id,p_revision:v.revision,p_actor:auth.user.id}));else return reply({error:'Invalid request.'},400);
   return reply({ok:true});
