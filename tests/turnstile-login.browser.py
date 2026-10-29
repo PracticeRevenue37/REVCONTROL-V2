@@ -67,7 +67,7 @@ async def main():
     if path=='/':
      await page.locator('.uh-stats').scroll_into_view_if_needed()
      await page.wait_for_timeout(1200)
-     await page.locator('.uh-stats').screenshot(path=str(OUT/f'stats-{width}.png'))
+     await page.screenshot(path=str(OUT/f'stats-{width}.png'))
     else:
      await page.screenshot(path=str(OUT/f'{path[1:]}-{width}.png'))
     print('page',path,width,'overflow',await page.evaluate('document.documentElement.scrollWidth > innerWidth'))
