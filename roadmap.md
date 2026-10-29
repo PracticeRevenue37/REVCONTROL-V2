@@ -1,8 +1,12 @@
 # Current request
-- [ ] Enterprise groups and partners: SAML per company/SSO-only, published-summary-only group dashboard and tenant-safe permissions.
-- [ ] Partner branding: client portal, emails, report PDF and verified custom domain.
-- [ ] Tenant API v1: hashed/scoped/rotatable keys, PHI-free summaries, safe report links, signed retrying webhooks and OpenAPI docs.
-- [ ] Enterprise verification: synthetic two-practice group, branded PDF, cross-tenant API/RLS tests, 390/1024/1440 checks; no publish requested.
+- [x] Enterprise group/partner memberships, published-only SQL rollups, explicit delegated client management and step-up/audit; no broad PHI predicate changes.
+- [x] Partner name/PNG/colors applied to portal, shared email/report print and aggregate API PDF; domain stored inactive until verified.
+- [x] API v1: hashed scoped expiring keys, atomic rotation/revocation, safe summaries/PDF tickets, OpenAPI documentation and request-ticket log redaction.
+- [x] Synthetic enterprise UI 390/1024/1440 save/readback/key control checks; PDF/tenant/privacy regressions pass; three applied migrations mirrored in source 0074–0076.
+- [ ] Enterprise SSO release — blocked: SAML setup skipped, federated session/account membership not verified, provider-specific session provenance unavailable. SSO-only activation rejected by SQL; OIDC per-company not supported here.
+- [ ] Enterprise custom domains — blocked: partner DNS/hosting/sender verification unavailable; no unverified domain activated.
+- [ ] Enterprise webhooks — blocked: DNS-safe outbound relay and dedicated encrypted signing configuration unavailable. Transactional outbox/leases and standard signing prepared; subscriptions/delivery remain disabled, retries not end-to-end verified.
+- [ ] Enterprise authentic acceptance — blocked: disposable DB/CI and group/partner sessions unavailable; no authorization to create second live test practice. SQL all-role/two-practice tests added but not executed; no production fixtures touched or publish.
 - [x] Coder QA: exact existing-span validation and confidence, keyboard decisions and active timing; synthetic 390/1024/1440 journey passed.
 - [x] Coder learning: prompt/type attribution, controlled rejection reasons, 3-business-day queue and personal 30-day metrics.
 - [x] Prompt promotion: SQL current-fixture 90%/95% gate, immutable prompts and trusted-only evaluation storage; migrations listed in docs/CODER_QA.md.

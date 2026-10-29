@@ -4,9 +4,11 @@ import {buildEnterprisePdf} from '../src/lib/enterprise-pdf';
 import {renderEmail} from '../src/lib/email-templates';
 import {extractText,getDocumentProxy} from 'unpdf';
 import {Webhook} from 'standardwebhooks';
+import {requestLogPath} from '../src/lib/request-log-path';
 const key={org_id:'practice-a',scopes:['audits:read'],expires_at:'2030-01-01T00:00:00Z',revoked_at:null};
 const now=Date.parse('2026-10-29T12:03:00Z');
 describe('enterprise tenant boundary',()=>{
+ it('PDF capability is removed from request logs',()=>expect(requestLogPath('https://example.org/api/public/v1/pdf/synthetic-ticket?key=never-log')).toBe('/api/public/v1/pdf/[redacted]'));
  it('key reads its own organization only',()=>{expect(canReadKey(key,'practice-a','audits:read',now)).toBe(true);expect(canReadKey(key,'practice-b','audits:read',now)).toBe(false);});
  it('key cannot widen its scope',()=>expect(canReadKey(key,'practice-a','reports:read',now)).toBe(false));
  it('revoked key is refused',()=>expect(canReadKey({...key,revoked_at:'2026-10-29'},'practice-a','audits:read',now)).toBe(false));

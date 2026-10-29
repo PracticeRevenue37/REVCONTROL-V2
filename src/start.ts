@@ -2,6 +2,7 @@ import { newCspNonce, securityHeaderList } from './lib/security-headers';
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { requestLogPath } from './lib/request-log-path';
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -49,7 +50,7 @@ const requestLog = createMiddleware().server(async ({ next, request }) => {
     return result;
   } finally {
     const obs = await import('./backend/fns/_shared/observability.server');
-    obs.logLine({ kind: 'request', request_id: requestId, role: obs.roleFromRequest(request), fn: `${request.method} ${new URL(request.url).pathname}`, duration_ms: Date.now() - started, result: status });
+    obs.logLine({ kind: 'request', request_id: requestId, role: obs.roleFromRequest(request), fn: `${request.method} ${requestLogPath(request.url)}`, duration_ms: Date.now() - started, result: status });
   }
 });
 
