@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
+import { Route as PublicApiDocsRouteImport } from './routes/_public.api-docs'
 import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit'
 import { Route as PublicLoginRouteImport } from './routes/_public.login'
 import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
@@ -80,6 +81,7 @@ import { Route as ApiPublicCronJobRouteImport } from './routes/api/public/cron/$
 import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
 import { Route as ApiPublicJobsMonitoringMonthlyRouteImport } from './routes/api/public/jobs/monitoring-monthly'
 import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
+import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
@@ -107,6 +109,11 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAcceptInviteRoute = PublicAcceptInviteRouteImport.update({
   id: '/accept-invite',
   path: '/accept-invite',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicApiDocsRoute = PublicApiDocsRouteImport.update({
+  id: '/api-docs',
+  path: '/api-docs',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicFreeAuditRoute = PublicFreeAuditRouteImport.update({
@@ -443,6 +450,11 @@ const ApiPublicV1SplatRoute = ApiPublicV1SplatRouteImport.update({
   path: '/api/public/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
+  id: '/api/public/v1/openapi',
+  path: '/api/public/v1/openapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
   id: '/audits/$runId/report',
   path: '/audits/$runId/report',
@@ -469,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/accept-invite': typeof PublicAcceptInviteRoute
+  '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
@@ -535,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -542,6 +556,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/accept-invite': typeof PublicAcceptInviteRoute
+  '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
@@ -608,6 +623,7 @@ export interface FileRoutesByTo {
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -619,6 +635,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/_public/accept-invite': typeof PublicAcceptInviteRoute
+  '/_public/api-docs': typeof PublicApiDocsRoute
   '/_public/free-audit': typeof PublicFreeAuditRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/mfa': typeof PublicMfaRoute
@@ -686,6 +703,7 @@ export interface FileRoutesById {
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -698,6 +716,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/accept-invite'
+    | '/api-docs'
     | '/free-audit'
     | '/login'
     | '/mfa'
@@ -764,6 +783,7 @@ export interface FileRouteTypes {
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -771,6 +791,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invite'
+    | '/api-docs'
     | '/free-audit'
     | '/login'
     | '/mfa'
@@ -837,6 +858,7 @@ export interface FileRouteTypes {
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -847,6 +869,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/_public/accept-invite'
+    | '/_public/api-docs'
     | '/_public/free-audit'
     | '/_public/login'
     | '/_public/mfa'
@@ -914,6 +937,7 @@ export interface FileRouteTypes {
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -937,6 +961,7 @@ export interface RootRouteChildren {
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
   ApiPublicJobsMonitoringMonthlyRoute: typeof ApiPublicJobsMonitoringMonthlyRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
+  ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -974,6 +999,13 @@ declare module '@tanstack/react-router' {
       path: '/accept-invite'
       fullPath: '/accept-invite'
       preLoaderRoute: typeof PublicAcceptInviteRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/api-docs': {
+      id: '/_public/api-docs'
+      path: '/api-docs'
+      fullPath: '/api-docs'
+      preLoaderRoute: typeof PublicApiDocsRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/free-audit': {
@@ -1438,6 +1470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/openapi': {
+      id: '/api/public/v1/openapi'
+      path: '/api/public/v1/openapi'
+      fullPath: '/api/public/v1/openapi'
+      preLoaderRoute: typeof ApiPublicV1OpenapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/audits/$runId/report': {
       id: '/app/audits/$runId/report'
       path: '/audits/$runId/report'
@@ -1486,6 +1525,7 @@ const PublicSampleReportRouteWithChildren =
 
 interface PublicRouteChildren {
   PublicAcceptInviteRoute: typeof PublicAcceptInviteRoute
+  PublicApiDocsRoute: typeof PublicApiDocsRoute
   PublicFreeAuditRoute: typeof PublicFreeAuditRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicMfaRoute: typeof PublicMfaRoute
@@ -1502,6 +1542,7 @@ interface PublicRouteChildren {
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicAcceptInviteRoute: PublicAcceptInviteRoute,
+  PublicApiDocsRoute: PublicApiDocsRoute,
   PublicFreeAuditRoute: PublicFreeAuditRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicMfaRoute: PublicMfaRoute,
@@ -1648,6 +1689,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
   ApiPublicJobsMonitoringMonthlyRoute: ApiPublicJobsMonitoringMonthlyRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
+  ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
