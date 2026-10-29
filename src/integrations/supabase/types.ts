@@ -5495,6 +5495,10 @@ export type Database = {
         Args: { p_account: string; p_include_test?: boolean }
         Returns: Json
       }
+      enterprise_findings_summary: {
+        Args: { p_org: string; p_report: string }
+        Returns: Json
+      }
       enterprise_key_write: {
         Args: {
           p_actor?: string
@@ -5515,6 +5519,10 @@ export type Database = {
       enterprise_report_summary: {
         Args: { p_org: string; p_report?: string }
         Returns: Json
+      }
+      enterprise_sso_save: {
+        Args: { p_domain: string; p_org: string; p_provider: string }
+        Returns: undefined
       }
       exclusion_match_key: {
         Args: {
