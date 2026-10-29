@@ -31,6 +31,11 @@ code=$?
 [ $code -eq 0 ] || fail "Claim scrubber policy" "SQL score or private-access assertion failed"
 pass "Claim scrubber policy"
 
+out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/contracts_policy.sql" 2>&1)
+code=$?
+[ $code -eq 0 ] || fail "Contract policy" "SQL expected payment or private-access assertion failed"
+pass "Contract policy"
+
 python3 "$ROOT/tools/generate_synthetic_data.py" "$WORK/data" >/dev/null
 out=$(psql "$DB" -X -q -f "$WORK/data/hearing/audiology_rules_test.sql" 2>&1)
 echo "$out" | grep -q "AUDIOLOGY RULES PASSED" || fail "Audiology rules" "$(echo "$out" | grep -o 'AUDIOLOGY RULES FAILED.*' | head -1)"
