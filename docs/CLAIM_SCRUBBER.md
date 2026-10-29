@@ -23,7 +23,7 @@ Applied once each; **already applied—do not rerun**. The files below contain t
 - `src/lib/claims/{types,input,scoring}.ts`: types, validation, test-only scoring oracle.
 - `src/backend/fns/claim-scrubber.server.ts`: authenticated parsing/actions, tenant verification, private data and fixed-code failures.
 - `src/backend/fns/{parse-file,connectors,registry,daily-jobs,phi-rekey}.server.ts`, connector types, shared security: purpose dispatch, remitted modifiers, retention and authorization-key rotation.
-- `src/components/claims/ClaimScrubber.tsx`, portal Claims page and app/admin claims routes: worklist and correction/export controls.
+- `src/components/claims/ClaimScrubber.tsx`, portal/admin Claims pages and app/admin claims routes: worklist and correction/export controls.
 - Portal/Admin layouts, ConnectionsSettings and `src/lib/api.ts`: navigation and step-up wiring.
 - `tests/claim-scrubber*.test.ts`, `tests/sql/claim_scrubber_policy.sql`, `tools/ci_db_tests.sh`: durable parser, scoring and disposable SQL assertions.
 - Backend AGENTS and roadmap: isolation and remaining blockers.
@@ -35,7 +35,7 @@ All new tables have explicit grants and RLS. Owners/members access their practic
 No new credentials requested. Existing server-only `PHI_KEY`, `PHI_KEY_ID`, optional `PHI_KEYS_PREVIOUS`, and `PHI_SALT` are reused. No keys or raw PHI go to the browser, logs, analytics, AI or exports.
 
 ## Verification
-- 31 focused Vitest tests passed: scoring, thresholds, deduplication, top reasons, weekly eligibility oracle, draft parsers, file security, connector detection and formula-safe CSV.
+- 100 focused Vitest tests passed: scoring, thresholds, deduplication, top reasons, weekly eligibility oracle, draft parsers, file security, connector detection, formula-safe CSV, private-session gates and mocked denial of cross-tenant access for owner/member/coder/admin plus sales exclusion.
 - 6 Bun tests passed: historical 837P/835/CSV golden parsing and no client audit execution/private-key references.
 - Summit TEST synthetic database: planted MUE + missing diagnosis + missing required auth scored **75**; clean equivalent scored **0**. Atomic correction reevaluated 75→0 at revision 2. Zero score still showed incomplete coverage, not Ready.
 - Twenty temporary synthetic 835 lines yielded own-practice exact-modifier history of **50% denied / 20 lines**; different modifiers yielded no history. All temporary drafts, policy, claims and remittances were removed. Immutable audit entries recording synthetic correction/deletion remain by design.
