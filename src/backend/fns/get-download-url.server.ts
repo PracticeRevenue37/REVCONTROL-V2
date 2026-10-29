@@ -6,11 +6,12 @@ export { getHandler };
 
 // =====================================================================
 // Edge Function: get-download-url                           (PRD 13.2, 15)
-// Streams an uploaded file after a live access check and logs the access.
+// Returns a 60-second link right after a live access check and logs the access.
 //   { file_id }
 // Only users who may see PHI for that org (practice users, assigned coders, admins).
 // =====================================================================
 import { createClient } from "@supabase/supabase-js";
+import { OPEN_LINK_SECONDS } from "@/lib/file-security";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
                "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -36,10 +37,9 @@ Deno.serve(async (req) => {
   if (file.validation_status !== 'validated' || file.status === 'quarantined') return json({ error: 'File is not available for download.' }, 403);
   const logged = await db.from("audit_log").insert({ actor_id: u.user.id, org_id: file.org_id, action: "download_file", entity: "files", entity_id: file.id });
   if (logged.error) return json({ error: 'Download unavailable.' }, 503);
-  // Stream the bytes after the live check instead of handing out a reusable signed link.
-  const blob = await db.storage.from("uploads").download(file.storage_path);
-  if (blob.error || !blob.data) return json({ error: "Download unavailable." }, 503);
-  const name = String(file.original_name ?? "file").replace(/[^\w.\-]+/g, "_").slice(-120) || "file";
-  return new Response(blob.data, { headers: { ...CORS, "Content-Type": "application/octet-stream", "Cache-Control": "no-store",
-    "Content-Disposition": `attachment; filename="${name}"` } });
+  // Live check passed: hand out a 60-second link for the browser to open immediately (large files never pass through our server).
+  const signed = await db.storage.from("uploads").createSignedUrl(file.storage_path, OPEN_LINK_SECONDS, { download: true });
+  if (signed.error) return json({ error: "Could not create the download link" }, 500);
+  return json({ url: signed.data.signedUrl, expires_in: OPEN_LINK_SECONDS });
+});
 });

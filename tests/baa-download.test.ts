@@ -62,11 +62,11 @@ describe('signed BAA portal download', () => {
     expect((await handleBaaDownload(request())).status).toBe(503);
     expect(fixtures.sign).not.toHaveBeenCalled();
   });
-  it('streams the PDF after the live check (no reusable signed link) and logs only identifiers', async () => {
+  it('returns a 60-second link after the live check and logs only identifiers', async () => {
     const response = await handleBaaDownload(request());
     expect(response.status).toBe(200);
-    expect(response.headers.get('Content-Type')).toBe('application/pdf');
-    expect(fixtures.sign).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({ url: 'https://example.test/signed-synthetic', expires_in: 60 });
+    expect(fixtures.sign).toHaveBeenCalledWith(`${orgId}/baa/${agreementId}.pdf`, 60, { download: 'Signed-BAA.pdf' });
     expect(fixtures.log).toHaveBeenCalledWith({ actor_id: 'synthetic-owner', org_id: orgId, action: 'download_baa', entity: 'baa_agreements', entity_id: agreementId });
     expect(response.headers.get('Cache-Control')).toBe('no-store');
   });

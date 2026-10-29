@@ -1,6 +1,8 @@
 /** Content inspection shared by server ingestion paths. Does not trust MIME or extensions. */
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export const PHI_URL_SECONDS = 300;
+/** File/BAA links are issued only after a live access check and opened at once. */
+export const OPEN_LINK_SECONDS = 60;
 export type UploadKind = '837P' | '835' | 'CSV' | 'PDF' | 'PNG' | 'JPEG';
 export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind {
   if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) throw new Error('FILE_SIZE_REJECTED');

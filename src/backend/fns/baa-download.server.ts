@@ -1,5 +1,6 @@
 import { authenticatedSecurity } from './_shared/security.server';
 import { baaPdf } from './email-delivery.server';
+import { OPEN_LINK_SECONDS } from '@/lib/file-security';
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -7,7 +8,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 /**
  * Signed BAA PDF in the practice's private folder.
  * - action "store": owner, right after signing — saves the PDF and queues the signer's copy of the BAA email.
- * - action "download" (default): owner or admin, fresh step-up — logs then streams the PDF (no reusable link).
+ * - action "download" (default): owner or admin, fresh step-up — logs then returns a 60-second link opened immediately.
  */
 export async function handleBaaDownload(request: Request): Promise<Response> {
   if (request.method !== 'POST') return reply({ error: 'Method not allowed.' }, 405);
@@ -64,8 +65,9 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     }
     return reply({ ok: true, stored: true });
   }
-  return new Response(bytes, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store',
-    'Content-Disposition': 'attachment; filename="Signed-BAA.pdf"' } });
+  const signed = await storage.createSignedUrl(path, OPEN_LINK_SECONDS, { download: 'Signed-BAA.pdf' });
+  if (signed.error || !signed.data?.signedUrl) return reply({ error: 'Download unavailable.' }, 503);
+  return reply({ url: signed.data.signedUrl, expires_in: OPEN_LINK_SECONDS });
 }
 
 /** Unique BAA email recipients: signer and practice owner, once each (case-insensitive). */

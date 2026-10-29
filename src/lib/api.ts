@@ -42,18 +42,11 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
   return data as T;
 }
 
-/** Downloads a protected file: the server re-checks access on every open, so no reusable link exists. */
-export async function downloadProtected(fn: string, body: Record<string, unknown>, fallbackName: string) {
-  const res = await call(fn, body);
-  if (!res.ok) {
-    const err = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
-    throw new Error(err ?? `Request failed (${res.status})`);
-  }
-  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a"); a.href = url; a.download = name;
+/** Opens a protected file: the server checks access live, then returns a 60-second link used immediately. */
+export async function downloadProtected(fn: string, body: Record<string, unknown>, fileName: string) {
+  const { url } = await invoke<{ url: string }>(fn, body);
+  const a = document.createElement("a"); a.href = url; a.rel = "noreferrer"; a.download = fileName;
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-120);
