@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth } from "@/lib/auth";
 import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
-import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { Turnstile, useTurnstileSiteKey } from "@/components/Turnstile";
 import { securityRequest } from "@/lib/security-client";
 
 export default function Login() {
@@ -15,6 +15,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   const captchaRequired = !!TURNSTILE_SITE_KEY;
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);

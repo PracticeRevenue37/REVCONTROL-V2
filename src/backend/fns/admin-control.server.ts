@@ -36,7 +36,7 @@ export async function handleAdminControl(req: Request) {
     const { checkTurnstileSecret } = await import('@/lib/turnstile.server');
     const { turnstileSiteKey } = await import('@/lib/turnstile-keys');
     const secret = await checkTurnstileSecret();
-    const prodSiteKey = !!(import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined);
+    const prodSiteKey = !!process.env.TURNSTILE_SITE_KEY;
     const { data: sam } = await db.from('ref_datasets').select('version,loaded_at,status,error').eq('dataset', 'sam').maybeSingle();
     const fresh = !!sam?.loaded_at && Date.now() - new Date(sam.loaded_at).getTime() < 2 * 86400000;
     return response({

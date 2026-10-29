@@ -6,9 +6,10 @@ import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { securityRequest } from "@/lib/security-client";
 import { notifySecurityChange } from "@/lib/mfa-client";
-import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { Turnstile, useTurnstileSiteKey } from "@/components/Turnstile";
 
 export function Reset() {
+  const TURNSTILE_SITE_KEY = useTurnstileSiteKey();
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
