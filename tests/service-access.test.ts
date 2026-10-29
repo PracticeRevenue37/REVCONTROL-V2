@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const f = vi.hoisted(() => ({ getUser: vi.fn(), claims: vi.fn(), rpc: vi.fn() }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser: f.getUser, getClaims: f.claims }, rpc: f.rpc }) }));
 const { sensitiveServiceGuard } = await import('../src/backend/fns/_shared/security.server');
-const services = ['get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit'];
+const services = ['claim-scrubber','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit'];
 const req = (token?: string) => new Request('https://example.test/api/public/fn/test', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
 let role = 'practice_owner';
 beforeEach(() => {
