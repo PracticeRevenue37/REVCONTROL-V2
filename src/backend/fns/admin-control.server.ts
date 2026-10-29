@@ -34,13 +34,13 @@ export async function handleAdminControl(req: Request) {
   if (body.action === 'integrations') {
     // Read-only status; never returns key values or any part of them.
     const { checkTurnstileSecret } = await import('@/lib/turnstile.server');
-    const { turnstileSiteKey } = await import('@/lib/turnstile-keys');
+    const { turnstileSiteKey, usesTestKeys } = await import('@/lib/turnstile-keys');
     const secret = await checkTurnstileSecret();
     const prodSiteKey = !!process.env.TURNSTILE_SITE_KEY;
     const { data: sam } = await db.from('ref_datasets').select('version,loaded_at,status,error').eq('dataset', 'sam').maybeSingle();
     const fresh = !!sam?.loaded_at && Date.now() - new Date(sam.loaded_at).getTime() < 2 * 86400000;
     return response({
-      turnstile: { secret, site_key: prodSiteKey ? 'set' : 'missing', preview_test_keys: import.meta.env.DEV && !!turnstileSiteKey() },
+      turnstile: { secret, site_key: prodSiteKey ? 'set' : 'missing', preview_test_keys: usesTestKeys() },
       sam: { key: process.env.SAM_API_KEY ? 'set' : 'missing', status: sam?.status ?? 'never', error: sam?.error ?? null, version: sam?.version ?? null, loaded_at: sam?.loaded_at ?? null, fresh },
     });
   }
