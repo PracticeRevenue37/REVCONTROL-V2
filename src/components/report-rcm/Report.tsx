@@ -7,6 +7,7 @@ import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
 import { ensureStepUp } from "@/lib/security-client";
+import { validatedBrand,type PartnerBrand } from '@/lib/enterprise';
 
 function Rich({ text = "" }: { text?: string }) {
   return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
@@ -40,7 +41,7 @@ function Block({ b }: { b: RcmBlock }) {
   if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
   return null;
 }
-function Page({ report, page, search, category, mask }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string; category: string; mask: boolean }) {
+function Page({ report, page, search, category, mask,brand }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string; category: string; mask: boolean;brand?:PartnerBrand|null }) {
   const isApx = page.nav === 'Appendix'; const firstApx = report.pages.findIndex(p => p.nav === 'Appendix') + 1;
   const blocks = page.blocks;
   const renderBlocks = () => blocks.map((b, index) => {
@@ -53,12 +54,13 @@ function Page({ report, page, search, category, mask }: { report: RcmAuditReport
     return <Block key={index} b={b} />;
   });
   return <article className={`rcm-page ${page.number === 1 ? 'rcm-cover' : ''}`} id={`rcm-page-${page.number}`}>
-    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><img className="rcm-logo" src={revlensLogo.url} alt="REVLENS" /><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><img className="rcm-logo" src={revlensLogo.url} alt="REVLENS" /><div><b>{report.headerBrand}</b><small>{report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
+    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><img className="rcm-logo" src={brand?.logo_data??revlensLogo.url} alt={brand?.name??'REVLENS'} /><div><b>{brand?.name??report.headerBrand}</b><small>{brand?'REVLENS by UControl Billing':report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><img className="rcm-logo" src={brand?.logo_data??revlensLogo.url} alt={brand?.name??'REVLENS'} /><div><b>{brand?.name??report.headerBrand}</b><small>{brand?'REVLENS by UControl Billing':report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {brand?.name??report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
     <div className="rcm-page-body">{page.number !== 1 && <><div className="rcm-eyebrow">{page.eyebrow}</div><h1>{page.title}</h1></>}{renderBlocks()}</div>
     {page.number !== 1 && <footer className="rcm-page-footer"><span>{report.footer}</span><b>{page.number} / {report.pages.length}</b></footer>}
   </article>;
 }
-export function RcmReport({ report, sample = false }: { report: RcmAuditReport; sample?: boolean }) {
+export function RcmReport({ report, sample = false,partner }: { report: RcmAuditReport; sample?: boolean;partner?:PartnerBrand|null }) {
+  const brand=sample?null:validatedBrand(partner);
   const [section, setSection] = useState('2');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -72,14 +74,14 @@ export function RcmReport({ report, sample = false }: { report: RcmAuditReport; 
   const categories = useMemo(() => [...new Set(report.pages.filter(p => p.nav === 'Appendix').slice(0,3).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
   useEffect(() => { const previous = document.title; document.title = `${report.practiceName} — ${report.reportTitle} · REVLENS`; return () => {document.title = previous}; },[report]);
   function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
-  return <div className="rcm-report">
+  return <div className="rcm-report" ref={node=>{if(!node)return;if(brand){node.style.setProperty('--rcm-partner-primary',brand.primary_color);node.style.setProperty('--rcm-partner-accent',brand.accent_color);node.dataset.partner='true';}else{node.style.removeProperty('--rcm-partner-primary');node.style.removeProperty('--rcm-partner-accent');delete node.dataset.partner;}}}>
     <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => void unmask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={print}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={print}><Download size={16}/>Download PDF</Button></div></div>
     {securityError && <p role="alert" className="no-print">{securityError}</p>}
     {sample && <div className="rcm-sample no-print">{report.banner}</div>}
     <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>
       <main className="rcm-pages"><div className="rcm-mobile-toc no-print"><label htmlFor="rcm-section">CONTENTS</label><select id="rcm-section" value={section} onChange={e => jump(e.target.value)}>{toc.map(({nav,number})=><option key={number} value={number}>{nav}</option>)}</select></div>
         <div className="rcm-search no-print"><Search size={16}/><input aria-label="Search appendix" placeholder="Search appendix accounts, patients, categories…" value={search} onChange={e=>setSearch(e.target.value)} /><select aria-label="Appendix category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(v=><option key={v} value={v}>{v}</option>)}</select></div>
-        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search} category={category} mask={mask}/>)}</main>
+        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search} category={category} mask={mask} brand={brand}/>)}</main>
     </div>
   </div>;
 }

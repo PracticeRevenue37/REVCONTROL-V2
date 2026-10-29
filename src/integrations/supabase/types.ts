@@ -1616,6 +1616,283 @@ export type Database = {
           },
         ]
       }
+      enterprise_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      enterprise_clients: {
+        Row: {
+          group_id: string | null
+          linked_at: string
+          location_id: string | null
+          org_id: string
+          partner_id: string | null
+        }
+        Insert: {
+          group_id?: string | null
+          linked_at?: string
+          location_id?: string | null
+          org_id: string
+          partner_id?: string | null
+        }
+        Update: {
+          group_id?: string | null
+          linked_at?: string
+          location_id?: string | null
+          org_id?: string
+          partner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_clients_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_clients_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_clients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_clients_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_memberships: {
+        Row: {
+          account_id: string
+          active: boolean
+          role: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          active?: boolean
+          role: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          active?: boolean
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_memberships_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_pdf_links: {
+        Row: {
+          expires_at: string
+          key_id: string
+          org_id: string
+          report_id: string
+          token_hash: string
+        }
+        Insert: {
+          expires_at?: string
+          key_id: string
+          org_id: string
+          report_id: string
+          token_hash: string
+        }
+        Update: {
+          expires_at?: string
+          key_id?: string
+          org_id?: string
+          report_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_pdf_links_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "organization_api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_pdf_links_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_pdf_links_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_webhook_deliveries: {
+        Row: {
+          attempts: number
+          event_id: string
+          id: string
+          last_code: string | null
+          lease_id: string | null
+          locked_until: string | null
+          next_attempt_at: string
+          status: string
+          subscription_id: string
+        }
+        Insert: {
+          attempts?: number
+          event_id: string
+          id?: string
+          last_code?: string | null
+          lease_id?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          status?: string
+          subscription_id: string
+        }
+        Update: {
+          attempts?: number
+          event_id?: string
+          id?: string
+          last_code?: string | null
+          lease_id?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          status?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_webhook_deliveries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_webhook_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enterprise_webhook_deliveries_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_webhook_events: {
+        Row: {
+          created_at: string
+          entity_id: string
+          event: string
+          id: string
+          org_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          event: string
+          id?: string
+          org_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          event?: string
+          id?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_webhook_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          events: string[]
+          id: string
+          org_id: string
+          secret_enc: string
+          url: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events: string[]
+          id?: string
+          org_id: string
+          secret_enc: string
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          org_id?: string
+          secret_enc?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_webhooks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exclusion_checks: {
         Row: {
           checked_at: string | null
@@ -2385,6 +2662,99 @@ export type Database = {
           },
         ]
       }
+      organization_api_keys: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          key_hash: string
+          name: string
+          org_id: string
+          revoked_at: string | null
+          scopes: string[]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          key_hash: string
+          name: string
+          org_id: string
+          revoked_at?: string | null
+          scopes: string[]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          key_hash?: string
+          name?: string
+          org_id?: string
+          revoked_at?: string | null
+          scopes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_api_keys_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_api_keys_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_sso: {
+        Row: {
+          domain: string | null
+          org_id: string
+          provider_id: string | null
+          sso_only: boolean
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          domain?: string | null
+          org_id: string
+          provider_id?: string | null
+          sso_only?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          domain?: string | null
+          org_id?: string
+          provider_id?: string | null
+          sso_only?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_sso_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_sso_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           call_booked_at: string | null
@@ -2465,6 +2835,47 @@ export type Database = {
           utm?: Json | null
         }
         Relationships: []
+      }
+      partner_brands: {
+        Row: {
+          accent_color: string
+          account_id: string
+          custom_domain: string | null
+          domain_verified: boolean
+          logo_data: string | null
+          name: string
+          primary_color: string
+          updated_at: string
+        }
+        Insert: {
+          accent_color?: string
+          account_id: string
+          custom_domain?: string | null
+          domain_verified?: boolean
+          logo_data?: string | null
+          name: string
+          primary_color?: string
+          updated_at?: string
+        }
+        Update: {
+          accent_color?: string
+          account_id?: string
+          custom_domain?: string | null
+          domain_verified?: boolean
+          logo_data?: string | null
+          name?: string
+          primary_color?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_brands_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "enterprise_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payer_contracts: {
         Row: {
@@ -5055,6 +5466,68 @@ export type Database = {
       engine_underpayment_legacy: { Args: { p_run: string }; Returns: Json }
       engine_workflow: { Args: { p_run: string }; Returns: Json }
       enqueue_audit_run: { Args: { p_run: string }; Returns: number }
+      enterprise_brand: { Args: { p_org: string }; Returns: Json }
+      enterprise_claim_deliveries: {
+        Args: never
+        Returns: {
+          attempts: number
+          event_id: string
+          id: string
+          last_code: string | null
+          lease_id: string | null
+          locked_until: string | null
+          next_attempt_at: string
+          status: string
+          subscription_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "enterprise_webhook_deliveries"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      enterprise_configure: {
+        Args: { p_action: string; p_data: Json }
+        Returns: Json
+      }
+      enterprise_dashboard: {
+        Args: { p_account: string; p_include_test?: boolean }
+        Returns: Json
+      }
+      enterprise_findings_summary: {
+        Args: { p_org: string; p_report: string }
+        Returns: Json
+      }
+      enterprise_key_revoke: {
+        Args: { p_actor: string; p_key: string; p_org: string }
+        Returns: undefined
+      }
+      enterprise_key_write: {
+        Args: {
+          p_actor?: string
+          p_expires: string
+          p_hash: string
+          p_name: string
+          p_org: string
+          p_replace?: string
+          p_scopes: string[]
+        }
+        Returns: string
+      }
+      enterprise_manage_org: { Args: { p_org: string }; Returns: boolean }
+      enterprise_member: {
+        Args: { p_account: string; p_admin?: boolean }
+        Returns: boolean
+      }
+      enterprise_report_summary: {
+        Args: { p_org: string; p_report?: string }
+        Returns: Json
+      }
+      enterprise_sso_save: {
+        Args: { p_domain: string; p_org: string; p_provider: string }
+        Returns: undefined
+      }
       exclusion_match_key: {
         Args: {
           p_org: string

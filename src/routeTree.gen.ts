@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
+import { Route as PublicApiDocsRouteImport } from './routes/_public.api-docs'
 import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit'
 import { Route as PublicLoginRouteImport } from './routes/_public.login'
 import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
@@ -32,6 +33,7 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminClaimsRouteImport } from './routes/admin.claims'
 import { Route as AdminConnectionsRouteImport } from './routes/admin.connections'
 import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
+import { Route as AdminEnterpriseRouteImport } from './routes/admin.enterprise'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
@@ -49,6 +51,7 @@ import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppClaimsRouteImport } from './routes/app.claims'
 import { Route as AppContractsRouteImport } from './routes/app.contracts'
+import { Route as AppEnterpriseRouteImport } from './routes/app.enterprise'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppQuestionnaireRouteImport } from './routes/app.questionnaire'
 import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
@@ -77,6 +80,8 @@ import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audit
 import { Route as ApiPublicCronJobRouteImport } from './routes/api/public/cron/$job'
 import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
 import { Route as ApiPublicJobsMonitoringMonthlyRouteImport } from './routes/api/public/jobs/monitoring-monthly'
+import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
+import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
@@ -104,6 +109,11 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAcceptInviteRoute = PublicAcceptInviteRouteImport.update({
   id: '/accept-invite',
   path: '/accept-invite',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicApiDocsRoute = PublicApiDocsRouteImport.update({
+  id: '/api-docs',
+  path: '/api-docs',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicFreeAuditRoute = PublicFreeAuditRouteImport.update({
@@ -196,6 +206,11 @@ const AdminContractsRoute = AdminContractsRouteImport.update({
   path: '/contracts',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEnterpriseRoute = AdminEnterpriseRouteImport.update({
+  id: '/enterprise',
+  path: '/enterprise',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminExclusionsRoute = AdminExclusionsRouteImport.update({
   id: '/exclusions',
   path: '/exclusions',
@@ -279,6 +294,11 @@ const AppClaimsRoute = AppClaimsRouteImport.update({
 const AppContractsRoute = AppContractsRouteImport.update({
   id: '/contracts',
   path: '/contracts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEnterpriseRoute = AppEnterpriseRouteImport.update({
+  id: '/enterprise',
+  path: '/enterprise',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -425,6 +445,16 @@ const ApiPublicJobsMonitoringMonthlyRoute =
     path: '/api/public/jobs/monitoring-monthly',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1SplatRoute = ApiPublicV1SplatRouteImport.update({
+  id: '/api/public/v1/$',
+  path: '/api/public/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
+  id: '/api/public/v1/openapi',
+  path: '/api/public/v1/openapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAuditsRunIdReportRoute = AppAuditsRunIdReportRouteImport.update({
   id: '/audits/$runId/report',
   path: '/audits/$runId/report',
@@ -451,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/accept-invite': typeof PublicAcceptInviteRoute
+  '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
@@ -468,6 +499,7 @@ export interface FileRoutesByFullPath {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -484,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -514,6 +547,8 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
+  '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -521,6 +556,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/accept-invite': typeof PublicAcceptInviteRoute
+  '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
@@ -537,6 +573,7 @@ export interface FileRoutesByTo {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -553,6 +590,7 @@ export interface FileRoutesByTo {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -584,6 +622,8 @@ export interface FileRoutesByTo {
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
+  '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -595,6 +635,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/_public/accept-invite': typeof PublicAcceptInviteRoute
+  '/_public/api-docs': typeof PublicApiDocsRoute
   '/_public/free-audit': typeof PublicFreeAuditRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/mfa': typeof PublicMfaRoute
@@ -612,6 +653,7 @@ export interface FileRoutesById {
   '/admin/claims': typeof AdminClaimsRoute
   '/admin/connections': typeof AdminConnectionsRoute
   '/admin/contracts': typeof AdminContractsRoute
+  '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -628,6 +670,7 @@ export interface FileRoutesById {
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/contracts': typeof AppContractsRoute
+  '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
   '/app/questionnaire': typeof AppQuestionnaireRoute
   '/app/recovery': typeof AppRecoveryRoute
@@ -659,6 +702,8 @@ export interface FileRoutesById {
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
   '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
+  '/api/public/v1/$': typeof ApiPublicV1SplatRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
@@ -671,6 +716,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/accept-invite'
+    | '/api-docs'
     | '/free-audit'
     | '/login'
     | '/mfa'
@@ -688,6 +734,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -704,6 +751,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -734,6 +782,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
+    | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -741,6 +791,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invite'
+    | '/api-docs'
     | '/free-audit'
     | '/login'
     | '/mfa'
@@ -757,6 +808,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -773,6 +825,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -804,6 +857,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
+    | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -814,6 +869,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/_public/accept-invite'
+    | '/_public/api-docs'
     | '/_public/free-audit'
     | '/_public/login'
     | '/_public/mfa'
@@ -831,6 +887,7 @@ export interface FileRouteTypes {
     | '/admin/claims'
     | '/admin/connections'
     | '/admin/contracts'
+    | '/admin/enterprise'
     | '/admin/exclusions'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -847,6 +904,7 @@ export interface FileRouteTypes {
     | '/app/baa'
     | '/app/claims'
     | '/app/contracts'
+    | '/app/enterprise'
     | '/app/onboarding'
     | '/app/questionnaire'
     | '/app/recovery'
@@ -878,6 +936,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
     | '/api/public/jobs/monitoring-monthly'
+    | '/api/public/v1/$'
+    | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
@@ -900,6 +960,8 @@ export interface RootRouteChildren {
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
   ApiPublicJobsMonitoringMonthlyRoute: typeof ApiPublicJobsMonitoringMonthlyRoute
+  ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
+  ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -937,6 +999,13 @@ declare module '@tanstack/react-router' {
       path: '/accept-invite'
       fullPath: '/accept-invite'
       preLoaderRoute: typeof PublicAcceptInviteRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/api-docs': {
+      id: '/_public/api-docs'
+      path: '/api-docs'
+      fullPath: '/api-docs'
+      preLoaderRoute: typeof PublicApiDocsRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/free-audit': {
@@ -1065,6 +1134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminContractsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/enterprise': {
+      id: '/admin/enterprise'
+      path: '/enterprise'
+      fullPath: '/admin/enterprise'
+      preLoaderRoute: typeof AdminEnterpriseRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/exclusions': {
       id: '/admin/exclusions'
       path: '/exclusions'
@@ -1182,6 +1258,13 @@ declare module '@tanstack/react-router' {
       path: '/contracts'
       fullPath: '/app/contracts'
       preLoaderRoute: typeof AppContractsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/enterprise': {
+      id: '/app/enterprise'
+      path: '/enterprise'
+      fullPath: '/app/enterprise'
+      preLoaderRoute: typeof AppEnterpriseRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/onboarding': {
@@ -1380,6 +1463,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMonitoringMonthlyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/$': {
+      id: '/api/public/v1/$'
+      path: '/api/public/v1/$'
+      fullPath: '/api/public/v1/$'
+      preLoaderRoute: typeof ApiPublicV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/openapi': {
+      id: '/api/public/v1/openapi'
+      path: '/api/public/v1/openapi'
+      fullPath: '/api/public/v1/openapi'
+      preLoaderRoute: typeof ApiPublicV1OpenapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/audits/$runId/report': {
       id: '/app/audits/$runId/report'
       path: '/audits/$runId/report'
@@ -1428,6 +1525,7 @@ const PublicSampleReportRouteWithChildren =
 
 interface PublicRouteChildren {
   PublicAcceptInviteRoute: typeof PublicAcceptInviteRoute
+  PublicApiDocsRoute: typeof PublicApiDocsRoute
   PublicFreeAuditRoute: typeof PublicFreeAuditRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicMfaRoute: typeof PublicMfaRoute
@@ -1444,6 +1542,7 @@ interface PublicRouteChildren {
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicAcceptInviteRoute: PublicAcceptInviteRoute,
+  PublicApiDocsRoute: PublicApiDocsRoute,
   PublicFreeAuditRoute: PublicFreeAuditRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicMfaRoute: PublicMfaRoute,
@@ -1468,6 +1567,7 @@ interface AdminRouteChildren {
   AdminClaimsRoute: typeof AdminClaimsRoute
   AdminConnectionsRoute: typeof AdminConnectionsRoute
   AdminContractsRoute: typeof AdminContractsRoute
+  AdminEnterpriseRoute: typeof AdminEnterpriseRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
@@ -1492,6 +1592,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminClaimsRoute: AdminClaimsRoute,
   AdminConnectionsRoute: AdminConnectionsRoute,
   AdminContractsRoute: AdminContractsRoute,
+  AdminEnterpriseRoute: AdminEnterpriseRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
@@ -1529,6 +1630,7 @@ interface AppRouteChildren {
   AppBaaRoute: typeof AppBaaRoute
   AppClaimsRoute: typeof AppClaimsRoute
   AppContractsRoute: typeof AppContractsRoute
+  AppEnterpriseRoute: typeof AppEnterpriseRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionnaireRoute: typeof AppQuestionnaireRoute
   AppRecoveryRoute: typeof AppRecoveryRoute
@@ -1551,6 +1653,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBaaRoute: AppBaaRoute,
   AppClaimsRoute: AppClaimsRoute,
   AppContractsRoute: AppContractsRoute,
+  AppEnterpriseRoute: AppEnterpriseRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionnaireRoute: AppQuestionnaireRoute,
   AppRecoveryRoute: AppRecoveryRoute,
@@ -1585,6 +1688,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
   ApiPublicJobsMonitoringMonthlyRoute: ApiPublicJobsMonitoringMonthlyRoute,
+  ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
+  ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

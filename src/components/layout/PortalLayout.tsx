@@ -6,6 +6,7 @@ import { TourProvider } from "@/components/tour/TourProvider";
 import { AuditGuideLauncher } from "./AuditGuideLauncher";
 import { MfaRecommendation } from "@/components/security/MfaRecommendation";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
+import { PortalBrand } from '@/components/enterprise/PortalBrand';
 
 const NAV: WorkspaceItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, group: "Overview" },
@@ -20,6 +21,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app/onboarding", label: "Practice setup", icon: ListChecks, group: "Practice" },
   { to: "/app/questionnaire", label: "Workflow questions", icon: ClipboardList, group: "Practice" },
   { to: "/app/settings", label: "Settings", icon: Settings, group: "Account" },
+  { to: "/app/enterprise", label: "Groups & partners", icon: ClipboardList, group: "Account" },
   { to: "/app/support", label: "Help & support", icon: LifeBuoy, group: "Account" },
 ];
 
@@ -27,5 +29,5 @@ export function PortalLayout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => { dropTagsForPrivateArea(); }, []);
-  return <TourProvider><DashboardWorkspace area="practice" items={NAV}><MfaRecommendation /><Outlet /></DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
+  return <TourProvider><PortalBrand /><DashboardWorkspace area="practice" items={NAV}><MfaRecommendation /><Outlet /></DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
 }

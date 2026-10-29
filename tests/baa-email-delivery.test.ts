@@ -20,7 +20,7 @@ describe('BAA signed email', () => {
     });
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
-      const result = await processOutbox({ from } as never);
+      const result = await processOutbox({ from,rpc:async()=>({data:null,error:null}) } as never);
       expect(result.sent).toBe(1);
       const out = provider.deliver.mock.calls[0]?.[0];
       expect(out.subject).toBe('Your Business Associate Agreement with UControl Billing');

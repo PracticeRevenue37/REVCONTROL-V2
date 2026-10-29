@@ -5,11 +5,13 @@ import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { buildRcmReport, type AppealRow } from "@/lib/report-to-rcm";
 import { RcmReport } from "./Report";
 import { ensureStepUp } from "@/lib/security-client";
+import { validatedBrand,type PartnerBrand } from '@/lib/enterprise';
 
 /** Builds the sample-report design from an engine payload, mounts it print-only and opens the print dialog. */
 export function useRcmPdf(runId: string | undefined, payload: ReportPayload | null) {
   const [report, setReport] = useState<RcmAuditReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const [brand,setBrand]=useState<PartnerBrand|null>(null);
   useEffect(() => {
     if (!report) return;
     const done = () => setReport(null);
@@ -22,7 +24,11 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
     setBusy(true);
     try {
       await ensureStepUp();
-      await rpc("log_event", { p_action: "download_report", p_entity: "audit_runs", p_entity_id: runId }).catch(() => null);
+      await rpc("log_event", { p_action: "download_report", p_entity: "audit_runs", p_entity_id: runId });
+      const {supabase}=await import('@/lib/supabase');
+      const {data:run,error:runError}=await supabase.from('audit_runs').select('org_id').eq('id',runId).single();
+      if(runError||!run)throw new Error('Report unavailable');
+      setBrand(validatedBrand(await rpc('enterprise_brand',{p_org:run.org_id})));
       const load = async (kind: "denials" | "underpayments") => {
         const { supabase } = await import('@/lib/supabase');
         const { data, error } = await supabase.rpc('report_appeal_list', { p_run: runId, p_kind: kind });
@@ -33,9 +39,9 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
       setReport(buildRcmReport(payload, { denials: denials ?? [], underpayments: underpayments ?? [] }));
     } catch { setReport(null); } finally { setBusy(false); }
   }, [payload, runId]);
-  return { download, busy, printing: !!report, copy: report ? <RcmPrintCopy report={report} /> : null };
+  return { download, busy, printing: !!report, copy: report ? <RcmPrintCopy report={report} partner={brand}/> : null };
 }
 
-export function RcmPrintCopy({ report }: { report: RcmAuditReport }) {
-  return <div className="rcm-print-copy print-only" aria-hidden="true"><RcmReport report={report} /></div>;
+export function RcmPrintCopy({ report,partner }: { report: RcmAuditReport;partner?:PartnerBrand|null }) {
+  return <div className="rcm-print-copy print-only" aria-hidden="true"><RcmReport report={report} partner={partner}/></div>;
 }

@@ -3,14 +3,16 @@
 // dollar amounts — they link to the secure portal instead.
 export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
+import { validatedBrand,type PartnerBrand } from './enterprise';
 
-const C = { ink: "#111111", cream: "#F7F2E8", orange: "#F26A21", body: "#2B2F36", muted: "#5B6676", line: "#E6DFD2" };
+const COLORS = { ink: "#111111", cream: "#F7F2E8", orange: "#F26A21", body: "#2B2F36", muted: "#5B6676", line: "#E6DFD2" };
 export const SUPPORT = "support@ucontrolbilling.com";
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]??c));
 
 type Block = { kind: "p"; text: string } | { kind: "list"; items: string[] } | { kind: "button"; label: string; href: string } | { kind: "note"; text: string };
 
-export function layout(title: string, blocks: Block[]): { html: string; text: string } {
+export function layout(title: string, blocks: Block[], partner?:PartnerBrand|null): { html: string; text: string } {
+  const brand=validatedBrand(partner),C={...COLORS,ink:brand?.primary_color??COLORS.ink,orange:brand?.accent_color??COLORS.orange};
   const body = blocks.map((b) => {
     if (b.kind === "p") return `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:${C.body}">${esc(b.text)}</p>`;
     if (b.kind === "note") return `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:${C.muted}">${esc(b.text)}</p>`;
@@ -24,7 +26,7 @@ export function layout(title: string, blocks: Block[]): { html: string; text: st
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden">
 <tr><td style="background:${C.ink};padding:20px 28px">
-  <span style="font-size:22px;font-weight:700;letter-spacing:1px;color:#ffffff">REV<span style="color:${C.orange}">LENS</span></span>
+  ${brand?.logo_data?`<img src="${esc(brand.logo_data)}" alt="${esc(brand.name)}" width="90" style="max-height:48px;object-fit:contain">`:''}<span style="font-size:22px;font-weight:700;letter-spacing:0;color:#ffffff">${brand?esc(brand.name):`REV<span style="color:${C.orange}">LENS</span>`}</span>
   <span style="display:block;font-size:12px;color:#d9d4ca">by UControl Billing · Revenue Cycle Management</span></td></tr>
 <tr><td style="padding:28px">
   <h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${C.ink}">${esc(title)}</h1>
@@ -33,7 +35,7 @@ export function layout(title: string, blocks: Block[]): { html: string; text: st
   REVLENS by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
   You received this email because you have an account on the REVLENS audit platform. For your privacy, this email never contains patient information.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [title, "", ...blocks.map((b) => b.kind === "list" ? b.items.map((i, n) => `${n + 1}. ${i}`).join("\n") : b.kind === "button" ? `${b.label}: ${b.href}` : b.text),
+  const text = [brand?.name??'REVLENS',title, "", ...blocks.map((b) => b.kind === "list" ? b.items.map((i, n) => `${n + 1}. ${i}`).join("\n") : b.kind === "button" ? `${b.label}: ${b.href}` : b.text),
     "", "—", `REVLENS by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
     "You received this email because you have an account on the REVLENS audit platform."].join("\n\n").replace(/\n{3,}/g, "\n\n");
   return { html, text };
@@ -44,10 +46,10 @@ const NEXT = ["Complete your practice profile", "Sign the Business Associate Agr
 export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.";
 
 /** Every template. `base` is the portal origin; paths are fixed per template (never taken from row data). */
-export function renderEmail(template: string, d: EmailData, base: string): RenderedEmail {
+export function renderEmail(template: string, d: EmailData, base: string,partner?:PartnerBrand|null): RenderedEmail {
   const u = (p: string) => `${base}${p}`;
   const practice = d.practice ?? "your practice";
-  const mk = (subject: string, title: string, blocks: Block[]) => ({ subject, ...layout(title, blocks) });
+  const mk = (subject: string, title: string, blocks: Block[]) => ({ subject, ...layout(title, blocks,partner) });
   switch (template) {
     case "welcome": return mk("Welcome to REVLENS – your account is ready", "Welcome aboard — your account is ready", [
       { kind: "p", text: `${d.name ? `Hi ${d.name},` : "Hello,"}` },

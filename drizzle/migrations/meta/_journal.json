@@ -505,6 +505,27 @@
       "when": 1793275247966,
       "tag": "0071_coder_prompt_latest_certification",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1793275941793,
+      "tag": "0072_enterprise_groups_partner_api",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1793276091194,
+      "tag": "0073_enterprise_safe_summaries_sso",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1793276427794,
+      "tag": "0074_enterprise_api_integrity",
+      "breakpoints": true
     }
   ]
 }

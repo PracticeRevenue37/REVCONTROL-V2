@@ -1,0 +1,460 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "REVLENS Organization API",
+    "version": "1.0.0",
+    "description": "Read-only published financial summaries. Keys belong to one organization and have explicit scopes. No PHI. Webhook delivery is inactive until a DNS-safe delivery service and signing encryption are configured."
+  },
+  "paths": {
+    "/api/public/v1/audits": {
+      "get": {
+        "operationId": "list_published_audit_versions",
+        "summary": "List published audit versions",
+        "description": "Required scope: audits:read. Only this key's organization. Published, unheld reports only. No PHI. Limit 60 requests/minute per key.",
+        "security": [
+          {
+            "organizationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional assertion; must match the credential organization."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe summary or PDF link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditSummary"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "next_offset": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Missing, expired or revoked key"
+          },
+          "403": {
+            "description": "Wrong organization or scope"
+          },
+          "404": {
+            "description": "Missing, held or unpublished report"
+          },
+          "429": {
+            "description": "Persistent rate limit exceeded"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/public/v1/audits/{report_id}": {
+      "get": {
+        "operationId": "read_a_published_audit_summary",
+        "summary": "Read a published audit summary",
+        "description": "Required scope: audits:read. Only this key's organization. Published, unheld reports only. No PHI. Limit 60 requests/minute per key.",
+        "security": [
+          {
+            "organizationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional assertion; must match the credential organization."
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe summary or PDF link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Missing, expired or revoked key"
+          },
+          "403": {
+            "description": "Wrong organization or scope"
+          },
+          "404": {
+            "description": "Missing, held or unpublished report"
+          },
+          "429": {
+            "description": "Persistent rate limit exceeded"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/public/v1/findings/{report_id}": {
+      "get": {
+        "operationId": "read_counts_by_engine_and_severity",
+        "summary": "Read counts by engine and severity",
+        "description": "Required scope: findings:read. Only this key's organization. Published, unheld reports only. No PHI. Limit 60 requests/minute per key.",
+        "security": [
+          {
+            "organizationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional assertion; must match the credential organization."
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe summary or PDF link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "engine": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high",
+                              "critical"
+                            ]
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Missing, expired or revoked key"
+          },
+          "403": {
+            "description": "Wrong organization or scope"
+          },
+          "404": {
+            "description": "Missing, held or unpublished report"
+          },
+          "429": {
+            "description": "Persistent rate limit exceeded"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/public/v1/reports/{report_id}/pdf-link": {
+      "get": {
+        "operationId": "get_a_five_minute_aggregate_only_branded_pdf_link",
+        "summary": "Get a five-minute aggregate-only branded PDF link",
+        "description": "Required scope: reports:read. Only this key's organization. Published, unheld reports only. No PHI. Limit 60 requests/minute per key.",
+        "security": [
+          {
+            "organizationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional assertion; must match the credential organization."
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe summary or PDF link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Missing, expired or revoked key"
+          },
+          "403": {
+            "description": "Wrong organization or scope"
+          },
+          "404": {
+            "description": "Missing, held or unpublished report"
+          },
+          "429": {
+            "description": "Persistent rate limit exceeded"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/public/v1/pdf/{ticket}": {
+      "get": {
+        "summary": "Download an aggregate-only PDF",
+        "description": "Bearer capability valid for at most 300 seconds. Revocation or key expiry also invalidates it. No private storage URL or patient-level PDF. Do not log this path. Limit 30 downloads/minute per key.",
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branded aggregate PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired, revoked, or report unpublished"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "organizationKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Organization-scoped API key; copy once at creation, rotate/revoke in Groups & partners. Never put keys in URLs."
+      }
+    },
+    "schemas": {
+      "AuditSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "report_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "opportunity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "underpayments": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "recoverable_denials": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "findings": {
+            "type": "integer"
+          }
+        }
+      },
+      "WebhookEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "report.published",
+              "appeal.updated",
+              "sync.failed"
+            ]
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-webhooks": {
+    "events": [
+      "report.published",
+      "appeal.updated",
+      "sync.failed"
+    ],
+    "status": "Disabled pending safe outbound delivery",
+    "signature": "Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature; sign the unmodified JSON bytes. Reject timestamps older than five minutes and deduplicate event IDs.",
+    "delivery": "At least once; maximum six attempts, delays 60/120/240/480/960 seconds; two-minute leases. Test practices do not send externally."
+  }
+}
