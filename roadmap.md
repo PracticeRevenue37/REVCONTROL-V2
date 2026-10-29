@@ -1,8 +1,9 @@
 # Current request
-- [ ] Payer contracts: dated contract setup, schedule/locality references, explicit reduction/modifier/carve-out terms.
-- [ ] Expected payment: SQL calculation trace and contract-aware underpayment path with identical no-contract results.
-- [ ] Contract variance/health: published-only practice analytics, masked payer export and Medicare benchmark comparison.
-- [ ] Contract verification: synthetic Blue Cross golden parity, two-procedure reductions, access/rounding/immutability checks, cleanup and migration report.
+- [x] Payer contracts: dated setup, schedule/locality import, explicit reduction/modifier/carve-out terms.
+- [x] Expected payment: SQL traces and contract-aware path; Summit TEST Blue Cross and no-contract baseline 130 lines/$861.02.
+- [x] Contract variance/health: publication-gated practice analytics, masked export and Medicare benchmark comparison.
+- [x] Contract verification: synthetic $200/$50 and modifier-adjusted $75/$200; 26 focused tests; mocked 390/1024/1440 save/readback/export; numbered migrations and docs.
+- [ ] Contract release verification — blocked: authentic owner/admin/coder sessions, disposable full DB CI and validated CMS locality coverage unavailable; not published.
 - [x] Claim scrubber: isolated 837P/CSV intake and purpose-aware connector dispatch; shared references, no audit-engine changes.
 - [x] Claim scrubber: persisted SQL 0–100 scores, top three reasons, own-practice exact-modifier 835 history and corrections.
 - [x] Claim scrubber: risk worklist, versioned corrected/submitted tracking, audited masked export and weekly estimated prevention.
