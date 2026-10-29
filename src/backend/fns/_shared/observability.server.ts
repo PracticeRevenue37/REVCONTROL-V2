@@ -73,3 +73,19 @@ export async function recordSecurityEvent(kind: SecurityEventKind, ids: { userId
     await supabaseAdmin.from('security_events').insert({ kind, user_id: ids.userId ?? null, email_hash: ids.emailHash ?? null, ip_hash: ids.ipHash ?? null });
   } catch { /* ignore */ }
 }
+
+export type ServerErrorSource = 'rpc' | 'service' | 'request' | 'test';
+const clean = (v: string, re: RegExp, max: number, fallback: string) => { const s = v.slice(0, max); return re.test(s) ? s : fallback; };
+
+/** One fixed-field row in server_errors (code, function, time, org). Never message text or PHI. Never throws. */
+export async function recordServerError(e: { source: ServerErrorSource; fn: string; code: string; orgId?: string | null }) {
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    await supabaseAdmin.from('server_errors').insert({
+      source: e.source,
+      fn: clean(e.fn, /^[A-Za-z0-9_./: -]{1,120}$/, 120, 'unknown'),
+      code: clean(e.code, /^[A-Za-z0-9_]{1,40}$/, 40, 'UNKNOWN'),
+      org_id: e.orgId && /^[0-9a-f-]{36}$/i.test(e.orgId) ? e.orgId : null,
+    });
+  } catch { /* monitoring must never break the request */ }
+}
