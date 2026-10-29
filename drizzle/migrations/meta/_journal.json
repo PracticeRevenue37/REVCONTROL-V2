@@ -393,6 +393,13 @@
       "when": 1793271615882,
       "tag": "0055_pre_submission_claim_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1793271715924,
+      "tag": "0056_pre_submission_access_and_snapshot_integrity",
+      "breakpoints": true
     }
   ]
 }
