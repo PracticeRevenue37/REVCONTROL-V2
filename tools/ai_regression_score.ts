@@ -31,9 +31,9 @@ export function score(cases: { expected: Expected; billedEm: string | null; revi
     for (const p of got) if(!expected.has(p)) prTotal++;
   }
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 100);
-  return { em_pct: pct(emOk, emTotal), procedure_pct: pct(prOk, prTotal), em: `${emOk}/${emTotal}`, procedures: `${prOk}/${prTotal}` };
+  return { em_pct: pct(emOk, emTotal), procedure_pct: pct(prOk, prTotal), em_total:emTotal,procedure_total:prTotal,failed_cases:cases.filter(c=>!c.review).length, em: `${emOk}/${emTotal}`, procedures: `${prOk}/${prTotal}` };
 }
 
-export function passes(s: { em_pct: number; procedure_pct: number }, t: { em_pct: number; procedure_pct: number }) {
-  return s.em_pct >= t.em_pct && s.procedure_pct >= t.procedure_pct;
+export function passes(s: { em_pct: number; procedure_pct: number;em_total:number;procedure_total:number;failed_cases:number }, t: { em_pct: number; procedure_pct: number }) {
+  return s.em_total>0&&s.procedure_total>0&&s.failed_cases===0&&s.em_pct >= t.em_pct && s.procedure_pct >= t.procedure_pct;
 }

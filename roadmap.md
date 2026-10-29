@@ -1,7 +1,8 @@
 # Current request
-- [ ] Coder QA: exact verified note evidence and confidence, keyboard decisions and encounter timing.
-- [ ] Coder learning: prompt/type agreement and rejection reasons; due-date queue and personal throughput.
-- [ ] Prompt promotion: server-enforced regression gate at E/M 90%, procedures 95%; synthetic verification and migration report.
+- [x] Coder QA: exact existing-span validation and confidence, keyboard decisions and active timing; synthetic 390/1024/1440 journey passed.
+- [x] Coder learning: prompt/type attribution, controlled rejection reasons, 3-business-day queue and personal 30-day metrics.
+- [x] Prompt promotion: SQL current-fixture 90%/95% gate, immutable prompts and trusted-only evaluation storage; migrations listed in docs/CODER_QA.md.
+- [ ] Coder QA release — blocked: approved AI processing path for new span generation/trusted runner, authentic coder/admin sessions and disposable database CI unavailable. No publish.
 - [x] Payer contracts: dated setup, schedule/locality import, explicit reduction/modifier/carve-out terms.
 - [x] Expected payment: SQL traces and contract-aware path; Summit TEST Blue Cross and no-contract baseline 130 lines/$861.02.
 - [x] Contract variance/health: publication-gated practice analytics, masked export and Medicare benchmark comparison.
