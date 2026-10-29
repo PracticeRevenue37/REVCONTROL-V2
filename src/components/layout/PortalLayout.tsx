@@ -7,6 +7,7 @@ import { AuditGuideLauncher } from "./AuditGuideLauncher";
 import { MfaRecommendation } from "@/components/security/MfaRecommendation";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
 import { PortalBrand } from '@/components/enterprise/PortalBrand';
+import { TestOrgBanner } from "@/components/ui/TestBadge";
 
 const NAV: WorkspaceItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, group: "Overview" },
@@ -30,5 +31,5 @@ export function PortalLayout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => { dropTagsForPrivateArea(); }, []);
-  return <TourProvider><PortalBrand /><DashboardWorkspace area="practice" items={NAV}><MfaRecommendation /><Outlet /></DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
+  return <TourProvider><PortalBrand /><DashboardWorkspace area="practice" items={NAV}><TestOrgBanner /><MfaRecommendation /><Outlet /></DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
 }

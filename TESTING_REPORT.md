@@ -130,3 +130,23 @@ Python syntax and seven production-refusal tests PASS. No application changes ma
 | Admin resets practice user and coder: sessions end, email queued, setup required | BLOCKED – needs live admin with code + test users |
 | Staff aal1 redirected to /mfa on admin routes | PASS (code path: guards + dashboard/security gates navigate to /mfa); live check BLOCKED |
 | Coder/sales open My account; no Turn off | BLOCKED live; code shows staff message instead of Turn off |
+
+## 2026-10-29 — Test-organization uploads and 60-second download links
+
+Setup: "Accept real uploads" = Off (checked live). Test flag set only on the practice of the fizarashid456 account; the fizarashid995 practice stays real (`is_test=false`). The flag is changed only through `admin_set_org_test` (admin + step-up, audit-logged).
+
+Live database, changes rolled back afterwards (nothing saved), checked as each user:
+
+| Case | uploads_open() (UI + server gate) | Storage insert (uploads bucket policy) | register_file (server) |
+|---|---|---|---|
+| Test practice (fizarashid456) | true | ALLOWED | passed the upload gate (stopped later at the synthetic probe's report type) |
+| Real practice (fizarashid995) | false | BLOCKED (42501) | BLOCKED: "Uploads open soon…" |
+
+Badges: "TEST ORGANIZATION" in the admin organisation list and detail page, and a banner at the top of the Test practice's portal.
+
+Downloads: access is checked again each time a file or BAA is opened (current membership/role); removed users get "Access removed" (unit tests). After the check, a 60-second link is issued. A synthetic 40 MB PDF (no patient data) downloaded intact in 5.9 s through a 60-second link; the same link returned 400 after 65 s; the file was deleted afterwards.
+
+Not verified: the upload page in a browser signed in as each user; a removed user clicking a link in the browser.
+
+## 2026-10-29 — SAM.gov reload
+Live start step (download + unpack) no longer exceeds the worker memory limit. The automatic step chain was cut off at ~138 s (gateway 524), so the remaining steps were driven one at a time with the operator-only single-step mode. Result: version SAM_Exclusions_Public_Extract_V2_26302.ZIP, 133,901 active individual rows, loaded 16:24:34 UTC, no leftover staging files. Peak memory was not measurable from the available logs.

@@ -40,6 +40,9 @@ async function samStep(request: Request, token: string, db: any) {
     console.log(JSON.stringify({ cron: "daily-sam", status: "failed", phase: s.phase ?? "start", code }));
     return Response.json({ job: "daily-sam", status: "failed", code }, { status: 500 });
   }
+  // shortcut: single-step mode (service key only) lets an operator drive a long reload one short request at a time;
+  // the nested chain can exceed the ~100 s request limit for the full SAM list.
+  if ((s as { single?: boolean }).single && token === process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ job: "daily-sam", status: "step", next });
   const res = await fetch(request.url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(next) });
   return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/json" } });
 }
