@@ -34,7 +34,7 @@ export async function handleAdminControl(req: Request) {
   if (body.action === 'integrations') {
     // Read-only status; never returns key values or any part of them.
     const { checkTurnstileSecret } = await import('@/lib/turnstile.server');
-    const { turnstileSiteKey } = await import('@/lib/turnstile-keys');
+    const { turnstileSiteKey, usesTestKeys } = await import('@/lib/turnstile-keys');
     const secret = await checkTurnstileSecret();
     const prodSiteKey = !!process.env.TURNSTILE_SITE_KEY;
     const { data: sam } = await db.from('ref_datasets').select('version,loaded_at,status,error').eq('dataset', 'sam').maybeSingle();
