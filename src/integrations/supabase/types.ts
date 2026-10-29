@@ -3156,6 +3156,51 @@ export type Database = {
         }
         Relationships: []
       }
+      ref_sam: {
+        Row: {
+          active_date: string | null
+          agency: string | null
+          excl_program: string | null
+          excl_type: string | null
+          first_name: string | null
+          last_name: string | null
+          mid_name: string | null
+          npi: string | null
+          sam_number: string | null
+          state: string | null
+          termination_date: string | null
+          version: string | null
+        }
+        Insert: {
+          active_date?: string | null
+          agency?: string | null
+          excl_program?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          sam_number?: string | null
+          state?: string | null
+          termination_date?: string | null
+          version?: string | null
+        }
+        Update: {
+          active_date?: string | null
+          agency?: string | null
+          excl_program?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          sam_number?: string | null
+          state?: string | null
+          termination_date?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
       remits: {
         Row: {
           adjustments: Json | null
@@ -4588,6 +4633,7 @@ export type Database = {
       }
       score_audit: { Args: { p_run: string }; Returns: Json }
       score_tier2: { Args: { p_run: string }; Returns: Json }
+      screen_sam: { Args: { p_run: string }; Returns: Json }
       security_active_sessions: {
         Args: never
         Returns: {
