@@ -5012,6 +5012,14 @@ export type Database = {
       score_tier2: { Args: { p_run: string }; Returns: Json }
       screen_sam: { Args: { p_run: string }; Returns: Json }
       scrub_can_access: { Args: { p_org: string }; Returns: boolean }
+      scrub_connection_purpose: {
+        Args: { p_connection: string; p_purpose: string }
+        Returns: undefined
+      }
+      scrub_evaluate: {
+        Args: { p_claim: string; p_on?: string }
+        Returns: Json
+      }
       scrub_factor: {
         Args: {
           b: boolean
@@ -5025,8 +5033,20 @@ export type Database = {
         }
         Returns: Json
       }
+      scrub_history: {
+        Args: {
+          p_cpt: string
+          p_mods: string[]
+          p_on: string
+          p_org: string
+          p_payer: string
+        }
+        Returns: Json
+      }
       scrub_mods: { Args: { p: string[] }; Returns: string[] }
       scrub_score: { Args: { p: Json }; Returns: number }
+      scrub_summary: { Args: { p_org: string }; Returns: Json }
+      scrub_worklist: { Args: { p_org: string }; Returns: Json }
       security_active_sessions: {
         Args: never
         Returns: {
