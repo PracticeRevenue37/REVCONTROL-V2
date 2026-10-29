@@ -533,6 +533,13 @@
       "when": 1793277697884,
       "tag": "0075_product_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1793278351139,
+      "tag": "0076_report_history_withdrawal_guard",
+      "breakpoints": true
     }
   ]
 }
