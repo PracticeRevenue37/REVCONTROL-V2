@@ -1,4 +1,7 @@
 # Current request
+- [ ] Coder QA: exact verified note evidence and confidence, keyboard decisions and encounter timing.
+- [ ] Coder learning: prompt/type agreement and rejection reasons; due-date queue and personal throughput.
+- [ ] Prompt promotion: server-enforced regression gate at E/M 90%, procedures 95%; synthetic verification and migration report.
 - [x] Payer contracts: dated setup, schedule/locality import, explicit reduction/modifier/carve-out terms.
 - [x] Expected payment: SQL traces and contract-aware path; Summit TEST Blue Cross and no-contract baseline 130 lines/$861.02.
 - [x] Contract variance/health: publication-gated practice analytics, masked export and Medicare benchmark comparison.
