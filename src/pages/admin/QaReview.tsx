@@ -87,13 +87,13 @@ export default function QaReview() {
         {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
         {timer.error && <Alert kind="warning">{timer.error}</Alert>}
         <div className="grid gap-4 lg:grid-cols-2">
-          <div data-tour="qa-note" className="max-h-[75vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4 font-mono text-sm whitespace-pre-wrap">
+          <div data-tour="qa-note" className="max-h-[75vh] overflow-y-auto rounded-md border border-border bg-card p-4 font-mono text-sm whitespace-pre-wrap">
             {d.encounter.note_status === "unavailable" ? <Alert kind="warning">The practice marked this note as unavailable.</Alert>
               : note.loading ? "Loading note..." : note.error ? <Alert kind="error">{note.error}</Alert>
               : highlighted.map((part, i) => (part.highlight ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>))}
           </div>
           <div className="max-h-[75vh] space-y-4 overflow-y-auto">
-            <div className="rounded-md border border-slate-200 bg-white p-4 text-sm">
+            <div className="rounded-md border border-border bg-card p-4 text-sm">
               <div className="mb-2 font-medium">Billed vs AI-supported</div>
               <table className="w-full"><thead><tr className="text-left text-xs text-slate-500"><th>Billed</th><th>Units</th><th>Dx</th><th>AI supported</th></tr></thead>
                 <tbody>{d.billed_lines.map((l, i) => {
@@ -118,10 +118,10 @@ export default function QaReview() {
                 {i===sel && spans.length===0 && <p className="text-sm text-muted-foreground">Verified evidence unavailable.</p>}
                 {f.decisions.map((q, j) => <div key={j} className="mt-1 text-xs text-slate-500">{q.second ? "Second review" : "Decision"}: {q.decision} by {q.coder}{q.reason ? ` - ${q.reason}` : ""}</div>)}
                 {f.status === "open" ? (
-                  <div className="mt-3 flex gap-2">
-                    <Button disabled={busy} className="!py-1" onClick={() => decide(f, "accept")}>Accept (a)</Button>
-                    <Button variant="secondary" disabled={busy} className="!py-1" onClick={() => { setForm({ supported: f.evidence?.supported ?? "", variance: f.evidence?.variance ?? "", rationale: f.detail ?? "" }); setModal({ kind: "edit", f }); }}>Edit (e)</Button>
-                    <Button variant="secondary" disabled={busy} className="!py-1" onClick={() => { setForm({}); setModal({ kind: "reject", f }); }}>Reject (r)</Button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button disabled={busy} className="!py-1" onClick={() => decide(f, "accept")} title="Accept (A)">Accept</Button>
+                    <Button variant="secondary" disabled={busy} className="!py-1" onClick={() => { setForm({ supported: f.evidence?.supported ?? "", variance: f.evidence?.variance ?? "", rationale: f.detail ?? "" }); setModal({ kind: "edit", f }); }} title="Edit (E)">Edit</Button>
+                    <Button variant="secondary" disabled={busy} className="!py-1" onClick={() => { setForm({}); setModal({ kind: "reject", f }); }} title="Reject (R)">Reject</Button>
                   </div>
                 ) : <div className="mt-2"><Badge tone={f.status === "qa_rejected" ? "gray" : "green"}>{f.status.replace("qa_", "")}</Badge></div>}
               </div>
