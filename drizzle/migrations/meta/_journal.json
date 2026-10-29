@@ -337,6 +337,13 @@
       "when": 1793203940456,
       "tag": "0047_practice_side_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1793261496300,
+      "tag": "0048_sam_daily_extract",
+      "breakpoints": true
     }
   ]
 }

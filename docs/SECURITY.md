@@ -23,7 +23,7 @@ Last updated: 2026-10-28. Synthetic data only is used for testing; never test ag
 |---|---|
 | Account lockout | 5 failed sign-ins within 15 minutes → sign-in paused for 15 minutes (the 6th attempt is refused). The user is emailed (link only, no details) and `account_locked` is written to `security_events`. Keyed by a salted hash of the email, so it reveals nothing about whether an account exists. Admins can unlock early from Admin → Users (step-up required, audit-logged as `unlock_account`). |
 | Sign-in throttles | Per IP 60 / 15 min; per email 40 / 15 min; one attempt in flight per account. |
-| CAPTCHA | Cloudflare Turnstile after 3 failures when `TURNSTILE_SECRET_KEY` is configured. |
+| CAPTCHA | Cloudflare Turnstile on every sign-in, sign-in link, password reset and sign-up (free-audit form), verified server-side, when `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` are set; preview uses Cloudflare test keys. |
 | Password reset / magic link | Per IP 10 / 15 min; per email 3 / 15 min. Generic responses. |
 | Invitations | 20 per inviter per hour (practice and staff invites). |
 | Other server actions | Persistent atomic rate buckets (`security_take_rate`) e.g. test email 5/hour. |
@@ -78,7 +78,7 @@ Sent on every response (`src/lib/security-headers.ts`, applied in `src/start.ts`
 
 ## 8. Secrets and environments
 
-- Secrets live only in server environment variables (`PHI_KEY`, `PHI_KEY_ID`, `PHI_KEYS_PREVIOUS`, `PHI_SALT`, email provider keys, `SENTRY_DSN`, `SLACK_WEBHOOK_URL`, `TURNSTILE_SECRET_KEY`, AI key). The browser receives only the publishable database key.
+- Secrets live only in server environment variables (`PHI_KEY`, `PHI_KEY_ID`, `PHI_KEYS_PREVIOUS`, `PHI_SALT`, email provider keys, `SENTRY_DSN`, `SLACK_WEBHOOK_URL`, `TURNSTILE_SECRET_KEY`, `SAM_API_KEY`, AI key). The browser receives only the publishable database key.
 - Missing optional keys switch the feature off and Admin shows it as not connected.
 - Development / staging / production are separated (`docs/ENVIRONMENTS.md`); non-production suppresses real email, ad tags and CRM sync.
 

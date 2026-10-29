@@ -2,7 +2,7 @@
 // At most one alert per type per hour (claim_ops_alert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
@@ -29,12 +29,19 @@ export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: s
   return out;
 }
 
+/** Count-only alert text for a SAM reload error code; null when no key action is needed. */
+export function samKeyAlert(code: string | null): string | null {
+  if (code === 'SAM_KEY_REJECTED') return 'SAM.gov rejected the API key. Renew the key at SAM.gov and replace SAM_API_KEY; the last loaded SAM list is still in use.';
+  if (code === 'SAM_KEY_MISSING') return 'The SAM.gov API key is not set, so the daily SAM exclusions list cannot reload.';
+  return null;
+}
+
 const TITLES: Record<AlertKind, string> = {
   failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
-  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention',
 };
 const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log',
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference',
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,6 +77,10 @@ export async function runAlertChecks(db: any) {
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
   for (const a of evaluateAlerts(s)) results[a.kind] = await send(db, a.kind, a.message, a.kind);
+  // SAM.gov keys expire: alert (at most once a day) when the daily reload reports the key missing or rejected.
+  const { data: sam } = await db.from('ref_datasets').select('error').eq('dataset', 'sam').maybeSingle();
+  const samMsg = samKeyAlert(sam?.error ?? null);
+  if (samMsg) results.sam_key_failed = await send(db, 'sam_key_failed', samMsg, `sam_key_failed:${new Date().toISOString().slice(0, 10)}`);
   return { ok: true, results };
 }
 

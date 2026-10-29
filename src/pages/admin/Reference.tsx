@@ -8,6 +8,7 @@ import { Alert, Badge, Button, Card, Loadable, PageHeader, Table } from "@/compo
 type Ds = { dataset: string; version: string | null; row_count: number | null; loaded_at: string | null; status: string; error: string | null; source: string | null };
 const FORMAT: Record<string, string> = {
   leie: "Downloads the official OIG file, or upload an LEIE CSV (official column layout).",
+  sam: "Downloaded automatically from SAM.gov once a day (one API call); individuals only.",
   ncci_ptp: "CMS practitioner PTP file (TXT tab-delimited or XLSX): Column 1, Column 2, Effective Date, Deletion Date, Modifier, Rationale.",
   ncci_mue: "CMS practitioner MUE file: HCPCS/CPT Code, Practitioner Services MUE Values, MUE Adjudication Indicator, MUE Rationale.",
   mpfs: "CSV: year, locality, cpt, modifier, nonfacility rate, facility rate, global days, mult proc indicator.",
@@ -26,6 +27,7 @@ export const REF_SOURCES: Record<string, { url: string; site: string; how: strin
   mpfs: { url: "https://www.cms.gov/medicare/payment/fee-schedules/physician", site: "CMS Physician Fee Schedule", schedule: "Yearly (Jan) plus mid-year (Jul)", how: "Download the national payment amount file (PFALL) for the new release, convert to the CSV columns below and upload." },
   carc_rarc: { url: "https://x12.org/codes", site: "X12 CARC / RARC code lists", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Export the current CARC and RARC lists from X12, save as the CSV below and upload." },
   em_benchmarks: { url: "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-utilization-for-part-b", site: "CMS Part B utilization data", schedule: "Yearly (Jan)", how: "Download the latest Part B national summary, build specialty E/M shares and upload the CSV." },
+  sam: { url: "https://sam.gov/data-services/Exclusions/Public%20V2?privacy=Public", site: "SAM.gov Exclusions extract", schedule: "Daily at 15:30 UTC (automatic)", how: "Version is the SAM file name for that day. If the key stops working, admins are emailed and the last list stays in use." },
   leie: { url: "https://oig.hhs.gov/exclusions/exclusions_list.asp", site: "OIG LEIE", schedule: "Monthly (automatic)", how: "Loads automatically each month; use Download latest from OIG to refresh now." },
   icd10: { url: "https://www.cms.gov/medicare/coding-billing/icd-10-codes", site: "CMS ICD-10-CM", schedule: "Yearly (Oct)", how: "Download the new fiscal-year ICD-10-CM order file and upload it." },
   hcpcs: { url: "https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system/quarterly-update", site: "CMS HCPCS quarterly update", schedule: "Quarterly (Jan, Apr, Jul, Oct)", how: "Download the quarterly HCPCS file, save as the CSV below and upload." },
@@ -55,6 +57,14 @@ function SheetJsReminder() {
     <p className="mt-2 text-xs text-slate-500">{at ? `Last checked ${dateTime(at)} on this browser.` : "Not checked yet on this browser."} The automatic scan cannot check this library, so review its notices each quarter.</p>
   </Card>;
 }
+
+const SAM_ERRORS: Record<string, string> = {
+  SAM_KEY_REJECTED: "SAM.gov rejected the API key — it may have expired. Renew it at SAM.gov and replace it in the project's secrets.",
+  SAM_KEY_MISSING: "The SAM.gov API key is not set.",
+  SAM_CALL_LIMIT: "Today's SAM.gov call limit was reached; it will retry tomorrow.",
+  SAM_FILE_NOT_POSTED: "SAM.gov has not posted a recent file yet.",
+  SAM_DOWNLOAD_FAILED: "SAM.gov could not be reached. The previous list stays in use.",
+};
 
 /** Last refresh date and version per dataset, Run refresh, error log (PRD 12.3, 14.4). */
 export default function Reference() {
@@ -99,12 +109,12 @@ export default function Reference() {
               {src && <div className="mt-1 max-w-xs text-xs text-slate-500">{src.schedule}. <a href={src.url} target="_blank" rel="noreferrer">{src.site}</a>. {src.how}</div>}</>; } },
             { key: "status", header: "Status", render: (r) => <><Badge tone={r.status === "ok" ? "green" : r.status === "failed" ? "red" : r.status === "running" ? "blue" : "gray"}>{r.status}</Badge>
               {r.version?.includes("SAMPLE") && <span className="ml-1"><Badge tone="amber">sample data</Badge></span>}
-              {r.error && <div className="mt-1 max-w-xs text-xs text-red-700">{r.error}</div>}</> },
+              {r.error && <div className="mt-1 max-w-xs text-xs text-red-700">{SAM_ERRORS[r.error] ?? r.error}</div>}</> },
             { key: "act", header: "Refresh", render: (r) => (
               <div className="space-y-1">
                 {r.dataset === "leie" && <Button variant="secondary" className="!py-1 text-xs" loading={busy === r.dataset} onClick={() => refresh("leie")}>Download latest from OIG</Button>}
-                <label className="block cursor-pointer text-xs font-medium text-brand-700">Upload file and load
-                  <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) refresh(r.dataset, f); e.target.value = ""; }} /></label>
+                {r.dataset !== "sam" && <label className="block cursor-pointer text-xs font-medium text-brand-700">Upload file and load
+                  <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) refresh(r.dataset, f); e.target.value = ""; }} /></label>}
                 <div className="max-w-xs text-xs text-slate-400">{FORMAT[r.dataset]}</div>
               </div>) }]} />
         )}</Loadable>

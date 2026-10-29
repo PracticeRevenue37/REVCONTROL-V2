@@ -30,18 +30,11 @@ export const Route = createFileRoute("/api/signup-check")({
         const ip = clientIp(request);
 
         // 1. CAPTCHA (skipped with a warning when keys are not configured)
-        const secret = process.env["TURNSTILE_SECRET_KEY"];
-        if (!secret) {
-          console.warn("[signup-check] TURNSTILE_SECRET_KEY not set — CAPTCHA skipped, rate limit still enforced");
-        } else {
-          if (!body.data.token) return fail(400);
-          const form = new FormData();
-          form.append("secret", secret);
-          form.append("response", body.data.token);
-          if (ip !== "unknown") form.append("remoteip", ip);
-          const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form }).catch(() => null);
-          const v = (await r?.json().catch(() => null)) as { success?: boolean } | null;
-          if (!v?.success) return fail(400);
+        const turnstile = await import("@/lib/turnstile.server");
+        if (!turnstile.turnstileEnabled()) {
+          console.warn("[signup-check] Turnstile keys not set — CAPTCHA skipped, rate limit still enforced");
+        } else if (!(await turnstile.verifyTurnstile(body.data.token, ip))) {
+          return fail(400);
         }
 
         // 2. Rate limit: 5 per IP-hash per hour
