@@ -4945,6 +4945,27 @@ export type Database = {
         }
         Returns: string
       }
+      register_scrub_connector_file: {
+        Args: {
+          p_connection: string
+          p_original_name: string
+          p_remote_path: string
+          p_remote_version: string
+          p_report_type: string
+          p_size_bytes: number
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      register_scrub_file: {
+        Args: {
+          p_original_name: string
+          p_report_type: string
+          p_size_bytes: number
+          p_storage_path: string
+        }
+        Returns: string
+      }
       remove_team_member: {
         Args: { p_invitation?: string; p_user: string }
         Returns: undefined
