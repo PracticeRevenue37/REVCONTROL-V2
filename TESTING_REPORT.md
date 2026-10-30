@@ -1,5 +1,14 @@
 # Security testing report
 
+## 2026-10-30 — Finish demo setup action
+- Added admin-only Test-Summit control with a six-digit authenticator dialog; fresh MFA proof is checked again inside SQL. Password-only proof cannot authorize it.
+- Applied live Drizzle 0085_summit_finish_demo_setup.sql, mirrored as source 0087. Verified function and verification_method column exist. No engine SQL or audit formulas changed; no new secrets.
+- Setup calls existing admin_review_exclusion, admin_release_monitoring_review, build_report_payload, report triggers and recovery matching. Report note is Demo data; fictional fixture matches only use fictional test provider. Follow-up remit rows are limited to manifest demo claims; normal claim payments remain untouched.
+- The UI first invokes check_only, whose exception rolls back the entire setup subtransaction, then invokes commit only if rehearsal succeeds. Active demo suppression blocks email/conversion/CRM rows; the handler invokes no email, Zoho, AI or webhook service.
+- PASS: 11/11 focused Vitest tests for tenant eligibility, all non-admin roles, signed-out refusal, rollback dispatch and SQL error handling. Latest automatic build OK.
+- BLOCKED: database showed the batch removed at 11:58:17 UTC while this task was running; its 12 runs and findings are gone. No setup mutations performed by this task. Full transaction rehearsal cannot run on removed fixtures. Restore synthetic demo data before using Finish demo setup.
+- Synthetic browser rendering check failed to reach the dialog (mocked MFA session handling); not counted as UI or end-to-end verification. No live deployment requested: user asked for preview only, which updates with source changes.
+
 ## 2026-10-30 11:49 UTC — Admin demo continuation blocked
 - Real injected-session check: `my_context` returns practice_owner; token has no session_id or assurance claim; `security_active_sessions` returns HTTP 403 / 42501. No credentials or response content logged.
 - Playwright restored the injected session without interception, opened /admin/exclusions, and observed /login?next=%2Fadmin%2Fexclusions. Screenshot reviewed. Admin review and step-up are not available to this check despite the user's reported admin sign-in.

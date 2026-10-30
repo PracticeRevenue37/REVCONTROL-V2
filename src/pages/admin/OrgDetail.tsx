@@ -5,11 +5,12 @@ import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
 import { ExternalLink } from "lucide-react";
 import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
+import { securityRequest } from '@/lib/security-client';
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { AlertCentre } from "@/components/monitoring/Trends";
 import { ENGINE_LABEL, LEAD_STATUS_LABEL, REPORT_TYPE_LABEL, RUN_STATUS_LABEL, dateTime, usd } from "@/lib/format";
-import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Checkbox, Input, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
 
 type Detail = {
   org: Record<string, any>; owner: { name: string; email: string; phone: string } | null;
@@ -38,6 +39,9 @@ export default function OrgDetail() {
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
   const [baaBusy, setBaaBusy] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoCode, setDemoCode] = useState('');
+  const [demoBusy, setDemoBusy] = useState(false);
   const [rerun, setRerun] = useState<{ key: string; state: "busy" | "ok" | "error"; text?: string } | null>(null);
   const rerunEngine = async (runId: string, engine: string) => {
     const key = `${runId}:${engine}`;
@@ -88,6 +92,7 @@ export default function OrgDetail() {
             {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
               onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
             {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button variant="danger" className="mt-3" onClick={() => act(async () => { await ensureStepUp(); await rpc("admin_remove_summit_demo", { p_org: orgId }); }, "Demo data removed. Existing records retained.")}>Remove demo data</Button>}
+            {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button className="mt-3" onClick={() => { setDemoCode(''); setDemoOpen(true); }}>Finish demo setup</Button>}
           </Card>
           <Card title="Assignments" className="lg:col-span-1">
             <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
@@ -177,6 +182,20 @@ export default function OrgDetail() {
           </Card>}
         </div>
 
+        <Modal open={demoOpen} onClose={() => { if (!demoBusy) setDemoOpen(false); }} title="Finish demo setup"
+          footer={<><Button variant="secondary" disabled={demoBusy} onClick={() => setDemoOpen(false)}>Cancel</Button><Button loading={demoBusy} disabled={!/^\d{6}$/.test(demoCode)} onClick={async () => {
+            setDemoBusy(true); setMsg(null);
+            try {
+              await securityRequest('step-up', { code: demoCode });
+              await invoke('summit-demo', { org_id: orgId, check_only: true });
+              await invoke('summit-demo', { org_id: orgId });
+              setDemoOpen(false); setMsg({ kind: 'success', text: 'Demo setup finished: 12 monthly reports published and recovery payments matched. No emails or Zoho tasks.' }); d.reload(true);
+            } catch (e) { setMsg({ kind: 'error', text: errorText(e) }); }
+            finally { setDemoBusy(false); setDemoCode(''); }
+          }}>Finish demo setup</Button></>}>
+          <label className="block text-sm" htmlFor="demo-authenticator">6-digit authenticator code</label>
+          <Input id="demo-authenticator" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={demoCode} onChange={e => setDemoCode(e.target.value)} />
+        </Modal>
         <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
             <Button disabled={!noteText.trim()} onClick={async () => {
