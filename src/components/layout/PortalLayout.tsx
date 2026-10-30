@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "@/lib/router-compat";
-import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, UploadCloud } from "lucide-react";
+import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, Sparkles, UploadCloud } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { hasPaidAccess, isPaidPath } from "@/lib/plans";
+import { PageHeader } from "@/components/ui";
+import { UnlockMore } from "@/components/practice/UnlockMore";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { AuditGuideLauncher } from "./AuditGuideLauncher";
@@ -27,9 +31,16 @@ const NAV: WorkspaceItem[] = [
   { to: "/app/whats-new", label: "What's new & feedback", icon: BellRing, group: "Account" },
 ];
 
+const UNLOCK: WorkspaceItem = { to: "/app/unlock", label: "Unlock more", icon: Sparkles, group: "Overview" };
+
 export function PortalLayout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const { ctx } = useAuth();
+  const paid = hasPaidAccess(ctx);
   useEffect(() => { dropTagsForPrivateArea(); }, []);
-  return <TourProvider><PortalBrand /><DashboardWorkspace area="practice" items={NAV}><TestOrgBanner /><MfaRecommendation /><Outlet /></DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
+  // Free practices: paid tabs hidden, one "Unlock more" item; opening a paid page shows the unlock page (data is also refused server-side).
+  const items = paid ? NAV : [...NAV.filter((i) => !isPaidPath(i.to)), UNLOCK];
+  const locked = !paid && isPaidPath(pathname);
+  return <TourProvider><PortalBrand /><DashboardWorkspace area="practice" items={items}><TestOrgBanner /><MfaRecommendation />{locked ? <div><PageHeader title="Unlock more" subtitle="This page is part of the Monitoring plan." /><UnlockMore /></div> : <Outlet />}</DashboardWorkspace>{!pathname.startsWith("/app/assistant") && <AuditGuideLauncher onOpen={() => nav("/app/assistant")} />}</TourProvider>;
 }

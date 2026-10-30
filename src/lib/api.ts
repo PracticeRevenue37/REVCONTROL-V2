@@ -22,6 +22,7 @@ export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, 
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
   if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
+  if (error?.code === 'P0402') throw new Error('This feature is part of the Monitoring plan. Open "Unlock more" to learn more.');
   if (error) reportCallError('rpc', fn, error.code || 'RPC_ERROR');
   if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
   return data as T;

@@ -61,6 +61,7 @@ import { Route as AppRecoveryRouteImport } from './routes/app.recovery'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AppTrendsRouteImport } from './routes/app.trends'
+import { Route as AppUnlockRouteImport } from './routes/app.unlock'
 import { Route as AppUploadRouteImport } from './routes/app.upload'
 import { Route as AppWhatsNewRouteImport } from './routes/app.whats-new'
 import { Route as PublicSampleReportIndexRouteImport } from './routes/_public.sample-report.index'
@@ -352,6 +353,11 @@ const AppTrendsRoute = AppTrendsRouteImport.update({
   path: '/trends',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUnlockRoute = AppUnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUploadRoute = AppUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/app/whats-new': typeof AppWhatsNewRoute
   '/admin/': typeof AdminIndexRoute
@@ -642,6 +649,7 @@ export interface FileRoutesByTo {
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/app/whats-new': typeof AppWhatsNewRoute
   '/': typeof PublicIndexRoute
@@ -728,6 +736,7 @@ export interface FileRoutesById {
   '/app/settings': typeof AppSettingsRoute
   '/app/support': typeof AppSupportRoute
   '/app/trends': typeof AppTrendsRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/app/upload': typeof AppUploadRouteWithChildren
   '/app/whats-new': typeof AppWhatsNewRoute
   '/_public/': typeof PublicIndexRoute
@@ -815,6 +824,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/support'
     | '/app/trends'
+    | '/app/unlock'
     | '/app/upload'
     | '/app/whats-new'
     | '/admin/'
@@ -895,6 +905,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/support'
     | '/app/trends'
+    | '/app/unlock'
     | '/app/upload'
     | '/app/whats-new'
     | '/'
@@ -980,6 +991,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/support'
     | '/app/trends'
+    | '/app/unlock'
     | '/app/upload'
     | '/app/whats-new'
     | '/_public/'
@@ -1405,6 +1417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrendsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/unlock': {
+      id: '/app/unlock'
+      path: '/unlock'
+      fullPath: '/app/unlock'
+      preLoaderRoute: typeof AppUnlockRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/upload': {
       id: '/app/upload'
       path: '/upload'
@@ -1758,6 +1777,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppSupportRoute: typeof AppSupportRoute
   AppTrendsRoute: typeof AppTrendsRoute
+  AppUnlockRoute: typeof AppUnlockRoute
   AppUploadRoute: typeof AppUploadRouteWithChildren
   AppWhatsNewRoute: typeof AppWhatsNewRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -1782,6 +1802,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppSupportRoute: AppSupportRoute,
   AppTrendsRoute: AppTrendsRoute,
+  AppUnlockRoute: AppUnlockRoute,
   AppUploadRoute: AppUploadRouteWithChildren,
   AppWhatsNewRoute: AppWhatsNewRoute,
   AppIndexRoute: AppIndexRoute,

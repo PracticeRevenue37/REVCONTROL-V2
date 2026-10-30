@@ -5916,6 +5916,8 @@ export type Database = {
       ops_health_snapshot: { Args: never; Returns: Json }
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
       owner_email: { Args: { p_org: string }; Returns: string }
+      plan_paid_ok: { Args: never; Returns: boolean }
+      plan_pre_request: { Args: never; Returns: undefined }
       purge_org_phi: {
         Args: { p_org: string; p_reason: string }
         Returns: string[]
