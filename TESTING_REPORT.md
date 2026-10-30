@@ -1,5 +1,12 @@
 # Security testing report
 
+## 2026-10-30 — Removal attribution and exact-restoration investigation
+- Audit log at 11:58:17.217110 UTC records remove_demo_data on summit_demo_batches, attributed to an admin account (not a null/system actor). Nearby security_step_up events use that same account. The log does not prove which physical person initiated it. No removal/rehearsal call was made by the agent in the preceding task.
+- Retained batch has 22,259 claim IDs and 12 run IDs but zero retained claim rows. Removal erased ledger/remit/line backups; no original monthly seed script or complete row archive was found in project or retained temporary artifacts.
+- Exact row-for-row restoration therefore cannot be claimed. Rebuilding from the standard generator would be a new synthetic demo, not the identical deleted one. Await the user's choice before substituting new fixture data.
+- Finish setup is not ready: removed monthly fixtures are absent; its engine gate also incorrectly expects complete although run_engine writes done or skipped. This must be corrected and transaction-rehearsed before claiming readiness.
+- No database changes, migrations, new secrets, email/Zoho calls, engine edits or deployment in this investigation. Baseline after restoration and live setup remain unverified.
+
 ## 2026-10-30 — Finish demo setup action
 - Added admin-only Test-Summit control with a six-digit authenticator dialog; fresh MFA proof is checked again inside SQL. Password-only proof cannot authorize it.
 - Applied live Drizzle 0085_summit_finish_demo_setup.sql, mirrored as source 0087. Verified function and verification_method column exist. No engine SQL or audit formulas changed; no new secrets.
