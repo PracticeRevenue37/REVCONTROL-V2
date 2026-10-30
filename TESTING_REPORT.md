@@ -1,5 +1,16 @@
 # Security testing report
 
+## 2026-10-30 — Normal demo dispatch and missing-queue recovery
+- Applied live Drizzle 0087_audit_missing_queue_recovery.sql (source 0089): 15-minute missing-message detection, bounded advisory-locked recovery through enqueue_audit_run, scheduler integration, in-app admin alerts and demo step-chain stop after scoring. Admin Retry uses the same recovery RPC; no engine body or audit math changed.
+- First dispatch transaction failed atomically on audit_runs_one_active_tier1; no partial dispatch committed. Applied live Drizzle 0088_summit_demo_queue_review_state.sql (source 0090): designated active Test demo runs stay qa_pending while worker jobs execute. Ordinary one-active Tier 1 index remains unchanged.
+- Normal queue dispatch then succeeded for all 12 manifest months; preparation finished for all 12 and created all 144 engine audit_job_runs. No direct engine execution used. Last readable worker queue: 2 A/R jobs done, 1 denials job running, 141 waiting. Last readable engine status query still showed 144 queued, so these are NOT verified calculation completions or engine timings.
+- Published scheduler worker calls returned 200 on preparation. One additional normal worker HTTP request via localhost timed out after 90 seconds; later database pooler reads and auth health probe became unavailable. Current metrics unavailable; historical exhaustion flag false does not establish cause. Stopped manual worker requests; final per-month completion/durations unavailable.
+- PASS rollback-only Test Summit SQL: exactly 15 minutes excluded, over 15 minutes detected, normal _prepare enqueued, repeat recovery returns zero, active preparation excluded; every temporary test write undone (tests/sql/audit_missing_queue.sql).
+- PASS 19 focused tests, then full correct-runner suite: 388/388 Vitest, 6/6 Bun; 5 DB golden cases skipped without disposable DB. Initial unrestricted Vitest command rejected the 3 Bun-only suites; rerun with correct runners passed. Latest automatic build OK.
+- Read-only pre-dispatch scan: no non-Test practice with eligible missing-queue jobs; only Test Summit’s 12 draft months/144 engines. No real-practice rows dispatched by this task. Runtime recovery alerts are in-app/audit log only, not email or Zoho.
+- Files: daily-jobs.server.ts, ControlCenter.tsx, AGENTS.md, source migrations 0089–0090, tests/audit-missing-queue.test.ts, tests/sql/audit_missing_queue.sql, roadmap.md and this report. No new secrets or website deployment.
+- BLOCKED: final 144 completion, real per-month engine durations, restored baseline 13.73%/7.63%/45.7, and authenticated rollback-only Finish demo setup rehearsal. Button NOT ready. No report publication/payments/removal or demo email/Zoho requested. Scheduler normal queue remains armed; cannot verify later state while database unavailable.
+
 ## 2026-10-30 — Demo queue readiness check after 14:10 UTC
 - Read-only live check scoped to active Test Summit batch c6b88fda-3aed-45f1-9c9a-08ae91daf046: 12 draft monthly runs (Nov 2025–Oct 2026), 144 engine status rows, all queued; done/skipped/running/failed all zero.
 - Every month has the same 12 waiting engines: ar, denials, em_distribution, enrollment, exclusion, hygiene, icd10, modifiers, ncci, specialty, underpayment, workflow. All have zero attempts, no start time and no recorded error.
