@@ -5008,6 +5008,7 @@ export type Database = {
           ledger_backup: Json
           line_backup: Json
           org_id: string
+          payment_line_ids: string[]
           previous_plan: string
           remit_backup: Json
           removed_at: string | null
@@ -5023,6 +5024,7 @@ export type Database = {
           ledger_backup?: Json
           line_backup?: Json
           org_id: string
+          payment_line_ids?: string[]
           previous_plan: string
           remit_backup?: Json
           removed_at?: string | null
@@ -5038,6 +5040,7 @@ export type Database = {
           ledger_backup?: Json
           line_backup?: Json
           org_id?: string
+          payment_line_ids?: string[]
           previous_plan?: string
           remit_backup?: Json
           removed_at?: string | null
