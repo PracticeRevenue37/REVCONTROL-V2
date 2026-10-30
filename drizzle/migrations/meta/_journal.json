@@ -575,6 +575,13 @@
       "when": 1793292499636,
       "tag": "0081_server_error_log",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1793357851333,
+      "tag": "0082_summit_monitoring_demo_cleanup",
+      "breakpoints": true
     }
   ]
 }
