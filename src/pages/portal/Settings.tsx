@@ -32,6 +32,7 @@ const MENU = [['profile','Profile',UserRound],['security','Security',ShieldCheck
 export default function Settings() {
   const [q, setQ] = useSearchParams();
   const tab = (q.get("tab") as Tab) ?? "profile";
+  const { ctx } = useAuth();
   return (
     <div>
       <PageHeader title="Advanced settings" />
