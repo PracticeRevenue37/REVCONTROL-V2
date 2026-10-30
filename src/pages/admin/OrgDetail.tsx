@@ -1,4 +1,5 @@
 import { TestBadge } from "@/components/ui/TestBadge";
+import { canRemoveSummitDemo } from "@/lib/summit-demo";
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
@@ -86,6 +87,7 @@ export default function OrgDetail() {
               onChange={(e) => { const v = e.target.checked ? "monitoring" : "free"; if (window.confirm(v === "monitoring" ? "Move this practice to the monitoring plan? A Tier 1 audit will run on the 3rd of each month when new data arrives." : "Move this practice back to the free plan? Monthly audits and alerts will stop.")) act(async () => { await ensureStepUp(); return rpc("admin_set_org_plan", { p_org: orgId, p_plan: v }); }, "Saved."); }} /></div>}
             {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
               onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
+            {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button variant="danger" className="mt-3" onClick={() => act(async () => { await ensureStepUp(); await rpc("admin_remove_summit_demo", { p_org: orgId }); }, "Demo data removed. Existing records retained.")}>Remove demo data</Button>}
           </Card>
           <Card title="Assignments" className="lg:col-span-1">
             <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
@@ -178,7 +180,7 @@ export default function OrgDetail() {
         <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
             <Button disabled={!noteText.trim()} onClick={async () => {
-              const n = note!; setNote(null);
+              const n = note; if (!n) return; setNote(null);
               await act(() => n.kind === "republish" ? invoke("audit-action", { action: "republish", run_id: n.runId, change_note: noteText })
                 : rpc("admin_unpublish_report", { p_report: n.reportId, p_note: noteText }), n.kind === "republish" ? "New report version published." : "Report unpublished.");
             }}>Confirm</Button></>}>
