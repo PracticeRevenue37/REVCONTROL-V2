@@ -4978,6 +4978,62 @@ export type Database = {
         }
         Relationships: []
       }
+      summit_demo_batches: {
+        Row: {
+          claim_ids: string[]
+          created_at: string
+          event_floor: number
+          file_ids: string[]
+          id: string
+          ledger_backup: Json
+          line_backup: Json
+          org_id: string
+          previous_plan: string
+          remit_backup: Json
+          removed_at: string | null
+          run_ids: string[]
+          snapshot_ids: string[]
+        }
+        Insert: {
+          claim_ids?: string[]
+          created_at?: string
+          event_floor?: number
+          file_ids?: string[]
+          id?: string
+          ledger_backup?: Json
+          line_backup?: Json
+          org_id: string
+          previous_plan: string
+          remit_backup?: Json
+          removed_at?: string | null
+          run_ids?: string[]
+          snapshot_ids?: string[]
+        }
+        Update: {
+          claim_ids?: string[]
+          created_at?: string
+          event_floor?: number
+          file_ids?: string[]
+          id?: string
+          ledger_backup?: Json
+          line_backup?: Json
+          org_id?: string
+          previous_plan?: string
+          remit_backup?: Json
+          removed_at?: string | null
+          run_ids?: string[]
+          snapshot_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "summit_demo_batches_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           author_id: string
@@ -5360,6 +5416,7 @@ export type Database = {
         Args: { p_note: string; p_run: string }
         Returns: Json
       }
+      admin_remove_summit_demo: { Args: { p_org: string }; Returns: undefined }
       admin_rerun_engine: {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
@@ -6222,6 +6279,7 @@ export type Database = {
         Returns: string
       }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
+      summit_demo_active: { Args: { p_org: string }; Returns: boolean }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
       tier2_encounter_detail: { Args: { p_run: string }; Returns: Json }
       tier2_payload: { Args: { p_run: string }; Returns: Json }
