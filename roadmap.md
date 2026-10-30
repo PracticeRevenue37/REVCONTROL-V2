@@ -1,4 +1,5 @@
 # Current request
+- [ ] Add Test-Summit-only Finish demo setup: fresh authenticator, audited normal review/publication, fictional matches, calculated synthetic recovery, no outbound calls, rollback verification and preview-ready action.
 - [ ] Summit Test-only demo: audit-logged Monitoring plan; 12 calculated months Nov 2025–Oct 2026; rule-generated published alerts; matched synthetic 835 recovery; labelled UI and guarded removal; tests and exact results/migrations.
 - [ ] Continue Summit demo: isolate non-demo audit inputs and prove 13.73%/7.63%/45.7 baseline; normal admin review with Demo data note, fictional match decisions, no outbound messages; follow-up 835 recovery; rollback-only removal test and final tab figures.
 - [x] Summit ordinary audit baseline: trusted input views exclude seeded demo records; rollback-only new audit confirms 13.73%/7.63%/45.7; monthly A/R recalculated. Source migrations 0085–0086.
