@@ -10,6 +10,7 @@
 - Read-only pre-dispatch scan: no non-Test practice with eligible missing-queue jobs; only Test Summit’s 12 draft months/144 engines. No real-practice rows dispatched by this task. Runtime recovery alerts are in-app/audit log only, not email or Zoho.
 - Files: daily-jobs.server.ts, ControlCenter.tsx, AGENTS.md, source migrations 0089–0090, tests/audit-missing-queue.test.ts, tests/sql/audit_missing_queue.sql, roadmap.md and this report. No new secrets or website deployment.
 - BLOCKED: final 144 completion, real per-month engine durations, restored baseline 13.73%/7.63%/45.7, and authenticated rollback-only Finish demo setup rehearsal. Button NOT ready. No report publication/payments/removal or demo email/Zoho requested. Scheduler normal queue remains armed; cannot verify later state while database unavailable.
+- Intermittent read recovered near 14:29:55 UTC: actual engine statuses 5 done, 139 queued, zero failed/running. January 1 done/11 queued, completed-engine sum 21.403 s; May 4 done/8 queued, completed-engine sum 454.376 s; every other month 0 done/12 queued, no duration yet. These are summed real engine durations, not full-month wall time. Next running/failure diagnostic read again failed with pooler unavailable; do not claim all 144 finished or the outage recovered.
 
 ## 2026-10-30 — Demo queue readiness check after 14:10 UTC
 - Read-only live check scoped to active Test Summit batch c6b88fda-3aed-45f1-9c9a-08ae91daf046: 12 draft monthly runs (Nov 2025–Oct 2026), 144 engine status rows, all queued; done/skipped/running/failed all zero.
