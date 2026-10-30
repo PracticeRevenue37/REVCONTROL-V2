@@ -1,5 +1,13 @@
 # Security testing report
 
+## 2026-10-30 after 15:16 UTC — Approved reset blocked by reference-data dependency
+- Approval keeps four users (Fiza admin, Touseef company address, Aliza, fizarashid456) and five organizations including both system placeholders. No destructive reset actions performed.
+- Live inspection: 15 protected fee_schedules rows belong to non-Test Summit slated for deletion; org_id and payer_id foreign keys block removing that organization/payer. Another 15 belong to kept Test Summit. Deleting them violates explicit keep-reference-data instruction; changing their tenant association needs user decision. Do not silently make these rates global.
+- Preserved dependencies: audit_log has no foreign keys and its three append-only/hash-chain triggers remain installed; zero engine_settings/prompt_versions references to deleting users.
+- Current counts (pre-reset, not final): 8 auth accounts, 10 organizations, 19 audit runs, 17 file records, zero queue messages. Worker remains paused from the previous turn.
+- Kept-account metadata: all four have password credentials and no current ban; Aliza email_confirmed_at is null. No password, CAPTCHA or MFA end-to-end sign-in tested and no auth setting/confirmation changed.
+- No migrations, reset deletion, emails, Zoho actions, new secrets or deployment. Await choice on preserving the non-Test Summit fee schedules; restore schedule after reset as requested.
+
 ## 2026-10-30 15:10 UTC — Emergency demo cancellation and reset inventory
 - PASS: disabled audit-worker schedule id 4; listed schedules twice confirming inactive. Other schedules unchanged.
 - Cancelled queued/running jobs only for active Test Summit demo manifest c6b88fda-3aed-45f1-9c9a-08ae91daf046; first operation affected 127 dispatch rows/messages and cancelled 3 active database queries. An existing worker wake/missing-queue recovery re-created messages before verification; did not claim first cleanup succeeded.
