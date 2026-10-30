@@ -1,5 +1,12 @@
 # Security testing report
 
+## 2026-10-30 11:49 UTC — Admin demo continuation blocked
+- Real injected-session check: `my_context` returns practice_owner; token has no session_id or assurance claim; `security_active_sessions` returns HTTP 403 / 42501. No credentials or response content logged.
+- Playwright restored the injected session without interception, opened /admin/exclusions, and observed /login?next=%2Fadmin%2Fexclusions. Screenshot reviewed. Admin review and step-up are not available to this check despite the user's reported admin sign-in.
+- Read-only database check: all 12 manifest monthly runs remain draft, zero published versions, no review clearance. Practice score is read from published report payloads and is not available on Trends yet.
+- PASS: tests/summit-demo.test.ts, 4/4 assertions. This does not verify publication, 835 matching, or removal.
+- No database mutations, migrations, review decisions, payments, removal, emails, Zoho actions or deployment performed this continuation. Authenticated rollback-only removal remains NOT RUN.
+
 ## 2026-10-30 — Summit monitoring demo continuation (incomplete)
 - PASS live rollback-only: new non-demo Tier 1, 2025-10-01–2026-09-15, Blue Cross 13.73%, Medicare 7.63%, days in A/R 45.7. Temporary run/findings undone. Script: tests/sql/summit_demo_baseline.sql.
 - Applied Drizzle 0083 (source 0085): trusted audit input views hide tagged demo claims/snapshots from non-demo engines, preserving engine bodies/formulas. Monthly demo reads stop snapshots at the run's month.
