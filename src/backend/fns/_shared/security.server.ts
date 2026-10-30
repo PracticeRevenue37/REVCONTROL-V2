@@ -40,7 +40,7 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   return !error && data === true;
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
-  const protectedServices = ['enterprise','contracts','claim-scrubber','appeals','connectors','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
+  const protectedServices = ['plan-interest','enterprise','contracts','claim-scrubber','appeals','connectors','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
@@ -50,6 +50,11 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
   if (name === 'run-audit' || name === 'audit-worker') return safeSecurityError(403);
+  // Monitoring-plan services: free practices are refused (staff always pass inside plan_paid_ok).
+  if (['contracts','claim-scrubber','appeals','connectors'].includes(name)) {
+    const { data: paid } = await auth.db.rpc('plan_paid_ok');
+    if (paid !== true) return Response.json({ error: 'This feature is part of the Monitoring plan.', code: 'PLAN_REQUIRED' }, { status: 402, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (['email-test','daily-jobs','refresh-reference','send-email','staging-data'].includes(name) && auth.ctx.role !== 'admin') return safeSecurityError(403);
   if (name === 'baa-download' && !['admin','practice_owner'].includes(auth.ctx.role ?? '')) return safeSecurityError(403);
   if (name === 'start-audit' && auth.ctx.role !== 'practice_owner') return safeSecurityError(403);
