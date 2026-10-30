@@ -1,5 +1,14 @@
 # Security testing report
 
+## 2026-10-30 15:10 UTC — Emergency demo cancellation and reset inventory
+- PASS: disabled audit-worker schedule id 4; listed schedules twice confirming inactive. Other schedules unchanged.
+- Cancelled queued/running jobs only for active Test Summit demo manifest c6b88fda-3aed-45f1-9c9a-08ae91daf046; first operation affected 127 dispatch rows/messages and cancelled 3 active database queries. An existing worker wake/missing-queue recovery re-created messages before verification; did not claim first cleanup succeeded.
+- Second cleanup marked 113 unfinished demo engine records skipped with DEMO_CANCELLED (there is no cancelled status), marked 113 requeued dispatch rows failed with DEMO_CANCELLED, and removed 122 remaining/stale demo messages. Completed records and input data retained. No engine function or financial value changed.
+- PASS final live SQL verification: zero demo queued/running engine records, zero demo queued/running dispatch rows, zero demo queue messages, zero total queue messages, zero total queued/running dispatch rows, zero active worker database queries. This verifies quiet state, not permanent denial of future manually started audits; worker remains paused.
+- PASS Cloud auth/database reachability; health snapshot: database/pooler up, memory 67%, disk 28%, 15/60 connections, 1/200 pool clients. Historical restart cause not established.
+- Current inventory read: 8 accounts, 10 organizations. Two similarly named Touseef accounts require explicit retention choice; no account, organization, upload, report or other reset data deleted. Await deletion list approval.
+- No migrations, application deployment, new secrets, emails or Zoho requests. No full test suite/sign-in journeys run: this turn changed queue data only, with live state checks above. Resume worker after reset only with authorization.
+
 ## 2026-10-30 after 14:38 UTC — Live protection blocked by backend outage
 - Initial Cloud status: auth-to-database probe timed out; read_query: pooler unavailable. Current db_health metrics unavailable; historical exhaustion flag false does not establish the 14:32 restart cause.
 - Recovery restart requested successfully; subsequent status still starting/applying changes. This recovery request is separate from the earlier 14:32 restart. No repeated restart requested.
