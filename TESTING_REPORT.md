@@ -1,5 +1,12 @@
 # Security testing report
 
+## 2026-10-30 — Demo queue readiness check after 14:10 UTC
+- Read-only live check scoped to active Test Summit batch c6b88fda-3aed-45f1-9c9a-08ae91daf046: 12 draft monthly runs (Nov 2025–Oct 2026), 144 engine status rows, all queued; done/skipped/running/failed all zero.
+- Every month has the same 12 waiting engines: ar, denials, em_distribution, enrollment, exclusion, hygiene, icd10, modifiers, ncci, specialty, underpayment, workflow. All have zero attempts, no start time and no recorded error.
+- Dispatch diagnosis: zero audit_job_runs, zero pgmq queue messages for these runs, zero engine_job_attempts. These are undispatched status rows, not jobs currently being processed. Worker claiming uses audit_job_runs referenced by pgmq messages; waiting alone cannot finish these rows.
+- Finish demo setup is NOT ready. Conditional baseline recalculation and rollback setup rehearsal NOT RUN because no engine finished. The earlier baseline pass does not verify the restored batch.
+- No database writes, migrations, engine/math changes, queue dispatch, emails, Zoho, new secrets or deployment. Only this report and roadmap updated; no application changes or new tests required for this read-only check.
+
 ## 2026-10-30 — Removal attribution and exact-restoration investigation
 - Audit log at 11:58:17.217110 UTC records remove_demo_data on summit_demo_batches, attributed to an admin account (not a null/system actor). Nearby security_step_up events use that same account. The log does not prove which physical person initiated it. No removal/rehearsal call was made by the agent in the preceding task.
 - Retained batch has 22,259 claim IDs and 12 run IDs but zero retained claim rows. Removal erased ledger/remit/line backups; no original monthly seed script or complete row archive was found in project or retained temporary artifacts.
