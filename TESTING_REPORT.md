@@ -1,5 +1,15 @@
 # Security testing report
 
+## 2026-10-30 15:23 UTC — Approved reset completed
+- Native auth API permanently deleted synthetic.owner@example.test, fizarashid995@gmail.com, work@gmail.com and touseefriaz.ny@gmail.com; each returned 200. Exact native keep-set verified: Fiza admin, Touseef company email, Aliza, fizarashid456.
+- Deleted five approved organizations and their dependencies, plus Test Summit operational inputs/results/demo/monthly/recovery/scrubber/contract/support/invite data. Final live counts: 4 accounts/profiles, 5 organizations, 0 audit runs/reports/file records/audit_job_runs/engine attempts/active queue messages. Removed 24 archived messages after inspection; verification follows.
+- Native Storage API deleted 33 operational objects. Retained Test Summit signed BAA PDF, independently checked present. Eight reference bucket objects untouched.
+- Authorized fee preservation: moved 15 non-Test Summit fee schedules and their payer to Internal team, kept other 15 on Test Summit. All 30 rate rows' hash excluding org/source-file references matched 42c3ec7a78a5fe2ff1f21f50bd54c61e before/after. Source-file links cleared by existing FK on file deletion.
+- PASS before/after hashes: settings, flags, prompts, fix templates, all four Summit providers and signed BAA database record identical. All 924 prior audit log rows remain; exactly one 'System reset at Fiza\'s request' entry appended. SAM 133901/LEIE 80544 retained; no reference mutation executed. Accept real uploads remains false; organization plans/test flags unchanged.
+- Worker schedule id 4 restored active and verified; queue quiet, no active worker queries. Cloud auth/database responding normally: memory 64%, disk 27%, connections 17/60, database 222 MB. Published /login and /api/health 200; health returns comingSoon rather than database metrics, so infrastructure health comes from Cloud tools.
+- PASS 18/18 existing queue/demo safeguard tests. No new code/business rules, migrations, secrets or deployment. No email or Zoho delivery invoked.
+- NOT VERIFIED: four password/CAPTCHA/MFA sign-in journeys. Kept auth credentials intact/no bans; Aliza was already email-unconfirmed and remains so. Known minted-session session_id limitation prevents those checks from proving app sign-in; do not bypass security or auto-confirm.
+
 ## 2026-10-30 after 15:16 UTC — Approved reset blocked by reference-data dependency
 - Approval keeps four users (Fiza admin, Touseef company address, Aliza, fizarashid456) and five organizations including both system placeholders. No destructive reset actions performed.
 - Live inspection: 15 protected fee_schedules rows belong to non-Test Summit slated for deletion; org_id and payer_id foreign keys block removing that organization/payer. Another 15 belong to kept Test Summit. Deleting them violates explicit keep-reference-data instruction; changing their tenant association needs user decision. Do not silently make these rates global.
