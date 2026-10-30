@@ -1,5 +1,6 @@
 # Current request
-- [ ] Add Test-Summit-only Finish demo setup: fresh authenticator, audited normal review/publication, fictional matches, calculated synthetic recovery, no outbound calls, rollback verification and preview-ready action.
+- [x] Add Test-Summit-only Finish demo setup with authenticator dialog, MFA-only proof, atomic audited review/publication/payment function and automatic rollback rehearsal before commit; live migration 0085/source 0087; 11 focused tests pass, build OK, preview source updated only.
+- [ ] Finish demo setup live rehearsal/click readiness — blocked: active batch was removed at 11:58:17 UTC during implementation; 12 monthly runs/findings no longer exist. Restore synthetic demo first; authentic admin/MFA execution and browser dialog verification remain unverified. No outbound calls or setup data mutations performed.
 - [ ] Summit Test-only demo: audit-logged Monitoring plan; 12 calculated months Nov 2025–Oct 2026; rule-generated published alerts; matched synthetic 835 recovery; labelled UI and guarded removal; tests and exact results/migrations.
 - [ ] Continue Summit demo: isolate non-demo audit inputs and prove 13.73%/7.63%/45.7 baseline; normal admin review with Demo data note, fictional match decisions, no outbound messages; follow-up 835 recovery; rollback-only removal test and final tab figures.
 - [x] Summit ordinary audit baseline: trusted input views exclude seeded demo records; rollback-only new audit confirms 13.73%/7.63%/45.7; monthly A/R recalculated. Source migrations 0085–0086.
