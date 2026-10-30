@@ -34,7 +34,7 @@ export async function handleAuthSecurity(request: Request) {
       }
       if (!verified) return safeSecurityError();
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      const { error } = await supabaseAdmin.from('security_session_proofs').upsert({ session_id: auth.sessionId, user_id: auth.user.id, verified_at: new Date().toISOString() });
+      const { error } = await supabaseAdmin.from('security_session_proofs').upsert({ session_id: auth.sessionId, user_id: auth.user.id, verified_at: new Date().toISOString(), verification_method: b.code ? 'mfa' : 'password' });
       if (error) return safeSecurityError(503);
       const logged = await supabaseAdmin.from('audit_log').insert({ actor_id: auth.user.id, action: 'security_step_up', entity: 'security_sessions' });
       if (logged.error) { await supabaseAdmin.from('security_session_proofs').delete().eq('session_id', auth.sessionId); return safeSecurityError(503); }
