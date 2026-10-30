@@ -1,5 +1,14 @@
 # Security testing report
 
+## 2026-10-30 after 14:38 UTC — Live protection blocked by backend outage
+- Initial Cloud status: auth-to-database probe timed out; read_query: pooler unavailable. Current db_health metrics unavailable; historical exhaustion flag false does not establish the 14:32 restart cause.
+- Recovery restart requested successfully; subsequent status still starting/applying changes. This recovery request is separate from the earlier 14:32 restart. No repeated restart requested.
+- Live probe at 14:43:39 UTC: /api/health timed out at 15.002 s; homepage returned 200 in 2.305 s. Signed-in workflows and real-practice job failures unavailable to verify.
+- Prepared emergency Test-Summit-only claim gate in /tmp staging, NOT applied: preserves demo job/message rows and selects eligible non-demo queue messages directly, avoiding demo head-of-queue starvation. Installed queue schema/function must be verified when healthy before applying. No application or engine SQL changes.
+- PASS: 18/18 existing focused Vitest queue/demo tests across four files. These do not validate an unapplied pause, financial equality, new scheduling, or live recovery.
+- NOT RUN: isolation optimization, before/after plans/timings, all-financial-value equality, restored 13.73%/7.63%/45.7 baseline, setup rehearsal, demo resumption. App-callable trusted infrastructure memory telemetry could not be verified; do not claim an automatic >85% stop is implemented.
+- No migrations, email/Zoho requests, demo deletion, manual worker wakes, new secrets, or website deployment. Pause and remaining demo readiness UNCONFIRMED while Cloud unavailable.
+
 ## 2026-10-30 — Normal demo dispatch and missing-queue recovery
 - Applied live Drizzle 0087_audit_missing_queue_recovery.sql (source 0089): 15-minute missing-message detection, bounded advisory-locked recovery through enqueue_audit_run, scheduler integration, in-app admin alerts and demo step-chain stop after scoring. Admin Retry uses the same recovery RPC; no engine body or audit math changed.
 - First dispatch transaction failed atomically on audit_runs_one_active_tier1; no partial dispatch committed. Applied live Drizzle 0088_summit_demo_queue_review_state.sql (source 0090): designated active Test demo runs stay qa_pending while worker jobs execute. Ordinary one-active Tier 1 index remains unchanged.
