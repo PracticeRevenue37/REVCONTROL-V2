@@ -253,3 +253,8 @@ Live start step (download + unpack) no longer exceeds the worker memory limit. T
 - Orphan storage files (stored, no file record): 19 total — Test practice 8, real-marked Summit (dfb6c8fe) 11 (all 5 Oct). Deleted only the Test practice's 837P (`SummitTEST_837P_claims.txt`). Other 18 kept pending approval.
 - Full suite: Vitest 57/57 files, 375/375 tests passed. Bun audit-math files: 6 pass, 5 skipped (need a disposable database), 0 fail.
 - Quick security scan: 13 findings, all previously dismissed; no new ones. Deep scan started.
+
+## 2026-10-30 Plan-based features
+- Database gate (rollback-free checks on Test Summit, plan switched Free → Monitoring with audit-log entries): Free owner BLOCKED on appeals, recovery, monthly metrics, alerts, scrubber, contracts, connections; allowed on reports, audits, report appeal list, my_context. Admin allowed on paid paths for the Free practice. Monitoring owner allowed.
+- Signed-out and signed-in Data API requests verified still working after the hook (a ~1 minute signed-out error was found and fixed by migration 0090).
+- tests/plans.test.ts 4/4. Browser UI (menu, unlock card, Talk to us) not verified: preview sessions cannot be minted for the practice account.
