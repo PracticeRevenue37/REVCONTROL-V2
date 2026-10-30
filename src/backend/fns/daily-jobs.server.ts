@@ -74,7 +74,7 @@ async function sendConversions(db: SupabaseClient) {
   return res;
 }
 
-async function resumeRuns(db: SupabaseClient) {
+export async function resumeRuns(db: SupabaseClient) {
   const out: string[] = [];
   const recovered = await db.rpc('audit_recover_missing_queue');
   if (recovered.error) throw new Error('QUEUE_RECOVERY_FAILED');
