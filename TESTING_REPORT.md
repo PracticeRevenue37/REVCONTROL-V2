@@ -1,5 +1,14 @@
 # Security testing report
 
+## 2026-10-30 — Summit monitoring demo continuation (incomplete)
+- PASS live rollback-only: new non-demo Tier 1, 2025-10-01–2026-09-15, Blue Cross 13.73%, Medicare 7.63%, days in A/R 45.7. Temporary run/findings undone. Script: tests/sql/summit_demo_baseline.sql.
+- Applied Drizzle 0083 (source 0085): trusted audit input views hide tagged demo claims/snapshots from non-demo engines, preserving engine bodies/formulas. Monthly demo reads stop snapshots at the run's month.
+- Applied Drizzle 0084 (source 0086): original-value payment views for tracked demo follow-up lines, and non-demo automatic start period isolation.
+- Recalculated all 12 monthly A/R engines and report payloads. First/last report A/R: 45.5 / 36.1; monitoring measure remains its separate normal calculation.
+- BLOCKED: injected browser session is a practice owner, and admin navigation returns to login. No admin review/fictional exclusion decisions or report publication performed; no MFA/session guard bypass.
+- NOT RUN: follow-up 835 intake, authenticated rollback-only removal, populated signed-in Trends/Alerts/Recovery, all-role isolation matrix. No recovery payments added. No app deployment.
+- No outside messages invoked; active demo outbox suppression remains in force. Accept real uploads stays Off.
+
 ## Finexy reference dashboard — 2026-10-19
 
 - PASS: isolated actual practice Dashboard with empty mocked data at 1280px/390px, light/dark; no horizontal page overflow or runtime errors. Floating top pills, 56px icon sidebar, search filtering, account menu, mobile drawer bounds/open/close and logo loading checked. Screenshots reviewed; obsolete black/cream dashboard stylesheet removed after detecting conflicting colors.
