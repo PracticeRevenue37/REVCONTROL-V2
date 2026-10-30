@@ -21,6 +21,8 @@ import { useTheme } from '@/lib/theme';
 import { Checkbox, LinkButton } from '@/components/ui';
 import { UserRound, ShieldCheck, Bell, Palette, Building2, Users, Database, LifeBuoy, Plug } from 'lucide-react';
 import { ConnectionsSettings } from '@/components/connections/ConnectionsSettings';
+import { UnlockMore } from '@/components/practice/UnlockMore';
+import { hasPaidAccess } from '@/lib/plans';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 import Baa from './Baa';
 
@@ -43,7 +45,7 @@ export default function Settings() {
       {tab === "payers" && <Card title="Payers"><PayersEditor /></Card>}
       {tab === "staff" && <Card title="Staff roster"><StaffEditor /></Card>}
       {tab === "sync" && <Sync />}
-      {tab === "connections" && <ConnectionsSettings />}
+      {tab === "connections" && (hasPaidAccess(ctx) ? <ConnectionsSettings /> : <UnlockMore />)}
       {tab === "security" && <>{PRACTICE_MFA_SETUP_ENABLED && <><Alert kind="info">We recommend enabling an authenticator to protect your practice account.</Alert></>}<PasswordSettings /><TwoFactorCard />{PRACTICE_MFA_SETUP_ENABLED && <TwoStepCard />}<ActiveSessions /><Card title="Recent login history"><p className="settings-unavailable">Login history and approximate locations are not available. Active sessions above show device and sign-in time; no IP addresses are displayed.</p></Card></>}
       {tab === "privacy" && <Privacy />}
       {tab === 'appearance' && <AppearanceSettings />}
