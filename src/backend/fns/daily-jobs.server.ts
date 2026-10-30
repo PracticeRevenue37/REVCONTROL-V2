@@ -74,8 +74,14 @@ async function sendConversions(db: SupabaseClient) {
   return res;
 }
 
-async function resumeRuns(db: SupabaseClient) {
+export async function resumeRuns(db: SupabaseClient) {
   const out: string[] = [];
+  const recovered = await db.rpc('audit_recover_missing_queue');
+  if (recovered.error) throw new Error('QUEUE_RECOVERY_FAILED');
+  if (recovered.data > 0) {
+    const wake = await db.rpc('audit_wake_worker');
+    if (wake.error) throw new Error('QUEUE_WAKE_FAILED');
+  }
   // Tier 1 queued or running with no progress (browser closed, outage): run-audit picks up remaining engines
   const { data: t1 } = await db.from("audit_runs").select("id,status,started_at,created_at").eq("tier", 1).in("status", ["queued", "running"]);
   for (const r of t1 ?? []) {

@@ -44,7 +44,7 @@ function Uploads({ data }: { data: ControlData }) {
   </Panel>;
 }
 const actions = [
-  { id: 'retry', label: 'Retry stuck audits', icon: RefreshCw, available: true, detail: 'Resume audits that stopped making progress (queued over 2 minutes or running over 20 minutes) using the existing recovery step. Audit calculations are unchanged.' },
+  { id: 'retry', label: 'Retry stuck audits', icon: RefreshCw, available: true, detail: 'Resume audits that stopped making progress, including waiting checks with no queue entry for over 15 minutes. Recovery is recorded and shown in admin alerts. Audit calculations are unchanged.' },
   { id: 'reference', label: 'Reload reference data', icon: Database, available: true, detail: 'Download and reload the official OIG exclusion list now (the same job that runs monthly). CMS files still need an official upload on Reference data.' },
   { id: 'hourly', label: 'Run hourly job now', icon: Clock3, available: true, detail: 'Run the existing hourly job, including upload reminders, alerts and configured retention/deletion processing.' },
   { id: 'emails', label: 'Resend failed emails', icon: Mail, available: true, detail: 'Process pending and failed emails within the existing three-attempt limit. Successful emails will not be resent.' },

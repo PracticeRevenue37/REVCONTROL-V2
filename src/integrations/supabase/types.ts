@@ -5627,6 +5627,16 @@ export type Database = {
         Args: { p_delay?: number; p_row: string }
         Returns: undefined
       }
+      audit_missing_queue_runs: {
+        Args: { p_org?: string }
+        Returns: {
+          oldest_at: string
+          org_id: string
+          run_id: string
+          waiting_engines: number
+        }[]
+      }
+      audit_recover_missing_queue: { Args: { p_org?: string }; Returns: number }
       audit_row_hash: {
         Args: {
           prev: string
