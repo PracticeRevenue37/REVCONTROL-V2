@@ -582,6 +582,20 @@
       "when": 1793357851333,
       "tag": "0082_summit_monitoring_demo_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1793359544948,
+      "tag": "0083_summit_demo_audit_input_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1793359627709,
+      "tag": "0084_summit_demo_payment_baseline",
+      "breakpoints": true
     }
   ]
 }
