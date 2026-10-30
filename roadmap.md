@@ -1,4 +1,6 @@
 # Current request
+- [ ] Dispatch restored Test Summit through enqueue_audit_run/normal worker only; watch 144 results and real timings; verify ordinary baseline and rollback-only setup after completion. No demo outbound messages.
+- [ ] Recover waiting jobs older than 15 minutes with missing queue entries in scheduler/admin retry, alert admins in-app, test boundary/idempotency, and report affected real practices; mirror every applied migration.
 - [x] Oct 30 after 14:10 UTC: read-only queue check confirms all 144 restored demo engines queued, zero attempts/failures and no audit_job_runs or pgmq dispatch messages. Report all 12 waiting engines per month; no outbound actions or migrations.
 - [x] Investigate 11:58 removal: audit action remove_demo_data attributed to admin, not system/agent rehearsal. Deleted claims absent and backups cleared; original seed/row archive unavailable.
 - [x] Approved equivalent Test Summit restoration: 22,259 tagged claims, 12 A/R snapshots, 12 monthly runs; retained removed batch history. Fixed setup status gate via live 0086/source 0088, 11 tests pass, build OK.
