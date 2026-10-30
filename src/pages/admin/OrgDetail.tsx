@@ -1,4 +1,6 @@
 import { TestBadge } from "@/components/ui/TestBadge";
+import { FREE_FEATURES, PAID_EXTRAS, PAID_FEATURES } from "@/lib/plans";
+const MONITORING_TURNS_ON = [...PAID_FEATURES.map((f) => f.label), ...PAID_EXTRAS].join(", ");
 import { canRemoveSummitDemo } from "@/lib/summit-demo";
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
