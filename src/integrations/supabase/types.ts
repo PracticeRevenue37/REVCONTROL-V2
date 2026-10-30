@@ -286,6 +286,7 @@ export type Database = {
           as_of: string
           balance: number
           bucket: string | null
+          demo_batch_id: string | null
           id: string
           org_id: string
           payer_id: string | null
@@ -295,6 +296,7 @@ export type Database = {
           as_of: string
           balance: number
           bucket?: string | null
+          demo_batch_id?: string | null
           id?: string
           org_id: string
           payer_id?: string | null
@@ -304,12 +306,20 @@ export type Database = {
           as_of?: string
           balance?: number
           bucket?: string | null
+          demo_batch_id?: string | null
           id?: string
           org_id?: string
           payer_id?: string | null
           source_file_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ar_snapshots_demo_batch_id_fkey"
+            columns: ["demo_batch_id"]
+            isOneToOne: false
+            referencedRelation: "summit_demo_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ar_snapshots_org_id_fkey"
             columns: ["org_id"]
@@ -758,6 +768,7 @@ export type Database = {
         Row: {
           claim_created: string | null
           claim_number: string | null
+          demo_batch_id: string | null
           dos: string
           id: string
           org_id: string
@@ -776,6 +787,7 @@ export type Database = {
         Insert: {
           claim_created?: string | null
           claim_number?: string | null
+          demo_batch_id?: string | null
           dos: string
           id?: string
           org_id: string
@@ -794,6 +806,7 @@ export type Database = {
         Update: {
           claim_created?: string | null
           claim_number?: string | null
+          demo_batch_id?: string | null
           dos?: string
           id?: string
           org_id?: string
@@ -810,6 +823,13 @@ export type Database = {
           total_paid?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "claims_demo_batch_id_fkey"
+            columns: ["demo_batch_id"]
+            isOneToOne: false
+            referencedRelation: "summit_demo_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "claims_org_id_fkey"
             columns: ["org_id"]
@@ -6279,7 +6299,9 @@ export type Database = {
         Returns: string
       }
       submit_questionnaire: { Args: { p_answers: Json }; Returns: number }
+      summit_audit_context: { Args: { p_run: string }; Returns: undefined }
       summit_demo_active: { Args: { p_org: string }; Returns: boolean }
+      summit_input_demo: { Args: { p_org: string }; Returns: boolean }
       sync_exclusion_findings: { Args: { p_run: string }; Returns: undefined }
       tier2_encounter_detail: { Args: { p_run: string }; Returns: Json }
       tier2_payload: { Args: { p_run: string }; Returns: Json }
