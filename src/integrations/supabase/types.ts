@@ -4813,16 +4813,19 @@ export type Database = {
         Row: {
           session_id: string
           user_id: string
+          verification_method: string
           verified_at: string
         }
         Insert: {
           session_id: string
           user_id: string
+          verification_method?: string
           verified_at?: string
         }
         Update: {
           session_id?: string
           user_id?: string
+          verification_method?: string
           verified_at?: string
         }
         Relationships: []
@@ -5013,6 +5016,7 @@ export type Database = {
           remit_backup: Json
           removed_at: string | null
           run_ids: string[]
+          setup_finished_at: string | null
           snapshot_ids: string[]
         }
         Insert: {
@@ -5029,6 +5033,7 @@ export type Database = {
           remit_backup?: Json
           removed_at?: string | null
           run_ids?: string[]
+          setup_finished_at?: string | null
           snapshot_ids?: string[]
         }
         Update: {
@@ -5045,6 +5050,7 @@ export type Database = {
           remit_backup?: Json
           removed_at?: string | null
           run_ids?: string[]
+          setup_finished_at?: string | null
           snapshot_ids?: string[]
         }
         Relationships: [
@@ -5374,6 +5380,10 @@ export type Database = {
       }
       admin_emails: { Args: never; Returns: string[] }
       admin_exclusion_queue: { Args: { p_all?: boolean }; Returns: Json }
+      admin_finish_summit_demo: {
+        Args: { p_check_only?: boolean; p_org: string }
+        Returns: Json
+      }
       admin_list_users: {
         Args: never
         Returns: {
