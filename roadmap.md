@@ -1,6 +1,6 @@
 # Current request
 - [x] Nov 2 10:57 authoritative target/obsolete archive and approval-first isolation removal recorded in PROJECT_RECORD and memory; newly claimed JSON attachment not visible in either uploaded-file mount.
-- [ ] Prove every Tier 1 current-view/base equivalence before approval: engine functions perform writes/temp DDL and are not read-only; isolated rollback-only execution requires approved disposable environment, not live schema edits. Do not invent identical results.
+- [ ] Prove every Tier 1 current-view/base equivalence before approval: user approved preparing local test copy. Standalone PostgreSQL initialized at localhost:55439; faithful schema/fixture not ready (auth/storage/pgmq/cron/net local stack missing, authoritative JSON absent). Exact rollback-only SQL prepared in tests/sql/tier1_view_equivalence.sql, not executed; docs/TIER1_EQUIVALENCE_PREPARATION.md lists all 12 unverified results.
 - [ ] After equivalence and explicit approval, propose/apply minimal isolation removal or safe no-demo bypass; no indexes unless new plan proves need. Then measure every engine/full audit timing on Tiny; user starts final audit.
 - [x] Option A cleanup: removed 16 TS claims/29 lines/26 remits/26 denials and 25 authorized files/storage objects plus test-source rows; period now 1429/1913, CLM checksums unchanged, zero mapping rows. Unnamed parent files (1).zip retained.
 - [x] Only Oct 30 stuck audit marked failed with Modifier use timeout, audited; all dispatch rows already terminal, queue empty, no active workers before cleanup.
