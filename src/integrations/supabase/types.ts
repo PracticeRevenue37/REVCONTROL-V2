@@ -2143,6 +2143,8 @@ export type Database = {
           org_id: string
           original_name: string | null
           parent_file_id: string | null
+          processing_attempt_id: string | null
+          processing_started_at: string | null
           row_count: number | null
           size_bytes: number | null
           source: string
@@ -2162,6 +2164,8 @@ export type Database = {
           org_id: string
           original_name?: string | null
           parent_file_id?: string | null
+          processing_attempt_id?: string | null
+          processing_started_at?: string | null
           row_count?: number | null
           size_bytes?: number | null
           source?: string
@@ -2181,6 +2185,8 @@ export type Database = {
           org_id?: string
           original_name?: string | null
           parent_file_id?: string | null
+          processing_attempt_id?: string | null
+          processing_started_at?: string | null
           row_count?: number | null
           size_bytes?: number | null
           source?: string
@@ -6361,6 +6367,7 @@ export type Database = {
         Returns: undefined
       }
       upload_checklist: { Args: never; Returns: Json }
+      upload_fail_overdue: { Args: never; Returns: number }
       uploads_open: { Args: never; Returns: boolean }
       verify_audit_integrity: { Args: never; Returns: Json }
       workflow_score: { Args: { p_org: string }; Returns: number }
