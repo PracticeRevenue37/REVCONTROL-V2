@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "@/lib/router-compat";
-import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, Sparkles, UploadCloud } from "lucide-react";
+import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Megaphone, Settings, Sparkles, UploadCloud } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { hasPaidAccess, isPaidPath } from "@/lib/plans";
 import { PageHeader } from "@/components/ui";
