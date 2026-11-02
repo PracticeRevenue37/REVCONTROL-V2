@@ -1,0 +1,20 @@
+ALTER FUNCTION public.engine_enrollment(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_hygiene(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_ar(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_exclusion(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_icd10(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_underpayment(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_underpayment_legacy(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_em_distribution(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_specialty(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_workflow(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_ncci(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_denials(uuid) SET search_path = public;
+ALTER FUNCTION public.engine_modifiers(uuid) SET search_path = public;
+REVOKE EXECUTE ON FUNCTION public.admin_finish_summit_demo(uuid, boolean) FROM PUBLIC, anon, authenticated, service_role;
+COMMENT ON FUNCTION public.admin_finish_summit_demo(uuid, boolean) IS 'DEPRECATED: demo builder disabled; engines read base tables. Build demos in a separate organization.';
+CREATE OR REPLACE FUNCTION public.summit_demo_batches_disabled() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN RAISE EXCEPTION 'DEMO_BUILDER_DISABLED' USING ERRCODE = '42501'; END $$;
+REVOKE EXECUTE ON FUNCTION public.summit_demo_batches_disabled() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER summit_demo_batches_no_insert BEFORE INSERT ON public.summit_demo_batches FOR EACH ROW EXECUTE FUNCTION public.summit_demo_batches_disabled();
+COMMENT ON TABLE public.summit_demo_batches IS 'DEPRECATED: inserts blocked; audit engines no longer hide demo rows.';
