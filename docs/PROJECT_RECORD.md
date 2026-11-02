@@ -53,7 +53,8 @@ Short and simple English (Fiza may ask for Roman Urdu):
 Never say "done" for something you did not verify.
 
 == CURRENT OPEN ITEMS ==
-- Future upload change (not implemented): detect duplicates by content hash rather than filename; Replace must be atomic (all-or-nothing).
+- Upload content hashes now skip identical direct files and ZIP members within the same practice; different-content names retain Replace/Keep both. Existing historical uploads require server hash backfill. Replace is still NOT atomic and remains open (all-or-nothing).
+- Temporary upload cap: 50 MiB (52,428,800 bytes), introduced with content-security validation rather than this duplicate migration; the earlier 200 MiB registration cap did not reflect parser limits. Keep 50 MiB while ingestion buffers whole files/decoded text. Larger-file plan: resumable direct-to-private-storage upload, incremental server SHA-256/content scan and CSV/X12 parsing in bounded batches, ZIP extraction with bounded per-member streaming, then atomic staged import; validate peak memory and recovery before raising the cap. No larger-file support claimed yet.
 - Emails 0% delivered: Resend domain mail.ucontrolbilling.com needs 3 DNS records at SiteGround (waiting for CEO).
 - Supabase HIPAA plan and vendor BAAs (Supabase, Anthropic, Resend): required before real patient data.
 - Audit comparison vs expected answers; duplicate count question (8 vs 6).

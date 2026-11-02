@@ -16,7 +16,7 @@ import { Alert, Badge, Button, Card, FileStatusChip, Input, Loadable, Modal, Sel
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
-import { uploadNameKey } from '@/lib/upload-checks';
+import { uploadContentHash, uploadNameKey } from '@/lib/upload-checks';
 
 type ChecklistItem = { key: string; label: string; period: string; unlocks: string; required: boolean; done: boolean; types: string[] };
 
@@ -49,8 +49,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     setRejected(bad); setErr(null);
     if (!ctx?.org_id) return;
     for (const f of list) {
-      const { data: current, error: lookupError } = await supabase.from('files').select('id,original_name').eq('org_id', ctx.org_id).is('parent_file_id', null);
+      const hash = await uploadContentHash(await f.arrayBuffer());
+      const { data: current, error: lookupError } = await supabase.from('files').select('id,original_name,content_sha256,status').eq('org_id', ctx.org_id);
       if (lookupError) { setErr('Could not check previous uploads. Please try again.'); break; }
+      if ((current ?? []).some(row => row.content_sha256 === hash && row.status !== 'failed')) { toast.info(`${f.name}: Same file already uploaded`); continue; }
       const matches = (current ?? []).filter(row => uploadNameKey(row.original_name) === uploadNameKey(f.name));
       const choice = matches.length ? await new Promise<'replace' | 'keep' | 'cancel'>(resolve => setDuplicate({ name: f.name, resolve })) : 'keep';
       setDuplicate(null);
@@ -157,7 +159,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                 {(f.error?.unmatched_providers?.length ?? 0) > 0 && (
                   <div className="mt-2 rounded-md bg-amber-50 p-3 text-sm">
                     <div className="font-medium text-amber-900">Providers we could not match</div>
-                    {f.error!.unmatched_providers!.map((u) => (
+                    {f.error?.unmatched_providers?.map((u) => (
                       <div key={u.npi + u.name} className="mt-1 flex items-center justify-between gap-2">
                         <span>{u.name || "(no name)"} · NPI {u.npi || "blank"} · {u.rows} rows</span>
                         {ctx?.role === "practice_owner" && <Button variant="secondary" className="!px-2 !py-1 text-xs" onClick={() => setAddProvider({ ...u, fileId: f.id })}>Add provider</Button>}
