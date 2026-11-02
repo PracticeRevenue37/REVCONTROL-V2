@@ -4,6 +4,7 @@ import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.se
 import { inspectUpload } from '@/lib/file-security';
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { practiceMismatch } from '@/lib/upload-checks';
+import { chooseUploadSource, type UploadSource } from '@/lib/upload-source';
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -548,7 +549,22 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
 }
 
 /** Claims + lines from charge detail rows or 837P (same claim number + DOS replaces, PRD 7 step 8). */
-async function writeClaims(db: SupabaseClient, orgId: string, fileId: string, claims: ClaimRecord[], errors: RowError[]) {
+async function writeClaims(db: SupabaseClient, orgId: string, fileId: string, claims: ClaimRecord[], errors: RowError[], overlap: Map<string, string>) {
+  const sources = await loadUploadSources(db, orgId);
+  const incoming = sources.get(fileId);
+  if (!incoming) throw new Error('SOURCE_NOT_FOUND');
+  const existingClaims = new Map<string, string>();
+  for (let from = 0; ; from += 1000) {
+    const rows = must(await db.from('claims').select('claim_number,dos,source_file_id').eq('org_id', orgId).order('id').range(from, from + 999), 'load claim sources') as { claim_number: string; dos: string; source_file_id: string }[];
+    for (const row of rows) existingClaims.set(`${row.claim_number}|${row.dos}`, row.source_file_id);
+    if (rows.length < 1000) break;
+  }
+  claims = claims.filter(c => {
+    const previous = sources.get(existingClaims.get(`${c.claim_number}|${c.dos}`) ?? '');
+    const chosen = chooseUploadSource(incoming, previous);
+    if (previous && previous.id !== fileId) overlap.set(previous.original_name, chosen.original_name);
+    return chosen.id === fileId;
+  });
   const providers = await providerResolver(db, orgId);
   const payerId = await payerResolver(db, orgId);
   const claimRows: Record<string, unknown>[] = [];
@@ -635,6 +651,15 @@ function paymentRowsToRecords(rows: string[][], map: Mapping, firstDataRow: numb
   return out;
 }
 
+async function loadUploadSources(db: SupabaseClient, orgId: string) {
+  const sources = new Map<string, UploadSource>();
+  for (let from = 0; ; from += 1000) {
+    const rows = must(await db.from('files').select('id,original_name,detected_type').eq('org_id', orgId).order('id').range(from, from + 999), 'load upload sources') as UploadSource[];
+    for (const row of rows) sources.set(row.id, row);
+    if (rows.length < 1000) return sources;
+  }
+}
+
 type LineRef = { id: string; claim_id: string; line_no: number; payer_id: string | null; cpt: string; charge: number };
 type LineIndex = { byLine: Map<string, LineRef>; byCpt: Map<string, LineRef[]> };
 async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineIndex> {
@@ -655,9 +680,18 @@ async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineInd
 }
 
 /** Remits + denials from payment detail or 835; returns "waiting" when charges are not loaded yet. */
-async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, recs: PaymentRecord[], errors: RowError[]) {
+async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, recs: PaymentRecord[], errors: RowError[], overlap: Map<string, string>) {
   const idx = await loadLineIndex(db, orgId);
   if (idx.byLine.size === 0) return "waiting" as const;
+  const sources = await loadUploadSources(db, orgId);
+  const incoming = sources.get(fileId);
+  if (!incoming) throw new Error('SOURCE_NOT_FOUND');
+  const existingRemits = new Map<string, string>();
+  for (let from = 0; ; from += 1000) {
+    const rows = must(await db.from('remits').select('claim_line_id,source_file_id').eq('org_id', orgId).order('id').range(from, from + 999), 'load payment sources') as { claim_line_id: string; source_file_id: string }[];
+    for (const row of rows) existingRemits.set(row.claim_line_id, row.source_file_id);
+    if (rows.length < 1000) break;
+  }
   const payerId = await payerResolver(db, orgId);
   const used = new Set<string>();
   const remitsBy = new Map<string, Record<string, unknown>>(), denialsBy = new Map<string, Record<string, unknown>>();
@@ -668,6 +702,10 @@ async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, 
     if (!line && r.cpt) line = (idx.byCpt.get(`${r.claim_number}|${r.cpt}`) ?? []).find((l) => !used.has(l.id));
     if (!line) { errors.push({ row: r.row, reason: "No matching charge line (claim # + line # or CPT)" }); continue; }
     used.add(line.id);
+    const previous = sources.get(existingRemits.get(line.id) ?? '');
+    const chosen = chooseUploadSource(incoming, previous);
+    if (previous && previous.id !== fileId) overlap.set(previous.original_name, chosen.original_name);
+    if (chosen.id !== fileId) continue;
     const billed = r.billed ?? line.charge;
     const pId = r.payer ? await payerId(r.payer) : line.payer_id;
     const adjustments = [
@@ -910,6 +948,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   const errors: RowError[] = [];
   let count: number | "waiting" = 0, unmatched: { npi: string; name: string; rows: number }[] = [];
   let mismatch = false;
+  const overlap = new Map<string, string>();
   const checkPractice = async (billing: string[], npis: string[], names: string[] = []) => {
     const org = must(await db.from('organizations').select('group_npi').eq('id', file.org_id).single(), 'load practice NPI') as { group_npi: string | null };
     const providers = must(await db.from('providers').select('npi,full_name').eq('org_id', file.org_id), 'load practice providers') as { npi: string | null; full_name: string }[];
@@ -921,11 +960,12 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   if (x12) {
     const text = decode(bytes);
     type = x12;
+    must(await db.from('files').update({ detected_type: type }).eq('id', fileId), 'record X12 source');
     const { segments } = tokenizeX12(text);
     await checkPractice(segments.filter(s => (s[0] === 'NM1' && s[1] === '85' && s[8] === 'XX') || (s[0] === 'N1' && s[1] === 'PE' && s[3] === 'XX')).map(s => s[0] === 'NM1' ? s[9] : s[4]),
       segments.filter(s => s[0] === 'NM1' && s[1] === '82' && s[8] === 'XX').map(s => s[9]));
-    if (x12 === "835") count = await applyPayments(db, file.org_id, fileId, parse835(text), errors);
-    else { const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors); count = r.count; unmatched = r.unmatched; }
+    if (x12 === "835") count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
+    else { const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors, overlap); count = r.count; unmatched = r.unmatched; }
   } else {
     if (type === "835" || type === "837P") {
       await setStatus("failed", { error: { message: `This file does not look like an X12 ${type} file (no ISA header).` } });
@@ -964,15 +1004,16 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
       return { status: "needs_mapping" };
     }
     const data = rows.slice(headerIndex + 1);
+    must(await db.from('files').update({ detected_type: type }).eq('id', fileId), 'record CSV source');
     const first = headerIndex + 1;
     const columnValues = (field: string) => map[field] === undefined ? [] : [...new Set(data.map(r => (r[map[field]] ?? '').trim()).filter(Boolean))];
     await checkPractice(columnValues('billing_npi'), [...columnValues('rendering_npi'), ...columnValues('provider_npi'), ...columnValues('npi')], columnValues('provider_name'));
     switch (type) {
       case "charge_detail": {
-        const r = await writeClaims(db, file.org_id, fileId, chargeRowsToClaims(data, map, first, errors), errors);
+        const r = await writeClaims(db, file.org_id, fileId, chargeRowsToClaims(data, map, first, errors), errors, overlap);
         count = r.count; unmatched = r.unmatched; break;
       }
-      case "payment_detail": count = await applyPayments(db, file.org_id, fileId, paymentRowsToRecords(data, map, first, errors), errors); break;
+      case "payment_detail": count = await applyPayments(db, file.org_id, fileId, paymentRowsToRecords(data, map, first, errors), errors, overlap); break;
       case "denial_report": count = await writeDenialReport(db, file.org_id, fileId, data, map, errors, first); break;
       case "ar_aging": count = await writeArAging(db, file.org_id, fileId, data, map, errors, first); break;
       case "fee_schedule": count = await writeFeeSchedule(db, file.org_id, fileId, data, map, errors, first); break;
@@ -987,7 +1028,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     return { status: "waiting", type: type ?? undefined };
   }
   await setStatus("parsed", { detected_type: type, row_count: count,
-    error: errors.length || unmatched.length || mismatch ? { practice_mismatch: mismatch, message: errors.length ? `${errors.length} row(s) need attention (download the error list)` : unmatched.length ? "Some providers were not recognized" : undefined,
+    error: errors.length || unmatched.length || mismatch || overlap.size ? { source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })), practice_mismatch: mismatch, message: errors.length ? `${errors.length} row(s) need attention (download the error list)` : unmatched.length ? "Some providers were not recognized" : undefined,
       rows: errors.slice(0, 1000), error_count: errors.length, unmatched_providers: unmatched } : null });
   await db.from("audit_log").insert({ org_id: file.org_id, action: "parse_file", entity: "files", entity_id: fileId });
 

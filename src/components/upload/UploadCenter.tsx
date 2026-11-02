@@ -150,6 +150,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                 </div>
                 {f.error?.message && <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{f.error.message}</p>}
                 {f.error?.practice_mismatch && <Alert kind="warning" title="This file may belong to another practice">The practice NPI or providers do not match your organization. Check the export and your provider setup.</Alert>}
+                {!!f.error?.source_overlap?.length && <Alert kind="warning" title="This looks like the same data as a file you already uploaded.">{f.error.source_overlap.map(s => <p key={s.other} className="break-words">Using {s.chosen}; {s.chosen === f.original_name ? s.other : f.original_name} ignored as the same data for overlapping records.</p>)}</Alert>}
                 {f.status === 'needs_mapping' && <div className="mt-2 text-sm break-words">Recognized headers: {f.error?.recognized_headers?.join(', ') || 'None'}</div>}
                 {(f.error?.rows?.length ?? 0) > 0 && <Button variant="secondary" className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-700" onClick={() => errorList(f)}>
                   <Download className="h-3 w-3" />Download the error list ({num(f.error?.error_count ?? f.error?.rows?.length)} rows)</Button>}
