@@ -1,8 +1,9 @@
 # Current request
-- [ ] Nov 2 11:20: repair exact DQ failure and verify six duplicate issues; keep engine math unchanged.
-- [ ] Document temporary 50 MB limit and streaming plan; implement content-hash duplicate skips for direct files and ZIP members, retaining different-content name choices.
-- [ ] Remove only newly named Test Summit uploads/dependent TS data; show before/after 1429/1913 and verify Alice/Bob providers.
-- [ ] Continue approval-first Modifier equivalence; do not say ready until exact parity and timing evidence exist.
+- [x] Nov 2 11:20 DQ ambiguity reproduced locally and fixed by aliases only; live service-role endpoint 200/1913/six duplicates; synthetic card checked 390/1024/1440. Owner-session endpoint not verified.
+- [x] Document temporary 50 MiB and streaming plan; implement browser SHA-256 preflight/server binding/ZIP-member identical-content skips; bind seven retained Test uploads. Migration 0093/source 0095, no engine rules/dollars changed.
+- [ ] Same-name/different-content ZIP-member interactive Replace/Keep both and atomic Replace still incomplete; direct-file choices retained. Genuine owner upload and concurrent ingestion remain unverified.
+- [x] Approved stop of newer run 42ad86d9, zero active runs; scoped cleanup 15 metadata/storage objects and TS rows; period 1444/1940 ->1429/1913, CLM hashes unchanged; Alice/Bob active, Dermatology verified.
+- [ ] Modifier equivalence remains blocked: faithful disposable stack/reference snapshot and authoritative golden JSON absent; no view bypass, engine executions or Tiny timing; NOT ready.
 - [x] Nov 2 10:57 authoritative target/obsolete archive and approval-first isolation removal recorded in PROJECT_RECORD and memory; newly claimed JSON attachment not visible in either uploaded-file mount.
 - [ ] Prove every Tier 1 current-view/base equivalence before approval: user approved preparing local test copy. Standalone PostgreSQL initialized at localhost:55439; faithful schema/fixture not ready (auth/storage/pgmq/cron/net local stack missing, authoritative JSON absent). Exact rollback-only SQL prepared in tests/sql/tier1_view_equivalence.sql, not executed; docs/TIER1_EQUIVALENCE_PREPARATION.md lists all 12 unverified results.
 - [ ] After equivalence and explicit approval, propose/apply minimal isolation removal or safe no-demo bypass; no indexes unless new plan proves need. Then measure every engine/full audit timing on Tiny; user starts final audit.
