@@ -51,6 +51,7 @@ Short and simple English (Fiza may ask for Roman Urdu):
 Never say "done" for something you did not verify.
 
 == CURRENT OPEN ITEMS ==
+- Future upload change (not implemented): detect duplicates by content hash rather than filename; Replace must be atomic (all-or-nothing).
 - Emails 0% delivered: Resend domain mail.ucontrolbilling.com needs 3 DNS records at SiteGround (waiting for CEO).
 - Supabase HIPAA plan and vendor BAAs (Supabase, Anthropic, Resend): required before real patient data.
 - Audit comparison vs expected answers; duplicate count question (8 vs 6).
