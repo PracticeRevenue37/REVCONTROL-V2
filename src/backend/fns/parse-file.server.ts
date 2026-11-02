@@ -862,8 +862,9 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     if (isZip(bytes) && !isXlsx(name, bytes)) archive = readUploadArchive(bytes);
     else inspectUpload(bytes);
   }
-  catch {
-    await setStatus('failed', { validation_status: 'rejected', error: { message: 'File content was rejected. Upload an 837P, 835 or CSV export.' } });
+  catch (e) {
+    const zipText = archive === null && isZip(bytes) ? ZIP_ERROR_TEXT[(e as Error).message] ?? 'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.' : null;
+    await setStatus('failed', { validation_status: 'rejected', error: { message: zipText ?? 'File content was rejected. Upload an 837P, 835 or CSV export.' } });
     return { status: 'failed' };
   }
   await setStatus('parsing', { validation_status: 'validated' });
@@ -873,31 +874,32 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     return { status: "failed" };
   }
 
-  // ZIP of many files: each member becomes its own file (PRD 7)
-  if (isZip(bytes) && !isXlsx(name, bytes)) {
-    const members = archive ?? [];
-    if (!members.length) { await setStatus("failed", { error: { message: "The ZIP file is empty." } }); return { status: "failed" }; }
-    let total = 0; const summary: { name: string; status: string; rows?: number }[] = [];
-    for (const member of members) {
+  // ZIP of many files: each member passes the single-upload content check and becomes its own file (PRD 7)
+  if (archive) {
+    let total = 0, added = 0; const summary: { name: string; status: string; rows?: number }[] = [];
+    for (const member of archive) {
       const base = member.name.split("/").pop() || member.name;
-      if (!member.bytes) { summary.push({ name: base, status: member.status ?? 'failed' }); continue; }
-      const data = member.bytes;
+      if (member.status?.startsWith('ignored:')) continue; // folders' hidden/system files are not reported
+      let data: Uint8Array | null = null;
+      if (member.read) try { data = member.read(); if (isZip(data)) throw new Error('nested'); inspectUpload(data); } catch { data = null; }
+      if (!data) { summary.push({ name: base, status: member.status ?? 'Skipped: not a supported report' }); continue; }
       const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.\-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
       const child = must(await db.from("files").insert({ org_id: file.org_id, uploaded_by: file.uploaded_by, storage_path: path,
         original_name: base, detected_type: null, status: "uploaded", parent_file_id: fileId, size_bytes: data.length })
         .select("id").single(), "insert zip member") as { id: string };
-      const res = await processFile(db, child.id).catch(async (e) => {
+      added++;
+      const res = await processFile(db, child.id).catch(async () => {
         await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file." } }).eq("id", child.id);
         return { status: "failed", rows: 0 };
       });
       total += res.rows ?? 0; summary.push({ name: base, status: res.status, rows: res.rows });
     }
-    const bad = summary.filter((s) => s.status !== "parsed" && !s.status.startsWith('ignored:'));
-    const status = summary.every(s => s.status !== 'parsed') ? 'failed' : 'parsed';
-    await setStatus(status, { row_count: total, detected_type: "zip",
-      error: bad.length ? { message: `${bad.length} of ${summary.length} files in the ZIP need attention`, members: summary } : { members: summary } });
+    const skipped = summary.length - added;
+    const message = `${added} file${added === 1 ? '' : 's'} added, ${skipped} skipped`;
+    const status = added ? 'parsed' : 'failed';
+    await setStatus(status, { row_count: total, detected_type: "zip", error: { message, added, skipped, members: summary } });
     return { status, rows: total };
   }
 
