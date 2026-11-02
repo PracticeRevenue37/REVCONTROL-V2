@@ -95,7 +95,6 @@ export default function OrgDetail() {
             {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
               onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
             {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button variant="danger" className="mt-3" onClick={() => act(async () => { await ensureStepUp(); await rpc("admin_remove_summit_demo", { p_org: orgId }); }, "Demo data removed. Existing records retained.")}>Remove demo data</Button>}
-            {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button className="mt-3" onClick={() => { setDemoCode(''); setDemoOpen(true); }}>Finish demo setup</Button>}
           </Card>
           <Card title="Assignments" className="lg:col-span-1">
             <ul className="space-y-1 text-sm">{x.assignments.map((a) => (
