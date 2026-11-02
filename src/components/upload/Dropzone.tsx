@@ -30,7 +30,7 @@ export function Dropzone({ onFiles, accept, maxBytes, disabled, label }:
       <UploadCloud className="h-8 w-8 text-brand-700" />
       <div className="mt-2 font-medium">{label ?? "Drop files here or click to choose"}</div>
       <div className="text-xs text-slate-500">CSV, Excel, 835 / 837P (X12) or a ZIP of these · up to {Math.round(maxBytes / 1024 / 1024)} MB each</div>
-      <input ref={input} type="file" multiple hidden accept=".csv,.xlsx,.xls,.txt,.835,.837,.x12,.zip" onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
+      <input ref={input} type="file" multiple hidden accept=".csv,.xlsx,.xls,.txt,.tsv,.dat,.edi,.835,.837,.x12,.zip" onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
     </div>
   );
 }

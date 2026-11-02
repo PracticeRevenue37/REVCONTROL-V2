@@ -49,7 +49,7 @@ export const POS_CODES: [string, string][] = [["11", "11 - Office"], ["19", "19 
 export const UPLOAD_TYPES = ["auto", "payment_detail", "835", "charge_detail", "837P", "ar_aging", "denial_report", "fee_schedule",
   "staff_roster", "cpt_frequency"];
 export const ACCEPTED_EXT = /\.(csv|txt|tsv|xlsx|xls|zip|835|837|edi|x12|dat)$/i;
-export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+export { MAX_UPLOAD_BYTES } from './file-security';
 
 export const CONTACT_CONSENT_TEXT =
   "I agree to be contacted by phone, text message and email about my audit and related services. Consent is not a condition of purchase.";

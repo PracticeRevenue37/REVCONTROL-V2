@@ -4,6 +4,7 @@ import { detectSpreadsheetType, mapColumns, recognizedHeaders, agingBucket } fro
 import { readUploadArchive } from '@/lib/upload-archive';
 import { inspectUpload } from '@/lib/file-security';
 import { uploadNameKey, practiceMismatch } from '@/lib/upload-checks';
+import { MAX_UPLOAD_BYTES as browserLimit } from '@/lib/constants';
 
 const cases: [string, string][] = [
   ['charge_detail', 'claim_id,patient_account,patient_name,patient_dob,payer,member_id,rendering_provider,rendering_npi,date_of_service,post_date,cpt,modifier,units,icd10,charge'],
@@ -13,6 +14,7 @@ const cases: [string, string][] = [
   ['staff_roster', 'name,role,credentials,npi,taxonomy,specialty,start_date,status,email'],
 ];
 describe('Upload findings', () => {
+  it('advertises the same 50 MiB limit as content validation', () => expect(browserLimit).toBe(52428800));
   it.each(cases)('detects sample %s headers', (type, header) => {
     expect(detectSpreadsheetType([header.split(',')])).toBe(type);
     expect(detectSpreadsheetType([header.replaceAll('_', ' ').split(',')])).toBe(type);
