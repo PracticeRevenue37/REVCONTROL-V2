@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync, strToU8, Zip, ZipDeflate } from 'fflate';
 import { detectSpreadsheetType, mapColumns, recognizedHeaders, agingBucket } from '@/backend/fns/parse-file.server';
 import { readUploadArchive } from '@/lib/upload-archive';
 import { inspectUpload } from '@/lib/file-security';
