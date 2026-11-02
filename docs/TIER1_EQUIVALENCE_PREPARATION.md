@@ -2,6 +2,8 @@
 
 Status: **prepared procedure, not executed; no equivalence results claimed**.
 
+Nov 2 11:20 follow-up: the approved new audit was stopped for cleanup; Test Summit again has 1,429 period claims/1,913 lines, with unchanged CLM checksums. Investigation confirmed all 12 engine comparisons still require the faithful disposable stack and reference snapshot. The partial local PostgreSQL was used only to reproduce/fix the data-quality alias error; it is NOT an engine-equivalence environment. No isolation bypass or candidate engine index applied. The authoritative JSON is still not mounted. Not ready to run.
+
 - Disposable PostgreSQL 17.11 was initialized under `/tmp/revlens-equivalence`, localhost port 55439 only. No live data/database connection used for initialization.
 - It is not yet a faithful application copy. Full source migrations require auth/storage and pgmq/cron/net services absent from standalone PostgreSQL. The existing CI setup uses a local service stack; Docker is unavailable here. Do not silently skip those migrations or certify a partial schema.
 - The authoritative `golden_expected.json` attachment is not visible in either upload mount. Do not substitute obsolete `synthetic_data.zip`, regenerate different expected values, or edit the old fixture to manufacture 130/$861.02.

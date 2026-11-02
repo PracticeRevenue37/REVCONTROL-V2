@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
-import { rpc } from '@/lib/api';
+import { reportCallError, rpc } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
@@ -37,7 +37,7 @@ export function DataQualityBox({ dq, orgId, title = 'Data quality' }: { dq: Data
       </div>
       {top.length > 0 ? (
         <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-3">
-          {top.map((i) => <li key={i.code}><strong>{i.count.toLocaleString('en-US')}</strong> · {ISSUE_LABEL[i.code] ?? i.code}</li>)}
+          {top.map((i) => <li key={i.code}>{ISSUE_LABEL[i.code] ?? i.code}: <strong>{i.count.toLocaleString('en-US')}</strong></li>)}
         </ul>
       ) : <p className="mt-2 text-sm">No issues found.</p>}
     </section>
@@ -51,7 +51,7 @@ export function DataQualityPanel() {
   const dq = useAsync(async () => {
     if (!org) return null;
     const { data, error } = await supabase.rpc('data_quality_report' as never, { p_org: org } as never);
-    if (error) throw new Error('Data quality checks are unavailable right now.');
+    if (error) { reportCallError('rpc', 'data_quality_report', error.code || 'RPC_ERROR'); throw new Error('Data quality checks are unavailable right now.'); }
     return data as unknown as DataQuality;
   }, [org]);
   return (

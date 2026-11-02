@@ -3,7 +3,7 @@
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload } from '@/lib/file-security';
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
-import { practiceMismatch } from '@/lib/upload-checks';
+import { practiceMismatch, uploadContentHash } from '@/lib/upload-checks';
 import { chooseUploadSource, type UploadSource } from '@/lib/upload-source';
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
@@ -895,6 +895,11 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded file");
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
   const name = file.original_name ?? "";
+  const bound = must(await db.rpc('bind_upload_content', { p_file: fileId, p_hash: await uploadContentHash(bytes.slice().buffer) }), 'bind upload content') as string;
+  if (bound !== fileId) {
+    await setStatus('failed', { row_count: 0, error: { message: 'Same file already uploaded' } });
+    return { status: 'skipped', rows: 0 };
+  }
   let archive: ReturnType<typeof readUploadArchive> | null = null;
   try {
     if (isZip(bytes) && !isXlsx(name, bytes)) archive = readUploadArchive(bytes);
@@ -921,6 +926,9 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
       let data: Uint8Array | null = null;
       if (member.read) try { data = member.read(); if (isZip(data)) throw new Error('nested'); inspectUpload(data); } catch { data = null; }
       if (!data) { summary.push({ name: base, status: member.status ?? 'Skipped: not a supported report' }); continue; }
+      const hash = await uploadContentHash(data.slice().buffer);
+      const same = must(await db.from('files').select('id').eq('org_id', file.org_id).eq('content_sha256', hash).neq('status', 'failed').limit(1), 'check member content') as { id: string }[];
+      if (same.length) { summary.push({ name: base, status: 'Skipped: Same file already uploaded' }); continue; }
       const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.\-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
@@ -936,7 +944,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     }
     const skipped = summary.length - added;
     const message = `${added} file${added === 1 ? '' : 's'} added, ${skipped} skipped`;
-    const status = added ? 'parsed' : 'failed';
+      const status = added || summary.some(m => m.status === 'Skipped: Same file already uploaded') ? 'parsed' : 'failed';
     await setStatus(status, { row_count: total, detected_type: "zip", error: { message, added, skipped, members: summary } });
     return { status, rows: total };
   }

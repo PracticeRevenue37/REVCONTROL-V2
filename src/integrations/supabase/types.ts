@@ -2134,6 +2134,7 @@ export type Database = {
       files: {
         Row: {
           connection_id: string | null
+          content_sha256: string | null
           created_at: string | null
           detected_type: string | null
           error: Json | null
@@ -2152,6 +2153,7 @@ export type Database = {
         }
         Insert: {
           connection_id?: string | null
+          content_sha256?: string | null
           created_at?: string | null
           detected_type?: string | null
           error?: Json | null
@@ -2170,6 +2172,7 @@ export type Database = {
         }
         Update: {
           connection_id?: string | null
+          content_sha256?: string | null
           created_at?: string | null
           detected_type?: string | null
           error?: Json | null
@@ -5646,6 +5649,10 @@ export type Database = {
       }
       audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
       audit_wake_worker: { Args: never; Returns: boolean }
+      bind_upload_content: {
+        Args: { p_file: string; p_hash: string }
+        Returns: string
+      }
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
