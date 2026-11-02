@@ -56,11 +56,12 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       if (choice === 'cancel') continue;
       setBusy((b) => [...b, f.name]);
       try {
+        if (choice === 'replace' && /\.zip$/i.test(f.name)) throw new Error('Keep both ZIPs, or replace their individual files. Replacing an entire ZIP is not supported.');
         if (choice === 'replace') await rpc('log_event', { p_action: 'upload_replace_requested', p_entity: 'files', p_entity_id: matches[0]?.id });
         const id = await uploadAndParse(ctx.org_id, f, type);
         if (choice === 'replace') {
           const { data: parsed, error } = await supabase.from('files').select('status,error').eq('id', id).single();
-          if (error || parsed?.status !== 'parsed' || parsed.error?.error_count || parsed.error?.practice_mismatch) throw new Error('The replacement needs attention. Your previous file was kept.');
+          if (error || parsed?.status !== 'parsed' || parsed.error?.error_count || parsed.error?.practice_mismatch || parsed.error?.unmatched_providers?.length) throw new Error('The replacement needs attention. Your previous file was kept.');
           for (const old of matches) {
             const path = await rpc<string>('delete_file', { p_file_id: old.id });
             const { error: storageError } = await supabase.storage.from('uploads').remove([path]);
