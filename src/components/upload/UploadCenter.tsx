@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Link } from "@/lib/router-compat";
 import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -59,6 +60,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         if (choice === 'replace' && /\.zip$/i.test(f.name)) throw new Error('Keep both ZIPs, or replace their individual files. Replacing an entire ZIP is not supported.');
         if (choice === 'replace') await rpc('log_event', { p_action: 'upload_replace_requested', p_entity: 'files', p_entity_id: matches[0]?.id });
         const id = await uploadAndParse(ctx.org_id, f, type);
+        if (/\.zip$/i.test(f.name)) {
+          const { data: z } = await supabase.from('files').select('status,error').eq('id', id).single();
+          if (z?.error?.message) (z.status === 'parsed' ? toast.success : toast.error)(`${f.name}: ${z.error.message}`);
+        }
         if (choice === 'replace') {
           const { data: parsed, error } = await supabase.from('files').select('status,error').eq('id', id).single();
           if (error || parsed?.status !== 'parsed' || parsed.error?.error_count || parsed.error?.practice_mismatch || parsed.error?.unmatched_providers?.length) throw new Error('The replacement needs attention. Your previous file was kept.');
@@ -160,7 +165,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <p className="mt-2 text-xs text-amber-800">After adding them, the file is checked again automatically. You can also press Retry on the file.</p>
                   </div>
                 )}
-                {f.error?.members && <div className="mt-1 text-xs text-slate-500">{f.error.members.map((m) => `${m.name}: ${m.status}`).join(" · ")}</div>}
+                {f.error?.members && <ul className="mt-1 text-xs text-ink-muted">{f.error.members.filter((m) => /^Skipped/.test(m.status)).map((m) => <li key={m.name} className="break-all">{m.name} — {m.status}</li>)}</ul>}
               </li>
             ))}
           </ul>

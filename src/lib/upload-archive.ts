@@ -1,48 +1,65 @@
-import { Unzip, UnzipInflate } from 'fflate';
+import { inflateSync } from 'fflate';
 import { MAX_UPLOAD_BYTES } from './file-security';
 
-export type ArchiveMember = { name: string; bytes?: Uint8Array; status?: string };
-/** Bound both advertised and actual output; never trust a ZIP's size metadata. */
+export const ZIP_LIMITS = { files: 50, totalBytes: 500 * 1024 * 1024, ratio: 100, ratioFloorBytes: 64 * 1024 };
+export type ArchiveMember = { name: string; status?: string; read?: () => Uint8Array };
+
+/** Readable reasons for a rejected ZIP, keyed by the error code thrown below. */
+export const ZIP_ERROR_TEXT: Record<string, string> = {
+  ZIP_ENCRYPTED: 'This ZIP is password-protected. Upload it without a password.',
+  ZIP_TOO_MANY_MEMBERS: `This ZIP has more than ${ZIP_LIMITS.files} files. Split it into smaller ZIPs.`,
+  ZIP_EXPANDED_SIZE_REJECTED: 'This ZIP unpacks to more than 500 MB. Split it into smaller ZIPs.',
+  ZIP_RATIO_REJECTED: 'This ZIP was rejected because a file inside is compressed suspiciously far (over 100:1).',
+  ZIP_PATH_REJECTED: 'This ZIP was rejected because a file inside has an unsafe path.',
+  ZIP_EMPTY: 'The ZIP file has no files in it.',
+};
+
+/**
+ * Reads the central directory (reliable sizes even for streamed ZIPs) and enforces all limits
+ * before inflating anything. Members inflate one at a time via read(), capped at the declared size.
+ */
 export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
   if (bytes.length > MAX_UPLOAD_BYTES) throw new Error('ZIP_SIZE_REJECTED');
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('ZIP_INVALID');
+  const count = v.getUint16(eocd + 10, true);
+  let p = v.getUint32(eocd + 16, true);
+  if (count === 0xffff || p === 0xffffffff) throw new Error('ZIP_INVALID'); // ZIP64 is far beyond our size limits
   const members: ArchiveMember[] = [];
-  let declared = 0, actual = 0, entries = 0;
-  const unzip = new Unzip(file => {
-    if (++entries > 100) throw new Error('ZIP_TOO_MANY_MEMBERS');
-    if (/^[\/\\]|\\|(^|\/)\.\.(\/|$)|\x00/.test(file.name)) throw new Error('ZIP_PATH_REJECTED');
-    if (file.originalSize === undefined || file.originalSize < 0 || !Number.isFinite(file.originalSize)) throw new Error('ZIP_SIZE_UNKNOWN');
-    const originalSize = file.originalSize;
-    declared += originalSize;
-    if (declared > MAX_UPLOAD_BYTES) throw new Error('ZIP_EXPANDED_SIZE_REJECTED');
-    if (file.name.endsWith('/')) return;
-    const member: ArchiveMember = { name: file.name };
+  let total = 0, files = 0;
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > bytes.length || v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP_INVALID');
+    const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true);
+    const csize = v.getUint32(p + 20, true), size = v.getUint32(p + 24, true);
+    const nlen = v.getUint16(p + 28, true), elen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true);
+    const local = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + elen + clen;
+    if (/^[\/\\]|^[a-z]:|\\|(^|\/)\.\.(\/|$)|\x00/i.test(name)) throw new Error('ZIP_PATH_REJECTED');
+    if (name.endsWith('/')) continue; // folder entry
+    if (flags & 1) throw new Error('ZIP_ENCRYPTED');
+    if (++files > ZIP_LIMITS.files) throw new Error('ZIP_TOO_MANY_MEMBERS');
+    total += size;
+    if (total > ZIP_LIMITS.totalBytes) throw new Error('ZIP_EXPANDED_SIZE_REJECTED');
+    if (size > ZIP_LIMITS.ratioFloorBytes && size > ZIP_LIMITS.ratio * Math.max(csize, 1)) throw new Error('ZIP_RATIO_REJECTED');
+    const member: ArchiveMember = { name };
     members.push(member);
-    if (/(^|\/)(__MACOSX|\.)/.test(file.name) || /(?:^|\/)readme(?:\.[^/]*)?$/i.test(file.name)) {
-      member.status = 'ignored: metadata'; return;
-    }
-    if (!/\.(csv|txt|835|837|edi)$/i.test(file.name)) { member.status = 'ignored: unsupported format'; return; }
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    file.ondata = (error, data, final) => {
-      if (error) throw new Error('ZIP_MEMBER_REJECTED');
-      size += data.length; actual += data.length;
-      if (size > originalSize || actual > MAX_UPLOAD_BYTES) { file.terminate(); throw new Error('ZIP_EXPANDED_SIZE_REJECTED'); }
-      chunks.push(data);
-      if (final) {
-        if (size !== originalSize) throw new Error('ZIP_SIZE_MISMATCH');
-        const output = new Uint8Array(size);
-        let offset = 0;
-        for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
-        member.bytes = output;
-      }
+    if (/(^|\/)(__MACOSX\/|\.)/.test(name)) { member.status = 'ignored: hidden'; continue; }
+    if (/\.zip$/i.test(name)) { member.status = 'Skipped: nested ZIPs are not allowed'; continue; }
+    if (size > MAX_UPLOAD_BYTES) { member.status = 'Skipped: file is larger than 50 MB'; continue; }
+    if (method !== 0 && method !== 8) { member.status = 'Skipped: not a supported report'; continue; }
+    member.read = () => {
+      if (v.getUint32(local, true) !== 0x04034b50) throw new Error('ZIP_INVALID');
+      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const raw = bytes.subarray(start, start + csize);
+      if (method === 0) return raw.slice();
+      const out = inflateSync(raw, { out: new Uint8Array(size) }); // writes past `size` are dropped
+      if (out.length !== size) throw new Error('ZIP_SIZE_MISMATCH');
+      return out;
     };
-    file.start();
-  });
-  unzip.register(UnzipInflate);
-  for (let offset = 0; offset < bytes.length; offset += 65536) {
-    unzip.push(bytes.subarray(offset, offset + 65536), offset + 65536 >= bytes.length);
   }
-  if (!members.length) throw new Error('ZIP_EMPTY');
-  if (members.some(m => !m.status && !m.bytes)) throw new Error('ZIP_INCOMPLETE');
+  if (!files) throw new Error('ZIP_EMPTY');
   return members;
 }
