@@ -173,3 +173,4 @@
 - [x] Downloads: live check then 60-second signed link; 40 MB PDF tested
 - [x] Test-org upload allowlist verified + TESTING_REPORT.md + publish
 - [x] English summary of 28–29 Oct work
+- [ ] Fix invisible light text on audit progress card (dark theme)
