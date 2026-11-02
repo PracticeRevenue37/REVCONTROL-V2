@@ -1,10 +1,10 @@
 # Current request
-- [ ] Nov 2 10:46 Option A: remove only Test Summit TS10xx claims/dependents and authorized Summit_TEST_/Blue Ridge/failed ZIP rows; preserve CLM; verify period 1429/1913 and before/after counts.
-- [ ] Mark only stuck Oct 30 Summit audit failed with Modifier use timeout; preserve results/history and stop its queued work.
-- [ ] Investigate Modifier plan/index performance; show proposed SQL before application, no engine/math changes.
-- [ ] Locate old 132/$872.58 archive and rename if writable; otherwise report read-only blocker; authoritative target 130/$861.02.
+- [x] Option A cleanup: removed 16 TS claims/29 lines/26 remits/26 denials and 25 authorized files/storage objects plus test-source rows; period now 1429/1913, CLM checksums unchanged, zero mapping rows. Unnamed parent files (1).zip retained.
+- [x] Only Oct 30 stuck audit marked failed with Modifier use timeout, audited; all dispatch rows already terminal, queue empty, no active workers before cleanup.
+- [ ] Modifier performance: effective-view EXPLAIN blocked by diagnostic function permission; public-view predicates 4.479/33.210/6.861 ms. Candidate composite-index SQL documented; no index/view/engine change applied. Waiting for approval and effective-path plan access.
+- [ ] Old archive identified at user-uploads/synthetic_data.zip (132/$872.58); original and mirror read-only, rename refused. Authoritative 130/$861.02 JSON not present among uploaded ZIPs; needs user-supplied file.
 - [x] Record future content-hash duplicate detection and atomic Replace in PROJECT_RECORD; do not implement.
-- [ ] Confirm Dermatology checks, readiness and outstanding approval; user starts audit, then compare golden.
+- [x] Dermatology plus nine active rule matches verified; report docs/SUMMIT_OPTION_A_PREPARATION_2026-11-02.md. Not ready to run until Modifier validation and archive/expected-file blockers resolved; user starts audit herself.
 - [x] Nov 2 DQ-only duplicate correction applied live 0092/source 0094; read-only live rule returns six copies; synthetic SQL asserts six copies, zero within-claim biopsy duplicate issues, eight biopsy claims retained. No engine/dollar edits.
 - [x] X12-over-CSV selection and filename overlap warning implemented; six source-selection tests plus existing upload/quality/parser regressions passed (35 Vitest, 4 Bun). Genuine ingestion/concurrent replay remains unverified: authorized session unavailable.
 - [x] Restore only Test Summit specialty to Dermatology with audit entry; both read back verified.
