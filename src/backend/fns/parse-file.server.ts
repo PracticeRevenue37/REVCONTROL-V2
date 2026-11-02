@@ -419,10 +419,14 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     const required = type === 'ar_aging' && map.balance !== undefined ? ['payer', 'balance'] : type === 'staff_roster' && map.full_name !== undefined ? ['full_name'] : TEMPLATES[type].required;
     candidates.push({ type, required: required.filter(f => map[f] !== undefined).length, score, complete: minimum.length === 0 });
   }
-  candidates.sort((a, b) => b.required - a.required || b.score - a.score);
-  const [best, next] = candidates;
-  if (!best?.complete || !best.required) return null;
-  if (next?.complete && best.required === next.required && best.score - next.score <= 1) return null;
+  // Missing mandatory columns cannot outrank a valid export of another type.
+  const [best, next] = candidates.filter(c => c.complete && c.required > 0)
+    .sort((a, b) => b.score - a.score || b.required - a.required);
+  if (!best) return null;
+  // Units alone must not turn an incomplete transactional export into a CPT summary.
+  if (best.type === 'cpt_frequency' && candidates.some(c =>
+    ['charge_detail', 'payment_detail', 'denial_report'].includes(c.type) && c.score > best.score)) return null;
+  if (next && best.required === next.required && best.score - next.score <= 1) return null;
   return best.type;
 }
 
