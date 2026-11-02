@@ -64,7 +64,7 @@ Never say "done" for something you did not verify.
 - Supabase HIPAA plan and vendor BAAs (Supabase, Anthropic, Resend): required before real patient data.
 - Audit comparison vs expected answers; duplicate count question (8 vs 6).
 - Free vs paid menu: visual check, then publish.
-- Slow demo-isolation step: 2 Nov rolled-back check on Test practice shows identical inputs and results through view vs base tables; Modifier use 42 ms on base tables vs >5 min (timed out 6 times) through the view. Switch engines to base tables AWAITING APPROVAL (docs/TIER1_EQUIVALENCE_2026-11-02.md). Daily SAM.gov reload as scheduled steps.
+- Slow demo-isolation step: 2 Nov rolled-back check on Test practice shows identical inputs and results through view vs base tables; Modifier use 42 ms on base tables vs >5 min (timed out 6 times) through the view. CLOSED 2 Nov: approved and applied (migration 0096 / source 0098) - all 13 engines read base tables; demo builder disabled in UI, server and database (inserts into summit_demo_batches blocked). Any future demo must be built in a separate organization that never mixes with audits. Daily SAM.gov reload as scheduled steps.
 - Audit queue (migration 0096): a check that fails after its retry now closes for good, marks the audit failed and alerts admins; previously missing-queue recovery restarted it every ~15 minutes forever. Admin alert emails depend on the email domain item above.
 - Staging + GitHub setup; Supabase-level CAPTCHA.
 - Upload Center: ZIP upload fix, CSV header auto-detect, duplicate-file handling, wrong-practice warning.
