@@ -15,6 +15,7 @@ export async function downloadIssueList(orgId: string, label = 'data-quality-iss
   const PAGE = 1000;
   const all: { issue: string; claim_ref: string; dos: string; code: string; detail: string }[] = [];
   for (let from = 0; ; from += PAGE) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase.rpc('data_quality_issues' as never, { p_org: orgId } as never) as any)
       .order('issue').order('claim_ref').order('dos').order('code').order('line_id', { nullsFirst: true }).order('detail')
       .range(from, from + PAGE - 1);
