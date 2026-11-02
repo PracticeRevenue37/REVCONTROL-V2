@@ -9,6 +9,7 @@ import type { AuditRun } from "@/types";
 import { DataQualityBox } from "@/components/quality/DataQuality";
 import type { DataQuality } from "@/lib/data-quality";
 import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
+import { checkOverdue } from "@/lib/run-progress";
 
 const STALL_MS = 3 * 60 * 1000;
 
@@ -67,6 +68,7 @@ export default function RunStatus() {
   const left = jobs.filter((j) => ["queued", "running"].includes(j.status)).length;
   const eta = Math.max(5, Math.round((Math.ceil(left / PARALLEL) * avg) / 1000) + 5);
   const engineFailed = jobs.some((j) => j.status === "failed");
+  const overdue = checkOverdue(jobs);
 
   return (
     <div>
@@ -88,7 +90,8 @@ export default function RunStatus() {
               </Button>
             </Alert>
           )}
-          {busy && !stalled && !engineFailed && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
+          {overdue && <Alert kind="warning" title="This check is taking longer than expected">Our team has been notified. You can leave this page; we'll email you when your report is ready.</Alert>}
+          {busy && !stalled && !overdue && <p className="text-sm text-slate-500">About {eta} seconds remaining. You can leave this page; we'll email you when it's ready.</p>}
           {(run as { data_quality?: DataQuality | null } | null)?.data_quality && <DataQualityBox dq={(run as unknown as { data_quality: DataQuality }).data_quality} orgId={run!.org_id} />}
           <Card title="Checks">
             <ul className="divide-y divide-slate-100">
@@ -100,7 +103,7 @@ export default function RunStatus() {
                     {j.status === "running" && <><Loader2 className="h-4 w-4 animate-spin text-brand-700" />Running</>}
                     {j.status === "queued" && <><Clock className="h-4 w-4" />Waiting</>}
                     {j.status === "skipped" && <><MinusCircle className="h-4 w-4" />Not enough data</>}
-                    {j.status === "failed" && <><XCircle className="h-4 w-4 text-amber-600" />Finishing</>}
+                    {j.status === "failed" && <><XCircle className="h-4 w-4 text-amber-600" />Stopped - team notified</>}
                   </span>
                 </li>
               ))}
