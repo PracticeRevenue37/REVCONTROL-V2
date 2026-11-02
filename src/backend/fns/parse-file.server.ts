@@ -427,7 +427,7 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     .sort((a, b) => b.required - a.required || b.score - a.score);
   if (!best) return null;
   // Units alone must not turn an incomplete transactional export into a CPT summary.
-  if (['cpt_frequency', 'ar_aging'].includes(best.type) && candidates.some(c =>
+  if (best.type === 'cpt_frequency' && candidates.some(c =>
     ['charge_detail', 'payment_detail', 'denial_report'].includes(c.type) && c.score > best.score)) return null;
   if (next && best.required === next.required && best.score - next.score <= 1) return null;
   return best.type;

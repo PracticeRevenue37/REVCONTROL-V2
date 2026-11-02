@@ -35,8 +35,8 @@ BEGIN
       AND coalesce(processing_started_at,created_at) <= now() - interval '10 minutes'
     RETURNING id,org_id
   ), logged AS (
-    INSERT INTO public.audit_log(org_id,action,entity,entity_id,metadata)
-    SELECT org_id,'upload_processing_timeout','files',id,jsonb_build_object('code','UPLOAD_TIMEOUT') FROM expired
+    INSERT INTO public.audit_log(org_id,action,entity,entity_id)
+    SELECT org_id,'upload_processing_timeout','files',id FROM expired
     RETURNING id
   ) SELECT count(*) INTO n FROM logged;
   RETURN n;
