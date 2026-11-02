@@ -1,6 +1,7 @@
 # Security testing report
 
 ## 2026-11-02 — Upload findings
+- Final results: 405/405 Vitest and 6/6 Bun passed; 5 database golden cases skipped. Latest automatic build OK. Publish requested; deployment completion not confirmed. Published health returned 200 comingSoon (not evidence of the new upload deployment).
 - Read-only Test Summit inspection: Realistic_demo_BlueRidge_Dermatology.zip failed content inspection BEFORE extraction; zero child rows. Every member was therefore not extracted/imported. No stored-member inventory survives and the actual archive was not attached here, so exact internal filenames cannot be certified. Separately uploaded remittance_835.txt parsed; no separately registered 837P file appears. The five problematic CSV header arrays were inspected without row data.
 - Expanded shared parser aliases for snake_case/spaces and common PM exports; charge lines lacking line numbers receive sequential numbers within each claim/date; denials can match claim+CPT. Long-form aging is translated to existing canonical buckets; full-name rosters accepted. Existing audit engine SQL and dollar logic untouched.
 - ZIP reader bounds advertised and actual output to 50 MiB and 100 entries, checks paths, ignores metadata/unsupported formats with outcomes, validates each child by contents and shows ZIP children in the file list. Original ZIP is NOT reparsed automatically and no existing practice data was mutated.
