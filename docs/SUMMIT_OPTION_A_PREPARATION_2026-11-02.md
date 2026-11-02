@@ -38,6 +38,28 @@ Read-only EXPLAIN ANALYZE of the same predicates against the public view (NOT th
 
 These public-view timings cannot certify engine speed. They show the underlying golden joins are fast in isolation; they do not establish that an index alone fixes the historical timeout. Existing indexes already cover claim ID, claim-line CPT, MPFS CPT, and NCCI code pairs. Full-table scans of ~1,429 claims are not themselves a 100-second bottleneck.
 
+### Follow-up effective-view investigation
+The user chose read-only investigation, not index application. A non-executing expanded-view plan, with demo eligibility reduced to false only because no active demo batches exist, reproduces the reconstruction joins without calling the inaccessible function. CTEs were explicitly NOT MATERIALIZED to mimic ordinary view expansion. This is a diagnostic approximation, not the exact authorized engine plan.
+
+Global-period estimated root cost rises from 553.99 (public view) to 16,850.56 (expanded view). The expanded plan has ten nested-loop nodes; filters and claim-ID joins operate on reconstructed JSON expressions, so ordinary column indexes cannot directly serve those expressions. After reconstruction it estimates one qualifying E/M row, whereas the public-view plan observed 940 rows. These are estimated planner costs/cardinalities, not measured runtime or proof of the exact timeout cause.
+
+The smallest view-only candidate is to keep the existing demo/backup CASE and all joins intact but evaluate reconstruction once through a lateral function row:
+```sql
+-- Proposed shape only; NOT an applied migration.
+CROSS JOIN LATERAL jsonb_populate_record(
+  NULL::public.claim_lines,
+  CASE
+    WHEN NOT public.summit_input_demo(t.org_id)
+      AND t.id = ANY(b.payment_line_ids)
+    THEN coalesce(x.original, to_jsonb(t.*))
+    ELSE to_jsonb(t.*)
+  END
+) restored
+-- Select the existing view columns from restored, rather than repeating
+-- (jsonb_populate_record(...)).column for each column.
+```
+A non-executing isolated diagnostic plan confirms this produces one Function Scan for reconstruction instead of repeated field expressions. It does not yet prove the whole-engine benefit or all-case parity. Before presenting a complete CREATE OR REPLACE VIEW migration, verify exact columns/permissions and SQL equality for non-demo, demo, restored backups and removed-batch cases. No grants, views, functions, indexes or engine logic changed.
+
 ### Candidate SQL for review only
 ```sql
 CREATE INDEX claims_org_patient_provider_dos_idx
