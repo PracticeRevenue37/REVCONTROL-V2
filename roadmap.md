@@ -1,4 +1,5 @@
 # Current request
+- [ ] New tester findings reopen server optional-file/timeout fixes, Test-only cleanup/reprocessing and Upload Lab TEST setup; awaiting clarification of the earlier no-database/no-cleanup restriction. Audit rules/dollars unchanged; do not publish.
 - [x] Rerun local/synthetic upload checks: fixed complete-template ranking regression in parse-file.server.ts; 62 Vitest + 4 generated parser tests pass; automatic preview build OK. No manual typecheck performed (platform runs checks automatically); standalone TypeScript result unavailable.
 - [ ] Optional-upload database blocking and durable server timeout remain unchanged, blocked on migration approval; preview-only fallback must not claim stored status changed. No data cleanup, reprocessing, second practice or publish authorized.
 - [x] Nov 2 11:20 DQ ambiguity reproduced locally and fixed by aliases only; live service-role endpoint 200/1913/six duplicates; synthetic card checked 390/1024/1440. Owner-session endpoint not verified.
