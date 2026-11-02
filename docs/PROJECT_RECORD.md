@@ -10,6 +10,8 @@ People: Fiza Rashid (builder, gives all instructions), Touseef Riaz (CEO, final 
 Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, security hardening, data quality gate, tests, Appeals, Recovery ledger, data connectors, Monthly Monitoring, Zoho CRM link, Turnstile, SAM.gov list, Claim scrubber, Payer contracts, AI coder assistant, Enterprise (groups, partners, API), feature switches, report versions, feedback, free vs paid plans (enforced on the server), Test organization flag, soft launch ("Accept real uploads" Off).
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
+- Golden QA: authoritative Blue Cross underpayment target is 130 lines / $861.02. The uploaded synthetic_data.zip with 132 / $872.58 is obsolete and MUST NOT be used. Use the authoritative golden_expected.json for the final pass/fail comparison.
+- Modifier performance proposal: remove or safely bypass demo isolation only after current-view/base-table Tier 1 result-equivalence evidence and explicit approval; preserve engine rules/dollars, and do not add indexes unless the post-change plan proves a need. Fiza starts the audit herself.
 - AI never sees patient data in appeal letters; AI fills only templates with blanks. Dollars always come from rules, never from AI.
 - Appeals: coders and admins only (not sales). Group/partner admins see published summaries only.
 - Contract benchmark: commercial below 120% of Medicare flagged; Medicare Advantage 100%; Medicaid excluded.
