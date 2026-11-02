@@ -1,7 +1,7 @@
 # Current request
 - [x] Option A cleanup: removed 16 TS claims/29 lines/26 remits/26 denials and 25 authorized files/storage objects plus test-source rows; period now 1429/1913, CLM checksums unchanged, zero mapping rows. Unnamed parent files (1).zip retained.
 - [x] Only Oct 30 stuck audit marked failed with Modifier use timeout, audited; all dispatch rows already terminal, queue empty, no active workers before cleanup.
-- [ ] Modifier performance: effective-view EXPLAIN blocked by diagnostic function permission; public-view predicates 4.479/33.210/6.861 ms. Candidate composite-index SQL documented; no index/view/engine change applied. Waiting for approval and effective-path plan access.
+- [ ] Modifier performance: user selected read-only effective-view investigation. Expanded NOT MATERIALIZED diagnostic global plan estimated cost 16850.56 vs public 553.99; reconstruction hides indexed columns and estimates one E/M row vs observed 940. Candidate lateral single-evaluation view shape documented; exact authorized runtime/all-case parity still unverified. No index/view/grant/engine change applied; needs approved validation before complete migration.
 - [ ] Old archive identified at user-uploads/synthetic_data.zip (132/$872.58); original and mirror read-only, rename refused. Authoritative 130/$861.02 JSON not present among uploaded ZIPs; needs user-supplied file.
 - [x] Record future content-hash duplicate detection and atomic Replace in PROJECT_RECORD; do not implement.
 - [x] Dermatology plus nine active rule matches verified; report docs/SUMMIT_OPTION_A_PREPARATION_2026-11-02.md. Not ready to run until Modifier validation and archive/expected-file blockers resolved; user starts audit herself.
