@@ -7,6 +7,8 @@ import { uploadNameKey, practiceMismatch } from '@/lib/upload-checks';
 import { MAX_UPLOAD_BYTES as browserLimit } from '@/lib/constants';
 
 const cases: [string, string][] = [
+  ['charge_detail', 'Claim #,Patient Acct #,Patient Name,Patient DOB,Primary Insurance,Member ID,Rendering Provider,Rendering NPI,Date of Service,Post Date,CPT Code,Modifier 1,Units,Diagnosis Code 1,Charge Amount'],
+  ['payment_detail', 'Payment Date,Check/EFT #,Payer,Claim #,Patient Acct #,Date of Service,CPT Code,Modifier 1,Units,Charge Amount,Allowed Amount,Payment Amount,Patient Responsibility,Adjustment Amount,Adjustment Reason Code'],
   ['charge_detail', 'claim_id,patient_account,patient_name,patient_dob,payer,member_id,rendering_provider,rendering_npi,date_of_service,post_date,cpt,modifier,units,icd10,charge'],
   ['denial_report', 'remit_date,payer,claim_id,patient_account,patient_name,date_of_service,rendering_provider,cpt,modifier,units,charge,denial_code,denial_reason,work_status'],
   ['fee_schedule', 'payer,payer_id,cpt,description,modifier,allowed_amount,effective_date'],
@@ -14,6 +16,27 @@ const cases: [string, string][] = [
   ['staff_roster', 'name,role,credentials,npi,taxonomy,specialty,start_date,status,email'],
 ];
 describe('Upload findings', () => {
+  it('requires confirmation when required evidence and mapped columns are equally strong', () => {
+    expect(detectSpreadsheetType([['Claim #', 'Line #', 'Paid', 'CARC']])).toBeNull();
+  });
+  it('does not misclassify incomplete charge data as frequency just because units match', () => {
+    expect(detectSpreadsheetType([['Claim #', 'Patient Acct #', 'Rendering NPI', 'CPT', 'Units', 'Charge']])).toBeNull();
+  });
+  it('rejects an archive missing its end directory', () => {
+    const z = zipSync({ 'a.csv': strToU8('a,b\n1,2') });
+    expect(() => readUploadArchive(z.slice(0, centralAt(z)))).toThrow('ZIP_INVALID');
+  });
+  it('rejects CRC corruption before a member can be imported', () => {
+    const z = zipSync({ 'a.csv': strToU8('a,b\n1,2') }, { level: 0 });
+    z[35] ^= 1;
+    const members = readUploadArchive(z);
+    expect(() => members[0].read?.()).toThrow('ZIP_SIZE_MISMATCH');
+  });
+  it('rejects out-of-bounds local payloads', () => {
+    const z = zipSync({ 'a.csv': strToU8('a,b\n1,2') });
+    new DataView(z.buffer).setUint32(centralAt(z) + 42, z.length - 5, true);
+    expect(() => readUploadArchive(z)).toThrow('ZIP_INVALID');
+  });
   it('advertises the same 50 MiB limit as content validation', () => expect(browserLimit).toBe(52428800));
   it.each(cases)('detects sample %s headers', (type, header) => {
     expect(detectSpreadsheetType([header.split(',')])).toBe(type);
