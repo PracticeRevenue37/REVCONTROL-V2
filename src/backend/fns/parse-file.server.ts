@@ -358,7 +358,7 @@ export const TEMPLATES: Record<string, { label: string; required: string[]; fiel
   },
 };
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\s]+/g, " ");
+const norm = (s: string) => s.trim().replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[_\s]+/g, " ");
 // Alias additions apply to every template, so mapping and auto-detection agree.
 const HEADER_ALIASES: Record<string, string[]> = {
   claim_number: ['claim identifier', 'encounter number', 'visit id', 'claimid'],
@@ -859,7 +859,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   const name = file.original_name ?? "";
   let archive: ReturnType<typeof readUploadArchive> | null = null;
   try {
-    if (isZip(bytes)) archive = readUploadArchive(bytes);
+    if (isZip(bytes) && !isXlsx(name, bytes)) archive = readUploadArchive(bytes);
     else inspectUpload(bytes);
   }
   catch {
@@ -895,9 +895,10 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
       total += res.rows ?? 0; summary.push({ name: base, status: res.status, rows: res.rows });
     }
     const bad = summary.filter((s) => s.status !== "parsed" && !s.status.startsWith('ignored:'));
-    await setStatus(bad.length === summary.length ? "failed" : "parsed", { row_count: total, detected_type: file.detected_type ?? "zip",
+    const status = summary.every(s => s.status !== 'parsed') ? 'failed' : 'parsed';
+    await setStatus(status, { row_count: total, detected_type: "zip",
       error: bad.length ? { message: `${bad.length} of ${summary.length} files in the ZIP need attention`, members: summary } : { members: summary } });
-    return { status: "parsed", rows: total };
+    return { status, rows: total };
   }
 
   // X12
@@ -906,10 +907,21 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   let type = file.detected_type;
   const errors: RowError[] = [];
   let count: number | "waiting" = 0, unmatched: { npi: string; name: string; rows: number }[] = [];
+  let mismatch = false;
+  const checkPractice = async (billing: string[], npis: string[], names: string[] = []) => {
+    const org = must(await db.from('organizations').select('group_npi').eq('id', file.org_id).single(), 'load practice NPI') as { group_npi: string | null };
+    const providers = must(await db.from('providers').select('npi,full_name').eq('org_id', file.org_id), 'load practice providers') as { npi: string | null; full_name: string }[];
+    const knownNames = new Set(providers.map(p => norm(p.full_name)));
+    mismatch = practiceMismatch(org.group_npi, providers.flatMap(p => p.npi ? [p.npi] : []), billing, npis) ||
+      (knownNames.size > 0 && names.some(n => n && !knownNames.has(norm(n))));
+  };
 
   if (x12) {
     const text = decode(bytes);
     type = x12;
+    const { segments } = tokenizeX12(text);
+    await checkPractice(segments.filter(s => (s[0] === 'NM1' && s[1] === '85' && s[8] === 'XX') || (s[0] === 'N1' && s[1] === 'PE' && s[3] === 'XX')).map(s => s[0] === 'NM1' ? s[9] : s[4]),
+      segments.filter(s => s[0] === 'NM1' && s[1] === '82' && s[8] === 'XX').map(s => s[9]));
     if (x12 === "835") count = await applyPayments(db, file.org_id, fileId, parse835(text), errors);
     else { const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors); count = r.count; unmatched = r.unmatched; }
   } else {
@@ -951,6 +963,8 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     }
     const data = rows.slice(headerIndex + 1);
     const first = headerIndex + 1;
+    const columnValues = (field: string) => map[field] === undefined ? [] : [...new Set(data.map(r => (r[map[field]] ?? '').trim()).filter(Boolean))];
+    await checkPractice(columnValues('billing_npi'), [...columnValues('rendering_npi'), ...columnValues('provider_npi'), ...columnValues('npi')], columnValues('provider_name'));
     switch (type) {
       case "charge_detail": {
         const r = await writeClaims(db, file.org_id, fileId, chargeRowsToClaims(data, map, first, errors), errors);
@@ -967,11 +981,11 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   }
 
   if (count === "waiting") {
-    await setStatus("uploaded", { detected_type: type, error: { message: "Waiting for the charge detail / 837P file. This file will be read automatically after it." } });
+    await setStatus("uploaded", { detected_type: type, error: { practice_mismatch: mismatch, message: "Waiting for the charge detail / 837P file. This file will be read automatically after it." } });
     return { status: "waiting", type: type ?? undefined };
   }
   await setStatus("parsed", { detected_type: type, row_count: count,
-    error: errors.length || unmatched.length ? { message: errors.length ? `${errors.length} row(s) need attention (download the error list)` : "Some providers were not recognized",
+    error: errors.length || unmatched.length || mismatch ? { practice_mismatch: mismatch, message: errors.length ? `${errors.length} row(s) need attention (download the error list)` : unmatched.length ? "Some providers were not recognized" : undefined,
       rows: errors.slice(0, 1000), error_count: errors.length, unmatched_providers: unmatched } : null });
   await db.from("audit_log").insert({ org_id: file.org_id, action: "parse_file", entity: "files", entity_id: fileId });
 

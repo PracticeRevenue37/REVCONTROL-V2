@@ -15,6 +15,7 @@ import { Alert, Badge, Button, Card, FileStatusChip, Input, Loadable, Modal, Sel
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
+import { uploadNameKey } from '@/lib/upload-checks';
 
 type ChecklistItem = { key: string; label: string; period: string; unlocks: string; required: boolean; done: boolean; types: string[] };
 
@@ -26,7 +27,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
   const files = useAsync(async () => {
     const { data, error } = await supabase.from("files").select("id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error,source")
-      .eq("org_id", ctx!.org_id).is("parent_file_id", null).or("detected_type.is.null,detected_type.neq.chart_note").order("created_at", { ascending: false });
+      .eq("org_id", ctx!.org_id).or("detected_type.is.null,detected_type.neq.chart_note").order("created_at", { ascending: false });
     if (error) throw error;
     return data as FileRow[];
   }, [ctx?.org_id]);
@@ -38,15 +39,34 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [err, setErr] = useState<string | null>(null);
   const [connect, setConnect] = useState(false);
   const [addProvider, setAddProvider] = useState<{ npi: string; name: string; fileId: string } | null>(null);
+  const [duplicate, setDuplicate] = useState<{ name: string; resolve: (choice: 'replace' | 'keep' | 'cancel') => void } | null>(null);
 
   const active = (files.data ?? []).some((f) => f.status === "parsing") || busy.length > 0;
   useInterval(() => { files.reload(true); checklist.reload(true); }, 3000, active);
 
   const upload = async (list: File[], bad: string[]) => {
     setRejected(bad); setErr(null);
+    if (!ctx?.org_id) return;
     for (const f of list) {
+      const { data: current, error: lookupError } = await supabase.from('files').select('id,original_name').eq('org_id', ctx.org_id).is('parent_file_id', null);
+      if (lookupError) { setErr('Could not check previous uploads. Please try again.'); break; }
+      const matches = (current ?? []).filter(row => uploadNameKey(row.original_name) === uploadNameKey(f.name));
+      const choice = matches.length ? await new Promise<'replace' | 'keep' | 'cancel'>(resolve => setDuplicate({ name: f.name, resolve })) : 'keep';
+      setDuplicate(null);
+      if (choice === 'cancel') continue;
       setBusy((b) => [...b, f.name]);
-      try { await uploadAndParse(ctx!.org_id, f, type); }
+      try {
+        const id = await uploadAndParse(ctx.org_id, f, type);
+        if (choice === 'replace') {
+          const { data: parsed, error } = await supabase.from('files').select('status,error').eq('id', id).single();
+          if (error || parsed?.status !== 'parsed' || parsed.error?.error_count || parsed.error?.practice_mismatch) throw new Error('The replacement needs attention. Your previous file was kept.');
+          for (const old of matches) {
+            const path = await rpc<string>('delete_file', { p_file_id: old.id });
+            const { error: storageError } = await supabase.storage.from('uploads').remove([path]);
+            if (storageError) throw new Error('The replacement was imported, but the old stored file could not be removed.');
+          }
+        }
+      }
       catch (e) { setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
       finally { setBusy((b) => b.filter((x) => x !== f.name)); files.reload(true); checklist.reload(true); }
     }
@@ -110,7 +130,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
               <li key={f.id} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-medium">{f.original_name}{f.source && f.source !== "upload" && <> <Badge tone="blue">{SOURCE_LABEL[f.source] ?? "Received automatically"}</Badge></>}</div>
+                    <div className="font-medium break-all">{f.original_name}{f.parent_file_id && <Badge>ZIP member</Badge>}{f.source && f.source !== "upload" && <> <Badge tone="blue">{SOURCE_LABEL[f.source] ?? "Received automatically"}</Badge></>}</div>
                     <div className="text-xs text-slate-500">{f.detected_type ? REPORT_TYPE_LABEL[f.detected_type] ?? f.detected_type : "Type not detected yet"} · {dateTime(f.created_at)}
                       {f.row_count ? ` · ${num(f.row_count)} rows` : ""}</div>
                   </div>
@@ -122,6 +142,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                   </div>
                 </div>
                 {f.error?.message && <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{f.error.message}</p>}
+                {f.error?.practice_mismatch && <Alert kind="warning" title="This file may belong to another practice">The practice NPI or providers do not match your organization. Check the export and your provider setup.</Alert>}
+                {f.status === 'needs_mapping' && <div className="mt-2 text-sm break-words">Recognized headers: {f.error?.recognized_headers?.join(', ') || 'None'}</div>}
                 {(f.error?.rows?.length ?? 0) > 0 && <Button variant="secondary" className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-700" onClick={() => errorList(f)}>
                   <Download className="h-3 w-3" />Download the error list ({num(f.error?.error_count ?? f.error?.rows?.length)} rows)</Button>}
                 {(f.error?.unmatched_providers?.length ?? 0) > 0 && (
@@ -143,6 +165,11 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         )}</Loadable>
       </Card>
       <ConnectModal open={connect} onClose={() => setConnect(false)} />
+      <Modal open={!!duplicate} title="This looks like a file you already uploaded" onClose={() => duplicate?.resolve('cancel')}
+        footer={<><Button variant="secondary" onClick={() => duplicate?.resolve('cancel')}>Cancel</Button><Button variant="secondary" onClick={() => duplicate?.resolve('keep')}>Keep both</Button><Button onClick={() => duplicate?.resolve('replace')}>Replace</Button></>}>
+        <p className="break-all">{duplicate?.name}</p>
+        <p className="mt-2 text-sm">Replace imports the new file first and removes the previous upload only after it parses successfully.</p>
+      </Modal>
       <Modal open={!!addProvider} onClose={() => setAddProvider(null)} title="Add provider" wide>
         {addProvider && <ProvidersEditor prefill={addProvider} onChange={() => { const fileId = addProvider.fileId; setAddProvider(null); reparse(fileId); }} />}
       </Modal>

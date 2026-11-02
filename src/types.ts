@@ -85,7 +85,7 @@ export type FileRow = {
   id: string; original_name: string; detected_type: string | null; status: string; row_count: number | null; created_at: string;
   parent_file_id: string | null; size_bytes: number | null; source?: string;
   error: { message?: string; rows?: { row: number; reason: string }[]; error_count?: number; missing_fields?: string[];
-           headers?: string[]; preview?: string[][]; auto_map?: Record<string, string>;
+           headers?: string[]; recognized_headers?: string[]; practice_mismatch?: boolean; preview?: string[][]; auto_map?: Record<string, string>;
            templates?: Record<string, { label: string; required: string[]; fields: string[] }>;
            unmatched_providers?: { npi: string; name: string; rows: number }[]; members?: { name: string; status: string; rows?: number }[] } | null;
 };
