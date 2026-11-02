@@ -1,3 +1,4 @@
+import { LOCKED_MESSAGE, waitMessage } from '@/lib/security-policy';
 import { authenticatedSecurity, requestIp, safeSecurityError, securityClient, securityHash, takeRate } from './_shared/security.server';
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -48,42 +49,47 @@ export async function handleAuthSecurity(request: Request) {
     const emailAllowed = await takeRate(`${action}:email:${emailHash}`, action === 'login' ? 40 : 3, 900);
     if (!ipAllowed || !emailAllowed) return safeSecurityError(429);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: state, error: stateError } = await supabaseAdmin.rpc('security_login_begin', { p_email_hash: emailHash });
-    const s = state as { allowed?: boolean; captcha?: boolean; retry_after?: number } | null;
-    if (stateError || !s) return safeSecurityError(503);
     const turnstile = await import('@/lib/turnstile.server');
     const captchaEnabled = turnstile.turnstileEnabled();
-    if (!s.allowed) return json({ error: (s.retry_after ?? 0) > 60 ? `Too many unsuccessful attempts. Sign-in is paused — try again in about ${Math.ceil((s.retry_after ?? 0) / 60)} minutes.` : 'Please try again later.', captcha: captchaEnabled, retry_after: s.retry_after }, 429);
+    // Progressive wait applies to password sign-in only (per email and per IP, in the database);
+    // reset and sign-in-link requests stay available while waiting and never reset the counter.
+    if (action === 'login') {
+      const { data: state, error: stateError } = await supabaseAdmin.rpc('security_login_begin', { p_email_hash: emailHash, p_ip_hash: ipHash });
+      const s = state as { allowed?: boolean; locked?: boolean; retry_after?: number } | null;
+      if (stateError || !s) return safeSecurityError(503);
+      if (!s.allowed) return json({ error: s.locked ? LOCKED_MESSAGE : waitMessage(s.retry_after ?? 0), locked: !!s.locked, captcha: captchaEnabled, retry_after: s.locked ? undefined : s.retry_after }, 429);
+    }
     const finish = (failed: boolean) => supabaseAdmin.rpc('security_login_finish', { p_email_hash: emailHash, p_ip_hash: ipHash, p_failed: failed, p_email: email });
+    const release = () => supabaseAdmin.from('security_login_state').update({ pending_until: null }).eq('email_hash', emailHash);
     // Turnstile is required on every sign-in, sign-in link and password reset request once keys are set;
     // the token is also forwarded so the sign-in service can enforce CAPTCHA itself once it is switched on.
     const captchaToken = b.token && b.token.length <= 4096 ? b.token : undefined;
     if (!(await turnstile.authTurnstileOk(b.token))) {
-      await finish(false); return json({ error: 'Please complete the security check.', captcha: true }, 400);
+      if (action === 'login') await release();
+      return json({ error: 'Please complete the security check.', captcha: true }, 400);
     }
     const client = securityClient();
     if (action === 'login') {
-      if (!b.password || b.password.length > 128) { await finish(true); return json({ error: 'Sign-in unsuccessful. Check your details and try again.' }, 401); }
-      const result = await client.auth.signInWithPassword({ email, password: b.password, options: { captchaToken } });
-      const failed = !!result.error || !result.data.session;
+      const result = b.password && b.password.length <= 128 ? await client.auth.signInWithPassword({ email, password: b.password, options: { captchaToken } }) : null;
+      const failed = !result || !!result.error || !result.data.session;
       const final = await finish(failed);
       if (final.error) return safeSecurityError(503);
-      const flags = final.data as { captcha?: boolean; locked?: boolean } | null;
+      const flags = final.data as { locked?: boolean; retry_after?: number } | null;
       const obs = await import('./_shared/observability.server');
-      // account_locked is recorded (and the user emailed) by security_login_finish itself
-      if (failed && flags?.locked) return json({ error: 'Too many unsuccessful attempts. For your security, sign-in is paused for 15 minutes.', locked: true, retry_after: 900 }, 429);
-      if (!failed) await obs.recordSecurityEvent('login_success', { userId: result.data.user?.id, emailHash, ipHash });
+      // account_locked, owner security emails and staff admin alerts are handled by security_login_finish itself
+      if (failed && flags?.locked) return json({ error: LOCKED_MESSAGE, locked: true }, 429);
+      if (failed && (flags?.retry_after ?? 0) > 0) return json({ error: waitMessage(flags!.retry_after!), retry_after: flags!.retry_after, captcha: captchaEnabled }, 429);
+      if (!failed) await obs.recordSecurityEvent('login_success', { userId: result!.data.user?.id, emailHash, ipHash });
       if (failed) return json({ error: 'Sign-in unsuccessful. Check your details and try again.', captcha: captchaEnabled }, 401);
-      return json({ session: result.data.session });
+      return json({ session: result!.data.session });
     }
     const base = process.env['APP_BASE_URL'];
-    if (!base || !/^https:\/\//.test(base)) { await finish(false); return safeSecurityError(503); }
+    if (!base || !/^https:\/\//.test(base)) return safeSecurityError(503);
     if (action === 'reset') {
       await client.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: `${base.replace(/\/$/, '')}/reset-password` });
       await (await import('./_shared/observability.server')).recordSecurityEvent('password_reset_requested', { emailHash, ipHash });
     }
     else await client.auth.signInWithOtp({ email, options: { captchaToken, shouldCreateUser: false, emailRedirectTo: `${base.replace(/\/$/, '')}/login` } });
-    await finish(false);
     return json({ ok: true });
   } catch { return safeSecurityError(503); }
 }

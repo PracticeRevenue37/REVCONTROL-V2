@@ -6,6 +6,7 @@ import { isInternal, useAuth } from "@/lib/auth";
 import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { Turnstile, useTurnstileSiteKey } from "@/components/Turnstile";
 import { securityRequest } from "@/lib/security-client";
+import { LOCKED_MESSAGE, formatWait, waitMessage } from "@/lib/security-policy";
 
 export default function Login() {
   const nav = useNavigate();
@@ -22,6 +23,7 @@ export default function Login() {
   const [ssoAvailable, setSsoAvailable] = useState(false);
   useEffect(() => { fetch('/api/public/sso-available').then(r => r.json() as Promise<{ sso?: boolean }>).then(d => setSsoAvailable(!!d.sso)).catch(() => {}); }, []);
   const [retryAt, setRetryAt] = useState(0);
+  const [locked, setLocked] = useState(false);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => { const r = sessionStorage.getItem('signout_reason'); sessionStorage.removeItem('signout_reason'); setInfo(r); const id = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(id); }, []);
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,12 @@ export default function Login() {
     try {
       const response = await fetch('/api/public/auth-security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: email.trim(), password, token: captcha }) });
       const result = await response.json();
-      if (!response.ok || !result.session) { setErr(result.error ?? 'Sign-in unsuccessful. Please try again.'); if (result.retry_after) setRetryAt(Date.now() + result.retry_after * 1000); return; }
+      if (!response.ok || !result.session) {
+        // Wait/lock text is built on this page from the same seconds as the countdown, so they always match.
+        if (result.locked) { setLocked(true); setErr(null); return; }
+        if (result.retry_after) { setRetryAt(Date.now() + result.retry_after * 1000); setErr(null); return; }
+        setErr(result.error ?? 'Sign-in unsuccessful. Please try again.'); return;
+      }
       const { error } = await supabase.auth.setSession({ access_token: result.session.access_token, refresh_token: result.session.refresh_token });
       if (error) return setErr('Could not complete sign-in. Please try again.');
       await refresh();
@@ -77,14 +84,19 @@ export default function Login() {
       <form onSubmit={submit} className="space-y-4">
         {info && <Alert kind="info">{info}</Alert>}
         {err && <Alert kind="error">{err}</Alert>}
-        <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
+        <Field label="Email"><Input type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setLocked(false); setRetryAt(0); }} autoComplete="email" /></Field>
         <Field label="Password"><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
         {captchaRequired && <Turnstile onToken={setCaptcha} resetKey={resetKey} fallbackHref="/login" />}
-        {retryAt > clock && <p className="text-sm text-ink-muted" role="status">Try again in {Math.ceil((retryAt - clock) / 1000)} seconds.</p>}
-        <Button type="submit" loading={busy} disabled={retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
+        {(locked || retryAt > clock) && (
+          <Alert kind="warning" title={locked ? LOCKED_MESSAGE : waitMessage((retryAt - clock) / 1000)}>
+            {!locked && <p role="timer" aria-live="off">Try again in <strong className="tabular">{formatWait((retryAt - clock) / 1000)}</strong></p>}
+            <p className="mt-2">Next step: <Link to="/reset">Forgot password?</Link> or use "Email me a sign-in link" below.</p>
+          </Alert>
+        )}
+        <Button type="submit" loading={busy} disabled={locked || retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
         {ssoAvailable && <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>}
         <div className="flex justify-between text-sm">
-          <Button type="button" variant="ghost" disabled={busy || retryAt > clock} onClick={magic}>Email me a sign-in link</Button>
+          <Button type="button" variant="ghost" disabled={busy} onClick={magic}>Email me a sign-in link</Button>
           <Link to="/reset">Forgot password?</Link>
         </div>
       </form>

@@ -52,6 +52,11 @@ Short and simple English (Fiza may ask for Roman Urdu):
 5. Files changed and migrations (exact SQL).
 Never say "done" for something you did not verify.
 
+== SIGN-IN WAIT RULE (2 Nov) ==
+- Server-side, per email AND per IP (24-hour window): 3 wrong -> 1 min; 5 -> 2 min; 6 -> 3 min; each of 7-9 -> 15 min + security email to the owner (links only); 10 -> account locked until an admin unlocks it (existing Unlock). IP keys cap at 15 min, never permanent.
+- A successful sign-in resets the email counter (not the IP counter). Staff (admin, coder, sales): same rules plus an admin alert at 5.
+- The page builds the message and the m:ss countdown from the same remaining seconds; "Forgot password?" and "Email me a sign-in link" stay available while waiting and never reset the counter. Messages never say whether an email exists.
+
 == CURRENT OPEN ITEMS ==
 - Upload content hashes now skip identical direct files and ZIP members within the same practice; different-content names retain Replace/Keep both. Existing historical uploads require server hash backfill. Replace is still NOT atomic and remains open (all-or-nothing).
 - Temporary upload cap: 50 MiB (52,428,800 bytes), introduced with content-security validation rather than this duplicate migration; the earlier 200 MiB registration cap did not reflect parser limits. Keep 50 MiB while ingestion buffers whole files/decoded text. Larger-file plan: resumable direct-to-private-storage upload, incremental server SHA-256/content scan and CSV/X12 parsing in bounded batches, ZIP extraction with bounded per-member streaming, then atomic staged import; validate peak memory and recovery before raising the cap. No larger-file support claimed yet.

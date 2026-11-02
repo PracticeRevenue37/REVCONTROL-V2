@@ -108,7 +108,7 @@ async function handler(req: Request): Promise<Response> {
       return json({ ok: true });
     }
     if (body.action === "unlock_account") {
-      // Clears a sign-in lockout (5 failed sign-ins in 15 minutes) before its 15 minutes are up. Admin only, audit-logged.
+      // Clears a sign-in wait or the 10-failures-in-24-hours lock. Admin only, audit-logged.
       let email: string | null = null, target: string | null = null;
       if (typeof body.user_id === "string") {
         const r = await db.auth.admin.getUserById(body.user_id);
