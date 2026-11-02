@@ -1,8 +1,14 @@
 # Current request
+- [ ] Nov 2 10:46 Option A: remove only Test Summit TS10xx claims/dependents and authorized Summit_TEST_/Blue Ridge/failed ZIP rows; preserve CLM; verify period 1429/1913 and before/after counts.
+- [ ] Mark only stuck Oct 30 Summit audit failed with Modifier use timeout; preserve results/history and stop its queued work.
+- [ ] Investigate Modifier plan/index performance; show proposed SQL before application, no engine/math changes.
+- [ ] Locate old 132/$872.58 archive and rename if writable; otherwise report read-only blocker; authoritative target 130/$861.02.
+- [x] Record future content-hash duplicate detection and atomic Replace in PROJECT_RECORD; do not implement.
+- [ ] Confirm Dermatology checks, readiness and outstanding approval; user starts audit, then compare golden.
 - [x] Nov 2 DQ-only duplicate correction applied live 0092/source 0094; read-only live rule returns six copies; synthetic SQL asserts six copies, zero within-claim biopsy duplicate issues, eight biopsy claims retained. No engine/dollar edits.
 - [x] X12-over-CSV selection and filename overlap warning implemented; six source-selection tests plus existing upload/quality/parser regressions passed (35 Vitest, 4 Bun). Genuine ingestion/concurrent replay remains unverified: authorized session unavailable.
 - [x] Restore only Test Summit specialty to Dermatology with audit entry; both read back verified.
-- [ ] Rerun using ALL current uploads; target Blue Cross 130 lines/$861.02. BLOCKED: genuine owner session unavailable, existing run still running with failed Modifier and five files need mapping. Do not bypass or fabricate a new result.
+- [x] ALL-current-uploads decision superseded by Option A; user will start isolated golden audit herself, no agent rerun.
 - [x] Historical comparison, exact SQL/files/migration/tests and unresolved blockers recorded in docs/SUMMIT_GOLDEN_CHECK_2026-11-02.md; no publish/secrets/outbound actions.
 - [x] Nov 2 upload findings implemented: supplied headers detected; bounded ZIP extraction and children/outcomes; duplicate name choices and mismatch warnings; local tests and synthetic 390/1024/1440 browser verification. Failed live ZIP had zero members extracted; exact member inventory unavailable without original archive. No database/engine/math/settings mutations. Genuine signed-in ingestion/Replace and full WCAG remain unverified; see TESTING_REPORT.md.
 - [x] Nov 2 publish requested after 405 Vitest + 6 Bun passes (5 DB cases skipped), build OK. Existing published health returns 200; new deployment completion not yet confirmed.
