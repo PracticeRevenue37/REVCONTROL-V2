@@ -17,7 +17,7 @@ export function SeverityBadge({ severity }: { severity: string }) {
 }
 
 const FILE_STATUS: Record<string, [Tone, string]> = {
-  uploaded: ["gray", "Waiting"], parsing: ["blue", "Parsing"], needs_mapping: ["amber", "Needs mapping"],
+  uploaded: ["gray", "Waiting"], quarantined: ["amber", "Checking file"], parsing: ["blue", "Parsing"], needs_mapping: ["amber", "Needs mapping"],
   parsed: ["green", "Ready"], failed: ["red", "Failed"],
 };
 export function FileStatusChip({ status }: { status: string }) {

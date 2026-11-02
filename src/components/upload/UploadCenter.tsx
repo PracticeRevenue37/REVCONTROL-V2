@@ -42,7 +42,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [addProvider, setAddProvider] = useState<{ npi: string; name: string; fileId: string } | null>(null);
   const [duplicate, setDuplicate] = useState<{ name: string; resolve: (choice: 'replace' | 'keep' | 'cancel') => void } | null>(null);
 
-  const active = (files.data ?? []).some((f) => f.status === "parsing") || busy.length > 0;
+  const active = (files.data ?? []).some((f) => ['parsing', 'quarantined'].includes(f.status)) || busy.length > 0;
   useInterval(() => { files.reload(true); checklist.reload(true); }, 3000, active);
 
   const upload = async (list: File[], bad: string[]) => {
