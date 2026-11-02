@@ -6293,7 +6293,11 @@ export type Database = {
           started_at: string
         }[]
       }
-      security_login_begin: { Args: { p_email_hash: string }; Returns: Json }
+      security_login_begin: {
+        Args: { p_email_hash: string; p_ip_hash?: string }
+        Returns: Json
+      }
+      security_login_check: { Args: { p_key: string }; Returns: Json }
       security_login_finish: {
         Args: {
           p_email?: string
@@ -6303,6 +6307,7 @@ export type Database = {
         }
         Returns: Json
       }
+      security_login_wait: { Args: { p_failures: number }; Returns: number }
       security_require_step_up: { Args: never; Returns: undefined }
       security_revoke_all_sessions: { Args: never; Returns: undefined }
       security_revoke_other_sessions: { Args: never; Returns: undefined }
