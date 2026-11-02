@@ -2,7 +2,7 @@
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload } from '@/lib/file-security';
-import { readUploadArchive } from '@/lib/upload-archive';
+import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { practiceMismatch } from '@/lib/upload-checks';
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
