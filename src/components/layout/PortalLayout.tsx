@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "@/lib/router-compat";
-import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Settings, Sparkles, UploadCloud } from "lucide-react";
+import { BellRing, LineChart as TrendIcon, ClipboardList, Gavel, HandCoins, FileBarChart, Gauge, LifeBuoy, ListChecks, Megaphone, Settings, Sparkles, UploadCloud } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { hasPaidAccess, isPaidPath } from "@/lib/plans";
 import { PageHeader } from "@/components/ui";
@@ -28,7 +28,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app/settings", label: "Settings", icon: Settings, group: "Account" },
   { to: "/app/enterprise", label: "Groups & partners", icon: ClipboardList, group: "Account" },
   { to: "/app/support", label: "Help & support", icon: LifeBuoy, group: "Account" },
-  { to: "/app/whats-new", label: "What's new & feedback", icon: BellRing, group: "Account" },
+  { to: "/app/whats-new", label: "What's new & feedback", icon: Megaphone, group: "Account" },
 ];
 
 const UNLOCK: WorkspaceItem = { to: "/app/unlock", label: "Unlock more", icon: Sparkles, group: "Overview" };
