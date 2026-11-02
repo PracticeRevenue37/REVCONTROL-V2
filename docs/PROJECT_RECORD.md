@@ -1,0 +1,65 @@
+PROJECT BRAIN — read this before every task. Also save it as docs/PROJECT_RECORD.md and link it from AGENTS.md.
+
+== PRODUCT ==
+Revlens by UControl Billing (project name "RCM Audit Lite"): a free, dollar-based revenue-cycle audit for US medical practices (dermatology and hearing care), with paid Monthly Monitoring and Tier 2 chart review.
+Live: rcm-audit.lovable.app · Preview: preview--rcm-audit.lovable.app
+Stack: TanStack Start + Lovable Cloud (Supabase: Postgres, auth with two-step, storage, scheduled jobs). Instance: Tiny.
+People: Fiza Rashid (builder, gives all instructions), Touseef Riaz (CEO, final business decisions), Mesum (UI/UX), Aliza (QA).
+
+== WHAT IS BUILT ==
+Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, security hardening, data quality gate, tests, Appeals, Recovery ledger, data connectors, Monthly Monitoring, Zoho CRM link, Turnstile, SAM.gov list, Claim scrubber, Payer contracts, AI coder assistant, Enterprise (groups, partners, API), feature switches, report versions, feedback, free vs paid plans (enforced on the server), Test organization flag, soft launch ("Accept real uploads" Off).
+
+== DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
+- AI never sees patient data in appeal letters; AI fills only templates with blanks. Dollars always come from rules, never from AI.
+- Appeals: coders and admins only (not sales). Group/partner admins see published summaries only.
+- Contract benchmark: commercial below 120% of Medicare flagged; Medicare Advantage 100%; Medicaid excluded.
+- Monthly reports publish automatically, but are HELD for review on a high alert, data quality under 90, or an exclusion match.
+- Recovery ledger counts only money that can come back; prevention is tracked in Trends.
+- Tracking: no Lovable scripts; Google Tag Manager only on public pages after consent.
+- Staff (admin, coder, sales) two-step is always required and cannot be turned off; practice users may turn it on/off.
+- Status page and Stripe are switched off. Company SSO built but not configured.
+- SAM.gov reloads once a day (key allows about 10 calls a day).
+- Database size stays Tiny until the CEO decides.
+
+== HOUSE RULES (always) ==
+1. Never change audit engine SQL or audit/dollar math unless the prompt explicitly says so.
+2. Every database change = one numbered migration; list the exact SQL in your reply.
+3. Never use or create real patient data. Test only in TEST organizations (the Summit test practice of fizarashid456@gmail.com) and clean up after.
+4. No secrets, keys, passwords or PHI in code, logs, chat, emails or error messages. Secrets only in the secrets form.
+5. Never type passwords or two-step codes, and never bypass security checks. Fiza signs in herself.
+6. Do not publish unless the prompt says "publish".
+7. Keep "Accept real uploads" Off for real practices until Fiza says otherwise.
+8. Every change works on desktop and 390px mobile, in light and dark mode.
+
+== WHEN SOMETHING GOES WRONG OR IS UNCLEAR — STOP AND ASK ==
+Stop and ask Fiza BEFORE acting if:
+- an error appears that you cannot clearly explain;
+- a request conflicts with this record, the house rules, or an earlier decision;
+- a fix would touch audit math, security, access rules, billing/plans, or delete data;
+- a change could cost money (database size, more scheduled runs, paid services);
+- you would need to guess a business rule, a number, or a payer rule;
+- a test cannot run (blocked, no access, no test data).
+How to ask: one short question in simple words, with 2–3 options and your recommendation. Do not continue that part until she answers. Other safe parts of the task may continue.
+
+== HOW TO REPORT EVERY TASK ==
+Short and simple English (Fiza may ask for Roman Urdu):
+1. What was done.
+2. What was tested and the result (pass/fail with numbers).
+3. What was NOT done or NOT checked, and why.
+4. Risks or decisions needed.
+5. Files changed and migrations (exact SQL).
+Never say "done" for something you did not verify.
+
+== CURRENT OPEN ITEMS ==
+- Emails 0% delivered: Resend domain mail.ucontrolbilling.com needs 3 DNS records at SiteGround (waiting for CEO).
+- Supabase HIPAA plan and vendor BAAs (Supabase, Anthropic, Resend): required before real patient data.
+- Audit comparison vs expected answers; duplicate count question (8 vs 6).
+- Free vs paid menu: visual check, then publish.
+- Slow demo-isolation step: fix or remove. Daily SAM.gov reload as scheduled steps.
+- Staging + GitHub setup; Supabase-level CAPTCHA.
+- Upload Center: ZIP upload fix, CSV header auto-detect, duplicate-file handling, wrong-practice warning.
+- Backend logs were empty for 24h: logging must record server errors (no PHI).
+- Homepage performance (Lighthouse 32 on mobile).
+- Lesson from incidents: changes go straight to the live database; avoid heavy jobs on Tiny and test risky changes on staging first.
+
+FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you understand the project, (b) anything in this record that conflicts with the current code or settings, (c) your top 3 risks right now. Do not change any code in this task.
