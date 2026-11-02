@@ -44,21 +44,35 @@ describe('Upload findings', () => {
     expect(practiceMismatch('1234567893', ['1111111111'], [], ['2222222222'])).toBe(true);
     expect(practiceMismatch('1234567893', ['1111111111'], ['1234567893'], ['1111111111'])).toBe(false);
   });
-  it('extracts TXT 837P and 835 members and reports ignored files', () => {
-    const isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
-    const edi837 = `${isa}GS*HC*S*R*20260101*1200*1*X*005010X222A1~ST*837*1~SE*2*1~GE*1*1~IEA*1*000000001~`;
-    const edi835 = `${isa}ST*835*1~SE*2*1~IEA*1*000000001~`;
-    const members = readUploadArchive(zipSync({ 'claims_837P.txt': strToU8(edi837), 'remittance_835.txt': strToU8(edi835), 'README.txt': strToU8('Synthetic'), 'expected.json': strToU8('{}') }));
-    expect(members.map(m => m.name)).toEqual(['claims_837P.txt','remittance_835.txt','README.txt','expected.json']);
-    expect(members.slice(0,2).map(m => inspectUpload(m.bytes ?? new Uint8Array()))).toEqual(['837P','835']);
-    expect(members[2].status).toBe('ignored: metadata');
-    expect(members[3].status).toBe('ignored: unsupported format');
+  const isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
+  const edi837 = `${isa}GS*HC*S*R*20260101*1200*1*X*005010X222A1~ST*837*1~SE*2*1~GE*1*1~IEA*1*000000001~`;
+  const edi835 = `${isa}ST*835*1~SE*2*1~IEA*1*000000001~`;
+  const csv = 'claim_id,cpt,charge\n1,99213,100\n';
+  const centralAt = (z: Uint8Array) => { const v = new DataView(z.buffer); for (let i = 0; i < z.length - 4; i++) if (v.getUint32(i, true) === 0x02014b50) return i; return -1; };
+  it('extracts 837P, 835 and CSV members; README fails the content check and is skipped', () => {
+    const members = readUploadArchive(zipSync({ 'claims_837P.txt': strToU8(edi837), 'remittance_835.txt': strToU8(edi835), 'charges.csv': strToU8(csv), 'ar_aging.csv': strToU8(csv), 'README.txt': strToU8('Synthetic'), 'folder/': new Uint8Array(), '.DS_Store': strToU8('x') }));
+    expect(members.map(m => m.name)).toEqual(['claims_837P.txt','remittance_835.txt','charges.csv','ar_aging.csv','README.txt','.DS_Store']);
+    expect(members.slice(0,4).map(m => inspectUpload(m.read!()))).toEqual(['837P','835','CSV','CSV']);
+    expect(() => inspectUpload(members[4].read!())).toThrow();
+    expect(members[5].status).toBe('ignored: hidden');
   });
-  it('rejects ZIP traversal, excess entries and oversized expansion', () => {
-    expect(() => readUploadArchive(zipSync({ '../claims.csv': strToU8('a,b\n1,2') }))).toThrow('ZIP_PATH_REJECTED');
-    expect(() => readUploadArchive(zipSync(Object.fromEntries(Array.from({length:101}, (_,i) => [`${i}.csv`, strToU8('a,b\n1,2')]))))).toThrow('ZIP_TOO_MANY_MEMBERS');
-    const forged = zipSync({ 'a.csv': strToU8('a,b\n1,2') }, { level: 0 });
-    new DataView(forged.buffer).setUint32(22, 52428801, true);
-    expect(() => readUploadArchive(forged)).toThrow('ZIP_EXPANDED_SIZE_REJECTED');
+  it('reads streamed ZIPs (data descriptors), as made by Windows/Mac tools', () => {
+    const parts: Uint8Array[] = [];
+    const z = new Zip((_e, d) => parts.push(d));
+    const f = new ZipDeflate('a.csv'); z.add(f); f.push(strToU8(csv), true); z.end();
+    const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    expect(inspectUpload(readUploadArchive(all)[0].read!())).toBe('CSV');
+  });
+  it('rejects traversal, >50 files, >500 MB, zip bombs and passwords; skips nested ZIPs', () => {
+    expect(() => readUploadArchive(zipSync({ '../claims.csv': strToU8(csv) }))).toThrow('ZIP_PATH_REJECTED');
+    expect(() => readUploadArchive(zipSync(Object.fromEntries(Array.from({length:51}, (_,i) => [`${i}.csv`, strToU8(csv)]))))).toThrow('ZIP_TOO_MANY_MEMBERS');
+    expect(() => readUploadArchive(zipSync({ 'bomb.csv': new Uint8Array(10 * 1024 * 1024) }))).toThrow('ZIP_RATIO_REJECTED');
+    const big = zipSync({ 'a.csv': strToU8(csv) }, { level: 0 });
+    new DataView(big.buffer).setUint32(centralAt(big) + 24, 500 * 1024 * 1024 + 1, true);
+    expect(() => readUploadArchive(big)).toThrow('ZIP_EXPANDED_SIZE_REJECTED');
+    const locked = zipSync({ 'a.csv': strToU8(csv) });
+    new DataView(locked.buffer).setUint16(centralAt(locked) + 8, 1, true);
+    expect(() => readUploadArchive(locked)).toThrow('ZIP_ENCRYPTED');
+    expect(readUploadArchive(zipSync({ 'inner.zip': zipSync({ 'a.csv': strToU8(csv) }), 'a.csv': strToU8(csv) }))[0].status).toMatch(/nested/);
   });
 });
