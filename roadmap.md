@@ -1,4 +1,8 @@
 # Current request
+- [ ] Nov 2 11:20: repair exact DQ failure and verify six duplicate issues; keep engine math unchanged.
+- [ ] Document temporary 50 MB limit and streaming plan; implement content-hash duplicate skips for direct files and ZIP members, retaining different-content name choices.
+- [ ] Remove only newly named Test Summit uploads/dependent TS data; show before/after 1429/1913 and verify Alice/Bob providers.
+- [ ] Continue approval-first Modifier equivalence; do not say ready until exact parity and timing evidence exist.
 - [x] Nov 2 10:57 authoritative target/obsolete archive and approval-first isolation removal recorded in PROJECT_RECORD and memory; newly claimed JSON attachment not visible in either uploaded-file mount.
 - [ ] Prove every Tier 1 current-view/base equivalence before approval: user approved preparing local test copy. Standalone PostgreSQL initialized at localhost:55439; faithful schema/fixture not ready (auth/storage/pgmq/cron/net local stack missing, authoritative JSON absent). Exact rollback-only SQL prepared in tests/sql/tier1_view_equivalence.sql, not executed; docs/TIER1_EQUIVALENCE_PREPARATION.md lists all 12 unverified results.
 - [ ] After equivalence and explicit approval, propose/apply minimal isolation removal or safe no-demo bypass; no indexes unless new plan proves need. Then measure every engine/full audit timing on Tiny; user starts final audit.
