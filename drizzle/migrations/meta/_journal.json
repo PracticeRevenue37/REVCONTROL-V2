@@ -673,6 +673,13 @@
       "when": 1793624634611,
       "tag": "0095_login_progressive_wait",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1793628510031,
+      "tag": "0096_engines_base_tables_lock_demo_builder",
+      "breakpoints": true
     }
   ]
 }
