@@ -45,8 +45,8 @@ export async function handleAuthSecurity(request: Request) {
     if (!email || email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return safeSecurityError(400);
     const emailHash = await securityHash(`email:${email}`);
     const action = b.action ?? 'login';
-    const ipAllowed = await takeRate(`${action}:ip:${ipHash}`, action === 'login' ? 60 : 10, 900);
-    const emailAllowed = await takeRate(`${action}:email:${emailHash}`, action === 'login' ? 40 : 3, 900);
+    const ipAllowed = await takeRate(`${action}:ip:${ipHash}`, action === 'login' ? 60 : 10, action === 'login' ? 900 : 3600);
+    const emailAllowed = await takeRate(`${action}:email:${emailHash}`, action === 'login' ? 40 : 3, action === 'login' ? 900 : 3600);
     if (!ipAllowed || !emailAllowed) return safeSecurityError(429);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const turnstile = await import('@/lib/turnstile.server');
