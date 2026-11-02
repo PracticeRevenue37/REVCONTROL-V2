@@ -56,6 +56,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       if (choice === 'cancel') continue;
       setBusy((b) => [...b, f.name]);
       try {
+        if (choice === 'replace') await rpc('log_event', { p_action: 'upload_replace_requested', p_entity: 'files', p_entity_id: matches[0]?.id });
         const id = await uploadAndParse(ctx.org_id, f, type);
         if (choice === 'replace') {
           const { data: parsed, error } = await supabase.from('files').select('status,error').eq('id', id).single();

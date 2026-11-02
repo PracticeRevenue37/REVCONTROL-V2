@@ -69,9 +69,15 @@ export async function uploadAndParse(orgId: string, file: File, reportType: stri
   const path = `${orgId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const up = await supabase.storage.from("uploads").upload(path, file, { upsert: false });
   if (up.error) throw new Error(errorText(up.error));
-  const fileId = await rpc<string>("register_file", {
-    p_storage_path: path, p_original_name: file.name, p_report_type: reportType, p_size_bytes: file.size,
-  });
+  let fileId: string;
+  try {
+    fileId = await rpc<string>("register_file", {
+      p_storage_path: path, p_original_name: file.name, p_report_type: reportType, p_size_bytes: file.size,
+    });
+  } catch (error) {
+    await supabase.storage.from('uploads').remove([path]);
+    throw error;
+  }
   await invoke("parse-file", { file_id: fileId }).catch(() => null);   // status is shown from the files table
   return fileId;
 }

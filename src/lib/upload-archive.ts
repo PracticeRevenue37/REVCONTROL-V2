@@ -11,7 +11,8 @@ export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
     if (++entries > 100) throw new Error('ZIP_TOO_MANY_MEMBERS');
     if (/^[\/\\]|\\|(^|\/)\.\.(\/|$)|\x00/.test(file.name)) throw new Error('ZIP_PATH_REJECTED');
     if (file.originalSize === undefined || file.originalSize < 0 || !Number.isFinite(file.originalSize)) throw new Error('ZIP_SIZE_UNKNOWN');
-    declared += file.originalSize;
+    const originalSize = file.originalSize;
+    declared += originalSize;
     if (declared > MAX_UPLOAD_BYTES) throw new Error('ZIP_EXPANDED_SIZE_REJECTED');
     if (file.name.endsWith('/')) return;
     const member: ArchiveMember = { name: file.name };
@@ -25,10 +26,10 @@ export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
     file.ondata = (error, data, final) => {
       if (error) throw new Error('ZIP_MEMBER_REJECTED');
       size += data.length; actual += data.length;
-      if (size > file.originalSize || actual > MAX_UPLOAD_BYTES) { file.terminate(); throw new Error('ZIP_EXPANDED_SIZE_REJECTED'); }
+      if (size > originalSize || actual > MAX_UPLOAD_BYTES) { file.terminate(); throw new Error('ZIP_EXPANDED_SIZE_REJECTED'); }
       chunks.push(data);
       if (final) {
-        if (size !== file.originalSize) throw new Error('ZIP_SIZE_MISMATCH');
+        if (size !== originalSize) throw new Error('ZIP_SIZE_MISMATCH');
         const output = new Uint8Array(size);
         let offset = 0;
         for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
