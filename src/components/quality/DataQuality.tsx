@@ -11,11 +11,20 @@ import { BLOCKING_LABEL, ISSUE_LABEL, STANDARD_PAYER_NAMES, dqBand, dqSummary, s
 
 /** Issue list CSV: masked claim reference, date, code, issue. No patient names or account numbers. */
 export async function downloadIssueList(orgId: string, label = 'data-quality-issues') {
-  const { data, error } = await supabase.rpc('data_quality_issues' as never, { p_org: orgId } as never);
-  if (error) { toast.error('Could not build the issue list. Please try again.'); return; }
+  // The API returns at most 1,000 rows per request, so page through every issue in a stable order.
+  const PAGE = 1000;
+  const all: { issue: string; claim_ref: string; dos: string; code: string; detail: string }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.rpc('data_quality_issues' as never, { p_org: orgId } as never) as any)
+      .order('issue').order('claim_ref').order('dos').order('code').order('line_id', { nullsFirst: true }).order('detail')
+      .range(from, from + PAGE - 1);
+    if (error) { toast.error('Could not build the issue list. Please try again.'); return; }
+    all.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
   await rpc('log_event', { p_action: 'download_data_quality_issues', p_entity: 'organizations', p_entity_id: orgId }).catch(() => null);
-  const rows = ((data ?? []) as { issue: string; claim_ref: string; dos: string; code: string; detail: string }[])
-    .map((r) => ({ issue: ISSUE_LABEL[r.issue] ?? r.issue, claim: r.claim_ref, date_of_service: r.dos, code: r.code, detail: r.detail }));
+  const rows = all.map((r) => ({ issue: ISSUE_LABEL[r.issue] ?? r.issue, claim: r.claim_ref, date_of_service: r.dos, code: r.code, detail: r.detail }));
   downloadCsv(`${label}.csv`, rows, ['issue', 'claim', 'date_of_service', 'code', 'detail']);
 }
 

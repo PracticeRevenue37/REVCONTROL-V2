@@ -5604,6 +5604,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      audit_alert_engine_problem: {
+        Args: { p_engine: string; p_final: boolean; p_run: string }
+        Returns: undefined
+      }
       audit_cancel_job: { Args: { p_row: string }; Returns: number }
       audit_cancel_overdue: { Args: never; Returns: number }
       audit_claim_jobs: {
@@ -5616,6 +5620,10 @@ export type Database = {
           row_id: string
           run_id: string
         }[]
+      }
+      audit_close_failed_engine: {
+        Args: { p_error: string; p_row: string }
+        Returns: undefined
       }
       audit_job_finish: {
         Args: {
