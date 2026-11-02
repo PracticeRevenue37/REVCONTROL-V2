@@ -31,5 +31,13 @@ BEGIN
   FOR i IN 1..20 LOOP PERFORM public.security_login_finish('test-ip20-' || (i % 4), ip, true, NULL); END LOOP;
   b := public.security_login_begin('test-fresh-' || gen_random_uuid(), ip);
   IF (b->>'allowed')::boolean OR (b->>'retry_after')::int NOT BETWEEN 299 AND 300 THEN RAISE EXCEPTION 'IP20_FAIL %', b; END IF;
+  -- 4 different emails, 1 mistake each -> no wait; the 5th different email -> IP wait of 5 minutes
+  ip := 'test-ip5-' || gen_random_uuid();
+  FOR i IN 1..4 LOOP PERFORM public.security_login_finish('test-five-' || i || ip, ip, true, NULL); END LOOP;
+  b := public.security_login_begin('test-fresh-' || gen_random_uuid(), ip);
+  IF NOT (b->>'allowed')::boolean THEN RAISE EXCEPTION 'FOUR_EMAILS_BLOCKED %', b; END IF;
+  PERFORM public.security_login_finish('test-five-5' || ip, ip, true, NULL);
+  b := public.security_login_begin('test-fresh-' || gen_random_uuid(), ip);
+  IF (b->>'allowed')::boolean OR (b->>'retry_after')::int NOT BETWEEN 299 AND 300 THEN RAISE EXCEPTION 'FIVE_EMAILS_FAIL %', b; END IF;
   RAISE EXCEPTION 'LOGIN_WAIT_OK schedule=% ip_wait=%', out, b->>'retry_after';
 END $$;
