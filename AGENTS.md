@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Pages/components use src/lib/router-compat.tsx; src/routes only wrap them. Why: preserve the ported SPA API.
-- Upload ZIPs use bounded extraction and per-member content inspection; server-verified org-scoped SHA-256 binding skips identical content, and different-content filename prompts preserve previous uploads until replacement parses. Why: duplicate intake must not bypass tenant/content checks or change audit engines.
+- Uploads use bounded ZIP checks and org-scoped content hashes; optional mapping does not block required-data readiness. Database deadlines fail overdue attempts through existing maintenance and forbid same-row retry/late completion. Why: prevent tenant bypass, false blocking and timeout overwrite without changing engines.
 - Backend source (migrations, edge functions) lives in supabase-source/, not supabase/. Why: keeps it from being applied or deployed to Lovable Cloud; the real backend is the user's own Supabase project.
 - The RCM & A/R Audit document is data-driven from a typed report payload and shared by web and print views. Why: the fictional example and future live reports must use the same presentation without duplicating text.
 - The Audit Guide chat streams Claude through the Lovable AI gateway from src/routes/api/assistant.ts, verifying the user's own-backend session token; threads live in browser sessionStorage without screenshots and are cleared on sign-out; hourly usage counts are written server-side only. Why: keeps the AI key and usage data server-side and no chat content persists on shared computers.
