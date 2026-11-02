@@ -26,7 +26,7 @@ BEGIN
     IF NOT (b->>'allowed')::boolean THEN RAISE EXCEPTION 'CLINIC_BLOCKED %', b; END IF;
     PERFORM public.security_login_finish(em2, ip, false, NULL);
   END LOOP;
-  -- 20 mistakes from one IP (one email per 4 so no email reaches 5 distinct... uses 4 emails x 5) -> IP wait of 5 minutes
+  -- 20 mistakes from one IP spread over 4 emails (below the 5-email trigger) -> IP wait of 5 minutes
   ip := 'test-ip20-' || gen_random_uuid();
   FOR i IN 1..20 LOOP PERFORM public.security_login_finish('test-ip20-' || (i % 4), ip, true, NULL); END LOOP;
   b := public.security_login_begin('test-fresh-' || gen_random_uuid(), ip);
