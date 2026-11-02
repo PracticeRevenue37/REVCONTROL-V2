@@ -69,6 +69,8 @@ Never say "done" for something you did not verify.
 - Audit queue (migration 0096): a check that fails after its retry now closes for good, marks the audit failed and alerts admins; previously missing-queue recovery restarted it every ~15 minutes forever. Admin alert emails depend on the email domain item above.
 - Staging + GitHub setup; Supabase-level CAPTCHA.
 - Upload Center: ZIP upload fix, CSV header auto-detect, duplicate-file handling, wrong-practice warning.
+- 2 Nov upload safeguards: migration 0099/source 0101 removes optional mapping as an audit blocker while enforcing required items 1–3; files parsing/quarantined for 10 minutes fail durably and create admin alerts via existing minute maintenance (up to one extra minute before display). Late completion and same-row retry are rejected; upload again. Synthetic tests: 63 unit, 4 parser, local rollback-only timeout/readiness assertions passed. Admin email delivery and authenticated browser flow unverified.
+- Approved cleanup/reprocessing pending authorized owner access: period 1444 claims/1940 lines, all dates 1445/1942; 17 Nov 2 uploads retained until Oct 30 golden-source ownership can be restored without deleting golden claims. Upload Lab TEST pending normal +lab signup/verification and admin Test flag; no account created and no files deleted.
 - Backend logs were empty for 24h: logging must record server errors (no PHI).
 - Homepage performance (Lighthouse 32 on mobile).
 - Lesson from incidents: changes go straight to the live database; avoid heavy jobs on Tiny and test risky changes on staging first.

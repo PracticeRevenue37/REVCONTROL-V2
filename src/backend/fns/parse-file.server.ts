@@ -411,17 +411,20 @@ export function mapColumns(rows: string[][], reportType: string, saved?: Record<
 
 /** Required-column evidence outranks incidental columns; close matches need confirmation. */
 export function detectSpreadsheetType(rows: string[][]): string | null {
-  const candidates: { type: string; required: number; score: number; complete: boolean }[] = [];
+  const candidates: { type: string; required: number; score: number; complete: boolean; transactional: boolean }[] = [];
   for (const type of Object.keys(TEMPLATES)) {
     const { missing, map } = mapColumns(rows, type);
     const score = Object.keys(map).length;
     const minimum = type === 'charge_detail' || (['payment_detail', 'denial_report'].includes(type) && map.cpt !== undefined) ? missing.filter(f => f !== 'line_no') : missing;
     const required = type === 'ar_aging' && map.balance !== undefined ? ['payer', 'balance'] : type === 'staff_roster' && map.full_name !== undefined ? ['full_name'] : TEMPLATES[type].required;
-    candidates.push({ type, required: required.filter(f => map[f] !== undefined).length, score, complete: minimum.length === 0 });
+    const transactional = ['payment_detail', 'denial_report'].includes(type) && map.claim_number !== undefined;
+    candidates.push({ type, required: required.filter(f => map[f] !== undefined).length, score, complete: minimum.length === 0, transactional });
   }
   // Missing mandatory columns cannot outrank a valid export of another type.
-  const [best, next] = candidates.filter(c => c.complete && c.required > 0)
-    .sort((a, b) => b.score - a.score || b.required - a.required);
+  const valid = candidates.filter(c => c.complete && c.required > 0);
+  const transactional = valid.filter(c => c.transactional);
+  const [best, next] = (transactional.length ? transactional : valid)
+    .sort((a, b) => b.required - a.required || b.score - a.score);
   if (!best) return null;
   // Units alone must not turn an incomplete transactional export into a CPT summary.
   if (best.type === 'cpt_frequency' && candidates.some(c =>
@@ -925,7 +928,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     else inspectUpload(bytes);
   }
   catch (e) {
-    const zipText = archive === null && isZip(bytes) ? ZIP_ERROR_TEXT[(e as Error).message] ?? 'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.' : null;
+    const zipText = isZip(bytes) ? ZIP_ERROR_TEXT[(e as Error).message] ?? 'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.' : null;
     await setStatus('failed', { validation_status: 'rejected', error: { message: zipText ?? 'File content was rejected. Upload an 837P, 835 or CSV export.' } });
     return { status: 'failed' };
   }

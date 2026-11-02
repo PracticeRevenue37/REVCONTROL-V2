@@ -24,6 +24,9 @@ export const BLOCKING_LABEL: Record<string, string> = {
   no_claim_lines: 'No claim lines have been uploaded yet.',
   files_missing_columns: 'A file is missing required columns — finish its column mapping.',
   missing_charge: 'Some claim lines have no billed amount.',
+  missing_claims_file: 'Upload the required 837P claims or charge detail report.',
+  missing_835: 'Upload the required 835 remittance or payment detail report.',
+  missing_ar_aging: 'Upload the required A/R aging report.',
 };
 
 /** Share of claim lines that passed every check, rounded down so it never overstates. */
