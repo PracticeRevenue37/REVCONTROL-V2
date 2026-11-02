@@ -680,6 +680,13 @@
       "when": 1793628510031,
       "tag": "0096_engines_base_tables_lock_demo_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1793628843474,
+      "tag": "0097_login_shared_ip_rule",
+      "breakpoints": true
     }
   ]
 }
