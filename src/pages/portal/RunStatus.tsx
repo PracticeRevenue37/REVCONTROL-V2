@@ -126,9 +126,9 @@ function OpportunityCard({ jobs, findings }: { jobs: Job[]; findings: { engine: 
   return (
     <div className="flex flex-col gap-5 rounded-xl bg-brand-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <div className="text-sm font-medium text-white/80">Revenue opportunity found so far</div>
+        <div className="text-sm font-medium opacity-80">Revenue opportunity found so far</div>
         <div className="tabular font-serif text-4xl font-bold sm:text-5xl" aria-live="polite">{usd(found)}</div>
-        <div className="mt-1 text-sm text-white/75">Adds up as each check finishes. Estimates only.</div>
+        <div className="mt-1 text-sm opacity-80">Adds up as each check finishes. Estimates only.</div>
       </div>
       <div className="flex items-center gap-3">
         <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={`${done} of ${total} checks done`}>
@@ -136,7 +136,7 @@ function OpportunityCard({ jobs, findings }: { jobs: Job[]; findings: { engine: 
           <circle cx="42" cy="42" r={r} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 42 42)" className="transition-all duration-700" />
           <text x="42" y="47" textAnchor="middle" fill="currentColor" fontSize="16" fontWeight="600">{done}/{total}</text>
         </svg>
-        <span className="text-sm text-white/80">checks done</span>
+        <span className="text-sm opacity-80">checks done</span>
       </div>
     </div>
   );
