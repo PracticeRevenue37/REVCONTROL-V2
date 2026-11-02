@@ -1,7 +1,6 @@
 # Current request
-- [ ] Nov 2 15:32 tester upload findings: correct strongest-column type detection and ambiguity confirmation; optional-file warning; 10-minute server timeout/admin alert; damaged ZIP adds nothing; focused tests.
-- [ ] Inventory/confirm authorized post-cleanup Test Summit deletion and reprocess retained Oct 30 files; verify 1429/1913 and no stuck files without altering engines/math.
-- [ ] Create isolated Upload Lab TEST with supported owner access; reserve Summit for golden audits; do not publish.
+- [x] Rerun local/synthetic upload checks: fixed complete-template ranking regression in parse-file.server.ts; 62 Vitest + 4 generated parser tests pass; automatic preview build OK. No manual typecheck performed (platform runs checks automatically); standalone TypeScript result unavailable.
+- [ ] Optional-upload database blocking and durable server timeout remain unchanged, blocked on migration approval; preview-only fallback must not claim stored status changed. No data cleanup, reprocessing, second practice or publish authorized.
 - [x] Nov 2 11:20 DQ ambiguity reproduced locally and fixed by aliases only; live service-role endpoint 200/1913/six duplicates; synthetic card checked 390/1024/1440. Owner-session endpoint not verified.
 - [x] Document temporary 50 MiB and streaming plan; implement browser SHA-256 preflight/server binding/ZIP-member identical-content skips; bind seven retained Test uploads. Migration 0093/source 0095, no engine rules/dollars changed.
 - [ ] Same-name/different-content ZIP-member interactive Replace/Keep both and atomic Replace still incomplete; direct-file choices retained. Genuine owner upload and concurrent ingestion remain unverified.

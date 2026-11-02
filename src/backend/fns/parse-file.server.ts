@@ -363,7 +363,7 @@ const norm = (s: string) => s.trim().replace(/([a-z])([A-Z])/g, '$1 $2').toLower
 // Alias additions apply to every template, so mapping and auto-detection agree.
 const HEADER_ALIASES: Record<string, string[]> = {
   claim_number: ['claim identifier', 'encounter number', 'visit id', 'claimid'],
-  patient_account: ['patient account number', 'patient id', 'chart number', 'account no'],
+  patient_account: ['patient account number', 'patient acct #', 'patient id', 'chart number', 'account no'],
   dos: ['service from date', 'service date from', 'servicedate'],
   rendering_npi: ['rendering provider npi', 'performing provider npi'],
   provider_name: ['performing provider', 'servicing provider'],
@@ -373,6 +373,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   payer: ['insurance name', 'insurance carrier', 'carrier', 'primary insurance name'],
   paid: ['payment amount', 'insurance payment', 'paid amount'],
   denial_code: ['adjustment reason code', 'carc code'],
+  icd10: ['diagnosis code 1'],
+  check_number: ['check/eft #'],
 };
 for (const template of Object.values(TEMPLATES)) {
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
@@ -407,16 +409,25 @@ export function mapColumns(rows: string[][], reportType: string, saved?: Record<
   return { headerIndex, map, missing: required.filter((f) => map[f] === undefined), headers };
 }
 
-/** Best template for an unlabeled spreadsheet: all required fields present, most matches. */
+/** Required-column evidence outranks incidental columns; close matches need confirmation. */
 export function detectSpreadsheetType(rows: string[][]): string | null {
-  let best: { type: string; score: number } | null = null;
+  const candidates: { type: string; required: number; score: number; complete: boolean }[] = [];
   for (const type of Object.keys(TEMPLATES)) {
     const { missing, map } = mapColumns(rows, type);
     const score = Object.keys(map).length;
-    const minimum = type === 'charge_detail' ? missing.filter(f => f !== 'line_no') : type === 'denial_report' && map.cpt !== undefined ? missing.filter(f => f !== 'line_no') : missing;
-    if (!minimum.length && (!best || score > best.score)) best = { type, score };
+    const minimum = type === 'charge_detail' || (['payment_detail', 'denial_report'].includes(type) && map.cpt !== undefined) ? missing.filter(f => f !== 'line_no') : missing;
+    const required = type === 'ar_aging' && map.balance !== undefined ? ['payer', 'balance'] : type === 'staff_roster' && map.full_name !== undefined ? ['full_name'] : TEMPLATES[type].required;
+    candidates.push({ type, required: required.filter(f => map[f] !== undefined).length, score, complete: minimum.length === 0 });
   }
-  return best?.type ?? null;
+  // Missing mandatory columns cannot outrank a valid export of another type.
+  const [best, next] = candidates.filter(c => c.complete && c.required > 0)
+    .sort((a, b) => b.score - a.score || b.required - a.required);
+  if (!best) return null;
+  // Units alone must not turn an incomplete transactional export into a CPT summary.
+  if (best.type === 'cpt_frequency' && candidates.some(c =>
+    ['charge_detail', 'payment_detail', 'denial_report'].includes(c.type) && c.score > best.score)) return null;
+  if (next && best.required === next.required && best.score - next.score <= 1) return null;
+  return best.type;
 }
 
 export function recognizedHeaders(headers: string[]) {
@@ -902,7 +913,15 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   }
   let archive: ReturnType<typeof readUploadArchive> | null = null;
   try {
-    if (isZip(bytes) && !isXlsx(name, bytes)) archive = readUploadArchive(bytes);
+    if (isZip(bytes) && !isXlsx(name, bytes)) {
+      archive = readUploadArchive(bytes);
+      // Validate every payload before storing any child; damaged nested ZIPs invalidate the parent too.
+      for (const member of archive) {
+        if (!member.read) continue;
+        const payload = member.read();
+        if (/\.zip$/i.test(member.name)) readUploadArchive(payload);
+      }
+    }
     else inspectUpload(bytes);
   }
   catch (e) {
@@ -924,7 +943,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
       const base = member.name.split("/").pop() || member.name;
       if (member.status?.startsWith('ignored:')) continue; // folders' hidden/system files are not reported
       let data: Uint8Array | null = null;
-      if (member.read) try { data = member.read(); if (isZip(data)) throw new Error('nested'); inspectUpload(data); } catch { data = null; }
+      if (member.read && !member.status) try { data = member.read(); if (isZip(data)) throw new Error('nested'); inspectUpload(data); } catch { data = null; }
       if (!data) { summary.push({ name: base, status: member.status ?? 'Skipped: not a supported report' }); continue; }
       const hash = await uploadContentHash(data.slice().buffer);
       const same = must(await db.from('files').select('id').eq('org_id', file.org_id).eq('content_sha256', hash).neq('status', 'failed').limit(1), 'check member content') as { id: string }[];
@@ -995,14 +1014,14 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
     if (!type && pick) type = pick.report_type;
     if (!type) type = detectSpreadsheetType(rows);
     if (!type) {
-      await setStatus("needs_mapping", { error: { message: "We couldn't tell what kind of report this is. Choose the report type and match the columns.", recognized_headers: recognizedHeaders(sigRow),
+      await setStatus("needs_mapping", { error: { message: "Not used in the audit. Confirm the report type and match its columns if this is an audit export.", recognized_headers: recognizedHeaders(sigRow),
         headers: sigRow, header_signature: signature, preview: rows.slice(rows.indexOf(sigRow) + 1, rows.indexOf(sigRow) + 1 + PREVIEW_ROWS),
         templates: templateSummary() } });
       return { status: "needs_mapping" };
     }
     const mapping = mapColumns(rows, type, pick?.report_type === type ? pick.mapping : null);
     const { headerIndex, map, headers } = mapping;
-    const missing = type === 'charge_detail' ? mapping.missing.filter(f => f !== 'line_no') : type === 'denial_report' && map.cpt !== undefined ? mapping.missing.filter(f => f !== 'line_no') : mapping.missing;
+    const missing = type === 'charge_detail' || (['payment_detail', 'denial_report'].includes(type) && map.cpt !== undefined) ? mapping.missing.filter(f => f !== 'line_no') : mapping.missing;
     if (missing.length) {
       const hdr = headerIndex >= 0 ? headers : sigRow;
       const start = (headerIndex >= 0 ? headerIndex : rows.indexOf(sigRow)) + 1;
