@@ -53,7 +53,7 @@ Short and simple English (Fiza may ask for Roman Urdu):
 Never say "done" for something you did not verify.
 
 == SIGN-IN WAIT RULE (2 Nov) ==
-- Server-side, per email AND per IP (24-hour window): 3 wrong -> 1 min; 5 -> 2 min; 6 -> 3 min; each of 7-9 -> 15 min + security email to the owner (links only); 10 -> account locked until an admin unlocks it (existing Unlock). IP keys cap at 15 min, never permanent.
+- Server-side per email (24-hour window): 3 wrong -> 1 min; 5 -> 2 min; 6 -> 3 min; each of 7-9 -> 15 min + security email to the owner (links only); 10 -> account locked until an admin unlocks it (existing Unlock). Per IP (shared clinics, 2 Nov, migration 0097 / source 0099): wrong attempts are counted across all emails; an IP wait starts only at 20 wrong attempts or 5+ different emails within 1 hour; first IP wait 5 min, then 15 min max, never permanent; admin alert each time an IP hits the limit. Sign-in link and reset requests: max 3 per email and 10 per IP per hour; they never reset any wrong-password counter, and a successful sign-in resets only that person's own email counter.
 - A successful sign-in resets the email counter (not the IP counter). Staff (admin, coder, sales): same rules plus an admin alert at 5.
 - The page builds the message and the m:ss countdown from the same remaining seconds; "Forgot password?" and "Email me a sign-in link" stay available while waiting and never reset the counter. Messages never say whether an email exists.
 
