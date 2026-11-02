@@ -84,7 +84,7 @@ export type AuditRun = {
 export type FileRow = {
   id: string; original_name: string; detected_type: string | null; status: string; row_count: number | null; created_at: string;
   parent_file_id: string | null; size_bytes: number | null; source?: string;
-  error: { message?: string; rows?: { row: number; reason: string }[]; error_count?: number; missing_fields?: string[];
+  error: { message?: string; code?: string; reason?: string; rows?: { row: number; reason: string }[]; error_count?: number; missing_fields?: string[];
            source_overlap?: { other: string; chosen: string }[];
            headers?: string[]; recognized_headers?: string[]; practice_mismatch?: boolean; preview?: string[][]; auto_map?: Record<string, string>;
            templates?: Record<string, { label: string; required: string[]; fields: string[] }>;

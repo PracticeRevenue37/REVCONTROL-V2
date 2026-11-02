@@ -146,11 +146,12 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                   <div className="flex items-center gap-2" data-tour="file-actions" data-tour-stuck={f.status === "failed" || f.status === "needs_mapping" ? "" : undefined}>
                     {f.status === 'needs_mapping' && !f.detected_type ? <Badge>Not used in the audit</Badge> : <FileStatusChip status={f.status} />}
                     {f.status === "needs_mapping" && <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">Match columns</Link>}
-                    {(f.status === "failed" || (f.status === "uploaded" && !busy.length) || (f.error?.unmatched_providers?.length ?? 0) > 0) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
+                    {f.error?.code !== 'UPLOAD_TIMEOUT' && (f.status === "failed" || (f.status === "uploaded" && !busy.length) || (f.error?.unmatched_providers?.length ?? 0) > 0) && <Button variant="ghost" className="!px-2 !py-1" onClick={() => reparse(f.id)}>Retry</Button>}
                     {(ctx?.role === "practice_owner" || ctx?.role === "admin") && <Button variant="secondary" onClick={() => remove(f)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Remove file"><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 </div>
                 {f.error?.message && <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{f.error.message}</p>}
+                {f.error?.reason && <p className="mt-1 text-sm text-ink-muted">{f.error.reason}</p>}
                 {f.error?.practice_mismatch && <Alert kind="warning" title="This file may belong to another practice">The practice NPI or providers do not match your organization. Check the export and your provider setup.</Alert>}
                 {!!f.error?.source_overlap?.length && <Alert kind="warning" title="This looks like the same data as a file you already uploaded.">{f.error.source_overlap.map(s => <p key={s.other} className="break-words">Using {s.chosen}; {s.chosen === f.original_name ? s.other : f.original_name} ignored as the same data for overlapping records.</p>)}</Alert>}
                 {f.status === 'needs_mapping' && <div className="mt-2 text-sm break-words">Recognized headers: {f.error?.recognized_headers?.join(', ') || 'None'}</div>}
