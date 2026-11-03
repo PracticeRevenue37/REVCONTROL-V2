@@ -225,27 +225,31 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
   }
 }
 
-// ---------- chunked LEIE reload (each step fits in one short request) ----------
-// start: download + parse, stage rows in the private "reference" bucket.
-// chunk: insert one slice of the staged rows under the new version.
-// finish: swap versions (old list removed only now) and record the result.
-// On any failure the partial new version is removed and the current list stays.
+// ---------- staged LEIE reload (each step fits in one short request) ----------
+// start: download + parse, stage rows as part files, record pending progress on ref_datasets.
+// advance (called every minute by the worker cron): copy one part into ref_leie_staging,
+// or, when all are staged, leie_activate swaps the active list in one transaction (deduped).
+// The active list is never touched until the staged copy is complete. A reload stuck for
+// over 2 hours is failed and cleaned up.
 export const LEIE_CHUNK_ROWS = 15000;
-const stagePath = (version: string) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}.json`;
+const LEIE_STUCK_MS = 2 * 3600 * 1000;
+const stagePart = (version: string, part: number) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
 
-async function leieFail(db: SupabaseClient, version: string | null, e: unknown): Promise<never> {
-  if (version) {
-    await db.from("ref_leie").delete().eq("version", version);
-    await db.storage.from("reference").remove([stagePath(version)]);
-  }
+async function leieCleanup(db: SupabaseClient, version: string | null, total: number | null) {
+  await db.from("ref_leie_staging").delete().neq("version", "");
+  if (version && total) await db.storage.from("reference").remove(Array.from({ length: Math.ceil(total / LEIE_CHUNK_ROWS) }, (_, i) => stagePart(version, i)));
+}
+
+export async function leieFail(db: SupabaseClient, version: string | null, total: number | null, e: unknown): Promise<never> {
+  await leieCleanup(db, version, total);
   const msg = e instanceof Error ? e.message : String(e);
-  await db.from("ref_datasets").upsert({ dataset: "leie", status: "failed", error: msg }, { onConflict: "dataset" });
+  await db.from("ref_datasets").update({ status: "failed", error: msg.slice(0, 200), pending_version: null, pending_offset: null, pending_total: null }).eq("dataset", "leie");
   throw e;
 }
 
 export async function leieStart(db: SupabaseClient) {
   const version = `LEIE ${new Date().toISOString().slice(0, 16)}`;
-  await db.from("ref_datasets").upsert({ dataset: "leie", status: "running", error: null }, { onConflict: "dataset" });
+  let total: number | null = null;
   try {
     const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000), headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
@@ -253,40 +257,47 @@ export async function leieStart(db: SupabaseClient) {
     if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
     const rows = leieRows(await res.text());
     if (rows.length < 1000) throw new Error("OIG file looks incomplete");
-    const up = await db.storage.from("reference").upload(stagePath(version),
-      new Blob([JSON.stringify(rows)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
-    if (up.error) throw new Error("Could not stage the exclusion file");
-    return { version, total: rows.length };
-  } catch (e) { return await leieFail(db, null, e); }
+    total = rows.length;
+    await db.from("ref_leie_staging").delete().neq("version", "");   // drop any earlier abandoned stage
+    for (let i = 0; i * LEIE_CHUNK_ROWS < rows.length; i++) {
+      const up = await db.storage.from("reference").upload(stagePart(version, i),
+        new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+      if (up.error) throw new Error("Could not stage the exclusion file");
+    }
+    await db.from("ref_datasets").update({ status: "running", error: null, pending_version: version, pending_offset: 0, pending_total: total, started_at: new Date().toISOString() }).eq("dataset", "leie");
+    return { version, total };
+  } catch (e) { return await leieFail(db, total ? version : null, total, e); }
 }
 
-export async function leieChunk(db: SupabaseClient, version: string, offset: number) {
+/** One step of a pending reload. Returns null when nothing is pending. */
+export async function leieAdvance(db: SupabaseClient): Promise<null | { done: boolean; version: string; rows: number }> {
+  const { data: d } = await db.from("ref_datasets").select("pending_version,pending_offset,pending_total,started_at").eq("dataset", "leie").maybeSingle();
+  const version = d?.pending_version as string | null, offset = d?.pending_offset as number | null, total = d?.pending_total as number | null;
+  if (!version || offset === null || !total) return null;
   try {
-    const dl = await db.storage.from("reference").download(stagePath(version));
+    if (d?.started_at && Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS) throw new Error("Exclusion reload did not finish within 2 hours");
+    if (offset >= total) {
+      const { data: rows, error } = await db.rpc("leie_activate", { p_version: version, p_total: total });
+      if (error) throw new Error(error.message);
+      await leieCleanup(db, version, total);
+      return { done: true, version, rows: rows as number };
+    }
+    const dl = await db.storage.from("reference").download(stagePart(version, offset / LEIE_CHUNK_ROWS));
     if (dl.error || !dl.data) throw new Error("Staged exclusion file missing");
     const rows = JSON.parse(await dl.data.text()) as Record<string, unknown>[];
-    const end = Math.min(rows.length, offset + LEIE_CHUNK_ROWS);
-    if (offset === 0) await db.from("ref_leie").delete().eq("version", version);   // clean retry
-    for (let i = offset; i < end; i += INSERT_CHUNK) {
-      const chunk = rows.slice(i, Math.min(end, i + INSERT_CHUNK)).map((r) => ({ ...r, version }));
-      const r = await db.from("ref_leie").insert(chunk);
+    await db.from("ref_leie_staging").delete().eq("version", version).eq("state", `__part${offset}`);   // no-op guard, parts are idempotent below
+    // a retried part first removes its own earlier partial insert (rows are tagged by version + part offset)
+    const tag = `${version}#${offset}`;
+    await db.from("ref_leie_staging").delete().eq("version", tag);
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+      const r = await db.from("ref_leie_staging").insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version: tag })));
       if (r.error) throw new Error(r.error.message);
     }
-    return { version, total: rows.length, next: end >= rows.length ? null : end };
-  } catch (e) { return await leieFail(db, version, e); }
-}
-
-export async function leieFinish(db: SupabaseClient, version: string, total: number) {
-  try {
-    const { count } = await db.from("ref_leie").select("*", { count: "exact", head: true }).eq("version", version);
-    if (count !== total) throw new Error(`Exclusion reload incomplete (${count ?? 0} of ${total})`);
-    const del = await db.from("ref_leie").delete().neq("version", version);
-    if (del.error) throw new Error(del.error.message);
-    await db.storage.from("reference").remove([stagePath(version)]);
-    await db.from("ref_datasets").upsert({ dataset: "leie", version, row_count: total, loaded_at: new Date().toISOString(), status: "ok", error: null },
-      { onConflict: "dataset" });
-    return { dataset: "leie", version, rows: total };
-  } catch (e) { return await leieFail(db, version, e); }
+    const r = await db.from("ref_leie_staging").update({ version }).eq("version", tag);
+    if (r.error) throw new Error(r.error.message);
+    await db.from("ref_datasets").update({ pending_offset: offset + rows.length }).eq("dataset", "leie");
+    return { done: false, version, rows: offset + rows.length };
+  } catch (e) { return await leieFail(db, version, total, e); }
 }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
