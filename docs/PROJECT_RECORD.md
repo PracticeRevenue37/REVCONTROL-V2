@@ -77,3 +77,4 @@ Never say "done" for something you did not verify.
 - Lesson from incidents: changes go straight to the live database; avoid heavy jobs on Tiny and test risky changes on staging first.
 
 FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you understand the project, (b) anything in this record that conflicts with the current code or settings, (c) your top 3 risks right now. Do not change any code in this task.
+- 2026-11-03: Monthly monitoring runs had no checks queued (run 4a75fcf0 stuck 9 h). Fixed in migration 0100 / source 0102: monitoring creates the same 12 checks as a normal audit; any run idle 15 min with nothing queued fails with admin alert; Test practices are skipped unless named deliberately. Open: OIG LEIE reload (3 Nov 07:00 UTC) left no record; dataset still shows 5 Oct load, status "running".
