@@ -44,8 +44,8 @@ const PATHS: Record<AlertKind, string> = {
   failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference',
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 // Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function sendAlert(db: any, kind: AlertKind, message: string, key: string): Promise<'sent' | 'throttled' | 'failed'> {
   const day = new Date().toISOString().slice(0, 10);
   const claimKey = key.endsWith(day) ? key : `${key}:${day}`;
