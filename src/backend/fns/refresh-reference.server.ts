@@ -285,7 +285,6 @@ export async function leieAdvance(db: SupabaseClient): Promise<null | { done: bo
     const dl = await db.storage.from("reference").download(stagePart(version, offset / LEIE_CHUNK_ROWS));
     if (dl.error || !dl.data) throw new Error("Staged exclusion file missing");
     const rows = JSON.parse(await dl.data.text()) as Record<string, unknown>[];
-    await db.from("ref_leie_staging").delete().eq("version", version).eq("state", `__part${offset}`);   // no-op guard, parts are idempotent below
     // a retried part first removes its own earlier partial insert (rows are tagged by version + part offset)
     const tag = `${version}#${offset}`;
     await db.from("ref_leie_staging").delete().eq("version", tag);
