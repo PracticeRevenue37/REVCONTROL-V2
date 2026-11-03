@@ -16,15 +16,15 @@ describe('Demo setup authorization and rollback dispatch', () => {
     expect((await handleSummitDemo(request())).status).toBe(403);
     expect(rpc).not.toHaveBeenCalled();
   });
-  it('dispatches rehearsal with check_only true', async () => {
+  // Demo builder is permanently disabled (migration 0096): admins get 410 and nothing runs.
+  it('refuses rehearsal with 410 for admins', async () => {
     authenticatedSecurity.mockResolvedValue({ ctx: { role: 'admin' }, db: { rpc } });
-    rpc.mockResolvedValue({ data: { check_only: true }, error: null });
-    expect((await handleSummitDemo(request(true))).status).toBe(200);
-    expect(rpc).toHaveBeenCalledWith('admin_finish_summit_demo', { p_org: SUMMIT_DEMO_ORG, p_check_only: true });
+    expect((await handleSummitDemo(request(true))).status).toBe(410);
+    expect(rpc).not.toHaveBeenCalled();
   });
-  it('does not claim success when the transaction refuses', async () => {
+  it('refuses the real run with 410 for admins', async () => {
     authenticatedSecurity.mockResolvedValue({ ctx: { role: 'admin' }, db: { rpc } });
-    rpc.mockResolvedValue({ data: null, error: { code: '42501' } });
-    expect((await handleSummitDemo(request())).status).toBe(409);
+    expect((await handleSummitDemo(request())).status).toBe(410);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
