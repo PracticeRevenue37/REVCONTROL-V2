@@ -1,8 +1,8 @@
 // Admin alerts (PRD 18.3): email to every admin, plus Slack when SLACK_WEBHOOK_URL is set.
-// At most one alert per type per hour (claim_ops_alert). Messages carry counts only — never PHI.
+// At most one alert per type per day (sendAlert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
@@ -38,22 +38,26 @@ export function samKeyAlert(code: string | null): string | null {
 
 const TITLES: Record<AlertKind, string> = {
   failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
-  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention', reference_reload_failed: 'Exclusion list reload failed',
 };
 const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference',
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference',
 };
 
+// Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function send(db: any, kind: AlertKind, message: string, claimKey: string): Promise<'sent' | 'throttled' | 'failed'> {
+export async function sendAlert(db: any, kind: AlertKind, message: string, key: string): Promise<'sent' | 'throttled' | 'failed'> {
+  const day = new Date().toISOString().slice(0, 10);
+  const claimKey = key.endsWith(day) ? key : `${key}:${day}`;
+  const { data: seen } = await db.from('ops_alert_state').select('kind').eq('kind', claimKey).maybeSingle();
+  if (seen) return 'throttled';
   const { data: claimed, error } = await db.rpc('claim_ops_alert', { p_kind: claimKey, p_detail: message });
   if (error) return 'failed';
   if (claimed !== true) return 'throttled';
   const { data: admins } = await db.rpc('admin_emails');
-  const hour = new Date().toISOString().slice(0, 13);
   for (const email of (admins ?? []) as string[]) {
     await db.rpc('queue_email', { p_org: '00000000-0000-0000-0000-000000000001', p_template: 'admin_alert',
-      p_data: { title: TITLES[kind], message, path: PATHS[kind] }, p_dedupe: `ops-alert:${claimKey}:${hour}:${email}`, p_to: email });
+      p_data: { title: TITLES[kind], message, path: PATHS[kind] }, p_dedupe: `ops-alert:${claimKey}:${email}`, p_to: email });
   }
   const hook = process.env['SLACK_WEBHOOK_URL'];
   if (hook && /^https:\/\/hooks\.slack\.com\//.test(hook)) {
@@ -76,11 +80,11 @@ export async function runAlertChecks(db: any) {
   const s = await snapshot(db);
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
-  for (const a of evaluateAlerts(s)) results[a.kind] = await send(db, a.kind, a.message, a.kind);
+  for (const a of evaluateAlerts(s)) results[a.kind] = await sendAlert(db, a.kind, a.message, a.kind);
   // SAM.gov keys expire: alert (at most once a day) when the daily reload reports the key missing or rejected.
   const { data: sam } = await db.from('ref_datasets').select('error').eq('dataset', 'sam').maybeSingle();
   const samMsg = samKeyAlert(sam?.error ?? null);
-  if (samMsg) results.sam_key_failed = await send(db, 'sam_key_failed', samMsg, `sam_key_failed:${new Date().toISOString().slice(0, 10)}`);
+  if (samMsg) results.sam_key_failed = await sendAlert(db, 'sam_key_failed', samMsg, `sam_key_failed:${new Date().toISOString().slice(0, 10)}`);
   return { ok: true, results };
 }
 
@@ -88,7 +92,7 @@ export async function runAlertChecks(db: any) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function sendTestAlert(db: any, kind: AlertKind) {
   if (isProductionEnv(serverAppEnv())) return 'refused' as const;
-  return send(db, kind, `Test alert from ${serverAppEnv()} — no action needed.`, `test_${kind}`);
+  return sendAlert(db, kind, `Test alert from ${serverAppEnv()} — no action needed.`, `test_${kind}`);
 }
 
 /**
@@ -107,6 +111,6 @@ export async function verifyAuditChainDaily(db: any): Promise<'skipped' | 'valid
   const r = data as { valid: boolean; checked: number; first_invalid_id?: number };
   if (r.valid) return 'valid';
   await db.from('security_events').insert({ kind: 'audit_chain_broken' });
-  await send(db, 'audit_chain_broken', `The audit log hash chain failed verification at entry ${r.first_invalid_id} after ${r.checked} valid entries.`, `audit_chain_broken:${day}`);
+  await sendAlert(db, 'audit_chain_broken', `The audit log hash chain failed verification at entry ${r.first_invalid_id} after ${r.checked} valid entries.`, `audit_chain_broken:${day}`);
   return 'broken';
 }

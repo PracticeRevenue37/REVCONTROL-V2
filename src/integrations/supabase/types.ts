@@ -2619,6 +2619,32 @@ export type Database = {
           },
         ]
       }
+      monitoring_no_data: {
+        Row: {
+          created_at: string
+          month: string
+          org_id: string
+        }
+        Insert: {
+          created_at?: string
+          month: string
+          org_id: string
+        }
+        Update: {
+          created_at?: string
+          month?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monitoring_no_data_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_metrics: {
         Row: {
           computed_at: string
@@ -3749,8 +3775,12 @@ export type Database = {
           dataset: string
           error: string | null
           loaded_at: string | null
+          pending_offset: number | null
+          pending_total: number | null
+          pending_version: string | null
           row_count: number | null
           source: string | null
+          started_at: string | null
           status: string | null
           version: string | null
         }
@@ -3758,8 +3788,12 @@ export type Database = {
           dataset: string
           error?: string | null
           loaded_at?: string | null
+          pending_offset?: number | null
+          pending_total?: number | null
+          pending_version?: string | null
           row_count?: number | null
           source?: string | null
+          started_at?: string | null
           status?: string | null
           version?: string | null
         }
@@ -3767,8 +3801,12 @@ export type Database = {
           dataset?: string
           error?: string | null
           loaded_at?: string | null
+          pending_offset?: number | null
+          pending_total?: number | null
+          pending_version?: string | null
           row_count?: number | null
           source?: string | null
+          started_at?: string | null
           status?: string | null
           version?: string | null
         }
@@ -3880,6 +3918,45 @@ export type Database = {
         Relationships: []
       }
       ref_leie: {
+        Row: {
+          dob: string | null
+          excl_date: string | null
+          excl_type: string | null
+          first_name: string | null
+          last_name: string | null
+          mid_name: string | null
+          npi: string | null
+          reinstate_date: string | null
+          state: string | null
+          version: string | null
+        }
+        Insert: {
+          dob?: string | null
+          excl_date?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          reinstate_date?: string | null
+          state?: string | null
+          version?: string | null
+        }
+        Update: {
+          dob?: string | null
+          excl_date?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          reinstate_date?: string | null
+          state?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_leie_staging: {
         Row: {
           dob: string | null
           excl_date: string | null
@@ -5860,6 +5937,10 @@ export type Database = {
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
       is_support_staff: { Args: never; Returns: boolean }
       is_test_npi: { Args: { p: string }; Returns: boolean }
+      leie_activate: {
+        Args: { p_total: number; p_version: string }
+        Returns: number
+      }
       line_expected_allowed: {
         Args: {
           p_charge: number

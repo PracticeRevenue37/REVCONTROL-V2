@@ -105,7 +105,7 @@ export async function handleAdminControl(req: Request) {
       if (body.action === 'reference') {
         const res = await fetch(new URL('/api/public/cron/monthly-leie', req.url), { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: '{}' });
         await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_${res.ok ? 'completed' : 'failed'}:reference`, entity: 'admin_control' });
-        return response({ ok: res.ok, message: res.ok ? 'OIG exclusion list reloaded. Audit log updated.' : 'Reference reload failed. Audit log updated.' }, res.ok ? 200 : 503);
+        return response({ ok: res.ok, message: res.ok ? 'OIG exclusion reload started; it finishes in the background within about 10 minutes. Audit log updated.' : 'Reference reload failed. Audit log updated.' }, res.ok ? 200 : 503);
       }
       const { runFunction } = await import('./registry.server');
       const name = body.action === 'emails' ? 'send-email' : 'daily-jobs';

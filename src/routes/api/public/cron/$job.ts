@@ -49,40 +49,45 @@ async function samStep(request: Request, token: string, db: any) {
 
 type Step = { phase?: "chunk" | "finish"; version?: string; offset?: number; total?: number };
 
-// The exclusion reload runs as a chain of short requests: each one does a single
-// step, then calls this same address for the next step.
+// The exclusion reload: this request only downloads and stages the file; the
+// every-minute worker cron then copies one part per minute and swaps the list when complete.
+// (A chain of nested requests died at the request time limit and left a partial list.)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function leieStep(request: Request, token: string, db: any) {
+async function leieFailed(db: any) {
+  await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
+  const { sendAlert } = await import("@/backend/fns/_shared/alerts.server");
+  await sendAlert(db, "reference_reload_failed", "The OIG exclusion list reload failed; the previous list is still in use.", `reference_reload_failed:${new Date().toISOString().slice(0, 10)}`).catch(() => null);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function leieStep(db: any) {
   const fns = await import("@/backend/fns/refresh-reference.server");
-  let s: Step = {};
-  try { s = (await request.json()) as Step; } catch { s = {}; }
-  let next: Step | null;
   try {
-    if (!s.phase) {
-      const r = await fns.leieStart(db);
-      next = { phase: "chunk", version: r.version, offset: 0, total: r.total };
-    } else if (s.phase === "chunk" && s.version && typeof s.offset === "number") {
-      const r = await fns.leieChunk(db, s.version, s.offset);
-      next = r.next === null ? { phase: "finish", version: s.version, total: r.total } : { phase: "chunk", version: s.version, offset: r.next, total: r.total };
-    } else if (s.phase === "finish" && s.version && typeof s.total === "number") {
-      const r = await fns.leieFinish(db, s.version, s.total);
-      console.log(JSON.stringify({ cron: "monthly-leie", status: "ok", rows: r.rows }));
-      await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", true);
-      return Response.json({ job: "monthly-leie", status: "ok", rows: r.rows });
-    } else {
-      return Response.json({ code: "BAD_REQUEST" }, { status: 400 });
-    }
+    const r = await fns.leieStart(db);
+    console.log(JSON.stringify({ cron: "monthly-leie", status: "staged", rows: r.total }));
+    return Response.json({ job: "monthly-leie", status: "started", rows: r.total }, { status: 202 });
   } catch (e) {
-    await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
-    console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: s.phase ?? "start", type: e instanceof Error ? e.name : "unknown" }));
+    await leieFailed(db);
+    console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: "start", type: e instanceof Error ? e.name : "unknown" }));
     return Response.json({ job: "monthly-leie", status: "failed", code: "LEIE_RELOAD_FAILED" }, { status: 500 });
   }
-  const res = await fetch(request.url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(next),
-  });
-  return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/json" } });
+}
+
+/** One pending exclusion-reload step; called from the every-minute worker cron. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function leieAdvanceStep(db: any) {
+  const fns = await import("@/backend/fns/refresh-reference.server");
+  try {
+    const r = await fns.leieAdvance(db);
+    if (r?.done) {
+      console.log(JSON.stringify({ cron: "monthly-leie", status: "ok", rows: r.rows }));
+      await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", true);
+    }
+    return r;
+  } catch {
+    await leieFailed(db);
+    return { failed: true };
+  }
 }
 
 async function handle(request: Request, job: string) {
@@ -98,7 +103,12 @@ async function handle(request: Request, job: string) {
   // The server-only service key is also accepted so the admin Control Center can start a run.
   const { data: ok } = token === serviceKey ? { data: true } : await db.rpc("cron_token_ok" as never, { p_token: token } as never);
   if (ok !== true) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
-  if (job === "monthly-leie") return leieStep(request, token, db);
+  if (job === "monthly-leie") {
+    // service-key callers may drive one step at a time with {"phase":"advance"}
+    const body = token === serviceKey ? await request.json().catch(() => ({})) : {};
+    if ((body as { phase?: string }).phase === "advance") return Response.json({ job: "monthly-leie", step: await leieAdvanceStep(db) });
+    return leieStep(db);
+  }
   if (job === "daily-sam") return samStep(request, token, db);
 
   const { runFunction } = await import("@/backend/fns/registry.server");
@@ -118,6 +128,7 @@ async function handle(request: Request, job: string) {
     results[`${s.fn}:${JSON.stringify(s.body)}`] = res.status;
     obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: `${job}/${s.fn}`, duration_ms: Date.now() - started, result: res.status });
   }
+  if (job === "audit-worker") await leieAdvanceStep(db);
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400);
   if (job === "hourly") {

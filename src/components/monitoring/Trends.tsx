@@ -97,11 +97,14 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
     if (error) throw new Error("Alerts are unavailable right now.");
     return (data ?? []) as unknown as MonitoringAlert[];
   }, [orgId, compact]);
+  const noData = useAsync(async () => (await supabase.from("monitoring_no_data").select("month").eq("org_id", orgId).order("month", { ascending: false }).limit(1).maybeSingle()).data?.month ?? null, [orgId]);
+  const noDataMonth = noData.data ? new Date(noData.data + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : null;
   const set = async (id: string, status: MonitoringAlert["status"]) => {
     try { await rpc("monitoring_set_alert_status", { p_alert: id, p_status: status }); toast.success(`Marked ${STATUS_LABEL[status].toLowerCase()}.`); state.reload(true); }
     catch (e) { toast.error(errorText(e)); }
   };
   return <Card title="Alert centre" subtitle="Rule-based checks each month: a move of more than 2 standard deviations from the 6-month average, or crossing a target.">
+    {noDataMonth && <div className="mb-3"><Alert kind="warning" title={`No new data for ${noDataMonth}`}>Upload this month's files so the monthly audit can run.</Alert></div>}
     <Loadable state={state}>{(alerts) => alerts.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No alerts. Your monthly metrics are within their normal range.</p> :
       <ul className="space-y-3">{alerts.map((a) => <li key={a.id} className="rounded-xl border p-4" style={{ borderColor: "var(--workspace-line, #ddd)" }}>
         <div className="flex flex-wrap items-center gap-2">
