@@ -180,3 +180,5 @@
 - [x] Test-org upload allowlist verified + TESTING_REPORT.md + publish
 - [x] English summary of 28–29 Oct work
 - [x] Fix invisible light text on audit progress card (dark theme)
+- [ ] After publish: fix backend migration copy numbering (103 files vs 102 applied) before staging is built from it.
+- [ ] Golden audit pass/fail table + per-check run times once the audit finishes (needs the run to exist and golden numbers).
