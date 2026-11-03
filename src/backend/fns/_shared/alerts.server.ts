@@ -2,7 +2,7 @@
 // At most one alert per type per hour (claim_ops_alert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
