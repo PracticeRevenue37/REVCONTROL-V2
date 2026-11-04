@@ -60,6 +60,7 @@ export default function Exclusions() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busyCheck, setBusyCheck] = useState<string | null>(null);
+  const [cardErr, setCardErr] = useState<{ id: string; text: string } | null>(null); // shown on the card, not only at the page top
   const [confirming, setConfirming] = useState<Check | null>(null);
   const [reversing, setReversing] = useState<Check | null>(null);
   const [reverseNote, setReverseNote] = useState("");
@@ -81,13 +82,19 @@ export default function Exclusions() {
   };
   const review = async (c: Check, decision: "confirmed" | "cleared") => {
     if (busyCheck) return; // one decision at a time: repeated clicks used to republish the report many times
-    setBusyCheck(c.id + decision); setMsg(null);
+    if (!(notes[c.id] ?? "").trim()) { setCardErr({ id: c.id, text: "Write how you verified this person before saving (for example: DOB and state compared)." }); return; }
+    setBusyCheck(c.id + decision); setMsg(null); setCardErr(null);
+    let saved = false;
     try {
       const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
+      saved = true;
       await republish(r, `Exclusion ${decision}`);
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
       await q.reload(true);
-    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    } catch (e) {
+      if (saved) { setMsg({ kind: "error", text: `Decision saved, but the report could not be republished: ${errorText(e)}` }); await q.reload(true); }
+      else setCardErr({ id: c.id, text: `Not saved: ${errorText(e)}` });
+    }
     finally { setBusyCheck(null); }
   };
   return (
@@ -113,8 +120,10 @@ export default function Exclusions() {
                 <div className="mt-3 space-y-2">
                   <Textarea rows={2} placeholder="How did you verify? (required, e.g. DOB and state compared)" value={notes[c.id] ?? ""}
                     onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
+                  {cardErr?.id === c.id && <Alert kind="error">{cardErr.text}</Alert>}
+                  {!(notes[c.id] ?? "").trim() && <p className="text-xs">Write how you verified this person to enable both buttons.</p>}
                   {/* Confirm is kept apart and outlined red so it is never clicked in place of Clear; ghost avoids the dashboard flow fill. */}
-                  <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
+                  <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
                     <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
                 </div>
               )}
