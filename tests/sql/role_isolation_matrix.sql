@@ -108,6 +108,10 @@ update iso_seed s set ctid_txt = u.ct from (
 update iso_seed s set ctid_txt = u.ct from (
   update support_messages m set ticket_id = (select id from iso_ids where k='ticket')
    where m.ctid = (select ctid_txt::tid from iso_seed where tbl='support_messages') returning m.ctid::text ct) u where s.tbl = 'support_messages';
+-- Open chart-review finding so qa_record_decision is probed on a real decision, not "Finding not found".
+insert into iso_ids values ('chart_finding', gen_random_uuid());
+insert into findings(id, org_id, run_id, engine, category, title, direction, severity, status, dollar_impact, evidence)
+ select (select id from iso_ids where k='chart_finding'), id, (select id from iso_ids where k='run_unpub'), 'chart_review', 'em', 'Synthetic chart finding', 'undercode', 'low', 'open', 10, '{}' from iso_org where label='A';
 -- Q8: synthetic practice A claims with data-quality problems (missing charge, future date, paid > billed, no provider).
 insert into iso_ids values ('dq_claim1', gen_random_uuid()), ('dq_claim2', gen_random_uuid());
 insert into claims(id, org_id, claim_number, dos) select (select id from iso_ids where k='dq_claim1'), id, 'SYN-DQ-0001', current_date + 10 from iso_org where label='A';
@@ -293,7 +297,7 @@ begin
    ('data_quality_issues', format('select count(*) from data_quality_issues(%L)', a), array['owner_A','member_A','coder_assigned','admin']),
    ('data_quality_report', format('select data_quality_report(%L)::text', a), array['owner_A','member_A','coder_assigned','admin','sales']),
    ('record_run_data_quality', format('select record_run_data_quality(%L)::text', run), array['admin']),
-   ('qa_record_decision', format('select qa_record_decision((select id from findings where org_id=%L limit 1), ''accept'')', a), array['coder_assigned','admin']),
+   ('qa_record_decision', format('select qa_record_decision(%L, ''accept'')', (select id from iso_ids where k='chart_finding')), array['coder_assigned','admin']),
    ('mark_note_unavailable', format('select mark_note_unavailable((select id from sample_encounters where org_id=%L limit 1))::text', a), array['owner_A','member_A']),
    ('enterprise_dashboard', format('select enterprise_dashboard((select id from enterprise_accounts limit 1))::text'), array['admin']),
    ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
@@ -316,6 +320,20 @@ begin
   insert into iso_results values (p, 'fn:monitoring_month_published', 'execute', r, expect,
    case when expect = 'none' then case when r = 'ok:true' then 'FAIL' else 'pass' end else case when r = 'ok:true' then 'pass' else 'info: blocked (' || r || ')' end end);
  end loop;
+ -- Q8: on seeded problem claims, line-level issues reach only the practice, admin and the assigned coder;
+ -- the summary (counts only) also reaches sales and never carries claim numbers or service dates.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select count(*)::text from data_quality_issues(%L)', a));
+  expect := case when p in ('owner_A','member_A','coder_assigned','admin') then 'lines' else 'no lines' end;
+  insert into iso_results values (p, 'fn:data_quality_issues (seeded problems)', 'execute', r, expect,
+   case when expect = 'lines' then case when r ~ '^ok:[1-9]' then 'pass' else 'FAIL' end else case when r ~ '^ok:[1-9]' then 'FAIL' else 'pass' end end);
+  r := pg_temp.iso_value(p, format('select data_quality_report(%L)::text', a));
+  expect := case when p in ('owner_A','member_A','coder_assigned','admin','sales') then 'counts only' else 'none' end;
+  insert into iso_results values (p, 'fn:data_quality_report (seeded problems)', 'execute', r, expect,
+   case when expect = 'none' then case when r like 'ok:%' then 'FAIL' else 'pass' end
+        when r like 'ok:%' and (r::text ~ '"total_lines": [1-9]') and r !~ '(SYN-DQ|••••|"dos"|"claim_ref"|[0-9]{4}-[0-9]{2}-[0-9]{2}"[^,]*"(cpt|code))' then 'pass'
+        else 'FAIL' end);
+ end loop;
  -- qa_coder_queue: an unassigned coder must not receive practice A's queue items.
  foreach p in array personas loop
   r := pg_temp.iso_value(p, format('select coalesce((select count(*) from jsonb_array_elements(qa_coder_queue()) e where e->>''org_id'' = %L), 0)::text', a));
@@ -332,8 +350,8 @@ begin
   where has_function_privilege(r2, 'public.' || fn, 'execute');
 end $$;
 
-\pset format unaligned
-\pset fieldsep ','
+-- CSV mode quotes fields containing commas/quotes (e.g. JSON results), so rows never break.
+\pset format csv
 select persona, object, action, result, expected, verdict from iso_results order by verdict <> 'FAIL', object, persona, action;
 select 'SUMMARY', count(*) filter (where verdict='FAIL') fails, count(*) filter (where verdict='pass') passes,
        count(*) filter (where verdict like 'info%') info, count(*) filter (where verdict='SKIP') skipped from iso_results;
