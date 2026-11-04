@@ -4,7 +4,8 @@ import { Link } from "@/lib/router-compat";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
-import { Alert, Badge, Button, Card, Checkbox, Loadable, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Checkbox, Loadable, Modal, PageHeader, Textarea } from "@/components/ui";
+import { REVIEW_DECISION_LABEL, canReverseConfirmation, confirmMatchQuestion, exclusionListLabel } from "@/lib/exclusions";
 
 type Check = { id: string; org: string; is_test?: boolean; open_repeats?: number; org_id: string; run_id: string; subject_type: string; subject_name: string; subject_npi: string | null;
   source: string; result: string; matched_record: Record<string, unknown> | null; data_version: string; checked_at: string;
@@ -59,13 +60,31 @@ export default function Exclusions() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busyCheck, setBusyCheck] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Check | null>(null);
+  const [reversing, setReversing] = useState<Check | null>(null);
+  const [reverseNote, setReverseNote] = useState("");
+  const republish = async (r: { run_id: string; still_held: boolean; released_runs?: string[] }, note: string) => {
+    if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: note });
+    for (const run of r.released_runs ?? []) await invoke("audit-action", { action: "republish", run_id: run, change_note: note });
+  };
+  const reverse = async () => {
+    const c = reversing; if (!c || busyCheck) return;
+    setBusyCheck(c.id + "reverse"); setMsg(null);
+    try {
+      const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_reverse_exclusion_confirmation", { p_check: c.id, p_note: reverseNote.trim() });
+      await republish(r, "Exclusion confirmation reversed");
+      setReversing(null);
+      setMsg({ kind: "success", text: `${c.subject_name} is now cleared (different person) and remembered for future audits. The original confirmation stays in the history.` });
+      await q.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    finally { setBusyCheck(null); }
+  };
   const review = async (c: Check, decision: "confirmed" | "cleared") => {
     if (busyCheck) return; // one decision at a time: repeated clicks used to republish the report many times
     setBusyCheck(c.id + decision); setMsg(null);
     try {
       const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
-      if (!r.still_held) await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: `Exclusion ${decision}` });
-      for (const run of r.released_runs ?? []) await invoke("audit-action", { action: "republish", run_id: run, change_note: `Exclusion ${decision}` });
+      await republish(r, `Exclusion ${decision}`);
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
       await q.reload(true);
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
@@ -89,11 +108,12 @@ export default function Exclusions() {
                 <div className="rounded-md bg-red-50 p-3"><div className="mb-1 font-medium">Exclusion list record</div>
                   {Object.entries(c.matched_record ?? {}).map(([k, v]) => <div key={k}>{k.replace(/_/g, " ")}: {String(v ?? "-")}</div>)}</div>
               </div>
-              {c.review_decision ? <p className="mt-3 text-sm">Reviewed: <strong>{c.review_decision}</strong> by {c.reviewer} on {dateTime(c.reviewed_at)} - {c.review_note}</p> : (
+              {c.review_decision ? <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"><p>Reviewed: <strong>{REVIEW_DECISION_LABEL[c.review_decision] ?? c.review_decision}</strong> by {c.reviewer} on {dateTime(c.reviewed_at)} - {c.review_note}</p>
+                {canReverseConfirmation(c.review_decision) && <Button variant="secondary" disabled={!!busyCheck} onClick={() => { setReversing(c); setReverseNote(""); }}>Reverse confirmed match</Button>}</div> : (
                 <div className="mt-3 space-y-2">
                   <Textarea rows={2} placeholder="How did you verify? (required, e.g. DOB and state compared)" value={notes[c.id] ?? ""}
                     onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
-                  <div className="flex gap-2"><Button variant="danger" disabled={!!busyCheck} loading={busyCheck === c.id + "confirmed"} onClick={() => review(c, "confirmed")}>Confirm match</Button>
+                  <div className="flex gap-2"><Button variant="danger" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match</Button>
                     <Button variant="secondary" disabled={!!busyCheck} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button></div>
                 </div>
               )}
@@ -101,6 +121,21 @@ export default function Exclusions() {
           ))}
         </div>
       )}</Loadable>
+      <Modal open={!!confirming} onClose={() => setConfirming(null)} title="Are you sure?"
+        footer={<><Button variant="secondary" onClick={() => setConfirming(null)}>Go back</Button>
+          <Button variant="danger" onClick={() => { const c = confirming; setConfirming(null); if (c) void review(c, "confirmed"); }}>Yes, confirm match</Button></>}>
+        {confirming && <div className="space-y-2 text-sm">
+          <p><strong>{confirmMatchQuestion(confirming.subject_name, confirming.source)}</strong></p>
+          <p>Person: {confirming.subject_name} · List: {exclusionListLabel(confirming.source)}</p>
+          <p>A confirmed match is reported to the practice as an excluded person on staff. If you are not certain, go back and choose Clear (different person).</p></div>}
+      </Modal>
+      <Modal open={!!reversing} onClose={() => { if (!busyCheck) setReversing(null); }} title="Reverse confirmed match"
+        footer={<><Button variant="secondary" disabled={!!busyCheck} onClick={() => setReversing(null)}>Cancel</Button>
+          <Button loading={!!busyCheck} disabled={!reverseNote.trim()} onClick={reverse}>Reverse and clear</Button></>}>
+        {reversing && <div className="space-y-2 text-sm">
+          <p>{reversing.subject_name} on the {exclusionListLabel(reversing.source)} list will be set to Cleared (different person) and remembered for future audits of this practice. The original confirmation stays in the history. You will be asked for your authenticator code.</p>
+          <Textarea rows={2} aria-label="Why are you reversing this?" placeholder="Why are you reversing this? (required, saved with the decision)" value={reverseNote} onChange={(e) => setReverseNote(e.target.value)} /></div>}
+      </Modal>
     </div>
   );
 }
