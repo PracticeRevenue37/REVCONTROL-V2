@@ -122,65 +122,65 @@ async function download(db: any, fileName: string): Promise<Packed[] | null> {
   return parser.done();
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function fail(db: any, version: string | null, e: unknown, total = 0): Promise<never> {
-  if (version) { await db.from("ref_sam").delete().eq("version", version); if (total) await db.storage.from("reference").remove(partPaths(version, total)); }
+type ReloadRun = { id: string; status: string; started_at: string; version: string | null; source_total: number | null; processed_rows: number };
+const rpc = async (db: SupabaseClient, fn: string, args: Record<string, unknown>) => {
+  const result = await db.rpc(fn, args);
+  if (result.error) throw new SamError("SAM_PROGRESS_FAILED");
+  return result.data;
+};
+
+async function fail(db: SupabaseClient, run: ReloadRun, e: unknown): Promise<never> {
   const code = e instanceof SamError ? e.code : "SAM_RELOAD_FAILED";
-  await db.from("ref_datasets").upsert({ dataset: "sam", status: "failed", error: code }, { onConflict: "dataset" });
-  throw e instanceof SamError ? e : new SamError(code);
+  await rpc(db, "ref_reload_fail", { p_run: run.id, p_code: code });
+  if (run.source_total) await db.storage.from("reference").remove(partPaths(run.id, run.source_total));
+  throw new SamError(code);
 }
 
-/** Returns null when the current list is already the newest file (no API call made). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function samStart(db: any, now = new Date()) {
-  const { data: cur } = await db.from("ref_datasets").select("version,status").eq("dataset", "sam").maybeSingle();
-  const todayName = samFileName(now), yName = samFileName(new Date(now.getTime() - 86400000));
-  if (cur?.status === "ok" && cur.version === todayName) return null;
-  await db.from("ref_datasets").upsert({ dataset: "sam", status: "running", error: null }, { onConflict: "dataset" });
-  try {
-    let name = todayName, rows = await download(db, todayName);
-    if (!rows) {
-      if (cur?.version === yName) { await db.from("ref_datasets").upsert({ dataset: "sam", status: "ok", error: null }, { onConflict: "dataset" }); return null; }
-      name = yName; rows = await download(db, yName);
-    }
-    if (!rows) throw new SamError("SAM_FILE_NOT_POSTED");
-    if (rows.length < 10000) throw new SamError("SAM_FILE_INCOMPLETE");
-    // One small staged file per chunk, so each later step reads only its own rows.
-    for (let i = 0; i * SAM_CHUNK_ROWS < rows.length; i++) {
-      const up = await db.storage.from("reference").upload(stagePath(name, i),
-        new Blob([JSON.stringify(rows.slice(i * SAM_CHUNK_ROWS, (i + 1) * SAM_CHUNK_ROWS))], { type: "application/json" }), { upsert: true, contentType: "application/json" });
-      if (up.error) throw new SamError("SAM_STAGE_FAILED");
-    }
-    return { version: name, total: rows.length };
-  } catch (e) { return await fail(db, null, e); }
+/** Only reserves a run; download and bounded imports happen on later worker ticks. */
+export async function samStart(db: SupabaseClient) {
+  const id = await rpc(db, "ref_reload_begin", { p_dataset: "sam" });
+  return { id, status: id ? "queued" : "running" };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function samChunk(db: any, version: string, offset: number, total: number) {
+export async function samAdvance(db: SupabaseClient): Promise<null | { done: boolean; version: string; rows: number }> {
+  const run = await rpc(db, "ref_reload_claim", { p_dataset: "sam" }) as ReloadRun | null;
+  if (!run) return null;
   try {
-    const dl = await db.storage.from("reference").download(stagePath(version, Math.floor(offset / SAM_CHUNK_ROWS)));
+    if (Date.now() - new Date(run.started_at).getTime() > 2 * 3600000) throw new SamError("SAM_RELOAD_TIMEOUT");
+    if (run.status === "downloading") {
+      const now = new Date(), today = samFileName(now);
+      let version = today, rows = await download(db, today);
+      if (!rows) { version = samFileName(new Date(now.getTime() - 86400000)); rows = await download(db, version); }
+      if (!rows) throw new SamError("SAM_FILE_NOT_POSTED");
+      if (rows.length < 10000) throw new SamError("SAM_FILE_INCOMPLETE");
+      run.source_total = rows.length;
+      for (let i = 0; i * SAM_CHUNK_ROWS < rows.length; i++) {
+        const up = await db.storage.from("reference").upload(stagePath(run.id, i),
+          new Blob([JSON.stringify(rows.slice(i * SAM_CHUNK_ROWS, (i + 1) * SAM_CHUNK_ROWS))]), { upsert: true, contentType: "application/json" });
+        if (up.error) throw new SamError("SAM_STAGE_FAILED");
+      }
+      await rpc(db, "ref_reload_staged", { p_run: run.id, p_version: version, p_total: rows.length });
+      return { done: false, version, rows: 0 };
+    }
+    if (!run.version || !run.source_total) throw new SamError("SAM_PROGRESS_INVALID");
+    if (run.processed_rows >= run.source_total) {
+      const rows = await rpc(db, "sam_activate", { p_run: run.id }) as number;
+      await db.storage.from("reference").remove(partPaths(run.id, run.source_total));
+      return { done: true, version: run.version, rows };
+    }
+    const offset = run.processed_rows;
+    const dl = await db.storage.from("reference").download(stagePath(run.id, Math.floor(offset / SAM_CHUNK_ROWS)));
     if (dl.error || !dl.data) throw new SamError("SAM_STAGE_MISSING");
-    const rows = (JSON.parse(await dl.data.text()) as Packed[]).map((a) => Object.fromEntries(COLS.map((c, i) => [c, a[i]])) as SamRow);
-    if (offset === 0) await db.from("ref_sam").delete().eq("version", version);
-    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-      const r = await db.from("ref_sam").insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version })));
-      if (r.error) throw new SamError("SAM_INSERT_FAILED");
+    const packed = JSON.parse(await dl.data.text()) as Packed[];
+    if (packed.length !== Math.min(SAM_CHUNK_ROWS, run.source_total - offset)) throw new SamError("SAM_FILE_INCOMPLETE");
+    const del = await db.from("ref_sam_staging").delete().eq("version", run.id).eq("part_offset", offset);
+    if (del.error) throw new SamError("SAM_INSERT_FAILED");
+    for (let i = 0; i < packed.length; i += INSERT_CHUNK) {
+      const rows = packed.slice(i, i + INSERT_CHUNK).map((a) => ({ ...Object.fromEntries(COLS.map((c, j) => [c, a[j]])), version: run.id, part_offset: offset }));
+      const inserted = await db.from("ref_sam_staging").insert(rows);
+      if (inserted.error) throw new SamError("SAM_INSERT_FAILED");
     }
-    const end = offset + rows.length;
-    return { version, total, next: end >= total ? null : end };
-  } catch (e) { return await fail(db, version, e, total); }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function samFinish(db: any, version: string, total: number) {
-  try {
-    const { count } = await db.from("ref_sam").select("*", { count: "exact", head: true }).eq("version", version);
-    if (count !== total) throw new SamError("SAM_RELOAD_INCOMPLETE");
-    const del = await db.from("ref_sam").delete().neq("version", version);
-    if (del.error) throw new SamError("SAM_SWAP_FAILED");
-    await db.storage.from("reference").remove(partPaths(version, total));
-    await db.from("ref_datasets").upsert({ dataset: "sam", version, row_count: total, loaded_at: new Date().toISOString(), status: "ok", error: null },
-      { onConflict: "dataset" });
-    return { version, rows: total };
-  } catch (e) { return await fail(db, version, e, total); }
+    await rpc(db, "ref_reload_progress", { p_run: run.id, p_offset: offset + packed.length });
+    return { done: false, version: run.version, rows: offset + packed.length };
+  } catch (e) { return fail(db, run, e); }
 }

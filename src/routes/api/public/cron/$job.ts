@@ -13,41 +13,12 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
   "daily-sam": [],
 };
 
-// Daily SAM.gov extract reload: same short-request chain as the OIG reload.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function samStep(request: Request, token: string, db: any) {
-  const fns = await import("@/backend/fns/sam-reference.server");
-  const ops = await import("@/backend/fns/_shared/ops-events.server");
-  let s: Step = {};
-  try { s = (await request.json()) as Step; } catch { s = {}; }
-  let next: Step | null;
-  try {
-    if (!s.phase) {
-      const r = await fns.samStart(db);
-      if (!r) return Response.json({ job: "daily-sam", status: "current" });
-      next = { phase: "chunk", version: r.version, offset: 0, total: r.total };
-    } else if (s.phase === "chunk" && s.version && typeof s.offset === "number" && typeof s.total === "number") {
-      const r = await fns.samChunk(db, s.version, s.offset, s.total);
-      next = r.next === null ? { phase: "finish", version: s.version, total: r.total } : { phase: "chunk", version: s.version, offset: r.next, total: r.total };
-    } else if (s.phase === "finish" && s.version && typeof s.total === "number") {
-      const r = await fns.samFinish(db, s.version, s.total);
-      await ops.recordOp("cron_sam", true);
-      return Response.json({ job: "daily-sam", status: "ok", rows: r.rows });
-    } else return Response.json({ code: "BAD_REQUEST" }, { status: 400 });
-  } catch (e) {
-    const code = e instanceof fns.SamError ? e.code : "SAM_RELOAD_FAILED";
-    await ops.recordOp("cron_sam", false, code);
-    console.log(JSON.stringify({ cron: "daily-sam", status: "failed", phase: s.phase ?? "start", code }));
-    return Response.json({ job: "daily-sam", status: "failed", code }, { status: 500 });
-  }
-  // shortcut: single-step mode (service key only) lets an operator drive a long reload one short request at a time;
-  // the nested chain can exceed the ~100 s request limit for the full SAM list.
-  if ((s as { single?: boolean }).single && token === process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ job: "daily-sam", status: "step", next });
-  const res = await fetch(request.url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(next) });
-  return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/json" } });
+// Reserve saved work; the minute worker advances it without nested requests.
+async function samStep(db: import('@supabase/supabase-js').SupabaseClient) {
+  const { samStart } = await import('@/backend/fns/sam-reference.server');
+  try { return Response.json({ job: 'daily-sam', ...await samStart(db) }, { status: 202 }); }
+  catch { return Response.json({ code: 'SAM_START_FAILED' }, { status: 500 }); }
 }
-
-type Step = { phase?: "chunk" | "finish"; version?: string; offset?: number; total?: number };
 
 // The exclusion reload: this request only downloads and stages the file; the
 // every-minute worker cron then copies one part per minute and swaps the list when complete.
@@ -64,8 +35,8 @@ async function leieStep(db: any) {
   const fns = await import("@/backend/fns/refresh-reference.server");
   try {
     const r = await fns.leieStart(db);
-    console.log(JSON.stringify({ cron: "monthly-leie", status: "staged", rows: r.total }));
-    return Response.json({ job: "monthly-leie", status: "started", rows: r.total }, { status: 202 });
+    console.log(JSON.stringify({ cron: "monthly-leie", status: "staged", status: r.status }));
+    return Response.json({ job: "monthly-leie", status: "started", status: r.status }, { status: 202 });
   } catch (e) {
     await leieFailed(db);
     console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: "start", type: e instanceof Error ? e.name : "unknown" }));
@@ -109,7 +80,7 @@ async function handle(request: Request, job: string) {
     if ((body as { phase?: string }).phase === "advance") return Response.json({ job: "monthly-leie", step: await leieAdvanceStep(db) });
     return leieStep(db);
   }
-  if (job === "daily-sam") return samStep(request, token, db);
+  if (job === "daily-sam") return samStep(db);
 
   const { runFunction } = await import("@/backend/fns/registry.server");
   const results: Record<string, number> = {};
@@ -128,7 +99,7 @@ async function handle(request: Request, job: string) {
     results[`${s.fn}:${JSON.stringify(s.body)}`] = res.status;
     obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: `${job}/${s.fn}`, duration_ms: Date.now() - started, result: res.status });
   }
-  if (job === "audit-worker") await leieAdvanceStep(db);
+
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400);
   if (job === "hourly") {
