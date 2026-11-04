@@ -9,7 +9,7 @@ import { TourProvider } from "@/components/tour/TourProvider";
 const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
   ["/admin/orgs", "Organizations", Building2, ["admin", "sales", "coder"]],
-  ["/admin/support", "Support inbox", LifeBuoy, ["admin", "sales"]],
+  ["/admin/support", "Support inbox", LifeBuoy, ["admin"]],
   ["/admin/recovery", "Recovery totals", HandCoins, ["admin", "sales"]],
   ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
   ["/admin/appeals", "Appeals", Gavel, ["admin", "coder"]],
