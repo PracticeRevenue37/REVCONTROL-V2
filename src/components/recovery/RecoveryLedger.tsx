@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, Select, Stat
 import { NEXT_STATUS, STATUS_LABEL, type LedgerRow, type RecoveryStatus, type RecoverySummary } from "@/lib/recovery/types";
 
 const TONE: Record<RecoveryStatus, "gray" | "blue" | "amber" | "green" | "red"> = {
-  identified: "gray", in_progress: "amber", recovered: "green", written_off: "red", not_pursued: "gray",
+  identified: "gray", in_progress: "amber", won_awaiting_payment: "blue", recovered: "green", written_off: "red", not_pursued: "gray",
 };
 const label = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const today = () => new Date().toISOString().slice(0, 10);
@@ -81,7 +81,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
     finally { setBusy(null); }
   };
   const shown = useMemo(() => (list.data ?? []).filter((r) =>
-    (filter === "all" || (filter === "open" ? ["identified", "in_progress"].includes(r.status) : r.status === filter)) &&
+    (filter === "all" || (filter === "open" ? ["identified", "in_progress", "won_awaiting_payment"].includes(r.status) : r.status === filter)) &&
     `${r.title} ${r.payer ?? ""} ${r.claim_ref ?? ""} ${r.category} ${r.owner ?? ""}`.toLowerCase().includes(search.toLowerCase())), [list.data, filter, search]);
 
   const exportCsv = () => run("csv", async () => {
