@@ -1970,6 +1970,7 @@ export type Database = {
       exclusion_checks: {
         Row: {
           checked_at: string | null
+          cleared_from: string | null
           data_version: string | null
           id: string
           matched_record: Json | null
@@ -1988,6 +1989,7 @@ export type Database = {
         }
         Insert: {
           checked_at?: string | null
+          cleared_from?: string | null
           data_version?: string | null
           id?: string
           matched_record?: Json | null
@@ -2006,6 +2008,7 @@ export type Database = {
         }
         Update: {
           checked_at?: string | null
+          cleared_from?: string | null
           data_version?: string | null
           id?: string
           matched_record?: Json | null
@@ -2023,6 +2026,13 @@ export type Database = {
           subject_type?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "exclusion_checks_cleared_from_fkey"
+            columns: ["cleared_from"]
+            isOneToOne: false
+            referencedRelation: "exclusion_clearances"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "exclusion_checks_org_id_fkey"
             columns: ["org_id"]
@@ -2042,6 +2052,53 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exclusion_clearances: {
+        Row: {
+          check_id: string | null
+          cleared_at: string
+          cleared_by: string | null
+          id: string
+          org_id: string
+          person_hash: string
+          record_hash: string
+          source: string
+          subject_id: string
+          subject_type: string
+        }
+        Insert: {
+          check_id?: string | null
+          cleared_at?: string
+          cleared_by?: string | null
+          id?: string
+          org_id: string
+          person_hash: string
+          record_hash: string
+          source: string
+          subject_id: string
+          subject_type: string
+        }
+        Update: {
+          check_id?: string | null
+          cleared_at?: string
+          cleared_by?: string | null
+          id?: string
+          org_id?: string
+          person_hash?: string
+          record_hash?: string
+          source?: string
+          subject_id?: string
+          subject_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exclusion_clearances_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -6099,6 +6156,10 @@ export type Database = {
           p_subject: string
           p_type: string
         }
+        Returns: string
+      }
+      exclusion_person_hash: {
+        Args: { p_name: string; p_npi: string }
         Returns: string
       }
       feature_enabled: {
