@@ -272,8 +272,8 @@ begin
  end loop;
  -- Backup layer (A8 / F#6): visitors hold no table privileges except status_incidents; trigger functions not executable.
  insert into iso_results select 'anon', 'grant:' || tablename, 'privilege', 'has grants', 'none', 'FAIL'
-  from pg_tables where schemaname='public' and tablename <> 'status_incidents'
-   and (has_table_privilege('anon', 'public.' || quote_ident(tablename), 'select,insert,update,delete'));
+  from (select c.relname tablename, c.oid from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v')) t
+  where tablename <> 'status_incidents' and has_table_privilege('anon', t.oid, 'select,insert,update,delete');
  insert into iso_results select r2, 'grant:fn ' || fn, 'privilege', 'executable', 'none', 'FAIL'
   from unnest(array['support_touch_ticket()','validate_provider()','audit_chain_insert()']) fn, unnest(array['anon','authenticated']) r2
   where has_function_privilege(r2, 'public.' || fn, 'execute');
