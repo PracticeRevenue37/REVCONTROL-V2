@@ -1,26 +1,22 @@
--- SAM.gov exclusions: daily public extract stored locally and matched in the database
--- (one SAM API call per day instead of one per person per audit).
 create table if not exists public.ref_sam (
   last_name text, first_name text, mid_name text, npi text,
   excl_type text, excl_program text, agency text,
   active_date date, termination_date date, state text, sam_number text, version text
 );
+revoke all on public.ref_sam from anon, authenticated;
+grant select on public.ref_sam to authenticated;
+grant all on public.ref_sam to service_role;
 create index if not exists ref_sam_name_idx on public.ref_sam (public.norm_name(last_name), public.norm_name(first_name));
 create index if not exists ref_sam_npi_idx on public.ref_sam (npi) where npi is not null;
 create index if not exists ref_sam_version_idx on public.ref_sam (version);
 alter table public.ref_sam enable row level security;
--- Reference list of federal exclusions: only admins read it directly; practices see results through exclusion_checks.
 drop policy if exists ref_sam_admin_read on public.ref_sam;
 create policy ref_sam_admin_read on public.ref_sam for select to authenticated using (public.is_admin());
-revoke all on public.ref_sam from anon, authenticated;
-grant select on public.ref_sam to authenticated;
-grant all on public.ref_sam to service_role;
 
 insert into public.ref_datasets (dataset, source, status)
 values ('sam', 'SAM.gov Exclusions public extract (daily)', 'never')
 on conflict (dataset) do update set source = excluded.source;
 
--- Daily list: next refresh is due the day after it was loaded (one day of grace before "overdue").
 CREATE OR REPLACE FUNCTION public.ref_next_due(p_dataset text, p_loaded timestamptz)
 RETURNS date LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
   select case
@@ -34,8 +30,6 @@ RETURNS date LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
     else null end
 $$;
 
--- Screens one audit run's providers and staff against the stored SAM list.
--- Same name/NPI rules as the OIG check; writes exclusion_checks rows with source SAM.
 create or replace function public.screen_sam(p_run uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare x record; s record; v_hit record; v_ver text; v_n int := 0;
@@ -81,5 +75,4 @@ end $$;
 revoke all on function public.screen_sam(uuid) from public, anon, authenticated;
 grant execute on function public.screen_sam(uuid) to service_role;
 
--- Daily SAM reload at 15:30 UTC (the extract for the day is normally posted by then).
 select cron.schedule('daily-sam', '30 15 * * *', $cron$ select public.call_app_job('daily-sam') $cron$);
