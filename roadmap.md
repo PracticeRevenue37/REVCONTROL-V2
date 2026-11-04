@@ -1,4 +1,5 @@
 # Current request
+- [ ] Approved ICD-10 date fix: effective-dated releases, canonical official importer, bounded staged FY2026 October/April loads with source/checksum, date-of-service diagnosis selection only; re-run Summit golden through authorized normal queue and compare. No other audit math or golden-file change; no publish.
 - [x] Approved Nov 4: staged manual OIG, saved SAM worker progress/result history, exact No new data monitoring skips; migrations 0102/0103 (source 0104/0105); 27 synthetic tests and disposable rollback SQL pass, preview build OK. No reload or audit triggered; publication and authentic admin-button flow remain unverified.
 - [x] Investigated Oct 30 audit and Nov 3 exclusion window: reset logged 15:22:17 UTC with Fiza actor; specific $22,721 run unresolved (reported time later than reset); surviving bc08a712 remains failed. Zero retained exclusion executions in mixed-list window. Complete 104-entry inventory in docs/LIVE_MIGRATION_INVENTORY_2026-11-04.md.
 - [ ] Exact $22,721 historical run identity needs original run URL/ID or screenshot; cannot attribute its deletion from the approximate time alone.
