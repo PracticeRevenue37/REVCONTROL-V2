@@ -331,7 +331,7 @@ begin
   expect := case when p in ('owner_A','member_A','coder_assigned','admin','sales') then 'counts only' else 'none' end;
   insert into iso_results values (p, 'fn:data_quality_report (seeded problems)', 'execute', r, expect,
    case when expect = 'none' then case when r like 'ok:%' then 'FAIL' else 'pass' end
-        when r like 'ok:%' and (r::text ~ '"total_lines": [1-9]') and r !~ '(SYN-DQ|••••|"dos"|"claim_ref"|[0-9]{4}-[0-9]{2}-[0-9]{2}"[^,]*"(cpt|code))' then 'pass'
+        when r like 'ok:%' and (r::text ~ '"total_lines": [1-9]') and r !~ '(SYN-DQ|••••|"dos"|"claim_ref"|"line_id")' then 'pass'
         else 'FAIL' end);
  end loop;
  -- qa_coder_queue: an unassigned coder must not receive practice A's queue items.
