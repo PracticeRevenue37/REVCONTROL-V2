@@ -22,6 +22,8 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
+import { identifyIcd10Release } from '@/lib/icd10-releases';
+import { stageIcd10Release } from './icd10-reference.server';
 
 const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
 const INSERT_CHUNK = 1000;
@@ -189,6 +191,13 @@ async function load(db: SupabaseClient, dataset: string, table: string, rows: Re
 
 export async function refresh(db: SupabaseClient, dataset: string, path: string | null, versionIn: string | null, effective: string | null) {
   if (dataset === "leie") return leieStart(db, path, versionIn);
+  if (dataset === 'icd10') {
+    if (!path) throw new Error('ICD10_UPLOAD_REQUIRED');
+    const release = identifyIcd10Release(path, versionIn);
+    const dl = await db.storage.from('reference').download(path);
+    if (dl.error || !dl.data) throw new Error('ICD10_DOWNLOAD_FAILED');
+    return stageIcd10Release(db, release, new Uint8Array(await dl.data.arrayBuffer()));
+  }
   await db.from("ref_datasets").upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
   try {
     const today = new Date().toISOString().slice(0, 10);
@@ -198,7 +207,6 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     const name = path.split("/").pop() ?? path;
     const version = versionIn ?? `${name} (${today})`;
-    if (dataset === "icd10") return await load(db, dataset, "ref_icd10", icd10Rows(name, bytes, effective ?? today), version, "code");
     const def = DEFS[dataset];
     if (!def) throw new Error(`Unknown dataset ${dataset}`);
     const rows = readRows(name, bytes);
