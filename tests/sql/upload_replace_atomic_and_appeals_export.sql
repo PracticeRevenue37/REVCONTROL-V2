@@ -1,7 +1,7 @@
 -- Upload Replace all-or-nothing + Appeals CSV row set, on Summit TEST with synthetic file rows only.
 -- Always rolled back (ends with ROLLBACK_OK).
 do $$
-declare v_org uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; v_admin uuid := '8b1991fb-2b32-46c8-9f74-55c156ae1f8a' -- Summit TEST practice owner;
+declare v_org uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; v_admin uuid := '8b1991fb-2b32-46c8-9f74-55c156ae1f8a'; -- Summit TEST practice owner
   v_sess uuid := gen_random_uuid(); v_old1 uuid; v_old2 uuid; v_new uuid; v_bad uuid; n int; ok boolean; p text[];
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', v_sess, 'aal', 'aal2')::text, true);
