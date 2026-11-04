@@ -29,11 +29,25 @@ insert into profiles(id, org_id, full_name, role)
 insert into auth.sessions(id, user_id, created_at, updated_at, aal) select sess, id, now(), now(), 'aal2' from iso_p;
 insert into org_assignments(user_id, org_id, assignment) select p.id, o.id, 'coder' from iso_p p, iso_org o where p.label = 'coder_assigned' and o.label = 'A';
 
+-- Hand-written synthetic rows for tables whose CHECK rules the generic seed cannot satisfy (A = :A placeholder).
+create temporary table iso_override(tbl text primary key, cols text, vals text, has_org boolean);
+insert into iso_override values
+ ('connections', 'org_id,type,vendor', ':A,''sftp'',''Synthetic vendor''', true),
+ ('enterprise_clients', 'org_id,group_id', ':A,gen_random_uuid()', true),
+ ('enterprise_pdf_links', 'token_hash,key_id,org_id,report_id', 'repeat(''a'',64),gen_random_uuid(),:A,gen_random_uuid()', true),
+ ('enterprise_webhooks', 'org_id,url,events,secret_enc', ':A,''https://example.invalid/hook'',''{report.published}''::text[],''x''', true),
+ ('feature_flags', 'flag', '''iso_synthetic_flag''', false),
+ ('organization_api_keys', 'org_id,name,key_hash,scopes,expires_at', ':A,''Synthetic key'',repeat(''b'',64),''{reports:read}''::text[],now() + interval ''1 day''', true),
+ ('scrub_payer_policies', 'org_id,payer_id,cpt,auth_required,filing_days,effective,source', ':A,gen_random_uuid(),''99213'',false,90,current_date,''Synthetic policy''', true),
+ ('server_errors', 'source,fn,code,org_id', '''test'',''iso'',''iso'',:A', true),
+ -- CHECK pins this table to the Summit TEST organization, so its row cannot belong to practice A.
+ ('summit_demo_batches', 'org_id,previous_plan', '''5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd''::uuid,''free''', false);
+
 -- Generic seed: one synthetic row per public table, owned by practice A. Replica mode skips FK/trigger side effects.
 set local session_replication_role = replica;
 do $$
 declare t record; c record; cols text; vals text; v text; lit text; a uuid := (select id from iso_org where label='A');
-  owner uuid := (select id from iso_p where label='owner_A'); ct text; has_org boolean; phi boolean;
+  owner uuid := (select id from iso_p where label='owner_A'); ct text; has_org boolean; phi boolean; ov record;
 begin
  for t in select tablename from pg_tables where schemaname='public' and tablename not in ('profiles','organizations','org_assignments') order by 1 loop
   cols := ''; vals := ''; has_org := false;
@@ -65,6 +79,8 @@ begin
   end loop;
   phi := t.tablename = 'chart_notes' or t.tablename !~ '^ref_' and exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
            and column_name in ('claim_number','claim_ref','patient_hash','patient_name','member_id','dob','dos','note_text'));
+  select * into ov from iso_override o where o.tbl = t.tablename;
+  if found then vals := replace(ov.vals, ':A', quote_literal(a) || '::uuid'); cols := ov.cols; has_org := ov.has_org; end if;
   begin
    if cols = '' then execute format('insert into public.%I default values returning ctid::text', t.tablename) into ct;
    else execute format('insert into public.%I (%s) values (%s) returning ctid::text', t.tablename, cols, vals) into ct; end if;
@@ -85,6 +101,23 @@ insert into reports(id, run_id, org_id, payload, published_at) select (select id
 insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-10-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-09-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into support_tickets(id, org_id, created_by, subject, status) select (select id from iso_ids where k='ticket'), id, (select id from iso_p where label='owner_A'), 'Synthetic', 'open' from iso_org where label='A';
+-- Point link-only rows at practice A's seeded parents so same-practice reads are meaningful (ctid changes on update).
+with u as (update provider_locations pl set provider_id = (select id from providers where org_id = (select id from iso_org where label='A') limit 1)
+   where pl.ctid = (select ctid_txt::tid from iso_seed where tbl='provider_locations') returning pl.ctid::text ct)
+ update iso_seed s set ctid_txt = u.ct from u where s.tbl = 'provider_locations';
+with u as (update support_messages m set ticket_id = (select id from iso_ids where k='ticket')
+   where m.ctid = (select ctid_txt::tid from iso_seed where tbl='support_messages') returning m.ctid::text ct)
+ update iso_seed s set ctid_txt = u.ct from u where s.tbl = 'support_messages';
+-- Open chart-review finding so qa_record_decision is probed on a real decision, not "Finding not found".
+insert into iso_ids values ('chart_finding', gen_random_uuid());
+insert into findings(id, org_id, run_id, engine, category, title, direction, severity, status, dollar_impact, evidence)
+ select (select id from iso_ids where k='chart_finding'), id, (select id from iso_ids where k='run_unpub'), 'chart_review', 'em', 'Synthetic chart finding', 'undercode', 'low', 'open', 10, '{}' from iso_org where label='A';
+-- Q8: synthetic practice A claims with data-quality problems (missing charge, future date, paid > billed, no provider).
+insert into iso_ids values ('dq_claim1', gen_random_uuid()), ('dq_claim2', gen_random_uuid());
+insert into claims(id, org_id, claim_number, dos) select (select id from iso_ids where k='dq_claim1'), id, 'SYN-DQ-0001', current_date + 10 from iso_org where label='A';
+insert into claims(id, org_id, claim_number, dos) select (select id from iso_ids where k='dq_claim2'), id, 'SYN-DQ-0002', current_date - 30 from iso_org where label='A';
+insert into claim_lines(org_id, claim_id, cpt, charge, paid) select o.id, (select id from iso_ids where k='dq_claim1'), '99213', null, null from iso_org o where o.label='A';
+insert into claim_lines(org_id, claim_id, cpt, charge, paid) select o.id, (select id from iso_ids where k='dq_claim2'), '99214', 100, 150 from iso_org o where o.label='A';
 set local session_replication_role = origin;
 
 -- Probe helper: runs one statement as a persona, always undoes it, returns rows affected or the error state.
@@ -135,8 +168,32 @@ end $$;
 --  * nobody writes directly except the listed self-service rules (owner: locations/payers/providers/
 --    provider_locations/staff_roster; practice users: questionnaire_responses, open/close own tickets,
 --    write own ticket messages). Same-org and staff reads are recorded but not asserted.
+-- Same-practice reads are asserted: owner_A, member_A, coder_assigned and admin MUST see practice A's row,
+-- except these (persona, table) pairs that are hidden by design, which MUST return nothing.
+create temporary table iso_hidden(persona text, tbl text, why text, primary key (persona, tbl));
+insert into iso_hidden select p, t, 'server-only table (no read rule)' from
+ unnest(array['owner_A','member_A','coder_assigned','admin']) p,
+ unnest(array['assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
+   'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
+   'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
+   'security_session_proofs','signup_attempts','staff_mfa_state']) t;
+insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
+ unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
+   'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
+   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches']) t;
+-- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
+delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
+insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
+ unnest(array['exclusion_checks','qa_reviews','qa_review_sessions','contract_line_calculations','monthly_metrics','npi_lookups']) t;
+insert into iso_hidden values ('member_A','connections','owner or admin only'), ('coder_assigned','connections','owner or admin only'),
+ ('member_A','sync_runs','owner or admin only'), ('coder_assigned','sync_runs','owner or admin only'),
+ ('coder_assigned','qa_review_sessions','another coder''s session'), ('coder_assigned','support_tickets','help desk is support staff only'),
+ ('coder_assigned','support_messages','help desk is support staff only');
+grant all on iso_hidden to anon, authenticated;
+
 do $$
 declare s record; p text; res text; allowed_write boolean; tbl_rows bigint;
+  insiders text[] := array['owner_A','member_A','coder_assigned','admin'];
   outsiders text[] := array['owner_B','member_B','coder_unassigned','anon'];
   personas text[] := array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'];
   act text; sqltxt text;
@@ -159,6 +216,8 @@ begin
      case
       when act = 'select' and (p = any(outsiders) and (s.has_org or p = 'anon')) and s.tbl <> 'status_incidents' then 'none'
       when act = 'select' and p = 'sales' and s.phi then 'none'
+      when act = 'select' and p = any(insiders) then
+        case when exists (select 1 from iso_hidden h where h.persona = p and h.tbl = s.tbl) then 'none' else 'rows' end
       when act = 'select' then 'not asserted'
       when allowed_write then 'allowed'
       when s.tbl = 'support_tickets' and act = 'update' then 'see ticket rule'
@@ -170,6 +229,7 @@ begin
  end loop;
  update iso_results set verdict = case
    when expected = 'none' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'FAIL' else 'pass' end
+   when expected = 'rows' then case when result ~ '^[1-9]' then 'pass' else 'FAIL' end
    when expected = 'allowed' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'pass' else 'info: blocked (' || result || ')' end
    else 'info' end
   where verdict is null;
@@ -240,7 +300,7 @@ begin
    ('data_quality_issues', format('select count(*) from data_quality_issues(%L)', a), array['owner_A','member_A','coder_assigned','admin']),
    ('data_quality_report', format('select data_quality_report(%L)::text', a), array['owner_A','member_A','coder_assigned','admin','sales']),
    ('record_run_data_quality', format('select record_run_data_quality(%L)::text', run), array['admin']),
-   ('qa_record_decision', format('select qa_record_decision((select id from findings where org_id=%L limit 1), ''accept'')', a), array['coder_assigned','admin']),
+   ('qa_record_decision', format('select qa_record_decision(%L, ''accept'')', (select id from iso_ids where k='chart_finding')), array['coder_assigned','admin']),
    ('mark_note_unavailable', format('select mark_note_unavailable((select id from sample_encounters where org_id=%L limit 1))::text', a), array['owner_A','member_A']),
    ('enterprise_dashboard', format('select enterprise_dashboard((select id from enterprise_accounts limit 1))::text'), array['admin']),
    ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
@@ -263,6 +323,43 @@ begin
   insert into iso_results values (p, 'fn:monitoring_month_published', 'execute', r, expect,
    case when expect = 'none' then case when r = 'ok:true' then 'FAIL' else 'pass' end else case when r = 'ok:true' then 'pass' else 'info: blocked (' || r || ')' end end);
  end loop;
+ -- Q8: on seeded problem claims, line-level issues reach only the practice, admin and the assigned coder;
+ -- the summary (counts only) also reaches sales and never carries claim numbers or service dates.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select count(*)::text from data_quality_issues(%L)', a));
+  expect := case when p in ('owner_A','member_A','coder_assigned','admin') then 'lines' else 'no lines' end;
+  insert into iso_results values (p, 'fn:data_quality_issues (seeded problems)', 'execute', r, expect,
+   case when expect = 'lines' then case when r ~ '^ok:[1-9]' then 'pass' else 'FAIL' end else case when r ~ '^ok:[1-9]' then 'FAIL' else 'pass' end end);
+  r := pg_temp.iso_value(p, format('select data_quality_report(%L)::text', a));
+  expect := case when p in ('owner_A','member_A','coder_assigned','admin','sales') then 'counts only' else 'none' end;
+  insert into iso_results values (p, 'fn:data_quality_report (seeded problems)', 'execute', r, expect,
+   case when expect = 'none' then case when r like 'ok:%' then 'FAIL' else 'pass' end
+        when r like 'ok:%' and (r::text ~ '"total_lines": [1-9]') and r !~ '(SYN-DQ|••••|"dos"|"claim_ref"|"line_id")' then 'pass'
+        else 'FAIL' end);
+ end loop;
+ -- Q7: self-service writes done the way the screens do them (generic re-inserts above collide with seed keys).
+ for f in select * from (values
+    ('support_tickets (screen insert)', format('insert into support_tickets(org_id, subject) values (%L, ''Need help'')', a), array['owner_A','member_A']),
+    ('support_messages (screen insert)', format('insert into support_messages(ticket_id, body, author_name, is_staff) values (%L, ''Hello'', ''X'', false)', (select id from iso_ids where k='ticket')), array['owner_A','member_A']),
+    ('provider_locations (screen link)', format('insert into provider_locations(provider_id, location_id) select p.id, l.id from providers p, locations l where p.org_id = %L and l.org_id = %L limit 1 on conflict do nothing', a, a), array['owner_A']),
+    ('payers (screen add new name)', format('insert into payers(org_id, name, payer_type, confirmed) values (%L, ''Synthetic New Payer'', ''commercial'', true)', a), array['owner_A']),
+    ('providers (screen add, valid NPI)', format('insert into providers(org_id, full_name, npi, active, is_billing) values (%L, ''New Synthetic'', ''1245319599'', true, true)', a), array['owner_A'])
+   ) v(name, sqltxt, allowed) loop
+  foreach p in array personas loop
+   r := pg_temp.iso_probe(p, f.sqltxt);
+   expect := case when p = any(f.allowed) then 'allowed' else 'none' end;
+   insert into iso_results values (p, f.name, 'insert', r, expect,
+    case when (r ~ '^[1-9]') = (expect = 'allowed') then 'pass' else 'FAIL' end);
+  end loop;
+ end loop;
+ -- The generic seed's synthetic question has non-list options; give it one valid answer choice.
+ update questionnaire_questions set options = '[{"value":"x","label":"x"}]' where jsonb_typeof(options) <> 'array';
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, 'select submit_questionnaire((select jsonb_object_agg(id, options->0->>''value'') from questionnaire_questions))::text');
+  expect := case when p in ('owner_A','member_A','owner_B','member_B') then 'allowed (own practice)' else 'none' end;
+  insert into iso_results values (p, 'fn:submit_questionnaire (screen save)', 'execute', r, expect,
+   case when (r like 'ok:%') = (expect <> 'none') then 'pass' else 'FAIL' end);
+ end loop;
  -- qa_coder_queue: an unassigned coder must not receive practice A's queue items.
  foreach p in array personas loop
   r := pg_temp.iso_value(p, format('select coalesce((select count(*) from jsonb_array_elements(qa_coder_queue()) e where e->>''org_id'' = %L), 0)::text', a));
@@ -279,8 +376,8 @@ begin
   where has_function_privilege(r2, 'public.' || fn, 'execute');
 end $$;
 
-\pset format unaligned
-\pset fieldsep ','
+-- CSV mode quotes fields containing commas/quotes (e.g. JSON results), so rows never break.
+\pset format csv
 select persona, object, action, result, expected, verdict from iso_results order by verdict <> 'FAIL', object, persona, action;
 select 'SUMMARY', count(*) filter (where verdict='FAIL') fails, count(*) filter (where verdict='pass') passes,
        count(*) filter (where verdict like 'info%') info, count(*) filter (where verdict='SKIP') skipped from iso_results;
