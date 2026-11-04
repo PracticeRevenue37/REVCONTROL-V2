@@ -95,7 +95,7 @@ async function download(db: any, fileName: string): Promise<Packed[] | null> {
   if ((await callsToday(db)) >= SAM_DAILY_CALL_CAP) throw new SamError("SAM_CALL_LIMIT");
   await db.from("audit_log").insert({ action: "ops:sam_api_call", entity: "ops" });
   const res = await fetch(`https://api.sam.gov/data-services/v1/extracts?api_key=${encodeURIComponent(key)}&fileName=${encodeURIComponent(fileName)}`,
-    { signal: AbortSignal.timeout(120000), redirect: "follow" }).catch(() => null);
+    { signal: AbortSignal.timeout(45000), redirect: "follow" }).catch(() => null);
   if (!res) throw new SamError("SAM_DOWNLOAD_FAILED");
   if (res.status === 401 || res.status === 403) throw new SamError("SAM_KEY_REJECTED");
   if (res.status === 429) throw new SamError("SAM_CALL_LIMIT");

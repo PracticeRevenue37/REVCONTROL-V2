@@ -334,7 +334,13 @@ async function handler(req: Request): Promise<Response> {
   if (!body.dataset) return json({ error: "dataset is required" }, 400);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const work = refresh(db, body.dataset, body.path ?? null, body.version ?? null, body.effective ?? null)
-    .catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+    .catch(async (e) => {
+      if (body.dataset === 'leie') {
+        const { sendAlert } = await import('./_shared/alerts.server');
+        await sendAlert(db, 'reference_reload_failed', 'The OIG exclusion reload failed; the previous complete list remains in use.', 'reference_reload_failed').catch(() => null);
+      }
+      return { error: e instanceof Error ? e.message : String(e) };
+    });
   const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
   if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
   return json(await work);
