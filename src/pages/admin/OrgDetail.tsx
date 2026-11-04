@@ -2,6 +2,7 @@ import { TestBadge } from "@/components/ui/TestBadge";
 import { FREE_FEATURES, PAID_EXTRAS, PAID_FEATURES } from "@/lib/plans";
 const MONITORING_TURNS_ON = [...PAID_FEATURES.map((f) => f.label), ...PAID_EXTRAS].join(", ");
 import { canRemoveSummitDemo } from "@/lib/summit-demo";
+import { canCancelTier2 } from "@/lib/exclusions";
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
@@ -41,6 +42,9 @@ export default function OrgDetail() {
   const [noteText, setNoteText] = useState("");
   const [assign, setAssign] = useState({ user: "", as: "coder" });
   const [baaBusy, setBaaBusy] = useState(false);
+  const [cancelRun, setCancelRun] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoCode, setDemoCode] = useState('');
   const [demoBusy, setDemoBusy] = useState(false);
@@ -129,6 +133,7 @@ export default function OrgDetail() {
                   <div className="flex flex-wrap gap-2">
                     <Link to={`/admin/audits/${r.id}/report`} className="text-sm">View report</Link>
                     {admin && <Button variant="secondary" className="!py-1" onClick={() => { setNote({ kind: "republish", runId: r.id }); setNoteText(""); }}>Republish</Button>}
+                    {admin && canCancelTier2(r) && <Button variant="danger" className="!py-1" onClick={() => { setCancelRun(r.id); setCancelReason(""); }}>Cancel request</Button>}
                   </div>
                 </div>
                 {r.reports.length > 0 && <div className="mt-2 flex flex-wrap gap-2 text-xs">{r.reports.map((rp) => (
@@ -197,6 +202,16 @@ export default function OrgDetail() {
           }}>Finish demo setup</Button></>}>
           <label className="block text-sm" htmlFor="demo-authenticator">6-digit authenticator code</label>
           <Input id="demo-authenticator" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={demoCode} onChange={e => setDemoCode(e.target.value)} />
+        </Modal>
+        <Modal open={!!cancelRun} onClose={() => { if (!cancelBusy) setCancelRun(null); }} title="Cancel chart-review request"
+          footer={<><Button variant="secondary" disabled={cancelBusy} onClick={() => setCancelRun(null)}>Keep request</Button>
+            <Button variant="danger" loading={cancelBusy} disabled={!cancelReason.trim()} onClick={async () => {
+              setCancelBusy(true);
+              await act(() => rpc("admin_cancel_tier2_request", { p_run: cancelRun, p_reason: cancelReason.trim() }), "Chart-review request cancelled. Nothing was deleted.");
+              setCancelBusy(false); setCancelRun(null);
+            }}>Cancel request</Button></>}>
+          <p className="mb-2 text-sm">The request will show as Cancelled and stop waiting for chart notes. Nothing is deleted. You will be asked for your authenticator code.</p>
+          <Textarea rows={2} aria-label="Reason for cancelling" placeholder="Reason (required, saved with the request)" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
         </Modal>
         <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>

@@ -31,7 +31,7 @@ export const BUCKET_LABEL: Record<string, string> = {
 };
 export const RUN_STATUS_LABEL: Record<string, string> = {
   draft: "Draft", queued: "Queued", running: "Running", scoring: "Scoring", awaiting_notes: "Waiting for chart notes",
-  qa_pending: "In review", complete: "Complete", failed: "Needs attention",
+  qa_pending: "In review", complete: "Complete", failed: "Needs attention", cancelled: "Cancelled",
 };
 export const LEAD_STATUS_LABEL: Record<string, string> = {
   signed_up: "Signed up", baa_signed: "BAA signed", data_uploaded: "Data uploaded", report_delivered: "Report delivered",
