@@ -132,7 +132,7 @@ These test NPIs are fake, so the check-digit warning is expected.
 
 Upload the CSV files (or `claims_837p.txt` and `remittance_835.txt`) and run the audit.
 
-Expected results are in `sample-data/golden_expected.json`, including the headline of **$25,348.95**, denial rates and modifier 25 rates.
+Expected results are in `docs/golden_expected.json` (single source; the generator copies it), including the headline of **$25,348.95**, denial rates and modifier 25 rates.
 
 For Tier 2, request the documentation audit from the report page and upload `chart_notes.zip`.
 

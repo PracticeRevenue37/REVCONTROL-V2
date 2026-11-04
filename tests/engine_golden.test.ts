@@ -1,6 +1,6 @@
 // STAGING ONLY. bun test ./tests/engine_golden.test.ts
 // Engine golden-dataset test (PRD 16.3): loads the synthetic sample-data into a test practice,
-// runs a Tier 1 audit, and compares the results with sample-data/golden_expected.json.
+// runs a Tier 1 audit, and compares the results with docs/golden_expected.json.
 //
 // It is skipped unless RUN_STAGING_TESTS=1 and these variables point at a STAGING copy of the app:
 //   STAGING_APP_URL            e.g. https://staging-xyz.lovable.app (the app that serves /api/public/fn/*)
@@ -42,7 +42,7 @@ beforeAll(async () => {
   if (/rcm-audit\.lovable\.app/.test(env("STAGING_APP_URL"))) throw new Error("Refusing to run against the production app.");
   dir = mkdtempSync(join(tmpdir(), "rcm-golden-"));
   execFileSync("python3", [join(import.meta.dir, "..", "tools", "generate_synthetic_data.py"), dir], { stdio: "ignore" });
-  golden = JSON.parse(readFileSync(join(dir, "golden_expected.json"), "utf8"));
+  golden = JSON.parse(readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"));
   db = createClient(env("STAGING_SUPABASE_URL"), env("STAGING_PUBLISHABLE_KEY"), { auth: { persistSession: false } });
   const s = await db.auth.signInWithPassword({ email: env("STAGING_OWNER_EMAIL"), password: env("STAGING_OWNER_PASSWORD") });
   if (s.error) throw s.error;

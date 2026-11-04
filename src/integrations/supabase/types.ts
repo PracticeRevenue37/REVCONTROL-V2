@@ -1970,6 +1970,7 @@ export type Database = {
       exclusion_checks: {
         Row: {
           checked_at: string | null
+          cleared_from: string | null
           data_version: string | null
           id: string
           matched_record: Json | null
@@ -1988,6 +1989,7 @@ export type Database = {
         }
         Insert: {
           checked_at?: string | null
+          cleared_from?: string | null
           data_version?: string | null
           id?: string
           matched_record?: Json | null
@@ -2006,6 +2008,7 @@ export type Database = {
         }
         Update: {
           checked_at?: string | null
+          cleared_from?: string | null
           data_version?: string | null
           id?: string
           matched_record?: Json | null
@@ -2023,6 +2026,13 @@ export type Database = {
           subject_type?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "exclusion_checks_cleared_from_fkey"
+            columns: ["cleared_from"]
+            isOneToOne: false
+            referencedRelation: "exclusion_clearances"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "exclusion_checks_org_id_fkey"
             columns: ["org_id"]
@@ -2042,6 +2052,53 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exclusion_clearances: {
+        Row: {
+          check_id: string | null
+          cleared_at: string
+          cleared_by: string | null
+          id: string
+          org_id: string
+          person_hash: string
+          record_hash: string
+          source: string
+          subject_id: string
+          subject_type: string
+        }
+        Insert: {
+          check_id?: string | null
+          cleared_at?: string
+          cleared_by?: string | null
+          id?: string
+          org_id: string
+          person_hash: string
+          record_hash: string
+          source: string
+          subject_id: string
+          subject_type: string
+        }
+        Update: {
+          check_id?: string | null
+          cleared_at?: string
+          cleared_by?: string | null
+          id?: string
+          org_id?: string
+          person_hash?: string
+          record_hash?: string
+          source?: string
+          subject_id?: string
+          subject_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exclusion_clearances_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -3935,6 +3992,7 @@ export type Database = {
           id: string
           lease_until: string | null
           processed_rows: number
+          replaces: string | null
           row_count: number
           source_url: string
           staged_path: string | null
@@ -3953,6 +4011,7 @@ export type Database = {
           id: string
           lease_until?: string | null
           processed_rows?: number
+          replaces?: string | null
           row_count?: number
           source_url: string
           staged_path?: string | null
@@ -3971,13 +4030,22 @@ export type Database = {
           id?: string
           lease_until?: string | null
           processed_rows?: number
+          replaces?: string | null
           row_count?: number
           source_url?: string
           staged_path?: string | null
           started_at?: string | null
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ref_icd10_releases_replaces_fkey"
+            columns: ["replaces"]
+            isOneToOne: false
+            referencedRelation: "ref_icd10_releases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ref_lcd_codes: {
         Row: {
@@ -6090,6 +6158,10 @@ export type Database = {
         }
         Returns: string
       }
+      exclusion_person_hash: {
+        Args: { p_name: string; p_npi: string }
+        Returns: string
+      }
       feature_enabled: {
         Args: { p_flag: string; p_org?: string }
         Returns: boolean
@@ -6111,6 +6183,10 @@ export type Database = {
       icd10_release_begin: {
         Args: { p_checksum: string; p_release: string }
         Returns: boolean
+      }
+      icd10_release_begin_reload: {
+        Args: { p_checksum: string; p_release: string }
+        Returns: string
       }
       icd10_release_claim: { Args: never; Returns: Json }
       icd10_release_fail: { Args: { p_release: string }; Returns: undefined }

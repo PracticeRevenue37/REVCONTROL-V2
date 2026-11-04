@@ -22,7 +22,7 @@ const must = <T>(r: { data: T; error: any }, step: string): T => { if (r.error) 
 
 const dir = mkdtempSync(join(tmpdir(), "ci-golden-"));
 execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), dir], { stdio: "ignore" });
-const golden = JSON.parse(readFileSync(join(dir, "golden_expected.json"), "utf8"));
+const golden = JSON.parse(readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"));
 
 // Synthetic owner (signup trigger creates the practice), uploads open, BAA signed.
 const email = `golden-${Date.now()}@ci-test.invalid`, password = `Ci!${crypto.randomUUID()}`;

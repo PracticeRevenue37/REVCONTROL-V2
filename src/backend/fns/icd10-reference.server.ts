@@ -9,19 +9,26 @@ export async function stageIcd10Release(db: SupabaseClient, release: Icd10Releas
   const checksum = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes).buffer)), (b) => b.toString(16).padStart(2, '0')).join('');
   const begin = await db.rpc('icd10_release_begin', { p_release: release, p_checksum: checksum });
   if (begin.error) throw new Error('ICD10_RESERVE_FAILED');
-  if (!begin.data) return { dataset: 'icd10', version: release, rows: rows.length, checksum, alreadyActive: true };
+  let id: string = release;
+  if (!begin.data) {
+    // An active release with no recorded checksum is reloaded under a separate id and swapped in on activation.
+    const reload = await db.rpc('icd10_release_begin_reload', { p_release: release, p_checksum: checksum });
+    if (reload.error) throw new Error('ICD10_RESERVE_FAILED');
+    if (!reload.data) return { dataset: 'icd10', version: release, rows: rows.length, checksum, alreadyActive: true };
+    id = reload.data as string;
+  }
   try {
-    const path = `icd10/${release}/${checksum}`;
+    const path = `icd10/${id}/${checksum}`;
     for (let offset = 0; offset < rows.length; offset += 5000) {
       const part = rows.slice(offset, offset + 5000);
       const write = await db.storage.from('reference').upload(`${path}/${offset}.json`, new Blob([JSON.stringify(part)], { type: 'application/json' }), { upsert: true });
       if (write.error) throw new Error('ICD10_STAGE_FILE_FAILED');
     }
-    const ready = await db.rpc('icd10_release_ready', { p_release: release, p_path: path });
+    const ready = await db.rpc('icd10_release_ready', { p_release: id, p_path: path });
     if (ready.error) throw new Error('ICD10_READY_FAILED');
-    return { dataset: 'icd10', version: release, rows: rows.length, checksum, status: 'queued' };
+    return { dataset: 'icd10', version: id, rows: rows.length, checksum, status: 'queued' };
   } catch (error) {
-    await db.rpc('icd10_release_fail', { p_release: release });
+    await db.rpc('icd10_release_fail', { p_release: id });
     throw error;
   }
 }
