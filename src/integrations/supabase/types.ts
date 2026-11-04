@@ -3933,8 +3933,11 @@ export type Database = {
           expected_billable: number
           expected_rows: number
           id: string
+          lease_until: string | null
+          processed_rows: number
           row_count: number
           source_url: string
+          staged_path: string | null
           started_at: string | null
           status: string
         }
@@ -3948,8 +3951,11 @@ export type Database = {
           expected_billable: number
           expected_rows: number
           id: string
+          lease_until?: string | null
+          processed_rows?: number
           row_count?: number
           source_url: string
+          staged_path?: string | null
           started_at?: string | null
           status?: string
         }
@@ -3963,8 +3969,11 @@ export type Database = {
           expected_billable?: number
           expected_rows?: number
           id?: string
+          lease_until?: string | null
+          processed_rows?: number
           row_count?: number
           source_url?: string
+          staged_path?: string | null
           started_at?: string | null
           status?: string
         }
@@ -6103,7 +6112,16 @@ export type Database = {
         Args: { p_checksum: string; p_release: string }
         Returns: boolean
       }
+      icd10_release_claim: { Args: never; Returns: Json }
       icd10_release_fail: { Args: { p_release: string }; Returns: undefined }
+      icd10_release_progress: {
+        Args: { p_offset: number; p_release: string }
+        Returns: undefined
+      }
+      icd10_release_ready: {
+        Args: { p_path: string; p_release: string }
+        Returns: undefined
+      }
       internal_aal_ok: { Args: never; Returns: boolean }
       invitation_info: { Args: { p_token: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
