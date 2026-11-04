@@ -799,6 +799,13 @@
       "when": 1793794121270,
       "tag": "0113_tier2_cancel_reason_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1793803147661,
+      "tag": "0114_record_signup_attempts",
+      "breakpoints": true
     }
   ]
 }
