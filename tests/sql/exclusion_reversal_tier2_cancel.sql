@@ -9,7 +9,7 @@ begin
   insert into exclusion_checks (run_id, org_id, subject_type, subject_id, source, result, matched_record, data_version, subject_name)
   values (v_run, v_org, 'staff', v_staff, 'LEIE', 'possible_match', v_rec, 'synthetic', 'Zztest Reversal') returning id into v_chk;
   -- An admin without a fresh two-step proof
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', v_sess)::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', v_sess, 'aal', 'aal2')::text, true);
   perform admin_review_exclusion(v_chk, 'confirmed', 'synthetic stray confirm');
   -- R1. Two-step verification required
   ok := false; begin perform admin_reverse_exclusion_confirmation(v_chk, 'different DOB'); exception when others then ok := true; end;
@@ -55,7 +55,7 @@ begin
   update audit_runs set status = 'awaiting_notes' where id = v_t2;
   insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), v_member, now(), now()) returning id into v_sess;
   insert into security_session_proofs (session_id, user_id, verified_at) values (v_sess, v_member, now());
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'session_id', v_sess)::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'session_id', v_sess, 'aal', 'aal2')::text, true);
   ok := false; begin perform admin_cancel_tier2_request(v_t2, 'not admin'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL C6 practice user cancelled'; end if;
   ok := false; begin perform admin_reverse_exclusion_confirmation(v_chk, 'not admin'); exception when others then ok := true; end;
