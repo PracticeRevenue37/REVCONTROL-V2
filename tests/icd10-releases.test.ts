@@ -11,7 +11,7 @@ describe('official ICD-10 release boundaries', () => {
   });
   it('FY2027 begins October 1 without upload-date inference', () => {
     expect(ICD10_RELEASES['FY2027-October'].start).toBe('2026-10-01');
-    expect(identifyIcd10Release('arbitrary.csv', null)).toBeUndefined;
+    expect(ICD10_RELEASES['FY2027-October'].end).toBeNull();
   });
   it('requires an identifiable official release rather than today', () => {
     expect(() => identifyIcd10Release('arbitrary.csv', null)).toThrow('ICD10_RELEASE_REQUIRED');
