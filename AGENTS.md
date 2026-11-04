@@ -50,4 +50,4 @@
 - Finish demo setup runs one atomic SQL transaction after fresh authenticator proof, rehearses via a rollback subtransaction before commit, and reuses review/payload/recovery functions without invoking outbound services. Why: the user's own admin session must authorize the reversible Test-only setup.
 - Missing audit queue entries are recovered through enqueue_audit_run by both scheduler wake and admin retry, after 15 minutes and under a shared lock; demo queue chains stop after scoring for admin review. Why: waiting status alone cannot execute, and demo jobs must never auto-publish or trigger outbound services.
 - Read docs/PROJECT_RECORD.md (project brain: decisions, house rules, open items) before every task. Why: Fiza's standing record.
-- Access isolation is guarded by tests/sql/role_isolation_matrix.sql (CI, disposable DB): every table/storage bucket/listed function is probed per role against practice A; add new tables or sensitive RPCs there. Why: tenant and role leaks must fail before merge.
+- tests/sql/role_isolation_matrix.sql (CI) probes every table, bucket and listed RPC per role; extend it for new tables/RPCs. Why: leaks must fail before merge.
