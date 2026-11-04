@@ -3935,6 +3935,7 @@ export type Database = {
           id: string
           lease_until: string | null
           processed_rows: number
+          replaces: string | null
           row_count: number
           source_url: string
           staged_path: string | null
@@ -3953,6 +3954,7 @@ export type Database = {
           id: string
           lease_until?: string | null
           processed_rows?: number
+          replaces?: string | null
           row_count?: number
           source_url: string
           staged_path?: string | null
@@ -3971,13 +3973,22 @@ export type Database = {
           id?: string
           lease_until?: string | null
           processed_rows?: number
+          replaces?: string | null
           row_count?: number
           source_url?: string
           staged_path?: string | null
           started_at?: string | null
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ref_icd10_releases_replaces_fkey"
+            columns: ["replaces"]
+            isOneToOne: false
+            referencedRelation: "ref_icd10_releases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ref_lcd_codes: {
         Row: {
@@ -6111,6 +6122,10 @@ export type Database = {
       icd10_release_begin: {
         Args: { p_checksum: string; p_release: string }
         Returns: boolean
+      }
+      icd10_release_begin_reload: {
+        Args: { p_checksum: string; p_release: string }
+        Returns: string
       }
       icd10_release_claim: { Args: never; Returns: Json }
       icd10_release_fail: { Args: { p_release: string }; Returns: undefined }
