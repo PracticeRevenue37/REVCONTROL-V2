@@ -504,7 +504,11 @@ g["tier2_planted"] = {
     "note": "The Tier 2 sample is random (seeded per run); compare sampled claims against these lists."}
 g["exclusion_planted"] = {"staff": "Carol Zztest", "leie_file": "leie_sample.csv", "expected": "possible_match (name only, no NPI)"}
 
-with open(f"{OUT}/golden_expected.json", "w") as f:
+# One source of truth: the approved docs/golden_expected.json is copied verbatim; the generator's own
+# computed answers go to generated_answers.json (tests/golden_single_source.test.ts compares them).
+import shutil
+shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "golden_expected.json"), f"{OUT}/golden_expected.json")
+with open(f"{OUT}/generated_answers.json", "w") as f:
     json.dump(g, f, indent=2, default=str)
 
 
