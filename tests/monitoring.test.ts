@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TARGETS, zohoTaskFor, type MonitoringAlert } from '@/lib/monitoring';
 
 const alert = (o: Partial<MonitoringAlert>): MonitoringAlert => ({
