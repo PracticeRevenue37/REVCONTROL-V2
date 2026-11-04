@@ -4085,6 +4085,48 @@ export type Database = {
         }
         Relationships: []
       }
+      ref_reload_runs: {
+        Row: {
+          dataset: string
+          error_code: string | null
+          finished_at: string | null
+          id: string
+          lease_until: string | null
+          processed_rows: number
+          row_count: number | null
+          source_total: number | null
+          started_at: string
+          status: string
+          version: string | null
+        }
+        Insert: {
+          dataset: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          lease_until?: string | null
+          processed_rows?: number
+          row_count?: number | null
+          source_total?: number | null
+          started_at?: string
+          status?: string
+          version?: string | null
+        }
+        Update: {
+          dataset?: string
+          error_code?: string | null
+          finished_at?: string | null
+          id?: string
+          lease_until?: string | null
+          processed_rows?: number
+          row_count?: number | null
+          source_total?: number | null
+          started_at?: string
+          status?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
       ref_sam: {
         Row: {
           active_date: string | null
@@ -4123,6 +4165,54 @@ export type Database = {
           last_name?: string | null
           mid_name?: string | null
           npi?: string | null
+          sam_number?: string | null
+          state?: string | null
+          termination_date?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_sam_staging: {
+        Row: {
+          active_date: string | null
+          agency: string | null
+          excl_program: string | null
+          excl_type: string | null
+          first_name: string | null
+          last_name: string | null
+          mid_name: string | null
+          npi: string | null
+          part_offset: number
+          sam_number: string | null
+          state: string | null
+          termination_date: string | null
+          version: string | null
+        }
+        Insert: {
+          active_date?: string | null
+          agency?: string | null
+          excl_program?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          part_offset?: number
+          sam_number?: string | null
+          state?: string | null
+          termination_date?: string | null
+          version?: string | null
+        }
+        Update: {
+          active_date?: string | null
+          agency?: string | null
+          excl_program?: string | null
+          excl_type?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          mid_name?: string | null
+          npi?: string | null
+          part_offset?: number
           sam_number?: string | null
           state?: string | null
           termination_date?: string | null
@@ -6178,6 +6268,20 @@ export type Database = {
         Args: { p_dataset: string; p_loaded: string }
         Returns: string
       }
+      ref_reload_begin: { Args: { p_dataset: string }; Returns: string }
+      ref_reload_claim: { Args: { p_dataset: string }; Returns: Json }
+      ref_reload_fail: {
+        Args: { p_code: string; p_run: string }
+        Returns: undefined
+      }
+      ref_reload_progress: {
+        Args: { p_offset: number; p_run: string }
+        Returns: undefined
+      }
+      ref_reload_staged: {
+        Args: { p_run: string; p_total: number; p_version: string }
+        Returns: undefined
+      }
       register_connector_file: {
         Args: {
           p_connection: string
@@ -6266,6 +6370,7 @@ export type Database = {
         Returns: undefined
       }
       run_hold_reason: { Args: { p_run: string }; Returns: string }
+      sam_activate: { Args: { p_run: string }; Returns: number }
       save_action_item: {
         Args: {
           p_due: string

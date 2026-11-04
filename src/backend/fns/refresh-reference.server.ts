@@ -188,25 +188,16 @@ async function load(db: SupabaseClient, dataset: string, table: string, rows: Re
 }
 
 export async function refresh(db: SupabaseClient, dataset: string, path: string | null, versionIn: string | null, effective: string | null) {
+  if (dataset === "leie") return leieStart(db, path, versionIn);
   await db.from("ref_datasets").upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
   try {
     const today = new Date().toISOString().slice(0, 10);
-    if (dataset === "leie" && !path) {
-      // OIG rejects requests without browser-like headers (HTTP 403)
-      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000), headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-        Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9" } });
-      if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
-      // time in the version so a same-day reload never mixes with the current list
-      return await load(db, dataset, "ref_leie", leieRows(await res.text()), versionIn ?? `LEIE ${new Date().toISOString().slice(0, 16)}`);
-    }
     if (!path) throw new Error("Upload the file to the reference bucket first");
     const dl = await db.storage.from("reference").download(path);
     if (dl.error || !dl.data) throw new Error("Could not read the uploaded reference file");
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     const name = path.split("/").pop() ?? path;
     const version = versionIn ?? `${name} (${today})`;
-    if (dataset === "leie") return await load(db, dataset, "ref_leie", leieRows(new TextDecoder().decode(bytes)), version);
     if (dataset === "icd10") return await load(db, dataset, "ref_icd10", icd10Rows(name, bytes, effective ?? today), version, "code");
     const def = DEFS[dataset];
     if (!def) throw new Error(`Unknown dataset ${dataset}`);
@@ -247,32 +238,54 @@ export async function leieFail(db: SupabaseClient, version: string | null, total
   throw e;
 }
 
-export async function leieStart(db: SupabaseClient) {
-  const version = `LEIE ${new Date().toISOString().slice(0, 16)}`;
+export async function leieStart(db: SupabaseClient, path: string | null = null, versionIn: string | null = null) {
+  const reserved = await db.rpc("ref_reload_begin", { p_dataset: "leie" });
+  if (reserved.error) throw new Error("LEIE_START_FAILED");
+  if (!reserved.data) return { status: "running" };
+  const id = reserved.data as string;
+  const version = `${versionIn ?? 'LEIE'} ${new Date().toISOString()} ${id}`;
   let total: number | null = null;
   try {
-    const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(120000), headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-      Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9" } });
-    if (!res.ok) throw new Error(`OIG download failed: HTTP ${res.status}`);
-    const rows = leieRows(await res.text());
-    if (rows.length < 1000) throw new Error("OIG file looks incomplete");
+    let text: string;
+    if (path) {
+      const dl = await db.storage.from("reference").download(path);
+      if (dl.error || !dl.data) throw new Error("LEIE_DOWNLOAD_FAILED");
+      text = await dl.data.text();
+    } else {
+      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(45000), headers: {
+        "User-Agent": "Mozilla/5.0", Accept: "text/csv,text/plain,*/*" } });
+      if (!res.ok) throw new Error("LEIE_DOWNLOAD_FAILED");
+      text = await res.text();
+    }
+    const rows = leieRows(text);
+    if (rows.length < 1000) throw new Error("LEIE_FILE_INCOMPLETE");
     total = rows.length;
-    await db.from("ref_leie_staging").delete().neq("version", "");   // drop any earlier abandoned stage
     for (let i = 0; i * LEIE_CHUNK_ROWS < rows.length; i++) {
       const up = await db.storage.from("reference").upload(stagePart(version, i),
-        new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))], { type: "application/json" }), { upsert: true, contentType: "application/json" });
-      if (up.error) throw new Error("Could not stage the exclusion file");
+        new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))]), { upsert: true, contentType: "application/json" });
+      if (up.error) throw new Error("LEIE_STAGE_FAILED");
     }
-    await db.from("ref_datasets").update({ status: "running", error: null, pending_version: version, pending_offset: 0, pending_total: total, started_at: new Date().toISOString() }).eq("dataset", "leie");
-    return { version, total };
-  } catch (e) { return await leieFail(db, total ? version : null, total, e); }
+    const staged = await db.rpc("ref_reload_staged", { p_run: id, p_version: version, p_total: total });
+    if (staged.error) throw new Error("LEIE_PROGRESS_FAILED");
+    return { status: "staged", version, total };
+  } catch {
+    await db.rpc("ref_reload_fail", { p_run: id, p_code: "LEIE_RELOAD_FAILED" });
+    return leieFail(db, version, total, new Error("LEIE_RELOAD_FAILED"));
+  }
 }
 
 /** One step of a pending reload. Returns null when nothing is pending. */
 export async function leieAdvance(db: SupabaseClient): Promise<null | { done: boolean; version: string; rows: number }> {
-  const { data: d } = await db.from("ref_datasets").select("pending_version,pending_offset,pending_total,started_at").eq("dataset", "leie").maybeSingle();
-  const version = d?.pending_version as string | null, offset = d?.pending_offset as number | null, total = d?.pending_total as number | null;
+  const claimed = await db.rpc("ref_reload_claim", { p_dataset: "leie" });
+  if (claimed.error) throw new Error("LEIE_PROGRESS_FAILED");
+  const d = claimed.data as { id: string; status: string; version: string | null; processed_rows: number; source_total: number | null; started_at: string } | null;
+  if (!d) return null;
+  if (d.status === "downloading") {
+    if (Date.now() - new Date(d.started_at).getTime() < LEIE_STUCK_MS) return null;
+    await db.rpc("ref_reload_fail", { p_run: d.id, p_code: "LEIE_RELOAD_TIMEOUT" });
+    throw new Error("LEIE_RELOAD_TIMEOUT");
+  }
+  const version = d.version, offset = d.processed_rows, total = d.source_total;
   if (!version || offset === null || !total) return null;
   try {
     if (d?.started_at && Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS) throw new Error("Exclusion reload did not finish within 2 hours");
@@ -294,9 +307,13 @@ export async function leieAdvance(db: SupabaseClient): Promise<null | { done: bo
     }
     const r = await db.from("ref_leie_staging").update({ version }).eq("version", tag);
     if (r.error) throw new Error(r.error.message);
-    await db.from("ref_datasets").update({ pending_offset: offset + rows.length }).eq("dataset", "leie");
+    const progress = await db.rpc("ref_reload_progress", { p_run: d.id, p_offset: offset + rows.length });
+    if (progress.error) throw new Error("LEIE_PROGRESS_FAILED");
     return { done: false, version, rows: offset + rows.length };
-  } catch (e) { return await leieFail(db, version, total, e); }
+  } catch {
+    await db.rpc("ref_reload_fail", { p_run: d.id, p_code: "LEIE_RELOAD_FAILED" });
+    return leieFail(db, version, total, new Error("LEIE_RELOAD_FAILED"));
+  }
 }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -317,7 +334,13 @@ async function handler(req: Request): Promise<Response> {
   if (!body.dataset) return json({ error: "dataset is required" }, 400);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const work = refresh(db, body.dataset, body.path ?? null, body.version ?? null, body.effective ?? null)
-    .catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+    .catch(async (e) => {
+      if (body.dataset === 'leie') {
+        const { sendAlert } = await import('./_shared/alerts.server');
+        await sendAlert(db, 'reference_reload_failed', 'The OIG exclusion reload failed; the previous complete list remains in use.', 'reference_reload_failed').catch(() => null);
+      }
+      return { error: e instanceof Error ? e.message : String(e) };
+    });
   const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
   if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
   return json(await work);
