@@ -61,5 +61,15 @@ begin
   if not ok then raise exception 'FAIL C6 practice user cancelled'; end if;
   ok := false; begin perform admin_reverse_exclusion_confirmation(v_chk, 'not admin'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL R7 practice user reversed'; end if;
-  raise exception 'ROLLBACK_OK all 13 reversal/cancel checks passed';
+  -- C7. Practice user cannot read the cancel reason through the database (RLS as the authenticated role)
+  execute 'set local role authenticated';
+  select count(*) into n from tier2_cancel_reasons where run_id = v_t2;
+  execute 'reset role';
+  if n <> 0 then raise exception 'FAIL C7 practice user read cancel reason'; end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', v_sess, 'aal', 'aal2')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from tier2_cancel_reasons where run_id = v_t2;
+  execute 'reset role';
+  if n <> 1 then raise exception 'FAIL C8 admin cannot read cancel reason'; end if;
+  raise exception 'ROLLBACK_OK all 15 reversal/cancel checks passed';
 end $$;
