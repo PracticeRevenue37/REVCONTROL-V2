@@ -5596,6 +5596,38 @@ export type Database = {
           },
         ]
       }
+      tier2_cancel_reasons: {
+        Row: {
+          cancelled_at: string
+          cancelled_by: string | null
+          org_id: string
+          reason: string
+          run_id: string
+        }
+        Insert: {
+          cancelled_at?: string
+          cancelled_by?: string | null
+          org_id: string
+          reason: string
+          run_id: string
+        }
+        Update: {
+          cancelled_at?: string
+          cancelled_by?: string | null
+          org_id?: string
+          reason?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tier2_cancel_reasons_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: true
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       v_audit_lines: {
