@@ -69,7 +69,10 @@ export async function handler(req: Request): Promise<Response> {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!serviceKey || token !== serviceKey) return Response.json(safeBody("FORBIDDEN"), { status: 403 });
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-  return Response.json(await workOnce(db));
+  const result = await workOnce(db);
+  const { advanceReferences } = await import('./reference-worker.server');
+  await advanceReferences(db);
+  return Response.json(result);
 }
 
 if (!Deno.env.get("AUDIT_WORKER_TEST")) Deno.serve(handler);
