@@ -481,6 +481,9 @@ export type Database = {
       audit_runs: {
         Row: {
           baseline_run_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string | null
           data_quality: Json | null
           finished_at: string | null
@@ -505,6 +508,9 @@ export type Database = {
         }
         Insert: {
           baseline_run_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string | null
           data_quality?: Json | null
           finished_at?: string | null
@@ -529,6 +535,9 @@ export type Database = {
         }
         Update: {
           baseline_run_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string | null
           data_quality?: Json | null
           finished_at?: string | null
@@ -1977,6 +1986,7 @@ export type Database = {
           org_id: string
           result: string | null
           review_decision: string | null
+          review_history: Json
           review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1996,6 +2006,7 @@ export type Database = {
           org_id: string
           result?: string | null
           review_decision?: string | null
+          review_history?: Json
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2015,6 +2026,7 @@ export type Database = {
           org_id?: string
           result?: string | null
           review_decision?: string | null
+          review_history?: Json
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -5690,6 +5702,10 @@ export type Database = {
           status: string
         }[]
       }
+      admin_cancel_tier2_request: {
+        Args: { p_reason: string; p_run: string }
+        Returns: undefined
+      }
       admin_connections: {
         Args: never
         Returns: {
@@ -5796,6 +5812,10 @@ export type Database = {
       admin_rerun_engine: {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
+      }
+      admin_reverse_exclusion_confirmation: {
+        Args: { p_check: string; p_note: string }
+        Returns: Json
       }
       admin_review_exclusion: {
         Args: { p_check: string; p_decision: string; p_note: string }
@@ -6772,6 +6792,7 @@ export type Database = {
         | "qa_pending"
         | "complete"
         | "failed"
+        | "cancelled"
       severity: "low" | "medium" | "high" | "critical"
     }
     CompositeTypes: {
@@ -6923,6 +6944,7 @@ export const Constants = {
         "qa_pending",
         "complete",
         "failed",
+        "cancelled",
       ],
       severity: ["low", "medium", "high", "critical"],
     },
