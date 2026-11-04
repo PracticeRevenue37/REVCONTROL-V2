@@ -164,8 +164,29 @@ end $$;
 --  * nobody writes directly except the listed self-service rules (owner: locations/payers/providers/
 --    provider_locations/staff_roster; practice users: questionnaire_responses, open/close own tickets,
 --    write own ticket messages). Same-org and staff reads are recorded but not asserted.
+-- Same-practice reads are asserted: owner_A, member_A, coder_assigned and admin MUST see practice A's row,
+-- except these (persona, table) pairs that are hidden by design, which MUST return nothing.
+create temporary table iso_hidden(persona text, tbl text, why text, primary key (persona, tbl));
+insert into iso_hidden select p, t, 'server-only table (no read rule)' from
+ unnest(array['owner_A','member_A','coder_assigned','admin']) p,
+ unnest(array['assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
+   'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
+   'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
+   'security_session_proofs','signup_attempts','staff_mfa_state']) t;
+insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
+ unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
+   'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
+   'enterprise_accounts','enterprise_memberships','partner_brands']) t;
+insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
+ unnest(array['exclusion_checks','qa_reviews','qa_review_sessions','contract_line_calculations','monthly_metrics','npi_lookups']) t;
+insert into iso_hidden values ('member_A','sync_runs','owner or admin only'), ('coder_assigned','sync_runs','owner or admin only'),
+ ('coder_assigned','qa_review_sessions','another coder''s session'), ('coder_assigned','support_tickets','help desk is support staff only'),
+ ('coder_assigned','support_messages','help desk is support staff only');
+grant all on iso_hidden to anon, authenticated;
+
 do $$
 declare s record; p text; res text; allowed_write boolean; tbl_rows bigint;
+  insiders text[] := array['owner_A','member_A','coder_assigned','admin'];
   outsiders text[] := array['owner_B','member_B','coder_unassigned','anon'];
   personas text[] := array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'];
   act text; sqltxt text;
@@ -188,6 +209,8 @@ begin
      case
       when act = 'select' and (p = any(outsiders) and (s.has_org or p = 'anon')) and s.tbl <> 'status_incidents' then 'none'
       when act = 'select' and p = 'sales' and s.phi then 'none'
+      when act = 'select' and p = any(insiders) then
+        case when exists (select 1 from iso_hidden h where h.persona = p and h.tbl = s.tbl) then 'none' else 'rows' end
       when act = 'select' then 'not asserted'
       when allowed_write then 'allowed'
       when s.tbl = 'support_tickets' and act = 'update' then 'see ticket rule'
@@ -199,6 +222,7 @@ begin
  end loop;
  update iso_results set verdict = case
    when expected = 'none' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'FAIL' else 'pass' end
+   when expected = 'rows' then case when result ~ '^[1-9]' then 'pass' else 'FAIL' end
    when expected = 'allowed' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'pass' else 'info: blocked (' || result || ')' end
    else 'info' end
   where verdict is null;
