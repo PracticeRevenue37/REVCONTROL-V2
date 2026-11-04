@@ -15,7 +15,7 @@ const STATUS: Record<string, [string, "amber" | "blue" | "green"]> = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
-/** Shared help desk: practices ask questions, support staff (admin/sales) reply. */
+/** Shared help desk: practices ask questions, support staff (admin only) reply. */
 export function SupportDesk({ staff }: { staff: boolean }) {
   const { ctx } = useAuth();
   const [filter, setFilter] = useState(staff ? "open" : "all");
@@ -65,6 +65,7 @@ export function SupportDesk({ staff }: { staff: boolean }) {
             <div className="space-y-3">
               <Field label="Subject" required><Input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Question about my report" /></Field>
               <Field label="Your question" required><Textarea rows={4} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} placeholder="Please don't include patient names or account numbers." /></Field>
+              {looksLikePatientDetails(`${subject}\n${body}`) && <Alert kind="warning">{PATIENT_DETAILS_WARNING}</Alert>}
               <Button onClick={create} disabled={!subject.trim() || !body.trim()}>Send question</Button>
             </div>
           </Card>
