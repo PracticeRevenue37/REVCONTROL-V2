@@ -6,7 +6,7 @@
 //
 // Deploy with JWT verification OFF (the booking tool cannot send a Supabase JWT):
 // Dashboard -> Edge Functions -> booking-webhook -> Details -> "Verify JWT" off.
-// Webhook URL:  https://<project>.supabase.co/functions/v1/booking-webhook?token=<BOOKING_WEBHOOK_SECRET>
+// Webhook URL:  <app>/api/public/fn/booking-webhook  with header  X-Webhook-Token: <BOOKING_WEBHOOK_SECRET>  (?token= accepted until 11 Nov 2026)
 // Secret: BOOKING_WEBHOOK_SECRET (any long random string)
 // =====================================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -24,10 +24,21 @@ export function extract(payload: unknown): { email: string | null; start: string
   return { email, start };
 }
 
+// Header first (X-Webhook-Token), timing-safe; ?token= accepted only until 2026-11-11 15:00 UTC (mirrors src/lib/webhook-token.ts).
+async function sha(v: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))); }
+async function safeEqual(a: string, b: string) { const [x, y] = await Promise.all([sha(a), sha(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0; }
+async function webhookTokenOk(req: Request, secret: string | undefined) {
+  if (!secret) return false;
+  const header = req.headers.get("x-webhook-token") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (header) return safeEqual(header, secret);
+  const query = new URL(req.url).searchParams.get("token") ?? "";
+  return !!query && Date.now() < Date.parse("2026-11-11T15:00:00Z") && safeEqual(query, secret);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const secret = Deno.env.get("BOOKING_WEBHOOK_SECRET");
-  if (!secret || new URL(req.url).searchParams.get("token") !== secret) return new Response("Forbidden", { status: 403 });
+  if (!(await webhookTokenOk(req, secret))) return new Response("Forbidden", { status: 403 });
   let payload: unknown;
   try { payload = await req.json(); } catch { return new Response("Invalid JSON", { status: 400 }); }
   const { email, start } = extract(payload);

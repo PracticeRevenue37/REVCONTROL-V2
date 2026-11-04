@@ -12,7 +12,7 @@ export { getHandler };
 //
 // Deploy with JWT verification OFF (the booking tool cannot send a Supabase JWT):
 // Dashboard -> Edge Functions -> booking-webhook -> Details -> "Verify JWT" off.
-// Webhook URL:  https://<project>.supabase.co/functions/v1/booking-webhook?token=<BOOKING_WEBHOOK_SECRET>
+// Webhook URL:  <app>/api/public/fn/booking-webhook  with header  X-Webhook-Token: <BOOKING_WEBHOOK_SECRET>  (?token= accepted until 11 Nov 2026)
 // Secret: BOOKING_WEBHOOK_SECRET (any long random string)
 // =====================================================================
 import { createClient } from "@supabase/supabase-js";
