@@ -2,7 +2,6 @@
 do $$
 declare v_org uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; v_line uuid := 'f2cbd77d-0848-4b49-9390-11056198d46d';
   v_den uuid := '64fc46a4-440d-4637-9649-8e49747d159f'; v_app uuid; cl uuid; st text; rec numeric; n int; ok boolean;
-  procedure_note text;
 begin
   perform set_config('request.jwt.claims', json_build_object('sub','8b1991fb-2b32-46c8-9f74-55c156ae1f8a','role','authenticated')::text, true);
   select claim_line_id into cl from denials where id = v_den;
