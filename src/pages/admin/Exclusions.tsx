@@ -84,12 +84,17 @@ export default function Exclusions() {
     if (busyCheck) return; // one decision at a time: repeated clicks used to republish the report many times
     if (!(notes[c.id] ?? "").trim()) { setCardErr({ id: c.id, text: "Write how you verified this person before saving (for example: DOB and state compared)." }); return; }
     setBusyCheck(c.id + decision); setMsg(null); setCardErr(null);
+    let saved = false;
     try {
       const r = await rpc<{ run_id: string; still_held: boolean; released_runs?: string[] }>("admin_review_exclusion", { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" });
+      saved = true;
       await republish(r, `Exclusion ${decision}`);
       setMsg({ kind: "success", text: r.still_held ? "Saved. Other matches for this audit still need review." : "Saved and the report was published." });
       await q.reload(true);
-    } catch (e) { setCardErr({ id: c.id, text: `Not saved: ${errorText(e)}` }); }
+    } catch (e) {
+      if (saved) { setMsg({ kind: "error", text: `Decision saved, but the report could not be republished: ${errorText(e)}` }); await q.reload(true); }
+      else setCardErr({ id: c.id, text: `Not saved: ${errorText(e)}` });
+    }
     finally { setBusyCheck(null); }
   };
   return (
