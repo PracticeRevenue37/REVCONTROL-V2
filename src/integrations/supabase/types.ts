@@ -3688,6 +3688,7 @@ export type Database = {
       }
       recovery_ledger: {
         Row: {
+          appeal_id: string | null
           baseline_check_date: string | null
           baseline_paid: number
           category: string
@@ -3713,6 +3714,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          appeal_id?: string | null
           baseline_check_date?: string | null
           baseline_paid?: number
           category: string
@@ -3738,6 +3740,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          appeal_id?: string | null
           baseline_check_date?: string | null
           baseline_paid?: number
           category?: string
@@ -3763,6 +3766,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recovery_ledger_appeal_id_fkey"
+            columns: ["appeal_id"]
+            isOneToOne: false
+            referencedRelation: "appeals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recovery_ledger_claim_line_id_fkey"
             columns: ["claim_line_id"]
@@ -5934,6 +5944,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      appeal_write_off_recovery: { Args: { p_appeal: string }; Returns: number }
       audit_alert_engine_problem: {
         Args: { p_engine: string; p_final: boolean; p_run: string }
         Returns: undefined
