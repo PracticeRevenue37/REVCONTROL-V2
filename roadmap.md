@@ -1,4 +1,6 @@
 # Current request
+- [ ] Approved Nov 4: staged manual OIG, saved SAM worker progress/result history, exact No new data monitoring skips; synthetic tests only, no audit math changes.
+- [ ] Investigate Oct 30 20:50 Karachi Summit audit removal and Nov 3 07:00–15:28 exclusion screening; report evidence and every migration applied this task.
 - [x] Prepare Aliza's English supervisor summary: upload QA findings, golden-data cleanup verification and remaining validation, excluding other people's tasks.
 - [x] Approved upload fixes: required-column ranking/exact header fixtures; optional mapping warning no longer blocks required items 1–3; durable 10-minute failure/admin alert with stale completion rejection. Applied drizzle 0099 / source 0101; 63 Vitest, 4 parser tests and disposable-local SQL assertions pass; preview build OK.
 - [x] Revised Test-only cleanup committed: 16 TS claims/29 lines, 26 remits/26 denials, 2 A/R, 51 fees, 2 staff, 42 CPT and 13 file records removed. Golden/retained fingerprints unchanged; fresh readback 1429/1913, zero TS claims/Summit files/stuck files/active audits, one audit event. Retained golden X12 owns 1429 claims, seven Oct30 files and 27 retained CPT rows kept. No reprocessing, schema/engine/math changes, audit start or publish; stored objects not removed.
