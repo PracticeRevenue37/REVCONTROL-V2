@@ -102,12 +102,12 @@ insert into monitoring_alerts(org_id, month, metric, rule, severity, status, sug
 insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-09-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into support_tickets(id, org_id, created_by, subject, status) select (select id from iso_ids where k='ticket'), id, (select id from iso_p where label='owner_A'), 'Synthetic', 'open' from iso_org where label='A';
 -- Point link-only rows at practice A's seeded parents so same-practice reads are meaningful (ctid changes on update).
-update iso_seed s set ctid_txt = u.ct from (
-  update provider_locations pl set provider_id = (select id from providers where org_id = (select id from iso_org where label='A') limit 1)
-   where pl.ctid = (select ctid_txt::tid from iso_seed where tbl='provider_locations') returning pl.ctid::text ct) u where s.tbl = 'provider_locations';
-update iso_seed s set ctid_txt = u.ct from (
-  update support_messages m set ticket_id = (select id from iso_ids where k='ticket')
-   where m.ctid = (select ctid_txt::tid from iso_seed where tbl='support_messages') returning m.ctid::text ct) u where s.tbl = 'support_messages';
+with u as (update provider_locations pl set provider_id = (select id from providers where org_id = (select id from iso_org where label='A') limit 1)
+   where pl.ctid = (select ctid_txt::tid from iso_seed where tbl='provider_locations') returning pl.ctid::text ct)
+ update iso_seed s set ctid_txt = u.ct from u where s.tbl = 'provider_locations';
+with u as (update support_messages m set ticket_id = (select id from iso_ids where k='ticket')
+   where m.ctid = (select ctid_txt::tid from iso_seed where tbl='support_messages') returning m.ctid::text ct)
+ update iso_seed s set ctid_txt = u.ct from u where s.tbl = 'support_messages';
 -- Open chart-review finding so qa_record_decision is probed on a real decision, not "Finding not found".
 insert into iso_ids values ('chart_finding', gen_random_uuid());
 insert into findings(id, org_id, run_id, engine, category, title, direction, severity, status, dollar_impact, evidence)
