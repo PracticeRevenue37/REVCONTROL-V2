@@ -132,32 +132,6 @@ const DEFS: Record<string, Def> = {
       covered: !/^(n|no|false|0)$/i.test(g("covered").trim()), effective: ymd(g("effective")) } : null },
 };
 
-// CMS ICD-10-CM "order" file (fixed width) or a CSV with code / description / billable
-function icd10Rows(name: string, bytes: Uint8Array, effective: string) {
-  const text = new TextDecoder().decode(bytes);
-  const lines = text.split(/\r?\n/).filter(Boolean);
-  const fixed = lines.slice(0, 5).every((l) => /^\d{5} [A-Z0-9]{3,7}\s+[01] /.test(l));
-  const out: Record<string, unknown>[] = [];
-  if (fixed) {
-    for (const l of lines) {
-      const code = l.slice(6, 13).trim(), billable = l.slice(14, 15) === "1", desc = l.slice(77).trim() || l.slice(16, 76).trim();
-      out.push({ code, description: desc, billable, effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
-    }
-    return out;
-  }
-  const rows = readRows(name, bytes);
-  const { start, map } = locate(rows, { code: ["code", "icd10", "icd 10 cm code"], description: ["description", "long description"],
-    billable: ["billable", "valid"] }, ["code", "description"]);
-  for (const r of rows.slice(start)) {
-    const code = (r[map.code] ?? "").replace(/\./g, "").trim().toUpperCase();
-    if (!code) continue;
-    const desc = r[map.description] ?? "";
-    out.push({ code, description: desc, billable: map.billable === undefined ? true : /^(1|y|yes|true)$/i.test(r[map.billable] ?? ""),
-               effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
-  }
-  return out;
-}
-
 function leieRows(text: string) {
   const rows = parseDelimited(text.replace(/^﻿/, ""), ",");
   const h = rows[0].map((c) => c.trim().toUpperCase());
