@@ -6428,6 +6428,7 @@ export type Database = {
           target_amount: number
           title: string
           updated_at: string
+          won_amount: number
         }[]
       }
       recovery_reconciliation: { Args: { p_org: string }; Returns: Json }

@@ -40,6 +40,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   const [filter, setFilter] = useState("open");
   const [open, setOpen] = useState<Row | null>(null);
   const [useAi, setUseAi] = useState(true);
+  const [writeOff, setWriteOff] = useState<Row | null>(null);
 
   const run = async (key: string, fn: () => Promise<string | void>) => {
     setBusy(key); setMsg(null);
@@ -125,6 +126,15 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
               onGenerate={generate} onDownload={downloadLetters} onTrack={setOpen} />)}</div></>)}
         </Card>
         {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
+        {writeOff && <Modal open onClose={() => setWriteOff(null)} title="Write off the Recovery line?"
+          footer={<><Button variant="secondary" onClick={() => { setWriteOff(null); setMsg({ kind: "info", text: "Appeal marked Lost. The Recovery line was left unchanged." }); }}>Keep it open</Button>
+            <Button loading={busy === "writeoff"} onClick={() => run("writeoff", async () => {
+              const n = await rpc<number>("appeal_write_off_recovery", { p_appeal: writeOff.appeal_id });
+              setWriteOff(null);
+              return `Appeal marked Lost. ${n} Recovery line${n === 1 ? "" : "s"} written off.`;
+            })}>Write off</Button></>}>
+          <p className="text-sm">The appeal for claim {writeOff.claim_ref ?? ""} was lost. Mark the matching Recovery line as Written off? You can reopen it later from Recovery.</p>
+        </Modal>}
       </div>
     );
   }
@@ -169,11 +179,8 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const needsAmount = status === "won" || status === "partly_won";
     const save = () => run("status", async () => {
       await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: needsAmount ? Number(amount) : status === "lost" ? 0 : null });
-      // Lost appeals write off the Recovery line only after the user confirms.
-      if (status === "lost" && window.confirm("Also mark the matching Recovery line as Written off?")) {
-        const n = await rpc<number>("appeal_write_off_recovery", { p_appeal: row.appeal_id });
-        return `Status changed to Lost. ${n} Recovery line${n === 1 ? "" : "s"} written off.`;
-      }
+      // Lost appeals write off the Recovery line only after the user confirms in the dialog.
+      if (status === "lost") { onClose(); setWriteOff(row); }
       return status === "won" || status === "partly_won"
         ? `Status changed to ${STATUS[status]?.[0]}. Recovery now shows "Won – awaiting payment" until the 835 payment arrives.`
         : `Status changed to ${STATUS[status]?.[0] ?? status}.`;

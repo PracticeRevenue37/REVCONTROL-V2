@@ -5,7 +5,7 @@ import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usd, usdCents } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, Select, Stat, Textarea } from "@/components/ui";
-import { NEXT_STATUS, STATUS_LABEL, type LedgerRow, type RecoveryStatus, type RecoverySummary } from "@/lib/recovery/types";
+import { NEXT_STATUS, STATUS_LABEL, recoveryStatusText, type LedgerRow, type RecoveryStatus, type RecoverySummary } from "@/lib/recovery/types";
 
 const TONE: Record<RecoveryStatus, "gray" | "blue" | "amber" | "green" | "red"> = {
   identified: "gray", in_progress: "amber", won_awaiting_payment: "blue", recovered: "green", written_off: "red", not_pursued: "gray",
@@ -86,7 +86,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
 
   const exportCsv = () => run("csv", async () => {
     const rows = list.data ?? [];
-    downloadCsv("recovery-ledger.csv", rows.map((r) => ({ ...r, status: STATUS_LABEL[r.status] })), ["claim_ref", "cpt", "payer", "engine", "category", "title", "status",
+    downloadCsv("recovery-ledger.csv", rows.map((r) => ({ ...r, status: recoveryStatusText(r, usdCents) })), ["claim_ref", "cpt", "payer", "engine", "category", "title", "status",
       "identified_amount", "recovered_amount", "identified_at", "recovered_at", "check_number", "payment_date", "evidence_source", "owner", "notes"]);
     return `Exported ${rows.length} ledger lines.`;
   });
@@ -121,7 +121,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
             <td className="td text-right">{usdCents(r.identified_amount)}</td>
             <td className="td text-right">{r.recovered_amount == null ? "-" : usdCents(r.recovered_amount)}</td>
             <td className="td text-xs">{r.evidence_source === "835" ? <>Payment file · {r.check_number ?? "no check #"}<br />{date(r.payment_date)}</> : r.evidence_source === "manual" ? <>Entered by team<br />{date(r.payment_date)}</> : "-"}</td>
-            <td className="td"><Badge tone={TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge></td>
+            <td className="td"><Badge tone={TONE[r.status]}>{recoveryStatusText(r, usdCents)}</Badge></td>
             <td className="td text-xs">{r.owner ?? "-"}</td>
             <td className="td"><Button variant="ghost" onClick={() => setEdit(r)}>Update</Button></td>
           </tr>)}</tbody></table>{shown.length > 300 && <p className="mt-2 text-xs">Showing the first 300 of {shown.length}. Use search or Export CSV for the full list.</p>}</div>)}

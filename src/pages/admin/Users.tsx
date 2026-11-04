@@ -48,7 +48,7 @@ export default function Users() {
     try {
       await ensureStepUp();
       const r = await invoke<{ was_locked: boolean }>("manage-users", { action: "unlock_account", ...target });
-      setMsg({ kind: "success", text: r.was_locked ? `${label} is unlocked and can sign in again.` : `${label} was not locked. Nothing changed.` });
+      setMsg({ kind: "success", text: r.was_locked ? `${label} was locked – now unlocked and can sign in again.` : `${label} was not locked. Nothing to unlock.` });
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
   return (
@@ -69,7 +69,7 @@ export default function Users() {
           <div className="self-end"><Button variant="secondary" disabled={!resetEmail} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
         </div>
       </Card>
-      <Card title="Unlock a locked account" subtitle="Five wrong passwords in 15 minutes lock sign-in for 15 minutes. Unlock early here; staff can also be unlocked from the table below." className="mt-6">
+      <Card title="Unlock a locked account" subtitle="Wrong passwords within 24 hours: 3 = 1-minute wait, 5 = 2 minutes, 6 = 3 minutes, 7–9 = 15 minutes each, 10 = locked until an admin unlocks. A shared network pauses for 5, then 15 minutes after 20 wrong attempts or 5+ emails in an hour. Unlock early here; staff can also be unlocked from the table below." className="mt-6">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-3"><Field label="User's email"><Input type="email" value={unlockEmail} onChange={(e) => setUnlockEmail(e.target.value)} /></Field></div>
           <div className="self-end"><Button variant="secondary" disabled={!unlockEmail} onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}>Unlock</Button></div>

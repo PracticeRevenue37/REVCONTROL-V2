@@ -12,7 +12,7 @@ export type LedgerRow = {
   id: string; status: RecoveryStatus; kind: "denial" | "underpayment" | "other"; engine: string; category: string; title: string;
   claim_ref: string | null; cpt: string | null; payer: string | null; identified_amount: number; target_amount: number | null;
   recovered_amount: number | null; identified_at: string; recovered_at: string | null; check_number: string | null;
-  payment_date: string | null; evidence_source: string | null; owner: string | null; notes: string | null; run_id: string | null; updated_at: string;
+  payment_date: string | null; won_amount?: number | null; evidence_source: string | null; owner: string | null; notes: string | null; run_id: string | null; updated_at: string;
 };
 
 export const STATUS_LABEL: Record<RecoveryStatus, string> = {
@@ -26,3 +26,10 @@ export const NEXT_STATUS: Record<RecoveryStatus, RecoveryStatus[]> = {
   won_awaiting_payment: ["in_progress", "written_off", "not_pursued"],
   recovered: ["in_progress"], written_off: ["in_progress"], not_pursued: ["in_progress"],
 };
+
+/** Status text for a ledger line; a won appeal paid below its won amount reads "Partly recovered $X of $Y". */
+export function recoveryStatusText(r: Pick<LedgerRow, "status" | "recovered_amount" | "won_amount">, money: (n: number) => string): string {
+  if (r.status === "won_awaiting_payment" && r.won_amount && (r.recovered_amount ?? 0) > 0 && (r.recovered_amount ?? 0) < r.won_amount)
+    return `Partly recovered ${money(r.recovered_amount!)} of ${money(r.won_amount)}`;
+  return STATUS_LABEL[r.status];
+}
