@@ -82,8 +82,8 @@ insert into iso_ids values ('run_pub', gen_random_uuid()), ('run_unpub', gen_ran
 insert into audit_runs(id, org_id, tier, status, monitoring_month) select (select id from iso_ids where k='run_pub'), id, 1, 'complete', date '2026-09-01' from iso_org where label='A';
 insert into audit_runs(id, org_id, tier, status, monitoring_month) select (select id from iso_ids where k='run_unpub'), id, 1, 'complete', date '2026-10-01' from iso_org where label='A';
 insert into reports(id, run_id, org_id, payload, published_at) select (select id from iso_ids where k='report'), (select id from iso_ids where k='run_pub'), id, '{}'::jsonb, now() from iso_org where label='A';
-insert into monitoring_alerts(org_id, month, metric, rule, severity, status) select id, date '2026-10-01', 'denial_rate', 'x', 'low', 'open' from iso_org where label='A';
-insert into monitoring_alerts(org_id, month, metric, rule, severity, status) select id, date '2026-09-01', 'denial_rate', 'x', 'low', 'open' from iso_org where label='A';
+insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-10-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
+insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-09-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into support_tickets(id, org_id, created_by, subject, status) select (select id from iso_ids where k='ticket'), id, (select id from iso_p where label='owner_A'), 'Synthetic', 'open' from iso_org where label='A';
 set local session_replication_role = origin;
 
@@ -199,7 +199,7 @@ begin
   insert into iso_results values (p, 'support_tickets (subject)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
   r := pg_temp.iso_probe(p, format('update support_tickets set created_by = auth.uid() where id = %L', tk));
   insert into iso_results values (p, 'support_tickets (created_by)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
-  r := pg_temp.iso_probe(p, format('update support_tickets set status = ''closed'' where id = %L', tk));
+  r := pg_temp.iso_probe(p, format('update support_tickets set status = ''resolved'' where id = %L', tk));
   insert into iso_results values (p, 'support_tickets (status)', 'update', r, case when p like '%_A' then 'allowed' else 'none' end,
    case when p like '%_A' then case when r ~ '^[1-9]' then 'pass' else 'info: blocked (' || r || ')' end else case when r ~ '^[1-9]' then 'FAIL' else 'pass' end end);
  end loop;
