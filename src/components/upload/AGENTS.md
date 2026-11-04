@@ -1,0 +1,1 @@
+- Upload Replace removes older same-name files only through replace_uploaded_files (one transaction, after a clean parse); a failed Replace undoes the new file. Why: no half-updated data.

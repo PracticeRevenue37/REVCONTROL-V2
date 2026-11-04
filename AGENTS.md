@@ -50,4 +50,3 @@
 - Finish demo setup runs one atomic SQL transaction after fresh authenticator proof, rehearses via a rollback subtransaction before commit, and reuses review/payload/recovery functions without invoking outbound services. Why: the user's own admin session must authorize the reversible Test-only setup.
 - Missing audit queue entries are recovered through enqueue_audit_run by both scheduler wake and admin retry, after 15 minutes and under a shared lock; demo queue chains stop after scoring for admin review. Why: waiting status alone cannot execute, and demo jobs must never auto-publish or trigger outbound services.
 - Read docs/PROJECT_RECORD.md (project brain: decisions, house rules, open items) before every task. Why: Fiza's standing record.
-- Upload Replace removes older same-name files only through replace_uploaded_files (one transaction, after a clean parse); a failed Replace undoes the new file. Why: a failed Replace must never leave half-updated data.
