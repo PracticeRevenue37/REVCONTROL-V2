@@ -180,10 +180,13 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
    'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
-   'enterprise_accounts','enterprise_memberships','partner_brands']) t;
+   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches']) t;
+-- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
+delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
 insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
  unnest(array['exclusion_checks','qa_reviews','qa_review_sessions','contract_line_calculations','monthly_metrics','npi_lookups']) t;
-insert into iso_hidden values ('member_A','sync_runs','owner or admin only'), ('coder_assigned','sync_runs','owner or admin only'),
+insert into iso_hidden values ('member_A','connections','owner or admin only'), ('coder_assigned','connections','owner or admin only'),
+ ('member_A','sync_runs','owner or admin only'), ('coder_assigned','sync_runs','owner or admin only'),
  ('coder_assigned','qa_review_sessions','another coder''s session'), ('coder_assigned','support_tickets','help desk is support staff only'),
  ('coder_assigned','support_messages','help desk is support staff only');
 grant all on iso_hidden to anon, authenticated;
