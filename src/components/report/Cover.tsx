@@ -8,7 +8,13 @@ import { practiceScore } from "@/lib/insights";
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits", ncci_mue: "CMS NCCI MUE limits", mpfs: "Medicare physician fee schedule", icd10: "ICD-10-CM code set",
-  em_benchmarks: "CMS peer distribution (2024)", leie: "OIG LEIE exclusion list",
+  leie: "OIG LEIE exclusion list",
+};
+
+/** "CMS peer distribution (YYYY)" with the year taken from the benchmark dataset version. */
+export const emPeerLabel = (version?: string | null) => {
+  const y = version?.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  return y ? `CMS peer distribution (${y})` : "CMS peer distribution";
 };
 
 /** Report cover: brand band, four headline numbers, scope and standard applied (page 1 of the PDF). */
@@ -18,7 +24,7 @@ export function Cover({ p }: { p: ReportPayload }) {
   const ar90 = p.kpis?.find((k) => k.key === "ar_over_90");
   const den = p.kpis?.find((k) => k.key === "denial_rate");
   const comp = Object.values(p.headline?.compliance ?? {}).reduce((s, n) => s + Number(n || 0), 0);
-  const refs = Object.entries(p.meta.ref_versions ?? {}).filter(([, v]) => v).map(([k]) => REF_LABEL[k] ?? k);
+  const refs = Object.entries(p.meta.ref_versions ?? {}).filter(([, v]) => v).map(([k, v]) => k === "em_benchmarks" ? emPeerLabel(v) : REF_LABEL[k] ?? k);
   const stats: { value: string; label: string; tone: "navy" | "accent" }[] = tier2
     ? [{ value: usd(headlineTotal(p.headline)), label: p.headline.label, tone: "navy" },
        { value: `${p.tier2?.accuracy_pct ?? "-"}%`, label: "Coding accuracy in the sample", tone: (p.tier2?.accuracy_pct ?? 100) < 90 ? "accent" : "navy" },
