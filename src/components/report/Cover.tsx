@@ -8,7 +8,7 @@ import { practiceScore } from "@/lib/insights";
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits", ncci_mue: "CMS NCCI MUE limits", mpfs: "Medicare physician fee schedule", icd10: "ICD-10-CM code set",
-  em_benchmarks: "CMS E/M utilization benchmarks", leie: "OIG LEIE exclusion list",
+  em_benchmarks: "CMS peer distribution (2024)", leie: "OIG LEIE exclusion list",
 };
 
 /** Report cover: brand band, four headline numbers, scope and standard applied (page 1 of the PDF). */
