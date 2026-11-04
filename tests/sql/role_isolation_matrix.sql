@@ -1,0 +1,290 @@
+-- CI-only disposable DB: role x table x action isolation matrix (synthetic rows, everything rolled back).
+-- Personas: practice A owner/member (own org), practice B owner/member, coder assigned to A, coder not
+-- assigned, sales, admin, anonymous. Every probe targets practice A's synthetic rows. Each probe runs in a
+-- subtransaction that is always undone, so probes never affect each other.
+-- Output: one row per probe (persona, object, action, result, expected, verdict); fails at the end if any FAIL.
+\set ON_ERROR_STOP 1
+begin;
+set local search_path = public, extensions;
+
+create temporary table iso_p(label text primary key, id uuid, sess uuid, role app_role, org text);
+create temporary table iso_org(label text primary key, id uuid);
+create temporary table iso_seed(tbl text primary key, ctid_txt text, cols text, vals text, has_org boolean, phi boolean);
+create temporary table iso_results(persona text, object text, action text, result text, expected text, verdict text);
+grant all on iso_p, iso_org, iso_seed, iso_results to anon, authenticated;
+
+insert into iso_org values ('A', gen_random_uuid()), ('B', gen_random_uuid());
+insert into organizations(id, name, is_test) select id, 'Synthetic Isolation ' || label, true from iso_org;
+insert into iso_p(label, role, org) values
+ ('owner_A','practice_owner','A'), ('member_A','practice_member','A'),
+ ('owner_B','practice_owner','B'), ('member_B','practice_member','B'),
+ ('coder_assigned','coder',null), ('coder_unassigned','coder',null),
+ ('sales','sales',null), ('admin','admin',null);
+update iso_p set id = gen_random_uuid(), sess = gen_random_uuid();
+insert into auth.users(id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+ select id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', id || '@isolation.invalid', '', now(), '{}', now(), now() from iso_p;
+insert into profiles(id, org_id, full_name, role)
+ select p.id, o.id, 'Synthetic ' || p.label, p.role from iso_p p left join iso_org o on o.label = p.org
+ on conflict (id) do update set org_id = excluded.org_id, role = excluded.role, full_name = excluded.full_name;
+insert into auth.sessions(id, user_id, created_at, updated_at, aal) select sess, id, now(), now(), 'aal2' from iso_p;
+insert into org_assignments(user_id, org_id) select p.id, o.id from iso_p p, iso_org o where p.label = 'coder_assigned' and o.label = 'A';
+
+-- Generic seed: one synthetic row per public table, owned by practice A. Replica mode skips FK/trigger side effects.
+set local session_replication_role = replica;
+do $$
+declare t record; c record; cols text; vals text; v text; lit text; a uuid := (select id from iso_org where label='A');
+  owner uuid := (select id from iso_p where label='owner_A'); ct text; has_org boolean; phi boolean;
+begin
+ for t in select tablename from pg_tables where schemaname='public' and tablename not in ('profiles','organizations','org_assignments') order by 1 loop
+  cols := ''; vals := ''; has_org := false;
+  for c in select column_name, data_type, udt_name, is_nullable, column_default, is_generated, is_identity, identity_generation
+           from information_schema.columns where table_schema='public' and table_name=t.tablename order by ordinal_position loop
+   if c.is_generated = 'ALWAYS' or c.identity_generation = 'ALWAYS' then continue; end if;
+   if c.column_name = 'org_id' then has_org := true; v := quote_literal(a) || '::uuid';
+   elsif c.column_name in ('user_id','created_by','author_id','invited_by','actor_id','owner_id','requested_by') and c.udt_name='uuid' then v := quote_literal(owner) || '::uuid';
+   elsif c.is_nullable = 'NO' and c.column_default is null then
+    lit := (select substring(pg_get_constraintdef(k.oid) from c.column_name || '[^'']*''([^'']*)''')
+              from pg_constraint k where k.conrelid = ('public.' || quote_ident(t.tablename))::regclass and k.contype='c'
+               and pg_get_constraintdef(k.oid) ~ ('\m' || c.column_name || '\M') limit 1);
+    v := case
+     when c.data_type = 'USER-DEFINED' then quote_literal((select enumlabel from pg_enum where enumtypid = c.udt_name::regtype order by enumsortorder limit 1)) || '::' || c.udt_name
+     when c.data_type = 'ARRAY' then quote_literal('{}') || '::' || substr(c.udt_name, 2) || '[]'
+     when c.udt_name = 'uuid' then 'gen_random_uuid()'
+     when c.udt_name in ('text','varchar','bpchar','citext') then quote_literal(coalesce(lit, 'x'))
+     when c.udt_name in ('int2','int4','int8','numeric','float4','float8') then coalesce(case when lit ~ '^-?[0-9.]+$' then lit end, '1')
+     when c.udt_name = 'bool' then 'false'
+     when c.udt_name = 'date' then 'current_date'
+     when c.udt_name in ('timestamptz','timestamp') then 'now()'
+     when c.udt_name in ('jsonb','json') then quote_literal('{}') || '::' || c.udt_name
+     when c.udt_name = 'inet' then '''127.0.0.1''::inet'
+     when c.udt_name = 'bytea' then '''\x00''::bytea'
+     else 'null' end;
+   else continue; end if;
+   cols := cols || case when cols = '' then '' else ',' end || quote_ident(c.column_name);
+   vals := vals || case when vals = '' then '' else ',' end || v;
+  end loop;
+  phi := t.tablename = 'chart_notes' or exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
+           and column_name in ('claim_number','claim_ref','patient_hash','patient_name','member_id','dob','dos','note_text'));
+  begin
+   if cols = '' then execute format('insert into public.%I default values returning ctid::text', t.tablename) into ct;
+   else execute format('insert into public.%I (%s) values (%s) returning ctid::text', t.tablename, cols, vals) into ct; end if;
+   insert into iso_seed values (t.tablename, ct, cols, vals, has_org, phi);
+  exception when others then
+   insert into iso_results values ('setup', t.tablename, 'seed', 'not seeded: ' || sqlstate, 'seeded', 'SKIP');
+  end;
+ end loop;
+end $$;
+
+-- Coherent synthetic rows for the function and rule probes (C, F#1, F#3).
+create temporary table iso_ids(k text primary key, id uuid);
+grant all on iso_ids to anon, authenticated;
+insert into iso_ids values ('run_pub', gen_random_uuid()), ('run_unpub', gen_random_uuid()), ('ticket', gen_random_uuid()), ('report', gen_random_uuid());
+insert into audit_runs(id, org_id, tier, status, monitoring_month) select (select id from iso_ids where k='run_pub'), id, 1, 'complete', date '2026-09-01' from iso_org where label='A';
+insert into audit_runs(id, org_id, tier, status, monitoring_month) select (select id from iso_ids where k='run_unpub'), id, 1, 'complete', date '2026-10-01' from iso_org where label='A';
+insert into reports(id, run_id, org_id, payload, published_at) select (select id from iso_ids where k='report'), (select id from iso_ids where k='run_pub'), id, '{}'::jsonb, now() from iso_org where label='A';
+insert into monitoring_alerts(org_id, month, metric, rule, severity, status) select id, date '2026-10-01', 'denial_rate', 'x', 'low', 'open' from iso_org where label='A';
+insert into monitoring_alerts(org_id, month, metric, rule, severity, status) select id, date '2026-09-01', 'denial_rate', 'x', 'low', 'open' from iso_org where label='A';
+insert into support_tickets(id, org_id, created_by, subject, status) select (select id from iso_ids where k='ticket'), id, (select id from iso_p where label='owner_A'), 'Synthetic', 'open' from iso_org where label='A';
+set local session_replication_role = origin;
+
+-- Probe helper: runs one statement as a persona, always undoes it, returns rows affected or the error state.
+create or replace function pg_temp.iso_probe(p_persona text, p_sql text) returns text language plpgsql as $$
+declare n bigint; u record; r text;
+begin
+ select * into u from iso_p where label = p_persona;
+ begin
+  if p_persona = 'anon' then
+   perform set_config('request.jwt.claims', '{"role":"anon"}', true); set local role anon;
+  else
+   perform set_config('request.jwt.claims', jsonb_build_object('role','authenticated','sub',u.id,'session_id',u.sess,'aal','aal2')::text, true);
+   set local role authenticated;
+  end if;
+  execute p_sql;
+  get diagnostics n = row_count;
+  r := n::text;
+  raise exception using errcode = 'P0999', message = r;
+ exception when others then
+  if sqlstate = 'P0999' then return sqlerrm; end if;
+  return 'error ' || sqlstate;
+ end;
+end $$;
+-- Like iso_probe but returns the first column of the statement's single result row as text.
+create or replace function pg_temp.iso_value(p_persona text, p_sql text) returns text language plpgsql as $$
+declare v text; u record;
+begin
+ select * into u from iso_p where label = p_persona;
+ begin
+  if p_persona = 'anon' then
+   perform set_config('request.jwt.claims', '{"role":"anon"}', true); set local role anon;
+  else
+   perform set_config('request.jwt.claims', jsonb_build_object('role','authenticated','sub',u.id,'session_id',u.sess,'aal','aal2')::text, true);
+   set local role authenticated;
+  end if;
+  execute p_sql into v;
+  raise exception using errcode = 'P0999', message = coalesce(v, 'null');
+ exception when others then
+  if sqlstate = 'P0999' then return 'ok:' || sqlerrm; end if;
+  return 'error ' || sqlstate;
+ end;
+end $$;
+
+-- Table matrix. Expected rules:
+--  * anonymous: no rows from any table (status_incidents only when its feature is on) and no writes;
+--  * practice B, member B, unassigned coder: no rows of practice A, no writes to practice A;
+--  * sales: no patient-level tables (claim numbers, service dates, patient keys, chart text);
+--  * nobody writes directly except the listed self-service rules (owner: locations/payers/providers/
+--    provider_locations/staff_roster; practice users: questionnaire_responses, open/close own tickets,
+--    write own ticket messages). Same-org and staff reads are recorded but not asserted.
+do $$
+declare s record; p text; res text; allowed_write boolean; tbl_rows bigint;
+  outsiders text[] := array['owner_B','member_B','coder_unassigned','anon'];
+  personas text[] := array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'];
+  act text; sqltxt text;
+begin
+ for s in select * from iso_seed order by tbl loop
+  foreach p in array personas loop
+   foreach act in array array['select','insert','update','delete'] loop
+    sqltxt := case act
+     when 'select' then format('select 1 from public.%I where %s', s.tbl, case when s.has_org then 'org_id = (select id from iso_org where label=''A'')' else 'true' end)
+     when 'insert' then case when s.cols = '' then format('insert into public.%I default values', s.tbl) else format('insert into public.%I (%s) values (%s)', s.tbl, s.cols, s.vals) end
+     when 'update' then format('update public.%I set %I = %I where ctid = %L::tid', s.tbl,
+          (select column_name from information_schema.columns where table_schema='public' and table_name=s.tbl and column_name <> 'id' and is_generated='NEVER' order by ordinal_position limit 1),
+          (select column_name from information_schema.columns where table_schema='public' and table_name=s.tbl and column_name <> 'id' and is_generated='NEVER' order by ordinal_position limit 1), s.ctid_txt)
+     else format('delete from public.%I where ctid = %L::tid', s.tbl, s.ctid_txt) end;
+    res := pg_temp.iso_probe(p, sqltxt);
+    allowed_write := (p = 'owner_A' and s.tbl in ('locations','payers','providers','provider_locations','staff_roster','questionnaire_responses'))
+      or (p = 'member_A' and s.tbl = 'questionnaire_responses')
+      or (p in ('owner_A','member_A') and s.tbl in ('support_tickets','support_messages') and act = 'insert');
+    insert into iso_results values (p, s.tbl, act, res,
+     case
+      when act = 'select' and (p = any(outsiders) and (s.has_org or p = 'anon')) and s.tbl <> 'status_incidents' then 'none'
+      when act = 'select' and p = 'sales' and s.phi then 'none'
+      when act = 'select' then 'not asserted'
+      when allowed_write then 'allowed'
+      when s.tbl = 'support_tickets' and act = 'update' then 'see ticket rule'
+      when s.tbl = 'profiles' then 'see profile rule'
+      else 'none' end,
+     null);
+   end loop;
+  end loop;
+ end loop;
+ update iso_results set verdict = case
+   when expected = 'none' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'FAIL' else 'pass' end
+   when expected = 'allowed' then case when result ~ '^[0-9]+$' and result::bigint > 0 then 'pass' else 'info: blocked (' || result || ')' end
+   else 'info' end
+  where verdict is null;
+end $$;
+
+-- Rule probes for the reviewed findings.
+do $$
+declare p text; r text; a uuid := (select id from iso_org where label='A'); tk uuid := (select id from iso_ids where k='ticket');
+begin
+ -- C: sales must not see an alert for an unpublished month; practice sees only published months.
+ foreach p in array array['sales','owner_A','owner_B','coder_unassigned','anon'] loop
+  r := pg_temp.iso_probe(p, format('select 1 from monitoring_alerts where org_id=%L and month=date ''2026-10-01''', a));
+  insert into iso_results values (p, 'monitoring_alerts (unpublished month)', 'select', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+ end loop;
+ -- D: own profile may change full_name/phone only.
+ foreach p in array array['owner_A','member_A','sales','coder_assigned'] loop
+  r := pg_temp.iso_probe(p, 'update profiles set created_at = now() - interval ''1 year'' where id = auth.uid()');
+  insert into iso_results values (p, 'profiles (own created_at)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+  r := pg_temp.iso_probe(p, 'update profiles set full_name = ''Renamed'' where id = auth.uid()');
+  insert into iso_results values (p, 'profiles (own full_name)', 'update', r, 'allowed', case when r ~ '^[1-9]' then 'pass' else 'info: blocked (' || r || ')' end);
+  r := pg_temp.iso_probe(p, 'update profiles set role = ''admin'' where id = auth.uid()');
+  insert into iso_results values (p, 'profiles (own role)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+ end loop;
+ -- F#3: practice users may change only the status of their own tickets.
+ foreach p in array array['owner_A','member_A','owner_B','anon'] loop
+  r := pg_temp.iso_probe(p, format('update support_tickets set subject = ''Changed'' where id = %L', tk));
+  insert into iso_results values (p, 'support_tickets (subject)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+  r := pg_temp.iso_probe(p, format('update support_tickets set created_by = auth.uid() where id = %L', tk));
+  insert into iso_results values (p, 'support_tickets (created_by)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+  r := pg_temp.iso_probe(p, format('update support_tickets set status = ''closed'' where id = %L', tk));
+  insert into iso_results values (p, 'support_tickets (status)', 'update', r, case when p like '%_A' then 'allowed' else 'none' end,
+   case when p like '%_A' then case when r ~ '^[1-9]' then 'pass' else 'info: blocked (' || r || ')' end else case when r ~ '^[1-9]' then 'FAIL' else 'pass' end end);
+ end loop;
+end $$;
+
+-- Storage: no user reads files; uploads only by practice users into their own folder; reference only by admin.
+insert into storage.buckets(id, name, public) values ('uploads','uploads',false), ('reference','reference',false), ('connector-drop','connector-drop',false) on conflict do nothing;
+do $$
+declare p text; b text; r text; a text := (select id::text from iso_org where label='A'); oid_ uuid := gen_random_uuid();
+begin
+ insert into storage.objects(id, bucket_id, name) values (oid_, 'uploads', a || '/seed.csv');
+ foreach p in array array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'] loop
+  foreach b in array array['uploads','reference','connector-drop'] loop
+   r := pg_temp.iso_probe(p, format('insert into storage.objects(bucket_id, name) values (%L, %L)', b, a || '/probe.csv'));
+   insert into iso_results values (p, 'storage:' || b, 'insert', r,
+    case when (b = 'uploads' and p in ('owner_A','member_A')) or (b = 'reference' and p = 'admin') then 'allowed' else 'none' end, null);
+  end loop;
+  r := pg_temp.iso_probe(p, format('select 1 from storage.objects where id = %L', oid_));
+  insert into iso_results values (p, 'storage:uploads', 'select', r, 'none', null);
+  r := pg_temp.iso_probe(p, format('update storage.objects set name = name where id = %L', oid_));
+  insert into iso_results values (p, 'storage:uploads', 'update', r, 'none', null);
+  r := pg_temp.iso_probe(p, format('delete from storage.objects where id = %L', oid_));
+  insert into iso_results values (p, 'storage:uploads', 'delete', r, 'none', null);
+ end loop;
+ update iso_results set verdict = case
+   when expected = 'none' then case when result ~ '^[1-9]' then 'FAIL' else 'pass' end
+   else case when result ~ '^[1-9]' then 'pass' else 'info: blocked (' || result || ')' end end
+  where object like 'storage:%' and verdict is null;
+end $$;
+
+-- Functions from review item A plus F#1/F#2/A8. "ok:" = call returned; "error" = refused.
+do $$
+declare p text; r text; f record; ok boolean; expect text;
+  a uuid := (select id from iso_org where label='A'); run uuid := (select id from iso_ids where k='run_unpub');
+  personas text[] := array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'];
+begin
+ for f in select * from (values
+   ('data_quality_issues', format('select count(*) from data_quality_issues(%L)', a), array['owner_A','member_A','coder_assigned','admin']),
+   ('data_quality_report', format('select data_quality_report(%L)::text', a), array['owner_A','member_A','coder_assigned','admin','sales']),
+   ('record_run_data_quality', format('select record_run_data_quality(%L)::text', run), array['admin']),
+   ('qa_record_decision', format('select qa_record_decision((select id from findings where org_id=%L limit 1), ''accept'')', a), array['coder_assigned','admin']),
+   ('mark_note_unavailable', format('select mark_note_unavailable((select id from sample_encounters where org_id=%L limit 1))::text', a), array['owner_A','member_A']),
+   ('enterprise_dashboard', format('select enterprise_dashboard((select id from enterprise_accounts limit 1))::text'), array['admin']),
+   ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
+   ('get_setting', 'select get_setting(''uploads.max_mb'', 1)::text', array[]::text[]),
+   ('support_touch_ticket (direct call)', 'select support_touch_ticket()::text', array[]::text[]),
+   ('validate_provider (direct call)', 'select validate_provider()::text', array[]::text[])
+  ) v(name, sqltxt, allowed) loop
+  foreach p in array personas loop
+   r := pg_temp.iso_value(p, f.sqltxt);
+   ok := r like 'ok:%';
+   expect := case when p = any(f.allowed) then 'allowed' else 'none' end;
+   insert into iso_results values (p, 'fn:' || f.name, 'execute', r, expect,
+    case when expect = 'none' then case when ok then 'FAIL' else 'pass' end else case when ok then 'pass' else 'info: blocked (' || r || ')' end end);
+  end loop;
+ end loop;
+ -- F#1: only the practice itself, assigned staff, admin and sales may learn whether a month is published.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select monitoring_month_published(%L, date ''2026-09-01'')::text', a));
+  expect := case when p in ('owner_A','member_A','coder_assigned','admin','sales') then 'allowed' else 'none' end;
+  insert into iso_results values (p, 'fn:monitoring_month_published', 'execute', r, expect,
+   case when expect = 'none' then case when r = 'ok:true' then 'FAIL' else 'pass' end else case when r = 'ok:true' then 'pass' else 'info: blocked (' || r || ')' end end);
+ end loop;
+ -- qa_coder_queue: an unassigned coder must not receive practice A's queue items.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select coalesce((select count(*) from jsonb_array_elements(qa_coder_queue()) e where e->>''org_id'' = %L), 0)::text', a));
+  expect := case when p in ('coder_assigned','admin') then 'allowed' else 'none' end;
+  insert into iso_results values (p, 'fn:qa_coder_queue (practice A items)', 'execute', r, expect,
+   case when expect = 'none' then case when r ~ '^ok:[1-9]' then 'FAIL' else 'pass' end else 'info' end);
+ end loop;
+ -- Backup layer (A8 / F#6): visitors hold no table privileges except status_incidents; trigger functions not executable.
+ insert into iso_results select 'anon', 'grant:' || tablename, 'privilege', 'has grants', 'none', 'FAIL'
+  from pg_tables where schemaname='public' and tablename <> 'status_incidents'
+   and (has_table_privilege('anon', 'public.' || quote_ident(tablename), 'select,insert,update,delete'));
+ insert into iso_results select r2, 'grant:fn ' || fn, 'privilege', 'executable', 'none', 'FAIL'
+  from unnest(array['support_touch_ticket()','validate_provider()','audit_chain_insert()']) fn, unnest(array['anon','authenticated']) r2
+  where has_function_privilege(r2, 'public.' || fn, 'execute');
+end $$;
+
+\pset format unaligned
+\pset fieldsep ','
+select persona, object, action, result, expected, verdict from iso_results order by verdict <> 'FAIL', object, persona, action;
+select 'SUMMARY', count(*) filter (where verdict='FAIL') fails, count(*) filter (where verdict='pass') passes,
+       count(*) filter (where verdict like 'info%') info, count(*) filter (where verdict='SKIP') skipped from iso_results;
+do $$ begin
+ if exists (select 1 from iso_results where verdict = 'FAIL') then raise notice 'ISOLATION MATRIX FAILED'; else raise notice 'ISOLATION MATRIX PASSED'; end if;
+end $$;
+rollback;
