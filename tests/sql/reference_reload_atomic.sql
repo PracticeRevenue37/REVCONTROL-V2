@@ -28,6 +28,20 @@ BEGIN
  v_result := monitoring_monthly_tick('2026-11-03','11111111-1111-4111-8111-111111111111');
  IF v_result->0->>'reason'<>'No new data' OR v_result->0->>'status'<>'skipped' THEN RAISE EXCEPTION 'No-data reason missing'; END IF;
  IF EXISTS(SELECT 1 FROM audit_runs) THEN RAISE EXCEPTION 'Empty month created audit'; END IF;
+ INSERT INTO ref_leie(last_name,first_name,version) VALUES('SYNTH_OLD','Test','OLD');
+ v_run := ref_reload_begin('leie');
+ PERFORM ref_reload_staged(v_run,'SYNTH_LEIE',2);
+ INSERT INTO ref_leie_staging(last_name,first_name,version) VALUES('SYNTH_NEW','Test','SYNTH_LEIE#0');
+ BEGIN
+  PERFORM leie_activate('SYNTH_LEIE',2);
+  RAISE EXCEPTION 'Incomplete OIG activation accepted';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'LEIE_INCOMPLETE%' THEN RAISE; END IF;
+ END;
+ IF (SELECT count(*) FROM ref_leie WHERE version='OLD')<>1 THEN RAISE EXCEPTION 'Partial OIG load exposed'; END IF;
+ DELETE FROM ref_leie_staging WHERE version='SYNTH_LEIE#0';
+ INSERT INTO ref_leie_staging(last_name,first_name,version) VALUES('SYNTH_NEW','Test','SYNTH_LEIE#0'),('SYNTH_NEW_2','Test','SYNTH_LEIE#0');
+ IF leie_activate('SYNTH_LEIE',2)<>2 THEN RAISE EXCEPTION 'Retried OIG part failed'; END IF;
  RAISE NOTICE 'PASS: exclusive reload, incomplete refusal, old-list preservation, atomic activation, success/failure history, No new data skip';
 END $$;
 ROLLBACK;

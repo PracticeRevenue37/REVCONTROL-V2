@@ -300,13 +300,13 @@ export async function leieAdvance(db: SupabaseClient): Promise<null | { done: bo
     const rows = JSON.parse(await dl.data.text()) as Record<string, unknown>[];
     // a retried part first removes its own earlier partial insert (rows are tagged by version + part offset)
     const tag = `${version}#${offset}`;
-    await db.from("ref_leie_staging").delete().eq("version", tag);
+    const deleted = await db.from("ref_leie_staging").delete().eq("version", tag);
+    if (deleted.error) throw new Error('LEIE_STAGE_FAILED');
+    if (rows.length !== Math.min(LEIE_CHUNK_ROWS, total - offset)) throw new Error('LEIE_FILE_INCOMPLETE');
     for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
       const r = await db.from("ref_leie_staging").insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version: tag })));
       if (r.error) throw new Error(r.error.message);
     }
-    const r = await db.from("ref_leie_staging").update({ version }).eq("version", tag);
-    if (r.error) throw new Error(r.error.message);
     const progress = await db.rpc("ref_reload_progress", { p_run: d.id, p_offset: offset + rows.length });
     if (progress.error) throw new Error("LEIE_PROGRESS_FAILED");
     return { done: false, version, rows: offset + rows.length };
