@@ -37,10 +37,12 @@ export async function zohoTasksForAlerts(db: SupabaseClient, alertIds: string[],
 export async function runMonthlyMonitoring(db: SupabaseClient, today?: string) {
   const tick = await db.rpc('monitoring_monthly_tick', today ? { p_today: today } : {});
   if (tick.error) throw new Error('MONITORING_TICK_FAILED');
-  const created = (tick.data ?? []) as { org_id: string; run_id: string; month: string; alerts: number }[];
+  const outcomes = (tick.data ?? []) as { org_id: string; run_id?: string; month: string; alerts?: number; no_data?: boolean; reason?: string }[];
+  const created = outcomes.filter((c): c is typeof c & { run_id: string } => typeof c.run_id === 'string' && !c.no_data);
   const { runAudit } = await import('./run-audit.server');
   for (const c of created) { try { await runAudit(db, c.run_id); } catch { console.error('MONITORING_ENQUEUE_FAILED'); } }
-  return { runs: created.length, alerts: created.reduce((n, c) => n + c.alerts, 0) };
+  return { runs: created.length, alerts: created.reduce((n, c) => n + (c.alerts ?? 0), 0),
+    ...(outcomes.some((c) => c.no_data) ? { skipped: outcomes.filter((c) => c.no_data).map((c) => ({ org_id: c.org_id, month: c.month, reason: 'No new data' })) } : {}) };
 }
 
 /** Called right after a report is published: Zoho tasks for that monitoring month's untasked high alerts. */
