@@ -5,6 +5,7 @@ import { downloadCsv } from "@/lib/csv";
 import { date, pct, usdCents } from "@/lib/format";
 import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { appealTotals } from "@/lib/appeals/totals";
+import { appealExportRow } from "@/lib/appeals/export";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
 
 type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
