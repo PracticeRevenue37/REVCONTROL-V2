@@ -47,7 +47,7 @@ insert into iso_override values
 set local session_replication_role = replica;
 do $$
 declare t record; c record; cols text; vals text; v text; lit text; a uuid := (select id from iso_org where label='A');
-  owner uuid := (select id from iso_p where label='owner_A'); ct text; has_org boolean; phi boolean;
+  owner uuid := (select id from iso_p where label='owner_A'); ct text; has_org boolean; phi boolean; ov record;
 begin
  for t in select tablename from pg_tables where schemaname='public' and tablename not in ('profiles','organizations','org_assignments') order by 1 loop
   cols := ''; vals := ''; has_org := false;
@@ -79,8 +79,8 @@ begin
   end loop;
   phi := t.tablename = 'chart_notes' or t.tablename !~ '^ref_' and exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
            and column_name in ('claim_number','claim_ref','patient_hash','patient_name','member_id','dob','dos','note_text'));
-  select replace(o.vals, ':A', quote_literal(a) || '::uuid'), o.cols, o.has_org into v, lit, has_org from iso_override o where o.tbl = t.tablename;
-  if found then vals := v; cols := lit; end if;
+  select * into ov from iso_override o where o.tbl = t.tablename;
+  if found then vals := replace(ov.vals, ':A', quote_literal(a) || '::uuid'); cols := ov.cols; has_org := ov.has_org; end if;
   begin
    if cols = '' then execute format('insert into public.%I default values returning ctid::text', t.tablename) into ct;
    else execute format('insert into public.%I (%s) values (%s) returning ctid::text', t.tablename, cols, vals) into ct; end if;
