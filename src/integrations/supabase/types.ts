@@ -6572,6 +6572,10 @@ export type Database = {
         Args: { p_invitation?: string; p_user: string }
         Returns: undefined
       }
+      replace_uploaded_files: {
+        Args: { p_new: string; p_old: string[] }
+        Returns: string[]
+      }
       report_appeal_list: {
         Args: { p_kind: string; p_run: string }
         Returns: {
