@@ -5,7 +5,7 @@ import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usd, usdCents } from "@/lib/format";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Modal, Select, Stat, Textarea } from "@/components/ui";
-import { NEXT_STATUS, STATUS_LABEL, type LedgerRow, type RecoveryStatus, type RecoverySummary } from "@/lib/recovery/types";
+import { NEXT_STATUS, STATUS_LABEL, recoveryStatusText, type LedgerRow, type RecoveryStatus, type RecoverySummary } from "@/lib/recovery/types";
 
 const TONE: Record<RecoveryStatus, "gray" | "blue" | "amber" | "green" | "red"> = {
   identified: "gray", in_progress: "amber", won_awaiting_payment: "blue", recovered: "green", written_off: "red", not_pursued: "gray",
