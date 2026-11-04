@@ -113,8 +113,9 @@ export default function Exclusions() {
                 <div className="mt-3 space-y-2">
                   <Textarea rows={2} placeholder="How did you verify? (required, e.g. DOB and state compared)" value={notes[c.id] ?? ""}
                     onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />
-                  <div className="flex gap-2"><Button variant="danger" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match</Button>
-                    <Button variant="secondary" disabled={!!busyCheck} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button></div>
+                  {/* Confirm is kept apart and outlined red so it is never clicked in place of Clear; ghost avoids the dashboard flow fill. */}
+                  <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
+                    <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
                 </div>
               )}
             </Card>
