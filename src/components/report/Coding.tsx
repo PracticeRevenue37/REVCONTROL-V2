@@ -8,7 +8,7 @@ export function Coding({ p }: { p: ReportPayload }) {
   return (
     <div>
       <Alert kind="info">These are screening patterns, not coding errors. Coding accuracy needs the documentation audit (Tier 2).</Alert>
-      <Section title="E/M level distribution vs specialty benchmark">
+      <Section title="E/M level distribution vs CMS peer distribution (2024)">
         <div className="grid gap-6 lg:grid-cols-2">
           {c.em.map((e) => {
             const data = Object.keys(e.share_pct).map((code) => ({ code, provider: e.share_pct[code], benchmark: e.benchmark_pct?.[code] ?? null }));
@@ -20,7 +20,7 @@ export function Coding({ p }: { p: ReportPayload }) {
                     : <Badge tone={Math.abs(e.share_top2_pct - (e.benchmark_top2_pct ?? e.share_top2_pct)) > 15 ? "amber" : "green"}>
                         Top 2 levels {pct(e.share_top2_pct)} vs {pct(e.benchmark_top2_pct)}</Badge>}
                 </div>
-                <Bars data={data} x="code" height={200} bars={[{ key: "provider", label: "Provider %" }, { key: "benchmark", label: "Benchmark %" }]} />
+                <Bars data={data} x="code" height={200} bars={[{ key: "provider", label: "Provider %" }, { key: "benchmark", label: "CMS peers 2024 %" }]} />
               </div>
             );
           })}
