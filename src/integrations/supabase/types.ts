@@ -3890,6 +3890,86 @@ export type Database = {
         }
         Relationships: []
       }
+      ref_icd10_release_codes: {
+        Row: {
+          billable: boolean | null
+          code: string
+          description: string | null
+          is_unspecified: boolean | null
+          release_id: string
+        }
+        Insert: {
+          billable?: boolean | null
+          code: string
+          description?: string | null
+          is_unspecified?: boolean | null
+          release_id: string
+        }
+        Update: {
+          billable?: boolean | null
+          code?: string
+          description?: string | null
+          is_unspecified?: boolean | null
+          release_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ref_icd10_release_codes_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "ref_icd10_releases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ref_icd10_releases: {
+        Row: {
+          activated_at: string | null
+          checksum_kind: string
+          checksum_sha256: string | null
+          effective_from: string
+          effective_until: string | null
+          error_code: string | null
+          expected_billable: number
+          expected_rows: number
+          id: string
+          row_count: number
+          source_url: string
+          started_at: string | null
+          status: string
+        }
+        Insert: {
+          activated_at?: string | null
+          checksum_kind?: string
+          checksum_sha256?: string | null
+          effective_from: string
+          effective_until?: string | null
+          error_code?: string | null
+          expected_billable: number
+          expected_rows: number
+          id: string
+          row_count?: number
+          source_url: string
+          started_at?: string | null
+          status?: string
+        }
+        Update: {
+          activated_at?: string | null
+          checksum_kind?: string
+          checksum_sha256?: string | null
+          effective_from?: string
+          effective_until?: string | null
+          error_code?: string | null
+          expected_billable?: number
+          expected_rows?: number
+          id?: string
+          row_count?: number
+          source_url?: string
+          started_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       ref_lcd_codes: {
         Row: {
           covered: boolean | null
@@ -6018,6 +6098,12 @@ export type Database = {
         Returns: Json
       }
       has_signed_baa: { Args: never; Returns: boolean }
+      icd10_release_activate: { Args: { p_release: string }; Returns: number }
+      icd10_release_begin: {
+        Args: { p_checksum: string; p_release: string }
+        Returns: boolean
+      }
+      icd10_release_fail: { Args: { p_release: string }; Returns: undefined }
       internal_aal_ok: { Args: never; Returns: boolean }
       invitation_info: { Args: { p_token: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
