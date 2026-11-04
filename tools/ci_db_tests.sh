@@ -46,6 +46,10 @@ code=$?
 [ $code -eq 0 ] || fail "Enterprise access" "Group isolation, API privileges or publication gate failed"
 pass "Enterprise access"
 
+out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/role_isolation_matrix.sql" 2>&1)
+echo "$out" | grep -q "ISOLATION MATRIX PASSED" || fail "Isolation matrix" "$(echo "$out" | grep ',FAIL$' | head -3 | tr '\n' ' ')"
+pass "Isolation matrix"
+
 python3 "$ROOT/tools/generate_synthetic_data.py" "$WORK/data" >/dev/null
 out=$(psql "$DB" -X -q -f "$WORK/data/hearing/audiology_rules_test.sql" 2>&1)
 echo "$out" | grep -q "AUDIOLOGY RULES PASSED" || fail "Audiology rules" "$(echo "$out" | grep -o 'AUDIOLOGY RULES FAILED.*' | head -1)"

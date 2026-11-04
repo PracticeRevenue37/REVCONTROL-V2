@@ -110,7 +110,9 @@ export async function handler(req: Request): Promise<Response> {
     return json(mapped, mapped.code === "start_failed" ? 500 : 409);
   }
 
-  await db.rpc("record_run_data_quality", { p_run: runId });   // score snapshot for status page and report
+  // Score snapshot for status page and report; server-only since the 4 Nov security review (caller already authorised above).
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.rpc("record_run_data_quality", { p_run: runId });
   const { data: run } = await db.from("audit_runs").select("totals").eq("id", runId).single();
   const warning = (run?.totals as { data_warning?: string } | null)?.data_warning ?? null;
 

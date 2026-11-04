@@ -6135,6 +6135,7 @@ export type Database = {
       data_quality_report: { Args: { p_org: string }; Returns: Json }
       delete_file: { Args: { p_file_id: string }; Returns: string }
       dq_can_read: { Args: { p_org: string }; Returns: boolean }
+      dq_can_read_summary: { Args: { p_org: string }; Returns: boolean }
       engine_ar: { Args: { p_run: string }; Returns: Json }
       engine_denials: { Args: { p_run: string }; Returns: Json }
       engine_em_distribution: { Args: { p_run: string }; Returns: Json }
