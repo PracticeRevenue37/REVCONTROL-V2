@@ -13,13 +13,13 @@ create temporary table iso_seed(tbl text primary key, ctid_txt text, cols text, 
 create temporary table iso_results(persona text, object text, action text, result text, expected text, verdict text);
 grant all on iso_p, iso_org, iso_seed, iso_results to anon, authenticated;
 
-insert into iso_org values ('A', gen_random_uuid()), ('B', gen_random_uuid());
-insert into organizations(id, name, is_test) select id, 'Synthetic Isolation ' || label, true from iso_org;
+insert into iso_org values ('A', gen_random_uuid()), ('B', gen_random_uuid()), ('staff', gen_random_uuid());
+insert into organizations(id, name, is_test, is_internal) select id, 'Synthetic Isolation ' || label, true, label = 'staff' from iso_org;
 insert into iso_p(label, role, org) values
  ('owner_A','practice_owner','A'), ('member_A','practice_member','A'),
  ('owner_B','practice_owner','B'), ('member_B','practice_member','B'),
- ('coder_assigned','coder',null), ('coder_unassigned','coder',null),
- ('sales','sales',null), ('admin','admin',null);
+ ('coder_assigned','coder','staff'), ('coder_unassigned','coder','staff'),
+ ('sales','sales','staff'), ('admin','admin','staff');
 update iso_p set id = gen_random_uuid(), sess = gen_random_uuid();
 insert into auth.users(id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
  select id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', id || '@isolation.invalid', '', now(), '{}', now(), now() from iso_p;
