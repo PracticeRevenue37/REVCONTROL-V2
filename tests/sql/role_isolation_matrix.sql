@@ -101,6 +101,19 @@ insert into reports(id, run_id, org_id, payload, published_at) select (select id
 insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-10-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into monitoring_alerts(org_id, month, metric, rule, severity, status, suggested_action) select id, date '2026-09-01', 'denial_rate', 'target', 'medium', 'open', 'Synthetic' from iso_org where label='A';
 insert into support_tickets(id, org_id, created_by, subject, status) select (select id from iso_ids where k='ticket'), id, (select id from iso_p where label='owner_A'), 'Synthetic', 'open' from iso_org where label='A';
+-- Point link-only rows at practice A's seeded parents so same-practice reads are meaningful (ctid changes on update).
+update iso_seed s set ctid_txt = u.ct from (
+  update provider_locations pl set provider_id = (select id from providers where org_id = (select id from iso_org where label='A') limit 1)
+   where pl.ctid = (select ctid_txt::tid from iso_seed where tbl='provider_locations') returning pl.ctid::text ct) u where s.tbl = 'provider_locations';
+update iso_seed s set ctid_txt = u.ct from (
+  update support_messages m set ticket_id = (select id from iso_ids where k='ticket')
+   where m.ctid = (select ctid_txt::tid from iso_seed where tbl='support_messages') returning m.ctid::text ct) u where s.tbl = 'support_messages';
+-- Q8: synthetic practice A claims with data-quality problems (missing charge, future date, paid > billed, no provider).
+insert into iso_ids values ('dq_claim1', gen_random_uuid()), ('dq_claim2', gen_random_uuid());
+insert into claims(id, org_id, claim_number, dos) select (select id from iso_ids where k='dq_claim1'), id, 'SYN-DQ-0001', current_date + 10 from iso_org where label='A';
+insert into claims(id, org_id, claim_number, dos) select (select id from iso_ids where k='dq_claim2'), id, 'SYN-DQ-0002', current_date - 30 from iso_org where label='A';
+insert into claim_lines(org_id, claim_id, cpt, charge, paid) select o.id, (select id from iso_ids where k='dq_claim1'), '99213', null, null from iso_org o where o.label='A';
+insert into claim_lines(org_id, claim_id, cpt, charge, paid) select o.id, (select id from iso_ids where k='dq_claim2'), '99214', 100, 150 from iso_org o where o.label='A';
 set local session_replication_role = origin;
 
 -- Probe helper: runs one statement as a persona, always undoes it, returns rows affected or the error state.
