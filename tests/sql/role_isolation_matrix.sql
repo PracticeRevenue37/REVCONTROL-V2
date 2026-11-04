@@ -27,7 +27,7 @@ insert into profiles(id, org_id, full_name, role)
  select p.id, o.id, 'Synthetic ' || p.label, p.role from iso_p p left join iso_org o on o.label = p.org
  on conflict (id) do update set org_id = excluded.org_id, role = excluded.role, full_name = excluded.full_name;
 insert into auth.sessions(id, user_id, created_at, updated_at, aal) select sess, id, now(), now(), 'aal2' from iso_p;
-insert into org_assignments(user_id, org_id) select p.id, o.id from iso_p p, iso_org o where p.label = 'coder_assigned' and o.label = 'A';
+insert into org_assignments(user_id, org_id, assignment) select p.id, o.id, 'coder' from iso_p p, iso_org o where p.label = 'coder_assigned' and o.label = 'A';
 
 -- Generic seed: one synthetic row per public table, owned by practice A. Replica mode skips FK/trigger side effects.
 set local session_replication_role = replica;
