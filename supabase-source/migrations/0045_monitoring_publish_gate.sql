@@ -1,7 +1,3 @@
--- Monthly monitoring follow-up: underpayment trend/alert uses the month's audit-run underpayment figure;
--- practices see a month's alerts and get the summary email only once that month's report is published.
--- Engine SQL and audit math are unchanged (this reads engine output only).
-
 create or replace function public.monitoring_compute_metrics(p_org uuid, p_month date) returns int
 language plpgsql security definer set search_path = public as $$
 declare m0 date := date_trunc('month', p_month)::date; m1 date := (date_trunc('month', p_month) + interval '1 month')::date; n int := 0; v_snap date;

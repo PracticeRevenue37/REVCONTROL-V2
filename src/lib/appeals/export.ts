@@ -1,0 +1,23 @@
+import { LETTER_LABELS, type LetterCategory } from "./letters";
+
+const STATUS_LABELS: Record<string, string> = {
+  not_started: "Not started", draft: "Draft", sent: "Sent", pending: "Pending", won: "Won", partly_won: "Partly won", lost: "Lost",
+};
+
+/** Readable category text for one denial, matching the Appeals screen. */
+export function appealCategoryLabel(category: string | null, letter: string | null): string {
+  if (category === "eligibility") return "Eligibility / coverage";
+  if (letter && letter in LETTER_LABELS) return LETTER_LABELS[letter as LetterCategory];
+  return (category ?? "other").replace(/_/g, " ");
+}
+
+/** Turns one appeal_status_export row into readable CSV values. */
+export function appealExportRow(r: Record<string, unknown>): Record<string, unknown> {
+  const letter = (r.letter as string | null) ?? null;
+  return {
+    ...r,
+    category: appealCategoryLabel((r.category as string | null) ?? null, letter),
+    letter: letter && letter in LETTER_LABELS ? LETTER_LABELS[letter as LetterCategory] : "No letter (not appealable)",
+    status: STATUS_LABELS[String(r.status)] ?? String(r.status),
+  };
+}
