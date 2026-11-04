@@ -337,6 +337,27 @@ begin
         when r like 'ok:%' and (r::text ~ '"total_lines": [1-9]') and r !~ '(SYN-DQ|••••|"dos"|"claim_ref"|"line_id")' then 'pass'
         else 'FAIL' end);
  end loop;
+ -- Q7: self-service writes done the way the screens do them (generic re-inserts above collide with seed keys).
+ for f in select * from (values
+    ('support_tickets (screen insert)', format('insert into support_tickets(org_id, subject) values (%L, ''Need help'')', a), array['owner_A','member_A']),
+    ('support_messages (screen insert)', format('insert into support_messages(ticket_id, body, author_name, is_staff) values (%L, ''Hello'', ''X'', false)', (select id from iso_ids where k='ticket')), array['owner_A','member_A']),
+    ('provider_locations (screen link)', format('insert into provider_locations(provider_id, location_id) select p.id, l.id from providers p, locations l where p.org_id = %L and l.org_id = %L limit 1 on conflict do nothing', a, a), array['owner_A']),
+    ('payers (screen add new name)', format('insert into payers(org_id, name, payer_type, confirmed) values (%L, ''Synthetic New Payer'', ''commercial'', true)', a), array['owner_A']),
+    ('providers (screen add, valid NPI)', format('insert into providers(org_id, full_name, npi, active, is_billing) values (%L, ''New Synthetic'', ''1245319599'', true, true)', a), array['owner_A'])
+   ) v(name, sqltxt, allowed) loop
+  foreach p in array personas loop
+   r := pg_temp.iso_probe(p, f.sqltxt);
+   expect := case when p = any(f.allowed) then 'allowed' else 'none' end;
+   insert into iso_results values (p, f.name, 'insert', r, expect,
+    case when (r ~ '^[1-9]') = (expect = 'allowed') then 'pass' else 'FAIL' end);
+  end loop;
+ end loop;
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, 'select submit_questionnaire((select jsonb_object_agg(id, options->0->>''value'') from questionnaire_questions))::text');
+  expect := case when p in ('owner_A','member_A','owner_B','member_B') then 'allowed (own practice)' else 'none' end;
+  insert into iso_results values (p, 'fn:submit_questionnaire (screen save)', 'execute', r, expect,
+   case when (r like 'ok:%') = (expect <> 'none') then 'pass' else 'FAIL' end);
+ end loop;
  -- qa_coder_queue: an unassigned coder must not receive practice A's queue items.
  foreach p in array personas loop
   r := pg_temp.iso_value(p, format('select coalesce((select count(*) from jsonb_array_elements(qa_coder_queue()) e where e->>''org_id'' = %L), 0)::text', a));
