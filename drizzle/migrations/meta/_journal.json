@@ -736,6 +736,13 @@
       "when": 1793786761585,
       "tag": "0104_icd10_effective_dated_releases",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1793787048245,
+      "tag": "0105_icd10_select_release_by_service_date",
+      "breakpoints": true
     }
   ]
 }
