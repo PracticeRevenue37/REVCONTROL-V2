@@ -10,11 +10,11 @@ begin
   values (v_run, v_org, 'staff', v_staff, 'LEIE', 'possible_match', v_rec, 'synthetic', 'Zztest Reversal') returning id into v_chk;
   -- An admin without a fresh two-step proof
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', v_sess, 'aal', 'aal2')::text, true);
+  insert into auth.sessions (id, user_id, created_at, updated_at) values (v_sess, v_admin, now(), now());
   perform admin_review_exclusion(v_chk, 'confirmed', 'synthetic stray confirm');
   -- R1. Two-step verification required
   ok := false; begin perform admin_reverse_exclusion_confirmation(v_chk, 'different DOB'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL R1 reversal ran without two-step verification'; end if;
-  insert into auth.sessions (id, user_id, created_at, updated_at) values (v_sess, v_admin, now(), now());
   insert into security_session_proofs (session_id, user_id, verified_at) values (v_sess, v_admin, now());
   -- R2. Note required
   ok := false; begin perform admin_reverse_exclusion_confirmation(v_chk, '  '); exception when others then ok := true; end;
