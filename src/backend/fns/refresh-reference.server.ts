@@ -22,6 +22,8 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
+import { identifyIcd10Release } from '@/lib/icd10-releases';
+import { stageIcd10Release } from './icd10-reference.server';
 
 const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
 const INSERT_CHUNK = 1000;
@@ -130,32 +132,6 @@ const DEFS: Record<string, Def> = {
       covered: !/^(n|no|false|0)$/i.test(g("covered").trim()), effective: ymd(g("effective")) } : null },
 };
 
-// CMS ICD-10-CM "order" file (fixed width) or a CSV with code / description / billable
-function icd10Rows(name: string, bytes: Uint8Array, effective: string) {
-  const text = new TextDecoder().decode(bytes);
-  const lines = text.split(/\r?\n/).filter(Boolean);
-  const fixed = lines.slice(0, 5).every((l) => /^\d{5} [A-Z0-9]{3,7}\s+[01] /.test(l));
-  const out: Record<string, unknown>[] = [];
-  if (fixed) {
-    for (const l of lines) {
-      const code = l.slice(6, 13).trim(), billable = l.slice(14, 15) === "1", desc = l.slice(77).trim() || l.slice(16, 76).trim();
-      out.push({ code, description: desc, billable, effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
-    }
-    return out;
-  }
-  const rows = readRows(name, bytes);
-  const { start, map } = locate(rows, { code: ["code", "icd10", "icd 10 cm code"], description: ["description", "long description"],
-    billable: ["billable", "valid"] }, ["code", "description"]);
-  for (const r of rows.slice(start)) {
-    const code = (r[map.code] ?? "").replace(/\./g, "").trim().toUpperCase();
-    if (!code) continue;
-    const desc = r[map.description] ?? "";
-    out.push({ code, description: desc, billable: map.billable === undefined ? true : /^(1|y|yes|true)$/i.test(r[map.billable] ?? ""),
-               effective, deletion: null, is_unspecified: /unspecified/i.test(desc) });
-  }
-  return out;
-}
-
 function leieRows(text: string) {
   const rows = parseDelimited(text.replace(/^﻿/, ""), ",");
   const h = rows[0].map((c) => c.trim().toUpperCase());
@@ -189,6 +165,13 @@ async function load(db: SupabaseClient, dataset: string, table: string, rows: Re
 
 export async function refresh(db: SupabaseClient, dataset: string, path: string | null, versionIn: string | null, effective: string | null) {
   if (dataset === "leie") return leieStart(db, path, versionIn);
+  if (dataset === 'icd10') {
+    if (!path) throw new Error('ICD10_UPLOAD_REQUIRED');
+    const release = identifyIcd10Release(path, versionIn);
+    const dl = await db.storage.from('reference').download(path);
+    if (dl.error || !dl.data) throw new Error('ICD10_DOWNLOAD_FAILED');
+    return stageIcd10Release(db, release, new Uint8Array(await dl.data.arrayBuffer()));
+  }
   await db.from("ref_datasets").upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
   try {
     const today = new Date().toISOString().slice(0, 10);
@@ -198,7 +181,6 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
     const bytes = new Uint8Array(await dl.data.arrayBuffer());
     const name = path.split("/").pop() ?? path;
     const version = versionIn ?? `${name} (${today})`;
-    if (dataset === "icd10") return await load(db, dataset, "ref_icd10", icd10Rows(name, bytes, effective ?? today), version, "code");
     const def = DEFS[dataset];
     if (!def) throw new Error(`Unknown dataset ${dataset}`);
     const rows = readRows(name, bytes);
