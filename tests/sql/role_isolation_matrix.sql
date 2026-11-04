@@ -352,6 +352,8 @@ begin
     case when (r ~ '^[1-9]') = (expect = 'allowed') then 'pass' else 'FAIL' end);
   end loop;
  end loop;
+ -- The generic seed's synthetic question has non-list options; give it one valid answer choice.
+ update questionnaire_questions set options = '[{"value":"x","label":"x"}]' where jsonb_typeof(options) <> 'array';
  foreach p in array personas loop
   r := pg_temp.iso_value(p, 'select submit_questionnaire((select jsonb_object_agg(id, options->0->>''value'') from questionnaire_questions))::text');
   expect := case when p in ('owner_A','member_A','owner_B','member_B') then 'allowed (own practice)' else 'none' end;
