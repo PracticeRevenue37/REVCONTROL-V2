@@ -63,7 +63,7 @@ begin
    cols := cols || case when cols = '' then '' else ',' end || quote_ident(c.column_name);
    vals := vals || case when vals = '' then '' else ',' end || v;
   end loop;
-  phi := t.tablename = 'chart_notes' or exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
+  phi := t.tablename = 'chart_notes' or t.tablename !~ '^ref_' and exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
            and column_name in ('claim_number','claim_ref','patient_hash','patient_name','member_id','dob','dos','note_text'));
   begin
    if cols = '' then execute format('insert into public.%I default values returning ctid::text', t.tablename) into ct;
