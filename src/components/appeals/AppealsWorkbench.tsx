@@ -169,7 +169,14 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const needsAmount = status === "won" || status === "partly_won";
     const save = () => run("status", async () => {
       await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: needsAmount ? Number(amount) : status === "lost" ? 0 : null });
-      return `Status changed to ${STATUS[status]?.[0] ?? status}.`;
+      // Lost appeals write off the Recovery line only after the user confirms.
+      if (status === "lost" && window.confirm("Also mark the matching Recovery line as Written off?")) {
+        const n = await rpc<number>("appeal_write_off_recovery", { p_appeal: row.appeal_id });
+        return `Status changed to Lost. ${n} Recovery line${n === 1 ? "" : "s"} written off.`;
+      }
+      return status === "won" || status === "partly_won"
+        ? `Status changed to ${STATUS[status]?.[0]}. Recovery now shows "Won – awaiting payment" until the 835 payment arrives.`
+        : `Status changed to ${STATUS[status]?.[0] ?? status}.`;
     });
     return (
       <Modal open onClose={onClose} title={`Appeal · claim ${row.claim_ref ?? ""}`}>

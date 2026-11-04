@@ -1,4 +1,4 @@
-export type RecoveryStatus = "identified" | "in_progress" | "recovered" | "written_off" | "not_pursued";
+export type RecoveryStatus = "identified" | "in_progress" | "won_awaiting_payment" | "recovered" | "written_off" | "not_pursued";
 
 export type RecoverySummary = {
   practice?: string; lines: number; identified: number; recovered: number; in_progress_paid: number; open: number;
@@ -16,12 +16,13 @@ export type LedgerRow = {
 };
 
 export const STATUS_LABEL: Record<RecoveryStatus, string> = {
-  identified: "Identified", in_progress: "In progress", recovered: "Recovered", written_off: "Written off", not_pursued: "Not pursued",
+  identified: "Identified", in_progress: "In progress", won_awaiting_payment: "Won – awaiting payment", recovered: "Recovered", written_off: "Written off", not_pursued: "Not pursued",
 };
 
 /** Allowed manual moves; mirrors recovery_set_status in SQL. */
 export const NEXT_STATUS: Record<RecoveryStatus, RecoveryStatus[]> = {
   identified: ["in_progress", "recovered", "written_off", "not_pursued"],
   in_progress: ["identified", "recovered", "written_off", "not_pursued"],
+  won_awaiting_payment: ["in_progress", "written_off", "not_pursued"],
   recovered: ["in_progress"], written_off: ["in_progress"], not_pursued: ["in_progress"],
 };
