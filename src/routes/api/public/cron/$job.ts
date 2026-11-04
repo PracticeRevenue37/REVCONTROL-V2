@@ -35,8 +35,8 @@ async function leieStep(db: any) {
   const fns = await import("@/backend/fns/refresh-reference.server");
   try {
     const r = await fns.leieStart(db);
-    console.log(JSON.stringify({ cron: "monthly-leie", status: "staged", status: r.status }));
-    return Response.json({ job: "monthly-leie", status: "started", status: r.status }, { status: 202 });
+    console.log(JSON.stringify({ cron: "monthly-leie", status: r.status }));
+    return Response.json({ job: "monthly-leie", ...r }, { status: 202 });
   } catch (e) {
     await leieFailed(db);
     console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: "start", type: e instanceof Error ? e.name : "unknown" }));

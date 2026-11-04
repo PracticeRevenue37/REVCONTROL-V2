@@ -87,3 +87,12 @@ describe('admin email for a monthly audit waiting for review', () => {
     }
   });
 });
+
+describe('empty monitoring month', () => {
+  it('skips No new data and never passes a missing run to the audit queue', async () => {
+    const { runMonthlyMonitoring } = await import('@/backend/fns/monitoring.server');
+    const rpc = vi.fn(async () => ({ data: [{ org_id: 'synthetic-org', month: '2026-10-01', no_data: true, status: 'skipped', reason: 'No new data' }], error: null }));
+    expect(await runMonthlyMonitoring({ rpc } as never)).toEqual({ runs: 0, alerts: 0, skipped: [{ org_id: 'synthetic-org', month: '2026-10-01', reason: 'No new data' }] });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});
