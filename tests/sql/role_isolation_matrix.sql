@@ -29,6 +29,20 @@ insert into profiles(id, org_id, full_name, role)
 insert into auth.sessions(id, user_id, created_at, updated_at, aal) select sess, id, now(), now(), 'aal2' from iso_p;
 insert into org_assignments(user_id, org_id, assignment) select p.id, o.id, 'coder' from iso_p p, iso_org o where p.label = 'coder_assigned' and o.label = 'A';
 
+-- Hand-written synthetic rows for tables whose CHECK rules the generic seed cannot satisfy (A = :A placeholder).
+create temporary table iso_override(tbl text primary key, cols text, vals text, has_org boolean);
+insert into iso_override values
+ ('connections', 'org_id,type,vendor', ':A,''sftp'',''Synthetic vendor''', true),
+ ('enterprise_clients', 'org_id,group_id', ':A,gen_random_uuid()', true),
+ ('enterprise_pdf_links', 'token_hash,key_id,org_id,report_id', 'repeat(''a'',64),gen_random_uuid(),:A,gen_random_uuid()', true),
+ ('enterprise_webhooks', 'org_id,url,events,secret_enc', ':A,''https://example.invalid/hook'',''{report.published}''::text[],''x''', true),
+ ('feature_flags', 'flag', '''iso_synthetic_flag''', false),
+ ('organization_api_keys', 'org_id,name,key_hash,scopes,expires_at', ':A,''Synthetic key'',repeat(''b'',64),''{reports:read}''::text[],now() + interval ''1 day''', true),
+ ('scrub_payer_policies', 'org_id,payer_id,cpt,auth_required,filing_days,effective,source', ':A,gen_random_uuid(),''99213'',false,90,current_date,''Synthetic policy''', true),
+ ('server_errors', 'source,fn,code,org_id', '''test'',''iso'',''iso'',:A', true),
+ -- CHECK pins this table to the Summit TEST organization, so its row cannot belong to practice A.
+ ('summit_demo_batches', 'org_id,previous_plan', '''5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd''::uuid,''free''', false);
+
 -- Generic seed: one synthetic row per public table, owned by practice A. Replica mode skips FK/trigger side effects.
 set local session_replication_role = replica;
 do $$
@@ -65,6 +79,8 @@ begin
   end loop;
   phi := t.tablename = 'chart_notes' or t.tablename !~ '^ref_' and exists (select 1 from information_schema.columns where table_schema='public' and table_name=t.tablename
            and column_name in ('claim_number','claim_ref','patient_hash','patient_name','member_id','dob','dos','note_text'));
+  select replace(o.vals, ':A', quote_literal(a) || '::uuid'), o.cols, o.has_org into v, lit, has_org from iso_override o where o.tbl = t.tablename;
+  if found then vals := v; cols := lit; end if;
   begin
    if cols = '' then execute format('insert into public.%I default values returning ctid::text', t.tablename) into ct;
    else execute format('insert into public.%I (%s) values (%s) returning ctid::text', t.tablename, cols, vals) into ct; end if;
