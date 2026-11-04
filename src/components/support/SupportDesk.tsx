@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
+import { looksLikePatientDetails, PATIENT_DETAILS_WARNING } from "@/lib/phi-hint";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Textarea } from "@/components/ui";
 
 type Ticket = { id: string; org_id: string; subject: string; status: string; created_at: string; updated_at: string; organizations?: { name: string } | null };

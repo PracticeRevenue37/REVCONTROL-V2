@@ -263,6 +263,15 @@ begin
   insert into iso_results values (p, 'support_tickets (status)', 'update', r, case when p like '%_A' then 'allowed' else 'none' end,
    case when p like '%_A' then case when r ~ '^[1-9]' then 'pass' else 'info: blocked (' || r || ')' end else case when r ~ '^[1-9]' then 'FAIL' else 'pass' end end);
  end loop;
+ -- Q6: support is admin only; sales cannot read tickets or post replies.
+ r := pg_temp.iso_probe('sales', format('select 1 from support_tickets where id = %L', tk));
+ insert into iso_results values ('sales', 'support_tickets (read)', 'select', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+ r := pg_temp.iso_probe('sales', format('select 1 from support_messages where ticket_id = %L', tk));
+ insert into iso_results values ('sales', 'support_messages (read)', 'select', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+ r := pg_temp.iso_probe('sales', format('insert into support_messages(ticket_id, author_id, body, author_name, is_staff) values (%L, auth.uid(), ''Reply'', ''S'', true)', tk));
+ insert into iso_results values ('sales', 'support_messages (staff reply)', 'insert', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+ r := pg_temp.iso_probe('admin', format('select 1 from support_tickets where id = %L', tk));
+ insert into iso_results values ('admin', 'support_tickets (read)', 'select', r, 'rows', case when r ~ '^[1-9]' then 'pass' else 'FAIL' end);
 end $$;
 
 -- Storage: no user reads files; uploads only by practice users into their own folder; reference only by admin.
