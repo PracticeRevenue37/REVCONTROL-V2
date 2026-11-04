@@ -44,7 +44,8 @@ begin
   if not ok then raise exception 'FAIL C1 blank reason accepted'; end if;
   perform admin_cancel_tier2_request(v_t2, 'Started by mistake');
   select * into x from audit_runs where id = v_t2;
-  if x.status::text <> 'cancelled' or x.cancel_reason <> 'Started by mistake' or x.cancelled_by <> v_admin then raise exception 'FAIL C2 % %', x.status, x.cancel_reason; end if;
+  if x.status::text <> 'cancelled' or x.cancel_reason is not null or x.cancelled_by <> v_admin then raise exception 'FAIL C2 % %', x.status, x.cancel_reason; end if;
+  if (select reason from tier2_cancel_reasons where run_id = v_t2) is distinct from 'Started by mistake' then raise exception 'FAIL C2b reason not stored admin-only'; end if;
   select count(*) into n from audit_log where entity_id = v_t2 and action = 'tier2_request_cancelled' and actor_id = v_admin;
   if n <> 1 then raise exception 'FAIL C3 log %', n; end if;
   ok := false; begin perform admin_cancel_tier2_request(v_t2, 'again'); exception when others then ok := true; end;
