@@ -60,8 +60,8 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   });
   const exportCsv = () => run("csv", async () => {
     const rows = await rpc<Record<string, unknown>[]>("appeal_status_export", { p_org: orgId });
-    downloadCsv("appeal-statuses.csv", rows, ["claim_ref", "payer", "carc", "category", "letter", "amount", "status", "appeal_deadline", "sent_at", "pending_at", "closed_at", "recovered_amount", "checklist_done"]);
-    return `Exported ${rows.length} appeals.`;
+    downloadCsv("appeal-statuses.csv", rows.map(appealExportRow), ["claim_ref", "payer", "carc", "category", "letter", "amount", "status", "appeal_deadline", "sent_at", "pending_at", "closed_at", "recovered_amount", "checklist_done"]);
+    return `Exported ${rows.length} appeals: every open appeal (including ones with no letter yet) and every closed appeal. Claim numbers show only the last 4 digits; no patient details are included.`;
   });
 
   return (

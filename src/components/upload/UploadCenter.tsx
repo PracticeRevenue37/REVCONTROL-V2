@@ -67,13 +67,15 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
           if (z?.error?.message) (z.status === 'parsed' ? toast.success : toast.error)(`${f.name}: ${z.error.message}`);
         }
         if (choice === 'replace') {
-          const { data: parsed, error } = await supabase.from('files').select('status,error').eq('id', id).single();
-          if (error || parsed?.status !== 'parsed' || parsed.error?.error_count || parsed.error?.practice_mismatch || parsed.error?.unmatched_providers?.length) throw new Error('The replacement needs attention. Your previous file was kept.');
-          for (const old of matches) {
-            const path = await rpc<string>('delete_file', { p_file_id: old.id });
-            const { error: storageError } = await supabase.storage.from('uploads').remove([path]);
-            if (storageError) throw new Error('The replacement was imported, but the old stored file could not be removed.');
+          // All-or-nothing: old rows are removed in one database transaction; on failure the new file is undone.
+          let oldPaths: string[];
+          try { oldPaths = await rpc<string[]>('replace_uploaded_files', { p_new: id, p_old: matches.map(m => m.id) }); }
+          catch (e) {
+            const undo = await rpc<string>('delete_file', { p_file_id: id }).then(p => supabase.storage.from('uploads').remove([p])).catch(() => null);
+            throw new Error(undo ? `Replace did not go ahead, nothing was changed. ${errorText(e)}` : 'Replace did not go ahead. Your previous file was kept, but the new file could not be removed. Please remove it from the list.');
           }
+          const { error: storageError } = await supabase.storage.from('uploads').remove(oldPaths);
+          if (storageError) await rpc('log_event', { p_action: 'upload_replace_storage_cleanup_failed', p_entity: 'files', p_entity_id: id }).catch(() => null);
         }
       }
       catch (e) { setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
