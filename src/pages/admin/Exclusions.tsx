@@ -60,6 +60,7 @@ export default function Exclusions() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busyCheck, setBusyCheck] = useState<string | null>(null);
+  const [cardErr, setCardErr] = useState<{ id: string; text: string } | null>(null); // shown on the card, not only at the page top
   const [confirming, setConfirming] = useState<Check | null>(null);
   const [reversing, setReversing] = useState<Check | null>(null);
   const [reverseNote, setReverseNote] = useState("");
