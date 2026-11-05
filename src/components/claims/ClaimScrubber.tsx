@@ -35,7 +35,7 @@ export function ClaimScrubber({orgId}:{orgId:string}){
    <Select aria-label="Claim status" value={filter} onChange={e=>setFilter(e.target.value)} options={[['all','All claims'],...Object.entries(labels)]}/>
    <Button variant="secondary" disabled={busy} onClick={()=>file.current?.click()}><FileUp className="h-4 w-4"/>Upload unsubmitted claims</Button>
    <input ref={file} type="file" className="hidden" accept=".csv,.837,.edi,.x12,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value='';}}/>
-   <Button variant="secondary" disabled={busy||!shown.length} onClick={exportRows}><Download className="h-4 w-4"/>Export corrections</Button>
+   <Button variant="secondary" disabled={busy||!shown.length} hint={busy?undefined:"No corrections to export"} onClick={exportRows}><Download className="h-4 w-4"/>Export corrections</Button>
    <Button variant="ghost" aria-label="Refresh claims" title="Refresh claims" disabled={busy} onClick={()=>run(async()=>{})}><RefreshCw className="h-4 w-4"/></Button>
   </div>
   <Loadable state={list}>{()=>shown.length===0?<p className="py-10 text-center text-muted-foreground">{(list.data??[]).length===0?'No unsubmitted claims yet — upload an 837P file to start':'No claims in this view.'}</p>:<div className="space-y-3">{shown.map(c=><article key={c.id} className="rounded-lg border border-border bg-card p-4">

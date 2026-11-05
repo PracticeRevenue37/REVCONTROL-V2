@@ -96,7 +96,7 @@ export default function Report() {
         <PageHeader title={run.tier === 1 ? "Revenue audit report" : run.baseline_run_id ? "90-day re-audit report" : "Documentation audit report"}
           subtitle={`${(report.payload as ReportPayload).meta.practice} · ${date(run.period_start)} – ${date(run.period_end)} · version ${report.version}`}
           actions={<>
-            <Button variant="secondary" onClick={print} loading={pdf.busy} disabled={historical}><Printer className="h-4 w-4" />Download PDF</Button>
+            <Button variant="secondary" onClick={print} loading={pdf.busy} disabled={historical} hint="PDF is only for the current report version"><Printer className="h-4 w-4" />Download PDF</Button>
             <Button variant="secondary" onClick={() => setBook(true)}><CalendarDays className="h-4 w-4" />Book a review call</Button>
             {run.tier === 1 && owner && (tier2
               ? <Button onClick={() => nav(tier2.status === "complete" ? `/app/audits/${tier2.id}/report` : `/app/audits/${tier2.id}/sample`)}><FileSearch className="h-4 w-4" />Open documentation audit</Button>

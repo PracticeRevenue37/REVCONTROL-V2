@@ -109,7 +109,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           <div className="mt-4" data-tour="baa-agree"><Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)}
             label="I have authority to sign for the practice and I agree to this Business Associate Agreement. Typing my name is my electronic signature." /></div>
           {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
-          <Button className="mt-4" loading={busy} disabled={!agree || !read || !name.trim() || !title.trim()} onClick={sign}>Sign agreement</Button>
+          <Button className="mt-4" loading={busy} disabled={!agree || !read || !name.trim() || !title.trim()} hint={!read?"Read the agreement to the end":!name.trim()?"Enter your full name":!title.trim()?"Enter your job title":"Tick the box to agree"} onClick={sign}>Sign agreement</Button>
         </Card>
       )}</Loadable>
     </div>

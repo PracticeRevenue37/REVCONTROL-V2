@@ -27,7 +27,7 @@ export default function MyAccount() {
         <div className="flex flex-wrap items-end gap-3">
           <span className="admin-avatar" aria-hidden="true">{name.slice(0, 1) || "U"}</span>
           <div className="min-w-[240px] flex-1"><Field label="Full name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
-          <Button onClick={save} loading={busy} disabled={!name.trim()}>Save</Button>
+          <Button onClick={save} loading={busy} disabled={!name.trim()} hint="Enter your name to save">Save</Button>
         </div>
         <p className="mt-2 text-sm text-ink-muted">Profile photos are not available yet; your initial is shown instead.</p>
       </Card>

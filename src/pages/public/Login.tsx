@@ -93,8 +93,8 @@ export default function Login() {
             <p className="mt-2">Next step: <Link to="/reset">Forgot password?</Link> or use "Email me a sign-in link" below.</p>
           </Alert>
         )}
-        <Button type="submit" loading={busy} disabled={locked || retryAt > clock || (captchaRequired && !captcha)} className="w-full">Log in</Button>
-        {ssoAvailable && <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} onClick={()=>void sso()}>Company single sign-on</Button>}
+        <Button type="submit" loading={busy} disabled={locked || retryAt > clock || (captchaRequired && !captcha)} hint={locked?"Account locked – ask an admin to unlock":retryAt > clock?"Too many tries – please wait":"Complete the security check"} className="w-full">Log in</Button>
+        {ssoAvailable && <Button type="button" variant="secondary" className="w-full" disabled={busy||(captchaRequired&&!captcha)} hint={busy?undefined:"Complete the security check"} onClick={()=>void sso()}>Company single sign-on</Button>}
         <div className="flex justify-between text-sm">
           <Button type="button" variant="ghost" disabled={busy} onClick={magic}>Email me a sign-in link</Button>
           <Link to="/reset">Forgot password?</Link>

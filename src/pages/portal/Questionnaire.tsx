@@ -46,7 +46,7 @@ export function QuestionnaireForm({ onDone }: { onDone?: () => void }) {
           </fieldset>
         ))}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-        <Button onClick={submit} loading={busy} disabled={questions.some((q) => !answers[q.id])}>Save answers</Button>
+        <Button onClick={submit} loading={busy} disabled={questions.some((q) => !answers[q.id])} hint="Answer every question to save">Save answers</Button>
       </div>
     )}</Loadable>
   );

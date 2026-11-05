@@ -130,7 +130,7 @@ export default function QaReview() {
           </div>
         </div>
         <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.kind === "edit" ? "Edit finding" : modal?.kind === "reject" ? "Reject finding" : "Add finding"}
-          footer={<><Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button><Button disabled={busy || (modal?.kind!=="add"&&!form.reason?.trim())} onClick={async () => {
+          footer={<><Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button><Button disabled={busy || (modal?.kind!=="add"&&!form.reason?.trim())} hint={busy?undefined:"Enter a reason"} onClick={async () => {
             if (modal?.kind === "reject" && modal.f) return decide(modal.f, "reject", undefined, form.reason);
             if (modal?.kind === "edit" && modal.f) return decide(modal.f, "edit", { supported: form.supported || undefined, variance: form.variance || undefined,
               units: form.units ? Number(form.units) : undefined, modifier: form.modifier || undefined, rationale: form.rationale || undefined,

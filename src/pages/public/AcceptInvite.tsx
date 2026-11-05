@@ -46,7 +46,7 @@ export default function AcceptInvite() {
         <Field label="Your name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Create a password" hint="At least 12 characters"><PasswordInput minLength={PASSWORD_MIN_LENGTH} maxLength={128} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Turnstile onToken={setCaptcha} resetKey={resetKey} />
-        <Button type="submit" loading={busy} disabled={!!siteKey && !captcha} className="w-full">Accept invitation</Button>
+        <Button type="submit" loading={busy} disabled={!!siteKey && !captcha} hint="Complete the security check" className="w-full">Accept invitation</Button>
       </form>
     </div>
   );

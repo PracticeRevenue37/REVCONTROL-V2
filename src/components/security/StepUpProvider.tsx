@@ -35,7 +35,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       {error && <Alert kind="error">{error}</Alert>}
       <Field label="Verification method"><Select value={method} onChange={e => { setMethod(e.target.value); setValue(''); }} options={hasAuthenticator ? [["password","Password"],["mfa","Authenticator code"]] : [["password","Password"]]} /></Field>
       <Field label={method === 'password' ? 'Current password' : '6-digit authenticator code'}>{method === 'password' ? <PasswordInput required autoComplete="current-password" maxLength={128} value={value} onChange={e => setValue(e.target.value)} /> : <Input required type="text" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={value} onChange={e => setValue(e.target.value)} />}</Field>
-      <div className="flex gap-2"><Button type="submit" loading={busy} disabled={!value}>Verify and continue</Button><Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button></div>
+      <div className="flex gap-2"><Button type="submit" loading={busy} disabled={!value} hint="Enter your 6-digit code">Verify and continue</Button><Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancel</Button></div>
     </form>
   </Modal></>;
 }

@@ -60,19 +60,19 @@ export default function Users() {
           <Field label="Email"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
           <Field label="Full name"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
           <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} options={ROLES} /></Field>
-          <div className="self-end"><Button onClick={invite} disabled={!f.email}>Invite</Button></div>
+          <div className="self-end"><Button onClick={invite} disabled={!f.email} hint="Enter an email to invite">Invite</Button></div>
         </div>
       </Card>
       <Card title="Reset a practice user's two-step sign-in" className="mt-6">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-3"><Field label="Practice user's email"><Input type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} /></Field></div>
-          <div className="self-end"><Button variant="secondary" disabled={!resetEmail} onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
+          <div className="self-end"><Button variant="secondary" disabled={!resetEmail} hint="Enter the user's email" onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
         </div>
       </Card>
       <Card title="Unlock a locked account" subtitle="Wrong passwords within 24 hours: 3 = 1-minute wait, 5 = 2 minutes, 6 = 3 minutes, 7–9 = 15 minutes each, 10 = locked until an admin unlocks. A shared network pauses for 5, then 15 minutes after 20 wrong attempts or 5+ emails in an hour. Unlock early here; staff can also be unlocked from the table below." className="mt-6">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-3"><Field label="User's email"><Input type="email" value={unlockEmail} onChange={(e) => setUnlockEmail(e.target.value)} /></Field></div>
-          <div className="self-end"><Button variant="secondary" disabled={!unlockEmail} onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}>Unlock</Button></div>
+          <div className="self-end"><Button variant="secondary" disabled={!unlockEmail} hint="Enter the user's email" onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}>Unlock</Button></div>
         </div>
       </Card>
       <Card title="Internal users" className="mt-6">
