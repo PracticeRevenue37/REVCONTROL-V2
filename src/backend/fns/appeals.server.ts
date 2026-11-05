@@ -1,3 +1,4 @@
+import { GATEWAY_MODEL } from './_shared/ai-models';
 import { authenticatedSecurity, takeRate } from './_shared/security.server';
 import { decryptWithKey } from './_shared/phi-keys.server';
 import { checkWording, fillLetter, LETTER_LABELS, TEMPLATES, verifyLetter, type LetterCategory, type LetterData } from '@/lib/appeals/letters';
@@ -30,7 +31,7 @@ async function improveWording(template: string, category: LetterCategory, signal
       return res;
     } });
   try {
-    const result = streamText({ model: anthropic('anthropic/claude-sonnet-5'), system: SYSTEM, maxRetries: 0, abortSignal: signal,
+    const result = streamText({ model: anthropic(`anthropic/${GATEWAY_MODEL}`), system: SYSTEM, maxRetries: 0, abortSignal: signal,
       prompt: `Letter type: ${LETTER_LABELS[category]}\n\n${template}` });
     return { text: (await result.text).trim() };
   } catch (e) {
