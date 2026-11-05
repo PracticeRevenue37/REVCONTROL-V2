@@ -1,7 +1,8 @@
-import { Children, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Children, useContext, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "@/lib/router-compat";
 import { Loader2 } from "lucide-react";
 
+import { flashMissingField } from "./disabled-hint";
 import { DashboardFlowContext, FlowContent, IconFlowButton, isFlowIcon } from "./flow-button";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -11,9 +12,19 @@ const styles: Record<Variant, string> = {
   ghost: "ui-ghost",
   danger: "ui-danger",
 };
-const base = "ui-control inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 no-underline";
+const base = "ui-control inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55 no-underline";
 
-export function Button({ variant = "primary", loading, children, className = "", ...rest }:
+/** `hint` explains why the button is switched off; shown beside it, as tooltip, and clicking points at the missing field (`hintFor` = field id). */
+export function Button({ hint, hintFor, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; hint?: string; hintFor?: string }) {
+  const id = useId();
+  if (!hint || !props.disabled || props.loading) return <BaseButton {...props} />;
+  return <span className="disabled-hint-wrap" title={hint} onClick={e => flashMissingField(e.currentTarget, hintFor)}>
+    <BaseButton {...props} title={hint} aria-describedby={id} />
+    <span id={id} className="disabled-hint">{hint}</span>
+  </span>;
+}
+
+function BaseButton({ variant = "primary", loading, children, className = "", ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
   const dashboard = useContext(DashboardFlowContext);
   const parts = Children.toArray(children);

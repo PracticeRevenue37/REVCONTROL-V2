@@ -45,7 +45,7 @@ export default function Prompts() {
                 { key: "model", header: "Model" }, { key: "created_at", header: "Created", render: (r) => dateTime(r.created_at) },
                 ...(task === "chart_review" ? [{ key: "agree", header: "Coder agreement", render: (r: Pv) => { const a = agree(r.id); return a ? <>{pct(a.agreement_pct)} over {a.encounters} encounters {a.flagged && <Badge tone="red">Below 90% - revise</Badge>}</> : "-"; } },
                   {key:"regression",header:"Regression certification",render:(r:Pv)=>{const v=regressions.data?.find(x=>x.prompt_version_id===r.id);return v?<span>{v.status} · E/M {v.em_correct}/{v.em_total} · Procedures {v.procedure_correct}/{v.procedure_total}</span>:<Badge tone="amber">Not evaluated · promotion blocked</Badge>;}}] : []),
-                { key: "a", header: "", render: (r) => !r.is_active && <Button disabled={r.task==="chart_review"&&!regressions.data?.some(x=>x.prompt_version_id===r.id&&x.status==="complete"&&x.em_total>0&&x.procedure_total>0&&x.failed_cases===0&&100*x.em_correct/x.em_total>=90&&100*x.procedure_correct/x.procedure_total>=95)} variant="ghost" className="!py-1" onClick={() => activate(r.id)}>Make active</Button> }]} />
+                { key: "a", header: "", render: (r) => !r.is_active && <Button disabled={r.task==="chart_review"&&!regressions.data?.some(x=>x.prompt_version_id===r.id&&x.status==="complete"&&x.em_total>0&&x.procedure_total>0&&x.failed_cases===0&&100*x.em_correct/x.em_total>=90&&100*x.procedure_correct/x.procedure_total>=95)} hint="Pass the prompt check first (E/M 90%, procedures 95%)" variant="ghost" className="!py-1" onClick={() => activate(r.id)}>Make active</Button> }]} />
             </Card>
           ))}
         </div>

@@ -107,7 +107,7 @@ function PayerMapping({ onSaved }: { onSaved: () => void }) {
           <span className="min-w-[10rem] flex-1">{p.name}</span>
           <div className="w-60"><Select aria-label={`Standard name for ${p.name}`} value={value} disabled={!owner}
             onChange={(e) => setChoice({ ...choice, [p.id]: e.target.value })} options={STANDARD_PAYER_NAMES} placeholder="Choose a standard name" /></div>
-          {owner && <Button variant="secondary" className="!py-1" loading={busy === p.id} disabled={!value} onClick={() => save(p, value)}>Confirm</Button>}
+          {owner && <Button variant="secondary" className="!py-1" loading={busy === p.id} disabled={!value} hint="Choose a value first" onClick={() => save(p, value)}>Confirm</Button>}
         </li>;
       })}</ul>}
       {!owner && pending.length > 0 && <p className="mt-1 text-sm">The practice owner can confirm these names.</p>}

@@ -73,7 +73,7 @@ export function ConnectionsSettings() {
             <Field label="Contact name"><Input maxLength={80} value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} /></Field>
             <Field label="Contact email"><Input type="email" maxLength={120} value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} /></Field>
             <Field label="Payers to enroll" hint="Payer names only"><Input maxLength={300} value={contact.payers} onChange={(e) => setContact({ ...contact, payers: e.target.value })} /></Field>
-            <div className="sm:col-span-3"><Button disabled={!contact.name.trim() || !/^\S+@\S+\.\S+$/.test(contact.email)} loading={busy === "req:clearinghouse:availity"}
+            <div className="sm:col-span-3"><Button disabled={!contact.name.trim() || !/^\S+@\S+\.\S+$/.test(contact.email)} hint={!contact.name.trim()?"Enter a contact name":"Enter a valid email"} loading={busy === "req:clearinghouse:availity"}
               onClick={() => request("clearinghouse", "availity", { contact_name: contact.name.trim(), contact_email: contact.email.trim(), payers: contact.payers.trim() })}>Request enrollment</Button></div>
           </div>)}
       </Card>

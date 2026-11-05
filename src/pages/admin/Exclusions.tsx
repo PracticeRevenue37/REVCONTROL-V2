@@ -47,7 +47,7 @@ function MonthlyReviewQueue() {
             </div>
             <Textarea rows={2} aria-label="What you checked" placeholder="What did you check? (required, saved in the audit log)" value={notes[w.run_id] ?? ""}
               onChange={(e) => setNotes({ ...notes, [w.run_id]: e.target.value })} />
-            <div className="mt-2"><Button loading={busy === w.run_id} disabled={!(notes[w.run_id] ?? "").trim()} onClick={() => release(w)}>Publish report</Button></div>
+            <div className="mt-2"><Button loading={busy === w.run_id} disabled={!(notes[w.run_id] ?? "").trim()} hint="Enter a verification note first" onClick={() => release(w)}>Publish report</Button></div>
           </Card>))}</div>
       )}</Loadable>
     </section>
@@ -123,8 +123,8 @@ export default function Exclusions() {
                   {cardErr?.id === c.id && <Alert kind="error">{cardErr.text}</Alert>}
                   {!(notes[c.id] ?? "").trim() && <p className="text-xs">Write how you verified this person to enable both buttons.</p>}
                   {/* Confirm is kept apart and outlined red so it is never clicked in place of Clear; ghost avoids the dashboard flow fill. */}
-                  <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
-                    <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
+                  <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} hint={busyCheck?undefined:"Enter a verification note first"} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
+                    <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} hint={busyCheck?undefined:"Enter a verification note first"} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
                 </div>
               )}
             </Card>
@@ -141,7 +141,7 @@ export default function Exclusions() {
       </Modal>
       <Modal open={!!reversing} onClose={() => { if (!busyCheck) setReversing(null); }} title="Reverse confirmed match"
         footer={<><Button variant="secondary" disabled={!!busyCheck} onClick={() => setReversing(null)}>Cancel</Button>
-          <Button loading={!!busyCheck} disabled={!reverseNote.trim()} onClick={reverse}>Reverse and clear</Button></>}>
+          <Button loading={!!busyCheck} disabled={!reverseNote.trim()} hint="Enter a note to reverse" onClick={reverse}>Reverse and clear</Button></>}>
         {reversing && <div className="space-y-2 text-sm">
           <p>{reversing.subject_name} on the {exclusionListLabel(reversing.source)} list will be set to Cleared (different person) and remembered for future audits of this practice. The original confirmation stays in the history. You will be asked for your authenticator code.</p>
           <Textarea rows={2} aria-label="Why are you reversing this?" placeholder="Why are you reversing this? (required, saved with the decision)" value={reverseNote} onChange={(e) => setReverseNote(e.target.value)} /></div>}

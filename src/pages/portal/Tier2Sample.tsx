@@ -102,8 +102,7 @@ export default function Tier2Sample() {
               <Card title="Upload notes" subtitle="PDF (text), DOCX or TXT. For bulk upload, name files with the account number and date of service, e.g. ACCT1234_2026-05-18.pdf, or upload a ZIP.">
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => bulkInput.current?.click()} loading={busy === "bulk"}><FileArchive className="h-4 w-4" />Upload many notes or a ZIP</Button>
-                  <Button variant="secondary" onClick={start} loading={busy === "start"} disabled={waiting > 0}>Start chart review</Button>
-                  {waiting > 0 && <span className="self-center text-sm text-slate-500">{waiting} encounter(s) still need a note or "note unavailable"</span>}
+                  <Button variant="secondary" onClick={start} loading={busy === "start"} disabled={waiting > 0} hint={`${waiting} encounter(s) still need a note or "note unavailable"`}>Start chart review</Button>
                 </div>
                 <input ref={bulkInput} type="file" multiple hidden accept=".pdf,.docx,.txt,.zip" onChange={(e) => { if (e.target.files?.length) uploadBulk(e.target.files); e.target.value = ""; }} />
                 <input ref={one} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadOne(f); e.target.value = ""; }} />

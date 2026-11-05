@@ -49,7 +49,7 @@ export function RecoveryCodesView({ codes, onDone }: { codes: string[]; onDone: 
         <Button type="button" variant="secondary" className="tfa-btn tfa-btn--outline" onClick={download}>Download</Button>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} /> I saved my codes</label>
-      <div className="flex justify-end"><Button type="button" className="tfa-btn" onClick={onDone} disabled={!saved}>Done</Button></div>
+      <div className="flex justify-end"><Button type="button" className="tfa-btn" onClick={onDone} disabled={!saved} hint="Confirm you saved your recovery codes">Done</Button></div>
     </div>
   );
 }

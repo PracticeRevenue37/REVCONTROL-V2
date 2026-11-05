@@ -72,7 +72,7 @@ export default function ColumnMap() {
               </div>
               {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
               <div className="mt-4 flex gap-2">
-                <Button onClick={save} loading={busy} disabled={missing.length > 0}>Save mapping and read the file</Button>
+                <Button onClick={save} loading={busy} disabled={missing.length > 0} hint="Match every required column first">Save mapping and read the file</Button>
                 <Button variant="secondary" onClick={() => nav("/app/upload")}>Back</Button>
               </div>
             </Card>

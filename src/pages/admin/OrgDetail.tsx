@@ -110,7 +110,7 @@ export default function OrgDetail() {
                 <Select className="max-w-[180px]" value={assign.user} onChange={(e) => setAssign({ ...assign, user: e.target.value })} placeholder="Choose user"
                   options={(staff.data ?? []).map((s) => [s.user_id, `${s.full_name} (${s.role})`] as [string, string])} />
                 <Select className="max-w-[120px]" value={assign.as} onChange={(e) => setAssign({ ...assign, as: e.target.value })} options={[["coder", "Coder"], ["sales", "Sales"]]} />
-                <Button variant="secondary" disabled={!assign.user} onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: assign.user, p_assignment: assign.as, p_add: true }), "Assigned.")}>Assign</Button>
+                <Button variant="secondary" disabled={!assign.user} hint="Choose a person to assign" onClick={() => act(() => rpc("admin_assign", { p_org: orgId, p_user: assign.user, p_assignment: assign.as, p_add: true }), "Assigned.")}>Assign</Button>
               </div>
             )}
           </Card>
@@ -190,7 +190,7 @@ export default function OrgDetail() {
         </div>
 
         <Modal open={demoOpen} onClose={() => { if (!demoBusy) setDemoOpen(false); }} title="Finish demo setup"
-          footer={<><Button variant="secondary" disabled={demoBusy} onClick={() => setDemoOpen(false)}>Cancel</Button><Button loading={demoBusy} disabled={!/^\d{6}$/.test(demoCode)} onClick={async () => {
+          footer={<><Button variant="secondary" disabled={demoBusy} onClick={() => setDemoOpen(false)}>Cancel</Button><Button loading={demoBusy} disabled={!/^\d{6}$/.test(demoCode)} hint="Enter your 6-digit code" onClick={async () => {
             setDemoBusy(true); setMsg(null);
             try {
               await securityRequest('step-up', { code: demoCode });
@@ -205,7 +205,7 @@ export default function OrgDetail() {
         </Modal>
         <Modal open={!!cancelRun} onClose={() => { if (!cancelBusy) setCancelRun(null); }} title="Cancel chart-review request"
           footer={<><Button variant="secondary" disabled={cancelBusy} onClick={() => setCancelRun(null)}>Keep request</Button>
-            <Button variant="danger" loading={cancelBusy} disabled={!cancelReason.trim()} onClick={async () => {
+            <Button variant="danger" loading={cancelBusy} disabled={!cancelReason.trim()} hint="Enter a reason to cancel" onClick={async () => {
               setCancelBusy(true);
               await act(() => rpc("admin_cancel_tier2_request", { p_run: cancelRun, p_reason: cancelReason.trim() }), "Chart-review request cancelled. Nothing was deleted.");
               setCancelBusy(false); setCancelRun(null);
@@ -215,7 +215,7 @@ export default function OrgDetail() {
         </Modal>
         <Modal open={!!note} onClose={() => setNote(null)} title={note?.kind === "republish" ? "Republish report" : "Unpublish report"}
           footer={<><Button variant="secondary" onClick={() => setNote(null)}>Cancel</Button>
-            <Button disabled={!noteText.trim()} onClick={async () => {
+            <Button disabled={!noteText.trim()} hint="Write a note first" onClick={async () => {
               const n = note; if (!n) return; setNote(null);
               await act(() => n.kind === "republish" ? invoke("audit-action", { action: "republish", run_id: n.runId, change_note: noteText })
                 : rpc("admin_unpublish_report", { p_report: n.reportId, p_note: noteText }), n.kind === "republish" ? "New report version published." : "Report unpublished.");

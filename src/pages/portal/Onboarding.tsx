@@ -106,7 +106,7 @@ export function RunStep({ status, onStarted }: { status: Record<string, boolean>
       {!status.questionnaire && <div className="mt-3"><Alert kind="info">Tip: answer the workflow questions first for a more accurate front-end workflow score.</Alert></div>}
       {!ready && <div className="mt-3" data-tour="run-warning"><Alert kind="warning">Finish the practice profile, providers, BAA and the required uploads first.</Alert></div>}
       {err && <div className="mt-3"><Alert kind="error">{err}</Alert></div>}
-      <Button className="mt-4 px-6 py-3 text-base" onClick={run} loading={busy} disabled={!ready}>Run my audit</Button>
+      <Button className="mt-4 px-6 py-3 text-base" onClick={run} loading={busy} disabled={!ready} hint="Finish the steps above first">Run my audit</Button>
     </Card>
   );
 }

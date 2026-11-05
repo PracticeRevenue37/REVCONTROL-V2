@@ -157,7 +157,7 @@ function EditModal({ row, busy, onClose, onSave }: { row: LedgerRow; busy: strin
         <Field label="Owner"><Input maxLength={120} value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Who is working this" /></Field>
         <Field label="Notes" hint="Do not enter patient names or other patient details."><Textarea rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button loading={busy === "save"} disabled={needsAmount && !(Number(amount) > 0)} onClick={save}>Save</Button></div>
+          <Button loading={busy === "save"} disabled={needsAmount && !(Number(amount) > 0)} hint="Enter the amount" onClick={save}>Save</Button></div>
         <p className="text-xs">Every change is written to the audit log.</p>
       </div>
     </Modal>

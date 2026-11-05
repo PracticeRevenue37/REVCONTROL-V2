@@ -29,7 +29,7 @@ export function Reset() {
           {err && <Alert kind="error">{err}</Alert>}
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Turnstile onToken={setCaptcha} resetKey={resetKey} />
-          <Button type="submit" className="w-full" disabled={!!TURNSTILE_SITE_KEY && !captcha}>Send reset link</Button></>}
+          <Button type="submit" className="w-full" disabled={!!TURNSTILE_SITE_KEY && !captcha} hint="Complete the security check">Send reset link</Button></>}
       </form>
     </div>
   );

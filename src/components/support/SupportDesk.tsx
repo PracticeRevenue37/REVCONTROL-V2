@@ -67,7 +67,7 @@ export function SupportDesk({ staff }: { staff: boolean }) {
               <Field label="Subject" required><Input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Question about my report" /></Field>
               <Field label="Your question" required><Textarea rows={4} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} placeholder="Please don't include patient names or account numbers." /></Field>
               {looksLikePatientDetails(`${subject}\n${body}`) && <Alert kind="warning">{PATIENT_DETAILS_WARNING}</Alert>}
-              <Button onClick={create} disabled={!subject.trim() || !body.trim()}>Send question</Button>
+              <Button onClick={create} disabled={!subject.trim() || !body.trim()} hint={!subject.trim()?"Enter a subject":"Write your question"}>Send question</Button>
             </div>
           </Card>
         )}
@@ -139,7 +139,7 @@ function Thread({ id, staff, onChange }: { id: string; staff: boolean; onChange:
         <div className="mt-4 space-y-3">
           <Field label={staff ? "Reply to the practice" : "Add a message"}><Textarea rows={3} value={reply} maxLength={5000} onChange={(e) => setReply(e.target.value)} /></Field>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={send} disabled={!reply.trim()}>Send</Button>
+            <Button onClick={send} disabled={!reply.trim()} hint="Write a reply to send">Send</Button>
             {ticket.status !== "resolved"
               ? <Button variant="secondary" onClick={() => setStatus("resolved")}>Mark resolved</Button>
               : <Button variant="secondary" onClick={() => setStatus("open")}>Reopen</Button>}

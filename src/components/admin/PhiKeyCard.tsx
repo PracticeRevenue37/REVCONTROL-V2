@@ -31,7 +31,7 @@ export function PhiKeyCard() {
       return <>
         <p className="text-sm">Current key: <strong>{s.current_key_id}</strong>. {total === 0 ? 'All patient details use the current key.' : `${total} record(s) still use an older key.`}</p>
         <ul className="mt-2 text-sm">{Object.entries(s.pending).map(([t, n]) => <li key={t}>{LABEL[t] ?? t}: {n} waiting</li>)}</ul>
-        <div className="mt-3"><Button loading={busy} disabled={total === 0} onClick={() => setConfirm(true)}>Re-encrypt now</Button></div>
+        <div className="mt-3"><Button loading={busy} disabled={total === 0} hint="Nothing to re-encrypt" onClick={() => setConfirm(true)}>Re-encrypt now</Button></div>
       </>;
     }}</Loadable>
     <Modal open={confirm} onClose={() => setConfirm(false)} title="Re-encrypt patient details?" footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button onClick={run}>Verify & start</Button></>}>

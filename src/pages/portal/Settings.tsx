@@ -91,7 +91,7 @@ function Team() {
         <div className="mt-4 grid gap-2 sm:grid-cols-4">
           <div className="sm:col-span-2"><Field label="Invite by email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field></div>
           <Field label="Role"><Select value={role} onChange={(e) => setRole(e.target.value)} options={[["practice_member", "Member"], ["practice_owner", "Owner"]]} /></Field>
-          <div className="self-end"><Button onClick={invite} disabled={!email}>Send invitation</Button></div>
+          <div className="self-end"><Button onClick={invite} disabled={!email} hint="Enter an email to invite">Send invitation</Button></div>
         </div>
       )}
       {msg && <div className="mt-3"><Alert kind={msg.kind}>{msg.text}{msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}</Alert></div>}

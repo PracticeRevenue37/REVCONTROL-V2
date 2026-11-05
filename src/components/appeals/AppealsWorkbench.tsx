@@ -90,7 +90,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         <Card title="Recoverable denials" subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
           actions={<div className="flex flex-wrap gap-2">
             <Select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)} options={[["open", "Open"], ["closed", "Closed"], ["all", "All"]]} />
-            <Button variant="secondary" loading={busy === "download"} disabled={!letterIds.length} onClick={() => downloadLetters(letterIds)}>Download selected ({letterIds.length})</Button>
+            <Button variant="secondary" loading={busy === "download"} disabled={!letterIds.length} hint="Tick letters to download" onClick={() => downloadLetters(letterIds)}>Download selected ({letterIds.length})</Button>
             <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>Export CSV</Button>
           </div>}>
           <div className="mb-3"><Checkbox label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /></div>
@@ -202,7 +202,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             {needsAmount && <Field label="Recovered amount ($)"><Input type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
           </div> : null}
           <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Close</Button>
-            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status || (needsAmount && !(Number(amount) > 0))} onClick={save}>Save status</Button> : null}</div>
+            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status || (needsAmount && !(Number(amount) > 0))} hint={!status?"Choose a new status":"Enter the amount won"} onClick={save}>Save status</Button> : null}</div>
           <p className="text-xs">Every status change is written to the audit log.</p>
         </div>
       </Modal>
