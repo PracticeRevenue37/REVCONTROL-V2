@@ -1,5 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
+import { DEFAULT_ANTHROPIC_MODEL } from "./_shared/ai-models";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
