@@ -1415,6 +1415,6 @@ html.dark .auth-shell { --ctl-bg:#F5F5F5; --ctl-ink:#1A1A1A; --ctl-muted:#6B6B6B
 /* Disabled-button hints: wrapper catches clicks (disabled buttons swallow them) to point at the missing field. */
 .disabled-hint-wrap { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.25rem .6rem; max-width:100%; cursor:not-allowed; }
 .disabled-hint-wrap > button:disabled { pointer-events:none; }
-.disabled-hint { font-size:.8125rem; line-height:1.3; color:var(--color-muted, #5B6676); }
+.disabled-hint { font-size:.8125rem; line-height:1.3; color:var(--color-muted-foreground); }
 .w-full + .disabled-hint, .disabled-hint-wrap:has(> .w-full) { width:100%; }
-.hint-flash { outline:2px solid var(--color-accent, #F97316) !important; outline-offset:2px; transition:outline-color .3s; }
+.hint-flash { outline:2px solid var(--flow-orange, #E8590C) !important; outline-offset:2px; transition:outline-color .3s; }
