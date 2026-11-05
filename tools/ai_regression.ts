@@ -5,6 +5,7 @@
 //
 // Env: STAGING_SUPABASE_URL, STAGING_SERVICE_ROLE_KEY (read prompt_versions only), ANTHROPIC_API_KEY,
 //      optional PROMPT_VERSION_ID (candidate prompt; default = active chart_review prompt), ANTHROPIC_REVIEW_MODEL.
+import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -25,7 +26,7 @@ const db = createClient(url, env("STAGING_SERVICE_ROLE_KEY"), { auth: { persistS
 const q = db.from("prompt_versions").select("id,body,model,version").eq("task", "chart_review");
 const { data: prompt, error } = await (env("PROMPT_VERSION_ID") ? q.eq("id", env("PROMPT_VERSION_ID")) : q.eq("is_active", true)).maybeSingle();
 if (error || !prompt) { console.error("AI REGRESSION FAILED: no chart_review prompt found on staging."); process.exit(1); }
-const model = env("ANTHROPIC_REVIEW_MODEL") || prompt.model || "claude-sonnet-4-5";
+const model = env("ANTHROPIC_REVIEW_MODEL") || prompt.model || DEFAULT_ANTHROPIC_MODEL;
 
 function userMessage(e: any) {
   return [`Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
