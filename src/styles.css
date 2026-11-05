@@ -510,7 +510,7 @@ html.dark .landing-hero-image { opacity: 0.08; }
     outline: 2px solid var(--color-brand-700);
     outline-offset: 2px;
   }
-  :is(button, input, select, textarea):disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: .5; transform: none !important; box-shadow: none !important; }
+  :is(button, input, select, textarea):disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: .75; transform: none !important; box-shadow: none !important; }
   .ui-control:active:not(:disabled), .ui-clickable-card:active, .guide-cta:active { transform: translateY(0); box-shadow: none; }
   .ui-primary:active:not(:disabled) { background-color: var(--ui-pressed); }
   .ui-danger:active:not(:disabled) { background-color: var(--color-red-700); }
@@ -1308,7 +1308,7 @@ html.dark { --flow-base-primary:var(--flow-paper); --flow-text-primary:var(--flo
  .flow-icon svg { width:16px; height:16px; } .flow-icon-left { left:10px; transform:translateX(-45px); opacity:0; } .flow-icon-right { right:10px; }
  .flow-button:not(:disabled):hover .flow-fill,.flow-icon-button:not(:disabled):not(.flow-active):hover .flow-fill { opacity:1; transform:translate(-50%,-50%) scale(1); }
  .flow-button:not(:disabled):hover .flow-label { transform:translateX(6px); } .flow-button:not(:disabled):hover .flow-icon-left { transform:translateX(0); opacity:1; } .flow-button:not(:disabled):hover .flow-icon-right { transform:translateX(45px); opacity:0; }
- .flow-button:not(:disabled):active { transform:scale(.95); } .flow-button:disabled,.flow-icon-button:disabled { cursor:not-allowed; opacity:.5; } .flow-button[aria-busy=true] .flow-icon { visibility:hidden; }
+ .flow-button:not(:disabled):active { transform:scale(.95); } .flow-button:disabled,.flow-icon-button:disabled { cursor:not-allowed; opacity:.75; } .flow-button[aria-busy=true] .flow-icon { visibility:hidden; }
  .flow-icon-button { --flow-hover:var(--flow-fill-secondary); position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border-radius:50%; cursor:pointer; width:40px; height:40px; padding:0; flex-shrink:0; }
  .flow-icon-symbol { position:relative; z-index:1; display:inline-flex; transition:transform 500ms; }
  [role=dialog] > .flow-icon-button { position:absolute; right:12px; top:12px; }
