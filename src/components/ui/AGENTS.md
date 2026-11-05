@@ -1,0 +1,1 @@
+- Disabled actions use the shared Button `hint` (optional `hintFor` field id): shown beside it, as tooltip, and a click outlines the missing field. Why: a dimmed button alone reads as broken.
