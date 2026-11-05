@@ -1,0 +1,497 @@
+{
+ "synthetic_data_only": true,
+ "source": "docs/tier2_expected.json + tier2_2e95da86_chart_notes.zip",
+ "targets": {
+  "em_pct": 90,
+  "procedure_pct": 95
+ },
+ "encounters": [
+  {
+   "id": "0198866b-4ad8-4e2b-b536-7e9a87fa29f8",
+   "claim_number": "CLM500131",
+   "expected_result": "correct",
+   "billed_lines": [
+    {
+     "cpt": "99205",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L309"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99205",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 0198866b-4ad8-4e2b-b536-7e9a87fa29f8\nClaim: CLM500131 | Synthetic account: ACCT100575\nRendering provider: Dr Alice Smith | Date of service: 2025-10-09\nPatient: Synthetic encounter 01 (no real identity)\nVisit status: New patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99205 None 1 L309\nHistory and examination\nDermatitis, unspecified: itchy dry patches; no fever, drainage or systemic symptoms. Focused examination was\nperformed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 65 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2025-10-09 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "b8fc3a26-32c7-4e83-99f9-6d1fd9f0c0f5",
+   "claim_number": "CLM500377",
+   "expected_result": "correct",
+   "billed_lines": [
+    {
+     "cpt": "99215",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L400"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99215",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: b8fc3a26-32c7-4e83-99f9-6d1fd9f0c0f5\nClaim: CLM500377 | Synthetic account: ACCT100042\nRendering provider: Dr Alice Smith | Date of service: 2026-01-16\nPatient: Synthetic encounter 02 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99215 None 1 L400\nHistory and examination\nPlaque psoriasis: plaques on elbows and knees; extent, prior treatments and daily impact reviewed. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 45 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-01-16 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "7998be14-41e8-49c0-a997-6baa96e2873c",
+   "claim_number": "CLM500351",
+   "expected_result": "correct",
+   "billed_lines": [
+    {
+     "cpt": "99214",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "D225"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99214",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 7998be14-41e8-49c0-a997-6baa96e2873c\nClaim: CLM500351 | Synthetic account: ACCT100144\nRendering provider: Dr Alice Smith | Date of service: 2026-01-21\nPatient: Synthetic encounter 03 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99214 None 1 D225\nHistory and examination\nBenign melanocytic nevi of trunk: symmetric stable pigmented lesions without bleeding or change. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 35 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-01-21 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "277bdbf3-9da9-4a58-8694-c1d0ab5bee13",
+   "claim_number": "CLM500623",
+   "expected_result": "missed_modifier",
+   "billed_lines": [
+    {
+     "cpt": "17110",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "B079"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": [
+     "17110"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 277bdbf3-9da9-4a58-8694-c1d0ab5bee13\nClaim: CLM500623 | Synthetic account: ACCT100586\nRendering provider: Dr Alice Smith | Date of service: 2026-02-19\nPatient: Synthetic encounter 04 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n17110 None 1 B079\nHistory and examination\nDermatitis, unspecified: itchy dry patches; no fever, drainage or systemic symptoms. Focused examination was\nperformed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17110 · 1 billed unit(s)\nOne symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw\ncycles. Consent obtained after discussion of pain, blistering, pigment change and recurrence. Aftercare provided.\nNo other benign lesions destroyed.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-02-19 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "e2a742d2-40ca-4ee3-9b34-184e7d274f2f",
+   "claim_number": "CLM500661",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99205",
+     "modifiers": [
+      "25"
+     ],
+     "units": 1,
+     "icd10": [
+      "L700"
+     ]
+    },
+    {
+     "cpt": "17000",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L570"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99205",
+    "procedures": [
+     "17000"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: e2a742d2-40ca-4ee3-9b34-184e7d274f2f\nClaim: CLM500661 | Synthetic account: ACCT100465\nRendering provider: Dr Alice Smith | Date of service: 2026-03-19\nPatient: Synthetic encounter 05 (no real identity)\nVisit status: New patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99205 25 1 L700\n17000 None 1 L570\nHistory and examination\nAcne vulgaris: facial comedones and inflammatory papules; treatment preferences reviewed. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 65 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17000 · 1 billed unit(s)\nActinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles. Consent obtained after\ndiscussion of risks and alternatives; aftercare provided.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-03-19 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "7af0697d-18ce-4461-82b4-b29217dbc867",
+   "claim_number": "CLM500037",
+   "expected_result": "overcoded",
+   "billed_lines": [
+    {
+     "cpt": "99215",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L821"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99214",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 7af0697d-18ce-4461-82b4-b29217dbc867\nClaim: CLM500037 | Synthetic account: ACCT100009\nRendering provider: Dr Alice Smith | Date of service: 2026-04-08\nPatient: Synthetic encounter 06 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99215 None 1 L821\nHistory and examination\nSeborrheic keratosis: waxy stuck-on benign lesions; no suspicious change. Focused examination was performed;\nfindings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 35 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-04-08 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "79782910-1470-47f6-8555-74318f9cf9bc",
+   "claim_number": "CLM500605",
+   "expected_result": "overcoded",
+   "billed_lines": [
+    {
+     "cpt": "99214",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L309"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 79782910-1470-47f6-8555-74318f9cf9bc\nClaim: CLM500605 | Synthetic account: ACCT100426\nRendering provider: Dr Alice Smith | Date of service: 2026-04-17\nPatient: Synthetic encounter 07 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99214 None 1 L309\nHistory and examination\nDermatitis, unspecified: itchy dry patches; no fever, drainage or systemic symptoms. Focused examination was\nperformed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-04-17 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "5a959245-4312-44c0-b405-22e899599481",
+   "claim_number": "CLM500334",
+   "expected_result": "overcoded",
+   "billed_lines": [
+    {
+     "cpt": "99214",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L309"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 5a959245-4312-44c0-b405-22e899599481\nClaim: CLM500334 | Synthetic account: ACCT100121\nRendering provider: Dr Alice Smith | Date of service: 2026-08-06\nPatient: Synthetic encounter 08 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99214 None 1 L309\nHistory and examination\nDermatitis, unspecified: itchy dry patches; no fever, drainage or systemic symptoms. Focused examination was\nperformed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-08-06 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "2b102344-6cc1-49ad-bf06-08c651dd82e5",
+   "claim_number": "CLM500214",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99204",
+     "modifiers": [
+      "25"
+     ],
+     "units": 1,
+     "icd10": [
+      "L570"
+     ]
+    },
+    {
+     "cpt": "17110",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "B079"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99204",
+    "procedures": [
+     "17110"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 2b102344-6cc1-49ad-bf06-08c651dd82e5\nClaim: CLM500214 | Synthetic account: ACCT100565\nRendering provider: Dr Alice Smith | Date of service: 2026-08-11\nPatient: Synthetic encounter 09 (no real identity)\nVisit status: New patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99204 25 1 L570\n17110 None 1 B079\nHistory and examination\nActinic keratosis: rough sun-exposed keratotic papules; lesion sites and skin care reviewed. Focused examination\nwas performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 50 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17110 · 1 billed unit(s)\nOne symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw\ncycles. Consent obtained after discussion of pain, blistering, pigment change and recurrence. Aftercare provided.\nNo other benign lesions destroyed.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-08-11 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "a0643d97-6f9f-46c0-ad0c-7e14b95aef88",
+   "claim_number": "CLM500413",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99215",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L400"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99215",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: a0643d97-6f9f-46c0-ad0c-7e14b95aef88\nClaim: CLM500413 | Synthetic account: ACCT100172\nRendering provider: Dr Alice Smith | Date of service: 2026-09-04\nPatient: Synthetic encounter 10 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99215 None 1 L400\nHistory and examination\nPlaque psoriasis: plaques on elbows and knees; extent, prior treatments and daily impact reviewed. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 45 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Alice Smith | 2026-09-04 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "1c49fd56-9489-4c90-9d51-c1851d68867f",
+   "claim_number": "CLM501139",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99213",
+     "modifiers": [
+      "25"
+     ],
+     "units": 1,
+     "icd10": [
+      "L821"
+     ]
+    },
+    {
+     "cpt": "11102",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "D485"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": [
+     "11102"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 1c49fd56-9489-4c90-9d51-c1851d68867f\nClaim: CLM501139 | Synthetic account: ACCT100480\nRendering provider: Dr Bob Lee | Date of service: 2025-10-28\nPatient: Synthetic encounter 11 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99213 25 1 L821\n11102 None 1 D485\nHistory and examination\nSeborrheic keratosis: waxy stuck-on benign lesions; no suspicious change. Focused examination was performed;\nfindings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 11102 · 1 billed unit(s)\nTangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. Risks and alternatives\ndiscussed; consent obtained. Skin prepared and anesthetized with lidocaine. Tangential tissue sample removed\nwith a blade; hemostasis achieved with aluminum chloride. Specimen sent to pathology, labeled by site. Wound\ncare and result follow-up arranged. No additional biopsy performed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2025-10-28 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "3e84e70d-25aa-415e-970e-f2bca3709759",
+   "claim_number": "CLM501243",
+   "expected_result": "undercoded",
+   "billed_lines": [
+    {
+     "cpt": "99202",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L821"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99203",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 3e84e70d-25aa-415e-970e-f2bca3709759\nClaim: CLM501243 | Synthetic account: ACCT100486\nRendering provider: Dr Bob Lee | Date of service: 2025-11-06\nPatient: Synthetic encounter 12 (no real identity)\nVisit status: New patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99202 None 1 L821\nHistory and examination\nSeborrheic keratosis: waxy stuck-on benign lesions; no suspicious change. Focused examination was performed;\nfindings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 35 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Bob Lee | 2025-11-06 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "9c6631a6-08b3-409c-93a4-7ac41b1c2562",
+   "claim_number": "CLM501352",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99213",
+     "modifiers": [
+      "25"
+     ],
+     "units": 1,
+     "icd10": [
+      "L989"
+     ]
+    },
+    {
+     "cpt": "17000",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L570"
+     ]
+    },
+    {
+     "cpt": "17003",
+     "modifiers": [],
+     "units": 4,
+     "icd10": [
+      "L570"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": [
+     "17000",
+     "17003"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 9c6631a6-08b3-409c-93a4-7ac41b1c2562\nClaim: CLM501352 | Synthetic account: ACCT100524\nRendering provider: Dr Bob Lee | Date of service: 2025-11-19\nPatient: Synthetic encounter 13 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99213 25 1 L989\n17000 None 1 L570\n17003 None 4 L570\nHistory and examination\nSkin disorder, unspecified: localized skin concern remains nonspecific after today’s evaluation; no more specific\ndiagnosis established. Focused examination was performed; findings and concerns were discussed with the\npatient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17000 · 1 billed unit(s)\nActinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles. Consent obtained after\ndiscussion of risks and alternatives; aftercare provided.\nProcedure: 17003 · 4 billed unit(s)\n4 additional distinct actinic keratoses (right temple, left cheek, right cheek and scalp) destroyed with liquid\nnitrogen, two freeze-thaw cycles per lesion. Together with the separately listed first lesion, five actinic keratoses\nwere treated; each site was counted once.\nAuthentication\nElectronically signed: Dr Bob Lee | 2025-11-19 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "2672c4e0-55b3-4cd0-9e67-c86941a5b9ae",
+   "claim_number": "CLM501369",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "99213",
+     "modifiers": [
+      "25"
+     ],
+     "units": 1,
+     "icd10": [
+      "L700"
+     ]
+    },
+    {
+     "cpt": "17110",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "B079"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": [
+     "17110"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 2672c4e0-55b3-4cd0-9e67-c86941a5b9ae\nClaim: CLM501369 | Synthetic account: ACCT100182\nRendering provider: Dr Bob Lee | Date of service: 2025-12-11\nPatient: Synthetic encounter 14 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99213 25 1 L700\n17110 None 1 B079\nHistory and examination\nAcne vulgaris: facial comedones and inflammatory papules; treatment preferences reviewed. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17110 · 1 billed unit(s)\nOne symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw\ncycles. Consent obtained after discussion of pain, blistering, pigment change and recurrence. Aftercare provided.\nNo other benign lesions destroyed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2025-12-11 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "1c2fc299-6730-43b9-bb77-66cdfb742fae",
+   "claim_number": "CLM501029",
+   "expected_result": "undercoded",
+   "billed_lines": [
+    {
+     "cpt": "99212",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L989"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 1c2fc299-6730-43b9-bb77-66cdfb742fae\nClaim: CLM501029 | Synthetic account: ACCT100419\nRendering provider: Dr Bob Lee | Date of service: 2026-01-01\nPatient: Synthetic encounter 15 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99212 None 1 L989\nHistory and examination\nSkin disorder, unspecified: localized skin concern remains nonspecific after today’s evaluation; no more specific\ndiagnosis established. Focused examination was performed; findings and concerns were discussed with the\npatient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nElectronically signed: Dr Bob Lee | 2026-01-01 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "a05178a1-8472-424e-9772-11b1fd106021",
+   "claim_number": "CLM500717",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "11102",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "D485"
+     ]
+    }
+   ],
+   "expected": {
+    "em": null,
+    "procedures": [
+     "11102"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: a05178a1-8472-424e-9772-11b1fd106021\nClaim: CLM500717 | Synthetic account: ACCT100087\nRendering provider: Dr Bob Lee | Date of service: 2026-01-30\nPatient: Synthetic encounter 16 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n11102 None 1 D485\nProcedure: 11102 · 1 billed unit(s)\nTangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. Risks and alternatives\ndiscussed; consent obtained. Skin prepared and anesthetized with lidocaine. Tangential tissue sample removed\nwith a blade; hemostasis achieved with aluminum chloride. Specimen sent to pathology, labeled by site. Wound\ncare and result follow-up arranged. No additional biopsy performed.\nEncounter scope\nVisit limited to the scheduled lesion procedure and its usual associated care. No separate evaluation and\nmanagement service was performed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2026-01-30 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "9c138b27-c918-493a-9d63-39bceea26749",
+   "claim_number": "CLM501127",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "17000",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L570"
+     ]
+    }
+   ],
+   "expected": {
+    "em": null,
+    "procedures": [
+     "17000"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 9c138b27-c918-493a-9d63-39bceea26749\nClaim: CLM501127 | Synthetic account: ACCT100286\nRendering provider: Dr Bob Lee | Date of service: 2026-03-03\nPatient: Synthetic encounter 17 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n17000 None 1 L570\nProcedure: 17000 · 1 billed unit(s)\nActinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles. Consent obtained after\ndiscussion of risks and alternatives; aftercare provided.\nEncounter scope\nVisit limited to the scheduled lesion procedure and its usual associated care. No separate evaluation and\nmanagement service was performed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2026-03-03 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "a8d157df-ff05-4ee2-a97f-104c88b05348",
+   "claim_number": "CLM500878",
+   "expected_result": "missed_modifier",
+   "billed_lines": [
+    {
+     "cpt": "99213",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "D225"
+     ]
+    },
+    {
+     "cpt": "17110",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "B079"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": [
+     "17110"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: a8d157df-ff05-4ee2-a97f-104c88b05348\nClaim: CLM500878 | Synthetic account: ACCT100489\nRendering provider: Dr Bob Lee | Date of service: 2026-05-22\nPatient: Synthetic encounter 18 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99213 None 1 D225\n17110 None 1 B079\nHistory and examination\nBenign melanocytic nevi of trunk: symmetric stable pigmented lesions without bleeding or change. Focused\nexamination was performed; findings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nSeparate evaluation\nThe skin concern described above was evaluated and managed independently of the procedure. This work went\nbeyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are\nseparate from the lesion treatment below.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nProcedure: 17110 · 1 billed unit(s)\nOne symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw\ncycles. Consent obtained after discussion of pain, blistering, pigment change and recurrence. Aftercare provided.\nNo other benign lesions destroyed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2026-05-22 17:00 | Synthetic signature for testing only."
+  },
+  {
+   "id": "6ad0bef8-286e-4d50-b492-0653ea5b3d51",
+   "claim_number": "CLM501396",
+   "expected_result": "documentation_issue",
+   "billed_lines": [
+    {
+     "cpt": "99213",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "L821"
+     ]
+    }
+   ],
+   "expected": {
+    "em": "99213",
+    "procedures": []
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 6ad0bef8-286e-4d50-b492-0653ea5b3d51\nClaim: CLM501396 | Synthetic account: ACCT100104\nRendering provider: Dr Bob Lee | Date of service: 2026-07-17\nPatient: Synthetic encounter 19 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n99213 None 1 L821\nHistory and examination\nSeborrheic keratosis: waxy stuck-on benign lesions; no suspicious change. Focused examination was performed;\nfindings and concerns were discussed with the patient.\nAssessment and plan\nDiscussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care\ninstructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms.\nClinician time\nTotal physician time on the date of service: 25 minutes. This included record review, history and examination,\nindividualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day\ndocumentation. This total excludes staff time and all time spent on separately billed procedures. No additional\nE/M work outside this total is documented.\nAuthentication\nProvider signature: [blank]. Authentication timestamp: [blank]."
+  },
+  {
+   "id": "2e5e3664-cc54-42fe-aa44-6a204a0b0567",
+   "claim_number": "CLM501137",
+   "expected_result": "control_correct",
+   "billed_lines": [
+    {
+     "cpt": "11102",
+     "modifiers": [],
+     "units": 1,
+     "icd10": [
+      "D485"
+     ]
+    }
+   ],
+   "expected": {
+    "em": null,
+    "procedures": [
+     "11102"
+    ]
+   },
+   "note": "SYNTHETIC TEST DATA – NOT A REAL PATIENT\nREVLENS / Summit TEST / Tier 2 synthetic fixture 1\nSummit Dermatology Partners\nOUTPATIENT CHART NOTE · TEST PRACTICE\nEncounter ID: 2e5e3664-cc54-42fe-aa44-6a204a0b0567\nClaim: CLM501137 | Synthetic account: ACCT100466\nRendering provider: Dr Bob Lee | Date of service: 2026-09-04\nPatient: Synthetic encounter 20 (no real identity)\nVisit status: Established patient | Setting: Office\nBilled services (unchanged sample)\nCPT Modifiers Units ICD-10-CM (sample)\n11102 None 1 D485\nProcedure: 11102 · 1 billed unit(s)\nTangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. Risks and alternatives\ndiscussed; consent obtained. Skin prepared and anesthetized with lidocaine. Tangential tissue sample removed\nwith a blade; hemostasis achieved with aluminum chloride. Specimen sent to pathology, labeled by site. Wound\ncare and result follow-up arranged. No additional biopsy performed.\nEncounter scope\nVisit limited to the scheduled lesion procedure and its usual associated care. No separate evaluation and\nmanagement service was performed.\nAuthentication\nElectronically signed: Dr Bob Lee | 2026-09-04 17:00 | Synthetic signature for testing only."
+  }
+ ]
+}

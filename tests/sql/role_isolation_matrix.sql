@@ -314,6 +314,7 @@ begin
    ('enterprise_dashboard', format('select enterprise_dashboard((select id from enterprise_accounts limit 1))::text'), array['admin']),
    ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
    ('get_setting', 'select get_setting(''uploads.max_mb'', 1)::text', array[]::text[]),
+   ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
    ('support_touch_ticket (direct call)', 'select support_touch_ticket()::text', array[]::text[]),
    ('validate_provider (direct call)', 'select validate_provider()::text', array[]::text[])
   ) v(name, sqltxt, allowed) loop

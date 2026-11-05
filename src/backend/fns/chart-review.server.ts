@@ -1,5 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
+import { DEFAULT_ANTHROPIC_MODEL } from "./_shared/ai-models";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
@@ -157,7 +158,7 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   if (!enc) return;
   if (enc.note_status === "unavailable") { await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null }); return; }
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || prompt?.model || "claude-sonnet-4-5";
+  const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || prompt?.model || DEFAULT_ANTHROPIC_MODEL;
   const { data: noteRow } = await db.from("chart_notes").select("deidentified_enc,phi_key_id").eq("sample_encounter_id", encounterId).single();
   const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });

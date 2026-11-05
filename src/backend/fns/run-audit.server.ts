@@ -27,7 +27,7 @@ import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-e
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
-const DEFAULT_NARRATIVE_MODEL = "claude-sonnet-4-5";
+import { DEFAULT_ANTHROPIC_MODEL as DEFAULT_NARRATIVE_MODEL } from "./_shared/ai-models";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
 type Payload = Record<string, any>;   // report payload (see build_report_payload in migration 0011)
