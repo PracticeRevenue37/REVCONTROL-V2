@@ -841,6 +841,13 @@
       "when": 1793894312307,
       "tag": "0119_ai_model_retirement_alert",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1793896901213,
+      "tag": "0120_ai_gateway_model_retirement",
+      "breakpoints": true
     }
   ]
 }
