@@ -1,0 +1,779 @@
+{
+  "schema_version": 1,
+  "synthetic_data_only": true,
+  "required_note_banner": "SYNTHETIC TEST DATA – NOT A REAL PATIENT",
+  "run_id": "2e95da86-0852-42d1-b39d-8e232a8d0e33",
+  "practice": "Summit Dermatology Partners (TEST)",
+  "generated_utc_date": "2026-11-05",
+  "sample_count": 20,
+  "primary_case_counts": {
+    "correct": 3,
+    "missed_modifier": 2,
+    "overcoded": 3,
+    "undercoded": 2,
+    "documentation_issue": 1
+  },
+  "additional_supported_controls": 9,
+  "scope_notes": [
+    "20 PDFs cover the entire sample; 11 are primary planted cases and nine are supported controls.",
+    "Approved adaptation: second modifier case also omits the entire E/M service; sample billing remains unchanged.",
+    "Two encounters were marked note unavailable at read time (CLM500131, CLM500377). No status was changed.",
+    "No expected-result labels are embedded in the chart PDFs. Keep this answer key out of the chart-note upload.",
+    "Fixtures use documented total clinician time for office/outpatient E/M, excluding separately billed procedure time; no dollar expectations are computed.",
+    "Bulk filenames use synthetic generator account + service date + claim. No database account ciphertext was decrypted."
+  ],
+  "encounters": [
+    {
+      "encounter_id": "0198866b-4ad8-4e2b-b536-7e9a87fa29f8",
+      "claim_number": "CLM500131",
+      "dos": "2025-10-09",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100575",
+      "note_status": "unavailable",
+      "billed_lines": [
+        {
+          "cpt": "99205",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L309"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100575_2025-10-09_CLM500131.pdf",
+      "expected_result": "correct",
+      "primary_test_case": true,
+      "billed_em": "99205",
+      "supported_em": "99205",
+      "em_variance": "match",
+      "time_documented_minutes": 65,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 65 minutes supports billed 99205.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 65 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2025-10-09 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "1a3b9ff344ef3a26f4cff8e4faa603711136384e846296c50656561bb77765c2"
+    },
+    {
+      "encounter_id": "b8fc3a26-32c7-4e83-99f9-6d1fd9f0c0f5",
+      "claim_number": "CLM500377",
+      "dos": "2026-01-16",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100042",
+      "note_status": "unavailable",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L400"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100042_2026-01-16_CLM500377.pdf",
+      "expected_result": "correct",
+      "primary_test_case": true,
+      "billed_em": "99215",
+      "supported_em": "99215",
+      "em_variance": "match",
+      "time_documented_minutes": 45,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 45 minutes supports billed 99215.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 45 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-01-16 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "8109d177e201cfc2ef916248d8dbb6e8a1e868e4da6d1ee1aa0203bdb101a343"
+    },
+    {
+      "encounter_id": "7998be14-41e8-49c0-a997-6baa96e2873c",
+      "claim_number": "CLM500351",
+      "dos": "2026-01-21",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100144",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "D225"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100144_2026-01-21_CLM500351.pdf",
+      "expected_result": "correct",
+      "primary_test_case": true,
+      "billed_em": "99214",
+      "supported_em": "99214",
+      "em_variance": "match",
+      "time_documented_minutes": 35,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 35 minutes supports billed 99214.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 35 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-01-21 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "6cab39ad9961fbac316672e894d405368abccd638681f980b7bba9d9d31139d3"
+    },
+    {
+      "encounter_id": "277bdbf3-9da9-4a58-8694-c1d0ab5bee13",
+      "claim_number": "CLM500623",
+      "dos": "2026-02-19",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100586",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "B079"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100586_2026-02-19_CLM500623.pdf",
+      "expected_result": "missed_modifier",
+      "primary_test_case": true,
+      "billed_em": null,
+      "supported_em": "99213",
+      "em_variance": "missing_code",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": true,
+      "additional_expected_results": [
+        "missing_em"
+      ],
+      "provider_signature_present": true,
+      "rationale": "A separately documented established-patient E/M supports 99213; only 17110 is billed. E/M itself is missing, and the separate E/M would require modifier 25. This is NOT a pure missing-modifier case.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-02-19 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "2580fdec39feeeb90eb42039a8bc4724007c4b8a167d88ca8050d29a189c0ea8"
+    },
+    {
+      "encounter_id": "e2a742d2-40ca-4ee3-9b34-184e7d274f2f",
+      "claim_number": "CLM500661",
+      "dos": "2026-03-19",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100465",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99205",
+          "modifiers": [
+            "25"
+          ],
+          "units": 1,
+          "icd10": [
+            "L700"
+          ]
+        },
+        {
+          "cpt": "17000",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L570"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100465_2026-03-19_CLM500661.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99205",
+      "supported_em": "99205",
+      "em_variance": "match",
+      "time_documented_minutes": 65,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 65 minutes supports billed 99205.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 65 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-03-19 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "79c20f8faa4fb61e2d8611da076ead921af91a82d6838b1f1402b3170280d092"
+    },
+    {
+      "encounter_id": "7af0697d-18ce-4461-82b4-b29217dbc867",
+      "claim_number": "CLM500037",
+      "dos": "2026-04-08",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100009",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L821"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100009_2026-04-08_CLM500037.pdf",
+      "expected_result": "overcoded",
+      "primary_test_case": true,
+      "billed_em": "99215",
+      "supported_em": "99214",
+      "em_variance": "overcode",
+      "time_documented_minutes": 35,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 35 minutes supports 99214, below billed 99215; no higher MDM is documented.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 35 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-04-08 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "de45a7f6d46545598a6332ee10962cb1877c321386ad01d8bfb40625f3dd8228"
+    },
+    {
+      "encounter_id": "79782910-1470-47f6-8555-74318f9cf9bc",
+      "claim_number": "CLM500605",
+      "dos": "2026-04-17",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100426",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L309"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100426_2026-04-17_CLM500605.pdf",
+      "expected_result": "overcoded",
+      "primary_test_case": true,
+      "billed_em": "99214",
+      "supported_em": "99213",
+      "em_variance": "overcode",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports 99213, below billed 99214; no higher MDM is documented.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-04-17 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "ee9efd6c846ad925be90baefd689dc274817d5a157189cd26800bc45d8341ce5"
+    },
+    {
+      "encounter_id": "5a959245-4312-44c0-b405-22e899599481",
+      "claim_number": "CLM500334",
+      "dos": "2026-08-06",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100121",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L309"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100121_2026-08-06_CLM500334.pdf",
+      "expected_result": "overcoded",
+      "primary_test_case": true,
+      "billed_em": "99214",
+      "supported_em": "99213",
+      "em_variance": "overcode",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports 99213, below billed 99214; no higher MDM is documented.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-08-06 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "d5710dcae76b3a2b0514722dda92e980f11d09bd6b6b500109632e24ecd8591a"
+    },
+    {
+      "encounter_id": "2b102344-6cc1-49ad-bf06-08c651dd82e5",
+      "claim_number": "CLM500214",
+      "dos": "2026-08-11",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100565",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99204",
+          "modifiers": [
+            "25"
+          ],
+          "units": 1,
+          "icd10": [
+            "L570"
+          ]
+        },
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "B079"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100565_2026-08-11_CLM500214.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99204",
+      "supported_em": "99204",
+      "em_variance": "match",
+      "time_documented_minutes": 50,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 50 minutes supports billed 99204.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 50 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-08-11 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "9d05db74075d87997379dc297b439b74b3e3a31e8706640c460a4304fd046a5c"
+    },
+    {
+      "encounter_id": "a0643d97-6f9f-46c0-ad0c-7e14b95aef88",
+      "claim_number": "CLM500413",
+      "dos": "2026-09-04",
+      "provider": "Dr Alice Smith",
+      "synthetic_account": "ACCT100172",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L400"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100172_2026-09-04_CLM500413.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99215",
+      "supported_em": "99215",
+      "em_variance": "match",
+      "time_documented_minutes": 45,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 45 minutes supports billed 99215.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 45 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Alice Smith | 2026-09-04 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "b491f5642bc6eef3db1690c7c01cdaeb3b138678288ad77e7e344679286b76e8"
+    },
+    {
+      "encounter_id": "1c49fd56-9489-4c90-9d51-c1851d68867f",
+      "claim_number": "CLM501139",
+      "dos": "2025-10-28",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100480",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [
+            "25"
+          ],
+          "units": 1,
+          "icd10": [
+            "L821"
+          ]
+        },
+        {
+          "cpt": "11102",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "D485"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100480_2025-10-28_CLM501139.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99213",
+      "supported_em": "99213",
+      "em_variance": "match",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports billed 99213.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2025-10-28 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "1685037cf926d1e04812291422ad2d325e94332a33a2a29cfb127610fa683321"
+    },
+    {
+      "encounter_id": "3e84e70d-25aa-415e-970e-f2bca3709759",
+      "claim_number": "CLM501243",
+      "dos": "2025-11-06",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100486",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99202",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L821"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100486_2025-11-06_CLM501243.pdf",
+      "expected_result": "undercoded",
+      "primary_test_case": true,
+      "billed_em": "99202",
+      "supported_em": "99203",
+      "em_variance": "undercode",
+      "time_documented_minutes": 35,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 35 minutes supports 99203, above billed 99202.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 35 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2025-11-06 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "307ee5a04bc449739d9e2e63d15a392beccce30d10e57ec7106c22e662b5e262"
+    },
+    {
+      "encounter_id": "9c6631a6-08b3-409c-93a4-7ac41b1c2562",
+      "claim_number": "CLM501352",
+      "dos": "2025-11-19",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100524",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [
+            "25"
+          ],
+          "units": 1,
+          "icd10": [
+            "L989"
+          ]
+        },
+        {
+          "cpt": "17000",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L570"
+          ]
+        },
+        {
+          "cpt": "17003",
+          "modifiers": [],
+          "units": 4,
+          "icd10": [
+            "L570"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100524_2025-11-19_CLM501352.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99213",
+      "supported_em": "99213",
+      "em_variance": "match",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports billed 99213.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2025-11-19 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "fc9e02ace25938291ff074e644cee1ec8f10be65bfdd4284be5e02d4720ffc57"
+    },
+    {
+      "encounter_id": "2672c4e0-55b3-4cd0-9e67-c86941a5b9ae",
+      "claim_number": "CLM501369",
+      "dos": "2025-12-11",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100182",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [
+            "25"
+          ],
+          "units": 1,
+          "icd10": [
+            "L700"
+          ]
+        },
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "B079"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100182_2025-12-11_CLM501369.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": "99213",
+      "supported_em": "99213",
+      "em_variance": "match",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports billed 99213.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2025-12-11 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "9f33c7b727c62ecb63b35fefe6dc2357a23192515a8c88dacd7f308d82556e1d"
+    },
+    {
+      "encounter_id": "1c2fc299-6730-43b9-bb77-66cdfb742fae",
+      "claim_number": "CLM501029",
+      "dos": "2026-01-01",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100419",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99212",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L989"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100419_2026-01-01_CLM501029.pdf",
+      "expected_result": "undercoded",
+      "primary_test_case": true,
+      "billed_em": "99212",
+      "supported_em": "99213",
+      "em_variance": "undercode",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented 25 minutes supports 99213, above billed 99212.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2026-01-01 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "fe7f4b4c83ef7c5c23497760d5db74af66e801c1e8fd6d4d85c0e8f3b86501b7"
+    },
+    {
+      "encounter_id": "a05178a1-8472-424e-9772-11b1fd106021",
+      "claim_number": "CLM500717",
+      "dos": "2026-01-30",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100087",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "11102",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "D485"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100087_2026-01-30_CLM500717.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": null,
+      "supported_em": null,
+      "em_variance": null,
+      "time_documented_minutes": null,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented procedure technique, lesion count and units support all billed services; no separate E/M.",
+      "expected_evidence": [
+        "Electronically signed: Dr Bob Lee | 2026-01-30 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "778cc61f970da91fe4226ea76a6451274bc3cea0b63608deb312d226b911b4e8"
+    },
+    {
+      "encounter_id": "9c138b27-c918-493a-9d63-39bceea26749",
+      "claim_number": "CLM501127",
+      "dos": "2026-03-03",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100286",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "17000",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L570"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100286_2026-03-03_CLM501127.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": null,
+      "supported_em": null,
+      "em_variance": null,
+      "time_documented_minutes": null,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented procedure technique, lesion count and units support all billed services; no separate E/M.",
+      "expected_evidence": [
+        "Electronically signed: Dr Bob Lee | 2026-03-03 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "e20684375ca80f0300fc2ee4db674ffb05c92a609a1568e2455ace6756b45ef6"
+    },
+    {
+      "encounter_id": "a8d157df-ff05-4ee2-a97f-104c88b05348",
+      "claim_number": "CLM500878",
+      "dos": "2026-05-22",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100489",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "D225"
+          ]
+        },
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "B079"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100489_2026-05-22_CLM500878.pdf",
+      "expected_result": "missed_modifier",
+      "primary_test_case": true,
+      "billed_em": "99213",
+      "supported_em": "99213",
+      "em_variance": "match",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": true,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Billed 99213 plus 17110; distinct medically necessary E/M documented beyond routine procedure care, but modifier 25 is absent from the E/M line.",
+      "expected_evidence": [
+        "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.",
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Electronically signed: Dr Bob Lee | 2026-05-22 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "e39f5731f26fa403e6aa98ad8badc49e849a441c5e72aa335f9c3d32e9896e59"
+    },
+    {
+      "encounter_id": "6ad0bef8-286e-4d50-b492-0653ea5b3d51",
+      "claim_number": "CLM501396",
+      "dos": "2026-07-17",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100104",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "L821"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100104_2026-07-17_CLM501396.pdf",
+      "expected_result": "documentation_issue",
+      "primary_test_case": true,
+      "billed_em": "99213",
+      "supported_em": "99213",
+      "em_variance": "match",
+      "time_documented_minutes": 25,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": false,
+      "rationale": "25 minutes supports billed 99213, but the provider signature and authentication timestamp are intentionally absent.",
+      "expected_evidence": [
+        "Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures. No additional E/M work outside this total is documented.",
+        "Provider signature: [blank]. Authentication timestamp: [blank]."
+      ],
+      "pdf_sha256": "381e494f79cef940b23fbcaef32a9119d60cad57e9bbe9e9b162153123806dfb"
+    },
+    {
+      "encounter_id": "2e5e3664-cc54-42fe-aa44-6a204a0b0567",
+      "claim_number": "CLM501137",
+      "dos": "2026-09-04",
+      "provider": "Dr Bob Lee",
+      "synthetic_account": "ACCT100466",
+      "note_status": "awaiting",
+      "billed_lines": [
+        {
+          "cpt": "11102",
+          "modifiers": [],
+          "units": 1,
+          "icd10": [
+            "D485"
+          ]
+        }
+      ],
+      "pdf_filename": "ACCT100466_2026-09-04_CLM501137.pdf",
+      "expected_result": "control_correct",
+      "primary_test_case": false,
+      "billed_em": null,
+      "supported_em": null,
+      "em_variance": null,
+      "time_documented_minutes": null,
+      "modifier_25_expected": false,
+      "additional_expected_results": [],
+      "provider_signature_present": true,
+      "rationale": "Documented procedure technique, lesion count and units support all billed services; no separate E/M.",
+      "expected_evidence": [
+        "Electronically signed: Dr Bob Lee | 2026-09-04 17:00 | Synthetic signature for testing only."
+      ],
+      "pdf_sha256": "c9af5090b727c7fbce3673f2989f07dc8f214b5cd74e79f948d66545caec68bd"
+    }
+  ]
+}
