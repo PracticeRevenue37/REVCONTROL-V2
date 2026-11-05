@@ -5910,6 +5910,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      ai_model_retirements: {
+        Args: never
+        Returns: {
+          model: string
+          retire_on: string
+          tasks: string
+        }[]
+      }
       appeal_default_attachments: { Args: { p_letter: string }; Returns: Json }
       appeal_due_reminders: { Args: never; Returns: number }
       appeal_group_rates: {
