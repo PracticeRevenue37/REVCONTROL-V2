@@ -124,7 +124,7 @@ export default function Exclusions() {
                   {!(notes[c.id] ?? "").trim() && <p className="text-xs">Write how you verified this person to enable both buttons.</p>}
                   {/* Confirm is kept apart and outlined red so it is never clicked in place of Clear; ghost avoids the dashboard flow fill. */}
                   <div className="flex flex-wrap items-center justify-between gap-4"><Button variant="secondary" disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} hint={busyCheck?undefined:"Enter a verification note first"} loading={busyCheck === c.id + "cleared"} onClick={() => review(c, "cleared")}>Clear (different person)</Button>
-                    <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
+                    <Button variant="ghost" className="border-2 border-red-700 text-red-700 hover:bg-red-50" loading={busyCheck === c.id + "confirmed"} disabled={!!busyCheck || !(notes[c.id] ?? "").trim()} hint={busyCheck?undefined:"Enter a verification note first"} onClick={() => setConfirming(c)}>Confirm match (excluded)</Button></div>
                 </div>
               )}
             </Card>
