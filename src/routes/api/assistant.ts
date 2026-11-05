@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { GATEWAY_MODEL } from "@/backend/fns/_shared/ai-models";
 import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 
@@ -153,7 +154,7 @@ export const Route = createFileRoute("/api/assistant")({
           },
         });
         const result = streamText({
-          model: anthropic("anthropic/claude-sonnet-5"),
+          model: anthropic(`anthropic/${GATEWAY_MODEL}`),
           system: `${SYSTEM}\n\n${summary}`,
           maxOutputTokens: 4000,
           maxRetries: 0,
