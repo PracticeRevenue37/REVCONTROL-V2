@@ -20,7 +20,7 @@ function AdminAppeals() {
       <Loadable state={orgs}>{(list) => (
         <div className="space-y-4">
           <div className="max-w-md"><Field label="Practice"><Select value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Choose a practice" options={list.map((o) => [o.id, orgOptionLabel(o)] as [string, string])} /></Field></div>
-          {org && <AppealsWorkbench key={org} orgId={org} />}
+          {org ? <AppealsWorkbench key={org} orgId={org} /> : <p className="text-sm text-slate-500">Choose a practice to see its recoverable denials and appeals.</p>}
         </div>
       )}</Loadable>
     </div>
