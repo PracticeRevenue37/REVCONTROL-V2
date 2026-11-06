@@ -1,4 +1,5 @@
 # Current request
+- [ ] Prepare Recovery service reuse/gaps, additive schema proposal, comparison rules, screens, expected synthetic tests and estimate; plan only, no migrations/build/publish. Separate TEST practice approved; implementation awaits plan approval.
 - [x] Prepare 20 synthetic text PDFs for Tier 2 2e95da86 plus downloadable ZIP and docs/tier2_expected.json; approved combined missing E/M + modifier case explicit. All 20 pages visually inspected (no clipping/overlap); app PDF parser passes 20/20; seven fixture tests pass. Files copies verified ready; no upload, AI call, database change or publish.
 - [x] Approved ICD-10 date fix: effective-dated releases/importer, official FY2026 October/April staged loads with source/checksum, service-date diagnosis selection only. 19 tests pass; read-only zero invalid / ten missing, unspecified unchanged. Applied 0104/0105/0106, source 0106/0107/0108; no publish/golden edits.
 - [ ] Full Summit rerun and all-number comparison waits on authentic user session: no active preview viewer, no admin new-audit action; Fiza must use owner Start audit or sign in to authorized rerun controls. No credentials/security bypass.
