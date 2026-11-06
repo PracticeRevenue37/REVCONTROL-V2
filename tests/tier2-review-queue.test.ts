@@ -10,7 +10,7 @@ beforeAll(async () => { ({ reviewTick, backoffMinutes, consecutiveFails } = awai
 // Fake database: `pending` visits waiting; records every rpc call.
 function fakeDb(pending: number) {
   const rpcs: string[] = [];
-  const chain: any = { update: () => chain, select: () => chain, eq: () => chain, is: () => chain, single: async () => ({ data: { id: "v", org_id: "o", note_status: "unavailable" } }),
+  const chain: any = { like: () => chain, order: () => chain, limit: async () => ({ data: [] }), insert: async () => ({}), update: () => chain, select: () => chain, eq: () => chain, is: () => chain, single: async () => ({ data: { id: "v", org_id: "o", note_status: "unavailable" } }),
     maybeSingle: async () => ({ data: null }), then: (r: any) => r({ count: pending }) };
   const db = { from: () => chain, rpc: async (fn: string) => { rpcs.push(fn); if (fn === "claim_next_chart_visit") return { data: pending-- > 0 ? `v${pending}` : null }; return { data: null }; } };
   return { db: db as unknown as SupabaseClient, rpcs };
