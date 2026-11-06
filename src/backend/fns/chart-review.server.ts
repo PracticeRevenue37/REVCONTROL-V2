@@ -269,8 +269,8 @@ async function handler(req: Request): Promise<Response> {
     if (!owner && !admin) return json({ error: "Audit not found" }, 404);
     const pf = await aiPreflight();
     // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
-    await db.from("audit_log").insert({ actor_id: user.id, org_id: run.org_id, action: pf.ok ? "tier2_ai_preflight_ok" : "tier2_ai_preflight_failed",
-      entity: "audit_runs", entity_id: run.id, meta: { code: pf.code } });
+    await db.from("audit_log").insert({ actor_id: user.id, org_id: run.org_id, action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
+      entity: "audit_runs", entity_id: run.id });
     if (!pf.ok) return json({ error: "AI review is unavailable right now — your notes are saved.", code: pf.code }, 503);
     const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
     if (error) return json({ error: error.message }, 409);
