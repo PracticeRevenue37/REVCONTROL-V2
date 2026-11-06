@@ -67,11 +67,19 @@ export function renderEmail(template: string, d: EmailData, base: string,partner
       { kind: "button", label: "Go to upload center", href: u("/app/upload") },
       { kind: "note", text: "You can also download the signed copy any time from the BAA page or Settings in the portal." },
       { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" }]);
-    case "upload_problem": return mk("One of your uploads needs attention", "One of your uploads needs attention", [
-      { kind: "p", text: `We couldn't finish reading ${d.file_label ? `your ${d.file_label} file` : "a file you uploaded"}.` },
-      { kind: "p", text: d.status === "needs_mapping" ? "Reason: a few columns need to be matched to the fields we expect." : "Reason: the file format or contents could not be read." },
-      { kind: "p", text: d.status === "needs_mapping" ? "How to fix it: open the upload, match the highlighted columns and save." : "How to fix it: export the report again as CSV or Excel from your billing system and upload it." },
-      { kind: "button", label: "Open upload center", href: u("/app/upload") }]);
+    case "upload_problem": {
+      if (d.count == null) return mk("One of your uploads needs attention", "One of your uploads needs attention", [
+        { kind: "p", text: `We couldn't finish reading ${d.file_label ? `your ${d.file_label} file` : "a file you uploaded"}.` },
+        { kind: "p", text: d.status === "needs_mapping" ? "Reason: a few columns need to be matched to the fields we expect." : "Reason: the file format or contents could not be read." },
+        { kind: "p", text: d.status === "needs_mapping" ? "How to fix it: open the upload, match the highlighted columns and save." : "How to fix it: export the report again as CSV or Excel from your billing system and upload it." },
+        { kind: "button", label: "Open upload center", href: u("/app/upload") }]);
+      const n = Number(d.count), total = Math.max(Number(d.total) || n, n);
+      const head = total > 1 ? `${n} of ${total} files in your upload need attention` : "One of your uploads needs attention";
+      return mk(d.follow_up ? `More upload problems: ${head}` : head, head, [
+        { kind: "p", text: d.follow_up ? "More files had problems since our last email. We grouped them here so you get one message." : "We couldn't finish reading some files you uploaded. We grouped them into this one message." },
+        { kind: "p", text: "The Upload Center shows the reason for each file and how to fix it." },
+        { kind: "button", label: "Open upload center", href: u("/app/upload") }]);
+    }
     case "report_ready": return mk("Your free revenue audit is ready", "Your free revenue audit is ready", [
       { kind: "p", text: `The audit report for ${practice} is ready to view in the secure portal.` },
       { kind: "button", label: "View my report", href: u("/app/audits") },

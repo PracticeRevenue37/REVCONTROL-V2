@@ -43,7 +43,7 @@ async function baaAttachment(db: SupabaseClient, orgId: string | null | undefine
 export async function processOutbox(db: SupabaseClient) {
   const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
   const { data: rows } = await db.from("email_outbox").select("id,to_email,template,data,attempts,dedupe_key,org_id")
-    .in("status", ["pending", "failed"]).lt("attempts", 3).order("id").limit(50);
+    .in("status", ["pending", "failed"]).lt("attempts", 3).or(`send_after.is.null,send_after.lte.${new Date().toISOString()}`).order("id").limit(50);
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.

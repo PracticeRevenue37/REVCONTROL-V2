@@ -1512,6 +1512,7 @@ export type Database = {
           error: string | null
           id: number
           org_id: string | null
+          send_after: string | null
           sent_at: string | null
           status: string
           template: string
@@ -1525,6 +1526,7 @@ export type Database = {
           error?: string | null
           id?: number
           org_id?: string | null
+          send_after?: string | null
           sent_at?: string | null
           status?: string
           template: string
@@ -1538,6 +1540,7 @@ export type Database = {
           error?: string | null
           id?: number
           org_id?: string | null
+          send_after?: string | null
           sent_at?: string | null
           status?: string
           template?: string
@@ -6453,6 +6456,10 @@ export type Database = {
           p_template: string
           p_to?: string
         }
+        Returns: undefined
+      }
+      queue_upload_problem: {
+        Args: { p_file_created: string; p_org: string }
         Returns: undefined
       }
       rate_for: {
