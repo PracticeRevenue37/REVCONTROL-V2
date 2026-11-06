@@ -109,3 +109,14 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 
 ## Decisions needed from Sir
 - OCR service hosting (AWS Lambda or Google Cloud Run) and signing that host's BAA before any real patient page is processed.
+
+## On/off switches (6 Nov 2026, Aliza Javed)
+Admin Control Center feature switches (feature_flags table) unless noted:
+- `free_report_trim` — Free practices see only the summary report. **On** (all practices, from 6 Nov 2026 after publish).
+- `repeat_free_audit_check` — NPI/Tax ID repeat free audit check. **Off** (no row = off) until tested in Upload Lab TEST.
+- `summit_demo` — Summit Test-only demo monitoring/recovery. On (allow-list only).
+- `status_page` — public status page. Off.
+- `uploads.accept_real` (engine setting, not a feature switch) — real practices may upload. Off (soft launch); Test practices unaffected.
+- Plan features and limits — admin "Plans & limits" page (step-up + reason, logged).
+- Upload and recovery limits per practice — admin practice page cards (logged).
+- Chart review AI check and back-off — no switch; always on (pauses itself while the AI check fails).
