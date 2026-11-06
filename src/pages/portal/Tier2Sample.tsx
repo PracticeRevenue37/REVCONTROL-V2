@@ -85,7 +85,7 @@ export default function Tier2Sample() {
   };
   const start = async () => {
     setBusy("start"); setMsg(null);
-    try { await rpc("start_chart_review", { p_run: runId }); invoke("chart-review", { action: "review", run_id: runId }).catch(() => null); state.reload(true); }
+    try { await invoke("chart-review", { action: "start", run_id: runId }); state.reload(true); }
     catch (e) { setMsg({ kind: "error", text: errorText(e) }); } finally { setBusy(null); }
   };
 

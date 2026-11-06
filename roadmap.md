@@ -205,3 +205,7 @@
 
 - [x] Repeat free audit detection (business identity + hashes, admin review) — flag repeat_free_audit_check off until go-live OK
 - [x] Recovery limits (min line, monthly cap, deadline skip, display-only fee)
+
+- [x] Tier 2 AI preflight before Start review (0127/0128)
+- [x] OCR rules + "Decisions needed from Sir" recorded
+- [ ] Upload re-upload test — blocked: need Lab TEST practice owner choice (Aliza account or new synthetic)
