@@ -97,7 +97,7 @@ function Team() {
         <Table rows={rows} rowKey={(r) => r.email} columns={[
           { key: "name", header: "Name", render: (r) => r.full_name ?? "-" }, { key: "email", header: "Email" },
           { key: "role", header: "Role", render: (r) => <>{r.role === "practice_owner" ? "Owner" : "Member"}</> },
-          { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : r.inactive ? <Badge tone="slate">Inactive</Badge> : <Badge tone="green">Active</Badge>) },
+          { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : r.inactive ? <Badge tone="gray">Inactive</Badge> : <Badge tone="green">Active</Badge>) },
           ...(owner ? [{ key: "x", header: "", render: (r: Member & { inactive?: boolean }) => r.user_id === ctx?.user_id ? null : <span className="inline-flex gap-1">
             {!r.pending && <Button variant="ghost" className="!px-2 !py-1" onClick={() => setActive(r, !!r.inactive)}>{r.inactive ? "Make active" : "Make inactive"}</Button>}
             <Button variant="ghost" className="!px-2 !py-1 text-red-600" onClick={() => remove(r)}>{r.pending ? "Cancel invite" : "Remove"}</Button></span> }] : [])]} />
