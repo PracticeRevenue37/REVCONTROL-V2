@@ -204,3 +204,4 @@
 - [ ] Re-upload test in a new Upload Lab TEST practice — blocked: needs an owner sign-in decision
 
 - [x] Repeat free audit detection (business identity + hashes, admin review) — flag repeat_free_audit_check off until go-live OK
+- [x] Recovery limits (min line, monthly cap, deadline skip, display-only fee)
