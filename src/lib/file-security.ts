@@ -9,7 +9,12 @@ export type UploadKind = '837P' | '835' | 'CSV' | 'PDF' | 'PNG' | 'JPEG';
 export const NOTE_REJECT_REASONS: Record<string, string> = {
   FILE_SIZE_REJECTED: 'File is empty or larger than 50 MB.',
   ACTIVE_CONTENT_REJECTED: 'File contains a program, web page or script, which is not allowed.',
-  PDF_CONTENT_REJECTED: 'PDF has compressed, scripted, encrypted or embedded parts that cannot be safely checked yet. Export the note as TXT or DOCX.',
+  PDF_CONTENT_REJECTED: 'PDF could not be safely checked.',
+  PDF_ACTIVE_REJECTED: 'PDF contains scripts, auto-run or launch actions, attached files or XFA forms, which are not allowed.',
+  PDF_HIDDEN_REJECTED: 'PDF uses an unusual hidden encoding that cannot be safely checked.',
+  PDF_ENCRYPTED: 'PDF is password-protected or encrypted. Save it again without a password.',
+  PDF_DAMAGED: 'PDF is damaged or incomplete.',
+  PDF_SCANNED: 'Scanned note received and checked as safe. Reading scanned pages by AI is not switched on yet, so it is kept but not reviewed.',
   IMAGE_CONTENT_REJECTED: 'Image file is damaged or incomplete.',
   NOTE_CONTENT_REJECTED: 'File type not recognised. Use PDF (text), DOCX or TXT.',
   TEXT_CONTENT_REJECTED: 'Text file is not plain UTF-8 text or contains control characters.',
