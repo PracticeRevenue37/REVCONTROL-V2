@@ -20,6 +20,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/connections", "Data connections", Plug, ["admin"]],
   ["/admin/provider-duplicates", "Duplicate providers", UserCog, ["admin"]],
   ["/admin/repeat-audits", "Repeat free audits", UserX, ["admin"]],
+  ["/admin/plans", "Plans & limits", SlidersHorizontal, ["admin"]],
   ["/admin/settings", "Settings", SlidersHorizontal, ["admin"]],
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
   ["/admin/users", "Users", Users, ["admin"]],

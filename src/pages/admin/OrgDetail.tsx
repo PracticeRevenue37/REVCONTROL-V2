@@ -1,6 +1,5 @@
 import { TestBadge } from "@/components/ui/TestBadge";
-import { FREE_FEATURES, PAID_EXTRAS, PAID_FEATURES } from "@/lib/plans";
-const MONITORING_TURNS_ON = [...PAID_FEATURES.map((f) => f.label), ...PAID_EXTRAS].join(", ");
+import { FREE_FEATURES, PLAN_LABEL, planOf, type Plan } from "@/lib/plans";
 import { canRemoveSummitDemo } from "@/lib/summit-demo";
 import { canCancelTier2 } from "@/lib/exclusions";
 import { ensureStepUp } from '@/lib/security-client';
@@ -15,7 +14,7 @@ import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { AlertCentre } from "@/components/monitoring/Trends";
 import { ENGINE_LABEL, LEAD_STATUS_LABEL, REPORT_TYPE_LABEL, RUN_STATUS_LABEL, dateTime, usd } from "@/lib/format";
-import { Alert, Badge, Button, Card, Checkbox, Input, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, PageHeader, Select, Table, Textarea } from "@/components/ui";
 
 type Detail = {
   org: Record<string, any>; owner: { name: string; email: string; phone: string } | null;
@@ -95,9 +94,9 @@ export default function OrgDetail() {
             </dl>
             {admin && <div className="mt-3"><Checkbox label="Client (keep data per service agreement)" checked={!!x.org.is_client}
               onChange={(e) => act(() => rpc("admin_set_client", { p_org: orgId, p_is_client: e.target.checked }), "Saved.")} /></div>}
-            {admin && <div className="mt-2"><Checkbox label={`Monitoring plan — currently ${x.org.plan === "monitoring" ? "Monitoring" : "Free"} (identity check and audit log)`} checked={x.org.plan === "monitoring"}
-              onChange={(e) => { const v = e.target.checked ? "monitoring" : "free"; if (window.confirm(v === "monitoring" ? `Move this practice to Monitoring? This turns on: ${MONITORING_TURNS_ON}.` : `Move this practice back to Free? This turns off: ${MONITORING_TURNS_ON}. Their data is kept and reappears if they upgrade again.`)) act(async () => { await ensureStepUp(); return rpc("admin_set_org_plan", { p_org: orgId, p_plan: v }); }, "Saved."); }} />
-              <p className="mt-1 text-xs text-slate-600">Monitoring turns on: {MONITORING_TURNS_ON}. Free always includes: {FREE_FEATURES.join(", ")}. Tier 2 stays a separate request.</p></div>}
+            {admin && <div className="mt-2"><Field label="Plan (identity check and audit log)"><Select value={planOf(x.org.plan)} options={[["free", "Free Audit"], ["essentials", "Essentials"], ["complete", "Complete"]]}
+              onChange={(e) => { const v = e.target.value; if (window.confirm(`Move this practice to ${PLAN_LABEL[v as Plan]}? Features above the plan lock; data is kept and reappears if they upgrade again.`)) act(async () => { await ensureStepUp(); return rpc("admin_set_org_plan", { p_org: orgId, p_plan: v }); }, "Saved."); }} /></Field>
+              <p className="mt-1 text-xs text-slate-600">Free always includes: {FREE_FEATURES.join(", ")}. Plan prices, limits and feature grid: Admin → Plans & limits.</p></div>}
             {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
               onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
             {admin && orgId && <UploadLimitsCard orgId={orgId} />}
@@ -124,7 +123,7 @@ export default function OrgDetail() {
             {admin && x.baa.length > 0 && <Button className="mt-3" variant="secondary" loading={baaBusy} onClick={downloadBaa}>Download signed BAA (PDF)</Button>}
           </Card>
         </div>
-        {x.org.plan === "monitoring" && orgId && <div className="mt-4"><Card title="Monthly monitoring alerts" subtitle="Check these before publishing. The practice sees a month's alerts only after that month's report is published.">
+        {planOf(x.org.plan) === "complete" && orgId && <div className="mt-4"><Card title="Monthly monitoring alerts" subtitle="Check these before publishing. The practice sees a month's alerts only after that month's report is published.">
           <AlertCentre orgId={orgId} compact /></Card></div>}
 
         <Card title="Audit runs" className="mt-6">

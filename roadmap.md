@@ -209,3 +209,4 @@
 - [x] Tier 2 AI preflight before Start review (0127/0128)
 - [x] OCR rules + "Decisions needed from Sir" recorded
 - [ ] Upload re-upload test — blocked: need Lab TEST practice owner choice (Aliza account or new synthetic)
+- [ ] Plans: free report trimming (server), per-plan usage limits (letters, scrubber, Tier 2, seats, chat), 12-month free audit limit, isolation-matrix probes — next step

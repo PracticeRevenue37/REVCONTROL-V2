@@ -33,7 +33,7 @@ export function PublicLayout() {
 
   useEffect(() => { captureUtm(loc.search); loadMarketingTags(loc.pathname); setOpen(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
 
-  const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]];
+  const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/pricing", "Pricing"], ["/security", "Security"]];
   const path = (resolvedPath || loc.pathname).replace(/\/+$/, "") || "/";
   const auth = AUTH_ROUTES.includes(path);
   const bare = BARE_ROUTES.includes(path);
@@ -79,7 +79,7 @@ export function PublicLayout() {
             <nav aria-label="Product">
               <h3 className="text-sm font-semibold text-white">Product</h3>
               <ul className="mt-4 space-y-2.5">
-                {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/security", "Security"]].map(([to, label]) => (
+                {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/pricing", "Pricing"], ["/security", "Security"]].map(([to, label]) => (
                   <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
                 ))}
               </ul>

@@ -3307,6 +3307,51 @@ export type Database = {
           },
         ]
       }
+      plan_features: {
+        Row: {
+          feature_key: string
+          in_complete: boolean
+          in_essentials: boolean
+          label: string
+          path_regex: string | null
+        }
+        Insert: {
+          feature_key: string
+          in_complete?: boolean
+          in_essentials?: boolean
+          label: string
+          path_regex?: string | null
+        }
+        Update: {
+          feature_key?: string
+          in_complete?: boolean
+          in_essentials?: boolean
+          label?: string
+          path_regex?: string | null
+        }
+        Relationships: []
+      }
+      plan_settings: {
+        Row: {
+          limits: Json
+          plan: string
+          price_label: string
+          updated_at: string
+        }
+        Insert: {
+          limits?: Json
+          plan: string
+          price_label?: string
+          updated_at?: string
+        }
+        Update: {
+          limits?: Json
+          plan?: string
+          price_label?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -6109,6 +6154,10 @@ export type Database = {
         Args: { p_category: string; p_engine: string; p_text: string }
         Returns: undefined
       }
+      admin_save_plan_settings: {
+        Args: { p_features: Json; p_reason: string; p_settings: Json }
+        Returns: undefined
+      }
       admin_save_specialty_rule: {
         Args: {
           p_active: boolean
@@ -6637,6 +6686,8 @@ export type Database = {
       ops_health_snapshot: { Args: never; Returns: Json }
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
       owner_email: { Args: { p_org: string }; Returns: string }
+      plan_allows: { Args: { p_feature: string }; Returns: boolean }
+      plan_current: { Args: never; Returns: string }
       plan_paid_ok: { Args: never; Returns: boolean }
       plan_pre_request: { Args: never; Returns: undefined }
       purge_org_phi: {
