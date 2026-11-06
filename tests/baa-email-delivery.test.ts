@@ -8,7 +8,7 @@ import { processOutbox } from '../src/backend/fns/send-email.server';
 
 describe('BAA signed email', () => {
   it('attaches the signed BAA PDF copy, and keeps signer details out of the email body', async () => {
-    const chain = { in: () => chain, lt: () => chain, order: () => chain,
+    const chain = { in: () => chain, lt: () => chain, or: () => chain, order: () => chain,
       limit: async () => ({ data: [{ id: 1, to_email: 'synthetic@example.test', template: 'baa_signed', org_id: 'org-1',
         attempts: 0, data: { signer: 'Patient, Test 0115' } }] }) };
     const one = (row: object) => { const q: any = { select: () => q, eq: () => q, order: () => q, limit: () => q, maybeSingle: async () => ({ data: row }) }; return q; };
