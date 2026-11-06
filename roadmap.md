@@ -198,3 +198,5 @@
 - [x] Chart-note PDFs: deep inspect compressed PDFs, accept scanned, test samples (Fiza)
 - [x] Answer: 44 rejected notes vs 2e95da86 state; does upload start AI review (Fiza)
 - [x] Prepare isolation matrix in GitHub checks + reader fuzz tests (Aliza a,d)
+
+- [x] Group upload-problem emails (batch, 30-min follow-up, 5/day) — Aliza
