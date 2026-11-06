@@ -57,8 +57,8 @@ INSERT INTO organizations(id, name, group_npi, tax_id_last4, contact_consent_ip)
 DO $$ BEGIN
   PERFORM seed('00000000-0000-0000-0000-0000000000a1', array['2000000001','2000000002','2000000003'], 20);
   ASSERT start_as('00000000-0000-0000-0000-0000000000a1') = 'queued', 'first free audit runs';
-  ASSERT (SELECT count(*) FROM free_audit_fingerprints WHERE org_id = '00000000-0000-0000-0000-0000000000a1') = 1 + 1 + 3 + 23, 'fingerprints stored';
-  ASSERT NOT EXISTS (SELECT 1 FROM free_audit_fingerprints WHERE value_hash LIKE '%1111111111%' OR value_hash LIKE '%1234%'), 'only hashes stored';
+  ASSERT (SELECT count(*) FROM free_audit_fingerprints WHERE org_id = '00000000-0000-0000-0000-0000000000a1') = 1 + 1 + 3 + 20, 'fingerprints stored';
+  ASSERT NOT EXISTS (SELECT 1 FROM free_audit_fingerprints WHERE value_hash !~ '^[0-9a-f]{64}$'), 'only hashes stored';
 END $$;
 
 INSERT INTO organizations(id, name, group_npi, tax_id_last4, contact_consent_ip, plan, is_test) VALUES
