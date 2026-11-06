@@ -6390,6 +6390,10 @@ export type Database = {
         Args: { p_detail?: string; p_kind: string }
         Returns: boolean
       }
+      claim_upload_slot: {
+        Args: { p_file: string; p_org: string }
+        Returns: boolean
+      }
       confirm_payer_mapping: {
         Args: { p_payer: string; p_standard: string }
         Returns: undefined
