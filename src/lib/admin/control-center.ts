@@ -20,6 +20,7 @@ export const ALERT_TYPES = [
   { kind: 'failed_audit_run', label: 'Failed audit run' }, { kind: 'queue_stale', label: 'Queue waiting > 15 min' },
   { kind: 'email_delivery_low', label: 'Email delivery < 90%' }, { kind: 'failed_logins_account', label: '10+ failed sign-ins' },
   { kind: 'reference_overdue', label: 'Reference data overdue' }, { kind: 'ai_errors', label: 'AI service errors' },
+  { kind: 'email_daily_limit_near', label: '400+ emails in 24 h' },
 ] as const;
 /** Hourly login counts (UTC) for one day, split into successful and failed. */
 export function hourlyLogins(events: EventRow[], date: string) {
