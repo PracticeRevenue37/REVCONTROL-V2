@@ -93,6 +93,10 @@ export function renderEmail(template: string, d: EmailData, base: string,partner
       { kind: "p", text: "Upload your payment, charge and A/R reports and we'll build your free audit. " + REPORT_TIMING },
       { kind: "button", label: "Upload reports", href: u("/app/upload") },
       { kind: "p", text: "Not sure which reports to export? We're happy to help — book a guided session from the portal or reply to this email." }]);
+    case "repeat_audit_declined": return mk("About your free audit request", "About your free audit request", [
+      { kind: "p", text: `Our team reviewed the free audit request for ${practice}. We're not able to run another free audit for this practice right now.` },
+      { kind: "p", text: "Monthly monitoring keeps checking your revenue every month. Reply to this email or open the portal to talk to us." },
+      { kind: "button", label: "Open the portal", href: u("/app") }]);
     case "reaudit_due": return mk("Time for your 90-day re-audit", "Time for your 90-day re-audit", [
       { kind: "p", text: "It has been 90 days since your documentation audit. A re-audit shows how much has improved." },
       { kind: "button", label: "Start the re-audit", href: u("/app/audits") }]);
@@ -134,5 +138,5 @@ export function renderEmail(template: string, d: EmailData, base: string,partner
 }
 
 export const EMAIL_TEMPLATES = ["welcome", "baa_signed", "upload_problem", "report_ready", "tier2_report_ready", "sample_ready", "reminder_upload",
-  "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline", "monitoring_summary", "admin_monitoring_review"] as const;
+  "repeat_audit_declined", "reaudit_due", "invite", "security_lockout", "mfa_enabled", "mfa_disabled", "mfa_reset", "mfa_recovery_used", "password_changed", "admin_alert", "admin_new_signup", "appeal_deadline", "monitoring_summary", "admin_monitoring_review"] as const;
 export const SAMPLE_DATA: EmailData = { practice: "Harborlight Hearing Center", role: "staff", inviter: "Dana Lee", status: "needs_mapping", file_label: "charge detail", title: "Reference data overdue", message: "Reference tables have not been refreshed in 30 days." };
