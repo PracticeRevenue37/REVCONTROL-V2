@@ -19,6 +19,7 @@ import { Route as PublicFreeAuditRouteImport } from './routes/_public.free-audit
 import { Route as PublicLoginRouteImport } from './routes/_public.login'
 import { Route as PublicMfaRouteImport } from './routes/_public.mfa'
 import { Route as PublicMfaChallengeRouteImport } from './routes/_public.mfa-challenge'
+import { Route as PublicPricingRouteImport } from './routes/_public.pricing'
 import { Route as PublicPrivacyRouteImport } from './routes/_public.privacy'
 import { Route as PublicResetRouteImport } from './routes/_public.reset'
 import { Route as PublicResetPasswordRouteImport } from './routes/_public.reset-password'
@@ -36,6 +37,7 @@ import { Route as AdminConnectionsRouteImport } from './routes/admin.connections
 import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
 import { Route as AdminEnterpriseRouteImport } from './routes/admin.enterprise'
 import { Route as AdminExclusionsRouteImport } from './routes/admin.exclusions'
+import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminProductRouteImport } from './routes/admin.product'
 import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
@@ -144,6 +146,11 @@ const PublicMfaChallengeRoute = PublicMfaChallengeRouteImport.update({
   path: '/mfa-challenge',
   getParentRoute: () => PublicRoute,
 } as any)
+const PublicPricingRoute = PublicPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -227,6 +234,11 @@ const AdminEnterpriseRoute = AdminEnterpriseRouteImport.update({
 const AdminExclusionsRoute = AdminExclusionsRouteImport.update({
   id: '/exclusions',
   path: '/exclusions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlansRoute = AdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminProductRoute = AdminProductRouteImport.update({
@@ -534,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
   '/mfa-challenge': typeof PublicMfaChallengeRoute
+  '/pricing': typeof PublicPricingRoute
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -550,6 +563,7 @@ export interface FileRoutesByFullPath {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/plans': typeof AdminPlansRoute
   '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -617,6 +631,7 @@ export interface FileRoutesByTo {
   '/login': typeof PublicLoginRoute
   '/mfa': typeof PublicMfaRoute
   '/mfa-challenge': typeof PublicMfaChallengeRoute
+  '/pricing': typeof PublicPricingRoute
   '/privacy': typeof PublicPrivacyRoute
   '/reset': typeof PublicResetRoute
   '/reset-password': typeof PublicResetPasswordRoute
@@ -632,6 +647,7 @@ export interface FileRoutesByTo {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/plans': typeof AdminPlansRoute
   '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -704,6 +720,7 @@ export interface FileRoutesById {
   '/_public/login': typeof PublicLoginRoute
   '/_public/mfa': typeof PublicMfaRoute
   '/_public/mfa-challenge': typeof PublicMfaChallengeRoute
+  '/_public/pricing': typeof PublicPricingRoute
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/reset': typeof PublicResetRoute
   '/_public/reset-password': typeof PublicResetPasswordRoute
@@ -720,6 +737,7 @@ export interface FileRoutesById {
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/enterprise': typeof AdminEnterpriseRoute
   '/admin/exclusions': typeof AdminExclusionsRoute
+  '/admin/plans': typeof AdminPlansRoute
   '/admin/product': typeof AdminProductRoute
   '/admin/prompts': typeof AdminPromptsRoute
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
@@ -793,6 +811,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mfa'
     | '/mfa-challenge'
+    | '/pricing'
     | '/privacy'
     | '/reset'
     | '/reset-password'
@@ -809,6 +828,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/plans'
     | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -876,6 +896,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mfa'
     | '/mfa-challenge'
+    | '/pricing'
     | '/privacy'
     | '/reset'
     | '/reset-password'
@@ -891,6 +912,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/plans'
     | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -962,6 +984,7 @@ export interface FileRouteTypes {
     | '/_public/login'
     | '/_public/mfa'
     | '/_public/mfa-challenge'
+    | '/_public/pricing'
     | '/_public/privacy'
     | '/_public/reset'
     | '/_public/reset-password'
@@ -978,6 +1001,7 @@ export interface FileRouteTypes {
     | '/admin/contracts'
     | '/admin/enterprise'
     | '/admin/exclusions'
+    | '/admin/plans'
     | '/admin/product'
     | '/admin/prompts'
     | '/admin/provider-duplicates'
@@ -1135,6 +1159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicMfaChallengeRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_public/pricing': {
+      id: '/_public/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PublicPricingRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/privacy': {
       id: '/_public/privacy'
       path: '/privacy'
@@ -1252,6 +1283,13 @@ declare module '@tanstack/react-router' {
       path: '/exclusions'
       fullPath: '/admin/exclusions'
       preLoaderRoute: typeof AdminExclusionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/plans': {
+      id: '/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AdminPlansRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/product': {
@@ -1685,6 +1723,7 @@ interface PublicRouteChildren {
   PublicLoginRoute: typeof PublicLoginRoute
   PublicMfaRoute: typeof PublicMfaRoute
   PublicMfaChallengeRoute: typeof PublicMfaChallengeRoute
+  PublicPricingRoute: typeof PublicPricingRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResetRoute: typeof PublicResetRoute
   PublicResetPasswordRoute: typeof PublicResetPasswordRoute
@@ -1703,6 +1742,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicLoginRoute: PublicLoginRoute,
   PublicMfaRoute: PublicMfaRoute,
   PublicMfaChallengeRoute: PublicMfaChallengeRoute,
+  PublicPricingRoute: PublicPricingRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResetRoute: PublicResetRoute,
   PublicResetPasswordRoute: PublicResetPasswordRoute,
@@ -1726,6 +1766,7 @@ interface AdminRouteChildren {
   AdminContractsRoute: typeof AdminContractsRoute
   AdminEnterpriseRoute: typeof AdminEnterpriseRoute
   AdminExclusionsRoute: typeof AdminExclusionsRoute
+  AdminPlansRoute: typeof AdminPlansRoute
   AdminProductRoute: typeof AdminProductRoute
   AdminPromptsRoute: typeof AdminPromptsRoute
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
@@ -1753,6 +1794,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContractsRoute: AdminContractsRoute,
   AdminEnterpriseRoute: AdminEnterpriseRoute,
   AdminExclusionsRoute: AdminExclusionsRoute,
+  AdminPlansRoute: AdminPlansRoute,
   AdminProductRoute: AdminProductRoute,
   AdminPromptsRoute: AdminPromptsRoute,
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
