@@ -5,16 +5,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { renderEmail } from "@/lib/email-templates";
 
-const hasPg = (() => { try { execSync("command -v initdb pg_ctl psql", { stdio: "ignore" }); return true; } catch { return false; } })();
+// Postgres refuses root; CI runs this as a normal user.
+const hasPg = process.getuid?.() !== 0 && (() => { try { execSync("command -v initdb pg_ctl psql", { stdio: "ignore" }); return true; } catch { return false; } })();
 const migration = resolve("drizzle/migrations", readdirSync("drizzle/migrations").find((f) => f.endsWith("_group_upload_problem_emails.sql"))!);
 
 describe("upload-problem email grouping", () => {
   it.skipIf(!hasPg)("44 rejected files in one upload -> 1 email; 30-min follow-up; max 5/day (scratch Postgres)", () => {
     const dir = mkdtempSync(join(tmpdir(), "pggroup-")), sock = dir;
-    // Postgres refuses root; the sandbox runs as root, CI does not.
-    const root = process.getuid?.() === 0;
-    if (root) execSync(`chmod 777 ${dir} && chmod o+r tests/sql/upload_problem_grouping.sql ${migration}`);
-    const run = (c: string) => execSync(root ? `runuser -u nobody -- sh -c ${JSON.stringify(c)}` : c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const run = (c: string) => execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     run(`initdb -D ${dir}/d -A trust -U postgres >/dev/null`);
     run(`pg_ctl -D ${dir}/d -o "-k ${sock} -c listen_addresses=''" -w start >/dev/null`);
     try {
