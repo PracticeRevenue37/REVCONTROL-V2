@@ -86,9 +86,10 @@ describe('Upload findings', () => {
     const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
     expect(inspectUpload(readUploadArchive(all)[0].read!())).toBe('CSV');
   });
-  it('rejects traversal, >50 files, >500 MB, zip bombs and passwords; skips nested ZIPs', () => {
+  it('rejects traversal, >100 files, >500 MB, zip bombs and passwords; skips nested ZIPs', () => {
     expect(() => readUploadArchive(zipSync({ '../claims.csv': strToU8(csv) }))).toThrow('ZIP_PATH_REJECTED');
-    expect(() => readUploadArchive(zipSync(Object.fromEntries(Array.from({length:51}, (_,i) => [`${i}.csv`, strToU8(csv)]))))).toThrow('ZIP_TOO_MANY_MEMBERS');
+    expect(() => readUploadArchive(zipSync(Object.fromEntries(Array.from({length:101}, (_,i) => [`${i}.csv`, strToU8(csv)]))))).toThrow('ZIP_TOO_MANY_MEMBERS');
+    expect(() => readUploadArchive(zipSync(Object.fromEntries(Array.from({length:100}, (_,i) => [`${i}.csv`, strToU8(csv)]))))).not.toThrow();
     expect(() => readUploadArchive(zipSync({ 'bomb.csv': new Uint8Array(10 * 1024 * 1024) }))).toThrow('ZIP_RATIO_REJECTED');
     const big = zipSync({ 'a.csv': strToU8(csv) }, { level: 0 });
     new DataView(big.buffer).setUint32(centralAt(big) + 24, 500 * 1024 * 1024 + 1, true);
