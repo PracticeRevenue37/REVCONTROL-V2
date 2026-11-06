@@ -11,11 +11,14 @@ const migration = resolve("drizzle/migrations", readdirSync("drizzle/migrations"
 describe("upload-problem email grouping", () => {
   it.skipIf(!hasPg)("44 rejected files in one upload -> 1 email; 30-min follow-up; max 5/day (scratch Postgres)", () => {
     const dir = mkdtempSync(join(tmpdir(), "pggroup-")), sock = dir;
-    const run = (c: string) => execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    // Postgres refuses root; the sandbox runs as root, CI does not.
+    const root = process.getuid?.() === 0;
+    if (root) execSync(`chmod 777 ${dir} && chmod o+r tests/sql/upload_problem_grouping.sql ${migration}`);
+    const run = (c: string) => execSync(root ? `runuser -u nobody -- sh -c ${JSON.stringify(c)}` : c, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     run(`initdb -D ${dir}/d -A trust -U postgres >/dev/null`);
     run(`pg_ctl -D ${dir}/d -o "-k ${sock} -c listen_addresses=''" -w start >/dev/null`);
     try {
-      const out = run(`psql -h ${sock} -U postgres -X -q -v ON_ERROR_STOP=1 -v migration=${migration} -f tests/sql/upload_problem_grouping.sql`);
+      const out = run(`psql -h ${sock} -U postgres -X -q -v ON_ERROR_STOP=1 -v migration=${migration} -f ${resolve("tests/sql/upload_problem_grouping.sql")}`);
       expect(out).toContain("UPLOAD PROBLEM GROUPING PASSED");
     } finally { run(`pg_ctl -D ${dir}/d -m immediate stop >/dev/null`); }
   }, 60_000);
