@@ -848,6 +848,13 @@
       "when": 1793896901213,
       "tag": "0120_ai_gateway_model_retirement",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1793976838118,
+      "tag": "0121_email_outbox_expire_stale_failed",
+      "breakpoints": true
     }
   ]
 }

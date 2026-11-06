@@ -2,7 +2,7 @@
 // At most one alert per type per day (sendAlert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed', 'email_daily_limit_near'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
@@ -11,6 +11,8 @@ export type HealthSnapshot = {
 };
 
 export const EMAIL_MIN_SAMPLE = 5;
+// shortcut: assumes a regular Gmail account (~500/day); raise when the sender moves to its own domain.
+export const EMAIL_DAILY_WARN = 400;
 export function emailDeliveryRate(s: Pick<HealthSnapshot, 'email_sent_24h' | 'email_failed_24h'>): number | null {
   const total = s.email_sent_24h + s.email_failed_24h;
   return total ? s.email_sent_24h / total : null;
@@ -23,6 +25,7 @@ export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: s
   if (s.queue_stale > 0) out.push({ kind: 'queue_stale', message: `${s.queue_stale} audit job(s) have been waiting more than 15 minutes.` });
   const rate = emailDeliveryRate(s);
   if (rate !== null && rate < 0.9 && s.email_sent_24h + s.email_failed_24h >= EMAIL_MIN_SAMPLE) out.push({ kind: 'email_delivery_low', message: `Email delivery was ${Math.round(rate * 100)}% in the last 24 hours (below 90%).` });
+  if (s.email_sent_24h >= EMAIL_DAILY_WARN) out.push({ kind: 'email_daily_limit_near', message: `${s.email_sent_24h} emails were sent in the last 24 hours (warning at ${EMAIL_DAILY_WARN}; Gmail allows about 500 a day).` });
   if (s.failed_login_peak_1h >= 10) out.push({ kind: 'failed_logins_account', message: `One account had ${s.failed_login_peak_1h} failed sign-ins in the last hour.` });
   if (s.reference_overdue > 0) out.push({ kind: 'reference_overdue', message: `${s.reference_overdue} reference data set(s) are overdue for refresh.` });
   if (s.ai_errors_1h > 0) out.push({ kind: 'ai_errors', message: `The AI service returned ${s.ai_errors_1h} error(s) in the last hour.` });
@@ -38,10 +41,10 @@ export function samKeyAlert(code: string | null): string | null {
 
 const TITLES: Record<AlertKind, string> = {
   failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
-  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention', reference_reload_failed: 'Exclusion list reload failed',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention', reference_reload_failed: 'Exclusion list reload failed', email_daily_limit_near: 'Email sending near daily limit',
 };
 const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference',
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference', email_daily_limit_near: '/admin/settings',
 };
 
 // Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.

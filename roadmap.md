@@ -1,4 +1,5 @@
 # Current request
+- [x] Nov 6 email decisions: 400/24h Gmail warning + test; 208 stale failed emails expired (0121/source 0122) with audit note; 44-sent report. Not published.
 - [x] Prepare Recovery service reuse/gaps, additive schema proposal, comparison rules, screens, expected synthetic tests and estimate; plan only, no migrations/build/publish. Separate TEST practice approved; implementation awaits plan approval.
 - [ ] Implement approved Recovery service: expected answers saved first; database/schema/access/accounting work blocked on disposable test stack (Docker and TEST targets absent). No live migrations or Summit changes.
 - [x] Prepare 20 synthetic text PDFs for Tier 2 2e95da86 plus downloadable ZIP and docs/tier2_expected.json; approved combined missing E/M + modifier case explicit. All 20 pages visually inspected (no clipping/overlap); app PDF parser passes 20/20; seven fixture tests pass. Files copies verified ready; no upload, AI call, database change or publish.
