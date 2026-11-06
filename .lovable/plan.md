@@ -36,7 +36,7 @@ Shared calculator only; no second pricing engine or audit changes.
 - Fee = eligible cash × percentage, rounded per allocated line to cents, then summed. Monthly statements may show multiple fee versions.
 - Recoupments create signed cash reversals and credits at the original rate. Issued statements are immutable; subsequent statements carry credits/negative balances. No Stripe, collection or automatic financial email.
 
-Approval must cover minimum boundary, percentage timing/range, partial cash, rounding and credits. Payer factors must be supplied, not guessed.
+Approve minimum, fee timing/range, partial cash, rounding and credits; supply payer factors.
 
 ## Screens
 - Admin Contracts: practice/payer, preview counts/reasons, fixed/% Medicare/locality/dates, activation and version history; service/audit separation.
@@ -46,7 +46,7 @@ Approval must cover minimum boundary, percentage timing/range, partial cash, rou
 - Statements in Recovery: admin preview/issue, practice list/detail, lines/totals/rates/credits and frozen CSV/PDF; mask PHI, omit notes and audit downloads.
 
 ## Tables and migrations proposed
-Eight new tables; final columns/SQL follow approval. Import preview is transient; save accepted versions atomically and audit counts.
+Eight proposed tables; SQL follows approval. Preview then atomically save accepted versions and audit counts.
 | Table | Purpose |
 |---|---|
 | recovery_service_settings | Entitlement, service dates, required minimum |
@@ -82,4 +82,4 @@ Run disposable-database unit/integration/SQL and separate TEST-practice flows; e
 ## Estimate and verification limits
 **5–7 engineering weeks after approval/payer terms**, covering contracts/access, immutable ingestion, worklist/Appeals/Recovery, accounting/statements and regression/security checks. BAA approvals, connector enrollment, missing payer rules or blocked testing extend calendar time.
 
-Source review only; live schema/BAAs/connector coverage/new flows unverified. No feature tests run, SQL applied, app built or site published. Planning files: this plan, project record, roadmap and requirement memory. Implementation awaits approval.
+Source review only; live schema/BAAs/connector coverage/new flows unverified. No feature tests run, SQL applied, app built or site published. Only plan/record/roadmap/memory changed. Approval required.
