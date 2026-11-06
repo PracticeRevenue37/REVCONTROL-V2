@@ -200,3 +200,5 @@
 - [x] Prepare isolation matrix in GitHub checks + reader fuzz tests (Aliza a,d)
 
 - [x] Group upload-problem emails (batch, 30-min follow-up, 5/day) — Aliza
+- [x] Upload limits, batches, queue, admin override — Fiza
+- [ ] Re-upload test in a new Upload Lab TEST practice — blocked: needs an owner sign-in decision
