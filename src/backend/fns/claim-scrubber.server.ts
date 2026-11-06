@@ -5,7 +5,7 @@ import { currentKeyId,encryptWithCurrent } from './_shared/phi-keys.server';
 import { inspectUpload } from '@/lib/file-security';
 import { draftSchema,draftLineSchema,type DraftInput } from '@/lib/claims/input';
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-async function must<T>(p:PromiseLike<{data:T;error:unknown}>):Promise<T>{const r=await p;if(r.error)throw new Error('SCRUB_REQUEST_FAILED');return r.data;}
+async function must<T>(p:PromiseLike<{data:T;error:unknown}>):Promise<T>{const r=await p;if(r.error){const m=String((r.error as {message?:string}).message??'');throw new Error(/PLAN_LIMIT:/.test(m)?m.replace(/^.*?PLAN_LIMIT:\s*/s,'PLAN_LIMIT:'):'SCRUB_REQUEST_FAILED');}return r.data;}
 export async function parseDrafts(bytes:Uint8Array):Promise<DraftInput[]> {
  const kind=inspectUpload(bytes);if(!['837P','CSV'].includes(kind))throw new Error('SCRUB_FORMAT_REJECTED');
  const {parse837P,parseCsv,mapColumns,parseDate,splitCodes,parseMoney,tokenizeX12}=await import('./parse-file.server');
@@ -40,7 +40,7 @@ export async function processScrubFile(db:SupabaseClient,fileId:string):Promise<
   const count=await must(db.rpc('scrub_ingest',{p_file:fileId,p_claims:inputs,p_actor:file.uploaded_by}));const batch=await must(db.from('scrub_batches').select('id').eq('file_id',fileId).single());
   if(!batch)throw new Error('SCRUB_BATCH_UNAVAILABLE');const claims=await must(db.from('scrub_claims').select('id').eq('batch_id',batch.id));for(const c of claims??[])await must(db.rpc('scrub_evaluate',{p_claim:c.id}));
   await must(db.from('files').update({status:'parsed',validation_status:'validated',row_count:count,error:null}).eq('id',fileId));return{status:'parsed',rows:Number(count)};
- }catch{await db.from('files').update({status:'failed',error:{message:'Claim check failed. Verify CSV columns, dates and format, then retry.'}}).eq('id',fileId);throw new Error('SCRUB_PROCESS_FAILED');}
+ }catch(e){const lim=e instanceof Error&&e.message.startsWith('PLAN_LIMIT:')?e.message.slice(11):null;await db.from('files').update({status:'failed',error:{message:lim??'Claim check failed. Verify CSV columns, dates and format, then retry.',...(lim?{code:'plan_limit'}:{})}}).eq('id',fileId);throw new Error('SCRUB_PROCESS_FAILED');}
 }
 export async function handleScrubber(request:Request):Promise<Response>{
  const auth=await authenticatedSecurity(request);if(!auth)return reply({error:'Please sign in again.'},401);if(!['practice_owner','practice_member','coder','admin'].includes(auth.ctx.role??''))return reply({error:'Not allowed.'},403);
