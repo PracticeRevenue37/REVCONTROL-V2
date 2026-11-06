@@ -48,7 +48,7 @@ pass "Enterprise access"
 
 out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/role_isolation_matrix.sql" 2>&1)
 echo "$out" > "${RUNNER_TEMP:-/tmp}/isolation-matrix.txt"
-echo "| Isolation matrix counts | $(echo "$out" | grep -c ',PASS$') pass / $(echo "$out" | grep -c ',FAIL$') fail / $(echo "$out" | grep -c ',INFO$') info | |" >> "$SUMMARY"
+echo "| Isolation matrix counts (fails, passes, info, skipped) | $(echo "$out" | grep SUMMARY | head -1 | tr '|' ' ') | |" >> "$SUMMARY"
 echo "$out" | grep -q "ISOLATION MATRIX PASSED" || fail "Isolation matrix" "$(echo "$out" | grep ',FAIL$' | head -3 | tr '\n' ' ')"
 pass "Isolation matrix"
 
