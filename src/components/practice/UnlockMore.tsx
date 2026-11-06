@@ -17,9 +17,8 @@ function useLatestBuckets(orgId?: string) {
     const { data: runs } = await supabase.from("audit_runs").select("id").eq("org_id", orgId).eq("tier", 1).eq("status", "complete")
       .order("created_at", { ascending: false }).limit(1);
     if (!runs?.[0]) return null;
-    const { data } = await supabase.from("reports").select("payload").eq("run_id", runs[0].id).not("published_at", "is", null)
-      .is("unpublished_at", null).order("version", { ascending: false }).limit(1);
-    return ((data?.[0]?.payload as { headline?: { buckets?: Buckets } } | undefined)?.headline?.buckets ?? null);
+    const { data } = await supabase.rpc("report_for_viewer", { p_run: runs[0].id });
+    return (((data as { payload?: unknown } | null)?.payload as { headline?: { buckets?: Buckets } } | undefined)?.headline?.buckets ?? null);
   }, [orgId]);
 }
 

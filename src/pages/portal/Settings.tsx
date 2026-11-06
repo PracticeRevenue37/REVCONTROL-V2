@@ -61,7 +61,18 @@ type Member = { user_id: string | null; full_name: string | null; email: string;
 function Team() {
   const { ctx } = useAuth();
   const owner = ctx?.role === "practice_owner";
-  const team = useAsync(() => rpc<Member[]>("list_team"), []);
+  const team = useAsync(async () => {
+    const [rows, inactive, seats] = await Promise.all([rpc<Member[]>("list_team"), rpc<string[]>("list_team_inactive"),
+      ctx?.org_id ? rpc<{ limit: number | null; active: number; exempt: boolean } | null>("org_seat_status", { p_org: ctx.org_id }) : null]);
+    const off = new Set(inactive ?? []);
+    return Object.assign(rows.map((r) => ({ ...r, inactive: !!r.user_id && off.has(r.user_id) })), { seats });
+  }, [ctx?.org_id]);
+  const setActive = async (m: Member, active: boolean) => {
+    if (!active && !confirm(`Make ${m.email} inactive? They can't sign in until made active again; their data and history are kept.`)) return;
+    setMsg(null);
+    try { await invoke("manage-users", { action: "set_member_active", user_id: m.user_id, active }); team.reload(true); }
+    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("practice_member");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string; link?: string } | null>(null);
@@ -79,14 +90,18 @@ function Team() {
   };
   return (
     <Card title="Team members" subtitle="Members can upload files and view reports; only owners sign the BAA, invite users or request deletion">
-      <Loadable state={team}>{(rows) => (
+      <Loadable state={team}>{(rows) => { const s = rows.seats; const active = rows.filter((r) => !r.pending && !r.inactive).length; return (<>
+        {s && !s.exempt && s.limit !== null && <p className={`mb-3 text-sm ${active > s.limit ? "font-medium text-red-700" : "text-slate-600"}`}>
+          {active > s.limit ? `Your plan includes ${s.limit} active user${s.limit === 1 ? "" : "s"}, and ${active} are active. Please choose who stays active: make the others inactive (nobody is deleted).`
+            : `${active} of ${s.limit} active user${s.limit === 1 ? "" : "s"} on your plan.`}</p>}
         <Table rows={rows} rowKey={(r) => r.email} columns={[
           { key: "name", header: "Name", render: (r) => r.full_name ?? "-" }, { key: "email", header: "Email" },
           { key: "role", header: "Role", render: (r) => <>{r.role === "practice_owner" ? "Owner" : "Member"}</> },
-          { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : <Badge tone="green">Active</Badge>) },
-          ...(owner ? [{ key: "x", header: "", render: (r: Member) => r.user_id === ctx?.user_id ? null :
-            <Button variant="ghost" className="!px-2 !py-1 text-red-600" onClick={() => remove(r)}>{r.pending ? "Cancel invite" : "Remove"}</Button> }] : [])]} />
-      )}</Loadable>
+          { key: "status", header: "", render: (r) => (r.pending ? <Badge tone="amber">Invited</Badge> : r.inactive ? <Badge tone="gray">Inactive</Badge> : <Badge tone="green">Active</Badge>) },
+          ...(owner ? [{ key: "x", header: "", render: (r: Member & { inactive?: boolean }) => r.user_id === ctx?.user_id ? null : <span className="inline-flex gap-1">
+            {!r.pending && <Button variant="ghost" className="!px-2 !py-1" onClick={() => setActive(r, !!r.inactive)}>{r.inactive ? "Make active" : "Make inactive"}</Button>}
+            <Button variant="ghost" className="!px-2 !py-1 text-red-600" onClick={() => remove(r)}>{r.pending ? "Cancel invite" : "Remove"}</Button></span> }] : [])]} />
+      </>); }}</Loadable>
       {owner && (
         <div className="mt-4 grid gap-2 sm:grid-cols-4">
           <div className="sm:col-span-2"><Field label="Invite by email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field></div>

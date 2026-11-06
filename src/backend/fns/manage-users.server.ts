@@ -49,6 +49,11 @@ async function handler(req: Request): Promise<Response> {
       const { data: owner } = await userDb.rpc("is_org_owner", { target_org: orgId });
       if (!owner) return json({ error: "Only the practice owner can invite teammates" }, 403);
       if (!validEmail(body.email)) return json({ error: "Enter a valid email" }, 400);
+      // Plan user limit: active users plus open invitations (test/internal practices exempt).
+      const { data: seats } = await db.rpc("org_seat_status", { p_org: orgId });
+      const s = seats as { plan: string; limit: number | null; active: number; pending: number; exempt: boolean } | null;
+      if (s && !s.exempt && s.limit !== null && s.active + s.pending >= s.limit)
+        return json({ error: `Your plan includes ${s.limit} user${s.limit === 1 ? "" : "s"}. Make a user inactive, cancel an invitation, or talk to us to add more.` }, 409);
       const inviteEmail = body.email.trim().toLowerCase();
       // Per practice: 10 invites a day; per address: first send plus 3 re-sends a day. Refusals are logged too.
       const { data: orgOk } = await db.rpc("security_take_rate", { p_bucket: `invite_org:${orgId}`, p_limit: 10, p_window: 86400 });
@@ -95,6 +100,31 @@ async function handler(req: Request): Promise<Response> {
       if (prof.error) throw new Error(prof.error.message);
       await db.from("audit_log").insert({ actor_id: u.user.id, action: `invite_staff:${body.role}`, entity: "profiles", entity_id: userId });
       return json({ user_id: userId, invited_by_email: !link, link });
+    }
+
+    if (body.action === "set_member_active") {
+      // Owner (own practice) or admin chooses who stays active within the plan's user limit. Nobody is deleted.
+      if (typeof body.user_id !== "string" || typeof body.active !== "boolean") return json({ error: "Invalid request" }, 400);
+      if (body.user_id === u.user.id) return json({ error: "You can't make yourself inactive" }, 400);
+      const { data: me } = await db.from("profiles").select("org_id, role").eq("id", u.user.id).single();
+      const { data: t } = await db.from("profiles").select("org_id, role, deactivated_at").eq("id", body.user_id).single();
+      if (!t || !["practice_owner", "practice_member"].includes(t.role)) return json({ error: "User not found" }, 404);
+      if (!(me?.role === "admin" || (me?.role === "practice_owner" && me.org_id === t.org_id))) return json({ error: "Only the practice owner can change this" }, 403);
+      if (body.active && t.deactivated_at) {
+        const { data: seats } = await db.rpc("org_seat_status", { p_org: t.org_id });
+        const s = seats as { limit: number | null; active: number; exempt: boolean } | null;
+        if (s && !s.exempt && s.limit !== null && s.active >= s.limit)
+          return json({ error: `Your plan includes ${s.limit} active user${s.limit === 1 ? "" : "s"}. Make someone else inactive first.` }, 409);
+      }
+      const r = await db.auth.admin.updateUserById(body.user_id, { ban_duration: body.active ? "none" : "876000h" });
+      if (r.error) return json({ error: "Could not change this user. Please try again." }, 503);
+      const upd = await db.from("profiles").update({ deactivated_at: body.active ? null : new Date().toISOString() }).eq("id", body.user_id);
+      if (upd.error) {
+        await db.auth.admin.updateUserById(body.user_id, { ban_duration: body.active ? "876000h" : "none" });
+        return json({ error: /PLAN_LIMIT/.test(upd.error.message) ? upd.error.message.replace(/^.*?PLAN_LIMIT:\s*/s, "") : "Could not change this user. Please try again." }, 409);
+      }
+      await db.from("audit_log").insert({ actor_id: u.user.id, org_id: t.org_id, action: body.active ? "member_reactivated" : "member_deactivated", entity: "profiles", entity_id: body.user_id });
+      return json({ ok: true });
     }
 
     if (body.action === "disable_staff") {

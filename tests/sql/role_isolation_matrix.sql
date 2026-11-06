@@ -386,6 +386,37 @@ begin
   where has_function_privilege(r2, 'public.' || fn, 'execute');
 end $$;
 
+-- Plan probes: practice A is on Free (default plan). Free must not reach Essentials/Complete data or functions.
+insert into feature_flags(flag, enabled, rollout_percent) values ('free_report_trim', true, 100)
+ on conflict (flag) do update set enabled = true, rollout_percent = 100;
+select set_config('app.allow_plan', 'on', true);
+update organizations set plan = 'free' where id = (select id from iso_org where label = 'A');
+select set_config('app.allow_plan', '', true);
+do $$
+declare p text; r text; path text; expect text; a uuid := (select id from iso_org where label='A');
+begin
+ foreach p in array array['owner_A','member_A','admin'] loop
+  -- Full report rows and finding details are never readable by a Free practice (summary comes through report_for_viewer).
+  r := pg_temp.iso_value(p, format('select count(*) from reports where org_id = %L', a));
+  insert into iso_results values (p, 'plan:reports rows (Free practice)', 'select', r, case when p = 'admin' then 'allowed' else 'none' end,
+   case when p = 'admin' then 'info' when r in ('ok:0', 'error 42501') or r like 'error%' then 'pass' else 'FAIL' end);
+  r := pg_temp.iso_value(p, format('select count(*) from findings where org_id = %L', a));
+  insert into iso_results values (p, 'plan:findings rows (Free practice)', 'select', r, case when p = 'admin' then 'allowed' else 'none' end,
+   case when p = 'admin' then 'info' when r = 'ok:0' or r like 'error%' then 'pass' else 'FAIL' end);
+  r := pg_temp.iso_value(p, format('select coalesce(report_for_viewer(run_id)->''payload''->>''plan_locked'', ''full'') from reports where org_id = %L and published_at is not null limit 1', a));
+  insert into iso_results values (p, 'plan:report_for_viewer trimmed', 'execute', r, case when p = 'admin' then 'full' else 'trimmed' end,
+   case when p = 'admin' then case when r <> 'ok:true' then 'pass' else 'FAIL' end else case when r = 'ok:true' or r = 'ok:null' or r like 'error%' then 'pass' else 'FAIL' end end);
+  -- Database gate (plan_pre_request) for paid functions and tables.
+  foreach path in array array['/rpc/appeal_start','/appeals','/rpc/report_appeal_list','/rpc/request_tier2','/rpc/start_reaudit',
+                               '/rpc/scrub_worklist','/recovery_ledger','/monthly_metrics','/monitoring_alerts','/payer_contracts','/connections'] loop
+   r := pg_temp.iso_probe(p, format('do $x$ begin perform set_config(''request.path'', %L, true); perform plan_pre_request(); end $x$', path));
+   expect := case when p = 'admin' then 'allowed' else 'none' end;
+   insert into iso_results values (p, 'plan:gate ' || path, 'request', r, expect,
+    case when (r like 'error%') = (expect = 'none') then 'pass' else 'FAIL' end);
+  end loop;
+ end loop;
+end $$;
+
 -- CSV mode quotes fields containing commas/quotes (e.g. JSON results), so rows never break.
 \pset format csv
 select persona, object, action, result, expected, verdict from iso_results order by verdict <> 'FAIL', object, persona, action;

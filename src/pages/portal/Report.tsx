@@ -30,14 +30,15 @@ export default function Report() {
     if(!runId)throw new Error('Report unavailable');
     const [r, rep, t2] = await Promise.all([
       supabase.from("audit_runs").select("*").eq("id", runId).single(),
-       supabase.from("reports").select("*").eq("run_id", runId).order("version", { ascending: false }),
+      supabase.rpc("report_for_viewer", { p_run: runId }),
       supabase.from("audit_runs").select("id,status").eq("source_run_id", runId).eq("tier", 2).is("baseline_run_id", null).limit(1),
     ]);
     if (r.error) throw r.error;
     if (rep.error) throw rep.error;
     const flag = await rpc<boolean>('feature_enabled', { p_flag:'report_history', p_org:r.data.org_id });
     const versions = flag ? await rpc<ReportRow[]>('report_version_history',{p_run:runId}) : [];
-    const latest = ((rep.data ?? []) as ReportRow[]).find((x) => x.published_at && !x.unpublished_at) ?? null;
+    // Server returns the latest published version, already trimmed to the summary for Free practices.
+    const latest = (rep.data as ReportRow | null) ?? null;
     const report = versions.find(x=>String(x.version)===selectedVersion) ?? versions[0] ?? latest;
     return { run: r.data as AuditRun, report, versions, historical: !!report && !!latest && report.version < latest.version, tier2: (t2.data ?? [])[0] as { id: string; status: string } | undefined };
   }, [runId,selectedVersion]);

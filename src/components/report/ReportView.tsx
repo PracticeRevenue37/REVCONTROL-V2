@@ -34,7 +34,11 @@ export function ReportView({ p, runId, cta, onAppealList, readOnly, liveData = t
   const [tab, setTab] = useState<Key>("summary");
   const [draft, setDraft] = useState<ActionDraft | null>(null);
   const tier2 = p.meta.tier === 2;
-  const tabs: [Key, string][] = tier2
+  // Free plan: the server sends a summary copy only (plan_locked); detail sections are not in the payload.
+  const locked = !!(p as { plan_locked?: boolean }).plan_locked;
+  const tabs: [Key, string][] = locked
+    ? [["summary", "Summary"], ["compliance", "Compliance screening"], ["findings", "All findings"], ["approach", "Our approach"], ["checks", "Checks run"]]
+    : tier2
     ? [["summary", "Summary"], ["teams", "Where it breaks"], ["scorecards", "Provider scorecards"], ...(liveData && runId ? [["encounters", "Encounter detail"] as [Key, string]] : []),
        ...(p.comparison ? [["compare", "Re-audit comparison"] as [Key, string]] : []), ["roles", "Recommendations"], ["plan", "Action tracker"], ["findings", "Findings"], ["approach", "Our approach"]]
     : [["summary", "Summary"], ["score", "Practice scorecard"], ["teams", "Where it breaks"], ["revenue", "A/R and revenue cycle"],

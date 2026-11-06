@@ -35,7 +35,8 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
         if (error) throw new Error('Could not prepare the report. Please try again.');
         return data as AppealRow[];
       };
-      const [denials, underpayments] = payload.meta.tier === 1 ? await Promise.all([load("denials"), load("underpayments")]) : [[], []];
+      // Free plan: no claim-level appendix (the server also refuses the list).
+      const [denials, underpayments] = payload.meta.tier === 1 && !(payload as { plan_locked?: boolean }).plan_locked ? await Promise.all([load("denials"), load("underpayments")]) : [[], []];
       setReport(buildRcmReport(payload, { denials: denials ?? [], underpayments: underpayments ?? [] }));
     } catch { setReport(null); } finally { setBusy(false); }
   }, [payload, runId]);

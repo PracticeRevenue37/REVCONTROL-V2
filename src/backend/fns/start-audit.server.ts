@@ -49,6 +49,7 @@ export const MESSAGES = {
 
 /** Map a database exception to a fixed, PHI-free code. Never echo raw text except the payer-type rule (numbers only). */
 export function mapDbError(msg: string): { code: string; error: string } {
+  if (/PLAN_LIMIT:/.test(msg)) return { code: "plan_limit", error: msg.replace(/^.*?PLAN_LIMIT:\s*/s, "") };
   if (/practice owner/i.test(msg)) return { code: "not_owner", error: MESSAGES.not_owner };
   if (/BAA/i.test(msg)) return { code: "baa_missing", error: MESSAGES.baa_missing };
   if (/already running/i.test(msg)) return { code: "already_running", error: MESSAGES.already_running };

@@ -3355,6 +3355,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string | null
+          deactivated_at: string | null
           full_name: string | null
           id: string
           org_id: string
@@ -3363,6 +3364,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          deactivated_at?: string | null
           full_name?: string | null
           id: string
           org_id: string
@@ -3371,6 +3373,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          deactivated_at?: string | null
           full_name?: string | null
           id?: string
           org_id?: string
@@ -6320,6 +6323,7 @@ export type Database = {
         }[]
       }
       appeal_write_off_recovery: { Args: { p_appeal: string }; Returns: number }
+      assistant_daily_limit: { Args: { p_user: string }; Returns: number }
       audit_alert_engine_problem: {
         Args: { p_engine: string; p_final: boolean; p_run: string }
         Returns: undefined
@@ -6638,6 +6642,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      list_team_inactive: { Args: never; Returns: string[] }
       log_education_session: {
         Args: {
           p_date: string
@@ -6693,10 +6698,18 @@ export type Database = {
       npi_check_digit_ok: { Args: { p: string }; Returns: boolean }
       onboarding_status: { Args: never; Returns: Json }
       ops_health_snapshot: { Args: never; Returns: Json }
+      org_active_seats: {
+        Args: { p_except?: string; p_org: string }
+        Returns: number
+      }
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
+      org_plan: { Args: { p_org: string }; Returns: string }
+      org_seat_status: { Args: { p_org: string }; Returns: Json }
       owner_email: { Args: { p_org: string }; Returns: string }
       plan_allows: { Args: { p_feature: string }; Returns: boolean }
       plan_current: { Args: never; Returns: string }
+      plan_label: { Args: { p: string }; Returns: string }
+      plan_limit: { Args: { p_key: string; p_org: string }; Returns: number }
       plan_paid_ok: { Args: never; Returns: boolean }
       plan_pre_request: { Args: never; Returns: undefined }
       purge_org_phi: {
@@ -6951,6 +6964,9 @@ export type Database = {
           variance: number
         }[]
       }
+      report_for_viewer: { Args: { p_run: string }; Returns: Json }
+      report_free_view: { Args: { p: Json }; Returns: Json }
+      report_locked_for_caller: { Args: { p_org: string }; Returns: boolean }
       report_version_history: { Args: { p_run: string }; Returns: Json }
       request_deletion: { Args: never; Returns: string }
       request_system_connection: {
@@ -6976,6 +6992,14 @@ export type Database = {
         Returns: undefined
       }
       run_hold_reason: { Args: { p_run: string }; Returns: string }
+      run_opportunity_totals: {
+        Args: { p_run: string }
+        Returns: {
+          direction: string
+          dollar_impact: number
+          engine: string
+        }[]
+      }
       sam_activate: { Args: { p_run: string }; Returns: number }
       save_action_item: {
         Args: {

@@ -1,6 +1,6 @@
 // Which practice features each plan includes. Shared by the portal menu, page gate, unlock card, pricing page and admin.
 // The server is the source of truth (plan_features + plan_pre_request + service guard); defaults here mirror it.
-// shortcut: menu uses these defaults, not the admin grid; if an admin moves a feature, the server still decides.
+// The portal menu follows the admin grid (plan_features) once loaded; these defaults apply until then.
 export type Plan = "free" | "essentials" | "complete";
 export const PLAN_LABEL: Record<Plan, string> = { free: "Free Audit", essentials: "Essentials", complete: "Complete" };
 
@@ -37,11 +37,24 @@ const isStaff = (ctx: { role?: string | null }) => ["admin", "coder", "sales"].i
 export const featureFor = (path: string) => PAID_FEATURES.find((f) => path === f.path || path.startsWith(`${f.path}/`));
 export const isPaidPath = (path: string) => !!featureFor(path);
 
+/** Admin feature grid (plan_features rows). */
+export type PlanGrid = { feature_key: string; in_essentials: boolean; in_complete: boolean }[];
+const FEATURE_KEY: Record<string, string> = { "/app/appeals": "appeals", "/app/claims": "claim_scrubber", "/app/recovery": "recovery",
+  "/app/trends": "monitoring", "/app/alerts": "monitoring", "/app/contracts": "contracts" };
+/** Lowest plan that opens a page: the admin grid when loaded, else the defaults above; null = no practice plan (staff only). */
+export const planNeeded = (path: string, grid?: PlanGrid | null): Exclude<Plan, "free"> | null | undefined => {
+  const f = featureFor(path);
+  if (!f) return undefined;
+  const g = grid?.find((x) => x.feature_key === FEATURE_KEY[f.path]);
+  return !g ? f.plan : g.in_essentials ? "essentials" : g.in_complete ? "complete" : null;
+};
+
 type Ctx = { role?: string | null; plan?: string | null } | null | undefined;
 /** Staff always pass; practices need the feature's plan or higher. */
-export const canOpen = (ctx: Ctx, path: string) => {
-  const f = featureFor(path);
-  return !f || (!!ctx && (isStaff(ctx) || RANK[planOf(ctx.plan)] >= RANK[f.plan]));
+export const canOpen = (ctx: Ctx, path: string, grid?: PlanGrid | null) => {
+  const need = planNeeded(path, grid);
+  if (need === undefined) return true;
+  return !!ctx && (isStaff(ctx) || (need !== null && RANK[planOf(ctx.plan)] >= RANK[need]));
 };
 /** Complete-level access (monitoring, connections). */
 export const hasPaidAccess = (ctx: Ctx) => !!ctx && (isStaff(ctx) || planOf(ctx.plan) === "complete");

@@ -209,7 +209,7 @@
 - [x] Tier 2 AI preflight before Start review (0127/0128)
 - [x] OCR rules + "Decisions needed from Sir" recorded
 - [ ] Upload re-upload test — blocked: need Lab TEST practice owner choice (Aliza account or new synthetic)
-- [ ] Plans: free report trimming (server), per-plan usage limits (letters, scrubber, Tier 2, seats, chat), 12-month free audit limit, isolation-matrix probes — next step
+- [x] Plans: Free report trimming (flag free_report_trim off until publish), five limits, seats/inactive users, 12-month free audit, re-audit allowance, menu follows grid, Talk to us ticket+Zoho, pricing comparison, matrix plan probes (0131/0132) — not published
 - [x] Process again / column mapping use the one-at-a-time slot (0129/0130) — not published
 - [ ] Five re-upload cases on throwaway DB — blocked: no Docker here for a local stack
 - [ ] Mark Upload Lab TEST practice Test — waiting for Aliza sign-up

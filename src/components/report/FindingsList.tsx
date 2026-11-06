@@ -21,10 +21,11 @@ export function FindingsList({ findings, title = "All findings", onAction }: { f
                 <div className="text-xs text-slate-500">{ENGINE_LABEL[f.engine] ?? f.engine}{f.provider ? ` · ${f.provider}` : ""}{f.priority ? ` · priority ${f.priority}` : ""}</div>
               </div>
               <div className="flex items-center gap-2">
-                <SeverityBadge severity={f.severity} />
+                {f.severity && <SeverityBadge severity={f.severity} />}
                 {Number(f.dollar_impact) > 0 && <span className={`font-semibold ${f.direction === "overcode" ? "text-amber-700" : "text-brand-800"}`}>{usd(f.dollar_impact)}</span>}
               </div>
             </div>
+            {(f as { locked?: boolean }).locked && <p className="mt-1 text-sm text-slate-600">Details locked — <a className="font-medium text-brand-700 hover:underline" href="/app/unlock">Unlock with Essentials</a></p>}
             {f.detail && <p className="mt-1 text-sm text-slate-600">{f.detail}</p>}
             {f.fix && <p className="mt-1 text-sm text-brand-800">Recommended fix: {f.fix}</p>}
             {onAction && <button className="no-print mt-1 text-xs font-medium text-brand-700 hover:underline" onClick={() => onAction(f)}>+ Add to action plan</button>}
