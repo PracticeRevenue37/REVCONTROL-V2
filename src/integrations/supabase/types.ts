@@ -498,6 +498,7 @@ export type Database = {
           period_start: string | null
           previous_run_id: string | null
           reaudit_reminded_at: string | null
+          repeat_review_held_at: string | null
           sample_seed: number | null
           sample_size_per_provider: number | null
           source_run_id: string | null
@@ -525,6 +526,7 @@ export type Database = {
           period_start?: string | null
           previous_run_id?: string | null
           reaudit_reminded_at?: string | null
+          repeat_review_held_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
           source_run_id?: string | null
@@ -552,6 +554,7 @@ export type Database = {
           period_start?: string | null
           previous_run_id?: string | null
           reaudit_reminded_at?: string | null
+          repeat_review_held_at?: string | null
           sample_seed?: number | null
           sample_size_per_provider?: number | null
           source_run_id?: string | null
@@ -2434,6 +2437,105 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      free_audit_fingerprints: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          org_id: string
+          run_id: string
+          value_hash: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          kind: string
+          org_id: string
+          run_id: string
+          value_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          kind?: string
+          org_id?: string
+          run_id?: string
+          value_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "free_audit_fingerprints_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "free_audit_fingerprints_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      free_audit_reviews: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          matched_org_ids: string[]
+          org_id: string
+          reason: string | null
+          rules: Json
+          run_id: string
+          signals: Json
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          matched_org_ids?: string[]
+          org_id: string
+          reason?: string | null
+          rules?: Json
+          run_id: string
+          signals?: Json
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          matched_org_ids?: string[]
+          org_id?: string
+          reason?: string | null
+          rules?: Json
+          run_id?: string
+          signals?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "free_audit_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "free_audit_reviews_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: true
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       help_articles: {
         Row: {
@@ -5864,6 +5966,10 @@ export type Database = {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
       }
+      admin_decide_repeat_audit: {
+        Args: { p_approve: boolean; p_reason: string; p_review: string }
+        Returns: Json
+      }
       admin_emails: { Args: never; Returns: string[] }
       admin_exclusion_queue: { Args: { p_all?: boolean }; Returns: Json }
       admin_finish_summit_demo: {
@@ -5936,6 +6042,7 @@ export type Database = {
         Returns: Json
       }
       admin_remove_summit_demo: { Args: { p_org: string }; Returns: undefined }
+      admin_repeat_audit_reviews: { Args: never; Returns: Json }
       admin_rerun_engine: {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
@@ -6173,6 +6280,10 @@ export type Database = {
       call_app_job: { Args: { p_job: string }; Returns: number }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      check_repeat_free_audit: {
+        Args: { p_org: string; p_run: string }
+        Returns: boolean
+      }
       check_staff_mfa_removals: { Args: never; Returns: number }
       claim_next_upload_file: { Args: { p_org: string }; Returns: string }
       claim_ops_alert: {
@@ -6348,6 +6459,13 @@ export type Database = {
         Args: { p_category: string; p_engine: string }
         Returns: string
       }
+      free_audit_fingerprint_values: {
+        Args: { p_org: string }
+        Returns: {
+          kind: string
+          value_hash: string
+        }[]
+      }
       get_setting: {
         Args: { p_default: number; p_key: string }
         Returns: number
@@ -6430,6 +6548,7 @@ export type Database = {
         Args: { p_encounter: string; p_unavailable?: boolean }
         Returns: undefined
       }
+      match_hash: { Args: { p: string }; Returns: string }
       mfa_end_all_sessions: { Args: { p_user: string }; Returns: number }
       monitoring_action_for: {
         Args: { p_code: string; p_metric: string }
@@ -6461,6 +6580,7 @@ export type Database = {
       my_context: { Args: never; Returns: Json }
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
+      normalize_practice_name: { Args: { p: string }; Returns: string }
       npi_check_digit_ok: { Args: { p: string }; Returns: boolean }
       onboarding_status: { Args: never; Returns: Json }
       ops_health_snapshot: { Args: never; Returns: Json }
