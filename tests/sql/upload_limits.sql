@@ -1,7 +1,7 @@
 -- Standalone: run on an EMPTY scratch database (tests/upload-limits.test.ts); stubs only what the functions touch.
 \set ON_ERROR_STOP 1
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '00000000-0000-0000-0000-0000000000u1'::text::uuid $$;
+CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '00000000-0000-0000-0000-0000000000b1'::text::uuid $$;
 CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text, name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 CREATE FUNCTION storage.foldername(text) RETURNS text[] LANGUAGE sql AS $$ SELECT (string_to_array($1, '/'))[1:array_length(string_to_array($1, '/'), 1) - 1] $$;
 CREATE TABLE organizations(id uuid PRIMARY KEY, name text, lead_status text);
