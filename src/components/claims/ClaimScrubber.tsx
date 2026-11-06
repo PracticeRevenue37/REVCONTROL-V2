@@ -19,7 +19,7 @@ export function ClaimScrubber({orgId}:{orgId:string}){
  const shown=useMemo(()=>(list.data??[]).filter(c=>(filter==='all'||c.status===filter)&&`${c.claim_ref} ${c.payer}`.toLowerCase().includes(search.toLowerCase())),[list.data,filter,search]);
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setMessage(null);try{await fn();await Promise.all([list.reload(true),summary.reload(true)]);}catch(e){setMessage({kind:'error',text:errorText(e)});}finally{setBusy(false);}};
  const upload=async(f:File)=>run(async()=>{
-  await securityRequest('upload');const path=`${orgId}/${crypto.randomUUID()}-${safeFileName(f.name)}`;
+  await securityRequest('upload');const batch=await rpc<string>('start_upload_batch',{p_files:1,p_bytes:f.size});const path=`${orgId}/${batch}/${crypto.randomUUID()}-${safeFileName(f.name)}`;
   const up=await supabase.storage.from('uploads').upload(path,f,{upsert:false});if(up.error)throw new Error('Upload unavailable. Check the BAA and practice upload permissions.');
   let id:string;try{id=await rpc<string>('register_scrub_file',{p_storage_path:path,p_original_name:f.name,p_report_type:/\.csv$/i.test(f.name)?'charge_detail':'837P',p_size_bytes:f.size});}catch(e){await supabase.storage.from('uploads').remove([path]);throw e;}
   await invoke('claim-scrubber',{action:'process',org_id:orgId,file_id:id});setMessage({kind:'success',text:'Claims checked. Review all unresolved and unavailable checks.'});

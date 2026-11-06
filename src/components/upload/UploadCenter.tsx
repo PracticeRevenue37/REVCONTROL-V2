@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Link } from "@/lib/router-compat";
 import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { errorText, invoke, rpc, uploadAndParse } from "@/lib/api";
+import { errorText, invoke, rpc, startUploadBatch, uploadAndParse } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { SOURCE_LABEL } from "@/lib/connections";
 import { useAuth } from "@/lib/auth";
@@ -38,6 +38,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [busy, setBusy] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [connect, setConnect] = useState(false);
   const [addProvider, setAddProvider] = useState<{ npi: string; name: string; fileId: string } | null>(null);
   const [duplicate, setDuplicate] = useState<{ name: string; resolve: (choice: 'replace' | 'keep' | 'cancel') => void } | null>(null);
@@ -47,7 +48,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
 
   const upload = async (list: File[], bad: string[]) => {
     setRejected(bad); setErr(null);
-    if (!ctx?.org_id) return;
+    if (!ctx?.org_id || !list.length) return;
+    let batchId: string;
+    try { batchId = await startUploadBatch(list); } catch (e) { setErr(errorText(e)); return; }
+    setProgress({ done: 0, total: list.length });
     for (const f of list) {
       const hash = await uploadContentHash(await f.arrayBuffer());
       const { data: current, error: lookupError } = await supabase.from('files').select('id,original_name,content_sha256,status').eq('org_id', ctx.org_id);
@@ -61,7 +65,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       try {
         if (choice === 'replace' && /\.zip$/i.test(f.name)) throw new Error('Keep both ZIPs, or replace their individual files. Replacing an entire ZIP is not supported.');
         if (choice === 'replace') await rpc('log_event', { p_action: 'upload_replace_requested', p_entity: 'files', p_entity_id: matches[0]?.id });
-        const id = await uploadAndParse(ctx.org_id, f, type);
+        const id = await uploadAndParse(ctx.org_id, f, type, batchId);
         if (/\.zip$/i.test(f.name)) {
           const { data: z } = await supabase.from('files').select('status,error').eq('id', id).single();
           if (z?.error?.message) (z.status === 'parsed' ? toast.success : toast.error)(`${f.name}: ${z.error.message}`);
@@ -79,8 +83,9 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         }
       }
       catch (e) { setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
-      finally { setBusy((b) => b.filter((x) => x !== f.name)); files.reload(true); checklist.reload(true); }
+      finally { setBusy((b) => b.filter((x) => x !== f.name)); setProgress((p) => p && { ...p, done: p.done + 1 }); files.reload(true); checklist.reload(true); }
     }
+    setProgress(null);
   };
   const reparse = async (id: string) => { await invoke("parse-file", { file_id: id }).catch((e) => setErr(errorText(e))); files.reload(true); checklist.reload(true); };
   const remove = async (f: FileRow) => {
@@ -129,6 +134,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
           <Select value={type} onChange={(e) => setType(e.target.value)} options={UPLOAD_TYPES.map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])} />
         </div>
         <div data-tour="dropzone"><Dropzone onFiles={upload} accept={ACCEPTED_EXT} maxBytes={MAX_UPLOAD_BYTES} disabled={baa.data !== true} /></div>
+        {progress && progress.total > 1 && <p className="mt-3 text-sm font-medium" role="status">{progress.done} of {progress.total} processed</p>}
         {busy.length > 0 && <p className="mt-3 text-sm text-slate-500">Uploading {busy.join(", ")}...</p>}
         {rejected.map((r) => <div key={r} className="mt-2"><Alert kind="error">{r}</Alert></div>)}
         {err && <div className="mt-2"><Alert kind="error">{err}</Alert></div>}

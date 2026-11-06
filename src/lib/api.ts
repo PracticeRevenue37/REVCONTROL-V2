@@ -20,7 +20,7 @@ export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, 
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "replace_uploaded_files", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "report_appeal_list", "security_revoke_other_sessions", "admin_reverse_exclusion_confirmation", "admin_cancel_tier2_request"].includes(fn)) await ensureStepUp();
+  if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "replace_uploaded_files", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "admin_set_upload_limits", "report_appeal_list", "security_revoke_other_sessions", "admin_reverse_exclusion_confirmation", "admin_cancel_tier2_request"].includes(fn)) await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
   if (error?.code === 'P0402') throw new Error('This feature is part of the Monitoring plan. Open "Unlock more" to learn more.');
   if (error) reportCallError('rpc', fn, error.code || 'RPC_ERROR');
@@ -63,10 +63,14 @@ export async function downloadProtected(fn: string, body: Record<string, unknown
 
 export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-120);
 
-/** Upload to the private per-org folder, then register the file and start parsing. */
-export async function uploadAndParse(orgId: string, file: File, reportType: string) {
+/** Opens a server-checked upload batch (file count, total size and daily limit) before anything is stored. */
+export const startUploadBatch = (files: File[]) =>
+  rpc<string>("start_upload_batch", { p_files: files.length, p_bytes: files.reduce((n, f) => n + f.size, 0) });
+
+/** Upload into the batch folder, register the file, then wait while the practice queue reads it (one file at a time). */
+export async function uploadAndParse(orgId: string, file: File, reportType: string, batchId: string) {
   await securityRequest('upload');
-  const path = `${orgId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+  const path = `${orgId}/${batchId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const up = await supabase.storage.from("uploads").upload(path, file, { upsert: false });
   if (up.error) throw new Error(errorText(up.error));
   let fileId: string;
@@ -78,6 +82,11 @@ export async function uploadAndParse(orgId: string, file: File, reportType: stri
     await supabase.storage.from('uploads').remove([path]);
     throw error;
   }
-  await invoke("parse-file", { file_id: fileId }).catch(() => null);   // status is shown from the files table
+  // shortcut: polls up to ~11 min (stuck files fail at 10 min server-side); status is shown from the files table.
+  for (let i = 0; i < 220; i++) {
+    const r = await invoke<{ status: string }>("parse-file", { file_id: fileId }).catch(() => null);
+    if (r && r.status !== "queued") break;
+    await new Promise((res) => setTimeout(res, 3000));
+  }
   return fileId;
 }

@@ -31,6 +31,9 @@ export async function syncConnection(db: SupabaseClient, c: ConnectionRow, trigg
       if (fresh.length > MAX_FILES_PER_RUN) skipped.OVER_LIMIT = fresh.length - MAX_FILES_PER_RUN;
       for (const f of fresh.slice(0, MAX_FILES_PER_RUN)) {
         try {
+          // Automatic pulls count toward the practice's daily file limit.
+          const { data: lim } = await db.rpc("upload_limits", { p_org: c.org_id }).single<{ used_today: number; reserved: number; max_daily_files: number }>();
+          if (!lim || lim.used_today + lim.reserved >= lim.max_daily_files) { skip("DAILY_LIMIT"); break; }
           const bytes = await conn.fetch(f);
           const kind = c.intake_purpose === 'pre_submission' ? inspectUpload(bytes) : null;
           const type = c.intake_purpose === 'pre_submission' ? (kind === '837P' ? '837P' : kind === 'CSV' ? 'charge_detail' : null) : detectX12(bytes);
