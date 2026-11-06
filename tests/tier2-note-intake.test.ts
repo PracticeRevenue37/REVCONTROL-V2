@@ -32,7 +32,7 @@ describe("Tier 2 chart notes inside a ZIP", () => {
   });
   it("still rejects dangerous files with a specific reason", async () => {
     await expect(inspectChartNote("a.docx", docx({ "word/vbaProject.bin": new Uint8Array([1]) }))).rejects.toThrow("DOCX_ACTIVE_REJECTED");
-    await expect(inspectChartNote("a.txt", strToU8("MZ\x90\x00 program"))).rejects.toThrow("NOTE_CONTENT_REJECTED");
+    await expect(inspectChartNote("a.txt", strToU8("MZ\x90\x00 program"))).rejects.toThrow("ACTIVE_CONTENT_REJECTED");
     await expect(inspectChartNote("a.txt", strToU8("<script>alert(1)</script> note text"))).rejects.toThrow("ACTIVE_CONTENT_REJECTED");
     await expect(inspectChartNote("a.txt", new Uint8Array([0x6e, 0x00, 0x6f]))).rejects.toThrow("TEXT_CONTENT_REJECTED");
     await expect(inspectChartNote("a.txt", docx())).rejects.toThrow("ACTIVE_CONTENT_REJECTED");
