@@ -32,15 +32,15 @@ Paid add-on for UControl’s existing billing clients: compare payer allowances 
 
 Run operational comparison outside audits through the shared calculator—not a second pricing engine.
 
-## Recovery and fee policy proposed for approval
-- Workflow: **Identified → Appealed → Won–awaiting payment → Recovered**. Partial receipts show “Partly recovered $X of $Y.” A won appeal is not cash.
-- Bill only **additional, line-attributed payer cash on authentic 835 events** above the pre-service baseline. Exclude baseline payments, patient responsibility, manual entries, payment CSVs, duplicated receipts and unmatched adjustments. One cash event cannot fund two recovery opportunities.
-- Partial actual receipts are fee-eligible even while the rest remains open; no reliance on the legacy 95% completion threshold. Recoveries exceeding the confirmed eligible shortfall are held for review, not silently charged.
-- Fee percentage has **no default**, is explicitly entered per client and versioned/audit-logged. Proposed range: greater than 0 and no more than 100%; changes apply prospectively using payment/check date, with prior allocations retaining their version. No retroactive fees from historical snapshot backfills.
-- Fee = attributable recovered cash × applicable percentage, rounded to cents **per allocated statement line**, then summed. Each line stores its percentage/version; a month spanning a rate change may contain multiple rates.
-- Reversed recovery creates a compensating cash entry and fee credit at the original charged rate. Issued statements never change; credits appear on a subsequent statement, including negative credit balances. No Stripe, invoice collection or automated statement email in this scope.
+## Recovery and fee policy — proposals requiring approval
+- Identified → Appealed → **Won–awaiting payment** → Recovered; partial receipts show $X of $Y. Wins are not cash.
+- Charge only additional, attributed **835 payer cash above pre-service baseline**. Exclude patient responsibility, manual/CSV payments, duplicates/unmatched adjustments and historical backfills. Prevent double allocation across cases.
+- Partial receipts earn fees even while open; do not use legacy 95% completion as fee eligibility. Above-shortfall receipts require review.
+- No default percentage. Admin enters/version-audits it; proposed range >0–100%, effective prospectively by payment/check date. Existing allocations retain their original rate.
+- Fee = eligible cash × percentage, rounded per allocated line to cents, then summed. Monthly statements may show multiple fee versions.
+- Recoupments create signed cash reversals and credits at the original rate. Issued statements are immutable; subsequent statements carry credits/negative balances. No Stripe, collection or automatic financial email.
 
-**Business sign-off required:** minimum boundary, fee-version timing, partial receipts, rounding and credit treatment above are proposals—not existing business facts. Payer-specific factors must be supplied, not invented.
+Approval must cover minimum boundary, percentage timing/range, partial cash, rounding and credits. Payer factors must be supplied, not guessed.
 
 ## Screens
 1. **Admin Contracts:** practice/payer, import loaded/rejected counts and reasons, fixed/% Medicare terms, locality/dates, atomic activation and history; distinguish service from audit versions.
@@ -49,23 +49,22 @@ Run operational comparison outside audits through the shared calculator—not a 
 4. **Existing Appeals/Recovery:** service links, receipts and partial status; no duplicate rows/retry or changes to annualized audit totals.
 5. **Statements in Recovery:** admin preview/issue, practice list/detail, recovered lines/totals, fee versions/credits, CSV/PDF from frozen data; masked references, no unrestricted notes/PHI, audited downloads.
 
-## Technical proposal: tables and migration groups
-Proposed **eight new tables**; final names/columns and exact SQL follow approval and disposable-database review. Import preview is transient; commit accepted contract versions atomically, with an audit record of accepted/rejected counts.
-
-| Proposed table | Purpose |
+## Tables and migrations proposed
+Eight new tables; final columns/SQL follow approval. Import preview is transient; save accepted versions atomically and audit counts.
+| Table | Purpose |
 |---|---|
-| `recovery_service_settings` | Own-practice entitlement/enrollment, service dates and required comparison minimum; no default fee |
-| `recovery_service_fee_versions` | Effective-dated client percentage, actor/approval and immutable fee history |
-| `recovery_service_contract_versions` | Same validated contract/rate/terms shape and calculator as Phase 3, but isolated from `payer_contracts` so existing audit resolvers cannot consume service contracts; frozen Medicare reference evidence |
-| `recovery_service_remittance_events` | Append-only X12 transaction/line identity, payer role, units, B6/provenance, cash/PR/CAS, correction/reversal links; typed PLB events retained without guessed allocation |
-| `contract_recovery_findings` | Immutable comparison evidence, pattern/status, source IDs and eligibility; uniqueness across retries |
-| `recovery_service_allocations` | Signed cash/reversal allocations to existing ledger rows, fee snapshots, attribution and replay protection |
-| `recovery_service_statements` | Immutable issued client/month statement headers and totals |
-| `recovery_service_statement_lines` | Frozen allocation/fee lines and credit references, preventing double issuance |
+| recovery_service_settings | Entitlement, service dates, required minimum |
+| recovery_service_fee_versions | Immutable effective percentage/actor/history; no default |
+| recovery_service_contract_versions | Existing validated pricing shape/calculator, isolated from audit contracts; frozen Medicare evidence |
+| recovery_service_remittance_events | Append-only X12 identity, units, payer role, B6/provenance, cash/PR/CAS, reversal/correction links and unallocated PLB |
+| contract_recovery_findings | Versioned comparison evidence/pattern/status, unique on retry |
+| recovery_service_allocations | Signed cash/reversals, fee version, evidence, replay protection, existing ledger link |
+| recovery_service_statements | Frozen issued client/month headers/totals |
+| recovery_service_statement_lines | Allocation/fee snapshots, credit links and no double issuance |
 
-**Four migration groups:** settings/fees/contracts/access; immutable evidence/findings; additive Appeals/Recovery links and allocations; statements/export permissions. Assign next available applied/source numbers after approval (source currently ends 0121). Complete grants → RLS → role policies, byte-identical mirrors and matrix coverage for every new table/RPC; exact SQL drafted only after approval.
+Four migration groups: settings/fees/contracts/access; evidence/findings; additive Appeals/Recovery source links/allocations; statements/exports. Assign next available numbers (source currently ends 0121), with grants → RLS → role policies, byte-identical mirrors and matrix coverage per table/RPC. No SQL applied or authored yet.
 
-Keep legacy remittance writes, audit contracts, engine_underpayment, contract_apply_underpayment, recovery_sync_run and matching unchanged. Service-safe adapter reuses pure contract_calculate; dedicated source guards prevent legacy snapshot/manual Recovered paths from crediting service rows. SQL supplies amounts; rendering uses authorized typed data. No new provider keys expected.
+Keep legacy remittance writes, audit contracts, engine_underpayment, contract_apply_underpayment, recovery_sync_run and matching unchanged. A service-safe adapter reuses contract_calculate. Dedicated service source guards block legacy snapshot/manual recovery credit. All dollars come from SQL; authorized typed data drives rendering. No new provider keys expected.
 
 ## Expected synthetic answers first
 Illustrative **test-only** configuration: minimum $1, fee 20%. Neither becomes a client default.
@@ -80,9 +79,9 @@ Illustrative **test-only** configuration: minimum $1, fee 20%. Neither becomes a
 | Modifier 51 | Contract reduction factors 1/.5; bases $200/$100; allowed $200/$40 | Expected $200/$50; second line $10 shortfall |
 | Minimum boundary | Differences $0.99, $1.00 with minimum $1 | Ignore $0.99; flag $1.00 |
 
-Also assert missing B6 review, zero cash/full PR, corrections/same-day checks, replay, unit mismatch/fractional units, all five modifiers, date boundaries/overlaps, Medicare history/locality gaps, secondary/PLB review, over-recovery, fee changes/rounding/credits, statement retries and CSV/PDF parity. No fees on manual/CSV cash, denied/won-only or historical baseline amounts.
+Additional tests: missing/conflicting B6, zero cash/full PR, correction/same-day/replay, units, all five modifiers, contract dates/overlaps, MPFS gaps, secondary/PLB review, over-recovery, fee changes/credits/rounding, statement idempotency and CSV/PDF parity. Manual/CSV/denied/won-only/baseline amounts earn no fee.
 
-Run synthetic unit/integration/SQL tests in a disposable database and the separate TEST practice; extend per-role isolation and direct-call plan/flag tests. Golden before/after: **130 lines/$861.02**, identical audit-input fingerprints and engine definitions, no service-contract influence. Full suite and matrix must pass with failures/skips disclosed. Verify authentic admin/coder/practice flows, 390/1024/1440, light/dark, keyboard and WCAG AA; do not substitute fake sessions for authenticated authorization checks. Cleanup only approved synthetic records; never Summit inputs.
+Run disposable-database unit/integration/SQL and separate TEST-practice flows; extend role isolation and direct-call plan/flag checks. Golden before/after must remain **130/$861.02**, with identical audit-input fingerprints/engine definitions and no service-contract influence. Full suite/matrix must pass; disclose failures/skips. Verify genuine admin/coder/practice flows, 390/1024/1440, light/dark, keyboard/WCAG AA. Cleanup only approved synthetic fixtures, never Summit.
 
 ## Estimate and current verification limits
 **5–7 engineering weeks after approval/payer terms:** contracts/access/fixtures, event ingestion, worklist/Appeals/Recovery, accounting/statements, then regression/security verification (some overlap). Estimate excludes BAA/vendor approval, source onboarding, unsupported payer-rule research and blocked test infrastructure; these may extend calendar time.
