@@ -5,6 +5,7 @@ import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
 import { verifiedSpans } from '@/lib/qa-quality';
+import { sendAlert } from './_shared/alerts.server';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -198,9 +199,18 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   const end = Date.now() + budgetMs;
   let { data: id } = await db.rpc("claim_next_chart_visit");
   if (!id) { await db.rpc("finish_chart_review_runs"); return { reviewed: 0 }; }
-  // circuit breaker: release the claim and touch no visit while the AI service refuses
+  // circuit breaker: back off 1/5/15/60 min while the AI check keeps failing; touch no visit
+  const release = () => db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id);
+  const { data: recent } = await db.from("audit_log").select("action,at").like("action", "tier2_tick_preflight_%").order("at", { ascending: false }).limit(10);
+  const fails = consecutiveFails((recent ?? []) as { action: string }[]);
+  if (fails && Date.now() < new Date((recent as { at: string }[])[0].at).getTime() + backoffMinutes(fails) * 60_000) { await release(); return { reviewed: 0, paused: "BACKOFF" }; }
   const pf = await preflight();
-  if (!pf.ok) { await db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id); return { reviewed: 0, paused: pf.code }; }
+  await db.from("audit_log").insert({ action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`, entity: "ops" });
+  if (!pf.ok) {
+    await release();
+    if (fails === 0) await sendAlert(db, "tier2_review_paused", `Chart review paused — AI unavailable (${pf.code}). Waiting reviews resume automatically once the AI check passes.`, `tier2_review_paused:${Date.now()}`);
+    return { reviewed: 0, paused: pf.code };
+  }
   const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
   let reviewed = 0;
   while (id) {
@@ -212,6 +222,13 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   }
   await db.rpc("finish_chart_review_runs");
   return { reviewed };
+}
+
+/** Minutes to wait after the Nth consecutive failed AI check: 1, 5, 15, then every 60. */
+export function backoffMinutes(fails: number) { return [1, 5, 15, 60][Math.min(Math.max(fails, 1), 4) - 1]; }
+export function consecutiveFails(newestFirst: { action: string }[]) {
+  const i = newestFirst.findIndex((r) => r.action === "tier2_tick_preflight_ok");
+  return i === -1 ? newestFirst.length : i;
 }
 
 // One tiny synthetic call (no patient data) proving key + model work before any visit is touched.

@@ -2,7 +2,7 @@
 // At most one alert per type per day (sendAlert). Messages carry counts only — never PHI.
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
 
-export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed', 'email_daily_limit_near'] as const;
+export const ALERT_KINDS = ['failed_audit_run', 'queue_stale', 'email_delivery_low', 'failed_logins_account', 'reference_overdue', 'ai_errors', 'audit_chain_broken', 'sam_key_failed', 'reference_reload_failed', 'email_daily_limit_near', 'tier2_review_paused'] as const;
 export type AlertKind = typeof ALERT_KINDS[number];
 
 export type HealthSnapshot = {
@@ -41,10 +41,10 @@ export function samKeyAlert(code: string | null): string | null {
 
 const TITLES: Record<AlertKind, string> = {
   failed_audit_run: 'Failed audit run', queue_stale: 'Audit queue delayed', email_delivery_low: 'Email delivery below 90%',
-  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention', reference_reload_failed: 'Exclusion list reload failed', email_daily_limit_near: 'Email sending near daily limit',
+  failed_logins_account: 'Repeated failed sign-ins', reference_overdue: 'Reference data overdue', ai_errors: 'AI service errors', audit_chain_broken: 'Audit log integrity check failed', sam_key_failed: 'SAM.gov key needs attention', reference_reload_failed: 'Exclusion list reload failed', email_daily_limit_near: 'Email sending near daily limit', tier2_review_paused: 'Chart review paused — AI unavailable',
 };
 const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference', email_daily_limit_near: '/admin/settings',
+  failed_audit_run: '/admin', queue_stale: '/admin', email_delivery_low: '/admin/settings', failed_logins_account: '/admin/security', reference_overdue: '/admin/reference', ai_errors: '/admin', audit_chain_broken: '/admin/audit-log', sam_key_failed: '/admin/reference', reference_reload_failed: '/admin/reference', email_daily_limit_near: '/admin/settings', tier2_review_paused: '/admin',
 };
 
 // Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.
