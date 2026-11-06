@@ -101,3 +101,11 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 
 ## Recovery fee decision (6 Nov 2026, Aliza Javed)
 - Recovery fee model (percentage of recovered cash) is display-only in the ROI view and must be reviewed by a lawyer before any use for billing. It is never charged, invoiced or emailed automatically.
+
+## Scanned-note OCR rules (6 Nov 2026, Aliza Javed) — for later, service not built
+- Use OCR text only when OCR confidence is high AND the claim number from the file name is found on the page.
+- Otherwise mark the visit "Needs review — scan quality too low"; never send the page image to AI.
+- Fax-quality pages always go to "Needs review".
+
+## Decisions needed from Sir
+- OCR service hosting (AWS Lambda or Google Cloud Run) and signing that host's BAA before any real patient page is processed.
