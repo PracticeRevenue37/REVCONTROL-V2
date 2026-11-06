@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { useAsync } from "@/lib/hooks";
 import { COMPLETE_EXTRAS, ESSENTIALS_EXTRAS, FREE_FEATURES, PLAN_LABEL, type Plan } from "@/lib/plans";
-import { LinkButton } from "@/components/ui";
+import { Button, LinkButton } from "@/components/ui";
 
 const CARDS: [Plan, string, string[]][] = [
   ["free", "One audit per 12 months", FREE_FEATURES],
@@ -23,7 +23,7 @@ export default function Pricing() {
             <p className="mt-2 text-2xl font-semibold">{prices.data?.[plan] ?? (plan === "free" ? "Free" : "Contact us")}</p>
             <p className="mt-1 text-sm text-slate-600">{intro}</p>
             <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">{items.map((i) => <li key={i}>{i}</li>)}</ul>
-            <div className="mt-6">{plan === "free" ? <LinkButton to="/free-audit">Start free audit</LinkButton> : <a className="btn btn-secondary" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`REVLENS ${PLAN_LABEL[plan]} plan`)}`}>Talk to us</a>}</div>
+            <div className="mt-6">{plan === "free" ? <LinkButton to="/free-audit">Start free audit</LinkButton> : <Button variant="secondary" onClick={() => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`REVLENS ${PLAN_LABEL[plan]} plan`)}`; }}>Talk to us</Button>}</div>
           </section>
         ))}
       </div>
