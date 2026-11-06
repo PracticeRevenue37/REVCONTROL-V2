@@ -54,6 +54,10 @@ jobs:
           echo "| Database check | Result | Detail |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
           bash tools/ci_db_tests.sh
+      - name: Keep isolation matrix result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: isolation-matrix, path: "${{ runner.temp }}/isolation-matrix.txt", if-no-files-found: ignore }
 
   changes:
     runs-on: ubuntu-latest
