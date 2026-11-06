@@ -4,6 +4,54 @@ export const PHI_URL_SECONDS = 300;
 /** File/BAA links are issued only after a live access check and opened at once. */
 export const OPEN_LINK_SECONDS = 60;
 export type UploadKind = '837P' | '835' | 'CSV' | 'PDF' | 'PNG' | 'JPEG';
+
+/** Plain-language reasons for each fixed chart-note rejection code (no file content is ever echoed). */
+export const NOTE_REJECT_REASONS: Record<string, string> = {
+  FILE_SIZE_REJECTED: 'File is empty or larger than 50 MB.',
+  ACTIVE_CONTENT_REJECTED: 'File contains a program, web page or script, which is not allowed.',
+  PDF_CONTENT_REJECTED: 'PDF has compressed, scripted, encrypted or embedded parts that cannot be safely checked yet. Export the note as TXT or DOCX.',
+  IMAGE_CONTENT_REJECTED: 'Image file is damaged or incomplete.',
+  NOTE_CONTENT_REJECTED: 'File type not recognised. Use PDF (text), DOCX or TXT.',
+  TEXT_CONTENT_REJECTED: 'Text file is not plain UTF-8 text or contains control characters.',
+  DOCX_CONTENT_REJECTED: 'Word file is damaged or is not a .docx document.',
+  DOCX_ACTIVE_REJECTED: 'Word file contains macros, embedded objects or external links, which are not allowed.',
+  NO_TEXT: 'No readable text found (looks scanned). Upload a text PDF, DOCX or TXT export.',
+  IMAGE_NEEDS_OCR: 'Image validated, but approved OCR is not connected. Use a text PDF, DOCX or TXT.',
+};
+
+const MAX_DOCX_UNZIPPED = 50 * 1024 * 1024;
+/**
+ * Chart-note inspection: PDF/PNG/JPEG via inspectUpload, plus TXT (strict UTF-8, no control chars or markup)
+ * and DOCX (bounded unzip, must hold word/document.xml, no macros, embeddings, ActiveX or external targets).
+ */
+export async function inspectChartNote(name: string, bytes: Uint8Array): Promise<UploadKind | 'TXT' | 'DOCX'> {
+  if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) throw new Error('FILE_SIZE_REJECTED');
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
+  if (isZip) {
+    if (!/\.docx$/i.test(name)) throw new Error('ACTIVE_CONTENT_REJECTED');
+    const { unzipSync } = await import('fflate');
+    const names: string[] = [];
+    let total = 0;
+    try {
+      unzipSync(bytes, { filter: (f) => { names.push(f.name); total += f.originalSize; return false; } });
+    } catch { throw new Error('DOCX_CONTENT_REJECTED'); }
+    if (total > MAX_DOCX_UNZIPPED || names.length > 500) throw new Error('DOCX_CONTENT_REJECTED');
+    if (!names.includes('word/document.xml') || !names.includes('[Content_Types].xml')) throw new Error('DOCX_CONTENT_REJECTED');
+    if (names.some((n) => /vbaProject|vbaData|\/embeddings\/|\/activeX\/|\.(?:exe|dll|js|vbs|bin|ole)$/i.test(n) || n.includes('..') || n.startsWith('/'))) throw new Error('DOCX_ACTIVE_REJECTED');
+    const files = unzipSync(bytes, { filter: (f) => /(^|\/)_rels\/[^/]*\.rels$/.test(f.name) });
+    const dec = new TextDecoder();
+    if (Object.values(files).some((b) => /TargetMode\s*=\s*"External"|attachedTemplate|oleObject/i.test(dec.decode(b)))) throw new Error('DOCX_ACTIVE_REJECTED');
+    return 'DOCX';
+  }
+  const head = new TextDecoder('latin1').decode(bytes.slice(0, 8));
+  const binary = /^(%PDF-|MZ|\x7fELF)/.test(head) || (bytes[0] === 137 && bytes[1] === 80) || (bytes[0] === 255 && bytes[1] === 216);
+  if (binary || !/\.txt$/i.test(name)) return inspectUpload(bytes, true);
+  let text: string;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, ''); } catch { throw new Error('TEXT_CONTENT_REJECTED'); }
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw new Error('TEXT_CONTENT_REJECTED');
+  if (/<\s*(?:script|html|svg|iframe)\b/i.test(text)) throw new Error('ACTIVE_CONTENT_REJECTED');
+  return 'TXT';
+}
 export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind {
   if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) throw new Error('FILE_SIZE_REJECTED');
   const prefix = Array.from(bytes.slice(0, 8));
