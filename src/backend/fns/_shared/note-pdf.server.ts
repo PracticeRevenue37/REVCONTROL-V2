@@ -25,7 +25,7 @@ export async function inspectNotePdf(bytes: Uint8Array): Promise<NotePdfResult> 
   if (/\/Encrypt\b/.test(unhex(raw))) throw new Error("PDF_ENCRYPTED");
   const parts: string[] = [raw];
   let decoded = 0;
-  const re = /stream\r?\n/g;
+  const re = /(?<!end)stream\r?\n/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(raw))) {
     const dictStart = raw.lastIndexOf("<<", m.index);
@@ -33,7 +33,7 @@ export async function inspectNotePdf(bytes: Uint8Array): Promise<NotePdfResult> 
     const start = m.index + m[0].length;
     const end = raw.indexOf("endstream", start);
     if (end < 0) throw new Error("PDF_DAMAGED");
-    re.lastIndex = end;
+    re.lastIndex = end + 9;
     const filters = [...(dict.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/)?.[1] ?? "").matchAll(/\/(\w+)/g)].map((x) => x[1]);
     if (!filters.length) continue; // uncompressed: already in raw
     if (filters.every((f) => IMAGE_FILTERS.has(f))) continue; // image data cannot carry PDF objects
