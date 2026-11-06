@@ -6,6 +6,7 @@ import { canCancelTier2 } from "@/lib/exclusions";
 import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { UploadLimitsCard } from "@/components/admin/UploadLimitsCard";
+import { RecoveryLimitsCard } from "@/components/admin/RecoveryLimitsCard";
 import { Link, useParams } from "@/lib/router-compat";
 import { ExternalLink } from "lucide-react";
 import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
@@ -100,6 +101,7 @@ export default function OrgDetail() {
             {admin && <div className="mt-2"><Checkbox label="Test organization (can upload while real uploads are Off; identity check and audit log)" checked={!!x.org.is_test}
               onChange={(e) => { const v = e.target.checked; if (window.confirm(v ? "Mark this practice as Test? It will be able to upload while real uploads are Off." : "Remove the Test mark? This practice will be blocked from uploading while real uploads are Off.")) act(() => rpc("admin_set_org_test", { p_org: orgId, p_is_test: v }), "Saved."); }} /></div>}
             {admin && orgId && <UploadLimitsCard orgId={orgId} />}
+            {admin && orgId && <RecoveryLimitsCard orgId={orgId} />}
             {orgId && canRemoveSummitDemo({ id: orgId, is_test: x.org.is_test }, ctx?.role) && <Button variant="danger" className="mt-3" onClick={() => act(async () => { await ensureStepUp(); await rpc("admin_remove_summit_demo", { p_org: orgId }); }, "Demo data removed. Existing records retained.")}>Remove demo data</Button>}
           </Card>
           <Card title="Assignments" className="lg:col-span-1">

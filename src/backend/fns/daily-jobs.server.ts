@@ -166,6 +166,9 @@ async function hourly(db: SupabaseClient) {
   res.reaudit_reminders = (due ?? []).length;
 
   // appeal deadline reminders: one count-only email per practice, 7 days ahead
+  // Recovery: identified denial lines past the payer appeal deadline become Not pursued (with reason).
+  const skipped = await db.rpc("recovery_skip_past_deadline");
+  if (skipped.error) console.error(JSON.stringify({ fn: "daily-jobs", step: "recovery_skip_past_deadline", code: skipped.error.code }));
   const { data: appealReminders } = await db.rpc("appeal_due_reminders");
   res.appeal_reminders = appealReminders ?? 0;
 

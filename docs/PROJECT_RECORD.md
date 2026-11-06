@@ -98,3 +98,6 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 
 ## Email sender decision (6 Nov 2026, Aliza Javed)
 - Email via Gmail is TEMPORARY for testing. Before real clients: own domain + Resend (or similar) with SPF, DKIM, DMARC, and BAA where needed.
+
+## Recovery fee decision (6 Nov 2026, Aliza Javed)
+- Recovery fee model (percentage of recovered cash) is display-only in the ROI view and must be reviewed by a lawyer before any use for billing. It is never charged, invoiced or emailed automatically.
