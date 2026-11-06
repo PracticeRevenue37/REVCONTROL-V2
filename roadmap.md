@@ -202,3 +202,5 @@
 - [x] Group upload-problem emails (batch, 30-min follow-up, 5/day) — Aliza
 - [x] Upload limits, batches, queue, admin override — Fiza
 - [ ] Re-upload test in a new Upload Lab TEST practice — blocked: needs an owner sign-in decision
+
+- [x] Repeat free audit detection (business identity + hashes, admin review) — flag repeat_free_audit_check off until go-live OK

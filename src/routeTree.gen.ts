@@ -41,6 +41,7 @@ import { Route as AdminPromptsRouteImport } from './routes/admin.prompts'
 import { Route as AdminProviderDuplicatesRouteImport } from './routes/admin.provider-duplicates'
 import { Route as AdminRecoveryRouteImport } from './routes/admin.recovery'
 import { Route as AdminReferenceRouteImport } from './routes/admin.reference'
+import { Route as AdminRepeatAuditsRouteImport } from './routes/admin.repeat-audits'
 import { Route as AdminSecurityRouteImport } from './routes/admin.security'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
@@ -251,6 +252,11 @@ const AdminRecoveryRoute = AdminRecoveryRouteImport.update({
 const AdminReferenceRoute = AdminReferenceRouteImport.update({
   id: '/reference',
   path: '/reference',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRepeatAuditsRoute = AdminRepeatAuditsRouteImport.update({
+  id: '/repeat-audits',
+  path: '/repeat-audits',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSecurityRoute = AdminSecurityRouteImport.update({
@@ -549,6 +555,7 @@ export interface FileRoutesByFullPath {
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/repeat-audits': typeof AdminRepeatAuditsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -630,6 +637,7 @@ export interface FileRoutesByTo {
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/repeat-audits': typeof AdminRepeatAuditsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -717,6 +725,7 @@ export interface FileRoutesById {
   '/admin/provider-duplicates': typeof AdminProviderDuplicatesRoute
   '/admin/recovery': typeof AdminRecoveryRoute
   '/admin/reference': typeof AdminReferenceRoute
+  '/admin/repeat-audits': typeof AdminRepeatAuditsRoute
   '/admin/security': typeof AdminSecurityRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
@@ -805,6 +814,7 @@ export interface FileRouteTypes {
     | '/admin/provider-duplicates'
     | '/admin/recovery'
     | '/admin/reference'
+    | '/admin/repeat-audits'
     | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
@@ -886,6 +896,7 @@ export interface FileRouteTypes {
     | '/admin/provider-duplicates'
     | '/admin/recovery'
     | '/admin/reference'
+    | '/admin/repeat-audits'
     | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
@@ -972,6 +983,7 @@ export interface FileRouteTypes {
     | '/admin/provider-duplicates'
     | '/admin/recovery'
     | '/admin/reference'
+    | '/admin/repeat-audits'
     | '/admin/security'
     | '/admin/settings'
     | '/admin/support'
@@ -1275,6 +1287,13 @@ declare module '@tanstack/react-router' {
       path: '/reference'
       fullPath: '/admin/reference'
       preLoaderRoute: typeof AdminReferenceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/repeat-audits': {
+      id: '/admin/repeat-audits'
+      path: '/repeat-audits'
+      fullPath: '/admin/repeat-audits'
+      preLoaderRoute: typeof AdminRepeatAuditsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/security': {
@@ -1712,6 +1731,7 @@ interface AdminRouteChildren {
   AdminProviderDuplicatesRoute: typeof AdminProviderDuplicatesRoute
   AdminRecoveryRoute: typeof AdminRecoveryRoute
   AdminReferenceRoute: typeof AdminReferenceRoute
+  AdminRepeatAuditsRoute: typeof AdminRepeatAuditsRoute
   AdminSecurityRoute: typeof AdminSecurityRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
@@ -1738,6 +1758,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminProviderDuplicatesRoute: AdminProviderDuplicatesRoute,
   AdminRecoveryRoute: AdminRecoveryRoute,
   AdminReferenceRoute: AdminReferenceRoute,
+  AdminRepeatAuditsRoute: AdminRepeatAuditsRoute,
   AdminSecurityRoute: AdminSecurityRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,

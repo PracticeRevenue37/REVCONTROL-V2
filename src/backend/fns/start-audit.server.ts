@@ -52,6 +52,7 @@ export function mapDbError(msg: string): { code: string; error: string } {
   if (/practice owner/i.test(msg)) return { code: "not_owner", error: MESSAGES.not_owner };
   if (/BAA/i.test(msg)) return { code: "baa_missing", error: MESSAGES.baa_missing };
   if (/already running/i.test(msg)) return { code: "already_running", error: MESSAGES.already_running };
+  if (/being reviewed by our team/i.test(msg)) return { code: "under_review", error: "Your audit is being reviewed by our team — we'll email you shortly." };
   if (/active_tier1/i.test(msg) || /duplicate key/i.test(msg)) return { code: "already_running", error: MESSAGES.already_running };
   const m = msg.match(/Payer type is known for only ([\d.]+) percent/i);
   if (m) return { code: "payer_types", error: `Payer type is set for only ${m[1]}% of claim dollars (95% needed). Please set payer types in Settings > Payers.` };
@@ -113,8 +114,11 @@ export async function handler(req: Request): Promise<Response> {
   // Score snapshot for status page and report; server-only since the 4 Nov security review (caller already authorised above).
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.rpc("record_run_data_quality", { p_run: runId });
-  const { data: run } = await db.from("audit_runs").select("totals").eq("id", runId).single();
+  const { data: run } = await db.from("audit_runs").select("totals,status").eq("id", runId).single();
   const warning = (run?.totals as { data_warning?: string } | null)?.data_warning ?? null;
+
+  // Held for admin review (possible repeat free audit): nothing to hand off until an admin approves.
+  if (run?.status === "draft") return json({ run_id: runId, status: "held", warning });
 
   // Hand off to the audit job queue: run-audit only enqueues the jobs and wakes the worker,
   // so this returns within a second whatever the practice size.
