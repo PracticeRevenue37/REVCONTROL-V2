@@ -191,5 +191,5 @@
 - [ ] After publish: fix backend migration copy numbering (103 files vs 102 applied) before staging is built from it.
 - [ ] Golden audit pass/fail table + per-check run times once the audit finishes (needs the run to exist and golden numbers).
 
-- [ ] Tier 2 chart notes: TXT/DOCX in ZIP, per-file reasons, claim-number matching, tests (Fiza)
-- [ ] Report which types of testing are missing (Aliza)
+- [x] Tier 2 chart notes: TXT/DOCX in ZIP, per-file reasons, claim-number matching, tests (Fiza)
+- [x] Report which types of testing are missing (Aliza)
