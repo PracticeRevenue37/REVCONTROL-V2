@@ -12,7 +12,7 @@ import type { Role } from "./auth-roles";
 export type { Role };
 export type UserContext = {
   user_id: string; full_name: string | null; role: Role; org_id: string; org_name: string;
-  is_internal: boolean; mfa_required: boolean; aal: "aal1" | "aal2"; plan?: "free" | "monitoring"; is_test?: boolean;
+  is_internal: boolean; mfa_required: boolean; aal: "aal1" | "aal2"; plan?: "free" | "essentials" | "complete" | "monitoring"; is_test?: boolean;
 };
 
 type AuthState = {

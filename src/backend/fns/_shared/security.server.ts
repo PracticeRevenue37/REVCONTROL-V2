@@ -50,10 +50,11 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
   if (name === 'run-audit' || name === 'audit-worker') return safeSecurityError(403);
-  // Monitoring-plan services: free practices are refused (staff always pass inside plan_paid_ok).
-  if (['contracts','claim-scrubber','appeals','connectors'].includes(name)) {
-    const { data: paid } = await auth.db.rpc('plan_paid_ok');
-    if (paid !== true) return Response.json({ error: 'This feature is part of the Monitoring plan.', code: 'PLAN_REQUIRED' }, { status: 402, headers: { 'Cache-Control': 'no-store' } });
+  // Plan-gated services: checked against the admin feature grid (staff always pass inside plan_allows).
+  const feature = ({ contracts: 'contracts', 'claim-scrubber': 'claim_scrubber', appeals: 'appeals', connectors: 'connections' } as Record<string, string>)[name];
+  if (feature) {
+    const { data: ok } = await auth.db.rpc('plan_allows', { p_feature: feature });
+    if (ok !== true) return Response.json({ error: 'This feature is not on your plan.', code: 'PLAN_REQUIRED' }, { status: 402, headers: { 'Cache-Control': 'no-store' } });
   }
   if (['email-test','daily-jobs','refresh-reference','send-email','staging-data'].includes(name) && auth.ctx.role !== 'admin') return safeSecurityError(403);
   if (name === 'baa-download' && !['admin','practice_owner'].includes(auth.ctx.role ?? '')) return safeSecurityError(403);
