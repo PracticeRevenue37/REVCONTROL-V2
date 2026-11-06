@@ -25,7 +25,6 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const CONCURRENCY = 5;
 const VARIANCES = new Set(["match", "overcode", "undercode", "unsupported", "missing_code"]);
 
 // ---------- crypto ----------
@@ -193,24 +192,6 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: ins.data?.id ?? null });
 }
 
-export async function reviewRun(db: SupabaseClient, runId: string, retryFailed: boolean) {
-  const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
-  const statuses = retryFailed ? ["pending", "ai_failed"] : ["pending"];
-  const { data: list } = await db.from("sample_encounters").select("id").eq("run_id", runId).in("review_status", statuses);
-  const queue = (list ?? []).map((x: { id: string }) => x.id);
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    while (queue.length) {
-      const id = queue.shift()!;
-      try { await reviewEncounter(db, id, prompt ?? null); }
-      catch (e) {
-        console.error('CHART_REVIEW_FAILED');
-        await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });
-      }
-    }
-  }));
-  await db.from("audit_runs").update({ status: "qa_pending" }).eq("id", runId).eq("status", "running");
-  return { reviewed: (list ?? []).length };
-}
 
 /** Background worker step: reviews visits one at a time (oldest request first) for up to ~40 s. */
 export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
