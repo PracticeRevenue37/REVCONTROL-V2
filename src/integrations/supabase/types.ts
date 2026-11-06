@@ -2205,6 +2205,7 @@ export type Database = {
       }
       files: {
         Row: {
+          batch_id: string | null
           connection_id: string | null
           content_sha256: string | null
           created_at: string | null
@@ -2226,6 +2227,7 @@ export type Database = {
           validation_status: string
         }
         Insert: {
+          batch_id?: string | null
           connection_id?: string | null
           content_sha256?: string | null
           created_at?: string | null
@@ -2247,6 +2249,7 @@ export type Database = {
           validation_status?: string
         }
         Update: {
+          batch_id?: string | null
           connection_id?: string | null
           content_sha256?: string | null
           created_at?: string | null
@@ -2268,6 +2271,13 @@ export type Database = {
           validation_status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "files_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "upload_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "files_connection_fk"
             columns: ["connection_id"]
@@ -5631,6 +5641,88 @@ export type Database = {
           },
         ]
       }
+      upload_batches: {
+        Row: {
+          closes_at: string
+          created_at: string
+          created_by: string | null
+          id: string
+          org_id: string
+          planned_bytes: number
+          planned_files: number
+          registered_bytes: number
+          registered_files: number
+        }
+        Insert: {
+          closes_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          org_id: string
+          planned_bytes: number
+          planned_files: number
+          registered_bytes?: number
+          registered_files?: number
+        }
+        Update: {
+          closes_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          org_id?: string
+          planned_bytes?: number
+          planned_files?: number
+          registered_bytes?: number
+          registered_files?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upload_batches_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upload_limit_overrides: {
+        Row: {
+          max_batch_files: number | null
+          max_batch_mb: number | null
+          max_daily_files: number | null
+          org_id: string
+          reason: string | null
+          set_at: string
+          set_by: string | null
+        }
+        Insert: {
+          max_batch_files?: number | null
+          max_batch_mb?: number | null
+          max_daily_files?: number | null
+          org_id: string
+          reason?: string | null
+          set_at?: string
+          set_by?: string | null
+        }
+        Update: {
+          max_batch_files?: number | null
+          max_batch_mb?: number | null
+          max_daily_files?: number | null
+          org_id?: string
+          reason?: string | null
+          set_at?: string
+          set_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upload_limit_overrides_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       v_audit_lines: {
@@ -5894,6 +5986,16 @@ export type Database = {
         Args: { p_key: string; p_value: Json }
         Returns: undefined
       }
+      admin_set_upload_limits: {
+        Args: {
+          p_batch_files: number
+          p_batch_mb: number
+          p_daily_files: number
+          p_org: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       admin_set_user_role: {
         Args: { p_role: string; p_user: string }
         Returns: undefined
@@ -6072,6 +6174,7 @@ export type Database = {
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       check_staff_mfa_removals: { Args: never; Returns: number }
+      claim_next_upload_file: { Args: { p_org: string }; Returns: string }
       claim_ops_alert: {
         Args: { p_detail?: string; p_kind: string }
         Returns: boolean
@@ -6795,6 +6898,10 @@ export type Database = {
       start_audit: { Args: never; Returns: string }
       start_chart_review: { Args: { p_run: string }; Returns: number }
       start_reaudit: { Args: { p_baseline_run: string }; Returns: string }
+      start_upload_batch: {
+        Args: { p_bytes: number; p_files: number }
+        Returns: string
+      }
       submit_product_feedback: {
         Args: { p_body: string; p_subject: string }
         Returns: string
@@ -6816,8 +6923,26 @@ export type Database = {
         }
         Returns: undefined
       }
+      upload_batch_open: {
+        Args: { p_batch: string; p_org: string }
+        Returns: boolean
+      }
       upload_checklist: { Args: never; Returns: Json }
       upload_fail_overdue: { Args: never; Returns: number }
+      upload_limits: {
+        Args: { p_org: string }
+        Returns: {
+          max_batch_bytes: number
+          max_batch_files: number
+          max_daily_files: number
+          reserved: number
+          used_today: number
+        }[]
+      }
+      upload_zip_members_allowed: {
+        Args: { p_file: string; p_members: number }
+        Returns: boolean
+      }
       uploads_open: { Args: never; Returns: boolean }
       verify_audit_integrity: { Args: never; Returns: Json }
       workflow_score: { Args: { p_org: string }; Returns: number }
