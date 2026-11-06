@@ -65,9 +65,38 @@ export function Reconciliation({ orgId }: { orgId: string }) {
   </p>;
 }
 
+type RecoveryLimits = { min_line_usd: number; max_lines_month: number | null; fee_pct: number | null; worked_this_month: number;
+  lines: { id: string; deadline: string | null; below_min: boolean; skip_reason: string | null }[] };
+
+/** Why a line is not worked, or its deadline state. */
+export function lineTag(r: Pick<LedgerRow, "status" | "kind">, f: RecoveryLimits["lines"][number] | undefined, min: number | undefined): string | null {
+  if (!f) return null;
+  if (f.skip_reason) return f.skip_reason;
+  if (r.status === "identified" && f.below_min) return `Below minimum (${usdCents(min ?? 25)}) — not worked`;
+  if (r.status !== "identified") return null;
+  if (f.deadline) return new Date(f.deadline) < new Date(new Date().toDateString()) ? "Past deadline" : `Appeal by ${date(f.deadline)}`;
+  return "Appeal deadline unknown";
+}
+
+/** Display-only fee estimate. Never an invoice (lawyer review pending). */
+export const feeOf = (recovered: number, pctValue: number) => Math.round(recovered * pctValue) / 100;
+function RoiFee({ s, l }: { s: RecoverySummary; l: RecoveryLimits }) {
+  if (l.fee_pct == null) return null;
+  const fee = feeOf(s.recovered, l.fee_pct);
+  return <Card title="Recovered vs fee" subtitle="Estimate for display — not an invoice">
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Stat label="Recovered (payment-proven)" value={usdCents(s.recovered)} tone="money" />
+      <Stat label={`Fee at ${l.fee_pct}%`} value={usdCents(fee)} />
+      <Stat label="Net to practice" value={usdCents(s.recovered - fee)} tone="money" />
+    </div>
+  </Card>;
+}
+
 export function RecoveryLedger({ orgId }: { orgId: string }) {
   const sum = useAsync(() => rpc<RecoverySummary>("recovery_summary", { p_org: orgId }), [orgId]);
   const list = useAsync(() => rpc<LedgerRow[]>("recovery_list", { p_org: orgId }), [orgId]);
+  const lim = useAsync(() => rpc<RecoveryLimits>("recovery_limits_view", { p_org: orgId }), [orgId]);
+  const flags = useMemo(() => new Map((lim.data?.lines ?? []).map((l) => [l.id, l])), [lim.data]);
   const [filter, setFilter] = useState("open");
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -76,7 +105,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
 
   const run = async (key: string, fn: () => Promise<string | void>) => {
     setBusy(key); setMsg(null);
-    try { const t = await fn(); if (t) setMsg({ kind: "success", text: t }); await Promise.all([sum.reload(true), list.reload(true)]); }
+    try { const t = await fn(); if (t) setMsg({ kind: "success", text: t }); await Promise.all([sum.reload(true), list.reload(true), lim.reload(true)]); }
     catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
     finally { setBusy(null); }
   };
@@ -102,8 +131,9 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
 
   return (
     <div className="space-y-4">
-      <Loadable state={sum}>{(s) => <><RecoveryStats s={s} /><Reconciliation orgId={orgId} /><RecoveryCharts s={s} /></>}</Loadable>
+      <Loadable state={sum}>{(s) => <><RecoveryStats s={s} />{lim.data && <RoiFee s={s} l={lim.data} />}<Reconciliation orgId={orgId} /><RecoveryCharts s={s} /></>}</Loadable>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+      {lim.data?.max_lines_month != null && <p className="text-sm" role="status">{lim.data.worked_this_month} of {lim.data.max_lines_month} lines worked this month · minimum line {usdCents(lim.data.min_line_usd)}</p>}
       <Card title="Recovery ledger" subtitle="Lines appear when an audit report is published. A later payment file (835) that pays a denied or underpaid line marks it recovered automatically; part-payments stay in progress."
         actions={<div className="flex flex-wrap gap-2">
           <Input aria-label="Search ledger" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -121,7 +151,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
             <td className="td text-right">{usdCents(r.identified_amount)}</td>
             <td className="td text-right">{r.recovered_amount == null ? "-" : usdCents(r.recovered_amount)}</td>
             <td className="td text-xs">{r.evidence_source === "835" ? <>Payment file · {r.check_number ?? "no check #"}<br />{date(r.payment_date)}</> : r.evidence_source === "manual" ? <>Entered by team<br />{date(r.payment_date)}</> : "-"}</td>
-            <td className="td"><Badge tone={TONE[r.status]}>{recoveryStatusText(r, usdCents)}</Badge></td>
+            <td className="td"><Badge tone={TONE[r.status]}>{recoveryStatusText(r, usdCents)}</Badge>{lineTag(r, flags.get(r.id), lim.data?.min_line_usd) && <div className="mt-1 text-xs">{lineTag(r, flags.get(r.id), lim.data?.min_line_usd)}</div>}</td>
             <td className="td text-xs">{r.owner ?? "-"}</td>
             <td className="td"><Button variant="ghost" onClick={() => setEdit(r)}>Update</Button></td>
           </tr>)}</tbody></table>{shown.length > 300 && <p className="mt-2 text-xs">Showing the first 300 of {shown.length}. Use search or Export CSV for the full list.</p>}</div>)}

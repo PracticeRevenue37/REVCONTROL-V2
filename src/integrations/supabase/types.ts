@@ -3834,6 +3834,7 @@ export type Database = {
           recovered_amount: number | null
           recovered_at: string | null
           run_id: string | null
+          skip_reason: string | null
           source_key: string
           status: string
           target_amount: number | null
@@ -3860,6 +3861,7 @@ export type Database = {
           recovered_amount?: number | null
           recovered_at?: string | null
           run_id?: string | null
+          skip_reason?: string | null
           source_key: string
           status?: string
           target_amount?: number | null
@@ -3886,6 +3888,7 @@ export type Database = {
           recovered_amount?: number | null
           recovered_at?: string | null
           run_id?: string | null
+          skip_reason?: string | null
           source_key?: string
           status?: string
           target_amount?: number | null
@@ -3933,6 +3936,44 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recovery_limits: {
+        Row: {
+          fee_pct: number | null
+          max_lines_month: number | null
+          min_line_usd: number | null
+          org_id: string
+          reason: string
+          set_at: string
+          set_by: string | null
+        }
+        Insert: {
+          fee_pct?: number | null
+          max_lines_month?: number | null
+          min_line_usd?: number | null
+          org_id: string
+          reason: string
+          set_at?: string
+          set_by?: string | null
+        }
+        Update: {
+          fee_pct?: number | null
+          max_lines_month?: number | null
+          min_line_usd?: number | null
+          org_id?: string
+          reason?: string
+          set_at?: string
+          set_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_limits_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -6089,6 +6130,16 @@ export type Database = {
         Args: { p_is_test: boolean; p_org: string }
         Returns: undefined
       }
+      admin_set_recovery_limits: {
+        Args: {
+          p_cap: number
+          p_fee: number
+          p_min: number
+          p_org: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       admin_set_setting: {
         Args: { p_key: string; p_value: Json }
         Returns: undefined
@@ -6695,6 +6746,12 @@ export type Database = {
         Args: { p_include_test?: boolean }
         Returns: Json
       }
+      recovery_assert_can_work: {
+        Args: { l: Database["public"]["Tables"]["recovery_ledger"]["Row"] }
+        Returns: undefined
+      }
+      recovery_limits_view: { Args: { p_org: string }; Returns: Json }
+      recovery_line_deadline: { Args: { p_line: string }; Returns: string }
       recovery_list: {
         Args: { p_org: string }
         Returns: {
@@ -6732,12 +6789,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      recovery_skip_past_deadline: { Args: never; Returns: number }
       recovery_summary: { Args: { p_org: string }; Returns: Json }
       recovery_sync_run: { Args: { p_run: string }; Returns: number }
       recovery_update: {
         Args: { p_line: string; p_notes: string; p_owner: string }
         Returns: undefined
       }
+      recovery_worked_this_month: { Args: { p_org: string }; Returns: number }
       ref_due_status: {
         Args: never
         Returns: {
