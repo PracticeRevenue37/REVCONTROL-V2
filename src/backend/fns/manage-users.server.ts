@@ -123,6 +123,11 @@ async function handler(req: Request): Promise<Response> {
         await db.auth.admin.updateUserById(body.user_id, { ban_duration: body.active ? "876000h" : "none" });
         return json({ error: /PLAN_LIMIT/.test(upd.error.message) ? upd.error.message.replace(/^.*?PLAN_LIMIT:\s*/s, "") : "Could not change this user. Please try again." }, 409);
       }
+      // inactive = signed out everywhere now (same as Reset two-step), not when the token expires
+      if (!body.active) {
+        const { error: endError } = await db.rpc("mfa_end_all_sessions" as never, { p_user: body.user_id } as never);
+        if (endError) return json({ error: "User is inactive but could not be signed out. Please try again." }, 503);
+      }
       await db.from("audit_log").insert({ actor_id: u.user.id, org_id: t.org_id, action: body.active ? "member_reactivated" : "member_deactivated", entity: "profiles", entity_id: body.user_id });
       return json({ ok: true });
     }
