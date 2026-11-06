@@ -3,7 +3,7 @@
 ## Scope and approval boundary
 Paid client add-on: contract allowance comparison, Appeals, 835-proven recovery and monthly fee statements.
 
-**Plan only. No application implementation, migrations, fixture uploads, live-data changes, AI calls or publication.** Existing audit engine SQL, audit mathematics, publication gates and the golden **130 lines / $861.02** stay unchanged. New synthetic fixtures use a **separate TEST practice**, as Fiza selected; Summit’s golden inputs remain untouched.
+**Plan only: no build, migrations, uploads, live-data changes, AI or publication.** Audit SQL/math, publication gates and golden **130 lines/$861.02** stay unchanged. Fixtures use the selected **separate TEST practice**; Summit stays untouched.
 
 ## Reuse and gaps
 - **Underpayment/Phase 3:** preserve audit adapter; reuse deterministic pricing, modifiers/reductions, dated contracts/locality rates/traces. Isolate service contracts from audits; freeze historical reference evidence.
@@ -26,7 +26,7 @@ Service access: admin contracts/settings; admin/assigned coder appeal actions; p
 10. Signed line-linked recoupments reverse related allocations. Retain PLB; never guess line attribution. Unresolved adjustments block affected fees.
 11. Findings show payer, masked line, DOS/units, expected/allowed/difference, threshold, contract/reference versions, remit event and trace. Group payer/CPT/version/pattern; label “old rate” only with proof.
 
-Run operational comparison outside audits through the shared calculator—not a second pricing engine.
+Shared calculator only; no second pricing engine or audit changes.
 
 ## Recovery and fee policy — proposals requiring approval
 - Identified → Appealed → **Won–awaiting payment** → Recovered; partial receipts show $X of $Y. Wins are not cash.
