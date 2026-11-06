@@ -50,10 +50,9 @@ export default function Dashboard() {
   const completedAudits = runs.data?.filter((r) => r.status === "complete").length ?? 0;
   const report = useAsync(async () => {
     if (!latest) return null;
-    const { data, error } = await supabase.from("reports").select("payload").eq("run_id", latest.id).not("published_at", "is", null)
-      .is("unpublished_at", null).order("version", { ascending: false }).limit(1);
+    const { data, error } = await supabase.rpc("report_for_viewer", { p_run: latest.id });
     if (error) throw error;
-    const payload = data?.[0]?.payload as Partial<ReportPayload> | undefined;
+    const payload = (data as { payload?: unknown } | null)?.payload as Partial<ReportPayload> | undefined;
     // Narrative-only report rows contain `summary`, not the full audit payload.
     return payload?.meta && payload.headline && Array.isArray(payload.kpis) && Array.isArray(payload.findings)
       ? payload as ReportPayload : null;

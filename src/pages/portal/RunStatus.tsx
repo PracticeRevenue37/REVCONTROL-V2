@@ -23,7 +23,7 @@ export default function RunStatus() {
     const [r, j, f] = await Promise.all([
       supabase.from("audit_runs").select("*").eq("id", runId!).single(),
       supabase.from("audit_job_runs").select("engine,status,started_at,finished_at,duration_ms,attempts").eq("run_id", runId!).eq("kind", "engine").order("engine"),
-      supabase.from("findings").select("engine,dollar_impact,direction").eq("run_id", runId!),
+      supabase.rpc("run_opportunity_totals", { p_run: runId! }),
     ]).then(([r, j, f]) => [r, j, f] as const);
     if (r.error) throw r.error;
     let jobs = (j.data ?? []) as Job[];
