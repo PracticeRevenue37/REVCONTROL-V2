@@ -213,3 +213,5 @@
 - [x] Process again / column mapping use the one-at-a-time slot (0129/0130) — not published
 - [ ] Five re-upload cases on throwaway DB — blocked: no Docker here for a local stack
 - [ ] Mark Upload Lab TEST practice Test — waiting for Aliza sign-up
+
+- [x] Tier 2 review in background queue, progress shown (0130/0131) — not published

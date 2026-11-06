@@ -25,7 +25,6 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const CONCURRENCY = 5;
 const VARIANCES = new Set(["match", "overcode", "undercode", "unsupported", "missing_code"]);
 
 // ---------- crypto ----------
@@ -193,23 +192,26 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: ins.data?.id ?? null });
 }
 
-export async function reviewRun(db: SupabaseClient, runId: string, retryFailed: boolean) {
+
+/** Background worker step: reviews visits one at a time (oldest request first) for up to ~40 s. */
+export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
+  const end = Date.now() + budgetMs;
+  let { data: id } = await db.rpc("claim_next_chart_visit");
+  if (!id) { await db.rpc("finish_chart_review_runs"); return { reviewed: 0 }; }
+  // circuit breaker: release the claim and touch no visit while the AI service refuses
+  const pf = await preflight();
+  if (!pf.ok) { await db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id); return { reviewed: 0, paused: pf.code }; }
   const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
-  const statuses = retryFailed ? ["pending", "ai_failed"] : ["pending"];
-  const { data: list } = await db.from("sample_encounters").select("id").eq("run_id", runId).in("review_status", statuses);
-  const queue = (list ?? []).map((x: { id: string }) => x.id);
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    while (queue.length) {
-      const id = queue.shift()!;
-      try { await reviewEncounter(db, id, prompt ?? null); }
-      catch (e) {
-        console.error('CHART_REVIEW_FAILED');
-        await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });
-      }
-    }
-  }));
-  await db.from("audit_runs").update({ status: "qa_pending" }).eq("id", runId).eq("status", "running");
-  return { reviewed: (list ?? []).length };
+  let reviewed = 0;
+  while (id) {
+    try { await reviewEncounter(db, id as string, prompt ?? null); }
+    catch { console.error('CHART_REVIEW_FAILED'); await db.rpc("create_chart_findings", { p_encounter: id, p_review: null }); }
+    reviewed++;
+    if (Date.now() >= end) break;
+    ({ data: id } = await db.rpc("claim_next_chart_visit"));
+  }
+  await db.rpc("finish_chart_review_runs");
+  return { reviewed };
 }
 
 // One tiny synthetic call (no patient data) proving key + model work before any visit is touched.
@@ -274,10 +276,13 @@ async function handler(req: Request): Promise<Response> {
     if (!pf.ok) return json({ error: "AI review is unavailable right now — your notes are saved.", code: pf.code }, 503);
     const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
     if (error) return json({ error: error.message }, 409);
-    const work = reviewRun(db, run.id, false).catch(() => ({ error: "error" }));
-    const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-    if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
-    return json(await work);
+    // queued: the every-minute worker reviews one visit at a time; the button never waits for the review
+    return json({ status: "queued" }, 202);
+  }
+
+  if (body.action === "tick") {
+    if (!system) return json({ error: "Not allowed" }, 403);
+    return json(await reviewTick(db));
   }
 
   if (body.action === "review") {
@@ -289,10 +294,11 @@ async function handler(req: Request): Promise<Response> {
       if (!owner && !admin) return json({ error: "Not allowed" }, 403);
     }
     if (!["running", "qa_pending"].includes(run.status)) return json({ error: "Start the chart review first" }, 409);
-    const work = reviewRun(db, run.id, !!body.retry_failed).catch((e) => ({ error: e instanceof Error ? e.message : "error" }));
-    const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-    if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
-    return json(await work);
+    if (body.retry_failed) {
+      await db.from("sample_encounters").update({ review_status: "pending", ai_claimed_at: null }).eq("run_id", run.id).eq("review_status", "ai_failed");
+      await db.from("audit_runs").update({ status: "running" }).eq("id", run.id).eq("status", "qa_pending");
+    }
+    return json({ status: "queued" }, 202);
   }
   return json({ error: "Unknown action" }, 400);
 }

@@ -4812,6 +4812,7 @@ export type Database = {
       }
       sample_encounters: {
         Row: {
+          ai_claimed_at: string | null
           claim_id: string | null
           created_at: string | null
           id: string
@@ -4828,6 +4829,7 @@ export type Database = {
           stratum: string | null
         }
         Insert: {
+          ai_claimed_at?: string | null
           claim_id?: string | null
           created_at?: string | null
           id?: string
@@ -4844,6 +4846,7 @@ export type Database = {
           stratum?: string | null
         }
         Update: {
+          ai_claimed_at?: string | null
           claim_id?: string | null
           created_at?: string | null
           id?: string
@@ -6385,6 +6388,7 @@ export type Database = {
         Returns: boolean
       }
       check_staff_mfa_removals: { Args: never; Returns: number }
+      claim_next_chart_visit: { Args: never; Returns: string }
       claim_next_upload_file: { Args: { p_org: string }; Returns: string }
       claim_ops_alert: {
         Args: { p_detail?: string; p_kind: string }
@@ -6559,6 +6563,7 @@ export type Database = {
         Args: { p_flag: string; p_org?: string }
         Returns: boolean
       }
+      finish_chart_review_runs: { Args: never; Returns: number }
       fix_for: {
         Args: { p_category: string; p_engine: string }
         Returns: string
