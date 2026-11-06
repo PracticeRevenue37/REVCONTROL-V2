@@ -389,7 +389,9 @@ end $$;
 -- Plan probes: practice A is on Free (default plan). Free must not reach Essentials/Complete data or functions.
 insert into feature_flags(flag, enabled, rollout_percent) values ('free_report_trim', true, 100)
  on conflict (flag) do update set enabled = true, rollout_percent = 100;
+select set_config('app.allow_plan', 'on', true);
 update organizations set plan = 'free' where id = (select id from iso_org where label = 'A');
+select set_config('app.allow_plan', '', true);
 do $$
 declare p text; r text; path text; expect text; a uuid := (select id from iso_org where label='A');
 begin
