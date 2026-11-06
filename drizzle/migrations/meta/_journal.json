@@ -855,6 +855,13 @@
       "when": 1793976838118,
       "tag": "0121_email_outbox_expire_stale_failed",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1793977237806,
+      "tag": "0122_tier2_ai_health_gate_and_note_unavailable_log",
+      "breakpoints": true
     }
   ]
 }
