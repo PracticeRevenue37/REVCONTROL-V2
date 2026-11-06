@@ -53,7 +53,7 @@ DO $$ DECLARE b uuid; BEGIN
   PERFORM admin_set_upload_limits('00000000-0000-0000-0000-0000000000a1', null, null, 400, 'pilot onboarding');
   ASSERT EXISTS (SELECT 1 FROM audit_log WHERE action = 'admin_set_upload_limits:default/default/400'), 'logged';
   PERFORM set_config('t.admin', 'off', false);
-  b := start_upload_batch(1, 10); PERFORM reg(b, 1);
+  b := start_upload_batch(1, 1000); PERFORM reg(b, 1);
   -- Queue: oldest first, and only one file of the practice at a time.
   ASSERT claim_next_upload_file('00000000-0000-0000-0000-0000000000a1') = (SELECT id FROM files ORDER BY created_at, id LIMIT 1), 'oldest first';
   ASSERT claim_next_upload_file('00000000-0000-0000-0000-0000000000a1') IS NULL, 'one at a time';
