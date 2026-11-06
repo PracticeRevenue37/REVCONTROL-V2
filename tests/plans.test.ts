@@ -24,8 +24,10 @@ describe("plan-based features", () => {
   });
   it("server grid matches plan defaults", () => {
     const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
-    expect(sql).toMatch(/\('appeals',[^)]*,true,true\)/); expect(sql).toMatch(/\('claim_scrubber',[^)]*,true,true\)/);
-    for (const k of ["recovery", "monitoring", "contracts", "connections"]) expect(sql).toMatch(new RegExp(`\\('${k}',[^)]*,false,true\\)`));
+    const row = (k: string) => sql.split("\n").find((l) => l.trimStart().startsWith(`('${k}',`))!.trim();
+    for (const k of ["appeals", "claim_scrubber"]) expect(row(k)).toMatch(/,true,true\),?$/);
+    for (const k of ["recovery", "monitoring", "contracts"]) expect(row(k)).toMatch(/,false,true\),?$/);
+    expect(row("connections")).toMatch(/,false,true\);$/);
   });
   it("database gate covers paid data and still allows the free report appeal list", () => {
     const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
