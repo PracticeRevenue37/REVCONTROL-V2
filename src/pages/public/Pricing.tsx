@@ -22,7 +22,7 @@ export default function Pricing() {
             <p className="mt-2 text-2xl font-semibold">{prices.data?.[plan] ?? (plan === "free" ? "Free" : "Contact us")}</p>
             <p className="mt-1 text-sm text-slate-600">{intro}</p>
             <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">{items.map((i) => <li key={i}>{i}</li>)}</ul>
-            <div className="mt-6"><LinkButton to={plan === "free" ? "/free-audit" : "/support"} variant={plan === "free" ? "primary" : "secondary"}>{plan === "free" ? "Start free audit" : "Talk to us"}</LinkButton></div>
+            <div className="mt-6">{plan === "free" ? <LinkButton to="/free-audit">Start free audit</LinkButton> : <a className="btn btn-secondary" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`REVLENS ${PLAN_LABEL[plan]} plan`)}`}>Talk to us</a>}</div>
           </section>
         ))}
       </div>

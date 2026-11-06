@@ -14,9 +14,22 @@ describe("plan-based features", () => {
     expect(hasPaidAccess({ role: "practice_owner", plan: "monitoring" })).toBe(true);
     for (const role of ["admin", "coder", "sales"]) expect(hasPaidAccess({ role, plan: "free" })).toBe(true);
   });
+  it("Essentials opens appeals and scrubber but not Complete pages; old Monitoring counts as Complete", () => {
+    const e = { role: "practice_owner", plan: "essentials" };
+    expect(canOpen(e, "/app/appeals")).toBe(true); expect(canOpen(e, "/app/claims")).toBe(true);
+    for (const p of ["/app/recovery", "/app/trends", "/app/contracts"]) expect(canOpen(e, p)).toBe(false);
+    for (const p of ["/app/appeals", "/app/claims"]) expect(canOpen({ role: "practice_owner", plan: "free" }, p)).toBe(false);
+    expect(canOpen({ role: "practice_owner", plan: "monitoring" }, "/app/recovery")).toBe(true);
+    expect(hasPaidAccess(e)).toBe(false);
+  });
+  it("server grid matches plan defaults", () => {
+    const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
+    expect(sql).toMatch(/\('appeals',[^)]*,true,true\)/); expect(sql).toMatch(/\('claim_scrubber',[^)]*,true,true\)/);
+    for (const k of ["recovery", "monitoring", "contracts", "connections"]) expect(sql).toMatch(new RegExp(`\\('${k}',[^)]*,false,true\\)`));
+  });
   it("database gate covers paid data and still allows the free report appeal list", () => {
-    const sql = readFileSync("supabase-source/migrations/0092_plan_pre_request_fail_safe.sql", "utf8");
-    const re = new RegExp(sql.match(/~ '(\^[^']+)'/)![1]!);
+    const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
+    const re = new RegExp([...sql.matchAll(/'(\^\/\(rpc\/\)\?[^']+)'/g)].map((m) => `(?:${m[1]})`).join("|"));
     for (const p of ["/appeals", "/rpc/appeal_start", "/recovery_ledger", "/rpc/recovery_summary", "/monthly_metrics", "/monitoring_alerts", "/rpc/scrub_worklist", "/payer_contracts", "/rpc/contract_dashboard", "/connections"]) expect(re.test(p)).toBe(true);
     for (const p of ["/reports", "/audit_runs", "/rpc/report_appeal_list", "/rpc/contract_report_evidence", "/rpc/my_context"]) expect(re.test(p)).toBe(false);
   });
