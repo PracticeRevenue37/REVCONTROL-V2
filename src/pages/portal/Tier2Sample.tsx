@@ -100,7 +100,7 @@ export default function Tier2Sample() {
         const editable = run_status === "awaiting_notes";
         return (
           <div className="space-y-6">
-            {run_status === "running" && <Alert kind="info" title="Chart review in progress">The AI review runs first, then a certified coder verifies every finding. We'll email you when the report is ready.</Alert>}
+            {run_status === "running" && <Alert kind="info" title={`Chart review in progress — ${(state.data?.encounters ?? []).filter((e) => e.review_status !== "pending").length} of ${(state.data?.encounters ?? []).length} reviewed`}>Visits are reviewed one at a time in the background; you can leave this page. The AI review runs first, then a certified coder verifies every finding. We'll email you when the report is ready.</Alert>}
             {run_status === "qa_pending" && <Alert kind="info" title="Coder review in progress">A certified coder is verifying the findings.</Alert>}
             {run_status === "complete" && <Alert kind="success" title="Report ready"><Link to={`/app/audits/${runId}/report`}>Open the documentation audit report</Link></Alert>}
             {editable && (
