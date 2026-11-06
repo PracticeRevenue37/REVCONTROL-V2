@@ -12,6 +12,7 @@ INSERT INTO organizations VALUES ('00000000-0000-0000-0000-0000000000a1', 'Synth
 -- 1) One ZIP: 47 files, 44 rejected -> exactly one email "44 of 47".
 INSERT INTO files(org_id, status) SELECT '00000000-0000-0000-0000-0000000000a1', 'processing' FROM generate_series(1,47);
 UPDATE files SET status = 'failed' WHERE id IN (SELECT id FROM files ORDER BY id LIMIT 44);
+UPDATE files SET status = 'parsed' WHERE status = 'processing';
 DO $$ BEGIN
   ASSERT (SELECT count(*) FROM email_outbox) = 1, 'batch must produce one email';
   ASSERT (SELECT data->>'count' FROM email_outbox) = '44', 'count 44';
