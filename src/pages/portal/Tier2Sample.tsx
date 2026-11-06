@@ -10,13 +10,14 @@ import { downloadCsv } from "@/lib/csv";
 import { date } from "@/lib/format";
 import { Alert, Badge, Button, Card, Loadable, PageHeader, Table } from "@/components/ui";
 
-type Enc = { encounter_id: string; dos: string; account: string; provider: string; codes: string; stratum: string; service_type: string;
+type Enc = { encounter_id: string; claim_number?: string | null; dos: string; account: string; provider: string; codes: string; stratum: string; service_type: string;
              note_status: string; review_status: string };
 type ListResp = { run_status: string; encounters: Enc[] };
 
 const digits = (s: string) => s.replace(/\D/g, "");
 /** File names with the account number and DOS match automatically (same rule as the server). */
 function matches(name: string, e: Enc) {
+  if (e.claim_number && name.toUpperCase().includes(e.claim_number.toUpperCase())) return true;
   const d = digits(name), acct = digits(e.account);
   if (!acct || !d.includes(acct)) return false;
   const [y, m, day] = e.dos.split("-");
