@@ -136,6 +136,16 @@ export const Route = createFileRoute("/api/assistant")({
         const { count, error: cErr } = await supabaseAdmin.from("assistant_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
         if (cErr) { console.error("[assistant] usage count failed", cErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
         if ((count ?? 0) >= HOURLY_LIMIT) return text("You've reached the hourly limit, please try again later", 429);
+        // Plan daily limit (admin setting chat_per_day; null = unlimited for staff). Rolling 24 hours.
+        {
+          const { data: daily, error: lErr } = await supabaseAdmin.rpc("assistant_daily_limit", { p_user: userId });
+          if (lErr) { console.error("[assistant] daily limit read failed", lErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
+          if (daily !== null && daily !== undefined) {
+            const { count: dayCount, error: dErr } = await supabaseAdmin.from("assistant_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", new Date(Date.now() - 86400_000).toISOString());
+            if (dErr) { console.error("[assistant] daily count failed", dErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
+            if ((dayCount ?? 0) >= daily) return text(`You've used your ${daily} Audit Guide messages for today. You can ask again tomorrow, or talk to us about a plan with more messages.`, 429);
+          }
+        }
         const last = messages[messages.length - 1];
         const hadImage = !!last?.parts?.some((p) => p.type === "file");
         const { data: row } = await supabaseAdmin.from("assistant_usage").insert({ user_id: userId, had_image: hadImage }).select("id").single();
