@@ -1105,6 +1105,16 @@ export async function drainQueue(db: SupabaseClient, orgId: string, fileId: stri
   return { status: data?.status === "uploaded" ? "queued" : data?.status ?? "queued", processed };
 }
 
+/** Polls the practice slot for up to ~40 s; true once this file holds it. */
+export async function waitForSlot(db: SupabaseClient, orgId: string, fileId: string, budgetMs = 40_000, stepMs = 2_000) {
+  const end = Date.now() + budgetMs;
+  for (;;) {
+    if (must(await db.rpc("claim_upload_slot", { p_org: orgId, p_file: fileId }), "claim upload slot") === true) return true;
+    if (Date.now() + stepMs > end) return false;
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+}
+
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -1123,10 +1133,14 @@ async function handler(req: Request): Promise<Response> {
 
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: target } = await db.from("files").select("status,error,batch_id").eq("id", fileId).single();
-  // Batch uploads go through the one-at-a-time practice queue; re-reads and mapping stay direct.
+  // Batch uploads go through the one-at-a-time practice queue.
   if (target?.batch_id && target.status === "uploaded" && target.error == null) return json(await drainQueue(db, visible.org_id, fileId));
+  // Re-reads and mapping wait for the same practice slot, so only one file is read at a time.
+  if (!(await waitForSlot(db, visible.org_id, fileId))) return json({ status: "busy", message: "Another file is being read — try again in a minute." }, 409);
   try {
-    return json(await processFile(db, fileId));
+    const out = await processFile(db, fileId);
+    await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null);   // let waiting batch files continue
+    return json(out);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
     console.error('PARSE_FILE_FAILED');
