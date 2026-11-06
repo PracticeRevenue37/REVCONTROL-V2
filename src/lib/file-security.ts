@@ -43,7 +43,10 @@ export async function inspectChartNote(name: string, bytes: Uint8Array): Promise
     if (total > MAX_DOCX_UNZIPPED || names.length > 500) throw new Error('DOCX_CONTENT_REJECTED');
     if (!names.includes('word/document.xml') || !names.includes('[Content_Types].xml')) throw new Error('DOCX_CONTENT_REJECTED');
     if (names.some((n) => /vbaProject|vbaData|\/embeddings\/|\/activeX\/|\.(?:exe|dll|js|vbs|bin|ole)$/i.test(n) || n.includes('..') || n.startsWith('/'))) throw new Error('DOCX_ACTIVE_REJECTED');
-    const files = unzipSync(bytes, { filter: (f) => /(^|\/)_rels\/[^/]*\.rels$/.test(f.name) });
+    let files: Record<string, Uint8Array>;
+    // Decompress the text part too, so a damaged document is refused here rather than later as "no text".
+    try { files = unzipSync(bytes, { filter: (f) => f.name === 'word/document.xml' || /(^|\/)_rels\/[^/]*\.rels$/.test(f.name) }); }
+    catch { throw new Error('DOCX_CONTENT_REJECTED'); }
     const dec = new TextDecoder();
     if (Object.values(files).some((b) => /TargetMode\s*=\s*"External"|attachedTemplate|oleObject/i.test(dec.decode(b)))) throw new Error('DOCX_ACTIVE_REJECTED');
     return 'DOCX';
