@@ -34,6 +34,10 @@ export default function Tier2Sample() {
   const bulkInput = useRef<HTMLInputElement>(null);
   const one = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<string | null>(null);
+  // AI health gate: "unknown" until the check answers, so the button never enables early.
+  const ai = useAsync(async () => { const r = await fetch("/api/public/health", { cache: "no-store" }); return ((await r.json()) as { checks?: { ai?: string } }).checks?.ai ?? "unknown"; }, []);
+  const aiOk = ai.data === "ok";
+  const aiWhy = ai.data === "not_configured" ? "AI key not configured" : ai.data === "degraded" ? "recent AI errors in the last hour" : ai.data === "down" ? "health snapshot unavailable" : "health check not answered";
   const status = state.data?.run_status;
   useInterval(() => state.reload(true), 4000, status === "running");
 
@@ -103,7 +107,7 @@ export default function Tier2Sample() {
               <Card title="Upload notes" subtitle="PDF (text), DOCX or TXT. For bulk upload, name files with the account number and date of service, e.g. ACCT1234_2026-05-18.pdf, or upload a ZIP.">
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => bulkInput.current?.click()} loading={busy === "bulk"}><FileArchive className="h-4 w-4" />Upload many notes or a ZIP</Button>
-                  <Button variant="secondary" onClick={start} loading={busy === "start"} disabled={waiting > 0} hint={`${waiting} encounter(s) still need a note or "note unavailable"`}>Start chart review</Button>
+                  <Button variant="secondary" onClick={start} loading={busy === "start"} disabled={waiting > 0 || !aiOk} hint={!aiOk ? `AI review is unavailable right now — your notes are saved.${ctx?.role === "admin" ? ` (Admin: AI service ${ai.data ?? "checking"} — ${aiWhy}.)` : ""}` : `${waiting} encounter(s) still need a note or "note unavailable"`}>Start chart review</Button>
                 </div>
                 <input ref={bulkInput} type="file" multiple hidden accept=".pdf,.docx,.txt,.zip" onChange={(e) => { if (e.target.files?.length) uploadBulk(e.target.files); e.target.value = ""; }} />
                 <input ref={one} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadOne(f); e.target.value = ""; }} />
