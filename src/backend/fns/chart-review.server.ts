@@ -212,6 +212,27 @@ export async function reviewRun(db: SupabaseClient, runId: string, retryFailed: 
   return { reviewed: (list ?? []).length };
 }
 
+/** Background worker step: reviews visits one at a time (oldest request first) for up to ~40 s. */
+export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
+  const end = Date.now() + budgetMs;
+  const { count } = await db.from("sample_encounters").select("id", { count: "exact", head: true }).eq("review_status", "pending").is("ai_claimed_at", null);
+  if (!count) { await db.rpc("finish_chart_review_runs"); return { reviewed: 0 }; }
+  // circuit breaker: no visit is touched while the AI service refuses
+  const pf = await preflight();
+  if (!pf.ok) return { reviewed: 0, paused: pf.code };
+  const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
+  let reviewed = 0;
+  while (Date.now() < end) {
+    const { data: id } = await db.rpc("claim_next_chart_visit");
+    if (!id) break;
+    try { await reviewEncounter(db, id as string, prompt ?? null); }
+    catch { console.error('CHART_REVIEW_FAILED'); await db.rpc("create_chart_findings", { p_encounter: id, p_review: null }); }
+    reviewed++;
+  }
+  await db.rpc("finish_chart_review_runs");
+  return { reviewed };
+}
+
 // One tiny synthetic call (no patient data) proving key + model work before any visit is touched.
 export async function aiPreflight(fetchFn: typeof fetch = fetch): Promise<{ ok: boolean; code: string }> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
@@ -274,10 +295,13 @@ async function handler(req: Request): Promise<Response> {
     if (!pf.ok) return json({ error: "AI review is unavailable right now — your notes are saved.", code: pf.code }, 503);
     const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
     if (error) return json({ error: error.message }, 409);
-    const work = reviewRun(db, run.id, false).catch(() => ({ error: "error" }));
-    const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-    if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
-    return json(await work);
+    // queued: the every-minute worker reviews one visit at a time; the button never waits for the review
+    return json({ status: "queued" }, 202);
+  }
+
+  if (body.action === "tick") {
+    if (!system) return json({ error: "Not allowed" }, 403);
+    return json(await reviewTick(db));
   }
 
   if (body.action === "review") {
@@ -289,10 +313,11 @@ async function handler(req: Request): Promise<Response> {
       if (!owner && !admin) return json({ error: "Not allowed" }, 403);
     }
     if (!["running", "qa_pending"].includes(run.status)) return json({ error: "Start the chart review first" }, 409);
-    const work = reviewRun(db, run.id, !!body.retry_failed).catch((e) => ({ error: e instanceof Error ? e.message : "error" }));
-    const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-    if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
-    return json(await work);
+    if (body.retry_failed) {
+      await db.from("sample_encounters").update({ review_status: "pending", ai_claimed_at: null }).eq("run_id", run.id).eq("review_status", "ai_failed");
+      await db.from("audit_runs").update({ status: "running" }).eq("id", run.id).eq("status", "qa_pending");
+    }
+    return json({ status: "queued" }, 202);
   }
   return json({ error: "Unknown action" }, 400);
 }
