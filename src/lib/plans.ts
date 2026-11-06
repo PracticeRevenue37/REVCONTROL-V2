@@ -1,25 +1,47 @@
-// Which practice features each plan includes. Shared by the portal menu, page gate, unlock page and admin plan switch.
-// Server/database enforcement mirrors PAID_PATHS in plan_pre_request (migration 0091) and the service guard.
-export type Plan = "free" | "monitoring";
+// Which practice features each plan includes. Shared by the portal menu, page gate, unlock card, pricing page and admin.
+// The server is the source of truth (plan_features + plan_pre_request + service guard); defaults here mirror it.
+// shortcut: menu uses these defaults, not the admin grid; if an admin moves a feature, the server still decides.
+export type Plan = "free" | "essentials" | "complete";
+export const PLAN_LABEL: Record<Plan, string> = { free: "Free Audit", essentials: "Essentials", complete: "Complete" };
 
 export const FREE_FEATURES = [
-  "Dashboard", "Upload center", "Practice setup and workflow questions", "Business Associate Agreement",
-  "Tier 1 audit report and PDF", "Practice score", "Data quality", "Audit Guide", "Settings", "Help & support",
+  "One Tier 1 audit per 12 months", "Revenue opportunity, area totals and data quality score", "Top 3 findings in full",
+  "Compliance risks always in full", "1 user", "Audit Guide chat (daily limit)", "Help & support",
+];
+export const ESSENTIALS_EXTRAS = [
+  "Full report details, claim-level appendix, CSV/PDF exports", "90-day re-audit", "Appeals workbench and letters (monthly limit)",
+  "Claim scrubber (monthly limit)", "Monthly OIG/SAM staff screening", "Up to 3 users",
+];
+export const COMPLETE_EXTRAS = [
+  "Monthly monitoring with trends and alerts", "Recovery ledger with recovered vs fee view", "Payer contracts and underpayment detection",
+  "Tier 2 chart review (charts per quarter)", "Provider scorecards and education log", "Automatic data connections",
+  "Annual compliance report (coming soon)", "Unlimited users, priority support",
 ];
 
-export const PAID_FEATURES: { path: string; label: string; pitch: string }[] = [
-  { path: "/app/appeals", label: "Appeals", pitch: "Ready-made appeal letters for recoverable denials" },
-  { path: "/app/recovery", label: "Recovery and ROI report", pitch: "Track what payers pay back and your return" },
-  { path: "/app/trends", label: "Trends", pitch: "Twelve-month charts for denials, A/R and collections" },
-  { path: "/app/alerts", label: "Alerts", pitch: "Early warning when a payer or code starts slipping" },
-  { path: "/app/claims", label: "Claim scrubber", pitch: "Catch claim errors before you submit" },
-  { path: "/app/contracts", label: "Payer contracts", pitch: "Check every payment against your contracted rate" },
+export const PAID_FEATURES: { path: string; label: string; pitch: string; plan: Exclude<Plan, "free"> }[] = [
+  { path: "/app/appeals", label: "Appeals", pitch: "Ready-made appeal letters for recoverable denials", plan: "essentials" },
+  { path: "/app/claims", label: "Claim scrubber", pitch: "Catch claim errors before you submit", plan: "essentials" },
+  { path: "/app/recovery", label: "Recovery and ROI report", pitch: "Track what payers pay back and your return", plan: "complete" },
+  { path: "/app/trends", label: "Trends", pitch: "Twelve-month charts for denials, A/R and collections", plan: "complete" },
+  { path: "/app/alerts", label: "Alerts", pitch: "Early warning when a payer or code starts slipping", plan: "complete" },
+  { path: "/app/contracts", label: "Payer contracts", pitch: "Check every payment against your contracted rate", plan: "complete" },
 ];
-/** Extra Monitoring items that live inside other pages. */
+/** Extra Complete items that live inside other pages. */
 export const PAID_EXTRAS = ["Monthly audits", "Settings → Connections (automatic data feeds)"];
 
-export const isPaidPath = (path: string) => PAID_FEATURES.some((f) => path === f.path || path.startsWith(`${f.path}/`));
+/** Old "monitoring" practices count as Complete. */
+export const planOf = (p?: string | null): Plan => (p === "monitoring" || p === "complete" ? "complete" : p === "essentials" ? "essentials" : "free");
+const RANK: Record<Plan, number> = { free: 0, essentials: 1, complete: 2 };
+const isStaff = (ctx: { role?: string | null }) => ["admin", "coder", "sales"].includes(ctx.role ?? "");
 
-/** Staff always see everything; practices need the Monitoring plan. */
-export const hasPaidAccess = (ctx: { role?: string | null; plan?: string | null } | null | undefined) =>
-  !!ctx && (["admin", "coder", "sales"].includes(ctx.role ?? "") || ctx.plan === "monitoring");
+export const featureFor = (path: string) => PAID_FEATURES.find((f) => path === f.path || path.startsWith(`${f.path}/`));
+export const isPaidPath = (path: string) => !!featureFor(path);
+
+type Ctx = { role?: string | null; plan?: string | null } | null | undefined;
+/** Staff always pass; practices need the feature's plan or higher. */
+export const canOpen = (ctx: Ctx, path: string) => {
+  const f = featureFor(path);
+  return !f || (!!ctx && (isStaff(ctx) || RANK[planOf(ctx.plan)] >= RANK[f.plan]));
+};
+/** Complete-level access (monitoring, connections). */
+export const hasPaidAccess = (ctx: Ctx) => !!ctx && (isStaff(ctx) || planOf(ctx.plan) === "complete");
