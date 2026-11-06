@@ -35,7 +35,7 @@ type Mapping = Record<string, number>;
 type FileRow = {
   intake_purpose?: string;
   id: string; org_id: string; uploaded_by: string | null; storage_path: string; detected_type: string | null;
-  original_name: string; parent_file_id: string | null;
+  original_name: string; parent_file_id: string | null; batch_id?: string | null;
 };
 
 // ---------------------------------------------------------------------
@@ -895,7 +895,7 @@ const templateSummary = () => Object.fromEntries(Object.entries(TEMPLATES).map((
   [k, { label: t.label, required: t.required, fields: Object.keys(t.fields) }]));
 
 export async function processFile(db: SupabaseClient, fileId: string): Promise<{ status: string; rows?: number; type?: string }> {
-  const file = must(await db.from("files").select("id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose")
+  const file = must(await db.from("files").select("id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose,batch_id")
     .eq("id", fileId).single(), "load file") as FileRow;
   const setStatus = async (status: string, extra: Record<string, unknown> = {}) =>
     must(await db.from("files").update({ status, ...extra }).eq("id", fileId), "update file status");
@@ -941,6 +941,12 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
 
   // ZIP of many files: each member passes the single-upload content check and becomes its own file (PRD 7)
   if (archive) {
+    must(await db.from('files').update({ detected_type: 'zip' }).eq('id', fileId), 'record ZIP');
+    const readable = archive.filter(m => m.read && !m.status).length;
+    if (!must(await db.rpc('upload_zip_members_allowed', { p_file: fileId, p_members: readable }), 'check daily limit')) {
+      await setStatus('failed', { error: { code: 'DAILY_LIMIT', message: 'Daily upload limit reached — try again tomorrow or contact support' } });
+      return { status: 'failed' };
+    }
     let total = 0, added = 0; const summary: { name: string; status: string; rows?: number }[] = [];
     for (const member of archive) {
       const base = member.name.split("/").pop() || member.name;
@@ -954,7 +960,7 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
       const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.\-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
-      const child = must(await db.from("files").insert({ org_id: file.org_id, uploaded_by: file.uploaded_by, storage_path: path,
+      const child = must(await db.from("files").insert({ batch_id: file.batch_id ?? null, org_id: file.org_id, uploaded_by: file.uploaded_by, storage_path: path,
         original_name: base, detected_type: null, status: "uploaded", parent_file_id: fileId, size_bytes: data.length })
         .select("id").single(), "insert zip member") as { id: string };
       added++;
@@ -1082,6 +1088,23 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+/** Processes the practice's waiting files one at a time (oldest first) for up to ~40 s; another request already working returns "queued". */
+export async function drainQueue(db: SupabaseClient, orgId: string, fileId: string, budgetMs = 40_000) {
+  const end = Date.now() + budgetMs;
+  let processed = 0;
+  while (Date.now() < end) {
+    const next = must(await db.rpc("claim_next_upload_file", { p_org: orgId }), "claim next file") as string | null;
+    if (!next) break;
+    await processFile(db, next).catch(async () => {
+      console.error('PARSE_FILE_FAILED');
+      await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export and try again." } }).eq("id", next);
+    });
+    processed++;
+  }
+  const { data } = await db.from("files").select("status").eq("id", fileId).single();
+  return { status: data?.status === "uploaded" ? "queued" : data?.status ?? "queued", processed };
+}
+
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -1099,6 +1122,9 @@ async function handler(req: Request): Promise<Response> {
   if (myOrg !== visible.org_id) return json({ error: "Not allowed" }, 403);
 
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data: target } = await db.from("files").select("status,error,batch_id").eq("id", fileId).single();
+  // Batch uploads go through the one-at-a-time practice queue; re-reads and mapping stay direct.
+  if (target?.batch_id && target.status === "uploaded" && target.error == null) return json(await drainQueue(db, visible.org_id, fileId));
   try {
     return json(await processFile(db, fileId));
   } catch (e) {

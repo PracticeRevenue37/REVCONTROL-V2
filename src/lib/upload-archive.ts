@@ -1,7 +1,7 @@
 import { inflateSync } from 'fflate';
 import { MAX_UPLOAD_BYTES } from './file-security';
 
-export const ZIP_LIMITS = { files: 50, totalBytes: 500 * 1024 * 1024, ratio: 100, ratioFloorBytes: 64 * 1024 };
+export const ZIP_LIMITS = { files: 100, totalBytes: 500 * 1024 * 1024, ratio: 100, ratioFloorBytes: 64 * 1024 };
 export type ArchiveMember = { name: string; status?: string; read?: () => Uint8Array };
 
 /** Readable reasons for a rejected ZIP, keyed by the error code thrown below. */
