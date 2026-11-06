@@ -72,10 +72,11 @@ export default function RunStatus() {
 
   return (
     <div>
-      <PageHeader title={stalled ? "Your audit hasn't started yet" : "Your audit is running"} subtitle={run ? (stalled ? "Waiting to start" : RUN_STATUS_LABEL[run.status]) : undefined} />
+      <PageHeader title={run?.status === "draft" ? "Your audit is being reviewed" : stalled ? "Your audit hasn't started yet" : "Your audit is running"} subtitle={run ? (stalled ? "Waiting to start" : RUN_STATUS_LABEL[run.status]) : undefined} />
       <Loadable state={state}>{({ run, jobs, findings }) => (
         <div className="space-y-6">
           <OpportunityCard jobs={jobs} findings={findings} />
+          {run.status === "draft" && run.tier === 1 && <Alert kind="info" title="Your audit is being reviewed by our team">We'll email you shortly.</Alert>}
           {run.status === "complete" && <Alert kind="success" title="Your report is ready"><LinkButton to={`/app/audits/${run.id}/report`} className="mt-2">Open my report</LinkButton></Alert>}
           {(run.status === "qa_pending" || run.status === "failed" || engineFailed) && (
             <Alert kind="info" title="We're finishing your report">Our team is doing a final check. We'll email you as soon as it is ready. Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.</Alert>

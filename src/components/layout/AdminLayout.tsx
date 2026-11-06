@@ -19,6 +19,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/reference", "Reference data", Database, ["admin"]],
   ["/admin/connections", "Data connections", Plug, ["admin"]],
   ["/admin/provider-duplicates", "Duplicate providers", UserCog, ["admin"]],
+  ["/admin/repeat-audits", "Repeat free audits", UserX, ["admin"]],
   ["/admin/settings", "Settings", SlidersHorizontal, ["admin"]],
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
   ["/admin/users", "Users", Users, ["admin"]],
@@ -31,7 +32,7 @@ export function AdminLayout() {
   const { ctx } = useAuth();
   useEffect(() => { dropTagsForPrivateArea(); }, []);
   const items: WorkspaceItem[] = NAV.filter(([, , , roles]) => ctx && roles.includes(ctx.role)).map(([to, label, icon]) => ({
-    to, label, icon, group: ["/admin", "/admin/orgs", "/admin/support", "/admin/recovery"].includes(to) ? "Overview" : ["/admin/qa", "/admin/appeals", "/admin/exclusions", "/admin/reference", "/admin/provider-duplicates"].includes(to) ? "Audit management" : "Administration",
+    to, label, icon, group: ["/admin", "/admin/orgs", "/admin/support", "/admin/recovery"].includes(to) ? "Overview" : ["/admin/qa", "/admin/appeals", "/admin/exclusions", "/admin/reference", "/admin/provider-duplicates", "/admin/repeat-audits"].includes(to) ? "Audit management" : "Administration",
   }));
   return <TourProvider><DashboardWorkspace area="staff" items={items} footer={<FooterNote />}><Outlet /></DashboardWorkspace></TourProvider>;
 }
