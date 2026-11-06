@@ -38,7 +38,8 @@ CREATE FUNCTION seed(o uuid, p_npis text[], p_claims int, p_prefix text DEFAULT 
 DECLARE pid uuid; c uuid; i int; n text; BEGIN
   FOREACH n IN ARRAY p_npis LOOP
     INSERT INTO providers(org_id, npi) VALUES (o, n) RETURNING id INTO pid;
-    INSERT INTO claims(org_id, provider_id, claim_number, dos, payer_id) VALUES (o, pid, 'X' || n, date '2026-01-01', '00000000-0000-0000-0000-00000000aaaa');
+    INSERT INTO claims(org_id, provider_id, claim_number, dos, payer_id) VALUES (o, pid, 'X' || n, date '2026-01-01', '00000000-0000-0000-0000-00000000aaaa') RETURNING id INTO c;
+    INSERT INTO claim_lines(claim_id, org_id, cpt, charge) VALUES (c, o, '99213', 125);
   END LOOP;
   FOR i IN 1..p_claims LOOP
     INSERT INTO claims(org_id, claim_number, dos, payer_id) VALUES (o, p_prefix || i, date '2026-02-01' + i, '00000000-0000-0000-0000-00000000aaaa') RETURNING id INTO c;
@@ -57,7 +58,7 @@ INSERT INTO organizations(id, name, group_npi, tax_id_last4, contact_consent_ip)
 DO $$ BEGIN
   PERFORM seed('00000000-0000-0000-0000-0000000000a1', array['2000000001','2000000002','2000000003'], 20);
   ASSERT start_as('00000000-0000-0000-0000-0000000000a1') = 'queued', 'first free audit runs';
-  ASSERT (SELECT count(*) FROM free_audit_fingerprints WHERE org_id = '00000000-0000-0000-0000-0000000000a1') = 1 + 1 + 3 + 20, 'fingerprints stored';
+  ASSERT (SELECT count(*) FROM free_audit_fingerprints WHERE org_id = '00000000-0000-0000-0000-0000000000a1') = 1 + 1 + 3 + 23, 'fingerprints stored';
   ASSERT NOT EXISTS (SELECT 1 FROM free_audit_fingerprints WHERE value_hash !~ '^[0-9a-f]{64}$'), 'only hashes stored';
 END $$;
 
