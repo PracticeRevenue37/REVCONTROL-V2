@@ -27,7 +27,7 @@ function useLatestBuckets(orgId?: string) {
 function pitchLines(b: Buckets | null) {
   const n = (k: string) => (b?.[k] ?? 0) > 0 ? usd(b![k]!) : null;
   const lines: Record<string, string | null> = {
-    "/app/appeals": n("recoverable_denials_usd") && `${n("recoverable_denials_usd")} in denials you can still appeal: get ready-made appeal letters with Monitoring`,
+    "/app/appeals": n("recoverable_denials_usd") && `${n("recoverable_denials_usd")} in denials you can still appeal: get ready-made appeal letters with Essentials`,
     "/app/recovery": n("underpayments_usd") && `${n("underpayments_usd")} in underpayments found: track what payers pay back, with an ROI report`,
     "/app/trends": n("aged_ar_at_risk_usd") && `${n("aged_ar_at_risk_usd")} in aged A/R at risk: watch it fall month by month`,
     "/app/claims": n("preventable_future_denials_usd") && `${n("preventable_future_denials_usd")} in preventable denials: catch them before you submit`,
@@ -45,14 +45,14 @@ export function UnlockMore({ compact = false }: { compact?: boolean }) {
   };
   const items = pitchLines(buckets.data ?? null);
   return (
-    <Card title={<span className="inline-flex items-center gap-2"><Sparkles size={16} aria-hidden /> Unlock more with Monitoring</span>}
-      subtitle="Your free plan includes the Tier 1 audit. Monitoring adds these tools for your practice.">
+    <Card title={<span className="inline-flex items-center gap-2"><Sparkles size={16} aria-hidden /> Unlock with Essentials / Complete</span>}
+      subtitle="Your Free Audit includes the Tier 1 audit. Essentials and Complete add these tools; your data is always kept.">
       <ul className="space-y-2 text-sm">
-        {(compact ? items.slice(0, 4) : items).map((f) => <li key={f.path}><strong>{f.label}:</strong> {f.text}</li>)}
+        {(compact ? items.slice(0, 4) : items).map((f) => <li key={f.path}><strong>{f.label}</strong> ({f.plan === "essentials" ? "Essentials" : "Complete"}): {f.text}</li>)}
         {!compact && PAID_EXTRAS.map((x) => <li key={x}><strong>{x}</strong></li>)}
       </ul>
       <div className="mt-4">
-        {state === "sent" ? <Alert kind="success">Thanks — our team will contact you shortly about Monitoring.</Alert>
+        {state === "sent" ? <Alert kind="success">Thanks — our team will contact you shortly about Essentials and Complete.</Alert>
           : <>{state === "error" && <div className="mb-2"><Alert kind="error">We couldn't send that. Please try again or use Help & support.</Alert></div>}
             <Button onClick={talk} disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Talk to us"}</Button></>}
       </div>

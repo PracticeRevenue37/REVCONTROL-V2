@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { hasPaidAccess, isPaidPath } from "@/lib/plans";
+import { canOpen, hasPaidAccess, isPaidPath } from "@/lib/plans";
 
 describe("plan-based features", () => {
   it("free practice cannot open paid pages", () => {
