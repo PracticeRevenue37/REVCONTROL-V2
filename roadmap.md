@@ -193,3 +193,6 @@
 
 - [x] Tier 2 chart notes: TXT/DOCX in ZIP, per-file reasons, claim-number matching, tests (Fiza)
 - [x] Report which types of testing are missing (Aliza)
+- [x] Chart-note PDFs: deep inspect compressed PDFs, accept scanned, test samples (Fiza)
+- [x] Answer: 44 rejected notes vs 2e95da86 state; does upload start AI review (Fiza)
+- [x] Prepare isolation matrix in GitHub checks + reader fuzz tests (Aliza a,d)

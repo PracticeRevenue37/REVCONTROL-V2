@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { zipSync, unzipSync, strToU8 } from "fflate";
+import { readFileSync } from "node:fs";
 import { inspectChartNote, NOTE_REJECT_REASONS } from "@/lib/file-security";
+import { inspectNotePdf } from "@/backend/fns/_shared/note-pdf.server";
 
 vi.stubEnv("TIER2_TEST", "1");
 const { matchFile, extractNoteText } = await import("@/backend/fns/tier2.server");
@@ -27,8 +29,8 @@ describe("Tier 2 chart notes inside a ZIP", () => {
     expect(await inspectChartNote("ACCT100575_2025-10-09_CLM500131.docx", b)).toBe("DOCX");
     expect(await extractNoteText("x.docx", b)).toContain("Audiometry performed 92557");
   });
-  it("accepts an uncompressed text PDF", async () => {
-    expect(await inspectChartNote("ACCT100576_2025-10-10.pdf", pack["ACCT100576_2025-10-10.pdf"])).toBe("PDF");
+  it("accepts a text PDF from inside the ZIP", async () => {
+    expect((await inspectNotePdf(pack["ACCT100576_2025-10-10.pdf"])).kind).toBe("PDF");
   });
   it("still rejects dangerous files with a specific reason", async () => {
     await expect(inspectChartNote("a.docx", docx({ "word/vbaProject.bin": new Uint8Array([1]) }))).rejects.toThrow("DOCX_ACTIVE_REJECTED");
@@ -36,7 +38,6 @@ describe("Tier 2 chart notes inside a ZIP", () => {
     await expect(inspectChartNote("a.txt", strToU8("<script>alert(1)</script> note text"))).rejects.toThrow("ACTIVE_CONTENT_REJECTED");
     await expect(inspectChartNote("a.txt", new Uint8Array([0x6e, 0x00, 0x6f]))).rejects.toThrow("TEXT_CONTENT_REJECTED");
     await expect(inspectChartNote("a.txt", docx())).rejects.toThrow("ACTIVE_CONTENT_REJECTED");
-    await expect(inspectChartNote("a.pdf", strToU8("%PDF-1.4\n/Filter/FlateDecode\n%%EOF"))).rejects.toThrow("PDF_CONTENT_REJECTED");
   });
   it("has a plain-language reason for every code", () => {
     for (const c of ["DOCX_ACTIVE_REJECTED", "TEXT_CONTENT_REJECTED", "PDF_CONTENT_REJECTED", "NO_TEXT"]) expect(NOTE_REJECT_REASONS[c]).toBeTruthy();
@@ -62,4 +63,16 @@ describe("matching notes to visits", () => {
   it("does not match a claim number that is only a prefix of another", () => {
     expect(matchFile("CLM5000031.txt", sample).hit).toBeNull();
   });
+});
+
+// Fixtures in tests/fixtures/chart-notes are synthetic: a Word export, a scanned page, one 2e95da86 note and harmful samples.
+const fx = (f: string) => new Uint8Array(readFileSync(`tests/fixtures/chart-notes/${f}`));
+describe("compressed chart-note PDFs", () => {
+  it.each([
+    ["word_note.pdf", "PDF"], ["ACCT100575_2025-10-09_CLM500131.pdf", "PDF"], ["scanned.pdf", "SCANNED"],
+  ])("accepts %s as %s", async (f, kind) => { expect((await inspectNotePdf(fx(f))).kind).toBe(kind); });
+  it.each([
+    ["mal_js.pdf", "PDF_ACTIVE_REJECTED"], ["mal_launch.pdf", "PDF_ACTIVE_REJECTED"], ["mal_embedded.pdf", "PDF_ACTIVE_REJECTED"],
+    ["mal_hidden_objstm.pdf", "PDF_ACTIVE_REJECTED"], ["encrypted.pdf", "PDF_ENCRYPTED"], ["damaged.pdf", "PDF_DAMAGED"],
+  ])("refuses %s with %s", async (f, code) => { await expect(inspectNotePdf(fx(f))).rejects.toThrow(code); });
 });

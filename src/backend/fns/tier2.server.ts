@@ -22,6 +22,7 @@ export { getHandler };
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { unzipSync, strFromU8 } from "fflate";
 import { extractText, getDocumentProxy } from "unpdf";
+import { inspectNotePdf } from "./_shared/note-pdf.server";
 import { currentKeyId, decryptWithKey, encryptWithCurrent } from "./_shared/phi-keys.server";
 
 // ---------- crypto (AES-256-GCM, bytea hex "\x" + iv + ciphertext) ----------
@@ -102,12 +103,18 @@ async function ingest(db: SupabaseClient, orgId: string, actor: string, encounte
     await db.from('files').update({ validation_status: validated ? 'validated' : 'rejected', status: validated ? 'quarantined' : 'failed', error: { code } }).eq('id', file.id);
     throw new NoteRejected(code);
   };
-  let kind;
-  try { kind = await inspectChartNote(originalName, bytes); }
+  const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+  let kind, pdfText: string | null = null;
+  try {
+    if (isPdf) { const r = await inspectNotePdf(bytes); kind = r.kind; pdfText = r.text; }
+    else kind = await inspectChartNote(originalName, bytes);
+  }
   catch (e) { const c = e instanceof Error && NOTE_REJECT_REASONS[e.message] ? e.message : 'NOTE_CONTENT_REJECTED'; return reject(c); }
   if (kind === 'PNG' || kind === 'JPEG') return reject('IMAGE_NEEDS_OCR', true);
+  // shortcut: scanned PDFs are kept validated but not reviewed; sending page images to AI needs approval (images cannot be de-identified).
+  if (kind === 'SCANNED') return reject('PDF_SCANNED', true);
   let text: string;
-  try { text = (await extractNoteText(originalName, bytes)).trim(); } catch { return reject('NO_TEXT'); }
+  try { text = pdfText ?? (await extractNoteText(originalName, bytes)).trim(); } catch { return reject('NO_TEXT'); }
   if (text.replace(/\s/g, "").length < 40) return reject('NO_TEXT');
   const name = await decryptPhi(enc.claims?.patient_name_enc ?? null, enc.claims?.phi_key_id);
   must(await db.from('files').update({ validation_status: 'validated', status: 'parsed', row_count: 1 }).eq('id', file.id), 'validate note');

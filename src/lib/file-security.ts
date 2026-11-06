@@ -9,7 +9,12 @@ export type UploadKind = '837P' | '835' | 'CSV' | 'PDF' | 'PNG' | 'JPEG';
 export const NOTE_REJECT_REASONS: Record<string, string> = {
   FILE_SIZE_REJECTED: 'File is empty or larger than 50 MB.',
   ACTIVE_CONTENT_REJECTED: 'File contains a program, web page or script, which is not allowed.',
-  PDF_CONTENT_REJECTED: 'PDF has compressed, scripted, encrypted or embedded parts that cannot be safely checked yet. Export the note as TXT or DOCX.',
+  PDF_CONTENT_REJECTED: 'PDF could not be safely checked.',
+  PDF_ACTIVE_REJECTED: 'PDF contains scripts, auto-run or launch actions, attached files or XFA forms, which are not allowed.',
+  PDF_HIDDEN_REJECTED: 'PDF uses an unusual hidden encoding that cannot be safely checked.',
+  PDF_ENCRYPTED: 'PDF is password-protected or encrypted. Save it again without a password.',
+  PDF_DAMAGED: 'PDF is damaged or incomplete.',
+  PDF_SCANNED: 'Scanned note received and checked as safe. Reading scanned pages by AI is not switched on yet, so it is kept but not reviewed.',
   IMAGE_CONTENT_REJECTED: 'Image file is damaged or incomplete.',
   NOTE_CONTENT_REJECTED: 'File type not recognised. Use PDF (text), DOCX or TXT.',
   TEXT_CONTENT_REJECTED: 'Text file is not plain UTF-8 text or contains control characters.',
@@ -38,7 +43,10 @@ export async function inspectChartNote(name: string, bytes: Uint8Array): Promise
     if (total > MAX_DOCX_UNZIPPED || names.length > 500) throw new Error('DOCX_CONTENT_REJECTED');
     if (!names.includes('word/document.xml') || !names.includes('[Content_Types].xml')) throw new Error('DOCX_CONTENT_REJECTED');
     if (names.some((n) => /vbaProject|vbaData|\/embeddings\/|\/activeX\/|\.(?:exe|dll|js|vbs|bin|ole)$/i.test(n) || n.includes('..') || n.startsWith('/'))) throw new Error('DOCX_ACTIVE_REJECTED');
-    const files = unzipSync(bytes, { filter: (f) => /(^|\/)_rels\/[^/]*\.rels$/.test(f.name) });
+    let files: Record<string, Uint8Array>;
+    // Decompress the text part too, so a damaged document is refused here rather than later as "no text".
+    try { files = unzipSync(bytes, { filter: (f) => f.name === 'word/document.xml' || /(^|\/)_rels\/[^/]*\.rels$/.test(f.name) }); }
+    catch { throw new Error('DOCX_CONTENT_REJECTED'); }
     const dec = new TextDecoder();
     if (Object.values(files).some((b) => /TargetMode\s*=\s*"External"|attachedTemplate|oleObject/i.test(dec.decode(b)))) throw new Error('DOCX_ACTIVE_REJECTED');
     return 'DOCX';
