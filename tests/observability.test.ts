@@ -74,3 +74,8 @@ describe('login activity', () => {
     expect(h[9]).toEqual({ hour: 9, ok: 1, failed: 1 });
   });
 });
+
+describe('Gmail daily limit warning', () => {
+  it('warns at 400 emails sent in 24 hours', () => expect(kinds({ email_sent_24h: 400 })).toContain('email_daily_limit_near'));
+  it('stays quiet at 399', () => expect(kinds({ email_sent_24h: 399 })).not.toContain('email_daily_limit_near'));
+});
