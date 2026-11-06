@@ -9,7 +9,7 @@ beforeAll(async () => { ({ reviewTick } = await import("../src/backend/fns/chart
 // Fake database: `pending` visits waiting; records every rpc call.
 function fakeDb(pending: number) {
   const rpcs: string[] = [];
-  const chain: any = { select: () => chain, eq: () => chain, is: () => chain, single: async () => ({ data: { id: "v", org_id: "o", note_status: "unavailable" } }),
+  const chain: any = { update: () => chain, select: () => chain, eq: () => chain, is: () => chain, single: async () => ({ data: { id: "v", org_id: "o", note_status: "unavailable" } }),
     maybeSingle: async () => ({ data: null }), then: (r: any) => r({ count: pending }) };
   const db = { from: () => chain, rpc: async (fn: string) => { rpcs.push(fn); if (fn === "claim_next_chart_visit") return { data: pending-- > 0 ? `v${pending}` : null }; return { data: null }; } };
   return { db: db as unknown as SupabaseClient, rpcs };
@@ -26,7 +26,7 @@ describe("Tier 2 background review queue", () => {
   it("touches no visit while the AI preflight fails", async () => {
     const { db, rpcs } = fakeDb(5);
     expect(await reviewTick(db, 10_000, async () => ({ ok: false, code: "HTTP_401" }))).toEqual({ reviewed: 0, paused: "HTTP_401" });
-    expect(rpcs).not.toContain("claim_next_chart_visit");
+    expect(rpcs.filter((x) => x === "claim_next_chart_visit")).toHaveLength(1);   // claim released, nothing reviewed
   });
   it("database claims one visit at a time across practices, server-only", () => {
     const sql = readFileSync("supabase-source/migrations/0131_tier2_review_queue.sql", "utf8");

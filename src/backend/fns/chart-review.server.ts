@@ -196,19 +196,19 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
 /** Background worker step: reviews visits one at a time (oldest request first) for up to ~40 s. */
 export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
   const end = Date.now() + budgetMs;
-  const { count } = await db.from("sample_encounters").select("id", { count: "exact", head: true }).eq("review_status", "pending").is("ai_claimed_at", null);
-  if (!count) { await db.rpc("finish_chart_review_runs"); return { reviewed: 0 }; }
-  // circuit breaker: no visit is touched while the AI service refuses
+  let { data: id } = await db.rpc("claim_next_chart_visit");
+  if (!id) { await db.rpc("finish_chart_review_runs"); return { reviewed: 0 }; }
+  // circuit breaker: release the claim and touch no visit while the AI service refuses
   const pf = await preflight();
-  if (!pf.ok) return { reviewed: 0, paused: pf.code };
+  if (!pf.ok) { await db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id); return { reviewed: 0, paused: pf.code }; }
   const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
   let reviewed = 0;
-  while (Date.now() < end) {
-    const { data: id } = await db.rpc("claim_next_chart_visit");
-    if (!id) break;
+  while (id) {
     try { await reviewEncounter(db, id as string, prompt ?? null); }
     catch { console.error('CHART_REVIEW_FAILED'); await db.rpc("create_chart_findings", { p_encounter: id, p_review: null }); }
     reviewed++;
+    if (Date.now() >= end) break;
+    ({ data: id } = await db.rpc("claim_next_chart_visit"));
   }
   await db.rpc("finish_chart_review_runs");
   return { reviewed };
