@@ -1,7 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
-import { inspectUpload } from '@/lib/file-security';
+import { inspectChartNote, NOTE_REJECT_REASONS } from '@/lib/file-security';
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -63,6 +63,8 @@ export function deidentify(text: string, names: string[]): string {
 }
 
 // ---------- helpers ----------
+/** Fixed-code rejection; message is plain language from NOTE_REJECT_REASONS, never file content. */
+export class NoteRejected extends Error { constructor(public code: string) { super(NOTE_REJECT_REASONS[code] ?? NOTE_REJECT_REASONS.NOTE_CONTENT_REJECTED); } }
 function must<T>(res: { data: T; error: { message: string } | null }, what: string): T {
   if (res.error) throw new Error(`${what}: ${res.error.message}`);
   return res.data;
@@ -76,7 +78,7 @@ async function sampleRows(db: SupabaseClient, runId: string) {
   const out = [];
   for (const r of rows) {
     const lines = [...(r.claims?.claim_lines ?? [])].sort((a: any, b: any) => a.line_no - b.line_no);
-    out.push({ encounter_id: r.id, dos: r.claims?.dos, account: await decryptPhi(r.claims?.patient_account_enc, r.claims?.phi_key_id),
+    out.push({ encounter_id: r.id, claim_number: r.claims?.claim_number ?? null, dos: r.claims?.dos, account: await decryptPhi(r.claims?.patient_account_enc, r.claims?.phi_key_id),
       provider: r.providers?.full_name ?? null, stratum: r.stratum, service_type: r.service_type,
       codes: lines.map((l: any) => l.cpt + (l.modifiers?.length ? "-" + l.modifiers.join(",") : "") + (Number(l.units) > 1 ? ` x${l.units}` : "")).join(", "),
       note_status: r.note_status, review_status: r.review_status, _name_enc: r.claims?.patient_name_enc });
@@ -96,20 +98,17 @@ async function ingest(db: SupabaseClient, orgId: string, actor: string, encounte
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
   const file = must(await db.from('files').insert({ org_id: orgId, uploaded_by: actor, storage_path: storagePath, original_name: originalName,
     detected_type: 'chart_note', status: 'quarantined', size_bytes: bytes.length }).select('id').single(), 'quarantine note') as { id: string };
+  const reject = async (code: string, validated = false) => {
+    await db.from('files').update({ validation_status: validated ? 'validated' : 'rejected', status: validated ? 'quarantined' : 'failed', error: { code } }).eq('id', file.id);
+    throw new NoteRejected(code);
+  };
   let kind;
-  try { kind = inspectUpload(bytes, true); }
-  catch {
-    await db.from('files').update({ validation_status: 'rejected', status: 'failed' }).eq('id', file.id);
-    throw new Error('Note content rejected. Upload a safe PDF or image.');
-  }
-  if (kind !== 'PDF') {
-    await db.from('files').update({ validation_status: 'validated', status: 'quarantined', error: { message: 'Image validated; approved OCR is required before review.' } }).eq('id', file.id);
-    throw new Error('Image validated. Approved OCR is not connected; use a text PDF.');
-  }
-  const text = (await extractNoteText(originalName, bytes)).trim();
-  if (text.replace(/\s/g, "").length < 40) {
-    throw new Error("No readable text found. This looks like a scanned PDF: please upload a text PDF, DOCX or TXT export of the note.");
-  }
+  try { kind = await inspectChartNote(originalName, bytes); }
+  catch (e) { const c = e instanceof Error && NOTE_REJECT_REASONS[e.message] ? e.message : 'NOTE_CONTENT_REJECTED'; return reject(c); }
+  if (kind === 'PNG' || kind === 'JPEG') return reject('IMAGE_NEEDS_OCR', true);
+  let text: string;
+  try { text = (await extractNoteText(originalName, bytes)).trim(); } catch { return reject('NO_TEXT'); }
+  if (text.replace(/\s/g, "").length < 40) return reject('NO_TEXT');
   const name = await decryptPhi(enc.claims?.patient_name_enc ?? null, enc.claims?.phi_key_id);
   must(await db.from('files').update({ validation_status: 'validated', status: 'parsed', row_count: 1 }).eq('id', file.id), 'validate note');
   must(await db.from("chart_notes").upsert({ sample_encounter_id: encounterId, org_id: orgId, file_id: file.id,
@@ -120,15 +119,23 @@ async function ingest(db: SupabaseClient, orgId: string, actor: string, encounte
   return { encounter_id: encounterId, chars: text.length };
 }
 
-/** Bulk upload: match "<account>_<DOS>.pdf" style names (DOS as YYYY-MM-DD, YYYYMMDD or MMDDYYYY). */
-export function matchFile(fileName: string, sample: { encounter_id: string; account: string; dos: string }[]) {
+/**
+ * Bulk upload: a claim number in the file name (e.g. CLM500003) wins; otherwise "<account>_<DOS>"
+ * (DOS as YYYY-MM-DD, YYYYMMDD or MMDDYYYY). Account+DOS matching several visits is ambiguous, never guessed.
+ */
+export function matchFile(fileName: string, sample: { encounter_id: string; account: string; dos: string; claim_number?: string | null }[]):
+  { hit: (typeof sample)[number] | null; ambiguous: boolean } {
+  const upper = fileName.toUpperCase();
+  const byClaim = sample.filter((s) => s.claim_number && new RegExp(`(^|[^A-Z0-9])${s.claim_number.toUpperCase().replace(/[^A-Z0-9]/g, "")}([^A-Z0-9]|$)`).test(upper));
+  if (byClaim.length === 1) return { hit: byClaim[0], ambiguous: false };
   const d = digits(fileName);
-  return sample.find((s) => {
+  const hits = sample.filter((s) => {
     const acct = digits(s.account);
     if (!acct || !d.includes(acct)) return false;
     const [y, m, day] = s.dos.split("-");
     return [y + m + day, m + day + y].some((x) => d.replace(acct, "").includes(x));
-  }) ?? null;
+  });
+  return hits.length === 1 ? { hit: hits[0], ambiguous: false } : { hit: null, ambiguous: hits.length > 1 };
 }
 
 // ---------- HTTP ----------
@@ -175,20 +182,28 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "ingest_bulk") {
       const sample = await sampleRows(db, run.id);
       const results = [];
+      const used = new Set<string>();
       for (const f of (body.files ?? []) as { storage_path: string; original_name: string }[]) {
-        const hit = matchFile(f.original_name, sample);
-        if (!hit) { results.push({ file: f.original_name, matched: false, reason: "No sampled encounter matches this file name" }); continue; }
+        const { hit, ambiguous } = matchFile(f.original_name, sample);
+        if (!hit) { results.push({ file: f.original_name, matched: false, reason: ambiguous
+          ? "Several sampled visits share this account and date. Add the claim number to the file name, e.g. ACCT100575_2025-10-09_CLM500003.txt"
+          : "No sampled encounter matches this file name" }); continue; }
+        if (used.has(hit.encounter_id)) { results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id, reason: "Another file in this upload already matched this visit; only the first was kept" }); continue; }
         try { await ingest(db, run.org_id, u.user.id, hit.encounter_id, f.storage_path, f.original_name);
+              used.add(hit.encounter_id);
               results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id }); }
-        catch { results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id, reason: 'Note could not be processed. Use a safe text PDF.' }); }
+        catch (e) {
+          if (!(e instanceof NoteRejected)) console.error('TIER2_NOTE_FAILED');
+          results.push({ file: f.original_name, matched: true, encounter_id: hit.encounter_id,
+            reason: e instanceof NoteRejected ? e.message : 'Note could not be saved. Please try again.' }); }
       }
       return json({ results });
     }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
+    if (e instanceof NoteRejected) return json({ error: e.message, code: e.code }, 400);
     console.error('TIER2_FAILED');
-    return json({ error: 'Note could not be processed. Use a safe text PDF.' }, 400);
+    return json({ error: 'Note could not be saved. Please try again.' }, 400);
   }
 }
 
