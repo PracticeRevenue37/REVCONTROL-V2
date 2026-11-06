@@ -73,6 +73,6 @@ describe("compressed chart-note PDFs", () => {
   ])("accepts %s as %s", async (f, kind) => { expect((await inspectNotePdf(fx(f))).kind).toBe(kind); });
   it.each([
     ["mal_js.pdf", "PDF_ACTIVE_REJECTED"], ["mal_launch.pdf", "PDF_ACTIVE_REJECTED"], ["mal_embedded.pdf", "PDF_ACTIVE_REJECTED"],
-    ["mal_hidden_objstm.pdf", "PDF_ACTIVE_REJECTED"], ["encrypted.pdf", "PDF_ENCRYPTED"], ["damaged.pdf", "PDF_DAMAGED"],
+    ["mal_hidden_objstm.pdf", "PDF_ACTIVE_REJECTED"], ["mal_xfa.pdf", "PDF_ACTIVE_REJECTED"], ["encrypted.pdf", "PDF_ENCRYPTED"], ["damaged.pdf", "PDF_DAMAGED"],
   ])("refuses %s with %s", async (f, code) => { await expect(inspectNotePdf(fx(f))).rejects.toThrow(code); });
 });
