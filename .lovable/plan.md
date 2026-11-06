@@ -1,21 +1,17 @@
 # Recovery service — reuse-first implementation proposal
 
 ## Scope and approval boundary
-Paid add-on for UControl’s existing billing clients: compare payer allowances with contracts, pursue shortfalls through Appeals, track actual additional 835 cash, and issue monthly recovery-fee statements.
+Paid client add-on: contract allowance comparison, Appeals, 835-proven recovery and monthly fee statements.
 
 **Plan only. No application implementation, migrations, fixture uploads, live-data changes, AI calls or publication.** Existing audit engine SQL, audit mathematics, publication gates and the golden **130 lines / $861.02** stay unchanged. New synthetic fixtures use a **separate TEST practice**, as Fiza selected; Summit’s golden inputs remain untouched.
 
 ## Reuse and gaps
-- **Underpayment audit:** preserve as golden baseline; its audit-run adapter is not an every-835 worklist.
-- **Phase 3 contracts:** reuse deterministic calculator, modifiers/reductions, effective versions, locality rates and traces. Service contracts must not enter audit resolution. Existing saves allow more than admins; historical reference evidence needs freezing.
-- **Fee schedules:** reuse parsing/validation, not the legacy payer-row replacement. Add accepted/rejected row preview and atomic version activation.
-- **835/automatic files:** reuse private storage, BAA/safety gates, matching and connector orchestration. Current remits overwrite each line; add immutable units/allowance/adjustment/correction evidence. Clearinghouse/FHIR stubs are not working integrations.
-- **Appeals:** reuse workbench, deterministic templates, verified amounts and exports. Existing appeals require a denial; add a real underpayment source, never a fake denial. No AI calls for service letters.
-- **Recovery:** reuse UI/status/evidence, not mutable paid snapshots as accounting. Add service-source links and signed 835 allocations, leaving legacy totals unchanged.
-- **Plans/flags:** reuse checks, adding an independent default-off Recovery service entitlement. Monitoring must not automatically enable it.
-- **CSV/PDF:** reuse utilities and style; mutable ROI reports are not issued fee statements.
+- **Underpayment/Phase 3:** preserve audit adapter; reuse deterministic pricing, modifiers/reductions, dated contracts/locality rates/traces. Isolate service contracts from audits; freeze historical reference evidence.
+- **Upload/835/connectors:** reuse validation, private storage, BAA gates and orchestration. Replace fail-fast preview with loaded/rejected rows; do not use legacy fee-row replacement. Current remits overwrite lines and lack complete units/adjustment/correction history. Connector stubs are not working integrations.
+- **Appeals/Recovery:** reuse letters, verification, workbench/status/UI and exports. Add genuine underpayment sources, not fake denials. Mutable paid snapshots cannot support fees; add signed 835 accounting. No AI for service letters.
+- **Plans/exports:** independent default-off add-on using existing checks; Monitoring alone grants nothing. Reuse PDF/CSV tools, not mutable ROI reports as statements.
 
-**Access:** service contracts/settings admin-only; appeals actions admin/authorized assigned coder; practices read own findings/recoveries/statements only; sales/delegated enterprise users denied service lines. Record and code disagree on legacy practice Appeals actions; do not change legacy permissions silently. Plan approval covers only this new-service boundary.
+Service access: admin contracts/settings; admin/assigned coder appeal actions; practices read own findings/recoveries/statements; sales/delegated enterprise users denied lines. Legacy Appeals record/code disagree on practice actions: do not silently change legacy access.
 
 ## Exact comparison rules
 1. Require enrollment, signed applicable BAAs, feature flag and explicitly configured minimum/fee terms. Real uploads remain off until authorized. Missing/ambiguous evidence → **Needs review**, no invented dollars.
@@ -43,11 +39,11 @@ Run operational comparison outside audits through the shared calculator—not a 
 Approval must cover minimum boundary, percentage timing/range, partial cash, rounding and credits. Payer factors must be supplied, not guessed.
 
 ## Screens
-1. **Admin Contracts:** practice/payer, import loaded/rejected counts and reasons, fixed/% Medicare terms, locality/dates, atomic activation and history; distinguish service from audit versions.
-2. **Admin service settings:** entitlement, mandatory fee/minimum, effective dates, audit history and existing fresh two-step for sensitive changes.
-3. **Service worklist:** payer/pattern grouping, filters, complete paginated results, evidence and CSV; one-action verified appeal for authorized staff, own-practice read-only view.
-4. **Existing Appeals/Recovery:** service links, receipts and partial status; no duplicate rows/retry or changes to annualized audit totals.
-5. **Statements in Recovery:** admin preview/issue, practice list/detail, recovered lines/totals, fee versions/credits, CSV/PDF from frozen data; masked references, no unrestricted notes/PHI, audited downloads.
+- Admin Contracts: practice/payer, preview counts/reasons, fixed/% Medicare/locality/dates, activation and version history; service/audit separation.
+- Admin service settings: entitlement, required fee/minimum/effective dates, audit history and fresh two-step.
+- Worklist: payer/pattern groups, filters, complete pagination, evidence/CSV and one-action staff appeal; practice read-only.
+- Existing Appeals/Recovery: service links, partial receipts, separate totals; idempotent creation.
+- Statements in Recovery: admin preview/issue, practice list/detail, lines/totals/rates/credits and frozen CSV/PDF; mask PHI, omit notes and audit downloads.
 
 ## Tables and migrations proposed
 Eight new tables; final columns/SQL follow approval. Import preview is transient; save accepted versions atomically and audit counts.
@@ -83,7 +79,7 @@ Additional tests: missing/conflicting B6, zero cash/full PR, correction/same-day
 
 Run disposable-database unit/integration/SQL and separate TEST-practice flows; extend role isolation and direct-call plan/flag checks. Golden before/after must remain **130/$861.02**, with identical audit-input fingerprints/engine definitions and no service-contract influence. Full suite/matrix must pass; disclose failures/skips. Verify genuine admin/coder/practice flows, 390/1024/1440, light/dark, keyboard/WCAG AA. Cleanup only approved synthetic fixtures, never Summit.
 
-## Estimate and current verification limits
-**5–7 engineering weeks after approval/payer terms:** contracts/access/fixtures, event ingestion, worklist/Appeals/Recovery, accounting/statements, then regression/security verification (some overlap). Estimate excludes BAA/vendor approval, source onboarding, unsupported payer-rule research and blocked test infrastructure; these may extend calendar time.
+## Estimate and verification limits
+**5–7 engineering weeks after approval/payer terms**, covering contracts/access, immutable ingestion, worklist/Appeals/Recovery, accounting/statements and regression/security checks. BAA approvals, connector enrollment, missing payer rules or blocked testing extend calendar time.
 
-Source review completed; live schema, signed BAAs, configured connector coverage and new test behavior were not verified. No exact migration SQL authored/applied and no tests run for this new feature. Planning changes only: the plan, project record, roadmap and requirement memory. Implementation and publishing remain blocked on Fiza’s approval.
+Source review only; live schema/BAAs/connector coverage/new flows unverified. No feature tests run, SQL applied, app built or site published. Planning files: this plan, project record, roadmap and requirement memory. Implementation awaits approval.
