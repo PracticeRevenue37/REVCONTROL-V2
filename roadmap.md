@@ -210,3 +210,6 @@
 - [x] OCR rules + "Decisions needed from Sir" recorded
 - [ ] Upload re-upload test — blocked: need Lab TEST practice owner choice (Aliza account or new synthetic)
 - [ ] Plans: free report trimming (server), per-plan usage limits (letters, scrubber, Tier 2, seats, chat), 12-month free audit limit, isolation-matrix probes — next step
+- [x] Process again / column mapping use the one-at-a-time slot (0129/0130) — not published
+- [ ] Five re-upload cases on throwaway DB — blocked: no Docker here for a local stack
+- [ ] Mark Upload Lab TEST practice Test — waiting for Aliza sign-up
