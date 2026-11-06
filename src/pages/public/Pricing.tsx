@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import { useAsync } from "@/lib/hooks";
 import { COMPLETE_EXTRAS, ESSENTIALS_EXTRAS, FREE_FEATURES, PLAN_LABEL, type Plan } from "@/lib/plans";
 import { LinkButton } from "@/components/ui";
