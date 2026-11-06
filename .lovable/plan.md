@@ -1,4 +1,4 @@
-# Recovery service — reuse-first implementation proposal
+# Recovery service plan
 
 ## Scope and approval boundary
 Paid client add-on: contract allowance comparison, Appeals, 835-proven recovery and monthly fee statements.
