@@ -212,6 +212,19 @@ export async function reviewRun(db: SupabaseClient, runId: string, retryFailed: 
   return { reviewed: (list ?? []).length };
 }
 
+// One tiny synthetic call (no patient data) proving key + model work before any visit is touched.
+export async function aiPreflight(fetchFn: typeof fetch = fetch): Promise<{ ok: boolean; code: string }> {
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return { ok: false, code: "NO_KEY" };
+  const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || DEFAULT_ANTHROPIC_MODEL;
+  try {
+    const res = await fetchFn(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(15000),
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: "user", content: "ping" }] }) });
+    return res.ok ? { ok: true, code: "OK" } : { ok: false, code: `HTTP_${res.status}` };
+  } catch (e) { return { ok: false, code: e instanceof Error && /timeout|abort/i.test(e.name + e.message) ? "TIMEOUT" : "NETWORK" }; }
+}
+
 // ---------- HTTP ----------
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
                "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -245,6 +258,26 @@ async function handler(req: Request): Promise<Response> {
     const {data:findings,error:findingsError}=await db.from('findings').select('id,evidence').eq('sample_encounter_id',body.encounter_id).eq('org_id',enc.org_id);
     if(findingsError)return json({error:'Chart evidence unavailable.'},503);
     return json({text,evidence:Object.fromEntries((findings??[]).map(f=>[f.id,verifiedSpans(text??'',f.evidence?.spans)]))});
+  }
+
+  if (body.action === "start") {
+    if (system || !user) return json({ error: "Not signed in" }, 401);
+    const { data: run } = await db.from("audit_runs").select("id,org_id,tier").eq("id", body.run_id).maybeSingle();
+    if (!run || run.tier !== 2) return json({ error: "Audit not found" }, 404);
+    const { data: owner } = await userDb.rpc("is_org_owner", { target_org: run.org_id });
+    const { data: admin } = await userDb.rpc("is_admin");
+    if (!owner && !admin) return json({ error: "Audit not found" }, 404);
+    const pf = await aiPreflight();
+    // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
+    await db.from("audit_log").insert({ actor_id: user.id, org_id: run.org_id, action: pf.ok ? "tier2_ai_preflight_ok" : "tier2_ai_preflight_failed",
+      entity: "audit_runs", entity_id: run.id, meta: { code: pf.code } });
+    if (!pf.ok) return json({ error: "AI review is unavailable right now — your notes are saved.", code: pf.code }, 503);
+    const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
+    if (error) return json({ error: error.message }, 409);
+    const work = reviewRun(db, run.id, false).catch(() => ({ error: "error" }));
+    const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
+    if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
+    return json(await work);
   }
 
   if (body.action === "review") {
