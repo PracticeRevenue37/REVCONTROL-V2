@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_ANTHROPIC_MODEL } from '../src/backend/fns/_shared/ai-models';
+const promptModel = 'claude-sonnet-4-5';
 import { aiConnectionMessage } from '../src/lib/ai-connection';
 import { productFlagDefaultOn } from '../src/lib/product-operations';
 
@@ -24,16 +24,16 @@ beforeEach(() => {
 });
 describe('Claude shared configuration and synthetic probe', () => {
   it('defaults the new Product control OFF', () => expect(productFlagDefaultOn('ai_connection_test')).toBe(false));
-  it('uses the shared current model and only a fixed non-patient ping', async () => {
+  it('uses the selected active prompt model and only a fixed non-patient ping', async () => {
     mocks.fetch.mockResolvedValue(new Response('{}', { status: 200 }));
-    expect(await aiPreflight(mocks.fetch)).toEqual({ ok: true, code: 'OK' });
+    expect(await aiPreflight(mocks.fetch, promptModel)).toEqual({ ok: true, code: 'OK' });
     const [url, request] = mocks.fetch.mock.calls[0];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
-    expect(JSON.parse(request.body)).toEqual({ model: DEFAULT_ANTHROPIC_MODEL, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] });
+    expect(JSON.parse(request.body)).toEqual({ model: promptModel, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] });
   });
   it.each([400, 401, 402, 403, 404, 429, 500, 529])('returns a fixed code, never the response body, on %s', async status => {
     mocks.fetch.mockResolvedValue(new Response('synthetic-private-provider-body', { status }));
-    const result = await aiPreflight(mocks.fetch);
+    const result = await aiPreflight(mocks.fetch, promptModel);
     expect(result).toEqual({ ok: false, code: `HTTP_${status}` });
     expect(aiConnectionMessage(result.code)).not.toContain('synthetic-private-provider-body');
   });
@@ -44,16 +44,16 @@ describe('Claude shared configuration and synthetic probe', () => {
   });
   it('discards exception text for network failures', async () => {
     mocks.fetch.mockRejectedValue(new Error('synthetic-private-error'));
-    expect(await aiPreflight(mocks.fetch)).toEqual({ ok: false, code: 'NETWORK' });
+    expect(await aiPreflight(mocks.fetch, promptModel)).toEqual({ ok: false, code: 'NETWORK' });
   });
 });
 describe('report summary synthetic regression', () => {
   const payload = { meta: { practice: 'SYNTHETIC TEST', tier: 1 }, headline: { usd: 861.02 } };
-  it('uses the shared model rather than old prompt metadata or overrides', async () => {
+  it('uses active prompt metadata instead of environment overrides', async () => {
     mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ paragraphs: ['Revenue opportunity is $861.'], next_steps: [] }) }] })));
     const result = await narrate(db() as never, payload);
-    expect(result).toMatchObject({ source: 'claude', model: DEFAULT_ANTHROPIC_MODEL, paragraphs: ['Revenue opportunity is $861.'] });
-    expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).model).toBe(DEFAULT_ANTHROPIC_MODEL);
+    expect(result).toMatchObject({ source: 'claude', model: 'obsolete-model', paragraphs: ['Revenue opportunity is $861.'] });
+    expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).model).toBe('obsolete-model');
     expect(mocks.disclosure).toHaveBeenCalled();
   });
   it('rejects invented dollars and retains the rule/data-based template', async () => {

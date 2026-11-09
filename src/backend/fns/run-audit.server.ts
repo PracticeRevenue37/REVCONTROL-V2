@@ -29,7 +29,7 @@ import type { Finding } from "@/types";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
-import { DEFAULT_ANTHROPIC_MODEL as DEFAULT_NARRATIVE_MODEL } from "./_shared/ai-models";
+import { activePrompt } from "./_shared/ai-models";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
 type Payload = Record<string, any>;   // report payload (see build_report_payload in migration 0011)
@@ -234,11 +234,11 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
   const summary = summaryFor(payload);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
-  const { data: prompt } = await db.from("prompt_versions").select("id,version,body,model").eq("task", "narrative").eq("is_active", true).maybeSingle();
+  const prompt = await activePrompt(db, 'narrative');
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = DEFAULT_NARRATIVE_MODEL;
+  const model = prompt?.model;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
-  if (apiKey) {
+  if (apiKey && prompt && model) {
     const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
       .map((n) => Math.round(n * 100) / 100).sort((a, b) => a - b).join(", ");
     const allowedRule = `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;

@@ -7,6 +7,7 @@ vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({
   from: () => ({ insert: f.insert }),
 }) }));
 vi.mock('../src/backend/fns/chart-review.server', () => ({ aiPreflight: f.probe }));
+vi.mock('../src/backend/fns/_shared/ai-models', () => ({ activePrompt: async () => ({ model: 'claude-sonnet-5-5' }) }));
 import { handleAdminControl } from '../src/backend/fns/admin-control.server';
 const request = (code = '123456') => new Request('http://localhost/api/public/admin-control', { method: 'POST', headers: { Authorization: 'Bearer synthetic-session' }, body: JSON.stringify({ action: 'ai_test', code }) });
 beforeEach(() => {

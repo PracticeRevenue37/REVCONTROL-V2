@@ -1,6 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
-import { DEFAULT_ANTHROPIC_MODEL } from "./_shared/ai-models";
+import { activePrompt } from "./_shared/ai-models";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { guardDisclosure } from './_shared/disclosure.server';
@@ -158,12 +158,12 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   if (!enc) return;
   if (enc.note_status === "unavailable") { await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null }); return; }
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = DEFAULT_ANTHROPIC_MODEL;
+  const model = prompt?.model;
   const { data: noteRow } = await db.from("chart_notes").select("deidentified_enc,phi_key_id").eq("sample_encounter_id", encounterId).single();
   const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });
   let result: any = null, valid = false, usage: any = {}, latency = 0, lastError = "";
-  if (apiKey && prompt && note) {
+  if (apiKey && prompt && model && note) {
     for (let attempt = 0; attempt < 2 && !valid; attempt++) {   // invalid output retried once (PRD 9.3)
       try {
         const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey);
@@ -204,14 +204,14 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   const { data: recent } = await db.from("audit_log").select("action,at").like("action", "tier2_tick_preflight_%").order("at", { ascending: false }).limit(10);
   const fails = consecutiveFails((recent ?? []) as { action: string }[]);
   if (fails && Date.now() < new Date((recent as { at: string }[])[0].at).getTime() + backoffMinutes(fails) * 60_000) { await release(); return { reviewed: 0, paused: "BACKOFF" }; }
-  const pf = await preflight();
+  const prompt = await activePrompt(db, 'chart_review');
+  const pf = await preflight(fetch, prompt?.model ?? null);
   await db.from("audit_log").insert({ action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`, entity: "ops" });
   if (!pf.ok) {
     await release();
     if (fails === 0) await sendAlert(db, "tier2_review_paused", `Chart review paused — AI unavailable (${pf.code}). Waiting reviews resume automatically once the AI check passes.`, `tier2_review_paused:${Date.now()}`);
     return { reviewed: 0, paused: pf.code };
   }
-  const { data: prompt } = await db.from("prompt_versions").select("id,body,model").eq("task", "chart_review").eq("is_active", true).maybeSingle();
   let reviewed = 0;
   while (id) {
     try { await reviewEncounter(db, id as string, prompt ?? null); }
@@ -232,10 +232,10 @@ export function consecutiveFails(newestFirst: { action: string }[]) {
 }
 
 // One tiny synthetic call (no patient data) proving key + model work before any visit is touched.
-export async function aiPreflight(fetchFn: typeof fetch = fetch): Promise<{ ok: boolean; code: string }> {
+export async function aiPreflight(fetchFn: typeof fetch = fetch, model: string | null = null): Promise<{ ok: boolean; code: string }> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return { ok: false, code: "NO_KEY" };
-  const model = DEFAULT_ANTHROPIC_MODEL;
+  if (!model) return { ok: false, code: 'NO_ACTIVE_PROMPT' };
   try {
     const res = await fetchFn(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(15000),
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -286,7 +286,8 @@ async function handler(req: Request): Promise<Response> {
     const { data: owner } = await userDb.rpc("is_org_owner", { target_org: run.org_id });
     const { data: admin } = await userDb.rpc("is_admin");
     if (!owner && !admin) return json({ error: "Audit not found" }, 404);
-    const pf = await aiPreflight();
+    const prompt = await activePrompt(db, 'chart_review');
+    const pf = await aiPreflight(fetch, prompt?.model ?? null);
     // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
     await db.from("audit_log").insert({ actor_id: user.id, org_id: run.org_id, action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
       entity: "audit_runs", entity_id: run.id });

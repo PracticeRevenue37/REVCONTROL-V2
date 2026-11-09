@@ -73,7 +73,9 @@ export async function handleAdminControl(req: Request) {
     try {
       if (body.action === 'ai_test') {
         const { aiPreflight } = await import('./chart-review.server');
-        const result = await aiPreflight();
+        const { activePrompt } = await import('./_shared/ai-models');
+        const prompt = await activePrompt(privileged, 'narrative');
+        const result = await aiPreflight(fetch, prompt?.model ?? null);
         // Not an ops/preflight-success event: this cannot clear review back-off or health gates.
         const written = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_ai_connection_test:${result.code}`, entity: 'admin_control' });
         if (written.error) return response({ error: 'Test finished but result logging failed. Check the audit log.' }, 503);

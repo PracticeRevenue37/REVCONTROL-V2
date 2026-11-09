@@ -3,8 +3,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const env: Record<string, string> = { CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY: "synthetic" };
 (globalThis as any).Deno = { env: { get: (k: string) => env[k] }, serve: () => {} };
-let aiPreflight: (f?: typeof fetch) => Promise<{ ok: boolean; code: string }>;
-beforeAll(async () => { ({ aiPreflight } = await import("../src/backend/fns/chart-review.server")); });
+let probe: (f?: typeof fetch, model?: string | null) => Promise<{ ok: boolean; code: string }>;
+const aiPreflight = (f?: typeof fetch) => probe(f, 'claude-sonnet-4-5');
+beforeAll(async () => { ({ aiPreflight: probe } = await import("../src/backend/fns/chart-review.server")); });
 const reply = (status: number) => vi.fn(async () => new Response("{}", { status })) as unknown as typeof fetch;
 
 describe("Tier 2 AI preflight", () => {
