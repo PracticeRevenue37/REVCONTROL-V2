@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.stubEnv('REFRESH_TEST', '1');
-import { refresh } from '@/backend/fns/refresh-reference.server';
+import { leieFailureCode, refresh } from '@/backend/fns/refresh-reference.server';
 import { samAdvance, samStart } from '@/backend/fns/sam-reference.server';
 
 function fake(run: unknown, packed: unknown[] = []) {
@@ -19,6 +19,11 @@ function fake(run: unknown, packed: unknown[] = []) {
 const run = { id: 'synthetic-run', status: 'running', started_at: new Date().toISOString(), version: 'SYNTHETIC', source_total: 1, processed_rows: 0 };
 
 describe('saved exclusion reloads', () => {
+  it('keeps known LEIE stage failures and never records raw provider errors', () => {
+    expect(leieFailureCode(new Error('LEIE_DOWNLOAD_FAILED'))).toBe('LEIE_DOWNLOAD_FAILED');
+    expect(leieFailureCode(new Error('LEIE_STAGE_FAILED'))).toBe('LEIE_STAGE_FAILED');
+    expect(leieFailureCode(new Error('private provider body'))).toBe('LEIE_RELOAD_FAILED');
+  });
   it('SAM start reserves work without downloading or touching the active list', async () => {
     const f = fake(null);
     expect(await samStart(f.db as never)).toEqual({ id: 'synthetic-run', status: 'queued' });
