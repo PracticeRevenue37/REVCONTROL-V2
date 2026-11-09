@@ -334,19 +334,17 @@ async function load(
     const del = await db.from(table).delete().neq("version", version); // previous version is replaced only after success
     if (del.error) throw new Error(del.error.message);
   }
-  await db
-    .from("ref_datasets")
-    .upsert(
-      {
-        dataset,
-        version,
-        row_count: rows.length,
-        loaded_at: new Date().toISOString(),
-        status: "ok",
-        error: null,
-      },
-      { onConflict: "dataset" },
-    );
+  await db.from("ref_datasets").upsert(
+    {
+      dataset,
+      version,
+      row_count: rows.length,
+      loaded_at: new Date().toISOString(),
+      status: "ok",
+      error: null,
+    },
+    { onConflict: "dataset" },
+  );
   return { dataset, version, rows: rows.length };
 }
 
@@ -414,6 +412,7 @@ export function leieFailureCode(error: unknown) {
     "LEIE_PROGRESS_FAILED",
     "LEIE_RELOAD_TIMEOUT",
     "LEIE_ACTIVATE_FAILED",
+    "LEIE_LIST_TOO_SMALL",
     "LEIE_PART_MISSING",
     "LEIE_PART_INVALID",
   ].includes(code)
@@ -529,6 +528,7 @@ export async function leieAdvance(
     processed_rows: number;
     source_total: number | null;
     started_at: string;
+    error_code?: string | null;
   } | null;
   if (!d) return null;
   if (d.status === "downloading") {
@@ -541,7 +541,11 @@ export async function leieAdvance(
     total = d.source_total;
   if (!version || offset === null || !total) return null;
   try {
-    if (d?.started_at && Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS)
+    if (
+      d.error_code !== "LEIE_LIST_TOO_SMALL" &&
+      d?.started_at &&
+      Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS
+    )
       throw new Error("LEIE_RELOAD_TIMEOUT");
     if (offset >= total) {
       const { data: rows, error } = await db.rpc("leie_activate", {
@@ -549,6 +553,8 @@ export async function leieAdvance(
         p_total: total,
       });
       if (error) throw new Error("LEIE_ACTIVATE_FAILED");
+      // A committed small-list hold preserves staged rows until an admin reviews it.
+      if (rows === null) return null;
       await leieCleanup(db, version, total);
       return { done: true, version, rows: rows as number };
     }

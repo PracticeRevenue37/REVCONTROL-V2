@@ -16,12 +16,14 @@ export const Route = createFileRoute("/admin/product")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: () => {
-    const { ctx } = useAuth();
-    return ctx?.role === "admin" ? (
-      <ProductOperations />
-    ) : (
-      <Alert>Administrator access required.</Alert>
-    );
-  },
+  component: AdminProduct,
 });
+
+function AdminProduct() {
+  const { ctx } = useAuth();
+  return ctx?.role === "admin" ? (
+    <ProductOperations />
+  ) : (
+    <Alert>Administrator access required.</Alert>
+  );
+}

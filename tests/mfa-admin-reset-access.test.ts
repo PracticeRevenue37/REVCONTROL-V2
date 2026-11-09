@@ -6,6 +6,7 @@ const f = vi.hoisted(() => ({
   list: vi.fn(),
   remove: vi.fn(),
   queue: vi.fn(),
+  clearApproval: vi.fn(),
 }));
 vi.mock("../src/backend/fns/_shared/security.server", () => ({
   authenticatedSecurity: f.auth,
@@ -37,6 +38,7 @@ let failure = "";
 beforeEach(() => {
   vi.clearAllMocks();
   failure = "";
+  f.clearApproval.mockResolvedValue({ error: null });
   f.rpc.mockImplementation(async (n: string) => ({
     data: true,
     error: n === failure ? { code: "failure" } : null,
@@ -60,7 +62,12 @@ beforeEach(() => {
       select: () => chain,
       eq: () => chain,
       maybeSingle: result,
-      delete: () => chain,
+      delete: () => {
+        if (table === "mfa_reset_approvals") {
+          return { eq: f.clearApproval };
+        }
+        return chain;
+      },
       upsert: result,
       insert: result,
       then: (resolve: (v: unknown) => unknown) => result().then(resolve),
@@ -99,6 +106,29 @@ describe("admin reset access and fail-closed cleanup", () => {
     failure = "mfa_end_all_sessions";
     expect((await handleMfa(request())).status).toBe(503);
     expect(f.queue).not.toHaveBeenCalledWith("queue_email", expect.anything());
+  });
+  it("clears temporary approval when factor reset fails", async () => {
+    f.remove.mockResolvedValue({ error: { code: "SYNTHETIC_RESET_FAILURE" } });
+    expect((await handleMfa(request())).status).toBe(503);
+    expect(f.clearApproval).toHaveBeenCalledWith("user_id", target);
+    expect(f.queue).not.toHaveBeenCalledWith("mfa_end_all_sessions", expect.anything());
+  });
+  it("fails closed when approval cleanup returns an error", async () => {
+    f.clearApproval.mockResolvedValue({ error: { code: "SYNTHETIC_CLEANUP_FAILURE" } });
+    expect((await handleMfa(request())).status).toBe(503);
+    expect(f.queue).not.toHaveBeenCalledWith("mfa_end_all_sessions", expect.anything());
+  });
+  it("handles a rejected cleanup request without reporting reset success", async () => {
+    f.clearApproval.mockRejectedValue(new Error("SYNTHETIC_CLEANUP_FAILURE"));
+    expect((await handleMfa(request())).status).toBe(503);
+    expect(f.queue).not.toHaveBeenCalledWith("queue_email", expect.anything());
+  });
+  it("attempts cleanup even when reset and cleanup both fail", async () => {
+    f.remove.mockRejectedValue(new Error("SYNTHETIC_RESET_FAILURE"));
+    f.clearApproval.mockRejectedValue(new Error("SYNTHETIC_CLEANUP_FAILURE"));
+    expect((await handleMfa(request())).status).toBe(503);
+    expect(f.clearApproval).toHaveBeenCalledOnce();
+    expect(f.queue).not.toHaveBeenCalled();
   });
   it("ends target sessions and queues one notice after success", async () => {
     const r = await handleMfa(request());
