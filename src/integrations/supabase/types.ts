@@ -162,8 +162,10 @@ export type Database = {
           changed_by: string | null
           from_status: string | null
           id: number
+          kind: string
           org_id: string
           recovered_amount: number | null
+          remit_id: string | null
           status_date: string | null
           to_status: string
         }
@@ -173,8 +175,10 @@ export type Database = {
           changed_by?: string | null
           from_status?: string | null
           id?: never
+          kind?: string
           org_id: string
           recovered_amount?: number | null
+          remit_id?: string | null
           status_date?: string | null
           to_status: string
         }
@@ -184,8 +188,10 @@ export type Database = {
           changed_by?: string | null
           from_status?: string | null
           id?: never
+          kind?: string
           org_id?: string
           recovered_amount?: number | null
+          remit_id?: string | null
           status_date?: string | null
           to_status?: string
         }
@@ -202,6 +208,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeal_status_events_remit_id_fkey"
+            columns: ["remit_id"]
+            isOneToOne: false
+            referencedRelation: "remits"
             referencedColumns: ["id"]
           },
         ]
@@ -3153,6 +3166,66 @@ export type Database = {
         }
         Relationships: []
       }
+      overturn_rates: {
+        Row: {
+          category: string
+          closed: number
+          computed_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          org_id: string
+          overturned: number
+          payer_id: string | null
+          status: string
+          suggested_rate: number
+        }
+        Insert: {
+          category: string
+          closed: number
+          computed_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          org_id: string
+          overturned: number
+          payer_id?: string | null
+          status?: string
+          suggested_rate: number
+        }
+        Update: {
+          category?: string
+          closed?: number
+          computed_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          org_id?: string
+          overturned?: number
+          payer_id?: string | null
+          status?: string
+          suggested_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "overturn_rates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "overturn_rates_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_brands: {
         Row: {
           accent_color: string
@@ -4754,6 +4827,7 @@ export type Database = {
           pdf_path: string | null
           published_at: string | null
           published_by: string | null
+          quick_wins: Json
           run_id: string | null
           superseded_at: string | null
           unpublished_at: string | null
@@ -4769,6 +4843,7 @@ export type Database = {
           pdf_path?: string | null
           published_at?: string | null
           published_by?: string | null
+          quick_wins?: Json
           run_id?: string | null
           superseded_at?: string | null
           unpublished_at?: string | null
@@ -4784,6 +4859,7 @@ export type Database = {
           pdf_path?: string | null
           published_at?: string | null
           published_by?: string | null
+          quick_wins?: Json
           run_id?: string | null
           superseded_at?: string | null
           unpublished_at?: string | null
@@ -6058,6 +6134,10 @@ export type Database = {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
       }
+      admin_decide_overturn_rate: {
+        Args: { p_decision: string; p_id: string; p_note: string }
+        Returns: undefined
+      }
       admin_decide_repeat_audit: {
         Args: { p_approve: boolean; p_reason: string; p_review: string }
         Returns: Json
@@ -6112,6 +6192,22 @@ export type Database = {
           sales_reps: string
           specialty: string
           utm_campaign: string
+        }[]
+      }
+      admin_overturn_rates: {
+        Args: never
+        Returns: {
+          category: string
+          closed: number
+          computed_at: string
+          decided_at: string
+          id: string
+          org_id: string
+          overturned: number
+          payer: string
+          practice: string
+          status: string
+          suggested_rate: number
         }[]
       }
       admin_post_product_note: {
@@ -6254,6 +6350,20 @@ export type Database = {
         Returns: string
       }
       appeal_letter_source: { Args: { p_appeal: string }; Returns: Json }
+      appeal_link_remit: {
+        Args: { p_appeal: string; p_remit: string }
+        Returns: undefined
+      }
+      appeal_remit_candidates: {
+        Args: { p_appeal: string }
+        Returns: {
+          check_date: string
+          check_number: string
+          paid: number
+          payer: string
+          remit_id: string
+        }[]
+      }
       appeal_save_letter: {
         Args: { p_ai: boolean; p_appeal: string; p_text: string }
         Returns: undefined
@@ -6705,6 +6815,7 @@ export type Database = {
       org_for_owner_email: { Args: { p_email: string }; Returns: string }
       org_plan: { Args: { p_org: string }; Returns: string }
       org_seat_status: { Args: { p_org: string }; Returns: Json }
+      overturn_rates_compute: { Args: never; Returns: number }
       owner_email: { Args: { p_org: string }; Returns: string }
       plan_allows: { Args: { p_feature: string }; Returns: boolean }
       plan_current: { Args: never; Returns: string }

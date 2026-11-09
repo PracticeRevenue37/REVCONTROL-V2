@@ -59,6 +59,8 @@ export type ReportPayload = {
   scorecards: Scorecard[];
   action_plan: Finding[];
   findings: Finding[];
+  /** Quick Wins: paid plans get full items; the free view keeps titles + count only. */
+  quick_wins?: { count: number; items: { finding_id?: string; title: string; category: string | null; engine?: string; dollar_impact?: number | null; fix?: string | null }[] };
   checks: { engine: string; status: string; message: string | null }[];
   disclaimer: string;
   narrative?: Narrative;

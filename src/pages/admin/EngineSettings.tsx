@@ -11,16 +11,67 @@ type Rule = { id: string; specialty: string; rule_key: string; definition: Recor
 
 /** Thresholds, benchmarks, overturn / collectability rates, fix templates and specialty rules (PRD 8, 8.12, 10.5, 12.3). */
 export default function EngineSettings() {
-  const [tab, setTab] = useState<"settings" | "fixes" | "rules">("settings");
+  const [tab, setTab] = useState<"settings" | "fixes" | "rules" | "rates">("settings");
   return (
     <div>
       <PageHeader title="Engine settings" subtitle="Changes apply to the next audit run and are written to the audit log" />
       <RetentionSetting />
-      <Tabs active={tab} onChange={setTab} tabs={[["settings", "Thresholds"], ["fixes", "Fix templates"], ["rules", "Specialty rules"]]} />
+      <Tabs active={tab} onChange={setTab} tabs={[["settings", "Thresholds"], ["fixes", "Fix templates"], ["rules", "Specialty rules"], ["rates", "Win rates"]]} />
       {tab === "settings" && <Settings />}
       {tab === "fixes" && <Fixes />}
       {tab === "rules" && <Rules />}
+      {tab === "rates" && <WinRates />}
     </div>
+  );
+}
+
+type RateRow = { id: string; org_id: string; practice: string; payer: string; category: string; closed: number; overturned: number;
+  suggested_rate: number; status: string; computed_at: string; decided_at: string | null };
+
+/** Suggested appeal overturn rates. The denials estimate reads a rate only after an admin approves it here. */
+function WinRates() {
+  const state = useAsync(async () => (await rpc("admin_overturn_rates")) as RateRow[], []);
+  const [decision, setDecision] = useState<{ row: RateRow; action: "approved" | "dismissed" } | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const save = async () => {
+    if (!decision) return;
+    setMsg(null);
+    try {
+      await rpc("admin_decide_overturn_rate", { p_id: decision.row.id, p_decision: decision.action, p_note: note });
+      setDecision(null); setNote("");
+      setMsg({ kind: "success", text: decision.action === "approved" ? "Rate approved. New audits use it for the recoverable-denials estimate." : "Suggestion dismissed." });
+      state.reload(true);
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+  };
+  return (
+    <Card title="Suggested overturn rates" subtitle="Computed from each practice's closed appeals. Nothing changes until you approve a rate; the audit math itself is unchanged.">
+      {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
+      <Loadable state={state}>{(rows) => rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">No suggestions yet. They appear once a practice has enough closed appeals and the switch is on for it.</p>
+      ) : (
+        <Table rows={rows} rowKey={(r) => r.id} columns={[
+          { key: "practice", header: "Practice" },
+          { key: "payer", header: "Payer" },
+          { key: "category", header: "Category" },
+          { key: "closed", header: "Closed appeals" },
+          { key: "rate", header: "Suggested rate", render: (r) => `${Math.round(r.suggested_rate * 1000) / 10}% (${r.overturned}/${r.closed})` },
+          { key: "status", header: "Status", render: (r) => <Badge tone={r.status === "approved" ? "green" : r.status === "dismissed" ? "gray" : "amber"}>{r.status}</Badge> },
+          { key: "a", header: "", render: (r) => r.status === "suggested" && <div className="flex gap-2">
+            <Button className="!py-1" onClick={() => { setDecision({ row: r, action: "approved" }); setNote(""); }}>Approve</Button>
+            <Button className="!py-1" variant="secondary" onClick={() => { setDecision({ row: r, action: "dismissed" }); setNote(""); }}>Dismiss</Button>
+          </div> }]} />
+      )}</Loadable>
+      <Modal open={!!decision} onClose={() => setDecision(null)} title={decision?.action === "approved" ? "Approve this rate?" : "Dismiss this suggestion?"}
+        footer={<><Button variant="secondary" onClick={() => setDecision(null)}>Cancel</Button><Button onClick={save} disabled={!note.trim()} hint={!note.trim() ? "Enter a short reason" : undefined}>Confirm</Button></>}>
+        {decision && <div className="space-y-3 text-sm">
+          <p>{decision.row.practice} · {decision.row.payer} · {decision.row.category}: suggested {Math.round(decision.row.suggested_rate * 1000) / 10}% from {decision.row.closed} closed appeals.</p>
+          {decision.action === "approved" && <p>Approving updates the overturn rate used by the recoverable-denials estimate in future audits. Finished reports never change.</p>}
+          <label className="label" htmlFor="rate-note">Reason (max 140 characters)</label>
+          <Input id="rate-note" maxLength={140} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>}
+      </Modal>
+    </Card>
   );
 }
 
