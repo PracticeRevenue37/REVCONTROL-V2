@@ -71,34 +71,160 @@ $$;
 REVOKE ALL ON FUNCTION public.ai_model_retirements() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.ai_model_retirements() TO service_role;
 
--- Retain existing alert branches byte-for-byte; add the missing-date branch only.
-DO $migration$
-DECLARE old_def text; new_def text;
-BEGIN
-  SELECT pg_get_functiondef('public.admin_alerts_for_job()'::regprocedure) INTO old_def;
-  new_def := replace(old_def,
-    'from public.ai_model_retirements() m where m.retire_on <= current_date + 30',
-    'from public.ai_model_retirements() m where m.retire_on <= current_date + 30
-     union all
-     select ''ai_model_date_unknown'', format(''AI model %s (%s): retirement date unknown; confirm the date'',m.model,m.tasks), now()
-       from public.ai_model_retirements() m where m.retire_on is null');
-  IF new_def=old_def THEN RAISE EXCEPTION 'ALERT_SOURCE_MISMATCH'; END IF;
-  EXECUTE new_def;
-END $migration$;
+-- Full definition: unchanged existing branches plus missing-date and small-list alerts.
+CREATE OR REPLACE FUNCTION public.admin_alerts_for_job()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(jsonb_agg(a), '[]') from (
+    select 'failed_run' as kind, format('%s audit run failed (%s)', o.name, r.id) as message, r.created_at as at
+      from audit_runs r join organizations o on o.id = r.org_id where r.status = 'failed' and r.created_at > now() - interval '7 days'
+    union all
+    select 'reference_refresh', format('Reference refresh failed: %s', dataset), loaded_at from ref_datasets where status = 'failed'
+    union all
+    select 'reference_overdue', format('Reference data overdue: %s', string_agg(s.dataset, ', ' order by s.dataset)), now()
+      from public.ref_due_status() s where s.state = 'overdue' having count(*) > 0
+    union all
+    select 'crm_failures', format('%s CRM sync failures in the last hour', count(*)), max(at) from crm_sync_log
+      where status = 'failed' and at > now() - interval '1 hour' having count(*) > 3
+    union all
+    select 'exclusion_review', format('%s exclusion match(es) waiting for review', count(*)), max(checked_at) from exclusion_checks
+      where result in ('possible_match','confirmed_match') and review_decision is null having count(*) > 0
+    union all
+    select 'qa_backlog', format('%s encounter(s) in the QA queue for more than 2 business days', count(*)), min(r.created_at)
+      from sample_encounters e join audit_runs r on r.id = e.run_id
+      where e.review_status in ('ai_done','ai_failed') and r.status in ('running','qa_pending')
+        and (select count(*) from generate_series(r.created_at::date + 1, current_date, interval '1 day') d
+             where extract(isodow from d) < 6) > 2
+      having count(*) > 0
+    union all
+    select 'deletion_request', format('Deletion request from %s', o.name), d.created_at
+      from deletion_requests d join organizations o on o.id = d.org_id where d.status = 'pending'
+    union all
+    select 'staff_mfa_removal_blocked', format('Staff MFA removal blocked: %s (signed out everywhere, must set up again)', coalesce(p.full_name, 'staff user')), e.created_at
+      from security_events e left join profiles p on p.id = e.user_id
+      where e.kind = 'staff_mfa_removal_blocked' and e.created_at > now() - interval '7 days'
+    union all
+    select 'ai_model_retiring', format('AI model %s (%s) %s on %s; activate a prompt version with a supported model',
+             m.model, m.tasks, case when m.retire_on < current_date then 'was retired' else 'retires' end, to_char(m.retire_on, 'DD Mon YYYY')), now()
+      from public.ai_model_retirements() m where m.retire_on <= current_date + 30
+    union all
+    select 'ai_model_date_unknown', format('AI model %s (%s): retirement date unknown; confirm the date',m.model,m.tasks), now()
+      from public.ai_model_retirements() m where m.retire_on is null
+    union all
+    select 'leie_list_too_small', 'LEIE_LIST_TOO_SMALL: replacement below 90%; active list retained; admin review required', r.started_at
+      from public.ref_reload_runs r where r.dataset='leie' and r.status='running'
+      and r.error_code='LEIE_LIST_TOO_SMALL'
+  ) a
+$function$;
+REVOKE ALL ON FUNCTION public.admin_alerts_for_job() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_alerts_for_job() TO service_role;
 
--- Complete-list atomic activation, now owned by the active run and scoped cleanup.
+-- New approval table: no browser writes; one exact, short-lived approval per staged run.
+CREATE TABLE public.leie_activation_approvals (
+  run_id uuid PRIMARY KEY REFERENCES public.ref_reload_runs(id),
+  approved_by uuid NOT NULL,
+  approved_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 140),
+  staged_fingerprint text NOT NULL,
+  active_fingerprint text NOT NULL,
+  staged_count integer NOT NULL,
+  active_count integer NOT NULL
+);
+GRANT SELECT ON public.leie_activation_approvals TO authenticated;
+GRANT ALL ON public.leie_activation_approvals TO service_role;
+ALTER TABLE public.leie_activation_approvals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY leie_approvals_admin_read ON public.leie_activation_approvals
+  FOR SELECT TO authenticated USING (public.is_admin() AND public.security_session_valid());
+
+-- Hash the entire rows, without persisting source identities in the approval/audit record.
+CREATE OR REPLACE FUNCTION public.leie_list_fingerprint(p_version text DEFAULT NULL)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+  SELECT encode(sha256(convert_to(coalesce(string_agg(row_hash,',' ORDER BY row_hash),''),'UTF8')),'hex')
+  FROM (
+    SELECT encode(sha256(convert_to(to_jsonb(l)::text,'UTF8')),'hex') row_hash
+      FROM public.ref_leie l WHERE p_version IS NULL
+    UNION ALL
+    SELECT encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex')
+      FROM public.ref_leie_staging s WHERE p_version IS NOT NULL
+      AND (s.version=p_version OR left(s.version,length(p_version)+1)=p_version||'#')
+  ) rows;
+$$;
+REVOKE ALL ON FUNCTION public.leie_list_fingerprint(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.leie_list_fingerprint(text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_approve_leie_activation(p_run uuid,p_reason text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE r ref_reload_runs; v_staged integer; v_unique integer; v_active integer;
+BEGIN
+  PERFORM public.require_admin();
+  PERFORM public.security_require_step_up();
+  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 140 THEN
+    RAISE EXCEPTION 'LEIE_REASON_REQUIRED';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('ref_reload:leie'));
+  LOCK TABLE public.ref_leie,public.ref_leie_staging IN SHARE ROW EXCLUSIVE MODE;
+  SELECT * INTO r FROM public.ref_reload_runs WHERE id=p_run AND dataset='leie'
+    AND status='running' AND error_code='LEIE_LIST_TOO_SMALL' FOR UPDATE;
+  IF r.id IS NULL OR r.source_total IS NULL OR r.source_total<1 OR r.processed_rows IS DISTINCT FROM r.source_total THEN
+    RAISE EXCEPTION 'LEIE_RUN_NOT_READY';
+  END IF;
+  SELECT count(*) INTO v_staged FROM public.ref_leie_staging
+    WHERE version=r.version OR left(version,length(r.version)+1)=r.version||'#';
+  IF v_staged<>r.source_total THEN RAISE EXCEPTION 'LEIE_INCOMPLETE'; END IF;
+  SELECT count(*) INTO v_unique FROM (
+    SELECT DISTINCT last_name,first_name,mid_name,dob,npi,excl_date FROM public.ref_leie_staging
+    WHERE version=r.version OR left(version,length(r.version)+1)=r.version||'#'
+  ) deduped;
+  SELECT count(*) INTO v_active FROM public.ref_leie;
+  IF v_unique<1 OR v_unique::numeric*100>=v_active::numeric*90 THEN
+    RAISE EXCEPTION 'LEIE_OVERRIDE_NOT_REQUIRED';
+  END IF;
+  INSERT INTO public.leie_activation_approvals(run_id,approved_by,expires_at,reason,staged_fingerprint,active_fingerprint,staged_count,active_count)
+    VALUES(r.id,auth.uid(),now()+interval '5 minutes',btrim(p_reason),public.leie_list_fingerprint(r.version),public.leie_list_fingerprint(),v_unique,v_active)
+    ON CONFLICT(run_id) DO UPDATE SET approved_by=EXCLUDED.approved_by,approved_at=now(),expires_at=EXCLUDED.expires_at,
+      reason=EXCLUDED.reason,staged_fingerprint=EXCLUDED.staged_fingerprint,active_fingerprint=EXCLUDED.active_fingerprint,
+      staged_count=EXCLUDED.staged_count,active_count=EXCLUDED.active_count;
+  UPDATE public.ref_reload_runs SET lease_until=NULL WHERE id=r.id;
+  INSERT INTO public.audit_log(actor_id,action,entity,entity_id)
+    VALUES(auth.uid(),'leie_small_list_approved','ref_reload_runs',r.id);
+END $$;
+REVOKE ALL ON FUNCTION public.admin_approve_leie_activation(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.admin_approve_leie_activation(uuid,text) TO authenticated,service_role;
+
+-- Complete-list activation is owned/locked. NULL means held for admin review, NOT success.
 CREATE OR REPLACE FUNCTION public.leie_activate(p_version text,p_total integer) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE r ref_reload_runs; v_staged integer; v_rows integer;
+DECLARE r ref_reload_runs; v_staged integer; v_rows integer; v_unique integer; v_active integer; approval leie_activation_approvals;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('ref_reload:leie'));
+  LOCK TABLE public.ref_leie,public.ref_leie_staging IN SHARE ROW EXCLUSIVE MODE;
   SELECT * INTO r FROM ref_reload_runs WHERE dataset='leie' AND version=p_version AND status='running' FOR UPDATE;
-  IF r.id IS NULL OR r.source_total IS DISTINCT FROM p_total OR r.processed_rows IS DISTINCT FROM p_total THEN
+  IF r.id IS NULL OR p_total IS NULL OR p_total<1 OR r.source_total IS DISTINCT FROM p_total OR r.processed_rows IS DISTINCT FROM p_total THEN
     RAISE EXCEPTION 'LEIE_RUN_NOT_READY';
   END IF;
   SELECT count(*) INTO v_staged FROM ref_leie_staging
     WHERE version=p_version OR left(version,length(p_version)+1)=p_version||'#';
-  IF v_staged<>p_total THEN RAISE EXCEPTION 'LEIE_INCOMPLETE % of %',v_staged,p_total; END IF;
+  IF v_staged<>p_total THEN RAISE EXCEPTION 'LEIE_INCOMPLETE'; END IF;
+  SELECT count(*) INTO v_unique FROM (
+    SELECT DISTINCT last_name,first_name,mid_name,dob,npi,excl_date FROM ref_leie_staging
+      WHERE version=p_version OR left(version,length(p_version)+1)=p_version||'#'
+  ) deduped;
+  SELECT count(*) INTO v_active FROM ref_leie;
+  IF v_unique::numeric*100<v_active::numeric*90 THEN
+    SELECT * INTO approval FROM public.leie_activation_approvals WHERE run_id=r.id FOR UPDATE;
+    IF approval.run_id IS NULL OR approval.expires_at<=now()
+      OR approval.staged_count<>v_unique OR approval.active_count<>v_active
+      OR approval.staged_fingerprint IS DISTINCT FROM public.leie_list_fingerprint(p_version)
+      OR approval.active_fingerprint IS DISTINCT FROM public.leie_list_fingerprint() THEN
+      -- Commit a fixed held code so the job alert reader can report it. No exception rollback.
+      UPDATE ref_reload_runs SET error_code='LEIE_LIST_TOO_SMALL',lease_until=now()+interval '3 minutes' WHERE id=r.id;
+      RETURN NULL;
+    END IF;
+  END IF;
   DELETE FROM ref_leie WHERE true;
   INSERT INTO ref_leie(last_name,first_name,mid_name,npi,dob,excl_type,excl_date,reinstate_date,state,version)
     SELECT DISTINCT ON(last_name,first_name,mid_name,dob,npi,excl_date)
@@ -109,7 +235,9 @@ BEGIN
   DELETE FROM ref_leie_staging WHERE version=p_version OR left(version,length(p_version)+1)=p_version||'#';
   UPDATE ref_datasets SET version=p_version,row_count=v_rows,loaded_at=now(),status='ok',error=NULL,
     pending_version=NULL,pending_offset=NULL,pending_total=NULL WHERE dataset='leie';
-  UPDATE ref_reload_runs SET status='ok',row_count=v_rows,finished_at=now(),lease_until=NULL WHERE id=r.id;
+  UPDATE ref_reload_runs SET status='ok',row_count=v_rows,finished_at=now(),lease_until=NULL,error_code=NULL WHERE id=r.id;
+  -- Consume approval, but retain its history and hash-chain event.
+  UPDATE public.leie_activation_approvals SET expires_at=now() WHERE run_id=r.id;
   RETURN v_rows;
 END $$;
 REVOKE ALL ON FUNCTION public.leie_activate(text,integer) FROM PUBLIC,anon,authenticated;
