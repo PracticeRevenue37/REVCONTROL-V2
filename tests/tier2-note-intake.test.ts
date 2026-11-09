@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { zipSync, unzipSync, strToU8 } from "fflate";
 import { readFileSync } from "node:fs";
 import { inspectChartNote, NOTE_REJECT_REASONS } from "@/lib/file-security";
+import { readUploadArchive } from '@/lib/upload-archive';
 import { inspectNotePdf } from "@/backend/fns/_shared/note-pdf.server";
 
 vi.stubEnv("TIER2_TEST", "1");
@@ -19,6 +20,13 @@ const pdf = () => strToU8(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\
 const pack = unzipSync(zipSync({ "notes/ACCT100575_2025-10-09_CLM500003.txt": strToU8(NOTE), "ACCT100575_2025-10-09_CLM500131.docx": docx(), "ACCT100576_2025-10-10.pdf": pdf() }));
 
 describe("Tier 2 chart notes inside a ZIP", () => {
+  it('bounded ZIP intake preserves TXT and DOCX bytes for the note inspector', async () => {
+    const members = readUploadArchive(zipSync({'CLM500003.txt':strToU8(NOTE),'CLM500131.docx':docx()}));
+    const kinds = [];
+    for (const member of members) if (member.read) kinds.push(await inspectChartNote(member.name,member.read()));
+    expect(kinds).toEqual(['TXT','DOCX']);
+    expect(()=>readUploadArchive(zipSync({'../CLM500003.txt':strToU8(NOTE)}))).toThrow('ZIP_PATH_REJECTED');
+  });
   it("accepts TXT and extracts its text", async () => {
     const b = pack["notes/ACCT100575_2025-10-09_CLM500003.txt"];
     expect(await inspectChartNote("ACCT100575_2025-10-09_CLM500003.txt", b)).toBe("TXT");
