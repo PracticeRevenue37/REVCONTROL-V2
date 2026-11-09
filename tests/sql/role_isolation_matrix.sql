@@ -180,7 +180,7 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
    'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
-   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits']) t;
+   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits','summary_prompt_tests','leie_activation_approvals']) t;
 -- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
 delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
 insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
@@ -315,6 +315,8 @@ begin
    ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
    ('get_setting', 'select get_setting(''uploads.max_mb'', 1)::text', array[]::text[]),
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
+   ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),
+   ('admin_approve_leie_activation (invalid run)', 'select admin_approve_leie_activation(gen_random_uuid(), ''Synthetic review'')::text', array[]::text[]),
    ('support_touch_ticket (direct call)', 'select support_touch_ticket()::text', array[]::text[]),
    ('validate_provider (direct call)', 'select validate_provider()::text', array[]::text[])
   ) v(name, sqltxt, allowed) loop
