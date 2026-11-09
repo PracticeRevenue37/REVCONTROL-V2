@@ -1,5 +1,6 @@
--- Exact hosted routine definitions captured read-only 2026-11-09.
--- REVIEW ONLY: restores older unsafe behavior. ACL inventory is in the companion evidence.
+-- Exact hosted definitions and effective ACLs, captured read-only 2026-11-09.
+-- REVIEW ONLY. Restores unsafe legacy behavior; separate rollback approval required.
+
 
 CREATE OR REPLACE FUNCTION public._recovery_stats(p_orgs uuid[])
  RETURNS jsonb
@@ -34,6 +35,10 @@ AS $function$
         from l group by engine, category) c))
 $function$;
 
+REVOKE ALL ON FUNCTION public._recovery_stats(uuid[]) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public._recovery_stats(uuid[]) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.bind_upload_content(p_file uuid, p_hash text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -52,6 +57,10 @@ BEGIN
  UPDATE public.files SET content_sha256=p_hash WHERE id=p_file;
  RETURN p_file;
 END $function$;
+
+REVOKE ALL ON FUNCTION public.bind_upload_content(uuid,text) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.bind_upload_content(uuid,text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.delete_file(p_file_id uuid)
  RETURNS text
@@ -90,6 +99,12 @@ begin PERFORM public.security_require_step_up();
   return f.storage_path;
 end $function$;
 
+REVOKE ALL ON FUNCTION public.delete_file(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.delete_file(uuid) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.delete_file(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.purge_org_phi(p_org uuid, p_reason text)
  RETURNS text[]
  LANGUAGE plpgsql
@@ -116,6 +131,10 @@ begin
   return v_paths;
 end $function$;
 
+REVOKE ALL ON FUNCTION public.purge_org_phi(uuid,text) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.purge_org_phi(uuid,text) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.recovery_list(p_org uuid)
  RETURNS TABLE(id uuid, status text, kind text, engine text, category text, title text, claim_ref text, cpt text, payer text, identified_amount numeric, target_amount numeric, recovered_amount numeric, identified_at date, recovered_at date, check_number text, payment_date date, evidence_source text, owner text, notes text, run_id uuid, updated_at timestamp with time zone, won_amount numeric)
  LANGUAGE plpgsql
@@ -137,6 +156,12 @@ begin
   where l.org_id = p_org
   order by case l.status when 'won_awaiting_payment' then 0 when 'in_progress' then 0 when 'identified' then 1 else 2 end, l.identified_amount desc;
 end $function$;
+
+REVOKE ALL ON FUNCTION public.recovery_list(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.recovery_list(uuid) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.recovery_list(uuid) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.recovery_reconciliation(p_org uuid)
  RETURNS jsonb
@@ -168,6 +193,12 @@ begin
   return v_res;
 end $function$;
 
+REVOKE ALL ON FUNCTION public.recovery_reconciliation(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.recovery_reconciliation(uuid) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.recovery_reconciliation(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.recovery_summary(p_org uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -178,6 +209,12 @@ begin
   if p_org is null or not public.can_manage_actions(p_org) then raise exception 'Not allowed'; end if;
   return public._recovery_stats(array[p_org]) || jsonb_build_object('practice', (select name from organizations where id = p_org));
 end $function$;
+
+REVOKE ALL ON FUNCTION public.recovery_summary(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.recovery_summary(uuid) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.recovery_summary(uuid) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.recovery_sync_run(p_run uuid)
  RETURNS integer
@@ -235,6 +272,10 @@ begin
   return n;
 end $function$;
 
+REVOKE ALL ON FUNCTION public.recovery_sync_run(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.recovery_sync_run(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.replace_uploaded_files(p_new uuid, p_old uuid[])
  RETURNS text[]
  LANGUAGE plpgsql
@@ -258,12 +299,22 @@ begin
   return paths;
 end $function$;
 
+REVOKE ALL ON FUNCTION public.replace_uploaded_files(uuid,uuid[]) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.replace_uploaded_files(uuid,uuid[]) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.replace_uploaded_files(uuid,uuid[]) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.retention_due()
  RETURNS SETOF uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ SELECT o.id FROM organizations o WHERE NOT coalesce(o.is_internal,false) AND EXISTS(SELECT 1 FROM files f WHERE f.org_id=o.id) AND (SELECT max(r.published_at) FROM reports r WHERE r.org_id=o.id)<now()-make_interval(days=>get_setting('retention.days_after_release',180)::int) $function$;
+
+REVOKE ALL ON FUNCTION public.retention_due() FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.retention_due() TO service_role;
 
 CREATE OR REPLACE FUNCTION public.retention_redact_reports(p_org uuid)
  RETURNS void
@@ -272,9 +323,17 @@ CREATE OR REPLACE FUNCTION public.retention_redact_reports(p_org uuid)
  SET search_path TO 'public'
 AS $function$ BEGIN IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'Not allowed'; END IF; UPDATE public.reports SET payload=jsonb_build_object('totals',public.retention_numeric_totals(payload->'totals')||jsonb_build_object('headline_usd',CASE WHEN jsonb_typeof(payload#>'{headline,usd}')='number' THEN payload#>'{headline,usd}' ELSE 'null'::jsonb END),'retention_purged',true),pdf_path=null WHERE org_id=p_org; UPDATE public.findings SET detail=null,evidence='{}'::jsonb,title='Retained audit finding',fix_recommendation=null WHERE org_id=p_org; UPDATE public.audit_runs SET totals=public.retention_numeric_totals(totals) WHERE org_id=p_org; INSERT INTO public.audit_log(org_id,action,entity,entity_id) VALUES(p_org,'retention_reports_deidentified','organizations',p_org); END $function$;
 
+REVOKE ALL ON FUNCTION public.retention_redact_reports(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.retention_redact_reports(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.scrub_due_files()
  RETURNS TABLE(id uuid, org_id uuid, storage_path text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ SELECT f.id,f.org_id,f.storage_path FROM files f WHERE intake_purpose='pre_submission' AND f.created_at<now()-make_interval(days=>get_setting('retention.days_after_release',180)::integer) LIMIT 100 $function$;
+
+REVOKE ALL ON FUNCTION public.scrub_due_files() FROM PUBLIC,anon,authenticated,service_role;
+
+GRANT EXECUTE ON FUNCTION public.scrub_due_files() TO service_role;
