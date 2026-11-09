@@ -14,6 +14,6 @@ describe("Tier 2 model-comparison fixture", () => {
     expect(set.encounters.filter((e) => e.expected.em).length).toBe(17);
   });
   it("built-in default model is one named setting", () => {
-    expect(DEFAULT_ANTHROPIC_MODEL).toBe("claude-sonnet-4-5");
+    expect(DEFAULT_ANTHROPIC_MODEL).toBe("claude-sonnet-5-5");
   });
 });

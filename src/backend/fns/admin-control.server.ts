@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { STAFF_MFA_REQUIRED, percentage, type ControlData, type EventRow } from '@/lib/admin/control-center';
 import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+import { aiConnectionMessage } from '@/lib/ai-connection';
 const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 
 function response(body: unknown, status = 200) { return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } }); }
@@ -31,6 +32,12 @@ export async function handleAdminControl(req: Request) {
   if (STAFF_MFA_REQUIRED && staffReq !== false && (claimsError || claims?.claims.aal !== 'aal2')) return response({ error: 'Authenticator verification required', code: 'MFA_REQUIRED' }, 403);
   let body: { action?: string; code?: string; kind?: string };
   try { body = await req.json(); } catch { return response({ error: 'Invalid request' }, 400); }
+  if (body.action === 'ai_test') {
+    const session = await db.rpc('security_session_valid');
+    if (session.error || session.data !== true) return response({ error: 'Sign in again before testing the connection.' }, 401);
+    const flag = await db.rpc('feature_enabled', { p_flag: 'ai_connection_test' });
+    if (flag.error || flag.data !== true) return response({ error: 'Connection testing is off. Enable AI connection test in Product switches after approval.' }, 403);
+  }
   if (body.action === 'integrations') {
     // Read-only status; never returns key values or any part of them.
     const { checkTurnstileSecret } = await import('@/lib/turnstile.server');
@@ -45,7 +52,7 @@ export async function handleAdminControl(req: Request) {
     });
   }
   if (body.action && body.action !== 'metrics') {
-    if (!['hourly', 'sam', 'emails', 'integrity', 'retry', 'reference', 'pause', 'test_alert', 'test_error'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
+    if (!['hourly', 'sam', 'emails', 'integrity', 'retry', 'reference', 'pause', 'test_alert', 'test_error', 'ai_test'].includes(body.action)) return response({ error: 'Action not connected' }, 400);
     if (!/^\d{6}$/.test(body.code ?? '')) return response({ error: 'Enter your current authenticator code' }, 400);
     // Fresh step-up is verified by Auth on the server for every action. No client proof is trusted.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -64,6 +71,14 @@ export async function handleAdminControl(req: Request) {
     const logged = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_control_requested:${body.action}`, entity: 'admin_control' });
     if (logged.error) return response({ error: 'Audit log unavailable; action cancelled' }, 503);
     try {
+      if (body.action === 'ai_test') {
+        const { aiPreflight } = await import('./chart-review.server');
+        const result = await aiPreflight();
+        // Not an ops/preflight-success event: this cannot clear review back-off or health gates.
+        const written = await privileged.from('audit_log').insert({ actor_id: user.user.id, action: `admin_ai_connection_test:${result.code}`, entity: 'admin_control' });
+        if (written.error) return response({ error: 'Test finished but result logging failed. Check the audit log.' }, 503);
+        return response({ ...result, message: aiConnectionMessage(result.code) });
+      }
       if (body.action === 'integrity') {
         const checked = await privileged.rpc('verify_audit_integrity');
         if (checked.error) return response({ error: 'Integrity verification unavailable.' }, 503);
