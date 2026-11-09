@@ -176,10 +176,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   function TrackModal({ row, onClose }: { row: Row; onClose: () => void }) {
     const [status, setStatus] = useState(NEXT[row.status]?.[0]?.[0] ?? "");
     const [when, setWhen] = useState(today());
-    const [amount, setAmount] = useState(status === "won" ? String(row.amount) : "");
-    const needsAmount = status === "won" || status === "partly_won";
+    const [linkRemit, setLinkRemit] = useState(false);
     const save = () => run("status", async () => {
-      await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: needsAmount ? Number(amount) : status === "lost" ? 0 : null });
+      await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: null });
       // Lost appeals write off the Recovery line only after the user confirms in the dialog.
       if (status === "lost") { onClose(); setWriteOff(row); }
       return status === "won" || status === "partly_won"
