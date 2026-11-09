@@ -86,6 +86,8 @@ async def main():
                                  ('Practice name', f'E2E Synthetic Practice {tag} (TEST)'), ('Create a password', owner['password'])]:
                     await page.get_by_label(label, exact=False).fill(v)
                 await page.get_by_label('Specialty', exact=False).select_option('Dermatology')
+                await page.get_by_label('Number of providers', exact=False).select_option('2')
+                await page.get_by_label('PM / EHR system', exact=False).select_option('Other')
                 await page.get_by_role('checkbox', name=re.compile('I agree to the')).check()
                 await page.get_by_role('button', name='Start my free audit').click()
                 await expect(page.get_by_text('Check your email', exact=True)).to_be_visible(timeout=30000)
@@ -124,6 +126,9 @@ async def main():
                 await page.goto(APP + '/app/baa')
                 await page.get_by_label('Your full name', exact=False).fill('E2E Synthetic Owner')
                 await page.get_by_label('Title', exact=False).fill('Owner')
+                agreement = page.locator('[data-tour="baa-text"]')
+                await agreement.hover()
+                await page.mouse.wheel(0, 100000)
                 await page.get_by_role('checkbox', name=re.compile('I have authority')).check()
                 await page.get_by_role('button', name='Sign agreement').click()
                 await page.wait_for_url(re.compile('/app/'), timeout=30000)
@@ -189,14 +194,15 @@ async def main():
                 await sp.get_by_role('button', name=re.compile('Verify|Continue|Turn on')).last.click()
                 await sp.goto(APP + '/admin/qa')
                 await expect(sp.get_by_role('heading', name='QA queue', exact=True)).to_be_visible(timeout=30000)
-                rows = sp.get_by_role('row').filter(has_text=re.compile('E2E Synthetic Practice'))
-                for decision in ['Accept (a)', 'Edit (e)', 'Reject (r)']:
-                    await rows.first.click()
+                rows = sp.get_by_role('row').filter(has_text=f'E2E Synthetic Practice {tag}')
+                await rows.first.click()
+                for decision in ['Accept', 'Edit', 'Reject']:
                     await sp.get_by_role('button', name=decision, exact=True).first.click()
-                    if decision != 'Accept (a)':
+                    if decision != 'Accept':
                         await sp.get_by_label('Reason', exact=False).fill('Synthetic E2E review')
-                        if decision == 'Edit (e)': await sp.get_by_label('Supported code', exact=False).fill('99213')
+                        if decision == 'Edit': await sp.get_by_label('Supported code', exact=False).fill('99213')
                         await sp.get_by_role('dialog').get_by_role('button', name='Save', exact=True).click()
+                    await expect(sp.get_by_text(re.compile('Decision: ' + decision.lower())).first).to_be_visible()
                 await ctx.close()
             await qa()
 
