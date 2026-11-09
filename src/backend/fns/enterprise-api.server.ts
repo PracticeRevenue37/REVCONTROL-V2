@@ -7,7 +7,14 @@ import { takeRate } from './_shared/security.server';
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
 export async function handleEnterpriseApi(request:Request) {
   try {
+    if(request.method!=='GET')return new Response(JSON.stringify({error:'Read-only API: GET required'}),{status:405,headers:{'Content-Type':'application/json','Allow':'GET','Cache-Control':'no-store'}});
     const url=new URL(request.url),path=url.pathname.replace(/^\/api\/public\/v1\//,'').split('/');
+    // Match the documented paths exactly; never ignore trailing resource segments.
+    const known=(path[0]==='pdf'&&path.length===2)||
+      (path[0]==='audits'&&(path.length===1||path.length===2))||
+      (path[0]==='findings'&&path.length===2)||
+      (path[0]==='reports'&&path.length===3&&path[2]==='pdf-link');
+    if(!known||path.some(segment=>!segment))return response({error:'Not found'},404);
     const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
     if(path[0]==='pdf'){
       const ticket=path[1];if(!ticket||!/^rvl_[a-f0-9]{64}$/.test(ticket))return response({error:'Not found'},404);
