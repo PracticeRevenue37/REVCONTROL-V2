@@ -40,8 +40,9 @@ Docker/Podman and TEST_DATABASE_URL, TEST_SUPABASE_URL, STAGING_BASE_URL are una
 - `tools/generate_monitoring_months.py`
 - `tests/monitoring-months-fixture.test.ts`
 - `docs/MONTHLY_MONITORING_ACCEPTANCE.md`
-- `AGENTS.md`
 - `roadmap.md`
 - Approved plan and requirement memory (no application source)
 
 Migrations: none. Secrets needed for local fixture: none. Staging acceptance requires the isolated environment and authentic test/admin sessions; existing email/Zoho services stay untouched.
+
+AGENTS.md was not changed: its existing protected rules exhaust the size budget. Preview build telemetry: OK at 12:10:46 UTC. No theme/global CSS/shared UI files changed.
