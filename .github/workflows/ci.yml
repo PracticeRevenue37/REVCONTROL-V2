@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
@@ -126,6 +125,9 @@ jobs:
 
   summary:
     name: Post pass/fail summary
+    permissions:
+      contents: read
+      pull-requests: write
     needs: [checks, database, changes, ai-regression, e2e]
     if: always()
     runs-on: ubuntu-latest

@@ -4,7 +4,7 @@
 // real start_audit SQL, runs every engine with the unchanged run_engine SQL, builds the report payload
 // and compares it with golden_expected.json. Exits 1 with "GOLDEN ENGINE FAILED: <what changed>".
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -20,6 +20,7 @@ const admin = createClient(url, service, { auth: { persistSession: false } });
 const must = <T>(r: { data: T; error: any }, step: string): T => { if (r.error) throw new Error(`${step}: request failed (${r.error.code ?? "UNKNOWN"})`); return r.data; };
 
 const dir = mkdtempSync(join(tmpdir(), "ci-golden-"));
+process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), dir], { stdio: "ignore" });
 const golden = JSON.parse(readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"));
 

@@ -4,7 +4,7 @@
 // (E/M 90%, procedure codes 95%). Nothing is written to the database.
 //
 // Env: STAGING_SUPABASE_URL, STAGING_SERVICE_ROLE_KEY (read prompt_versions only), ANTHROPIC_API_KEY,
-//      optional PROMPT_VERSION_ID (candidate prompt; default = active chart_review prompt), ANTHROPIC_REVIEW_MODEL.
+//      PROMPT_VERSION_ID and tests/fixtures/chart-review-candidate.json for prompt changes.
 import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,6 +32,14 @@ if (stagingError || staging?.value !== true) { console.error("BLOCKED: AI target
 if (env("REQUIRE_CANDIDATE_PROMPT") === "1" && !env("PROMPT_VERSION_ID")) { console.error("BLOCKED: candidate PROMPT_VERSION_ID required for changed chart prompt"); process.exit(1); }
 const model = DEFAULT_ANTHROPIC_MODEL;
 const promptBody = prompt.body;
+if (env("REQUIRE_CANDIDATE_PROMPT") === "1") {
+  let candidate: { body?: string; model?: string };
+  try { candidate = JSON.parse(readFileSync(join(import.meta.dir, "..", "tests/fixtures/chart-review-candidate.json"), "utf8")); }
+  catch { console.error("BLOCKED: PR candidate manifest missing or invalid"); process.exit(1); }
+  if (candidate.body !== promptBody || candidate.model !== model) {
+    console.error("BLOCKED: staging prompt does not match this PR's candidate body/model"); process.exit(1);
+  }
+}
 
 function userMessage(e: any) {
   return [`Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
