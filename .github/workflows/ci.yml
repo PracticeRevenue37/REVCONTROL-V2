@@ -39,6 +39,7 @@ jobs:
 
   database:
     name: Migrations, RLS, audiology and golden engine
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +47,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: 2.76.8 }
       - run: bun install --frozen-lockfile
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - name: Disposable database tests
@@ -58,22 +59,30 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: isolation-matrix, path: "${{ runner.temp }}/isolation-matrix.txt", if-no-files-found: ignore }
+      - name: Keep per-file database results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: database-results, path: "${{ runner.temp }}/database-results", if-no-files-found: warn }
 
   changes:
     runs-on: ubuntu-latest
     outputs:
       prompt: ${{ steps.f.outputs.prompt }}
+      candidate: ${{ steps.f.outputs.candidate }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - id: f
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -Eq 'chart-review|prompt|ai_regression'; then echo "prompt=true" >> "$GITHUB_OUTPUT"; else echo "prompt=false" >> "$GITHUB_OUTPUT"; fi
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$files" | grep -Eq 'chart-review|prompt|ai[-_]models|ai_regression|ai-regression'; then echo "prompt=true" >> "$GITHUB_OUTPUT"; else echo "prompt=false" >> "$GITHUB_OUTPUT"; fi
+          if echo "$files" | grep -Eq 'prompt|migrations/'; then echo "candidate=true" >> "$GITHUB_OUTPUT"; else echo "candidate=false" >> "$GITHUB_OUTPUT"; fi
 
   ai-regression:
     name: Chart-review AI regression (staging)
-    needs: changes
-    if: needs.changes.outputs.prompt == 'true'
+    needs: [changes, checks, database]
+    if: needs.changes.outputs.prompt == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    environment: staging
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +92,8 @@ jobs:
       - name: Run regression set on staging
         env:
           REQUIRE_AI_REGRESSION: "1"
+          REQUIRE_CANDIDATE_PROMPT: ${{ needs.changes.outputs.candidate == 'true' && '1' || '0' }}
+          PROMPT_VERSION_ID: ${{ vars.STAGING_CANDIDATE_PROMPT_ID }}
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -90,6 +101,9 @@ jobs:
 
   e2e:
     name: End-to-end journeys (staging)
+    needs: [checks, database]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    environment: staging
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,11 +117,15 @@ jobs:
           STAGING_APP_URL: ${{ secrets.STAGING_APP_URL }}
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+          STAGING_APP_BACKEND_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_IS_DISPOSABLE: "1"
+          STAGING_EMAIL_INBOX_DIR: ${{ vars.STAGING_EMAIL_INBOX_DIR }}
+          STAGING_CLEANUP_SCRIPT: ${{ vars.STAGING_CLEANUP_SCRIPT }}
         run: python tools/staging_e2e.py
 
   summary:
     name: Post pass/fail summary
-    needs: [checks, database, ai-regression, e2e]
+    needs: [checks, database, changes, ai-regression, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -116,14 +134,20 @@ jobs:
           script: |
             const n = ${{ toJSON(needs) }};
             const label = { checks: "Typecheck, lint, unit tests", database: "Migrations, RLS, audiology, golden engine",
-              "ai-regression": "Chart-review AI regression", e2e: "End-to-end journeys (staging)" };
+              changes: "AI change detection", "ai-regression": "Chart-review AI regression", e2e: "End-to-end journeys (staging)" };
             const icon = (r) => ({ success: "PASS", failure: "FAIL", skipped: "skipped", cancelled: "cancelled" }[r] ?? r);
             const rows = Object.entries(n).map(([k, v]) => `| ${label[k] ?? k} | ${icon(v.result)} |`);
-            const failed = Object.values(n).some((v) => v.result === "failure");
+            const required = ["checks", "database", "changes", "e2e"];
+            const promptRequired = n.changes?.outputs?.prompt === "true";
+            const failed = required.some(k => n[k]?.result !== "success") ||
+              (promptRequired ? n["ai-regression"]?.result !== "success" : n["ai-regression"]?.result !== "skipped");
             const body = `<!-- revlens-ci -->\n### REVLENS CI: ${failed ? "FAILED" : "passed"}\n| Check | Result |\n|---|---|\n${rows.join("\n")}\n\n` +
               `Details: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
-            const mine = comments.find((c) => c.body?.includes("<!-- revlens-ci -->"));
-            if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
-            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            await core.summary.addRaw(body).write();
+            try {
+              const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
+              const mine = comments.find((c) => c.user?.type === "Bot" && c.body?.includes("<!-- revlens-ci -->"));
+              if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+              else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            } catch { core.warning("PR comment unavailable (for example a fork); see Actions summary. No privileged PR-code execution used."); }
             if (failed) core.setFailed("One or more CI checks failed.");

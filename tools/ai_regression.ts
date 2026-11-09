@@ -26,7 +26,12 @@ const db = createClient(url, env("STAGING_SERVICE_ROLE_KEY"), { auth: { persistS
 const q = db.from("prompt_versions").select("id,body,model,version").eq("task", "chart_review");
 const { data: prompt, error } = await (env("PROMPT_VERSION_ID") ? q.eq("id", env("PROMPT_VERSION_ID")) : q.eq("is_active", true)).maybeSingle();
 if (error || !prompt) { console.error("AI REGRESSION FAILED: no chart_review prompt found on staging."); process.exit(1); }
-const model = env("ANTHROPIC_REVIEW_MODEL") || prompt.model || DEFAULT_ANTHROPIC_MODEL;
+const { data: staging, error: stagingError } = await db.from("engine_settings").select("value").eq("key", "env.is_staging").maybeSingle();
+if (stagingError || staging?.value !== true) { console.error("BLOCKED: AI target is not verified staging"); process.exit(1); }
+// A changed prompt must be explicitly staged as a candidate, never silently test the old active prompt.
+if (env("REQUIRE_CANDIDATE_PROMPT") === "1" && !env("PROMPT_VERSION_ID")) { console.error("BLOCKED: candidate PROMPT_VERSION_ID required for changed chart prompt"); process.exit(1); }
+const model = DEFAULT_ANTHROPIC_MODEL;
+const promptBody = prompt.body;
 
 function userMessage(e: any) {
   return [`Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
@@ -38,7 +43,7 @@ async function review(e: any): Promise<Review | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
       headers: { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 3000, temperature: 0, system: prompt!.body, messages: [{ role: "user", content: userMessage(e) }] }) });
+      body: JSON.stringify({ model, max_tokens: 3000, temperature: 0, system: promptBody, messages: [{ role: "user", content: userMessage(e) }] }), signal: AbortSignal.timeout(60000) });
     if (r.status === 429 || r.status >= 500) { await new Promise((s) => setTimeout(s, 5000 * (attempt + 1))); continue; }
     if (!r.ok) return null;
     const text = ((await r.json()).content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
