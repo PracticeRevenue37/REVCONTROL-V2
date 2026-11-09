@@ -16,7 +16,7 @@ const services = [
   ["Contract underpayments", "Compare what payers paid against your expected rates and spot recurring shortfalls."],
   ["Aged A/R", "Know which insurance balances are drifting past 60, 90 and 120 days."],
   ["Coding & bundling patterns", "NCCI edits, E/M distribution and modifier use checked against benchmarks."],
-  ["Exclusion screening", "Providers and staff screened against the OIG exclusion list."],
+  ["Exclusion screening", "Providers and staff screened against OIG and SAM.gov."],
   ["Chart-level review", "Certified coders review a sample of encounters for a second, deeper look."],
 ];
 const steps: string[][] = [["Set up your practice", "Create your account, add your practice details and sign your BAA before sharing any files."], ["Upload your reports", "Follow the export guidance for your system and upload payment, charge and A/R aging reports."], ["Get your report", "A scored report with estimated opportunities and prioritized findings."], ["Act on it", "Share the action plan with your team or save a PDF for review."]];

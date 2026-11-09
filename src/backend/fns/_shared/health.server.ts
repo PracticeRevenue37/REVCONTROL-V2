@@ -43,7 +43,7 @@ export async function checkHealth(): Promise<Health> {
     const [snap, buckets, ops] = await Promise.all([snapshot(supabaseAdmin), supabaseAdmin.storage.listBuckets().catch(() => ({ error: true })),
       supabaseAdmin.from('audit_log').select('action,at').like('action', 'ops:ai_%').order('at', {ascending:false}).limit(100)]);
     s = snap; storageOk = !(buckets as { error: unknown }).error;
-    if (!ops.error) events = (ops.data ?? []).filter(row => /^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action)).map(row => ({at:row.at,ok:row.action.split(':')[2]==='ok'}));
+    if (!ops.error) events = (ops.data ?? []).flatMap(row => row.at && /^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action) ? [{at:row.at,ok:row.action.split(':')[2]==='ok'}] : []);
   } catch { /* reported as down */ }
   const { providerConfigured } = await import('../email-delivery.server');
   const { zohoStatus } = await import('./zoho.server');
