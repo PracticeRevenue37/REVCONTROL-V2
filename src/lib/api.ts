@@ -45,6 +45,7 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
       "scrub_set_policy",
       "scrub_connection_purpose",
       "delete_file",
+      "archive_uploaded_file",
       "replace_uploaded_files",
       "admin_set_user_role",
       "admin_set_setting",

@@ -274,6 +274,7 @@ export type AuditRun = {
 
 export type FileRow = {
   id: string;
+  deleted_at?: string | null;
   original_name: string;
   detected_type: string | null;
   status: string;
