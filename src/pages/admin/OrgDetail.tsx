@@ -6,7 +6,6 @@ import { ensureStepUp } from '@/lib/security-client';
 import { useState } from "react";
 import { UploadLimitsCard } from "@/components/admin/UploadLimitsCard";
 import { RecoveryLimitsCard } from "@/components/admin/RecoveryLimitsCard";
-import { FileRemovalCard } from "@/components/admin/FileRemovalCard";
 import { Link, useParams } from "@/lib/router-compat";
 import { ExternalLink } from "lucide-react";
 import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
@@ -169,7 +168,6 @@ export default function OrgDetail() {
               { key: "status", header: "Status" }, { key: "rows", header: "Rows" },
               { key: "dl", header: "", render: (f) => <Button className="text-sm text-brand-700" onClick={() => download(f.id)}>Download</Button> }]} />
           </Card>}
-          {admin && orgId && x.files && <FileRemovalCard orgId={orgId} files={x.files} />}
           <Card title="CRM sync">
             <Table rows={x.crm} rowKey={(c, i) => c.at + i} columns={[{ key: "event", header: "Event" }, { key: "status", header: "Status" }, { key: "at", header: "When", render: (c) => dateTime(c.at) },
               { key: "note", header: "Note" }]} />

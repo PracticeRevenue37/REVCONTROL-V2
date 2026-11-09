@@ -180,7 +180,7 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
    'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
-   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits','file_deletion_jobs']) t;
+   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits']) t;
 -- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
 delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
 insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
@@ -413,29 +413,6 @@ begin
    expect := case when p = 'admin' then 'allowed' else 'none' end;
    insert into iso_results values (p, 'plan:gate ' || path, 'request', r, expect,
     case when (r like 'error%') = (expect = 'none') then 'pass' else 'FAIL' end);
-  end loop;
- end loop;
-end $$;
-
--- Admin file removal (Phase 1): only admins may preview/request/receipt; worker functions are service-only.
-insert into feature_flags(flag, enabled, rollout_percent) values ('admin_file_removal', true, 100)
- on conflict (flag) do update set enabled = true, rollout_percent = 100;
-do $$
-declare p text; r text; fn text; f uuid := (select id from files where org_id = (select id from iso_org where label='A') limit 1);
-begin
- foreach p in array array['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'] loop
-  r := pg_temp.iso_probe(p, format('select admin_file_removal_preview(%L::uuid)', f));
-  insert into iso_results values (p, 'rpc:admin_file_removal_preview', 'execute', r, case when p = 'admin' then 'allowed' else 'none' end,
-   case when p = 'admin' then 'info' when r like 'error%' then 'pass' else 'FAIL' end);
-  foreach fn in array array[format('admin_file_removal_request(%L::uuid, ''x'', ''x'', ''duplicate'', null)', f),
-                            'admin_file_removal_receipt(gen_random_uuid())',
-                            'file_removal_execute(gen_random_uuid())',
-                            'file_removal_storage_result(gen_random_uuid(), ''{}''::text[])',
-                            format('_file_removal_inspect(%L::uuid)', f)] loop
-   r := pg_temp.iso_probe(p, 'select ' || fn);
-   -- admin request/receipt fail on step-up or missing job: any error is a pass; success for non-admins is a FAIL.
-   insert into iso_results values (p, 'rpc:' || split_part(fn, '(', 1), 'execute', r, 'none',
-    case when r like 'error%' then 'pass' else 'FAIL' end);
   end loop;
  end loop;
 end $$;
