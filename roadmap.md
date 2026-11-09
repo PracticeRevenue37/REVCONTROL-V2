@@ -1,4 +1,5 @@
 # Current request
+- [ ] Nov 9 pre-activation checks: disposable CI startup exits 1 because Docker/Podman is missing; golden and isolation matrix NOT RUN. Stop requested. Global Win rates label + per-org locked-engine note and estimated Quick Wins dollar labels remain pending. Protected design files unchanged versus a858dc7; prior AppealsWorkbench grid changed sm:grid-cols-3 to sm:grid-cols-2, restore before proceeding. No switch changes or publication.
 - [x] Review Recovery Autopilot Quick Wins spec and approve compatible plan: existing appeal/835 loop reused; no engine feedback/manual recovery dollars/CRM expansion.
 - [x] Build Quick Wins + Recovery Autopilot corrections (backup done 9 Nov, go given): migration 0132/source 0133 applied; 586 tests passed/9 skipped/0 failed; flags quick_wins/recovery_autopilot/overturn_rate_suggestions default OFF; not published. Golden + isolation matrix await disposable CI stack.
 - [x] Nov 9 Claude repair code: shared model and default-OFF admin synthetic connection check; 581 tests passed/9 skipped, synthetic 390/1024/1440 light/dark/system UI verified; no migrations or publication.
