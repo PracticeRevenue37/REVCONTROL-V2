@@ -6,30 +6,86 @@ import { date, pct, usdCents } from "@/lib/format";
 import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { appealTotals } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
-import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  Loadable,
+  Modal,
+  Select,
+  Stat,
+} from "@/components/ui";
 import { FeatureGate } from "@/components/product/FeatureGate";
 
-type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
-  rarc: string[] | null; category: string; amount: number; expected: number | null; estimate: number | null; rate: number; rate_basis: number; standard_estimate: number | null; default_rate: number;
-  appeal_deadline: string | null; days_left: number | null; claim_ref: string | null; cpt: string; has_letter: boolean; letter_ai: boolean;
-  sent_at: string | null; pending_at: string | null; closed_at: string | null; recovered_amount: number | null;
-  attachments: { key: string; label: string; done: boolean }[]; updated_at: string | null };
+type Row = {
+  denial_id: string;
+  appeal_id: string | null;
+  status: string;
+  letter_category: LetterCategory | null;
+  payer: string;
+  carc: string | null;
+  rarc: string[] | null;
+  category: string;
+  amount: number;
+  expected: number | null;
+  estimate: number | null;
+  rate: number;
+  rate_basis: number;
+  standard_estimate: number | null;
+  default_rate: number;
+  appeal_deadline: string | null;
+  days_left: number | null;
+  claim_ref: string | null;
+  cpt: string;
+  has_letter: boolean;
+  letter_ai: boolean;
+  sent_at: string | null;
+  pending_at: string | null;
+  closed_at: string | null;
+  recovered_amount: number | null;
+  attachments: { key: string; label: string; done: boolean }[];
+  updated_at: string | null;
+};
 
 const STATUS: Record<string, [string, "gray" | "blue" | "amber" | "green" | "red"]> = {
-  not_started: ["Not started", "gray"], draft: ["Draft", "gray"], sent: ["Sent", "blue"], pending: ["Pending", "amber"],
-  won: ["Won", "green"], partly_won: ["Partly won", "green"], lost: ["Lost", "red"],
+  not_started: ["Not started", "gray"],
+  draft: ["Draft", "gray"],
+  sent: ["Sent", "blue"],
+  pending: ["Pending", "amber"],
+  won: ["Won", "green"],
+  partly_won: ["Partly won", "green"],
+  lost: ["Lost", "red"],
 };
 const NEXT: Record<string, [string, string][]> = {
-  draft: [["sent", "Mark sent"]], sent: [["pending", "Payer acknowledged (pending)"], ["won", "Won"], ["partly_won", "Partly won"], ["lost", "Lost"]],
-  pending: [["won", "Won"], ["partly_won", "Partly won"], ["lost", "Lost"]], won: [["pending", "Reopen as pending"]],
-  partly_won: [["pending", "Reopen as pending"]], lost: [["pending", "Reopen as pending"]],
+  draft: [["sent", "Mark sent"]],
+  sent: [
+    ["pending", "Payer acknowledged (pending)"],
+    ["won", "Won"],
+    ["partly_won", "Partly won"],
+    ["lost", "Lost"],
+  ],
+  pending: [
+    ["won", "Won"],
+    ["partly_won", "Partly won"],
+    ["lost", "Lost"],
+  ],
+  won: [["pending", "Reopen as pending"]],
+  partly_won: [["pending", "Reopen as pending"]],
+  lost: [["pending", "Reopen as pending"]],
 };
 const today = () => new Date().toISOString().slice(0, 10);
 
 function download(name: string, mime: string, base64: string) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -45,130 +101,481 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   const [writeOff, setWriteOff] = useState<Row | null>(null);
 
   const run = async (key: string, fn: () => Promise<string | void>) => {
-    setBusy(key); setMsg(null);
-    try { const text = await fn(); if (text) setMsg({ kind: "success", text }); await q.reload(true); }
-    catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
-    finally { setBusy(null); }
+    setBusy(key);
+    setMsg(null);
+    try {
+      const text = await fn();
+      if (text) setMsg({ kind: "success", text });
+      await q.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    } finally {
+      setBusy(null);
+    }
   };
-  const generate = (r: Row) => run(`gen:${r.denial_id}`, async () => {
-    const id = r.appeal_id ?? await rpc<string>("appeal_start", { p_denial: r.denial_id });
-    const res = await invoke<{ ai: boolean; note: string | null }>("appeals", { action: "generate", appeal_id: id, use_ai: useAi });
-    return `Letter ready and checked against the claim data${res.ai ? " (wording improved by AI)" : ""}.${res.note ? ` ${res.note}` : ""}`;
-  });
-  const downloadLetters = (ids: string[]) => run("download", async () => {
-    const f = await invoke<{ filename: string; mime: string; base64: string }>("appeals", { action: "download", appeal_ids: ids });
-    download(f.filename, f.mime, f.base64);
-    return ids.length > 1 ? `${ids.length} letters downloaded as one ZIP.` : "Letter downloaded.";
-  });
-  const exportCsv = () => run("csv", async () => {
-    const rows = await rpc<Record<string, unknown>[]>("appeal_status_export", { p_org: orgId });
-    downloadCsv("appeal-statuses.csv", rows.map(appealExportRow), ["claim_ref", "payer", "carc", "category", "letter", "amount", "status", "appeal_deadline", "sent_at", "pending_at", "closed_at", "recovered_amount", "checklist_done"]);
-    return `Exported ${rows.length} appeals: every open appeal (including ones with no letter yet) and every closed appeal. Claim numbers show only the last 4 digits; no patient details are included.`;
-  });
+  const generate = (r: Row) =>
+    run(`gen:${r.denial_id}`, async () => {
+      const id = r.appeal_id ?? (await rpc<string>("appeal_start", { p_denial: r.denial_id }));
+      const res = await invoke<{ ai: boolean; note: string | null }>("appeals", {
+        action: "generate",
+        appeal_id: id,
+        use_ai: useAi,
+      });
+      return `Letter ready and checked against the claim data${res.ai ? " (wording improved by AI)" : ""}.${res.note ? ` ${res.note}` : ""}`;
+    });
+  const downloadLetters = (ids: string[]) =>
+    run("download", async () => {
+      const f = await invoke<{ filename: string; mime: string; base64: string }>("appeals", {
+        action: "download",
+        appeal_ids: ids,
+      });
+      download(f.filename, f.mime, f.base64);
+      return ids.length > 1 ? `${ids.length} letters downloaded as one ZIP.` : "Letter downloaded.";
+    });
+  const exportCsv = () =>
+    run("csv", async () => {
+      const rows = await rpc<Record<string, unknown>[]>("appeal_status_export", { p_org: orgId });
+      downloadCsv("appeal-statuses.csv", rows.map(appealExportRow), [
+        "claim_ref",
+        "payer",
+        "carc",
+        "category",
+        "letter",
+        "amount",
+        "status",
+        "appeal_deadline",
+        "sent_at",
+        "pending_at",
+        "closed_at",
+        "recovered_amount",
+        "checklist_done",
+      ]);
+      return `Exported ${rows.length} appeals: every open appeal (including ones with no letter yet) and every closed appeal. Claim numbers show only the last 4 digits; no patient details are included.`;
+    });
 
-  return (
-    <Loadable state={q}>{(rows) => <Body rows={rows} />}</Loadable>
-  );
+  return <Loadable state={q}>{(rows) => <Body rows={rows} />}</Loadable>;
 
   function Body({ rows }: { rows: Row[] }) {
-    const shown = useMemo(() => rows.filter((r) => filter === "all" ? true : filter === "open" ? !["won", "partly_won", "lost"].includes(r.status) : ["won", "partly_won", "lost"].includes(r.status)), [rows]);
+    const shown = useMemo(
+      () =>
+        rows.filter((r) =>
+          filter === "all"
+            ? true
+            : filter === "open"
+              ? !["won", "partly_won", "lost"].includes(r.status)
+              : ["won", "partly_won", "lost"].includes(r.status),
+        ),
+      [rows],
+    );
     const closed = rows.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
     const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
     const openRows = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
     const { standard: estimate, learned } = appealTotals(openRows);
     const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
-    const letterIds = shown.filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id)).map((r) => r.appeal_id!) ;
+    const letterIds = shown
+      .filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id))
+      .map((r) => r.appeal_id!);
     const current = open && rows.find((r) => r.denial_id === open.denial_id);
     return (
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Open appeals" value={String(rows.length - closed.length)} />
-          <Stat label="Due in 7 days" value={String(rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r)).length)} />
-          <Stat label="Estimated recoverable (standard)" value={usdCents(estimate)} hint={basis ? `Estimate with your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.` : "Estimate using the standard overturn rate, same as your audit report"} />
+          <Stat
+            label="Due in 7 days"
+            value={String(
+              rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r))
+                .length,
+            )}
+          />
+          <Stat
+            label="Estimated recoverable (standard)"
+            value={usdCents(estimate)}
+            hint={
+              basis
+                ? `Estimate with your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.`
+                : "Estimate using the standard overturn rate, same as your audit report"
+            }
+          />
           <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
         </div>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-        <Card title="Recoverable denials" subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
-          actions={<div className="flex flex-wrap gap-2">
-            <Select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)} options={[["open", "Open"], ["closed", "Closed"], ["all", "All"]]} />
-            <Button variant="secondary" loading={busy === "download"} disabled={!letterIds.length} hint="Tick letters to download" onClick={() => downloadLetters(letterIds)}>Download selected ({letterIds.length})</Button>
-            <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>Export CSV</Button>
-          </div>}>
-          <div className="mb-3"><Checkbox label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} /></div>
-          {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No appeals in this view.</p> : (<>
-            <div className="hidden xl:block"><div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>
-              <th className="th"><span className="sr-only">Select</span></th><th className="th">Deadline</th><th className="th">Payer</th><th className="th">CARC / RARC</th>
-              <th className="th">Category</th><th className="th text-right">Amount</th><th className="th text-right">Estimate</th><th className="th">Status</th><th className="th">Actions</th>
-            </tr></thead><tbody>
-              {shown.map((r) => {
-                const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
-                return <tr key={r.denial_id}>
-                  <td className="td">{r.appeal_id && r.has_letter && <input type="checkbox" aria-label={`Select letter for claim ${r.claim_ref ?? ""}`} checked={selected.has(r.appeal_id)}
-                    onChange={(e) => { const s = new Set(selected); if (e.target.checked) s.add(r.appeal_id!); else s.delete(r.appeal_id!); setSelected(s); }} />}</td>
-                  <td className="td">{r.appeal_deadline ? <>{date(r.appeal_deadline)}<div className="text-xs">{r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}</div></> : "Not stated"}</td>
-                  <td className="td">{r.payer}<div className="text-xs">Claim {r.claim_ref ?? "-"} · {r.cpt}</div></td>
-                  <td className="td">{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</td>
-                  <td className="td">{r.category === "eligibility" ? <>Eligibility / coverage<div className="text-xs">Verify coverage and bill the correct payer. No appeal letter.</div></> : r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")}</td>
-                  <td className="td text-right">{usdCents(r.amount)}</td>
-                  <td className="td text-right">{r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}
-                    <div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate</div>
-                    {r.expected !== null && <div className="text-xs">Expected payment {usdCents(r.expected)} × {pct(r.default_rate * 100, 0)} = Estimate {usdCents(r.standard_estimate)}</div>}
-                    {r.rate_basis > 0 && r.estimate !== null && <div className="text-xs">Your win rate: {pct(r.rate * 100, 0)} ({r.rate_basis} closed appeals) → estimate {usdCents(r.estimate)}</div>}</>}</td>
-                  <td className="td"><Badge tone={tone}>{label}</Badge>{r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="text-xs">{usdCents(r.recovered_amount)} recovered</div>}</td>
-                  <td className="td"><div className="flex flex-wrap gap-2">
-                    {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => generate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
-                    {r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => downloadLetters([r.appeal_id!])}>PDF</Button>}
-                    {r.appeal_id && <Button variant="ghost" onClick={() => setOpen(r)}>Track</Button>}
-                  </div></td>
-                </tr>;
-              })}
-            </tbody></table></div></div>
-            <div className="grid gap-3 xl:hidden">{shown.map((r) => <RowCard key={r.denial_id} r={r} busy={busy} selected={selected}
-              onSelect={(id, on) => { const s = new Set(selected); if (on) s.add(id); else s.delete(id); setSelected(s); }}
-              onGenerate={generate} onDownload={downloadLetters} onTrack={setOpen} />)}</div></>)}
+        <Card
+          title="Recoverable denials"
+          subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Select
+                aria-label="Show"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                options={[
+                  ["open", "Open"],
+                  ["closed", "Closed"],
+                  ["all", "All"],
+                ]}
+              />
+              <Button
+                variant="secondary"
+                loading={busy === "download"}
+                disabled={!letterIds.length}
+                hint="Tick letters to download"
+                onClick={() => downloadLetters(letterIds)}
+              >
+                Download selected ({letterIds.length})
+              </Button>
+              <Button variant="secondary" loading={busy === "csv"} onClick={exportCsv}>
+                Export CSV
+              </Button>
+            </div>
+          }
+        >
+          <div className="mb-3">
+            <Checkbox
+              label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)"
+              checked={useAi}
+              onChange={(e) => setUseAi(e.target.checked)}
+            />
+          </div>
+          {shown.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No appeals in this view.
+            </p>
+          ) : (
+            <>
+              <div className="hidden xl:block">
+                <div className="ui-table-scroll overflow-x-auto">
+                  <table className="ui-table min-w-full">
+                    <thead>
+                      <tr>
+                        <th className="th">
+                          <span className="sr-only">Select</span>
+                        </th>
+                        <th className="th">Deadline</th>
+                        <th className="th">Payer</th>
+                        <th className="th">CARC / RARC</th>
+                        <th className="th">Category</th>
+                        <th className="th text-right">Amount</th>
+                        <th className="th text-right">Estimate</th>
+                        <th className="th">Status</th>
+                        <th className="th">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((r) => {
+                        const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
+                        return (
+                          <tr key={r.denial_id}>
+                            <td className="td">
+                              {r.appeal_id && r.has_letter && (
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Select letter for claim ${r.claim_ref ?? ""}`}
+                                  checked={selected.has(r.appeal_id)}
+                                  onChange={(e) => {
+                                    const s = new Set(selected);
+                                    if (e.target.checked) s.add(r.appeal_id!);
+                                    else s.delete(r.appeal_id!);
+                                    setSelected(s);
+                                  }}
+                                />
+                              )}
+                            </td>
+                            <td className="td">
+                              {r.appeal_deadline ? (
+                                <>
+                                  {date(r.appeal_deadline)}
+                                  <div className="text-xs">
+                                    {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}
+                                  </div>
+                                </>
+                              ) : (
+                                "Not stated"
+                              )}
+                            </td>
+                            <td className="td">
+                              {r.payer}
+                              <div className="text-xs">
+                                Claim {r.claim_ref ?? "-"} · {r.cpt}
+                              </div>
+                            </td>
+                            <td className="td">
+                              {r.carc ?? "-"}
+                              {r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}
+                            </td>
+                            <td className="td">
+                              {r.category === "eligibility" ? (
+                                <>
+                                  Eligibility / coverage
+                                  <div className="text-xs">
+                                    Verify coverage and bill the correct payer. No appeal letter.
+                                  </div>
+                                </>
+                              ) : r.letter_category ? (
+                                LETTER_LABELS[r.letter_category]
+                              ) : (
+                                r.category.replace(/_/g, " ")
+                              )}
+                            </td>
+                            <td className="td text-right">{usdCents(r.amount)}</td>
+                            <td className="td text-right">
+                              {r.standard_estimate === null ? (
+                                <span title="Timely filing denials are not counted as recoverable">
+                                  -
+                                </span>
+                              ) : (
+                                <>
+                                  {usdCents(r.standard_estimate)}
+                                  <div className="text-xs">
+                                    {pct(r.default_rate * 100, 0)} standard rate
+                                  </div>
+                                  {r.expected !== null && (
+                                    <div className="text-xs">
+                                      Expected payment {usdCents(r.expected)} ×{" "}
+                                      {pct(r.default_rate * 100, 0)} = Estimate{" "}
+                                      {usdCents(r.standard_estimate)}
+                                    </div>
+                                  )}
+                                  {r.rate_basis > 0 && r.estimate !== null && (
+                                    <div className="text-xs">
+                                      Your win rate: {pct(r.rate * 100, 0)} ({r.rate_basis} closed
+                                      appeals) → estimate {usdCents(r.estimate)}
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                            </td>
+                            <td className="td">
+                              <Badge tone={tone}>{label}</Badge>
+                              {r.recovered_amount !== null &&
+                                ["won", "partly_won", "lost"].includes(r.status) && (
+                                  <div className="text-xs">
+                                    {usdCents(r.recovered_amount)} recovered
+                                  </div>
+                                )}
+                            </td>
+                            <td className="td">
+                              <div className="flex flex-wrap gap-2">
+                                {r.category !== "eligibility" &&
+                                  (r.status === "not_started" || r.status === "draft") && (
+                                    <Button
+                                      variant="secondary"
+                                      loading={busy === `gen:${r.denial_id}`}
+                                      onClick={() => generate(r)}
+                                    >
+                                      {r.has_letter ? "Regenerate" : "Generate letter"}
+                                    </Button>
+                                  )}
+                                {r.has_letter && r.appeal_id && (
+                                  <Button
+                                    variant="secondary"
+                                    onClick={() => downloadLetters([r.appeal_id!])}
+                                  >
+                                    PDF
+                                  </Button>
+                                )}
+                                {r.appeal_id && (
+                                  <Button variant="ghost" onClick={() => setOpen(r)}>
+                                    Track
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="grid gap-3 xl:hidden">
+                {shown.map((r) => (
+                  <RowCard
+                    key={r.denial_id}
+                    r={r}
+                    busy={busy}
+                    selected={selected}
+                    onSelect={(id, on) => {
+                      const s = new Set(selected);
+                      if (on) s.add(id);
+                      else s.delete(id);
+                      setSelected(s);
+                    }}
+                    onGenerate={generate}
+                    onDownload={downloadLetters}
+                    onTrack={setOpen}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </Card>
         {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
-        {writeOff && <Modal open onClose={() => setWriteOff(null)} title="Write off the Recovery line?"
-          footer={<><Button variant="secondary" onClick={() => { setWriteOff(null); setMsg({ kind: "info", text: "Appeal marked Lost. The Recovery line was left unchanged." }); }}>Keep it open</Button>
-            <Button loading={busy === "writeoff"} onClick={() => run("writeoff", async () => {
-              const n = await rpc<number>("appeal_write_off_recovery", { p_appeal: writeOff.appeal_id });
-              setWriteOff(null);
-              return `Appeal marked Lost. ${n} Recovery line${n === 1 ? "" : "s"} written off.`;
-            })}>Write off</Button></>}>
-          <p className="text-sm">The appeal for claim {writeOff.claim_ref ?? ""} was lost. Mark the matching Recovery line as Written off? You can reopen it later from Recovery.</p>
-        </Modal>}
+        {writeOff && (
+          <Modal
+            open
+            onClose={() => setWriteOff(null)}
+            title="Write off the Recovery line?"
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setWriteOff(null);
+                    setMsg({
+                      kind: "info",
+                      text: "Appeal marked Lost. The Recovery line was left unchanged.",
+                    });
+                  }}
+                >
+                  Keep it open
+                </Button>
+                <Button
+                  loading={busy === "writeoff"}
+                  onClick={() =>
+                    run("writeoff", async () => {
+                      const n = await rpc<number>("appeal_write_off_recovery", {
+                        p_appeal: writeOff.appeal_id,
+                      });
+                      setWriteOff(null);
+                      return `Appeal marked Lost. ${n} Recovery line${n === 1 ? "" : "s"} written off.`;
+                    })
+                  }
+                >
+                  Write off
+                </Button>
+              </>
+            }
+          >
+            <p className="text-sm">
+              The appeal for claim {writeOff.claim_ref ?? ""} was lost. Mark the matching Recovery
+              line as Written off? You can reopen it later from Recovery.
+            </p>
+          </Modal>
+        )}
       </div>
     );
   }
 
-  function RowCard({ r, busy, selected, onSelect, onGenerate, onDownload, onTrack }: {
-    r: Row; busy: string | null; selected: Set<string>;
-    onSelect: (id: string, on: boolean) => void; onGenerate: (r: Row) => void;
-    onDownload: (ids: string[]) => void; onTrack: (r: Row) => void;
+  function RowCard({
+    r,
+    busy,
+    selected,
+    onSelect,
+    onGenerate,
+    onDownload,
+    onTrack,
+  }: {
+    r: Row;
+    busy: string | null;
+    selected: Set<string>;
+    onSelect: (id: string, on: boolean) => void;
+    onGenerate: (r: Row) => void;
+    onDownload: (ids: string[]) => void;
+    onTrack: (r: Row) => void;
   }) {
     const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
     const facts: [string, ReactNode][] = [
-      ["Payer", <>{r.payer}<div className="text-xs">Claim {r.claim_ref ?? "-"} · {r.cpt}</div></>],
-      ["Denial reason", <>{r.carc ?? "-"}{r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}</>],
-      ["Category", r.category === "eligibility" ? "Eligibility / coverage" : r.letter_category ? LETTER_LABELS[r.letter_category] : r.category.replace(/_/g, " ")],
+      [
+        "Payer",
+        <>
+          {r.payer}
+          <div className="text-xs">
+            Claim {r.claim_ref ?? "-"} · {r.cpt}
+          </div>
+        </>,
+      ],
+      [
+        "Denial reason",
+        <>
+          {r.carc ?? "-"}
+          {r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}
+        </>,
+      ],
+      [
+        "Category",
+        r.category === "eligibility"
+          ? "Eligibility / coverage"
+          : r.letter_category
+            ? LETTER_LABELS[r.letter_category]
+            : r.category.replace(/_/g, " "),
+      ],
       ["Amount", usdCents(r.amount)],
-      ["Estimate", r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}<div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate{r.rate_basis > 0 && r.estimate !== null ? ` · your win rate: ${pct(r.rate * 100, 0)} (${r.rate_basis})` : ""}</div></>],
+      [
+        "Estimate",
+        r.standard_estimate === null ? (
+          <span title="Timely filing denials are not counted as recoverable">-</span>
+        ) : (
+          <>
+            {usdCents(r.standard_estimate)}
+            <div className="text-xs">
+              {pct(r.default_rate * 100, 0)} standard rate
+              {r.rate_basis > 0 && r.estimate !== null
+                ? ` · your win rate: ${pct(r.rate * 100, 0)} (${r.rate_basis})`
+                : ""}
+            </div>
+          </>
+        ),
+      ],
     ];
     return (
       <Card className="p-4 text-sm">
         <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0"><Badge tone={tone}>{label}</Badge>
-            <div className="mt-1 font-medium">{r.appeal_deadline ? <>{date(r.appeal_deadline)}<span className="font-normal"> · {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}</span></> : "Deadline not stated"}</div></div>
-          {r.appeal_id && r.has_letter && <input type="checkbox" aria-label={`Select letter for claim ${r.claim_ref ?? ""}`} checked={selected.has(r.appeal_id)}
-            onChange={(e) => onSelect(r.appeal_id!, e.target.checked)} />}
+          <div className="min-w-0">
+            <Badge tone={tone}>{label}</Badge>
+            <div className="mt-1 font-medium">
+              {r.appeal_deadline ? (
+                <>
+                  {date(r.appeal_deadline)}
+                  <span className="font-normal">
+                    {" "}
+                    · {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}
+                  </span>
+                </>
+              ) : (
+                "Deadline not stated"
+              )}
+            </div>
+          </div>
+          {r.appeal_id && r.has_letter && (
+            <input
+              type="checkbox"
+              aria-label={`Select letter for claim ${r.claim_ref ?? ""}`}
+              checked={selected.has(r.appeal_id)}
+              onChange={(e) => onSelect(r.appeal_id!, e.target.checked)}
+            />
+          )}
         </div>
-        <dl className="mt-3 space-y-1.5">{facts.map(([k, v]) => <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-          <dt className="shrink-0 text-xs text-muted-foreground">{k}</dt><dd className="min-w-0 text-right">{v}</dd></div>)}</dl>
-        {r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="mt-2 text-xs">{usdCents(r.recovered_amount)} recovered</div>}
+        <dl className="mt-3 space-y-1.5">
+          {facts.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+              <dt className="shrink-0 text-xs text-muted-foreground">{k}</dt>
+              <dd className="min-w-0 text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && (
+          <div className="mt-2 text-xs">{usdCents(r.recovered_amount)} recovered</div>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
-          {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && <Button variant="secondary" loading={busy === `gen:${r.denial_id}`} onClick={() => onGenerate(r)}>{r.has_letter ? "Regenerate" : "Generate letter"}</Button>}
-          {r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => onDownload([r.appeal_id!])}>PDF</Button>}
-          {r.appeal_id && <Button variant="ghost" onClick={() => onTrack(r)}>Track</Button>}
+          {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && (
+            <Button
+              variant="secondary"
+              loading={busy === `gen:${r.denial_id}`}
+              onClick={() => onGenerate(r)}
+            >
+              {r.has_letter ? "Regenerate" : "Generate letter"}
+            </Button>
+          )}
+          {r.has_letter && r.appeal_id && (
+            <Button variant="secondary" onClick={() => onDownload([r.appeal_id!])}>
+              PDF
+            </Button>
+          )}
+          {r.appeal_id && (
+            <Button variant="ghost" onClick={() => onTrack(r)}>
+              Track
+            </Button>
+          )}
         </div>
       </Card>
     );
@@ -178,40 +585,116 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const [status, setStatus] = useState(NEXT[row.status]?.[0]?.[0] ?? "");
     const [when, setWhen] = useState(today());
     const [linkRemit, setLinkRemit] = useState(false);
-    const save = () => run("status", async () => {
-      await rpc("appeal_set_status", { p_appeal: row.appeal_id, p_status: status, p_date: when, p_recovered: null });
-      // Lost appeals write off the Recovery line only after the user confirms in the dialog.
-      if (status === "lost") { onClose(); setWriteOff(row); }
-      return status === "won" || status === "partly_won"
-        ? `Status changed to ${STATUS[status]?.[0]}. Recovery now shows "Won – awaiting payment" until the 835 payment arrives.`
-        : `Status changed to ${STATUS[status]?.[0] ?? status}.`;
-    });
+    const save = () =>
+      run("status", async () => {
+        await rpc("appeal_set_status", {
+          p_appeal: row.appeal_id,
+          p_status: status,
+          p_date: when,
+          p_recovered: null,
+        });
+        // Lost appeals write off the Recovery line only after the user confirms in the dialog.
+        if (status === "lost") {
+          onClose();
+          setWriteOff(row);
+        }
+        return status === "won" || status === "partly_won"
+          ? `Status changed to ${STATUS[status]?.[0]}. Recovery now shows "Won – awaiting payment" until the 835 payment arrives.`
+          : `Status changed to ${STATUS[status]?.[0] ?? status}.`;
+      });
     return (
       <Modal open onClose={onClose} title={`Appeal · claim ${row.claim_ref ?? ""}`}>
         <div className="space-y-4 text-sm">
-          <p>{row.payer} · {usdCents(row.amount)} denied · {STATUS[row.status]?.[0]}</p>
-          <dl className="grid grid-cols-3 gap-2"><div><dt className="font-medium">Sent</dt><dd>{date(row.sent_at) || "-"}</dd></div>
-            <div><dt className="font-medium">Pending</dt><dd>{date(row.pending_at) || "-"}</dd></div><div><dt className="font-medium">Closed</dt><dd>{date(row.closed_at) || "-"}</dd></div></dl>
-          <fieldset><legend className="label">Attachments checklist</legend>
-            {row.attachments.map((a) => <Checkbox key={a.key} label={a.label} checked={a.done} disabled={busy === `att:${a.key}`}
-              onChange={(e) => run(`att:${a.key}`, async () => { await rpc("appeal_set_attachment", { p_appeal: row.appeal_id, p_key: a.key, p_done: e.target.checked }); })} />)}
-          </fieldset>
-          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="New status"><Select value={status} onChange={(e) => setStatus(e.target.value)} options={NEXT[row.status]} /></Field>
-            <Field label="Date"><Input type="date" max={today()} value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
-          </div> : null}
-          {["sent", "pending", "won", "partly_won"].includes(row.status) && <FeatureGate flag="recovery_autopilot">
-            <div className="rounded-md border border-slate-200 p-3">
-              <div className="font-medium">Recovered (matched remits)</div>
-              <p className="text-xs text-muted-foreground">Recovered dollars are proved only by an 835 payment line from your own uploads, dated after the appeal was sent.</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {row.recovered_amount !== null && row.recovered_amount > 0 && <Badge tone="green">{usdCents(row.recovered_amount)} recovered</Badge>}
-                <Button variant="secondary" onClick={() => setLinkRemit(true)}>Link remit</Button>
-              </div>
+          <p>
+            {row.payer} · {usdCents(row.amount)} denied · {STATUS[row.status]?.[0]}
+          </p>
+          <dl className="grid grid-cols-3 gap-2">
+            <div>
+              <dt className="font-medium">Sent</dt>
+              <dd>{date(row.sent_at) || "-"}</dd>
             </div>
-          </FeatureGate>}
-          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Close</Button>
-            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status} hint={!status ? "Choose a new status" : undefined} onClick={save}>Save status</Button> : null}</div>
+            <div>
+              <dt className="font-medium">Pending</dt>
+              <dd>{date(row.pending_at) || "-"}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Closed</dt>
+              <dd>{date(row.closed_at) || "-"}</dd>
+            </div>
+          </dl>
+          <fieldset>
+            <legend className="label">Attachments checklist</legend>
+            {row.attachments.map((a) => (
+              <Checkbox
+                key={a.key}
+                label={a.label}
+                checked={a.done}
+                disabled={busy === `att:${a.key}`}
+                onChange={(e) =>
+                  run(`att:${a.key}`, async () => {
+                    await rpc("appeal_set_attachment", {
+                      p_appeal: row.appeal_id,
+                      p_key: a.key,
+                      p_done: e.target.checked,
+                    });
+                  })
+                }
+              />
+            ))}
+          </fieldset>
+          {NEXT[row.status]?.length ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="New status">
+                <Select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  options={NEXT[row.status]}
+                />
+              </Field>
+              <Field label="Date">
+                <Input
+                  type="date"
+                  max={today()}
+                  value={when}
+                  onChange={(e) => setWhen(e.target.value)}
+                />
+              </Field>
+            </div>
+          ) : null}
+          {["sent", "pending", "won", "partly_won"].includes(row.status) && (
+            <FeatureGate flag="recovery_autopilot">
+              <div className="rounded-md border border-slate-200 p-3">
+                <div className="font-medium">Recovered (matched remits)</div>
+                <p className="text-xs text-muted-foreground">
+                  Recovered dollars are proved only by an 835 payment line from your own uploads,
+                  dated after the appeal was sent.
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {row.recovered_amount !== null && row.recovered_amount > 0 && (
+                    <Badge tone="green">{usdCents(row.recovered_amount)} recovered</Badge>
+                  )}
+                  <Button variant="secondary" onClick={() => setLinkRemit(true)}>
+                    Link remit
+                  </Button>
+                </div>
+              </div>
+            </FeatureGate>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Close
+            </Button>
+            {NEXT[row.status]?.length ? (
+              <Button
+                loading={busy === "status"}
+                disabled={!status}
+                hint={!status ? "Choose a new status" : undefined}
+                onClick={save}
+              >
+                Save status
+              </Button>
+            ) : null}
+          </div>
           <p className="text-xs">Every status change is written to the audit log.</p>
           {linkRemit && <LinkRemitModal row={row} onClose={() => setLinkRemit(false)} />}
         </div>
@@ -220,29 +703,85 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   }
 
   function LinkRemitModal({ row, onClose }: { row: Row; onClose: () => void }) {
-    const candidates = useAsync(() => invoke<{ remits: { remit_id: string; paid: number; check_date: string | null; check_number: string | null; payer: string }[] }>("appeals", { action: "remit_candidates", appeal_id: row.appeal_id }).then((r) => r.remits), [row.appeal_id]);
+    const candidates = useAsync(
+      () =>
+        invoke<{
+          remits: {
+            remit_id: string;
+            paid: number;
+            check_date: string | null;
+            check_number: string | null;
+            payer: string;
+          }[];
+        }>("appeals", { action: "remit_candidates", appeal_id: row.appeal_id }).then(
+          (r) => r.remits,
+        ),
+      [row.appeal_id],
+    );
     const [picked, setPicked] = useState<string>("");
-    const link = () => run("link", async () => {
-      await invoke("appeals", { action: "link_remit", appeal_id: row.appeal_id, remit_id: picked });
-      onClose();
-      return "Payment linked. The recovered amount now comes from that 835 line.";
-    });
+    const link = () =>
+      run("link", async () => {
+        await invoke("appeals", {
+          action: "link_remit",
+          appeal_id: row.appeal_id,
+          remit_id: picked,
+        });
+        onClose();
+        return "Payment linked. The recovered amount now comes from that 835 line.";
+      });
     return (
-      <Modal open onClose={onClose} title={`Link remit · claim ${row.claim_ref ?? ""}`}
-        footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button loading={busy === "link"} disabled={!picked} hint={!picked ? "Choose a payment line" : undefined} onClick={link}>Link payment</Button></>}>
-        <Loadable state={candidates}>{(remits) => remits.length === 0 ? (
-          <p className="text-sm">No 835 payment lines for this claim yet. Upload the remittance file first.</p>
-        ) : (
-          <div className="space-y-2 text-sm">
-            <p>Only payment lines for this claim from your own 835 uploads are listed.</p>
-            {remits.map((m) => <label key={m.remit_id} className="flex items-center gap-3 rounded-md border border-slate-200 p-3">
-              <input type="radio" name="remit" value={m.remit_id} checked={picked === m.remit_id} onChange={() => setPicked(m.remit_id)} />
-              <span className="flex-1">{m.payer} · {m.check_date ? date(m.check_date) : "No date"}{m.check_number ? ` · Check ${m.check_number}` : ""}</span>
-              <span className="font-medium">{usdCents(m.paid)}</span>
-            </label>)}
-          </div>
-        )}</Loadable>
+      <Modal
+        open
+        onClose={onClose}
+        title={`Link remit · claim ${row.claim_ref ?? ""}`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              loading={busy === "link"}
+              disabled={!picked}
+              hint={!picked ? "Choose a payment line" : undefined}
+              onClick={link}
+            >
+              Link payment
+            </Button>
+          </>
+        }
+      >
+        <Loadable state={candidates}>
+          {(remits) =>
+            remits.length === 0 ? (
+              <p className="text-sm">
+                No 835 payment lines for this claim yet. Upload the remittance file first.
+              </p>
+            ) : (
+              <div className="space-y-2 text-sm">
+                <p>Only payment lines for this claim from your own 835 uploads are listed.</p>
+                {remits.map((m) => (
+                  <label
+                    key={m.remit_id}
+                    className="flex items-center gap-3 rounded-md border border-slate-200 p-3"
+                  >
+                    <input
+                      type="radio"
+                      name="remit"
+                      value={m.remit_id}
+                      checked={picked === m.remit_id}
+                      onChange={() => setPicked(m.remit_id)}
+                    />
+                    <span className="flex-1">
+                      {m.payer} · {m.check_date ? date(m.check_date) : "No date"}
+                      {m.check_number ? ` · Check ${m.check_number}` : ""}
+                    </span>
+                    <span className="font-medium">{usdCents(m.paid)}</span>
+                  </label>
+                ))}
+              </div>
+            )
+          }
+        </Loadable>
       </Modal>
     );
   }

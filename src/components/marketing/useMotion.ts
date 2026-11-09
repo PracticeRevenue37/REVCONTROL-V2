@@ -7,20 +7,25 @@ export function useHomeMotion(root: React.RefObject<HTMLElement | null>) {
     if (!el) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.classList.add("motion-ready");
-    const reveal = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const t = e.target as HTMLElement;
-        t.classList.add("is-in");
-        if (t.dataset.count && !reduce) countUp(t); 
-        reveal.unobserve(t);
-      }
-    }, { threshold: 0.15 });
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const t = e.target as HTMLElement;
+          t.classList.add("is-in");
+          if (t.dataset.count && !reduce) countUp(t);
+          reveal.unobserve(t);
+        }
+      },
+      { threshold: 0.15 },
+    );
     el.querySelectorAll("[data-reveal],[data-stagger] > *,[data-count]").forEach((n, i, all) => {
       const p = n.parentElement;
-      if (p?.hasAttribute("data-stagger")) (n as HTMLElement).style.setProperty("--d", `${Array.from(p.children).indexOf(n) * 0.1}s`);
+      if (p?.hasAttribute("data-stagger"))
+        (n as HTMLElement).style.setProperty("--d", `${Array.from(p.children).indexOf(n) * 0.1}s`);
       reveal.observe(n);
-      void all; void i;
+      void all;
+      void i;
     });
     const bar = el.querySelector<HTMLElement>(".uh-progress");
     let raf = 0;
@@ -33,7 +38,11 @@ export function useHomeMotion(root: React.RefObject<HTMLElement | null>) {
     };
     addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    return () => { reveal.disconnect(); removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+    return () => {
+      reveal.disconnect();
+      removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, [root]);
 }
 

@@ -12,19 +12,32 @@ describe("patched file readers", () => {
   });
 
   it("reads spreadsheet rows as text, keeping formulas-looking values as text", () => {
-    const ws = XLSX.utils.aoa_to_sheet([["CPT", "Charge"], ["99214", 145.5], ["=1+1", -20]]);
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["CPT", "Charge"],
+      ["99214", 145.5],
+      ["=1+1", -20],
+    ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "S");
     const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" });
     const read = XLSX.read(new Uint8Array(bytes), { type: "array", cellDates: true });
-    const rows = XLSX.utils.sheet_to_json(read.Sheets[read.SheetNames[0]], { header: 1, raw: false, defval: "" });
-    expect(rows).toEqual([["CPT", "Charge"], ["99214", "145.5"], ["=1+1", "-20"]]);
+    const rows = XLSX.utils.sheet_to_json(read.Sheets[read.SheetNames[0]], {
+      header: 1,
+      raw: false,
+      defval: "",
+    });
+    expect(rows).toEqual([
+      ["CPT", "Charge"],
+      ["99214", "145.5"],
+      ["=1+1", "-20"],
+    ]);
   });
 
   it("extracts every page of a chart-note PDF", async () => {
     const d = await PDFDocument.create();
     const f = await d.embedFont(StandardFonts.Helvetica);
-    for (const t of ["Page one 99214", "Page two 11401"]) d.addPage().drawText(t, { x: 50, y: 700, size: 12, font: f });
+    for (const t of ["Page one 99214", "Page two 11401"])
+      d.addPage().drawText(t, { x: 50, y: 700, size: 12, font: f });
     const pdf = await getDocumentProxy(await d.save());
     const { text, totalPages } = await extractText(pdf, { mergePages: true });
     expect(totalPages).toBe(2);

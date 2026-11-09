@@ -9,7 +9,9 @@ export function csvCell(v: unknown): string {
 export function downloadCsv(filename: string, rows: Record<string, unknown>[], columns?: string[]) {
   const cols = columns ?? Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
   const cell = csvCell;
-  const text = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n");
+  const text = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join(
+    "\r\n",
+  );
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;

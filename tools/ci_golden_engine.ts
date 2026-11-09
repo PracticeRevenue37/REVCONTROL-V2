@@ -13,59 +13,149 @@ import { compareGolden, goldenFailures } from "./golden-compare";
 const env = (k: string) => process.env[k] ?? "";
 const url = env("SUPABASE_URL");
 if (env("CI_LOCAL_SUPABASE") !== "1" || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url)) {
-  console.error("BLOCKED: this test only runs against the local CI database (CI_LOCAL_SUPABASE=1, http://127.0.0.1)."); process.exit(1);
+  console.error(
+    "BLOCKED: this test only runs against the local CI database (CI_LOCAL_SUPABASE=1, http://127.0.0.1).",
+  );
+  process.exit(1);
 }
-const anon = env("SUPABASE_ANON_KEY"), service = env("SUPABASE_SERVICE_ROLE_KEY");
+const anon = env("SUPABASE_ANON_KEY"),
+  service = env("SUPABASE_SERVICE_ROLE_KEY");
 const admin = createClient(url, service, { auth: { persistSession: false } });
-const must = <T>(r: { data: T; error: any }, step: string): T => { if (r.error) throw new Error(`${step}: request failed (${r.error.code ?? "UNKNOWN"})`); return r.data; };
+const must = <T>(r: { data: T; error: any }, step: string): T => {
+  if (r.error) throw new Error(`${step}: request failed (${r.error.code ?? "UNKNOWN"})`);
+  return r.data;
+};
 
 const dir = mkdtempSync(join(tmpdir(), "ci-golden-"));
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
-execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), dir], { stdio: "ignore" });
-const golden = JSON.parse(readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"));
+execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), dir], {
+  stdio: "ignore",
+});
+const golden = JSON.parse(
+  readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"),
+);
 
 // Synthetic owner (signup trigger creates the practice), uploads open, BAA signed.
-const email = `golden-${Date.now()}@ci-test.invalid`, password = `Ci!${crypto.randomUUID()}`;
-must(await admin.auth.admin.createUser({ email, password, email_confirm: true,
-  user_metadata: { full_name: "CI Golden Owner", practice_name: "Sunny Dermatology (CI TEST)", specialty: "Dermatology" } }), "create user");
-must(await admin.from("engine_settings").upsert({ key: "uploads.accept_real", value: true }, { onConflict: "key" }), "open uploads");
+const email = `golden-${Date.now()}@ci-test.invalid`,
+  password = `Ci!${crypto.randomUUID()}`;
+must(
+  await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: "CI Golden Owner",
+      practice_name: "Sunny Dermatology (CI TEST)",
+      specialty: "Dermatology",
+    },
+  }),
+  "create user",
+);
+must(
+  await admin
+    .from("engine_settings")
+    .upsert({ key: "uploads.accept_real", value: true }, { onConflict: "key" }),
+  "open uploads",
+);
 const user = createClient(url, anon, { auth: { persistSession: false } });
 const session = must(await user.auth.signInWithPassword({ email, password }), "sign in").session;
 if (!session) throw new Error("Golden owner session missing");
 const orgId = must(await user.rpc("my_org_id"), "my_org_id") as string;
-must(await user.rpc("sign_baa", { p_signer_name: "CI Golden Owner", p_signer_title: "Owner", p_baa_version: "ci" }), "sign BAA");
+must(
+  await user.rpc("sign_baa", {
+    p_signer_name: "CI Golden Owner",
+    p_signer_title: "Owner",
+    p_baa_version: "ci",
+  }),
+  "sign BAA",
+);
 
 process.env.SUPABASE_ANON_KEY = anon;
 const { getHandler } = await import("../src/backend/fns/parse-file.server");
 const parse = getHandler();
 if (!parse) throw new Error("Parser handler missing");
-for (const [file, type] of [["charge_detail.csv", "charge_detail"], ["payment_detail.csv", "payment_detail"], ["ar_aging.csv", "ar_aging"],
-  ["fee_schedule_bluecross.csv", "fee_schedule"], ["denial_report.csv", "denial_report"], ["cpt_frequency.csv", "cpt_frequency"]]) {
-  const path = `${orgId}/${crypto.randomUUID()}-${file}`, bytes = readFileSync(join(dir, file));
-  must(await user.storage.from("uploads").upload(path, bytes, { contentType: "text/csv" }), `upload ${file}`);
-  const id = must(await user.rpc("register_file", { p_storage_path: path, p_original_name: file, p_report_type: type, p_size_bytes: bytes.length }), `register ${file}`);
-  const res = await parse(new Request("http://ci/parse-file", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ file_id: id }) }));
+for (const [file, type] of [
+  ["charge_detail.csv", "charge_detail"],
+  ["payment_detail.csv", "payment_detail"],
+  ["ar_aging.csv", "ar_aging"],
+  ["fee_schedule_bluecross.csv", "fee_schedule"],
+  ["denial_report.csv", "denial_report"],
+  ["cpt_frequency.csv", "cpt_frequency"],
+]) {
+  const path = `${orgId}/${crypto.randomUUID()}-${file}`,
+    bytes = readFileSync(join(dir, file));
+  must(
+    await user.storage.from("uploads").upload(path, bytes, { contentType: "text/csv" }),
+    `upload ${file}`,
+  );
+  const id = must(
+    await user.rpc("register_file", {
+      p_storage_path: path,
+      p_original_name: file,
+      p_report_type: type,
+      p_size_bytes: bytes.length,
+    }),
+    `register ${file}`,
+  );
+  const res = await parse(
+    new Request("http://ci/parse-file", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ file_id: id }),
+    }),
+  );
   if (!res.ok) throw new Error(`parse ${file}: HTTP ${res.status}`);
 }
 // Payer types are confirmed by the practice in the app; the generator's names map cleanly.
 const runId = must(await user.rpc("start_audit"), "start_audit") as string;
-const jobs = must(await admin.from("engine_jobs").select("engine").eq("run_id", runId), "engine jobs") as { engine: string }[];
-for (const j of jobs) must(await admin.rpc("run_engine", { p_run: runId, p_engine: j.engine }), `engine ${j.engine}`);
-const payload = must(await admin.rpc("build_report_payload", { p_run: runId }), "build_report_payload") as any;
+const jobs = must(
+  await admin.from("engine_jobs").select("engine").eq("run_id", runId),
+  "engine jobs",
+) as { engine: string }[];
+for (const j of jobs)
+  must(await admin.rpc("run_engine", { p_run: runId, p_engine: j.engine }), `engine ${j.engine}`);
+const payload = must(
+  await admin.rpc("build_report_payload", { p_run: runId }),
+  "build_report_payload",
+) as any;
 
-const lines = await admin.from("claim_lines").select("id", { count: "exact", head: true }).eq("org_id", orgId);
-const claims = await admin.from("claims").select("id", { count: "exact", head: true }).eq("org_id", orgId);
+const lines = await admin
+  .from("claim_lines")
+  .select("id", { count: "exact", head: true })
+  .eq("org_id", orgId);
+const claims = await admin
+  .from("claims")
+  .select("id", { count: "exact", head: true })
+  .eq("org_id", orgId);
 if (lines.error || claims.error) throw new Error("Golden counts request failed");
 const counts = { claims: claims.count, claim_lines: lines.count };
 const results = compareGolden(payload, golden, counts);
-for (const r of results) console.log(`${r.pass ? "PASS" : "FAIL"} ${r.metric}: actual ${r.actual}, expected ${r.expected}`);
+for (const r of results)
+  console.log(
+    `${r.pass ? "PASS" : "FAIL"} ${r.metric}: actual ${r.actual}, expected ${r.expected}`,
+  );
 const failures = goldenFailures(results);
-if (failures.length) { console.error(`GOLDEN ENGINE FAILED: ${failures.join("; ")}`); process.exit(1); }
+if (failures.length) {
+  console.error(`GOLDEN ENGINE FAILED: ${failures.join("; ")}`);
+  process.exit(1);
+}
 // Negative control changes only a copy of the observed output, never the engine or fixture.
 const broken = structuredClone(payload);
 broken.underpayments.period_usd += 1;
-if (!goldenFailures(compareGolden(broken, golden, counts)).some(f => f.startsWith("underpayment_period_usd:"))) {
-  console.error("GOLDEN NEGATIVE CONTROL FAILED: changed engine total was accepted"); process.exit(1);
+if (
+  !goldenFailures(compareGolden(broken, golden, counts)).some((f) =>
+    f.startsWith("underpayment_period_usd:"),
+  )
+) {
+  console.error("GOLDEN NEGATIVE CONTROL FAILED: changed engine total was accepted");
+  process.exit(1);
 }
-console.log("GOLDEN NEGATIVE CONTROL PASSED: changed dollar output rejected by the real comparator");
-console.log(`GOLDEN ENGINE PASSED: ${jobs.length} engines, ${lines.count} claim lines, ${results.length} checks match golden_expected.json`);
+console.log(
+  "GOLDEN NEGATIVE CONTROL PASSED: changed dollar output rejected by the real comparator",
+);
+console.log(
+  `GOLDEN ENGINE PASSED: ${jobs.length} engines, ${lines.count} claim lines, ${results.length} checks match golden_expected.json`,
+);

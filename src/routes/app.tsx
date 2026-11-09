@@ -4,5 +4,11 @@ import { RequireAuth, RequirePractice } from "@/components/layout/Guards";
 
 export const Route = createFileRoute("/app")({
   ssr: false,
-  component: () => <RequireAuth><RequirePractice><PortalLayout /></RequirePractice></RequireAuth>,
+  component: () => (
+    <RequireAuth>
+      <RequirePractice>
+        <PortalLayout />
+      </RequirePractice>
+    </RequireAuth>
+  ),
 });

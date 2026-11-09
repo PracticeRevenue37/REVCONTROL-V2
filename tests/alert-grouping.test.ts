@@ -6,13 +6,24 @@ function fakeDb() {
   const state = new Map<string, number>();
   const emails: string[] = [];
   return {
-    emails, state,
+    emails,
+    state,
     from: (t: string) => ({
-      select: () => ({ eq: (_c: string, k: string) => ({ maybeSingle: async () => ({ data: t === "ops_alert_state" && state.has(k) ? { kind: k } : null }) }) }),
+      select: () => ({
+        eq: (_c: string, k: string) => ({
+          maybeSingle: async () => ({
+            data: t === "ops_alert_state" && state.has(k) ? { kind: k } : null,
+          }),
+        }),
+      }),
       insert: async () => ({}),
     }),
     rpc: async (fn: string, a: Record<string, string>) => {
-      if (fn === "claim_ops_alert") { if (state.has(a.p_kind)) return { data: false }; state.set(a.p_kind, Date.now()); return { data: true }; }
+      if (fn === "claim_ops_alert") {
+        if (state.has(a.p_kind)) return { data: false };
+        state.set(a.p_kind, Date.now());
+        return { data: true };
+      }
       if (fn === "admin_emails") return { data: ["a@example.test"] };
       if (fn === "queue_email") emails.push(a.p_dedupe);
       return { data: null };

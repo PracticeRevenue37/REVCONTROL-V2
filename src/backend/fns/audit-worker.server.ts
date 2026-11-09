@@ -9,34 +9,71 @@ const { Deno, getHandler } = makeDeno();
 export { getHandler };
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { codeForSqlState, safeLog, safeBody } from "./_shared/safe-error.server";
-import { buildNarrative, publishQueued, refreshNpiLookups, runEngineOnce, samChecks } from "./run-audit.server";
+import {
+  buildNarrative,
+  publishQueued,
+  refreshNpiLookups,
+  runEngineOnce,
+  samChecks,
+} from "./run-audit.server";
 
 const BATCH = 5;
-type Job = { row_id: string; run_id: string; org_id: string; engine: string; kind: "prepare" | "engine" | "step"; attempts: number };
-type Outcome = { status: "done" | "skipped" | "failed"; code?: string; result?: Record<string, unknown> };
+type Job = {
+  row_id: string;
+  run_id: string;
+  org_id: string;
+  engine: string;
+  kind: "prepare" | "engine" | "step";
+  attempts: number;
+};
+type Outcome = {
+  status: "done" | "skipped" | "failed";
+  code?: string;
+  result?: Record<string, unknown>;
+};
 
 export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
   if (job.kind === "prepare") {
     // Public registry lookups before the engines (best-effort, as before).
-    try { await refreshNpiLookups(db, job.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "nppes", { run_id: job.run_id }); }
-    try { await samChecks(db, job.run_id, job.org_id); } catch { safeLog("DEPENDENCY_UNAVAILABLE", "sam", { run_id: job.run_id }); }
+    try {
+      await refreshNpiLookups(db, job.org_id);
+    } catch {
+      safeLog("DEPENDENCY_UNAVAILABLE", "nppes", { run_id: job.run_id });
+    }
+    try {
+      await samChecks(db, job.run_id, job.org_id);
+    } catch {
+      safeLog("DEPENDENCY_UNAVAILABLE", "sam", { run_id: job.run_id });
+    }
     return { status: "done" };
   }
   if (job.kind === "engine") return runEngineOnce(db, job.run_id, job.engine, job.row_id);
   if (job.engine === "_scoring") {
     await db.from("audit_runs").update({ status: "scoring" }).eq("id", job.run_id);
-    const scored = await db.rpc("score_audit", { p_run: job.run_id });   // updates only: safe to repeat
+    const scored = await db.rpc("score_audit", { p_run: job.run_id }); // updates only: safe to repeat
     if (scored.error) return { status: "failed", code: codeForSqlState(scored.error.code) };
     return { status: "done" };
   }
-  const { data: row } = await db.from("audit_job_runs").select("result").eq("id", job.row_id).single();
-  const stored = (row?.result ?? {}) as { base_version?: number; narrative?: Record<string, unknown> };
+  const { data: row } = await db
+    .from("audit_job_runs")
+    .select("result")
+    .eq("id", job.row_id)
+    .single();
+  const stored = (row?.result ?? {}) as {
+    base_version?: number;
+    narrative?: Record<string, unknown>;
+  };
   if (job.engine === "_narrative") {
     const narrative = await buildNarrative(db, job.run_id);
     return { status: "done", result: { ...stored, narrative } };
   }
   if (job.engine === "_publish") {
-    const { data: n } = await db.from("audit_job_runs").select("result").eq("run_id", job.run_id).eq("engine", "_narrative").maybeSingle();
+    const { data: n } = await db
+      .from("audit_job_runs")
+      .select("result")
+      .eq("run_id", job.run_id)
+      .eq("engine", "_narrative")
+      .maybeSingle();
     const narrative = (n?.result as { narrative?: Record<string, unknown> } | null)?.narrative;
     const r = await publishQueued(db, job.run_id, stored.base_version ?? 0, narrative);
     return { status: "done", result: { ...stored, report_id: r.report_id, version: r.version } };
@@ -46,31 +83,49 @@ export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
 
 export async function workOnce(db: SupabaseClient) {
   const { data, error } = await db.rpc("audit_claim_jobs", { p_limit: BATCH });
-  if (error) { safeLog("DATABASE_OPERATION_FAILED", "audit_worker_claim"); return { claimed: 0, results: [] as string[] }; }
+  if (error) {
+    safeLog("DATABASE_OPERATION_FAILED", "audit_worker_claim");
+    return { claimed: 0, results: [] as string[] };
+  }
   const jobs = (data ?? []) as Job[];
-  const results = await Promise.all(jobs.map(async (job) => {
-    let out: Outcome;
-    try { out = await runJob(db, job); }
-    catch (e) {
-      const raw = e instanceof Error ? e.message : "";
-      out = { status: "failed", code: /^[A-Z][A-Z_]{2,40}$/.test(raw) ? raw : "INTERNAL_ERROR" };   // never raw text
-    }
-    const fin = await db.rpc("audit_job_finish", { p_row: job.row_id, p_status: out.status, p_error: out.code ?? null, p_result: out.result ?? null });
-    if (out.status === "failed") safeLog("ENGINE_FAILED", "audit_job", { run_id: job.run_id, engine: job.engine, attempt: job.attempts });
-    return `${job.engine}:${fin.data ?? "error"}`;
-  }));
+  const results = await Promise.all(
+    jobs.map(async (job) => {
+      let out: Outcome;
+      try {
+        out = await runJob(db, job);
+      } catch (e) {
+        const raw = e instanceof Error ? e.message : "";
+        out = { status: "failed", code: /^[A-Z][A-Z_]{2,40}$/.test(raw) ? raw : "INTERNAL_ERROR" }; // never raw text
+      }
+      const fin = await db.rpc("audit_job_finish", {
+        p_row: job.row_id,
+        p_status: out.status,
+        p_error: out.code ?? null,
+        p_result: out.result ?? null,
+      });
+      if (out.status === "failed")
+        safeLog("ENGINE_FAILED", "audit_job", {
+          run_id: job.run_id,
+          engine: job.engine,
+          attempt: job.attempts,
+        });
+      return `${job.engine}:${fin.data ?? "error"}`;
+    }),
+  );
   // Chain: wake another worker only if more work is ready (the database checks).
   if (jobs.length) await db.rpc("audit_wake_worker");
   return { claimed: jobs.length, results };
 }
 
 export async function handler(req: Request): Promise<Response> {
-  const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL")!,
+    serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!serviceKey || token !== serviceKey) return Response.json(safeBody("FORBIDDEN"), { status: 403 });
+  if (!serviceKey || token !== serviceKey)
+    return Response.json(safeBody("FORBIDDEN"), { status: 403 });
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const result = await workOnce(db);
-  const { advanceReferences } = await import('./reference-worker.server');
+  const { advanceReferences } = await import("./reference-worker.server");
   await advanceReferences(db);
   return Response.json(result);
 }

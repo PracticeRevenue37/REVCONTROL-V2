@@ -9,7 +9,8 @@ describe("Google Tag Manager scope", () => {
     expect(tagsAllowed("/", true, true, true, "GTM-X")).toBe(false);
   });
   it("never loads on signed-in areas or the sign-in page", () => {
-    for (const p of ["/portal", "/portal/reports", "/admin", "/login", "/mfa", "/signup"]) expect(tagsAllowed(p, false, true, true, "GTM-X")).toBe(false);
+    for (const p of ["/portal", "/portal/reports", "/admin", "/login", "/mfa", "/signup"])
+      expect(tagsAllowed(p, false, true, true, "GTM-X")).toBe(false);
   });
   it("needs consent and production", () => {
     expect(tagsAllowed("/", false, false, true, "GTM-X")).toBe(false);

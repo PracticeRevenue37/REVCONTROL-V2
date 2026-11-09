@@ -1,20 +1,60 @@
-export const PRODUCT_FLAGS = ['report_history', 'status_page', 'release_notes', 'feedback', 'billing', 'ai_connection_test',
-  'quick_wins', 'recovery_autopilot', 'overturn_rate_suggestions'] as const;
-export const productFlagDefaultOn = (name: string) => !['billing', 'ai_connection_test', 'quick_wins', 'recovery_autopilot', 'overturn_rate_suggestions'].includes(name);
-export type ProductFlag = typeof PRODUCT_FLAGS[number];
-export type FeatureFlag = { flag: string; enabled: boolean; rollout_percent: number; organization_allow_list: string[] };
-export type Incident = { id: string; component: string; note: string; status: 'investigating' | 'monitoring' | 'resolved'; created_at: string };
-export type ReleaseNote = { id: string; version: string; title: string; body: string; published_at: string };
-export function flagMatches(flag: FeatureFlag | null, orgId: string | null, bucket: number): boolean {
+export const PRODUCT_FLAGS = [
+  "report_history",
+  "status_page",
+  "release_notes",
+  "feedback",
+  "billing",
+  "ai_connection_test",
+  "quick_wins",
+  "recovery_autopilot",
+  "overturn_rate_suggestions",
+] as const;
+export const productFlagDefaultOn = (name: string) =>
+  ![
+    "billing",
+    "ai_connection_test",
+    "quick_wins",
+    "recovery_autopilot",
+    "overturn_rate_suggestions",
+  ].includes(name);
+export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
+export type FeatureFlag = {
+  flag: string;
+  enabled: boolean;
+  rollout_percent: number;
+  organization_allow_list: string[];
+};
+export type Incident = {
+  id: string;
+  component: string;
+  note: string;
+  status: "investigating" | "monitoring" | "resolved";
+  created_at: string;
+};
+export type ReleaseNote = {
+  id: string;
+  version: string;
+  title: string;
+  body: string;
+  published_at: string;
+};
+export function flagMatches(
+  flag: FeatureFlag | null,
+  orgId: string | null,
+  bucket: number,
+): boolean {
   if (!flag?.enabled) return false;
   if (orgId && flag.organization_allow_list.includes(orgId)) return true;
   return Number.isInteger(bucket) && bucket >= 0 && bucket < 100 && bucket < flag.rollout_percent;
 }
 export function versionLabel(version: number, count: number | null) {
-  return `Version ${version}${count === null ? '' : ` – ${count} finding${count === 1 ? '' : 's'} updated`}`;
+  return `Version ${version}${count === null ? "" : ` – ${count} finding${count === 1 ? "" : "s"} updated`}`;
 }
-export function reportReadError(error: { code?: string } | null): 'not_found' | 'unavailable' | null {
+export function reportReadError(
+  error: { code?: string } | null,
+): "not_found" | "unavailable" | null {
   if (!error) return null;
-  return ['PGRST116', '42501', '22P02'].includes(error.code ?? '') ? 'not_found' : 'unavailable';
+  return ["PGRST116", "42501", "22P02"].includes(error.code ?? "") ? "not_found" : "unavailable";
 }
-export const hasFailedCheck = (jobs: { status: string }[]) => jobs.some(job => job.status === 'failed');
+export const hasFailedCheck = (jobs: { status: string }[]) =>
+  jobs.some((job) => job.status === "failed");

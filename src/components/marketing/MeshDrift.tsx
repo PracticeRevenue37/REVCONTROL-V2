@@ -258,21 +258,61 @@ void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
 `;
 
 const COLORS: number[] = [
-  0.063, 0.063, 0.063, // #101010
-  0.227, 0.227, 0.227, // #3A3A3A
-  0.063, 0.063, 0.063, 0.063, 0.063, 0.063,
-  0.063, 0.063, 0.063, 0.063, 0.063, 0.063,
-  0.063, 0.063, 0.063, 0.063, 0.063, 0.063,
+  0.063,
+  0.063,
+  0.063, // #101010
+  0.227,
+  0.227,
+  0.227, // #3A3A3A
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
+  0.063,
 ];
 
 // Warm ember palette for the hero — deep maroon drifting into bright orange.
 const COLORS_EMBER: number[] = [
-  0.16, 0.02, 0.02, // deep maroon
-  1.0, 0.42, 0.1, // bright orange
-  0.55, 0.05, 0.04, // crimson
-  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
-  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
-  0.16, 0.02, 0.02, 0.16, 0.02, 0.02,
+  0.16,
+  0.02,
+  0.02, // deep maroon
+  1.0,
+  0.42,
+  0.1, // bright orange
+  0.55,
+  0.05,
+  0.04, // crimson
+  0.16,
+  0.02,
+  0.02,
+  0.16,
+  0.02,
+  0.02,
+  0.16,
+  0.02,
+  0.02,
+  0.16,
+  0.02,
+  0.02,
+  0.16,
+  0.02,
+  0.02,
+  0.16,
+  0.02,
+  0.02,
 ];
 
 /** "Mesh drift" animated WebGL background — plain WebGL1, no libraries. */
@@ -333,7 +373,9 @@ export function MeshDrift({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let start = performance.now();
-    let mx = 0, my = 0, presence = 0;
+    let mx = 0,
+      my = 0,
+      presence = 0;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -367,7 +409,9 @@ export function MeshDrift({
       my = -(((e.clientY - r.top) / r.height) * 2 - 1);
       presence = 1;
     };
-    const onLeave = () => { presence = 0; };
+    const onLeave = () => {
+      presence = 0;
+    };
     const onVis = () => {
       if (document.hidden) {
         cancelAnimationFrame(raf);

@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { clearThreads } from "./assistant-threads";
@@ -11,8 +19,16 @@ import { Button } from "@/components/ui/Button";
 import type { Role } from "./auth-roles";
 export type { Role };
 export type UserContext = {
-  user_id: string; full_name: string | null; role: Role; org_id: string; org_name: string;
-  is_internal: boolean; mfa_required: boolean; aal: "aal1" | "aal2"; plan?: "free" | "essentials" | "complete" | "monitoring"; is_test?: boolean;
+  user_id: string;
+  full_name: string | null;
+  role: Role;
+  org_id: string;
+  org_name: string;
+  is_internal: boolean;
+  mfa_required: boolean;
+  aal: "aal1" | "aal2";
+  plan?: "free" | "essentials" | "complete" | "monitoring";
+  is_test?: boolean;
 };
 
 type AuthState = {
@@ -23,7 +39,13 @@ type AuthState = {
   signOut: (reason?: string) => Promise<void>;
 };
 
-const AuthContext = createContext<AuthState>({ session: null, ctx: null, loading: true, refresh: async () => {}, signOut: async () => {} });
+const AuthContext = createContext<AuthState>({
+  session: null,
+  ctx: null,
+  loading: true,
+  refresh: async () => {},
+  signOut: async () => {},
+});
 export const useAuth = () => useContext(AuthContext);
 export const isInternal = (r?: Role | null) => r === "coder" || r === "sales" || r === "admin";
 
@@ -47,20 +69,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [warn, setWarn] = useState(false);
   const href = useRouterState({ select: (st) => st.location.href });
   // In-app page changes count as activity.
-  useEffect(() => { lastActive.current = Date.now(); setWarn(false); }, [href]);
+  useEffect(() => {
+    lastActive.current = Date.now();
+    setWarn(false);
+  }, [href]);
 
-  const loadCtx = useCallback(async (s: Session | null) => {
-    if (!s) { setCtx(null); startedAt.current = null; return; }
-    const { data: sessions, error: sessionError } = await supabase.rpc("security_active_sessions");
-    const current = (sessions as { current_session: boolean; started_at: string }[] | null)?.find(row => row.current_session);
-    if (sessionError || !current || sessionExpired(Date.parse(current.started_at), Date.now())) {
-      await queryClient.cancelQueries(); queryClient.clear(); clearThreads();
-      await supabase.auth.signOut({ scope: 'local' }); setCtx(null); setSession(null); return;
-    }
-    startedAt.current = Date.parse(current.started_at);
-    const { data } = await supabase.rpc("my_context");
-    setCtx((data as UserContext | null) ?? null);
-  }, [queryClient]);
+  const loadCtx = useCallback(
+    async (s: Session | null) => {
+      if (!s) {
+        setCtx(null);
+        startedAt.current = null;
+        return;
+      }
+      const { data: sessions, error: sessionError } = await supabase.rpc(
+        "security_active_sessions",
+      );
+      const current = (sessions as { current_session: boolean; started_at: string }[] | null)?.find(
+        (row) => row.current_session,
+      );
+      if (sessionError || !current || sessionExpired(Date.parse(current.started_at), Date.now())) {
+        await queryClient.cancelQueries();
+        queryClient.clear();
+        clearThreads();
+        await supabase.auth.signOut({ scope: "local" });
+        setCtx(null);
+        setSession(null);
+        return;
+      }
+      startedAt.current = Date.parse(current.started_at);
+      const { data } = await supabase.rpc("my_context");
+      setCtx((data as UserContext | null) ?? null);
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -76,32 +117,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadCtx]);
 
-  const signOut = useCallback(async (reason?: string) => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    clearThreads();
-    await supabase.auth.signOut();
-    setCtx(null);
-    setSession(null);
-    if (reason) sessionStorage.setItem("signout_reason", reason);
-  }, [queryClient]);
+  const signOut = useCallback(
+    async (reason?: string) => {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      clearThreads();
+      await supabase.auth.signOut();
+      setCtx(null);
+      setSession(null);
+      if (reason) sessionStorage.setItem("signout_reason", reason);
+    },
+    [queryClient],
+  );
 
   // idle timeout
   useEffect(() => {
     if (!session) return;
-    const bump = () => { lastActive.current = Date.now(); };
+    const bump = () => {
+      lastActive.current = Date.now();
+    };
     const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
     events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
     const id = setInterval(() => {
-      if (startedAt.current !== null && sessionExpired(startedAt.current, Date.now())) { void signOut("Your 12-hour session has ended. Please sign in again."); return; }
+      if (startedAt.current !== null && sessionExpired(startedAt.current, Date.now())) {
+        void signOut("Your 12-hour session has ended. Please sign in again.");
+        return;
+      }
       const limit = isInternal(ctx?.role) ? IDLE_MS.internal : IDLE_MS.client;
       const idle = Date.now() - lastActive.current;
-      if (idle > limit) { setWarn(false); void signOut("You were signed out after a period of inactivity."); return; }
+      if (idle > limit) {
+        setWarn(false);
+        void signOut("You were signed out after a period of inactivity.");
+        return;
+      }
       setWarn(idle > limit - WARN_MS);
       if (idle > limit - WARN_MS) return;
-      void supabase.rpc("security_session_valid").then(({ data, error }) => { if (error || !data) void signOut("This session has ended. Please sign in again."); });
+      void supabase.rpc("security_session_valid").then(({ data, error }) => {
+        if (error || !data) void signOut("This session has ended. Please sign in again.");
+      });
     }, 15_000);
-    return () => { events.forEach((e) => window.removeEventListener(e, bump)); clearInterval(id); };
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, bump));
+      clearInterval(id);
+    };
   }, [session, ctx?.role, signOut]);
 
   const refresh = useCallback(async () => {
@@ -110,11 +168,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadCtx(data.session);
   }, [loadCtx]);
 
-  const stay = async () => { lastActive.current = Date.now(); setWarn(false); await supabase.auth.refreshSession(); };
-  return <AuthContext.Provider value={{ session, ctx, loading, refresh, signOut }}>{children}
-    <Modal open={warn && !!session} onClose={() => void stay()} title="Still there?" stayOpenOnOutside
-      footer={<><Button variant="secondary" onClick={() => void signOut()}>Sign out</Button><Button onClick={() => void stay()}>Stay signed in</Button></>}>
-      <p className="text-sm">You'll be signed out in about 2 minutes because of inactivity.</p>
-    </Modal>
-  </AuthContext.Provider>;
+  const stay = async () => {
+    lastActive.current = Date.now();
+    setWarn(false);
+    await supabase.auth.refreshSession();
+  };
+  return (
+    <AuthContext.Provider value={{ session, ctx, loading, refresh, signOut }}>
+      {children}
+      <Modal
+        open={warn && !!session}
+        onClose={() => void stay()}
+        title="Still there?"
+        stayOpenOnOutside
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => void signOut()}>
+              Sign out
+            </Button>
+            <Button onClick={() => void stay()}>Stay signed in</Button>
+          </>
+        }
+      >
+        <p className="text-sm">You'll be signed out in about 2 minutes because of inactivity.</p>
+      </Modal>
+    </AuthContext.Provider>
+  );
 }

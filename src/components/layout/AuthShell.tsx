@@ -16,7 +16,13 @@ const STATEMENTS: Record<string, string> = {
   "/accept-invite": "Join your team and review audit findings together.",
 };
 
-export function AuthShell({ children, bannerOpen = false }: { children: ReactNode; bannerOpen?: boolean }) {
+export function AuthShell({
+  children,
+  bannerOpen = false,
+}: {
+  children: ReactNode;
+  bannerOpen?: boolean;
+}) {
   const { pathname } = useLocation();
   const statement = STATEMENTS[pathname] ?? STATEMENTS["/login"];
   return (
@@ -26,14 +32,25 @@ export function AuthShell({ children, bannerOpen = false }: { children: ReactNod
           <span className="auth-blob auth-blob-a" />
           <span className="auth-blob auth-blob-b" />
           <span className="auth-blob auth-blob-c" />
-          <Link to="/" className="auth-mark" aria-label="REVLENS — home"><img src={revlensLogo.url} alt="REVLENS" /></Link>
+          <Link to="/" className="auth-mark" aria-label="REVLENS — home">
+            <img src={revlensLogo.url} alt="REVLENS" />
+          </Link>
           <div className="auth-statement">
-                        <p className="auth-big" key={pathname}>{statement}</p>
+            <p className="auth-big" key={pathname}>
+              {statement}
+            </p>
           </div>
         </aside>
         <section className="auth-form">
           <div className="auth-form-inner" key={pathname}>
-            <svg className="auth-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+            <svg className="auth-star" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
             {children}
           </div>
         </section>

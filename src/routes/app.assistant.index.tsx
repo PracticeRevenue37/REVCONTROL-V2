@@ -5,14 +5,29 @@ import { createThread, loadThreads } from "@/lib/assistant-threads";
 let creating: string | null = null;
 
 export const Route = createFileRoute("/app/assistant/")({
-  head: () => ({ meta: [{ title: "Audit Guide · REVLENS" }, { name: "description", content: "REVLENS: Ask the audit guide for help with any step." }, { property: "og:title", content: "Audit Guide · REVLENS" }, { property: "og:description", content: "REVLENS: Ask the audit guide for help with any step." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Audit Guide · REVLENS" },
+      { name: "description", content: "REVLENS: Ask the audit guide for help with any step." },
+      { property: "og:title", content: "Audit Guide · REVLENS" },
+      {
+        property: "og:description",
+        content: "REVLENS: Ask the audit guide for help with any step.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AssistantHome,
 });
 
 function AssistantHome() {
   const navigate = useNavigate();
   useEffect(() => {
-    const id = loadThreads().sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id ?? (creating ??= createThread().id);
+    const id =
+      loadThreads().sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id ??
+      (creating ??= createThread().id);
     navigate({ to: "/app/assistant/$threadId", params: { threadId: id }, replace: true });
   }, [navigate]);
   return <p className="text-slate-500">Opening your chats…</p>;

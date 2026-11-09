@@ -1,8 +1,12 @@
 // HTTP security headers sent on every response (PRD 13.2). Kept here so tests can assert them.
-import { THEME_PREPAINT_HASH } from './theme-prepaint';
+import { THEME_PREPAINT_HASH } from "./theme-prepaint";
 
 function originOf(url: string | undefined): string | null {
-  try { return url ? new URL(url).origin : null; } catch { return null; }
+  try {
+    return url ? new URL(url).origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -13,33 +17,42 @@ function originOf(url: string | undefined): string | null {
  */
 export function contentSecurityPolicy(bookingUrl?: string, nonce?: string, dev = false): string {
   const booking = originOf(bookingUrl);
-  const inline = dev ? "'unsafe-inline'" : [nonce ? `'nonce-${nonce}'` : '', `'${THEME_PREPAINT_HASH}'`].filter(Boolean).join(' ');
+  const inline = dev
+    ? "'unsafe-inline'"
+    : [nonce ? `'nonce-${nonce}'` : "", `'${THEME_PREPAINT_HASH}'`].filter(Boolean).join(" ");
   return [
     "default-src 'self'",
     // With a nonce, 'strict-dynamic' lets only our nonced scripts (and what they load: chunks, Turnstile, consented GTM)
     // run. Scripts the host injects without our nonce (~flock.js page analytics, /__l5e/events telemetry) are blocked.
-    `script-src 'self' ${inline}${nonce && !dev ? " 'strict-dynamic'" : ''} https://challenges.cloudflare.com https://www.googletagmanager.com`,
+    `script-src 'self' ${inline}${nonce && !dev ? " 'strict-dynamic'" : ""} https://challenges.cloudflare.com https://www.googletagmanager.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "connect-src 'self' https: wss:",
-    `frame-src 'self' https://challenges.cloudflare.com${booking ? ` ${booking}` : ''}`,
+    `frame-src 'self' https://challenges.cloudflare.com${booking ? ` ${booking}` : ""}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-  ].join('; ');
+  ].join("; ");
 }
 
-export function securityHeaderList(bookingUrl?: string, nonce?: string, dev = false): [string, string][] {
+export function securityHeaderList(
+  bookingUrl?: string,
+  nonce?: string,
+  dev = false,
+): [string, string][] {
   return [
-    ['Content-Security-Policy', contentSecurityPolicy(bookingUrl, nonce, dev)],
-    ['Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload'],
-    ['X-Frame-Options', 'DENY'],
-    ['X-Content-Type-Options', 'nosniff'],
-    ['Referrer-Policy', 'strict-origin-when-cross-origin'],
-    ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'],
+    ["Content-Security-Policy", contentSecurityPolicy(bookingUrl, nonce, dev)],
+    ["Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload"],
+    ["X-Frame-Options", "DENY"],
+    ["X-Content-Type-Options", "nosniff"],
+    ["Referrer-Policy", "strict-origin-when-cross-origin"],
+    [
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    ],
   ];
 }
 

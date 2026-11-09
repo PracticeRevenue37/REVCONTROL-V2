@@ -4,7 +4,12 @@ export function roundCents(n: number): number {
   return (Math.sign(n) * Math.round(scaled)) / 100;
 }
 
-type EstimateRow = { expected: number | null; rate: number; default_rate: number; standard_estimate: number | null };
+type EstimateRow = {
+  expected: number | null;
+  rate: number;
+  default_rate: number;
+  standard_estimate: number | null;
+};
 
 /**
  * Appeals totals: sum the unrounded expected payments first, apply the rate, then round once —
@@ -12,7 +17,12 @@ type EstimateRow = { expected: number | null; rate: number; default_rate: number
  */
 export function appealTotals(rows: EstimateRow[]) {
   const counted = rows.filter((r) => r.standard_estimate !== null);
-  const standard = roundCents(counted.reduce((s, r) => s + Number(r.expected ?? 0), 0) * Number(counted[0]?.default_rate ?? 0));
-  const learned = roundCents(counted.reduce((s, r) => s + Number(r.expected ?? 0) * Number(r.rate), 0));
+  const standard = roundCents(
+    counted.reduce((s, r) => s + Number(r.expected ?? 0), 0) *
+      Number(counted[0]?.default_rate ?? 0),
+  );
+  const learned = roundCents(
+    counted.reduce((s, r) => s + Number(r.expected ?? 0) * Number(r.rate), 0),
+  );
   return { standard, learned };
 }

@@ -23,7 +23,9 @@ export function usesTestKeys(): boolean {
   try {
     const r = getRequest();
     return !!r && isPreviewHost(new URL(r.url).hostname);
-  } catch { return false; } // no request context: fail to real keys
+  } catch {
+    return false;
+  } // no request context: fail to real keys
 }
 
 /** Server-only: the public site key in effect for this environment. */

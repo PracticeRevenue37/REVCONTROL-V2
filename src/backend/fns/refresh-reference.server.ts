@@ -22,8 +22,8 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
-import { identifyIcd10Release } from '@/lib/icd10-releases';
-import { stageIcd10Release } from './icd10-reference.server';
+import { identifyIcd10Release } from "@/lib/icd10-releases";
+import { stageIcd10Release } from "./icd10-reference.server";
 
 const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
 const INSERT_CHUNK = 1000;
@@ -31,34 +31,66 @@ const INSERT_CHUNK = 1000;
 // ---------- file readers ----------
 function parseDelimited(text: string, delim: string): string[][] {
   const rows: string[][] = [];
-  let row: string[] = [], field = "", q = false;
+  let row: string[] = [],
+    field = "",
+    q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === delim) { row.push(field); field = ""; }
-    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
-    else field += ch;
+    if (q) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else q = false;
+      } else field += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim) {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else field += ch;
   }
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  if (field !== "" || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
   return rows;
 }
 function readRows(name: string, bytes: Uint8Array): string[][] {
   if (/\.xlsx?$/i.test(name)) {
     const wb = XLSX.read(bytes, { type: "array", cellDates: true });
-    return (XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, dateNF: "yyyymmdd", defval: "" }) as unknown[][])
-      .map((r) => r.map((c) => String(c ?? "")));
+    return (
+      XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {
+        header: 1,
+        raw: false,
+        dateNF: "yyyymmdd",
+        defval: "",
+      }) as unknown[][]
+    ).map((r) => r.map((c) => String(c ?? "")));
   }
   const text = new TextDecoder().decode(bytes).replace(/^﻿/, "");
   const first = text.split(/\r?\n/, 5).join("\n");
-  return parseDelimited(text, first.includes("\t") ? "\t" : first.includes("|") && !first.includes(",") ? "|" : ",");
+  return parseDelimited(
+    text,
+    first.includes("\t") ? "\t" : first.includes("|") && !first.includes(",") ? "|" : ",",
+  );
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 /** Find a header row containing every required alias group; return column index per field. */
 function locate(rows: string[][], fields: Record<string, string[]>, required: string[]) {
   for (let i = 0; i < Math.min(rows.length, 50); i++) {
-    const h = rows[i].map(norm), map: Record<string, number> = {};
+    const h = rows[i].map(norm),
+      map: Record<string, number> = {};
     for (const [f, names] of Object.entries(fields)) {
       const idx = h.findIndex((c) => names.some((n) => c === n || c.startsWith(n)));
       if (idx >= 0) map[f] = idx;
@@ -69,110 +101,273 @@ function locate(rows: string[][], fields: Record<string, string[]>, required: st
 }
 const ymd = (v?: string) => {
   const s = (v ?? "").trim();
-  if (/^\d{8}$/.test(s) && s !== "00000000") return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  if (/^\d{8}$/.test(s) && s !== "00000000")
+    return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 };
 const inScope = (code: string) => {
   if ((Deno.env.get("REFERENCE_CPT_SCOPE") ?? "specialty") === "all") return true;
-  return /^(1[0-7]\d{3}|88[0-3]\d{2}|992\d{2}|993\d{2}|994\d{2}|G\d{4}|J\d{4}|96[34]\d{2})$/.test(code);
+  return /^(1[0-7]\d{3}|88[0-3]\d{2}|992\d{2}|993\d{2}|994\d{2}|G\d{4}|J\d{4}|96[34]\d{2})$/.test(
+    code,
+  );
 };
 
 // ---------- dataset definitions ----------
-type Def = { table: string; fields: Record<string, string[]>; required: string[];
-             row: (get: (f: string) => string) => Record<string, unknown> | null; conflict?: string };
+type Def = {
+  table: string;
+  fields: Record<string, string[]>;
+  required: string[];
+  row: (get: (f: string) => string) => Record<string, unknown> | null;
+  conflict?: string;
+};
 const DEFS: Record<string, Def> = {
-  ncci_ptp: { table: "ref_ncci_ptp", required: ["col1", "col2", "effective"],
-    fields: { col1: ["column 1", "column1", "col1"], col2: ["column 2", "column2", "col2"], effective: ["effective date", "effective"],
-              deletion: ["deletion date", "deletion"], modifier: ["modifier", "modifier indicator"], rationale: ["ptp edit rationale", "rationale"] },
+  ncci_ptp: {
+    table: "ref_ncci_ptp",
+    required: ["col1", "col2", "effective"],
+    fields: {
+      col1: ["column 1", "column1", "col1"],
+      col2: ["column 2", "column2", "col2"],
+      effective: ["effective date", "effective"],
+      deletion: ["deletion date", "deletion"],
+      modifier: ["modifier", "modifier indicator"],
+      rationale: ["ptp edit rationale", "rationale"],
+    },
     row: (g) => {
-      const c1 = g("col1").trim().toUpperCase(), c2 = g("col2").trim().toUpperCase();
-      if (!/^[0-9A-Z]{5}$/.test(c1) || !/^[0-9A-Z]{5}$/.test(c2) || !(inScope(c1) || inScope(c2))) return null;
-      return { col1: c1, col2: c2, effective: ymd(g("effective")) ?? "1996-01-01", deletion: g("deletion").trim() === "*" ? null : ymd(g("deletion")),
-               modifier_indicator: parseInt(g("modifier"), 10) || 0, rationale: g("rationale") || null };
-    } },
-  ncci_mue: { table: "ref_ncci_mue", required: ["cpt", "mue"],
-    fields: { cpt: ["hcpcs cpt code", "hcpcs", "cpt"], mue: ["practitioner services mue values", "mue values", "mue value", "mue"],
-              mai: ["mue adjudication indicator", "mai"], rationale: ["mue rationale", "rationale"] },
+      const c1 = g("col1").trim().toUpperCase(),
+        c2 = g("col2").trim().toUpperCase();
+      if (!/^[0-9A-Z]{5}$/.test(c1) || !/^[0-9A-Z]{5}$/.test(c2) || !(inScope(c1) || inScope(c2)))
+        return null;
+      return {
+        col1: c1,
+        col2: c2,
+        effective: ymd(g("effective")) ?? "1996-01-01",
+        deletion: g("deletion").trim() === "*" ? null : ymd(g("deletion")),
+        modifier_indicator: parseInt(g("modifier"), 10) || 0,
+        rationale: g("rationale") || null,
+      };
+    },
+  },
+  ncci_mue: {
+    table: "ref_ncci_mue",
+    required: ["cpt", "mue"],
+    fields: {
+      cpt: ["hcpcs cpt code", "hcpcs", "cpt"],
+      mue: ["practitioner services mue values", "mue values", "mue value", "mue"],
+      mai: ["mue adjudication indicator", "mai"],
+      rationale: ["mue rationale", "rationale"],
+    },
     row: (g) => {
-      const cpt = g("cpt").trim().toUpperCase(), v = parseInt(g("mue"), 10);
+      const cpt = g("cpt").trim().toUpperCase(),
+        v = parseInt(g("mue"), 10);
       if (!/^[0-9A-Z]{5}$/.test(cpt) || !Number.isFinite(v)) return null;
-      return { cpt, mue_value: v, mai: parseInt(g("mai"), 10) || null, rationale: g("rationale") || null };
-    } },
-  mpfs: { table: "ref_mpfs", required: ["cpt", "nonfacility_rate"],
-    fields: { year: ["year"], locality: ["locality"], cpt: ["cpt", "hcpcs"], modifier: ["modifier", "mod"],
-              nonfacility_rate: ["nonfacility rate", "non facility rate", "nonfacility"], facility_rate: ["facility rate", "facility"],
-              global_days: ["global days", "glob days", "global"], mpi: ["mult proc indicator", "mult proc", "multiple procedure"] },
+      return {
+        cpt,
+        mue_value: v,
+        mai: parseInt(g("mai"), 10) || null,
+        rationale: g("rationale") || null,
+      };
+    },
+  },
+  mpfs: {
+    table: "ref_mpfs",
+    required: ["cpt", "nonfacility_rate"],
+    fields: {
+      year: ["year"],
+      locality: ["locality"],
+      cpt: ["cpt", "hcpcs"],
+      modifier: ["modifier", "mod"],
+      nonfacility_rate: ["nonfacility rate", "non facility rate", "nonfacility"],
+      facility_rate: ["facility rate", "facility"],
+      global_days: ["global days", "glob days", "global"],
+      mpi: ["mult proc indicator", "mult proc", "multiple procedure"],
+    },
     row: (g) => {
-      const cpt = g("cpt").trim().toUpperCase(), nf = parseFloat(g("nonfacility_rate").replace(/[$,]/g, ""));
+      const cpt = g("cpt").trim().toUpperCase(),
+        nf = parseFloat(g("nonfacility_rate").replace(/[$,]/g, ""));
       if (!/^[0-9A-Z]{5}$/.test(cpt) || !Number.isFinite(nf)) return null;
       const f = parseFloat(g("facility_rate").replace(/[$,]/g, ""));
-      return { year: parseInt(g("year"), 10) || new Date().getFullYear(), locality: g("locality") || "NATIONAL", cpt,
-               modifier: g("modifier").trim().toUpperCase() || null, nonfacility_rate: nf, facility_rate: Number.isFinite(f) ? f : nf,
-               global_days: g("global_days").trim() || null, mult_proc_indicator: g("mpi").trim() || null };
-    } },
-  hcpcs: { table: "ref_hcpcs", required: ["code"], conflict: "code",
-    fields: { code: ["hcpc", "hcpcs", "code"], status: ["status", "action cd"], effective: ["add dt", "effective"], deletion: ["term dt", "deletion"] },
-    row: (g) => { const c = g("code").trim().toUpperCase();
-      return /^[A-Z0-9]{5}$/.test(c) ? { code: c, status: g("status") || null, effective: ymd(g("effective")), deletion: ymd(g("deletion")) } : null; } },
-  carc_rarc: { table: "ref_carc_rarc", required: ["code", "code_type"],
-    fields: { code: ["code"], code_type: ["code type", "type"], description: ["description"], category: ["category"], preventable: ["preventable"] },
-    row: (g) => { const t = g("code_type").trim().toUpperCase();
-      return g("code") && (t === "CARC" || t === "RARC") ? { code: g("code").trim().toUpperCase(), code_type: t, description: g("description") || null,
-        category: g("category") || null, preventable: /^(y|yes|true|1)$/i.test(g("preventable").trim()) } : null; } },
-  em_benchmarks: { table: "ref_em_benchmarks", required: ["specialty", "cpt", "share"],
-    fields: { year: ["year"], specialty: ["specialty"], cpt: ["cpt", "hcpcs"], share: ["share pct", "share", "percent"] },
-    row: (g) => { const s = parseFloat(g("share"));
-      return Number.isFinite(s) ? { year: parseInt(g("year"), 10) || new Date().getFullYear(), specialty: g("specialty").trim().toLowerCase(),
-        cpt: g("cpt").trim(), share_pct: s } : null; } },
-  lcd: { table: "ref_lcd_codes", required: ["lcd_id", "cpt", "icd10"],
-    fields: { lcd_id: ["lcd id", "lcd"], cpt: ["cpt", "hcpcs"], icd10: ["icd10", "icd 10", "icd"], covered: ["covered"], effective: ["effective"] },
-    row: (g) => g("cpt") && g("icd10") ? { lcd_id: g("lcd_id"), cpt: g("cpt").trim().toUpperCase(), icd10: g("icd10").replace(/\./g, "").trim().toUpperCase(),
-      covered: !/^(n|no|false|0)$/i.test(g("covered").trim()), effective: ymd(g("effective")) } : null },
+      return {
+        year: parseInt(g("year"), 10) || new Date().getFullYear(),
+        locality: g("locality") || "NATIONAL",
+        cpt,
+        modifier: g("modifier").trim().toUpperCase() || null,
+        nonfacility_rate: nf,
+        facility_rate: Number.isFinite(f) ? f : nf,
+        global_days: g("global_days").trim() || null,
+        mult_proc_indicator: g("mpi").trim() || null,
+      };
+    },
+  },
+  hcpcs: {
+    table: "ref_hcpcs",
+    required: ["code"],
+    conflict: "code",
+    fields: {
+      code: ["hcpc", "hcpcs", "code"],
+      status: ["status", "action cd"],
+      effective: ["add dt", "effective"],
+      deletion: ["term dt", "deletion"],
+    },
+    row: (g) => {
+      const c = g("code").trim().toUpperCase();
+      return /^[A-Z0-9]{5}$/.test(c)
+        ? {
+            code: c,
+            status: g("status") || null,
+            effective: ymd(g("effective")),
+            deletion: ymd(g("deletion")),
+          }
+        : null;
+    },
+  },
+  carc_rarc: {
+    table: "ref_carc_rarc",
+    required: ["code", "code_type"],
+    fields: {
+      code: ["code"],
+      code_type: ["code type", "type"],
+      description: ["description"],
+      category: ["category"],
+      preventable: ["preventable"],
+    },
+    row: (g) => {
+      const t = g("code_type").trim().toUpperCase();
+      return g("code") && (t === "CARC" || t === "RARC")
+        ? {
+            code: g("code").trim().toUpperCase(),
+            code_type: t,
+            description: g("description") || null,
+            category: g("category") || null,
+            preventable: /^(y|yes|true|1)$/i.test(g("preventable").trim()),
+          }
+        : null;
+    },
+  },
+  em_benchmarks: {
+    table: "ref_em_benchmarks",
+    required: ["specialty", "cpt", "share"],
+    fields: {
+      year: ["year"],
+      specialty: ["specialty"],
+      cpt: ["cpt", "hcpcs"],
+      share: ["share pct", "share", "percent"],
+    },
+    row: (g) => {
+      const s = parseFloat(g("share"));
+      return Number.isFinite(s)
+        ? {
+            year: parseInt(g("year"), 10) || new Date().getFullYear(),
+            specialty: g("specialty").trim().toLowerCase(),
+            cpt: g("cpt").trim(),
+            share_pct: s,
+          }
+        : null;
+    },
+  },
+  lcd: {
+    table: "ref_lcd_codes",
+    required: ["lcd_id", "cpt", "icd10"],
+    fields: {
+      lcd_id: ["lcd id", "lcd"],
+      cpt: ["cpt", "hcpcs"],
+      icd10: ["icd10", "icd 10", "icd"],
+      covered: ["covered"],
+      effective: ["effective"],
+    },
+    row: (g) =>
+      g("cpt") && g("icd10")
+        ? {
+            lcd_id: g("lcd_id"),
+            cpt: g("cpt").trim().toUpperCase(),
+            icd10: g("icd10").replace(/\./g, "").trim().toUpperCase(),
+            covered: !/^(n|no|false|0)$/i.test(g("covered").trim()),
+            effective: ymd(g("effective")),
+          }
+        : null,
+  },
 };
 
 function leieRows(text: string) {
   const rows = parseDelimited(text.replace(/^﻿/, ""), ",");
   const h = rows[0].map((c) => c.trim().toUpperCase());
   const at = (r: string[], k: string) => (r[h.indexOf(k)] ?? "").trim();
-  return rows.slice(1).filter((r) => at(r, "LASTNAME")).map((r) => ({
-    last_name: at(r, "LASTNAME"), first_name: at(r, "FIRSTNAME"), mid_name: at(r, "MIDNAME") || null,
-    npi: /^0+$/.test(at(r, "NPI")) ? null : at(r, "NPI") || null, dob: ymd(at(r, "DOB")), excl_type: at(r, "EXCLTYPE") || null,
-    excl_date: ymd(at(r, "EXCLDATE")), reinstate_date: ymd(at(r, "REINDATE")), state: at(r, "STATE") || null }));
+  return rows
+    .slice(1)
+    .filter((r) => at(r, "LASTNAME"))
+    .map((r) => ({
+      last_name: at(r, "LASTNAME"),
+      first_name: at(r, "FIRSTNAME"),
+      mid_name: at(r, "MIDNAME") || null,
+      npi: /^0+$/.test(at(r, "NPI")) ? null : at(r, "NPI") || null,
+      dob: ymd(at(r, "DOB")),
+      excl_type: at(r, "EXCLTYPE") || null,
+      excl_date: ymd(at(r, "EXCLDATE")),
+      reinstate_date: ymd(at(r, "REINDATE")),
+      state: at(r, "STATE") || null,
+    }));
 }
 
 // ---------- load with version swap ----------
-async function load(db: SupabaseClient, dataset: string, table: string, rows: Record<string, unknown>[], version: string, conflict?: string) {
+async function load(
+  db: SupabaseClient,
+  dataset: string,
+  table: string,
+  rows: Record<string, unknown>[],
+  version: string,
+  conflict?: string,
+) {
   if (!rows.length) throw new Error("No valid rows found in the file");
   const withVer = rows.map((r) => ({ ...r, version }));
   for (let i = 0; i < withVer.length; i += INSERT_CHUNK) {
     const chunk = withVer.slice(i, i + INSERT_CHUNK);
-    const res = conflict ? await db.from(table).upsert(chunk, { onConflict: conflict }) : await db.from(table).insert(chunk);
+    const res = conflict
+      ? await db.from(table).upsert(chunk, { onConflict: conflict })
+      : await db.from(table).insert(chunk);
     if (res.error) {
-      if (!conflict) await db.from(table).delete().eq("version", version);   // roll back the partial new version
+      if (!conflict) await db.from(table).delete().eq("version", version); // roll back the partial new version
       throw new Error(res.error.message);
     }
   }
   if (!conflict) {
-    const del = await db.from(table).delete().neq("version", version);   // previous version is replaced only after success
+    const del = await db.from(table).delete().neq("version", version); // previous version is replaced only after success
     if (del.error) throw new Error(del.error.message);
   }
-  await db.from("ref_datasets").upsert({ dataset, version, row_count: rows.length, loaded_at: new Date().toISOString(), status: "ok", error: null },
-    { onConflict: "dataset" });
+  await db
+    .from("ref_datasets")
+    .upsert(
+      {
+        dataset,
+        version,
+        row_count: rows.length,
+        loaded_at: new Date().toISOString(),
+        status: "ok",
+        error: null,
+      },
+      { onConflict: "dataset" },
+    );
   return { dataset, version, rows: rows.length };
 }
 
-export async function refresh(db: SupabaseClient, dataset: string, path: string | null, versionIn: string | null, effective: string | null) {
+export async function refresh(
+  db: SupabaseClient,
+  dataset: string,
+  path: string | null,
+  versionIn: string | null,
+  effective: string | null,
+) {
   if (dataset === "leie") return leieStart(db, path, versionIn);
-  if (dataset === 'icd10') {
-    if (!path) throw new Error('ICD10_UPLOAD_REQUIRED');
+  if (dataset === "icd10") {
+    if (!path) throw new Error("ICD10_UPLOAD_REQUIRED");
     const release = identifyIcd10Release(path, versionIn);
-    const dl = await db.storage.from('reference').download(path);
-    if (dl.error || !dl.data) throw new Error('ICD10_DOWNLOAD_FAILED');
+    const dl = await db.storage.from("reference").download(path);
+    if (dl.error || !dl.data) throw new Error("ICD10_DOWNLOAD_FAILED");
     return stageIcd10Release(db, release, new Uint8Array(await dl.data.arrayBuffer()));
   }
-  await db.from("ref_datasets").upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
+  await db
+    .from("ref_datasets")
+    .upsert({ dataset, status: "running", error: null }, { onConflict: "dataset" });
   try {
     const today = new Date().toISOString().slice(0, 10);
     if (!path) throw new Error("Upload the file to the reference bucket first");
@@ -193,7 +388,9 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
     return await load(db, dataset, def.table, out, version, def.conflict);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    await db.from("ref_datasets").upsert({ dataset, status: "failed", error: msg }, { onConflict: "dataset" });
+    await db
+      .from("ref_datasets")
+      .upsert({ dataset, status: "failed", error: msg }, { onConflict: "dataset" });
     throw e;
   }
 }
@@ -207,132 +404,246 @@ export async function refresh(db: SupabaseClient, dataset: string, path: string 
 export const LEIE_CHUNK_ROWS = 15000;
 const LEIE_STUCK_MS = 2 * 3600 * 1000;
 export function leieFailureCode(error: unknown) {
-  const code = error instanceof Error ? error.message : '';
-  return ['LEIE_DOWNLOAD_FAILED','LEIE_FILE_INCOMPLETE','LEIE_STAGE_FAILED','LEIE_PROGRESS_FAILED','LEIE_RELOAD_TIMEOUT','LEIE_ACTIVATE_FAILED','LEIE_PART_MISSING','LEIE_PART_INVALID'].includes(code) ? code : 'LEIE_RELOAD_FAILED';
+  const code = error instanceof Error ? error.message : "";
+  return [
+    "LEIE_DOWNLOAD_FAILED",
+    "LEIE_BODY_FAILED",
+    "LEIE_PARSE_FAILED",
+    "LEIE_FILE_INCOMPLETE",
+    "LEIE_STAGE_FAILED",
+    "LEIE_PROGRESS_FAILED",
+    "LEIE_RELOAD_TIMEOUT",
+    "LEIE_ACTIVATE_FAILED",
+    "LEIE_PART_MISSING",
+    "LEIE_PART_INVALID",
+  ].includes(code)
+    ? code
+    : "LEIE_RELOAD_FAILED";
 }
-const stagePart = (version: string, part: number) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
+const stagePart = (version: string, part: number) =>
+  `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
 
 async function leieCleanup(db: SupabaseClient, version: string | null, total: number | null) {
-  await db.from("ref_leie_staging").delete().neq("version", "");
-  if (version && total) await db.storage.from("reference").remove(Array.from({ length: Math.ceil(total / LEIE_CHUNK_ROWS) }, (_, i) => stagePart(version, i)));
+  if (version && total)
+    await db
+      .from("ref_leie_staging")
+      .delete()
+      .in(
+        "version",
+        Array.from(
+          { length: Math.ceil(total / LEIE_CHUNK_ROWS) },
+          (_, i) => `${version}#${i * LEIE_CHUNK_ROWS}`,
+        ),
+      );
+  if (version && total)
+    await db.storage
+      .from("reference")
+      .remove(
+        Array.from({ length: Math.ceil(total / LEIE_CHUNK_ROWS) }, (_, i) => stagePart(version, i)),
+      );
 }
 
-export async function leieFail(db: SupabaseClient, version: string | null, total: number | null, e: unknown): Promise<never> {
+export async function leieFail(
+  db: SupabaseClient,
+  version: string | null,
+  total: number | null,
+  e: unknown,
+): Promise<never> {
   await leieCleanup(db, version, total);
-  const msg = e instanceof Error ? e.message : String(e);
-  await db.from("ref_datasets").update({ status: "failed", error: msg.slice(0, 200), pending_version: null, pending_offset: null, pending_total: null }).eq("dataset", "leie");
   throw e;
 }
 
-export async function leieStart(db: SupabaseClient, path: string | null = null, versionIn: string | null = null) {
+export async function leieStart(
+  db: SupabaseClient,
+  path: string | null = null,
+  versionIn: string | null = null,
+) {
   const reserved = await db.rpc("ref_reload_begin", { p_dataset: "leie" });
   if (reserved.error) throw new Error("LEIE_START_FAILED");
   if (!reserved.data) return { status: "running" };
   const id = reserved.data as string;
-  const version = `${versionIn ?? 'LEIE'} ${new Date().toISOString()} ${id}`;
+  const version = `${versionIn ?? "LEIE"} ${new Date().toISOString()} ${id}`;
   let total: number | null = null;
+  let stage = "LEIE_DOWNLOAD_FAILED";
   try {
     let text: string;
     if (path) {
       const dl = await db.storage.from("reference").download(path);
       if (dl.error || !dl.data) throw new Error("LEIE_DOWNLOAD_FAILED");
+      stage = "LEIE_BODY_FAILED";
       text = await dl.data.text();
     } else {
-      const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(45000), headers: {
-        "User-Agent": "Mozilla/5.0", Accept: "text/csv,text/plain,*/*" } });
+      const res = await fetch(LEIE_URL, {
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          "User-Agent": "Mozilla/5.0",
+          Accept: "text/csv,text/plain,*/*",
+        },
+      });
       if (!res.ok) throw new Error("LEIE_DOWNLOAD_FAILED");
+      stage = "LEIE_BODY_FAILED";
       text = await res.text();
     }
+    stage = "LEIE_PARSE_FAILED";
     const rows = leieRows(text);
     if (rows.length < 1000) throw new Error("LEIE_FILE_INCOMPLETE");
     total = rows.length;
+    stage = "LEIE_STAGE_FAILED";
     for (let i = 0; i * LEIE_CHUNK_ROWS < rows.length; i++) {
-      const up = await db.storage.from("reference").upload(stagePart(version, i),
-        new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))]), { upsert: true, contentType: "application/json" });
+      const up = await db.storage
+        .from("reference")
+        .upload(
+          stagePart(version, i),
+          new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))]),
+          { upsert: true, contentType: "application/json" },
+        );
       if (up.error) throw new Error("LEIE_STAGE_FAILED");
     }
-    const staged = await db.rpc("ref_reload_staged", { p_run: id, p_version: version, p_total: total });
+    stage = "LEIE_PROGRESS_FAILED";
+    const staged = await db.rpc("ref_reload_staged", {
+      p_run: id,
+      p_version: version,
+      p_total: total,
+    });
     if (staged.error) throw new Error("LEIE_PROGRESS_FAILED");
     return { status: "staged", version, total };
   } catch (error) {
-    const code = leieFailureCode(error);
+    const known = leieFailureCode(error);
+    const code = known === "LEIE_RELOAD_FAILED" ? stage : known;
+    await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: id, p_code: code });
-    return leieFail(db, version, total, new Error(code));
+    throw new Error(code);
   }
 }
 
 /** One step of a pending reload. Returns null when nothing is pending. */
-export async function leieAdvance(db: SupabaseClient): Promise<null | { done: boolean; version: string; rows: number }> {
+export async function leieAdvance(
+  db: SupabaseClient,
+): Promise<null | { done: boolean; version: string; rows: number }> {
   const claimed = await db.rpc("ref_reload_claim", { p_dataset: "leie" });
   if (claimed.error) throw new Error("LEIE_PROGRESS_FAILED");
-  const d = claimed.data as { id: string; status: string; version: string | null; processed_rows: number; source_total: number | null; started_at: string } | null;
+  const d = claimed.data as {
+    id: string;
+    status: string;
+    version: string | null;
+    processed_rows: number;
+    source_total: number | null;
+    started_at: string;
+  } | null;
   if (!d) return null;
   if (d.status === "downloading") {
     if (Date.now() - new Date(d.started_at).getTime() < LEIE_STUCK_MS) return null;
     await db.rpc("ref_reload_fail", { p_run: d.id, p_code: "LEIE_RELOAD_TIMEOUT" });
     throw new Error("LEIE_RELOAD_TIMEOUT");
   }
-  const version = d.version, offset = d.processed_rows, total = d.source_total;
+  const version = d.version,
+    offset = d.processed_rows,
+    total = d.source_total;
   if (!version || offset === null || !total) return null;
   try {
-    if (d?.started_at && Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS) throw new Error('LEIE_RELOAD_TIMEOUT');
+    if (d?.started_at && Date.now() - new Date(d.started_at as string).getTime() > LEIE_STUCK_MS)
+      throw new Error("LEIE_RELOAD_TIMEOUT");
     if (offset >= total) {
-      const { data: rows, error } = await db.rpc("leie_activate", { p_version: version, p_total: total });
-      if (error) throw new Error('LEIE_ACTIVATE_FAILED');
+      const { data: rows, error } = await db.rpc("leie_activate", {
+        p_version: version,
+        p_total: total,
+      });
+      if (error) throw new Error("LEIE_ACTIVATE_FAILED");
       await leieCleanup(db, version, total);
       return { done: true, version, rows: rows as number };
     }
-    const dl = await db.storage.from("reference").download(stagePart(version, offset / LEIE_CHUNK_ROWS));
-    if (dl.error || !dl.data) throw new Error('LEIE_PART_MISSING');
+    const dl = await db.storage
+      .from("reference")
+      .download(stagePart(version, offset / LEIE_CHUNK_ROWS));
+    if (dl.error || !dl.data) throw new Error("LEIE_PART_MISSING");
     let rows: Record<string, unknown>[];
-    try { rows = JSON.parse(await dl.data.text()); if (!Array.isArray(rows)) throw new Error(); }
-    catch { throw new Error('LEIE_PART_INVALID'); }
+    try {
+      rows = JSON.parse(await dl.data.text());
+      if (!Array.isArray(rows)) throw new Error();
+    } catch {
+      throw new Error("LEIE_PART_INVALID");
+    }
     // a retried part first removes its own earlier partial insert (rows are tagged by version + part offset)
     const tag = `${version}#${offset}`;
     const deleted = await db.from("ref_leie_staging").delete().eq("version", tag);
-    if (deleted.error) throw new Error('LEIE_STAGE_FAILED');
-    if (rows.length !== Math.min(LEIE_CHUNK_ROWS, total - offset)) throw new Error('LEIE_FILE_INCOMPLETE');
+    if (deleted.error) throw new Error("LEIE_STAGE_FAILED");
+    if (rows.length !== Math.min(LEIE_CHUNK_ROWS, total - offset))
+      throw new Error("LEIE_FILE_INCOMPLETE");
     for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-      const r = await db.from("ref_leie_staging").insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version: tag })));
-      if (r.error) throw new Error('LEIE_STAGE_FAILED');
+      const r = await db
+        .from("ref_leie_staging")
+        .insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version: tag })));
+      if (r.error) throw new Error("LEIE_STAGE_FAILED");
     }
-    const progress = await db.rpc("ref_reload_progress", { p_run: d.id, p_offset: offset + rows.length });
+    const progress = await db.rpc("ref_reload_progress", {
+      p_run: d.id,
+      p_offset: offset + rows.length,
+    });
     if (progress.error) throw new Error("LEIE_PROGRESS_FAILED");
     return { done: false, version, rows: offset + rows.length };
   } catch (error) {
     const code = leieFailureCode(error);
+    await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: d.id, p_code: code });
-    return leieFail(db, version, total, new Error(code));
+    throw new Error(code);
   }
 }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-               "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), {
+    status: s,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
 
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL")!,
+    serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (token !== serviceKey) {
-    const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+    const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
     const { data: isAdmin } = await userDb.rpc("is_admin");
     if (!isAdmin) return json({ error: "Admins only (sign in with MFA)" }, 403);
   }
   let body: { dataset?: string; path?: string; version?: string; effective?: string };
-  try { body = await req.json(); } catch { return json({ error: "Invalid body" }, 400); }
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "Invalid body" }, 400);
+  }
   if (!body.dataset) return json({ error: "dataset is required" }, 400);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const work = refresh(db, body.dataset, body.path ?? null, body.version ?? null, body.effective ?? null)
-    .catch(async (e) => {
-      if (body.dataset === 'leie') {
-        const { sendAlert } = await import('./_shared/alerts.server');
-        await sendAlert(db, 'reference_reload_failed', 'The OIG exclusion reload failed; the previous complete list remains in use.', 'reference_reload_failed').catch(() => null);
-      }
-      return { error: e instanceof Error ? e.message : String(e) };
-    });
-  const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-  if (rt) { rt.waitUntil(work); return json({ status: "started" }, 202); }
+  const work = refresh(
+    db,
+    body.dataset,
+    body.path ?? null,
+    body.version ?? null,
+    body.effective ?? null,
+  ).catch(async (e) => {
+    if (body.dataset === "leie") {
+      const { sendAlert } = await import("./_shared/alerts.server");
+      await sendAlert(
+        db,
+        "reference_reload_failed",
+        "The OIG exclusion reload failed; the previous complete list remains in use.",
+        "reference_reload_failed",
+      ).catch(() => null);
+    }
+    return { error: e instanceof Error ? e.message : String(e) };
+  });
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })
+    .EdgeRuntime;
+  if (rt) {
+    rt.waitUntil(work);
+    return json({ status: "started" }, 202);
+  }
   return json(await work);
 }
 

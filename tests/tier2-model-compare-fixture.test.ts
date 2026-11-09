@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import set from "./fixtures/tier2_2e95da86_notes.json";
-import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
+import { activePrompt } from "../src/backend/fns/_shared/ai-models";
 
 describe("Tier 2 model-comparison fixture", () => {
   it("has all 20 synthetic notes with the banner", () => {
@@ -13,7 +13,16 @@ describe("Tier 2 model-comparison fixture", () => {
   it("expects 17 E/M answers (3 procedure-only controls have none)", () => {
     expect(set.encounters.filter((e) => e.expected.em).length).toBe(17);
   });
-  it("built-in default model is one named setting", () => {
-    expect(DEFAULT_ANTHROPIC_MODEL).toBe("claude-sonnet-5-5");
+  it("execution resolves the active chart prompt rather than a hardcoded model", async () => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () => ({
+        data: { id: "synthetic", body: "", model: "claude-sonnet-4-5", version: 1 },
+      }),
+    };
+    expect((await activePrompt({ from: () => q } as never, "chart_review"))?.model).toBe(
+      "claude-sonnet-4-5",
+    );
   });
 });

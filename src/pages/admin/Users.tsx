@@ -5,85 +5,296 @@ import { mfaRequest } from "@/lib/mfa-client";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { dateTime } from "@/lib/format";
-import { Alert, Badge, Button, Card, Field, Input, Loadable, PageHeader, Select, Table } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  Loadable,
+  PageHeader,
+  Select,
+  Table,
+} from "@/components/ui";
 
-type U = { user_id: string; full_name: string; email: string; role: string; mfa_enrolled: boolean; last_sign_in_at: string | null; assignments: number };
-const ROLES: [string, string][] = [["coder", "Coder"], ["sales", "Sales"], ["admin", "Admin"]];
+type U = {
+  user_id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  mfa_enrolled: boolean;
+  last_sign_in_at: string | null;
+  assignments: number;
+};
+const ROLES: [string, string][] = [
+  ["coder", "Coder"],
+  ["sales", "Sales"],
+  ["admin", "Admin"],
+];
 
 /** Invite internal staff, assign roles, MFA status (MFA is enforced for every internal role). */
 export default function Users() {
   const { ctx } = useAuth();
   const users = useAsync(() => rpc<U[]>("admin_list_users"), []);
   const [f, setF] = useState({ email: "", full_name: "", role: "coder" });
-  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string; link?: string | null } | null>(null);
+  const [msg, setMsg] = useState<{
+    kind: "success" | "error";
+    text: string;
+    link?: string | null;
+  } | null>(null);
   const invite = async () => {
     setMsg(null);
     try {
-      const r = await invoke<{ invited_by_email: boolean; link: string | null }>("manage-users", { action: "invite_staff", ...f });
-      setMsg({ kind: "success", text: r.invited_by_email ? `Invitation email sent to ${f.email}.` : "User created. Send them this one-time link to set a password (share it securely):", link: r.link });
-      setF({ email: "", full_name: "", role: "coder" }); users.reload(true);
-    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+      const r = await invoke<{ invited_by_email: boolean; link: string | null }>("manage-users", {
+        action: "invite_staff",
+        ...f,
+      });
+      setMsg({
+        kind: "success",
+        text: r.invited_by_email
+          ? `Invitation email sent to ${f.email}.`
+          : "User created. Send them this one-time link to set a password (share it securely):",
+        link: r.link,
+      });
+      setF({ email: "", full_name: "", role: "coder" });
+      users.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
   };
-  const setRole = async (u: U, role: string) => { try { await rpc("admin_set_user_role", { p_user: u.user_id, p_role: role }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } };
+  const setRole = async (u: U, role: string) => {
+    try {
+      await rpc("admin_set_user_role", { p_user: u.user_id, p_role: role });
+      users.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
+  };
   const disable = async (u: U) => {
     if (!confirm(`Disable ${u.email}?`)) return;
-    try { await invoke("manage-users", { action: "disable_staff", user_id: u.user_id }); users.reload(true); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    try {
+      await invoke("manage-users", { action: "disable_staff", user_id: u.user_id });
+      users.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
   };
   const [resetEmail, setResetEmail] = useState("");
   const doReset = async (label: string, target: { user_id?: string; email?: string }) => {
-    if (!confirm(`Reset two-step sign-in for ${label}? Their authenticator and recovery codes stop working, all their sessions end, and they get an email.`)) return;
+    if (
+      !confirm(
+        `Reset two-step sign-in for ${label}? Their authenticator and recovery codes stop working, all their sessions end, and they get an email.`,
+      )
+    )
+      return;
     setMsg(null);
     try {
       await ensureStepUp();
       await mfaRequest("admin_reset", target);
-      setMsg({ kind: "success", text: `Two-step sign-in reset for ${label}. Their sessions were ended and an email was queued.` });
+      setMsg({
+        kind: "success",
+        text: `Two-step sign-in reset for ${label}. Their sessions were ended and an email was queued.`,
+      });
       users.reload(true);
-    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
   };
   const resetMfa = (u: U) => doReset(u.email, { user_id: u.user_id });
   const [unlockEmail, setUnlockEmail] = useState("");
   const unlock = async (label: string, target: { user_id?: string; email?: string }) => {
-    if (!confirm(`Unlock sign-in for ${label}? Use this only after confirming the person's identity.`)) return;
+    if (
+      !confirm(`Unlock sign-in for ${label}? Use this only after confirming the person's identity.`)
+    )
+      return;
     setMsg(null);
     try {
       await ensureStepUp();
-      const r = await invoke<{ was_locked: boolean }>("manage-users", { action: "unlock_account", ...target });
-      setMsg({ kind: "success", text: r.was_locked ? `${label} was locked – now unlocked and can sign in again.` : `${label} was not locked. Nothing to unlock.` });
-    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+      const r = await invoke<{ was_locked: boolean }>("manage-users", {
+        action: "unlock_account",
+        ...target,
+      });
+      setMsg({
+        kind: "success",
+        text: r.was_locked
+          ? `${label} was locked – now unlocked and can sign in again.`
+          : `${label} was not locked. Nothing to unlock.`,
+      });
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
   };
   return (
     <div>
-      <PageHeader title="Users" subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up." />
-      {msg && <div className="mb-4"><Alert kind={msg.kind}>{msg.text}{msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}</Alert></div>}
+      <PageHeader
+        title="Users"
+        subtitle="Internal staff. MFA is required for every internal role; the first sign-in asks them to set it up."
+      />
+      {msg && (
+        <div className="mb-4">
+          <Alert kind={msg.kind}>
+            {msg.text}
+            {msg.link && <div className="mt-1 break-all font-mono text-xs">{msg.link}</div>}
+          </Alert>
+        </div>
+      )}
       <Card title="Invite staff">
         <div className="grid gap-3 sm:grid-cols-4">
-          <Field label="Email"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-          <Field label="Full name"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
-          <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} options={ROLES} /></Field>
-          <div className="self-end"><Button onClick={invite} disabled={!f.email} hint="Enter an email to invite">Invite</Button></div>
+          <Field label="Email">
+            <Input
+              type="email"
+              value={f.email}
+              onChange={(e) => setF({ ...f, email: e.target.value })}
+            />
+          </Field>
+          <Field label="Full name">
+            <Input
+              value={f.full_name}
+              onChange={(e) => setF({ ...f, full_name: e.target.value })}
+            />
+          </Field>
+          <Field label="Role">
+            <Select
+              value={f.role}
+              onChange={(e) => setF({ ...f, role: e.target.value })}
+              options={ROLES}
+            />
+          </Field>
+          <div className="self-end">
+            <Button onClick={invite} disabled={!f.email} hint="Enter an email to invite">
+              Invite
+            </Button>
+          </div>
         </div>
       </Card>
       <Card title="Reset a practice user's two-step sign-in" className="mt-6">
         <div className="grid gap-3 sm:grid-cols-4">
-          <div className="sm:col-span-3"><Field label="Practice user's email"><Input type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} /></Field></div>
-          <div className="self-end"><Button variant="secondary" disabled={!resetEmail} hint="Enter the user's email" onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}>Reset two-step</Button></div>
+          <div className="sm:col-span-3">
+            <Field label="Practice user's email">
+              <Input
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="self-end">
+            <Button
+              variant="secondary"
+              disabled={!resetEmail}
+              hint="Enter the user's email"
+              onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}
+            >
+              Reset two-step
+            </Button>
+          </div>
         </div>
       </Card>
-      <Card title="Unlock a locked account" subtitle="Wrong passwords within 24 hours: 3 = 1-minute wait, 5 = 2 minutes, 6 = 3 minutes, 7–9 = 15 minutes each, 10 = locked until an admin unlocks. A shared network pauses for 5, then 15 minutes after 20 wrong attempts or 5+ emails in an hour. Unlock early here; staff can also be unlocked from the table below." className="mt-6">
+      <Card
+        title="Unlock a locked account"
+        subtitle="Wrong passwords within 24 hours: 3 = 1-minute wait, 5 = 2 minutes, 6 = 3 minutes, 7–9 = 15 minutes each, 10 = locked until an admin unlocks. A shared network pauses for 5, then 15 minutes after 20 wrong attempts or 5+ emails in an hour. Unlock early here; staff can also be unlocked from the table below."
+        className="mt-6"
+      >
         <div className="grid gap-3 sm:grid-cols-4">
-          <div className="sm:col-span-3"><Field label="User's email"><Input type="email" value={unlockEmail} onChange={(e) => setUnlockEmail(e.target.value)} /></Field></div>
-          <div className="self-end"><Button variant="secondary" disabled={!unlockEmail} hint="Enter the user's email" onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}>Unlock</Button></div>
+          <div className="sm:col-span-3">
+            <Field label="User's email">
+              <Input
+                type="email"
+                value={unlockEmail}
+                onChange={(e) => setUnlockEmail(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="self-end">
+            <Button
+              variant="secondary"
+              disabled={!unlockEmail}
+              hint="Enter the user's email"
+              onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}
+            >
+              Unlock
+            </Button>
+          </div>
         </div>
       </Card>
       <Card title="Internal users" className="mt-6">
-        <Loadable state={users}>{(rows) => (
-          <Table rows={rows} rowKey={(r) => r.user_id} columns={[
-            { key: "full_name", header: "Name", render: (r) => <><div className="font-medium">{r.full_name}</div><div className="text-xs text-slate-500">{r.email}</div></> },
-            { key: "role", header: "Role", render: (r) => r.user_id === ctx?.user_id ? r.role : <Select className="max-w-[140px]" value={r.role} onChange={(e) => setRole(r, e.target.value)} options={ROLES} /> },
-            { key: "mfa", header: "MFA", render: (r) => <Badge tone={r.mfa_enrolled ? "green" : "amber"}>{r.mfa_enrolled ? "Enrolled" : "Not yet"}</Badge> },
-            { key: "assignments", header: "Assigned practices" }, { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
-            { key: "x", header: "", render: (r) => r.user_id !== ctx?.user_id && <div className="flex gap-1">{ctx?.role === "admin" && r.mfa_enrolled && <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>Reset two-step</Button>}{ctx?.role === "admin" && <Button variant="ghost" className="!py-1" onClick={() => unlock(r.email, { user_id: r.user_id })}>Unlock</Button>}<Button variant="ghost" className="!py-1 text-red-600" onClick={() => disable(r)}>Disable</Button></div> }]} />
-        )}</Loadable>
+        <Loadable state={users}>
+          {(rows) => (
+            <Table
+              rows={rows}
+              rowKey={(r) => r.user_id}
+              columns={[
+                {
+                  key: "full_name",
+                  header: "Name",
+                  render: (r) => (
+                    <>
+                      <div className="font-medium">{r.full_name}</div>
+                      <div className="text-xs text-slate-500">{r.email}</div>
+                    </>
+                  ),
+                },
+                {
+                  key: "role",
+                  header: "Role",
+                  render: (r) =>
+                    r.user_id === ctx?.user_id ? (
+                      r.role
+                    ) : (
+                      <Select
+                        className="max-w-[140px]"
+                        value={r.role}
+                        onChange={(e) => setRole(r, e.target.value)}
+                        options={ROLES}
+                      />
+                    ),
+                },
+                {
+                  key: "mfa",
+                  header: "MFA",
+                  render: (r) => (
+                    <Badge tone={r.mfa_enrolled ? "green" : "amber"}>
+                      {r.mfa_enrolled ? "Enrolled" : "Not yet"}
+                    </Badge>
+                  ),
+                },
+                { key: "assignments", header: "Assigned practices" },
+                { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
+                {
+                  key: "x",
+                  header: "",
+                  render: (r) =>
+                    r.user_id !== ctx?.user_id && (
+                      <div className="flex gap-1">
+                        {ctx?.role === "admin" && r.mfa_enrolled && (
+                          <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>
+                            Reset two-step
+                          </Button>
+                        )}
+                        {ctx?.role === "admin" && (
+                          <Button
+                            variant="ghost"
+                            className="!py-1"
+                            onClick={() => unlock(r.email, { user_id: r.user_id })}
+                          >
+                            Unlock
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          className="!py-1 text-red-600"
+                          onClick={() => disable(r)}
+                        >
+                          Disable
+                        </Button>
+                      </div>
+                    ),
+                },
+              ]}
+            />
+          )}
+        </Loadable>
       </Card>
     </div>
   );

@@ -29,10 +29,10 @@ import type { Finding } from "@/types";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
-import { DEFAULT_ANTHROPIC_MODEL as DEFAULT_NARRATIVE_MODEL } from "./_shared/ai-models";
+import { activePrompt } from "./_shared/ai-models";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
-type Payload = Record<string, any>;   // report payload (see build_report_payload in migration 0011)
+type Payload = Record<string, any>; // report payload (see build_report_payload in migration 0011)
 
 // ---------------------------------------------------------------------
 // 1. Outside lookups (public registry data only, no PHI sent)
@@ -44,11 +44,30 @@ async function fetchJson(url: string, ms = 10000): Promise<any> {
 }
 
 export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
-  const { data: provs } = await db.from("providers").select("npi").eq("org_id", orgId).not("npi", "is", null);
-  const npis = [...new Set((provs ?? []).map((p: { npi: string }) => p.npi.trim()).filter((n: string) => /^\d{10}$/.test(n)))];
-  const { data: cached } = await db.from("npi_lookups").select("npi,fetched_at,error").in("npi", npis.length ? npis : ["-"]);
-  const fresh = new Set((cached ?? []).filter((c: { fetched_at: string; error: string | null }) =>
-    !c.error && Date.now() - Date.parse(c.fetched_at) < NPPES_CACHE_DAYS * 864e5).map((c: { npi: string }) => c.npi));
+  const { data: provs } = await db
+    .from("providers")
+    .select("npi")
+    .eq("org_id", orgId)
+    .not("npi", "is", null);
+  const npis = [
+    ...new Set(
+      (provs ?? [])
+        .map((p: { npi: string }) => p.npi.trim())
+        .filter((n: string) => /^\d{10}$/.test(n)),
+    ),
+  ];
+  const { data: cached } = await db
+    .from("npi_lookups")
+    .select("npi,fetched_at,error")
+    .in("npi", npis.length ? npis : ["-"]);
+  const fresh = new Set(
+    (cached ?? [])
+      .filter(
+        (c: { fetched_at: string; error: string | null }) =>
+          !c.error && Date.now() - Date.parse(c.fetched_at) < NPPES_CACHE_DAYS * 864e5,
+      )
+      .map((c: { npi: string }) => c.npi),
+  );
   for (const npi of npis.filter((n) => !fresh.has(n))) {
     const row: Record<string, unknown> = { npi, fetched_at: new Date().toISOString(), error: null };
     try {
@@ -57,28 +76,48 @@ export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
       row.found = !!r;
       if (r) {
         const b = r.basic ?? {};
-        const primary = (r.taxonomies ?? []).find((t: { primary: boolean }) => t.primary) ?? r.taxonomies?.[0];
+        const primary =
+          (r.taxonomies ?? []).find((t: { primary: boolean }) => t.primary) ?? r.taxonomies?.[0];
         Object.assign(row, {
-          status: b.status ?? null, first_name: b.first_name ?? null, last_name: b.last_name ?? null,
+          status: b.status ?? null,
+          first_name: b.first_name ?? null,
+          last_name: b.last_name ?? null,
           name: b.organization_name ?? [b.first_name, b.last_name].filter(Boolean).join(" "),
-          enumeration_type: r.enumeration_type ?? null, primary_taxonomy_code: primary?.code ?? null,
+          enumeration_type: r.enumeration_type ?? null,
+          primary_taxonomy_code: primary?.code ?? null,
           primary_taxonomy_desc: primary?.desc ?? null,
-          taxonomies: (r.taxonomies ?? []).map((t: Record<string, unknown>) => ({ code: t.code, desc: t.desc, primary: t.primary, state: t.state })),
-          practice_states: [...new Set((r.addresses ?? []).filter((a: { address_purpose: string }) => a.address_purpose === "LOCATION")
-            .map((a: { state: string }) => (a.state ?? "").toUpperCase()).filter(Boolean))],
+          taxonomies: (r.taxonomies ?? []).map((t: Record<string, unknown>) => ({
+            code: t.code,
+            desc: t.desc,
+            primary: t.primary,
+            state: t.state,
+          })),
+          practice_states: [
+            ...new Set(
+              (r.addresses ?? [])
+                .filter((a: { address_purpose: string }) => a.address_purpose === "LOCATION")
+                .map((a: { state: string }) => (a.state ?? "").toUpperCase())
+                .filter(Boolean),
+            ),
+          ],
         });
       }
     } catch (e) {
-      row.found = false; row.error = "DEPENDENCY_UNAVAILABLE";
+      row.found = false;
+      row.error = "DEPENDENCY_UNAVAILABLE";
     }
     if (row.found) {
       try {
-        const p = await fetchJson(`https://data.cms.gov/data-api/v1/dataset/${PECOS_DATASET}/data?filter[NPI]=${npi}&size=1`);
+        const p = await fetchJson(
+          `https://data.cms.gov/data-api/v1/dataset/${PECOS_DATASET}/data?filter[NPI]=${npi}&size=1`,
+        );
         row.pecos_enrolled = Array.isArray(p) ? p.length > 0 : null;
-      } catch { row.pecos_enrolled = null; }
+      } catch {
+        row.pecos_enrolled = null;
+      }
     }
     await db.from("npi_lookups").upsert(row, { onConflict: "npi" });
-    if (row.error) await db.from("npi_lookups").delete().eq("npi", npi);   // do not cache failures as "not found"
+    if (row.error) await db.from("npi_lookups").delete().eq("npi", npi); // do not cache failures as "not found"
   }
 }
 
@@ -89,25 +128,57 @@ export async function samChecks(db: SupabaseClient, runId: string, _orgId: strin
 }
 
 /** One attempt of one engine (queue worker). Same run_engine SQL as before; 5-minute cap. */
-export async function runEngineOnce(db: SupabaseClient, runId: string, engine: string, jobRowId?: string): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
+export async function runEngineOnce(
+  db: SupabaseClient,
+  runId: string,
+  engine: string,
+  jobRowId?: string,
+): Promise<{ status: "done" | "skipped" | "failed"; code?: string }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Queue jobs run through run_engine_job, which labels the database session so the query can be cancelled.
-  const call = jobRowId ? db.rpc("run_engine_job" as never, { p_run: runId, p_engine: engine, p_row: jobRowId } as never) : db.rpc("run_engine", { p_run: runId, p_engine: engine });
-  const timeout = new Promise<{ error: { message: string } }>((r) => { timer = setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS); });
-  const res = await Promise.race([call, timeout]) as { error: { message: string; code?: string } | null };
+  const call = jobRowId
+    ? db.rpc(
+        "run_engine_job" as never,
+        { p_run: runId, p_engine: engine, p_row: jobRowId } as never,
+      )
+    : db.rpc("run_engine", { p_run: runId, p_engine: engine });
+  const timeout = new Promise<{ error: { message: string } }>((r) => {
+    timer = setTimeout(() => r({ error: { message: "timeout" } }), ENGINE_TIMEOUT_MS);
+  });
+  const res = (await Promise.race([call, timeout])) as {
+    error: { message: string; code?: string } | null;
+  };
   if (timer) clearTimeout(timer);
   if (res.error) {
     // 5-minute limit: also stop the database query, not just the wait.
-    if (res.error.message === "timeout" && jobRowId) await db.rpc("audit_cancel_job" as never, { p_row: jobRowId } as never);
+    if (res.error.message === "timeout" && jobRowId)
+      await db.rpc("audit_cancel_job" as never, { p_row: jobRowId } as never);
     // Never store/log res.error.message (may contain row values). Fixed code only. 57014 = query cancelled.
-    const code = res.error.message === "timeout" || res.error.code === "57014" ? "ENGINE_TIMEOUT" : codeForSqlState(res.error.code);
-    await db.from("engine_jobs").update({ status: "failed", error: SAFE_CODES[code as keyof typeof SAFE_CODES] ?? code, error_code: code, finished_at: new Date().toISOString() })
-      .eq("run_id", runId).eq("engine", engine);
+    const code =
+      res.error.message === "timeout" || res.error.code === "57014"
+        ? "ENGINE_TIMEOUT"
+        : codeForSqlState(res.error.code);
+    await db
+      .from("engine_jobs")
+      .update({
+        status: "failed",
+        error: SAFE_CODES[code as keyof typeof SAFE_CODES] ?? code,
+        error_code: code,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("run_id", runId)
+      .eq("engine", engine);
     safeLog(code as keyof typeof SAFE_CODES, "engine", { run_id: runId, engine });
     return { status: "failed", code };
   }
-  const { data: job } = await db.from("engine_jobs").select("status,error_code").eq("run_id", runId).eq("engine", engine).single();
-  if (!job || job.status === "failed") return { status: "failed", code: job?.error_code ?? "ENGINE_FAILED" };
+  const { data: job } = await db
+    .from("engine_jobs")
+    .select("status,error_code")
+    .eq("run_id", runId)
+    .eq("engine", engine)
+    .single();
+  if (!job || job.status === "failed")
+    return { status: "failed", code: job?.error_code ?? "ENGINE_FAILED" };
   return { status: job.status === "skipped" ? "skipped" : "done" };
 }
 
@@ -117,78 +188,155 @@ export async function runEngineOnce(db: SupabaseClient, runId: string, engine: s
 type Summary = Record<string, unknown>;
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
-  const top = (p.findings ?? []).slice(0, 5).map((f: any) => ({ title: f.title, severity: f.severity, dollar_impact: Number(f.dollar_impact), fix: f.fix }));
+  const top = (p.findings ?? [])
+    .slice(0, 5)
+    .map((f: any) => ({
+      title: f.title,
+      severity: f.severity,
+      dollar_impact: Number(f.dollar_impact),
+      fix: f.fix,
+    }));
   if (tier === 2) {
-    return { practice: p.meta?.practice, tier: 2, period_start: p.meta?.period_start, period_end: p.meta?.period_end,
-      headline_usd: Number(p.headline?.usd ?? 0), tier2: p.tier2, compliance: p.headline?.compliance ?? {},
-      providers: (p.scorecards ?? []).map((s: any) => ({ name: s.name, accuracy_pct: s.accuracy_pct, band: s.band,
-        overcode_pct: s.overcode_pct, undercode_pct: s.undercode_pct })), top_findings: top };
+    return {
+      practice: p.meta?.practice,
+      tier: 2,
+      period_start: p.meta?.period_start,
+      period_end: p.meta?.period_end,
+      headline_usd: Number(p.headline?.usd ?? 0),
+      tier2: p.tier2,
+      compliance: p.headline?.compliance ?? {},
+      providers: (p.scorecards ?? []).map((s: any) => ({
+        name: s.name,
+        accuracy_pct: s.accuracy_pct,
+        band: s.band,
+        overcode_pct: s.overcode_pct,
+        undercode_pct: s.undercode_pct,
+      })),
+      top_findings: top,
+    };
   }
   const kpi = (k: string) => (p.kpis ?? []).find((x: any) => x.key === k)?.value ?? null;
-  return { practice: p.meta?.practice, tier: 1, period_start: p.meta?.period_start, period_end: p.meta?.period_end,
-    headline_usd: Number(p.headline?.usd ?? 0), buckets: p.headline?.buckets ?? {}, compliance: p.headline?.compliance ?? {},
-    kpis: { denial_rates: (p.denials?.by_payer ?? []).map((d: any) => ({ payer: d.payer, pct: Number(d.denial_rate_lines_pct) })),
-            days_in_ar: kpi("days_in_ar"), net_collection_rate_pct: kpi("net_collection_rate"), ar_over_90_pct: kpi("ar_over_90") },
-    workflow_score: p.workflow?.score ?? null, top_findings: top };
+  return {
+    practice: p.meta?.practice,
+    tier: 1,
+    period_start: p.meta?.period_start,
+    period_end: p.meta?.period_end,
+    headline_usd: Number(p.headline?.usd ?? 0),
+    buckets: p.headline?.buckets ?? {},
+    compliance: p.headline?.compliance ?? {},
+    kpis: {
+      denial_rates: (p.denials?.by_payer ?? []).map((d: any) => ({
+        payer: d.payer,
+        pct: Number(d.denial_rate_lines_pct),
+      })),
+      days_in_ar: kpi("days_in_ar"),
+      net_collection_rate_pct: kpi("net_collection_rate"),
+      ar_over_90_pct: kpi("ar_over_90"),
+    },
+    workflow_score: p.workflow?.score ?? null,
+    top_findings: top,
+  };
 }
 
 function collectNumbers(v: unknown, out: number[] = []): number[] {
   if (typeof v === "number" && Number.isFinite(v)) out.push(v);
-  else if (typeof v === "string") for (const m of v.matchAll(/\d[\d,]*(?:\.\d+)?/g)) out.push(Number(m[0].replace(/,/g, "")));
+  else if (typeof v === "string")
+    for (const m of v.matchAll(/\d[\d,]*(?:\.\d+)?/g)) out.push(Number(m[0].replace(/,/g, "")));
   else if (Array.isArray(v)) v.forEach((x) => collectNumbers(x, out));
   else if (v && typeof v === "object") Object.values(v).forEach((x) => collectNumbers(x, out));
   return out;
 }
-const SAFE_NUMBERS = [1, 2, 3, 5, 7, 10, 30, 35, 50, 60, 90, 96, 100, 120];   // plain-language words (benchmarks, buckets)
+const SAFE_NUMBERS = [1, 2, 3, 5, 7, 10, 30, 35, 50, 60, 90, 96, 100, 120]; // plain-language words (benchmarks, buckets)
 
 export function checkNumbers(text: string, summary: Summary): { ok: boolean; bad: string[] } {
   const allowed = [...collectNumbers(summary), ...SAFE_NUMBERS];
   const bad: string[] = [];
   for (const m of text.matchAll(/\$?\d[\d,]*(?:\.\d+)?%?/g)) {
-    const raw = m[0], n = Number(raw.replace(/[$,%]/g, ""));
-    const decimals = (raw.replace(/[$,%]/g, "").split(".")[1] ?? "").length, f = 10 ** decimals;
-    if (!allowed.some((a) => Math.round(a * f) / f === n || (decimals === 0 && (Math.round(a) === n || Math.trunc(a) === n)))) bad.push(raw);
+    const raw = m[0],
+      n = Number(raw.replace(/[$,%]/g, ""));
+    const decimals = (raw.replace(/[$,%]/g, "").split(".")[1] ?? "").length,
+      f = 10 ** decimals;
+    if (
+      !allowed.some(
+        (a) =>
+          Math.round(a * f) / f === n ||
+          (decimals === 0 && (Math.round(a) === n || Math.trunc(a) === n)),
+      )
+    )
+      bad.push(raw);
   }
   return { ok: bad.length === 0, bad };
 }
 
 const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 const BUCKET_LABEL: Record<string, string> = {
-  recoverable_denials_usd: "denials you can still appeal", preventable_future_denials_usd: "preventable future denials",
-  underpayments_usd: "payer underpayments", aged_ar_at_risk_usd: "old A/R at risk",
-  em_undercoding_usd: "possible E/M undercoding", bundling_denials_avoidable_usd: "avoidable bundling denials",
+  recoverable_denials_usd: "denials you can still appeal",
+  preventable_future_denials_usd: "preventable future denials",
+  underpayments_usd: "payer underpayments",
+  aged_ar_at_risk_usd: "old A/R at risk",
+  em_undercoding_usd: "possible E/M undercoding",
+  bundling_denials_avoidable_usd: "avoidable bundling denials",
 };
 
 export function templateNarrative(s: Summary): { paragraphs: string[]; next_steps: string[] } {
   const comp = (s.compliance ?? {}) as Record<string, number>;
-  const high = Number(comp.high ?? 0) + Number(comp.critical ?? 0), med = Number(comp.medium ?? 0);
-  const steps = [...new Set(((s.top_findings ?? []) as { fix: string | null }[]).map((f) => f.fix).filter((x): x is string => !!x))].slice(0, 3);
+  const high = Number(comp.high ?? 0) + Number(comp.critical ?? 0),
+    med = Number(comp.medium ?? 0);
+  const steps = [
+    ...new Set(
+      ((s.top_findings ?? []) as { fix: string | null }[])
+        .map((f) => f.fix)
+        .filter((x): x is string => !!x),
+    ),
+  ].slice(0, 3);
   if (s.tier === 2) {
     const t = (s.tier2 ?? {}) as Record<string, any>;
     const provs = (s.providers ?? []) as { name: string; accuracy_pct: number; band: string }[];
-    return { paragraphs: [
-      `We reviewed ${t.encounters_sampled ?? 0} sampled encounters for ${s.practice}. Overall coding accuracy was ${t.accuracy_pct ?? 0}%.`,
-      provs.length ? `By provider: ${provs.map((p) => `${p.name} ${p.accuracy_pct}% (${p.band})`).join("; ")}.` : "",
-      `Projected annual missed revenue from undercoding is ${usd(Number(s.headline_usd ?? 0))}. This is illustrative, not a statistically valid extrapolation. ` +
-        (high + med > 0 ? `We also found ${high} high and ${med} medium documentation risk items; these are screening results, not an overpayment determination.` : ""),
-    ].filter(Boolean), next_steps: steps };
+    return {
+      paragraphs: [
+        `We reviewed ${t.encounters_sampled ?? 0} sampled encounters for ${s.practice}. Overall coding accuracy was ${t.accuracy_pct ?? 0}%.`,
+        provs.length
+          ? `By provider: ${provs.map((p) => `${p.name} ${p.accuracy_pct}% (${p.band})`).join("; ")}.`
+          : "",
+        `Projected annual missed revenue from undercoding is ${usd(Number(s.headline_usd ?? 0))}. This is illustrative, not a statistically valid extrapolation. ` +
+          (high + med > 0
+            ? `We also found ${high} high and ${med} medium documentation risk items; these are screening results, not an overpayment determination.`
+            : ""),
+      ].filter(Boolean),
+      next_steps: steps,
+    };
   }
   const buckets = (s.buckets ?? {}) as Record<string, number>;
-  const top = Object.entries(buckets).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const top = Object.entries(buckets)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
   const k = (s.kpis ?? {}) as Record<string, any>;
   const worst = [...(k.denial_rates ?? [])].sort((a: any, b: any) => b.pct - a.pct)[0];
-  const p1 = `We found an estimated ${usd(Number(s.headline_usd ?? 0))} in annual revenue opportunity for ${s.practice}. ` +
-    (top.length ? `The largest areas are ${top.map(([key, v]) => `${BUCKET_LABEL[key] ?? key} (${usd(v)})`).join(", ")}. ` : "") +
+  const p1 =
+    `We found an estimated ${usd(Number(s.headline_usd ?? 0))} in annual revenue opportunity for ${s.practice}. ` +
+    (top.length
+      ? `The largest areas are ${top.map(([key, v]) => `${BUCKET_LABEL[key] ?? key} (${usd(v)})`).join(", ")}. `
+      : "") +
     "All amounts are estimates based on the data you provided.";
   const kp: string[] = [];
   if (worst) kp.push(`${worst.payer} has the highest denial rate at ${worst.pct}%`);
-  if (k.days_in_ar !== null && k.days_in_ar !== undefined) kp.push(`days in A/R is ${k.days_in_ar}`);
-  if (k.net_collection_rate_pct !== null && k.net_collection_rate_pct !== undefined) kp.push(`the net collection rate is ${k.net_collection_rate_pct}%`);
-  if (k.ar_over_90_pct !== null && k.ar_over_90_pct !== undefined) kp.push(`${k.ar_over_90_pct}% of A/R is over 90 days old`);
-  const p3 = high + med > 0
-    ? `We also flagged ${high} high and ${med} medium compliance items. These are screening results, not a finding of overpayment, and are shown separately from the revenue amount.`
-    : "No compliance items were flagged in this screening.";
-  return { paragraphs: [p1, kp.length ? `On revenue cycle health, ${kp.join(", ")}.` : "", p3].filter(Boolean), next_steps: steps };
+  if (k.days_in_ar !== null && k.days_in_ar !== undefined)
+    kp.push(`days in A/R is ${k.days_in_ar}`);
+  if (k.net_collection_rate_pct !== null && k.net_collection_rate_pct !== undefined)
+    kp.push(`the net collection rate is ${k.net_collection_rate_pct}%`);
+  if (k.ar_over_90_pct !== null && k.ar_over_90_pct !== undefined)
+    kp.push(`${k.ar_over_90_pct}% of A/R is over 90 days old`);
+  const p3 =
+    high + med > 0
+      ? `We also flagged ${high} high and ${med} medium compliance items. These are screening results, not a finding of overpayment, and are shown separately from the revenue amount.`
+      : "No compliance items were flagged in this screening.";
+  return {
+    paragraphs: [p1, kp.length ? `On revenue cycle health, ${kp.join(", ")}.` : "", p3].filter(
+      Boolean,
+    ),
+    next_steps: steps,
+  };
 }
 
 const FALLBACK_PROMPT = `You write the executive summary of a medical billing audit report for a practice manager.
@@ -196,35 +344,70 @@ Use ONLY the numbers in the JSON you are given; never calculate or invent number
 Compliance items are screening results, never overpayments. Return JSON only: {"paragraphs": ["..."], "next_steps": ["...", "...", "..."]}`;
 
 async function callClaude(system: string, summary: Summary, apiKey: string, model: string) {
-  const { guardDisclosure } = await import('./_shared/disclosure.server');
-  await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, 'ai');
-  const body = { model, max_tokens: 900, temperature: 0, system,
-    messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }] };
-  let res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST",
-    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify(body) });
-  if (res.status === 400) {   // some models reject temperature
+  const { guardDisclosure } = await import("./_shared/disclosure.server");
+  await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
+  const body = {
+    model,
+    max_tokens: 900,
+    temperature: 0,
+    system,
+    messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }],
+  };
+  let res = await fetch(
+    `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+    {
+      method: "POST",
+      headers: {
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+  if (res.status === 400) {
+    // some models reject temperature
     const { temperature: _t, ...rest } = body;
-    res = await fetch(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST",
-      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify(rest) });
+    res = await fetch(
+      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(rest),
+      },
+    );
   }
-  { const { recordOp } = await import('./_shared/ops-events.server'); await recordOp('ai_narrative', res.ok, res.ok ? undefined : `HTTP_${res.status}`); }
+  {
+    const { recordOp } = await import("./_shared/ops-events.server");
+    await recordOp("ai_narrative", res.ok, res.ok ? undefined : `HTTP_${res.status}`);
+  }
   if (!res.ok) throw new Error(`Claude API ${res.status}`);
   const data = await res.json();
-  const text = (data.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
+  const text = (data.content ?? [])
+    .filter((c: { type: string }) => c.type === "text")
+    .map((c: { text: string }) => c.text)
+    .join("");
   const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  if (!Array.isArray(j.paragraphs) || !Array.isArray(j.next_steps)) throw new Error("Invalid JSON shape");
+  if (!Array.isArray(j.paragraphs) || !Array.isArray(j.next_steps))
+    throw new Error("Invalid JSON shape");
   return { paragraphs: j.paragraphs.map(String), next_steps: j.next_steps.map(String).slice(0, 3) };
 }
 
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
-const PIN_RULE = (display: string) => `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
+const PIN_RULE = (display: string) =>
+  `\n\nThe total revenue opportunity shown on the report is exactly ${display}. ` +
   `Your first paragraph must state the total as "${display}" (whole dollars, no cents), and you must never state any other total or sum the areas yourself. ` +
   `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54). ` +
   `Use only numbers that appear in the data you are given; never add, subtract, combine, or estimate numbers, and never state counts or percentages that are not in the data.`;
 
 function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
   const display = usd(headline);
-  const cents = "$" + headline.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cents =
+    "$" + headline.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fix = (t: string) => t.split(cents).join(display);
   const out = { paragraphs: ai.paragraphs.map(fix), next_steps: ai.next_steps.map(fix) };
   return { ...out, pinned: (out.paragraphs[0] ?? "").includes(display) };
@@ -234,26 +417,50 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
   const summary = summaryFor(payload);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
-  const { data: prompt } = await db.from("prompt_versions").select("id,version,body,model").eq("task", "narrative").eq("is_active", true).maybeSingle();
+  const prompt = await activePrompt(db, "narrative");
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = DEFAULT_NARRATIVE_MODEL;
+  const model = prompt?.model;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
-  if (apiKey) {
+  if (apiKey && prompt && model) {
     const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
-      .map((n) => Math.round(n * 100) / 100).sort((a, b) => a - b).join(", ");
+      .map((n) => Math.round(n * 100) / 100)
+      .sort((a, b) => a - b)
+      .join(", ");
     const allowedRule = `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;
-    for (let i = 0; i < 2; i++) {             // first try + one retry
+    for (let i = 0; i < 2; i++) {
+      // first try + one retry
       try {
-        const raw = await callClaude((prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)) + allowedRule, summary, apiKey, model);
+        const raw = await callClaude(
+          (prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)) + allowedRule,
+          summary,
+          apiKey,
+          model,
+        );
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
         const ok = check.ok && ai.pinned;
         attempts.push({ ok, bad: ai.pinned ? check.bad : [...check.bad, "headline_missing"] });
-        if (ok) return { paragraphs: ai.paragraphs, next_steps: ai.next_steps, source: "claude", model, prompt_version: prompt?.version ?? null, number_check: attempts };
-      } catch (e) { attempts.push({ ok: false, error: "DEPENDENCY_UNAVAILABLE" }); }
+        if (ok)
+          return {
+            paragraphs: ai.paragraphs,
+            next_steps: ai.next_steps,
+            source: "claude",
+            model,
+            prompt_version: prompt?.version ?? null,
+            number_check: attempts,
+          };
+      } catch (e) {
+        attempts.push({ ok: false, error: "DEPENDENCY_UNAVAILABLE" });
+      }
     }
   }
-  return { ...templateNarrative(summary), source: "template", model: null, prompt_version: null, number_check: attempts };
+  return {
+    ...templateNarrative(summary),
+    source: "template",
+    model: null,
+    prompt_version: null,
+    number_check: attempts,
+  };
 }
 
 // ---------------------------------------------------------------------
@@ -261,14 +468,31 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
 // ---------------------------------------------------------------------
 async function callFunction(name: string, body: unknown) {
   try {
-    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${name}`, { method: "POST", signal: AbortSignal.timeout(20000),
-      headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body) });
-  } catch { safeLog("DEPENDENCY_UNAVAILABLE", `call_${name.replace(/-/g, "_")}`); }
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${name}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    safeLog("DEPENDENCY_UNAVAILABLE", `call_${name.replace(/-/g, "_")}`);
+  }
 }
 
-export async function publish(db: SupabaseClient, runId: string, changeNote: string | null, actor: string | null) {
-  const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
+export async function publish(
+  db: SupabaseClient,
+  runId: string,
+  changeNote: string | null,
+  actor: string | null,
+) {
+  const { data: run } = await db
+    .from("audit_runs")
+    .select("id,org_id,tier,status")
+    .eq("id", runId)
+    .single();
   if (!run) throw new Error("NOT_FOUND");
   // Tier 2 first publish after QA scoring: idempotency lock (migration 0018).
   // Two simultaneous requests -> only one inserts the lock row and builds a version.
@@ -277,9 +501,18 @@ export async function publish(db: SupabaseClient, runId: string, changeNote: str
     const lock = await db.from("report_publish_locks").insert({ run_id: runId, claimed_by: actor });
     if (lock.error) {
       if (lock.error.code !== "23505") throw new Error(codeForSqlState(lock.error.code));
-      const { data: latest } = await db.from("reports").select("id,version").eq("run_id", runId)
-        .order("version", { ascending: false }).limit(1).maybeSingle();
-      return { already_published: true, report_id: latest?.id ?? null, version: latest?.version ?? null };
+      const { data: latest } = await db
+        .from("reports")
+        .select("id,version")
+        .eq("run_id", runId)
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return {
+        already_published: true,
+        report_id: latest?.id ?? null,
+        version: latest?.version ?? null,
+      };
     }
     tier2Lock = true;
   }
@@ -292,45 +525,111 @@ export async function publish(db: SupabaseClient, runId: string, changeNote: str
   }
 }
 
-async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: number }, runId: string, changeNote: string | null, actor: string | null, narrative?: Payload) {
+async function buildAndSave(
+  db: SupabaseClient,
+  run: { org_id: string; tier: number },
+  runId: string,
+  changeNote: string | null,
+  actor: string | null,
+  narrative?: Payload,
+) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
-  payload.narrative = narrative ?? await narrate(db, payload);
+  payload.narrative = narrative ?? (await narrate(db, payload));
   // Quick Wins: deterministic top-5 from the same findings; flag-gated, never changes totals.
   const qwFlag = await db.rpc("feature_enabled", { p_flag: "quick_wins", p_org: run.org_id });
-  const wins = qwFlag.data === true ? computeQuickWins((payload.findings as Finding[] | undefined) ?? []) : [];
+  const wins =
+    qwFlag.data === true ? computeQuickWins((payload.findings as Finding[] | undefined) ?? []) : [];
   payload.quick_wins = quickWinsPayload(wins);
   const { data: hold } = await db.rpc("run_hold_reason", { p_run: runId });
-  const { data: prev } = await db.from("reports").select("version").eq("run_id", runId).order("version", { ascending: false }).limit(1);
+  const { data: prev } = await db
+    .from("reports")
+    .select("version")
+    .eq("run_id", runId)
+    .order("version", { ascending: false })
+    .limit(1);
   const now = new Date().toISOString();
-  const ins = await db.from("reports").insert({ run_id: runId, org_id: run.org_id, version: (prev?.[0]?.version ?? 0) + 1, payload, quick_wins: payload.quick_wins,
-    published_at: hold ? null : now, hold_reason: hold ?? null, change_note: changeNote, published_by: actor }).select("id,version").single();
+  const ins = await db
+    .from("reports")
+    .insert({
+      run_id: runId,
+      org_id: run.org_id,
+      version: (prev?.[0]?.version ?? 0) + 1,
+      payload,
+      quick_wins: payload.quick_wins,
+      published_at: hold ? null : now,
+      hold_reason: hold ?? null,
+      change_note: changeNote,
+      published_by: actor,
+    })
+    .select("id,version")
+    .single();
   if (ins.error) throw new Error(codeForSqlState(ins.error.code));
   if (!hold) {
     // older published versions stay (versioned) but only the newest is shown
-    const historyFlag = await db.rpc('feature_enabled', { p_flag: 'report_history', p_org: run.org_id });
-    const supersede = await db.from("reports").update({ unpublished_at: now, ...(historyFlag.data === true ? { superseded_at: now } : {}) }).eq("run_id", runId).lt("version", ins.data.version).is("unpublished_at", null).not('published_at', 'is', null);
+    const historyFlag = await db.rpc("feature_enabled", {
+      p_flag: "report_history",
+      p_org: run.org_id,
+    });
+    const supersede = await db
+      .from("reports")
+      .update({ unpublished_at: now, ...(historyFlag.data === true ? { superseded_at: now } : {}) })
+      .eq("run_id", runId)
+      .lt("version", ins.data.version)
+      .is("unpublished_at", null)
+      .not("published_at", "is", null);
     if (supersede.error) throw new Error(codeForSqlState(supersede.error.code));
   }
-  await db.from("audit_runs").update({ status: hold ? "qa_pending" : "complete", finished_at: hold ? null : now }).eq("id", runId);
+  await db
+    .from("audit_runs")
+    .update({ status: hold ? "qa_pending" : "complete", finished_at: hold ? null : now })
+    .eq("id", runId);
   if (!hold) {
     const next = run.tier === 2 ? "tier2_delivered" : "report_delivered";
-    const { data: org } = await db.from("organizations").select("lead_status").eq("id", run.org_id).single();
-    const order = ["signed_up", "baa_signed", "data_uploaded", "report_delivered", "call_booked", "tier2_requested", "tier2_delivered"];
+    const { data: org } = await db
+      .from("organizations")
+      .select("lead_status")
+      .eq("id", run.org_id)
+      .single();
+    const order = [
+      "signed_up",
+      "baa_signed",
+      "data_uploaded",
+      "report_delivered",
+      "call_booked",
+      "tier2_requested",
+      "tier2_delivered",
+    ];
     if (order.indexOf(org?.lead_status ?? "") < order.indexOf(next)) {
       await db.from("organizations").update({ lead_status: next }).eq("id", run.org_id);
     }
   }
-  await db.from("audit_log").insert({ actor_id: actor, org_id: run.org_id, action: hold ? "hold_report" : "publish_report",
-    entity: "reports", entity_id: ins.data.id });
+  await db
+    .from("audit_log")
+    .insert({
+      actor_id: actor,
+      org_id: run.org_id,
+      action: hold ? "hold_report" : "publish_report",
+      entity: "reports",
+      entity_id: ins.data.id,
+    });
   if (!hold) {
     // Monthly monitoring: Zoho tasks for high alerts are created only once the month's report is published.
-    try { const { publishMonitoringFollowUps } = await import("./monitoring.server"); await publishMonitoringFollowUps(db, runId); }
-    catch { safeLog("DEPENDENCY_UNAVAILABLE", "monitoring_followups"); }
+    try {
+      const { publishMonitoringFollowUps } = await import("./monitoring.server");
+      await publishMonitoringFollowUps(db, runId);
+    } catch {
+      safeLog("DEPENDENCY_UNAVAILABLE", "monitoring_followups");
+    }
   }
   await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
-  return { report_id: ins.data.id, version: ins.data.version, held: !!hold, narrative_source: payload.narrative.source };
+  return {
+    report_id: ins.data.id,
+    version: ins.data.version,
+    held: !!hold,
+    narrative_source: payload.narrative.source,
+  };
 }
 
 /** Queue step "_narrative": build the payload and write the summary (stored on the job row). */
@@ -341,17 +640,37 @@ export async function buildNarrative(db: SupabaseClient, runId: string) {
 }
 
 /** Queue step "_publish": idempotent - skips when a newer version already exists. */
-export async function publishQueued(db: SupabaseClient, runId: string, baseVersion: number, narrative: Payload | undefined) {
-  const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
+export async function publishQueued(
+  db: SupabaseClient,
+  runId: string,
+  baseVersion: number,
+  narrative: Payload | undefined,
+) {
+  const { data: run } = await db
+    .from("audit_runs")
+    .select("id,org_id,tier,status")
+    .eq("id", runId)
+    .single();
   if (!run) throw new Error("NOT_FOUND");
-  const { data: latest } = await db.from("reports").select("id,version").eq("run_id", runId).order("version", { ascending: false }).limit(1).maybeSingle();
-  if (latest && latest.version > baseVersion) return { already_published: true, report_id: latest.id, version: latest.version };
+  const { data: latest } = await db
+    .from("reports")
+    .select("id,version")
+    .eq("run_id", runId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (latest && latest.version > baseVersion)
+    return { already_published: true, report_id: latest.id, version: latest.version };
   return buildAndSave(db, run, runId, null, null, narrative);
 }
 
 /** Tier 1 start / restart / admin re-run / resume: hand the run to the audit job queue. */
 export async function runAudit(db: SupabaseClient, runId: string) {
-  const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
+  const { data: run } = await db
+    .from("audit_runs")
+    .select("id,org_id,tier,status")
+    .eq("id", runId)
+    .single();
   if (!run || run.tier !== 1) throw new Error("NOT_FOUND");
   if (!["queued", "running", "failed"].includes(run.status)) return { status: run.status };
   const q = await db.rpc("enqueue_audit_run", { p_run: runId });
@@ -363,34 +682,57 @@ export async function runAudit(db: SupabaseClient, runId: string) {
 // ---------------------------------------------------------------------
 // 5. HTTP handler
 // ---------------------------------------------------------------------
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-               "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), {
+    status: s,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
 
 // Service-role only. Browsers go through `audit-action`, which checks role/org first.
 export async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL")!,
+    serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!serviceKey || token !== serviceKey) return json(safeBody("FORBIDDEN"), 403);
-  let body: { run_id?: string; action?: string; change_note?: string | null; actor_id?: string | null };
-  try { body = await req.json(); } catch { return json(safeBody("VALIDATION_FAILED"), 400); }
-  if (!body.run_id || !/^[0-9a-f-]{36}$/i.test(body.run_id)) return json(safeBody("VALIDATION_FAILED"), 400);
+  let body: {
+    run_id?: string;
+    action?: string;
+    change_note?: string | null;
+    actor_id?: string | null;
+  };
+  try {
+    body = await req.json();
+  } catch {
+    return json(safeBody("VALIDATION_FAILED"), 400);
+  }
+  if (!body.run_id || !/^[0-9a-f-]{36}$/i.test(body.run_id))
+    return json(safeBody("VALIDATION_FAILED"), 400);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const actor = body.actor_id && /^[0-9a-f-]{36}$/i.test(body.actor_id) ? body.actor_id : null;
 
-  const work = body.action === "publish"
-    ? publish(db, body.run_id, body.change_note ?? null, actor)
-    : runAudit(db, body.run_id);
+  const work =
+    body.action === "publish"
+      ? publish(db, body.run_id, body.change_note ?? null, actor)
+      : runAudit(db, body.run_id);
   const safe = work.catch(async (e) => {
     const raw = e instanceof Error ? e.message : "";
-    const code = raw in SAFE_CODES ? raw as keyof typeof SAFE_CODES : "INTERNAL_ERROR";   // never log raw text
+    const code = raw in SAFE_CODES ? (raw as keyof typeof SAFE_CODES) : "INTERNAL_ERROR"; // never log raw text
     safeLog(code, "run_audit", { run_id: body.run_id });
     await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
     return safeBody(code);
   });
-  const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
-  if (rt && body.action !== "publish") { rt.waitUntil(safe); return json({ status: "started" }, 202); }
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })
+    .EdgeRuntime;
+  if (rt && body.action !== "publish") {
+    rt.waitUntil(safe);
+    return json({ status: "started" }, 202);
+  }
   return json(await safe);
 }
 

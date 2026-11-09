@@ -17,14 +17,16 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import { StepUpProvider } from "@/components/security/StepUpProvider";
-import { Toaster } from 'sonner';
+import { Toaster } from "sonner";
 import { EnvBanner } from "@/components/layout/EnvBanner";
 import { THEME_PREPAINT_SCRIPT } from "@/lib/theme-prepaint";
 import { installBrowserErrorTracking, reportBrowserError } from "@/lib/observability/browser";
 import { enforceTagScope } from "@/lib/tracking";
 
 function NotFoundComponent() {
-  useEffect(() => { document.title = "Page not found · REVLENS"; }, []);
+  useEffect(() => {
+    document.title = "Page not found · REVLENS";
+  }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -91,10 +93,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "REVLENS · Free Revenue Cycle Audit" },
-      { name: "description", content: "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit." },
+      {
+        name: "description",
+        content:
+          "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
+      },
       { name: "author", content: "REVLENS by UControl Billing" },
       { property: "og:title", content: "REVLENS · Free Revenue Cycle Audit" },
-      { property: "og:description", content: "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit." },
+      {
+        property: "og:description",
+        content:
+          "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -105,10 +115,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "stylesheet", href: workspaceCss },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+      },
       { rel: "icon", href: "/favicon.png?v=revlens", type: "image/png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Source+Serif+4:wght@600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Source+Serif+4:wght@600;700&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -134,16 +150,24 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => { installBrowserErrorTracking(); }, []);
+  useEffect(() => {
+    installBrowserErrorTracking();
+  }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  useEffect(() => { enforceTagScope(pathname); }, [pathname]);
+  useEffect(() => {
+    enforceTagScope(pathname);
+  }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
         <ThemeProvider>
-          <StepUpProvider><EnvBanner /><Outlet /><Toaster className="unified-toaster" /></StepUpProvider>
+          <StepUpProvider>
+            <EnvBanner />
+            <Outlet />
+            <Toaster className="unified-toaster" />
+          </StepUpProvider>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

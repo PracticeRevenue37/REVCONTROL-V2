@@ -3,20 +3,74 @@ import { demoHearingFacts, demoHearingReport } from "../src/data/demoHearingRepo
 
 const reportText = JSON.stringify(demoHearingReport);
 const retiredIdentifiers = [
-  "Bayview Hearing Associates", "BVHA", "Clearwave Hearing", "Sandhu", "Lorenz", "Purcell", "Palmer", "Keane", "Jordan",
-  "Quillfeather", "Brambleton", "Thistlewood", "Marigold", "Fernwhistle", "Larkspur", "Applewhite", "Copperfield",
-  "Duskmoor", "Embervale", "Foxglove", "Glimmerton", "Hollowell", "Ivorydale", "Juniperly", "Kestrelton",
-  "Lindenfall", "Moonbrook", "Nettlefield", "Oakhollow", "Pebblestone", "Quartzby", "Rosewater", "Silverbirch",
-  "Tumbleweed", "Underhill", "Violetmere", "Willowmere", "Yarrowby", "Zephyrton", "Ashgrove", "Birchwick",
-  "Cinderfell", "Driftwood", "Elderberry", "Frostvale", "Goldfinch", "Hazelwick", "Inkwell", "Jasperton",
-  "Kettleby", "Lanternfield", "Meadowlark", "Northwind", "Orchardly", "Umberly", "(631) 652-3106", "37 Grand Blvd",
+  "Bayview Hearing Associates",
+  "BVHA",
+  "Clearwave Hearing",
+  "Sandhu",
+  "Lorenz",
+  "Purcell",
+  "Palmer",
+  "Keane",
+  "Jordan",
+  "Quillfeather",
+  "Brambleton",
+  "Thistlewood",
+  "Marigold",
+  "Fernwhistle",
+  "Larkspur",
+  "Applewhite",
+  "Copperfield",
+  "Duskmoor",
+  "Embervale",
+  "Foxglove",
+  "Glimmerton",
+  "Hollowell",
+  "Ivorydale",
+  "Juniperly",
+  "Kestrelton",
+  "Lindenfall",
+  "Moonbrook",
+  "Nettlefield",
+  "Oakhollow",
+  "Pebblestone",
+  "Quartzby",
+  "Rosewater",
+  "Silverbirch",
+  "Tumbleweed",
+  "Underhill",
+  "Violetmere",
+  "Willowmere",
+  "Yarrowby",
+  "Zephyrton",
+  "Ashgrove",
+  "Birchwick",
+  "Cinderfell",
+  "Driftwood",
+  "Elderberry",
+  "Frostvale",
+  "Goldfinch",
+  "Hazelwick",
+  "Inkwell",
+  "Jasperton",
+  "Kettleby",
+  "Lanternfield",
+  "Meadowlark",
+  "Northwind",
+  "Orchardly",
+  "Umberly",
+  "(631) 652-3106",
+  "37 Grand Blvd",
 ];
 
 describe("fully synthetic hearing sample report", () => {
   it("uses 38 independent claim rows with bounded amounts and 2024–2026 dates", () => {
     expect(demoHearingFacts.claimCount).toBe(38);
-    expect(demoHearingFacts.claimAmounts.every((amount) => amount >= 900 && amount <= 7500)).toBe(true);
-    expect(demoHearingFacts.claimDates.every((date) => /\/(2024|2025|2026)$/.test(date))).toBe(true);
+    expect(demoHearingFacts.claimAmounts.every((amount) => amount >= 900 && amount <= 7500)).toBe(
+      true,
+    );
+    expect(demoHearingFacts.claimDates.every((date) => /\/(2024|2025|2026)$/.test(date))).toBe(
+      true,
+    );
     expect(new Set(demoHearingFacts.claimNames).size).toBe(38);
   });
 

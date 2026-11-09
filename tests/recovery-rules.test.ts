@@ -8,6 +8,11 @@ describe("recovery ledger status rules", () => {
     expect(NEXT_STATUS.not_pursued).toEqual(["in_progress"]);
   });
   it("identified lines can move to every other status", () => {
-    expect(NEXT_STATUS.identified.sort()).toEqual(["in_progress", "not_pursued", "recovered", "written_off"]);
+    expect(NEXT_STATUS.identified.sort()).toEqual([
+      "in_progress",
+      "not_pursued",
+      "recovered",
+      "written_off",
+    ]);
   });
 });

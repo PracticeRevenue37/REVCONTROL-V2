@@ -33,32 +33,44 @@ Dollar figures in reports are estimates only, not a determination of overpayment
 
 ${PAGES}`;
 
-const text = (msg: string, status = 400) => new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+const text = (msg: string, status = 400) =>
+  new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 /** Keeps only user lines; browser-sent assistant/system lines are dropped because only the server writes replies. */
 export function sanitizeMessages(input: unknown): UIMessage[] {
   if (!Array.isArray(input)) return [];
   return input.flatMap((m: any, i: number) => {
     if (!m || m.role !== "user") return [];
-    const parts = (Array.isArray(m.parts) ? m.parts : []).filter((p: any) => p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"))
-      .map((p: any) => p.type === "text" ? { type: "text" as const, text: p.text } : p);
-    return [{ id: typeof m.id === "string" ? m.id.slice(0, 100) : `m${i}`, role: "user", parts } as UIMessage];
+    const parts = (Array.isArray(m.parts) ? m.parts : [])
+      .filter((p: any) => p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"))
+      .map((p: any) => (p.type === "text" ? { type: "text" as const, text: p.text } : p));
+    return [
+      {
+        id: typeof m.id === "string" ? m.id.slice(0, 100) : `m${i}`,
+        role: "user",
+        parts,
+      } as UIMessage,
+    ];
   });
 }
 
 function validate(messages: UIMessage[]): string | null {
   if (!Array.isArray(messages) || !messages.length) return "Please type a question.";
-  if (messages.length > MAX_MESSAGES) return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
+  if (messages.length > MAX_MESSAGES)
+    return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
   for (const m of messages) {
     const parts = m.parts ?? [];
     const chars = parts.reduce((n, p) => n + (p.type === "text" ? p.text.length : 0), 0);
-    if (chars > MAX_CHARS) return `Each message can be at most ${MAX_CHARS} characters. Please shorten it.`;
+    if (chars > MAX_CHARS)
+      return `Each message can be at most ${MAX_CHARS} characters. Please shorten it.`;
     const files = parts.filter((p) => p.type === "file") as { mediaType?: string; url?: string }[];
     if (files.length > 1) return "Please send one screenshot per message.";
     for (const f of files) {
-      if (!IMAGE_TYPES.includes(String(f.mediaType).toLowerCase())) return "Only PNG, JPG or WEBP screenshots are supported.";
+      if (!IMAGE_TYPES.includes(String(f.mediaType).toLowerCase()))
+        return "Only PNG, JPG or WEBP screenshots are supported.";
       const b64 = String(f.url ?? "").split(",")[1] ?? "";
-      if (b64.length * 0.75 > MAX_IMAGE_BYTES) return "Screenshots can be at most 4 MB. Please crop or resize it.";
+      if (b64.length * 0.75 > MAX_IMAGE_BYTES)
+        return "Screenshots can be at most 4 MB. Please crop or resize it.";
     }
   }
   return null;
@@ -66,8 +78,11 @@ function validate(messages: UIMessage[]): string | null {
 
 /** Reads the caller's own progress with their token (RLS applies). Only counts and statuses — never patient data. */
 async function progress(token: string): Promise<{ userId: string | null; summary: string }> {
-  const url = process.env["SUPABASE_URL"] ?? (import.meta.env.VITE_SUPABASE_URL as string | undefined);
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined);
+  const url =
+    process.env["SUPABASE_URL"] ?? (import.meta.env.VITE_SUPABASE_URL as string | undefined);
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined);
   if (!url || !key) return { userId: null, summary: "" };
   const db = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -76,22 +91,36 @@ async function progress(token: string): Promise<{ userId: string | null; summary
   const { data: u } = await db.auth.getUser(token);
   if (!u.user) return { userId: null, summary: "" };
   const [ctx, ob, files, run] = await Promise.all([
-    db.rpc("my_context"), db.rpc("onboarding_status"),
+    db.rpc("my_context"),
+    db.rpc("onboarding_status"),
     db.from("files").select("detected_type,status").is("parent_file_id", null).limit(50),
-    db.from("audit_runs").select("tier,status,created_at").order("created_at", { ascending: false }).limit(1),
+    db
+      .from("audit_runs")
+      .select("tier,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(1),
   ]);
   const c = (ctx.data ?? {}) as { role?: string; org_name?: string };
   const o = (ob.data ?? {}) as Record<string, boolean>;
   const yn = (b: unknown) => (b ? "done" : "not done");
   const fileList = (files.data ?? []) as { detected_type: string | null; status: string }[];
-  const byStatus = fileList.reduce<Record<string, number>>((m, f) => ((m[f.status] = (m[f.status] ?? 0) + 1), m), {});
+  const byStatus = fileList.reduce<Record<string, number>>(
+    (m, f) => ((m[f.status] = (m[f.status] ?? 0) + 1), m),
+    {},
+  );
   const types = [...new Set(fileList.map((f) => f.detected_type).filter(Boolean))].join(", ");
   const latest = (run.data ?? [])[0] as { tier: number; status: string } | undefined;
   const summary = `User progress (from the app, not from the user):
 - Role: ${c.role ?? "unknown"}; practice: ${c.org_name ?? "unknown"}
 - Practice profile: ${yn(o["profile"])}; locations: ${yn(o["locations"])}; providers: ${yn(o["providers"])}; payers: ${yn(o["payers"])}
 - BAA signed: ${o["baa"] ? "yes" : "NO — uploads are blocked until the practice owner signs it at /app/baa"}
-- Files uploaded: ${fileList.length}${fileList.length ? ` (${Object.entries(byStatus).map(([s, n]) => `${n} ${s}`).join(", ")}; types: ${types || "unknown"})` : ""}; required uploads complete: ${o["upload"] ? "yes" : "no"}
+- Files uploaded: ${fileList.length}${
+    fileList.length
+      ? ` (${Object.entries(byStatus)
+          .map(([s, n]) => `${n} ${s}`)
+          .join(", ")}; types: ${types || "unknown"})`
+      : ""
+  }; required uploads complete: ${o["upload"] ? "yes" : "no"}
 - Workflow questions: ${yn(o["questionnaire"])}
 - Latest audit: ${latest ? `Tier ${latest.tier}, status ${latest.status}` : "none started yet"}`;
   return { userId: u.user.id, summary };
@@ -101,54 +130,116 @@ export const Route = createFileRoute("/api/assistant")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { authenticatedSecurity, takeRate, requestIp, securityHash } = await import('@/backend/fns/_shared/security.server');
+        const { authenticatedSecurity, takeRate, requestIp, securityHash } =
+          await import("@/backend/fns/_shared/security.server");
         const caller = await authenticatedSecurity(request).catch(() => null);
-        if (!caller) return text('Please sign in again.', 401);
+        if (!caller) return text("Please sign in again.", 401);
         const ipHash = await securityHash(`ip:${requestIp(request)}`).catch(() => null);
-        if (!ipHash || !await takeRate(`chat:ip:${ipHash}`, 80, 3600) || !await takeRate(`chat:user:${caller.user.id}`, 40, 3600)) return text('Please try again later.', 429);
+        if (
+          !ipHash ||
+          !(await takeRate(`chat:ip:${ipHash}`, 80, 3600)) ||
+          !(await takeRate(`chat:user:${caller.user.id}`, 40, 3600))
+        )
+          return text("Please try again later.", 429);
         const auth = request.headers.get("authorization");
         if (!auth?.startsWith("Bearer ")) return text("Please sign in again.", 401);
-        const { userId, summary } = await progress(auth.slice(7)).catch(() => ({ userId: null, summary: "" }));
+        const { userId, summary } = await progress(auth.slice(7)).catch(() => ({
+          userId: null,
+          summary: "",
+        }));
         if (!userId) return text("Please sign in again.", 401);
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) return text("Assistant is not configured.", 500);
         {
           // Admin Control Center pause switch (stored server-side; read with the service client).
-          const { supabaseAdmin: settingsDb } = await import("@/integrations/supabase/client.server");
-          const { data: pause } = await settingsDb.from("engine_settings").select("value").eq("key", "assistant.paused").maybeSingle();
-          if (pause?.value === true) return text("The Audit Guide is paused by the REVLENS team. Please use Support for help.", 503);
+          const { supabaseAdmin: settingsDb } =
+            await import("@/integrations/supabase/client.server");
+          const { data: pause } = await settingsDb
+            .from("engine_settings")
+            .select("value")
+            .eq("key", "assistant.paused")
+            .maybeSingle();
+          if (pause?.value === true)
+            return text(
+              "The Audit Guide is paused by the REVLENS team. Please use Support for help.",
+              503,
+            );
         }
 
         const body = (await request.json().catch(() => ({}))) as { messages?: unknown };
         const messages = sanitizeMessages(body.messages);
         const bad = validate(messages);
         if (bad) return text(bad, 400);
-        const { guardDisclosure } = await import('@/backend/fns/_shared/disclosure.server');
+        const { guardDisclosure } = await import("@/backend/fns/_shared/disclosure.server");
         // Screenshots cannot be reliably de-identified server-side without approved OCR.
-        if (messages.some(m => m.parts?.some(p => p.type === 'file'))) return text('For privacy, screenshots are unavailable. Describe the issue without patient details.', 400);
+        if (messages.some((m) => m.parts?.some((p) => p.type === "file")))
+          return text(
+            "For privacy, screenshots are unavailable. Describe the issue without patient details.",
+            400,
+          );
         try {
-          await guardDisclosure(messages.flatMap(m => m.parts?.filter(p => p.type === 'text').map(p => p.type === 'text' ? p.text : '') ?? []).join('\n'), 'ai');
-        } catch { return text('Remove patient details before sending your question.', 400); }
+          await guardDisclosure(
+            messages
+              .flatMap(
+                (m) =>
+                  m.parts
+                    ?.filter((p) => p.type === "text")
+                    .map((p) => (p.type === "text" ? p.text : "")) ?? [],
+              )
+              .join("\n"),
+            "ai",
+          );
+        } catch {
+          return text("Remove patient details before sending your question.", 400);
+        }
 
         // Hourly limit, counted and written on the server only (service role).
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const since = new Date(Date.now() - 3600_000).toISOString();
-        const { count, error: cErr } = await supabaseAdmin.from("assistant_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
-        if (cErr) { console.error("[assistant] usage count failed", cErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
-        if ((count ?? 0) >= HOURLY_LIMIT) return text("You've reached the hourly limit, please try again later", 429);
+        const { count, error: cErr } = await supabaseAdmin
+          .from("assistant_usage")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .gte("created_at", since);
+        if (cErr) {
+          console.error("[assistant] usage count failed", cErr.code);
+          return text("Sorry, the assistant could not answer. Please try again.", 500);
+        }
+        if ((count ?? 0) >= HOURLY_LIMIT)
+          return text("You've reached the hourly limit, please try again later", 429);
         // Plan daily limit (admin setting chat_per_day; null = unlimited for staff). Rolling 24 hours.
         {
-          const { data: daily, error: lErr } = await supabaseAdmin.rpc("assistant_daily_limit", { p_user: userId });
-          if (lErr) { console.error("[assistant] daily limit read failed", lErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
+          const { data: daily, error: lErr } = await supabaseAdmin.rpc("assistant_daily_limit", {
+            p_user: userId,
+          });
+          if (lErr) {
+            console.error("[assistant] daily limit read failed", lErr.code);
+            return text("Sorry, the assistant could not answer. Please try again.", 500);
+          }
           if (daily !== null && daily !== undefined) {
-            const { count: dayCount, error: dErr } = await supabaseAdmin.from("assistant_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", new Date(Date.now() - 86400_000).toISOString());
-            if (dErr) { console.error("[assistant] daily count failed", dErr.code); return text("Sorry, the assistant could not answer. Please try again.", 500); }
-            if ((dayCount ?? 0) >= daily) return text(`You've used your ${daily} Audit Guide messages for today. You can ask again tomorrow, or talk to us about a plan with more messages.`, 429);
+            const { count: dayCount, error: dErr } = await supabaseAdmin
+              .from("assistant_usage")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", userId)
+              .gte("created_at", new Date(Date.now() - 86400_000).toISOString());
+            if (dErr) {
+              console.error("[assistant] daily count failed", dErr.code);
+              return text("Sorry, the assistant could not answer. Please try again.", 500);
+            }
+            if ((dayCount ?? 0) >= daily)
+              return text(
+                `You've used your ${daily} Audit Guide messages for today. You can ask again tomorrow, or talk to us about a plan with more messages.`,
+                429,
+              );
           }
         }
         const last = messages[messages.length - 1];
         const hadImage = !!last?.parts?.some((p) => p.type === "file");
-        const { data: row } = await supabaseAdmin.from("assistant_usage").insert({ user_id: userId, had_image: hadImage }).select("id").single();
+        const { data: row } = await supabaseAdmin
+          .from("assistant_usage")
+          .insert({ user_id: userId, had_image: hadImage })
+          .select("id")
+          .single();
 
         let runId: string | undefined;
         const anthropic = createAnthropic({
@@ -172,15 +263,23 @@ export const Route = createFileRoute("/api/assistant")({
           messages: await convertToModelMessages(messages),
           onFinish: async ({ totalUsage }) => {
             if (!row?.id) return;
-            await supabaseAdmin.from("assistant_usage").update({ input_tokens: totalUsage.inputTokens ?? null, output_tokens: totalUsage.outputTokens ?? null }).eq("id", row.id);
+            await supabaseAdmin
+              .from("assistant_usage")
+              .update({
+                input_tokens: totalUsage.inputTokens ?? null,
+                output_tokens: totalUsage.outputTokens ?? null,
+              })
+              .eq("id", row.id);
           },
         });
         return result.toUIMessageStreamResponse({
           originalMessages: messages,
           onError: (e) => {
             const s = (e as { statusCode?: number })?.statusCode;
-            if (s === 429) return "Too many requests right now — please wait a moment and try again.";
-            if (s === 402) return "AI credits are used up. Please top up in Settings → Plans & credits.";
+            if (s === 429)
+              return "Too many requests right now — please wait a moment and try again.";
+            if (s === 402)
+              return "AI credits are used up. Please top up in Settings → Plans & credits.";
             if (s === 403) return "The assistant is not allowed to answer this request.";
             return "Sorry, the assistant could not answer. Please try again.";
           },

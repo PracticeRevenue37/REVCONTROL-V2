@@ -3,6 +3,20 @@ import { RequireInternal } from "@/components/layout/Guards";
 import Page from "@/pages/admin/ProviderDuplicates";
 
 export const Route = createFileRoute("/admin/provider-duplicates")({
-  head: () => ({ meta: [{ title: 'Duplicate providers · REVLENS' }, { name: "description", content: 'REVLENS: merge duplicate provider records.' }, { property: "og:title", content: 'Duplicate providers · REVLENS' }, { property: "og:description", content: 'REVLENS: merge duplicate provider records.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
-  component: () => <RequireInternal roles={["admin"]}><Page /></RequireInternal>,
+  head: () => ({
+    meta: [
+      { title: "Duplicate providers · REVLENS" },
+      { name: "description", content: "REVLENS: merge duplicate provider records." },
+      { property: "og:title", content: "Duplicate providers · REVLENS" },
+      { property: "og:description", content: "REVLENS: merge duplicate provider records." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: () => (
+    <RequireInternal roles={["admin"]}>
+      <Page />
+    </RequireInternal>
+  ),
 });
