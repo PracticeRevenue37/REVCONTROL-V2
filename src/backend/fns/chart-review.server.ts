@@ -22,7 +22,7 @@ export { getHandler };
 // Only the DE-IDENTIFIED note text is sent to Claude, with billed codes, DOS, POS, specialty,
 // patient status and payer type (PRD 9.3). Evidence quotes are checked against the note in code.
 // Secrets: ANTHROPIC_API_KEY (without it every encounter goes to manual coder review),
-//          ANTHROPIC_REVIEW_MODEL (optional override of the prompt version's model), PHI_KEY.
+//          PHI_KEY. Execution model lives in _shared/ai-models.ts.
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -158,7 +158,7 @@ async function reviewEncounter(db: SupabaseClient, encounterId: string, prompt: 
   if (!enc) return;
   if (enc.note_status === "unavailable") { await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null }); return; }
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || prompt?.model || DEFAULT_ANTHROPIC_MODEL;
+  const model = DEFAULT_ANTHROPIC_MODEL;
   const { data: noteRow } = await db.from("chart_notes").select("deidentified_enc,phi_key_id").eq("sample_encounter_id", encounterId).single();
   const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });
@@ -235,7 +235,7 @@ export function consecutiveFails(newestFirst: { action: string }[]) {
 export async function aiPreflight(fetchFn: typeof fetch = fetch): Promise<{ ok: boolean; code: string }> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return { ok: false, code: "NO_KEY" };
-  const model = Deno.env.get("ANTHROPIC_REVIEW_MODEL") || DEFAULT_ANTHROPIC_MODEL;
+  const model = DEFAULT_ANTHROPIC_MODEL;
   try {
     const res = await fetchFn(`${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(15000),
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },

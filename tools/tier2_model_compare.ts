@@ -2,16 +2,17 @@
 // Compares chart-review models on the 20 SYNTHETIC Tier 2 notes (tests/fixtures/tier2_2e95da86_notes.json,
 // answers from docs/tier2_expected.json). Sends synthetic note text only; writes nothing to the database.
 // Env: ANTHROPIC_API_KEY, PROMPT_FILE (text of the chart_review prompt body; identical in v1 and v2),
-//      optional MODELS (comma list; default claude-sonnet-4-5,claude-sonnet-5-5).
+//      optional MODELS (comma list; default is the shared execution model).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { passes, score, type Review } from "./ai_regression_score";
+import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
 
 const key = process.env.ANTHROPIC_API_KEY ?? "", promptFile = process.env.PROMPT_FILE ?? "";
 if (!key || !promptFile) { console.error("SKIPPED: set ANTHROPIC_API_KEY and PROMPT_FILE."); process.exit(1); }
 const system = readFileSync(promptFile, "utf8");
 const set = JSON.parse(readFileSync(join(import.meta.dir, "..", "tests", "fixtures", "tier2_2e95da86_notes.json"), "utf8"));
-const models = (process.env.MODELS ?? "claude-sonnet-4-5,claude-sonnet-5-5").split(",").map((m) => m.trim()).filter(Boolean);
+const models = (process.env.MODELS ?? DEFAULT_ANTHROPIC_MODEL).split(",").map((m) => m.trim()).filter(Boolean);
 
 const userMessage = (e: any) => [`Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
   `Billed lines: ${JSON.stringify(e.billed_lines)}`, "Applicable NCCI edits for these codes: []",

@@ -18,8 +18,8 @@ export { getHandler };
 // Before the engines: NPPES + PECOS lookups (public CMS APIs) and SAM.gov exclusions
 // (matched against the stored daily SAM extract).
 //
-// Secrets: ANTHROPIC_API_KEY (optional; template summary without it), ANTHROPIC_MODEL
-// (optional override), SAM_API_KEY (optional), PECOS_DATASET_ID (optional).
+// Secrets: ANTHROPIC_API_KEY (optional; template summary without it),
+// SAM_API_KEY (optional), PECOS_DATASET_ID (optional). Model lives in _shared/ai-models.ts.
 // Callers: practice owner of the org, admin, or the service role (scheduled jobs).
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -228,13 +228,13 @@ function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headlin
   return { ...out, pinned: (out.paragraphs[0] ?? "").includes(display) };
 }
 
-async function narrate(db: SupabaseClient, payload: Payload) {
+export async function narrate(db: SupabaseClient, payload: Payload) {
   const summary = summaryFor(payload);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
   const { data: prompt } = await db.from("prompt_versions").select("id,version,body,model").eq("task", "narrative").eq("is_active", true).maybeSingle();
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  const model = Deno.env.get("ANTHROPIC_MODEL") || prompt?.model || DEFAULT_NARRATIVE_MODEL;
+  const model = DEFAULT_NARRATIVE_MODEL;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey) {
     const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
