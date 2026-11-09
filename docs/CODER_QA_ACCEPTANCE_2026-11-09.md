@@ -17,8 +17,15 @@
 
 The separately excluded database `tests/engine_golden.test.ts` remains NOT RUN; its five cases are not part of these counts. No database acceptance is claimed. Latest observed preview build: OK.
 
-## Failed / unverified acceptance
-- Synthetic intercepted Playwright QA attempt did not load the page: blank viewport, timeout waiting for the first finding. No A/E/R/N acceptance, responsive/theme acceptance or authentic session acceptance is claimed. Stop further feature work at this failure; retained screenshot/script under `/tmp/browser/coder-qa` are temporary debugging evidence only.
+## Browser follow-up — 9 November, after 12:55 UTC
+- Earlier blank-screen artifacts no longer exist, so their precise cause cannot be established. Fresh signed-out reproduction redirects to login correctly, with zero page errors or failed requests; it is not a demonstrated QA application defect.
+- A complete synthetic coder session, current-session/context RPC responses, staff AAL2/TOTP claims, note service response and encounter fixture render the unchanged QA screen. No application security checks were removed or changed. Fixing the synthetic test setup resolves the current reproduction, not proof of the lost earlier failure's cause.
+- Keyboard-only A accepts the first finding; E plus Tab/Enter saves an edit reason; R refuses an empty reason (zero decision writes) and then saves a supplied reason; N completes and returns to the empty QA queue. Each decision is read back into the UI through the mocked encounter RPC. No pointer actions were used.
+- All nine combinations passed: 390/1024/1440 widths × light/dark/system. Zero page errors and zero horizontal overflow; screenshots inspected for phone dark and desktop light. Scripts/screenshots under `/tmp/browser/qa-diagnosis` are temporary, synthetic-only evidence.
+- Fresh complete local suites: Vitest 620 passed/4 skipped, Bun 6 passed, Python 6 passed, Node 6 passed: **638 passed / 4 skipped / 0 failed**. Focused upload/QA checks: **48 passed / 0 failed** (included in the full count). Latest observed harness build: OK.
+- This is synthetic UI acceptance only, not authenticated backend persistence, permission/assignment validation, genuine review timing or AI acceptance. No app-code edits, database writes, AI calls, switches or publication.
+
+## Still unverified acceptance
 - Existing promotion SQL guards are source evidence only. Disposable SQL bypass/isolation/golden tests NOT RUN.
 - No actual Anthropic request, signed-in coder journey, AI span generation, evidence persistence or trusted regression certification performed.
 
