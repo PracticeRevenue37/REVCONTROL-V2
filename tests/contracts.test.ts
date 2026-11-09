@@ -9,4 +9,6 @@ describe('contract validation',()=>{
  it('rejects a procedure in two reduction groups',()=>expect(termsSchema.safeParse({reductions:[{group:'A',codes:['11102'],factors:[1,.5]},{group:'B',codes:['11102'],factors:[1,.5]}]}).success).toBe(false));
  it('accepts explicit 59 exemption, not automatic waiver',()=>{const t=termsSchema.parse({reductions:[{group:'A',codes:['11102','11104'],factors:[1,.5],exempt_modifiers:['59']}]});expect(t.reductions[0].exempt_modifiers).toEqual(['59']);expect(termsSchema.parse({reductions:[{group:'A',codes:['11102'],factors:[1,.5]}]}).reductions[0].exempt_modifiers).toEqual([]);});
  it('parses synthetic schedule and rejects executable content',async()=>{const r=await parseContractCsv(new TextEncoder().encode('CPT,Rate,Modifier,Setting\n99213,120,,nonfacility\n'));expect(r[0].rate).toBe(120);await expect(parseContractCsv(new TextEncoder().encode('<script>alert(1)</script>'))).rejects.toThrow();});
+ it('rejects missing schedule rates rather than inventing zero allowance',async()=>{for(const rate of ['', '   '])await expect(parseContractCsv(new TextEncoder().encode(`CPT,Rate\n99213,${rate}\n`))).rejects.toThrow('RATE_REQUIRED');});
+ it('accepts an explicitly documented zero schedule rate',async()=>expect((await parseContractCsv(new TextEncoder().encode('CPT,Rate\n99213,0\n')))[0].rate).toBe(0));
 });

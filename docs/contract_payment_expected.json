@@ -1,0 +1,9 @@
+{
+  "synthetic_only": true,
+  "golden": {"payer": "Blue Cross", "underpaid_lines": 130, "period_variance_usd": 861.02},
+  "two_procedure": {"bases": [200, 100], "reduction_factors": [1, 0.5], "expected": [200, 50]},
+  "modifier_ranking": {"bases": [150, 100], "second_modifier": "50", "modifier_factor": 2, "reduction_factors": [1, 0.5], "expected": [75, 200]},
+  "missing_rate": {"expected": null, "status": "Not evaluated"},
+  "rounding": {"input": 91.005, "expected": 91.01},
+  "scope": "Expected answers only; fresh SQL/golden/contract integration acceptance not executed"
+}
