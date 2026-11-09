@@ -1,0 +1,37 @@
+# PRD 16.3 — CI acceptance
+
+## Implemented gates
+- Every PR: frozen install, typecheck, changed-source lint, full unit suites, then disposable database migrations/RLS/isolation/audiology/golden checks.
+- SQL checks require exit zero AND their success marker where defined. Per-file output is retained in `database-results`; failure halts golden execution. CLI startup failure is not claimed to be a proven migration defect.
+- The real RLS suite is rerun with a deliberately permissive **local-only** organizations SELECT policy, inside its rollback transaction. Success requires the specific cross-practice assertion to reject it; unrelated SQL errors do not count as proof.
+- The golden comparator checks 31 applicable report/count figures, including 130 underpaid lines/$861.02, and rejects a changed copy of observed underpayment dollars. No engine, fixture or expected-value edits. Date-dependent headline dollars are reconciled with their buckets rather than frozen to a historic total. Not every fixture metadata field is a report figure; unspecified diagnosis/lag/specialty planted-case checks remain in generator/SQL coverage and are not claimed as newly verified engine figures.
+- Required skipped/cancelled jobs fail the final summary. AI may be “not required” only after successful change detection. Forks do not receive staging secrets; their missing staging acceptance stays non-green. PR comments use a separate no-checkout job with narrowly scoped write permission; forks may only receive an Actions summary.
+
+## Isolated staging requirements (not provisioned here)
+The GitHub `staging` environment must point to a separate synthetic-only app/backend. The backend must already have `env.is_staging=true`; no tool sets it as a fallback. The E2E job also needs:
+
+- `STAGING_APP_BACKEND_URL`: paired backend declaration (the workflow uses the staging backend secret).
+- `STAGING_IS_DISPOSABLE=1`: explicit disposable confirmation.
+- `STAGING_EMAIL_INBOX_DIR`: absolute private runner directory, outside the checkout, populated by the isolated mail sink. For each `e2e-owner-<tag>@example.test` signup, write `<email>.json` containing `to` and the **actually delivered** `verification_url`. Never fabricate a link or auto-confirm the owner.
+- `STAGING_CLEANUP_SCRIPT`: absolute executable outside the checkout, provisioned independently by the staging operator. It receives one JSON manifest filename with generator marker, run tag, exact user IDs, org ID and run ID. It must verify these synthetic identities belong to this run, cancel only their queued jobs, remove only their storage/data including signed BAA artifacts, and verify no leftovers. It must return nonzero if incomplete, missing permissions or the target is not staging. No blanket reset and no audit-chain mutation. The runner independently verifies core table/user removal; storage and remaining indirect rows require the adapter's verified cleanup. This adapter is deliberately **not invented** here because the existing API does not safely provide full scoped cleanup.
+- Staging setup must permit generator NPIs through its existing test-only configuration, have an internal staff organization for the existing staff helper, and prepare at least three synthetic open QA findings tied to this run (Tier 1 by itself does not produce the Tier 2 QA fixture). Test-only privileged fixtures are not a substitute for normal UI decisions.
+- Staff use normal MFA enrollment/verification, not forged sessions. Turnstile must be genuinely testable under the staging setup; no CAPTCHA bypass.
+- The staging deployment must contain the PR revision under test. A shared stale deployment is not valid evidence.
+
+PDF verification exercises the product's existing password-gated **print-to-PDF** path and validates the generated PDF header/EOF/content length. No downloadable server response is invented or claimed.
+
+## AI candidate regression
+For chart-prompt changes, stage an inactive candidate through the existing approved admin process; set `STAGING_CANDIDATE_PROMPT_ID` and commit `tests/fixtures/chart-review-candidate.json` containing the exact `body` and execution `model` under review. The runner fails unless the staging candidate matches both. Do not commit credentials or chart data. Shared execution-model changes use the shared model from PR code, not old prompt model metadata.
+
+Only fixed synthetic encounters run, sequentially through the existing direct Anthropic account. E/M ≥90% and procedure ≥95% use **unrounded** percentages. Missing calls, malformed output, empty denominator, below-target scores and stale candidates fail. No prompt activation/certification or feature switch is performed by this runner. Provider usage costs apply when GitHub executes the enabled job.
+
+## Evidence still required
+- Run a GitHub PR: normal database suites green; RLS negative control rejects the known leak; golden comparator rejects the changed output. Docker is absent here, so no database pass is claimed.
+- Staging owner/admin/Guide/PDF/cleanup and actual AI regression must run with provisioned dependencies. They have not run here.
+- Require **Post pass/fail summary** in repository branch protection, disallow bypass, and protect the staging environment/secrets. Repository settings were not accessible/changed here.
+- Run all lint/typecheck jobs on GitHub; local build status is not a substitute.
+
+## 9 Nov 2026 local results
+Full suites: 592 Vitest + 6 Bun + 6 Python = **604 passed, 9 skipped, 0 failed**. Five skipped Bun golden cases and four skipped Vitest DB cases are not acceptance evidence. Focused safety/comparator/threshold tests pass; shell syntax passes; preview build OK. No migrations, SQL application, production writes, AI calls, switches or publication.
+
+Changed files: `.github/workflows/ci.yml`; `tools/{ci_db_tests.sh,ci_golden_engine.ts,golden-compare.ts,staging_e2e.py,staging_e2e_checks.py,ai_regression.ts,ai_regression_score.ts}`; `tests/{ci-golden-compare.test.ts,ci-summary.test.ts,staging_e2e_checks_test.py,ai-regression-score.test.ts}`; `AGENTS.md`, `docs/{ENVIRONMENTS.md,CI_ACCEPTANCE.md,PROJECT_RECORD.md}`, `roadmap.md`, archived approved plan. Protected application/engine/migration/RLS/theme/shared-component files unchanged.
