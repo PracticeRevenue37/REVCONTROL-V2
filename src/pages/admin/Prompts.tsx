@@ -4,6 +4,8 @@ import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, pct } from "@/lib/format";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, PageHeader, Table, Textarea } from "@/components/ui";
+import { DEFAULT_ANTHROPIC_MODEL } from '@/backend/fns/_shared/ai-models';
+import { PlugZap } from 'lucide-react';
 
 type Pv = { id: string; task: string; version: number; body: string; model: string; is_active: boolean; created_at: string };
 type Stats = { by_prompt: { prompt_version_id: string; version: number; encounters: number; decisions: number; agreement_pct: number | null; flagged: boolean }[];
@@ -24,6 +26,26 @@ export default function Prompts() {
   const regressions=useAsync(async()=>{const r=await supabase.from("prompt_regressions").select("*").order("created_at",{ascending:false});if(r.error)throw r.error;return r.data as Regression[];},[]);
   const [edit, setEdit] = useState<{ task: string; body: string; model: string; activate: boolean } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const connectionFlag = useAsync(async () => {
+    const { data, error } = await supabase.rpc('feature_enabled', { p_flag: 'ai_connection_test' });
+    return !error && data === true;
+  }, []);
+  const [testOpen, setTestOpen] = useState(false), [code, setCode] = useState(''), [testing, setTesting] = useState(false);
+  const [connection, setConnection] = useState<{ ok: boolean; message: string } | null>(null);
+  const testConnection = async () => {
+    if (!/^\d{6}$/.test(code) || testing) return;
+    setTesting(true); setConnection(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error('Sign in again before testing the connection.');
+      const result = await fetch('/api/public/admin-control', { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ai_test', code }) });
+      const answer = await result.json() as { ok?: boolean; message?: string; error?: string };
+      if (!result.ok) throw new Error(answer.error ?? 'Connection test unavailable. Please try again.');
+      setConnection({ ok: answer.ok === true, message: answer.message ?? 'Connection test unavailable.' });
+      setTestOpen(false);
+    } catch (e) { setConnection({ ok: false, message: errorText(e) }); }
+    finally { setTesting(false); setCode(''); }
+  };
   const save = async () => {
     if(!edit)return;
     try { await rpc("admin_create_prompt_version", { p_task: edit.task, p_body: edit.body, p_model: edit.model, p_activate: edit.task==="chart_review"?false:edit.activate }); setEdit(null); pv.reload(true); }
@@ -33,13 +55,15 @@ export default function Prompts() {
   const agree = (id: string) => stats.data?.by_prompt.find((s) => s.prompt_version_id === id);
   return (
     <div>
-      <PageHeader title="Prompt versions" subtitle="Rerun the evaluation set on every prompt or model change (PRD 16.3)" />
+      <PageHeader title="Prompt versions" subtitle={`Claude model: ${DEFAULT_ANTHROPIC_MODEL}`} />
+      {connectionFlag.data === true && <div className="mb-5"><Button variant="secondary" onClick={() => { setConnection(null); setCode(''); setTestOpen(true); }}><PlugZap size={16} aria-hidden="true" />Test connection</Button></div>}
+      {connection && <div role="status" className="mb-5"><Alert kind={connection.ok ? 'info' : 'error'}>{connection.message}</Alert></div>}
       {err&&<Alert kind="error">{err}</Alert>}
       <Loadable state={pv}>{(rows) => (
         <div className="space-y-6">
           {["chart_review", "narrative"].map((task) => (
             <Card key={task} title={task === "chart_review" ? "Chart review" : "Report narrative"}
-              actions={<Button variant="secondary" onClick={() => { const cur = rows.find((r) => r.task === task && r.is_active); setEdit({ task, body: cur?.body ?? "", model: cur?.model ?? "", activate: task!=="chart_review" }); }}>New version</Button>}>
+              actions={<Button variant="secondary" onClick={() => { const cur = rows.find((r) => r.task === task && r.is_active); setEdit({ task, body: cur?.body ?? "", model: DEFAULT_ANTHROPIC_MODEL, activate: task!=="chart_review" }); }}>New version</Button>}>
               <Table rows={rows.filter((r) => r.task === task)} rowKey={(r) => r.id} columns={[
                 { key: "version", header: "Version", render: (r) => <>v{r.version} {r.is_active && <Badge tone="green">Active</Badge>}</> },
                 { key: "model", header: "Model" }, { key: "created_at", header: "Created", render: (r) => dateTime(r.created_at) },
@@ -63,10 +87,14 @@ export default function Prompts() {
       <Modal wide open={!!edit} onClose={() => setEdit(null)} title={`New ${edit?.task} prompt version`}
         footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Create version</Button></>}>
         {edit && <div className="space-y-3">{err && <Alert kind="error">{err}</Alert>}
-          <Field label="Model id" hint="Confirm current model ids in the Anthropic console"><Input value={edit.model} onChange={(e) => setEdit({ ...edit, model: e.target.value })} /></Field>
+          <Field label="Claude model"><Input value={DEFAULT_ANTHROPIC_MODEL} readOnly /></Field>
           <Field label="Prompt"><Textarea rows={16} className="font-mono text-xs" value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} /></Field>
           {edit.task!=="chart_review"&&<Checkbox label="Make this the active version" checked={edit.activate} onChange={(e) => setEdit({ ...edit, activate: e.target.checked })} />}
           {edit.task==="chart_review"&&<Alert kind="info">Created inactive. A trusted regression evaluation must meet E/M 90% and procedures 95% before promotion.</Alert>}</div>}
+      </Modal>
+      <Modal open={testOpen} onClose={() => { if (!testing) { setTestOpen(false); setCode(''); } }} title="Test Claude connection"
+        footer={<><Button variant="secondary" disabled={testing} onClick={() => { setTestOpen(false); setCode(''); }}>Cancel</Button><Button loading={testing} disabled={code.length !== 6} hint="Enter your current 6-digit authenticator code" onClick={testConnection}>Verify & test</Button></>}>
+        <Field label="Authenticator code"><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
       </Modal>
     </div>
   );
