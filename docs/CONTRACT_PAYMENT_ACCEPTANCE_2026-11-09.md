@@ -24,6 +24,6 @@ New tests prove blank rates rejected and explicit zero accepted through the actu
 - Source completeness patch records some contract-only lines with flagged=false; changing resulting engine behavior is locked and must not be silently fixed.
 - Heavy import/calculation queue and new default-OFF behavior gate remain pending; installed function definitions and full provenance/export/SQL assessment need verified isolated target.
 
-Database work requires a fresh backup, complete proposed SQL/touched objects and separate go. No proposed migration is ready/applied. Existing audit engine/no-contract branch and RLS remain unchanged.
+Database work requires a fresh backup, complete proposed SQL/touched objects and separate go. A later approved preparation produced only the independent numeric paged-export proposal in `docs/contract-safeguards-proposed.sql`; full review/backup/conflicts in `docs/CONTRACT_SAFEGUARDS_SQL_REVIEW_2026-11-09.md`. No migration is ready/applied; provenance/queue/assessment stop at locked-path integration conflicts. Existing audit engine/no-contract branch and RLS remain unchanged.
 
 Disposable CI/staging is unavailable here. Fresh Blue Cross parity, two-procedure SQL, golden/isolation, genuine signed-in setup/report/export and locality verification NOT RUN. Historical PAYER_CONTRACTS.md results are not fresh acceptance. No shared Summit or live mutation substitute; no new secrets requested.
