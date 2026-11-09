@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
+import { configuredRetentionDays, RETENTION_DAYS } from "@/lib/retention";
 import {
   Alert,
   Badge,
@@ -243,23 +244,12 @@ function RetentionSetting() {
       .eq("key", "retention.days_after_release")
       .maybeSingle();
     if (error) throw error;
-    return typeof data?.value === "number" ? data.value : 180;
+    return configuredRetentionDays(data?.value);
   }, []);
   const [days, setDays] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const save = async () => {
-    const value = Number(days ?? state.data ?? 180);
-    if (!Number.isInteger(value) || value < 1 || value > 3650) {
-      setMessage("Enter 1–3650 whole days.");
-      return;
-    }
-    try {
-      await rpc("admin_set_setting", { p_key: "retention.days_after_release", p_value: value });
-      setMessage("Retention period saved.");
-      state.reload(true);
-    } catch {
-      setMessage("Please verify your identity and try again.");
-    }
+    setMessage("The 90-day policy needs approved SQL and a reviewed dry-run before it can be saved.");
   };
   return (
     <Card title="Data retention">
@@ -270,12 +260,14 @@ function RetentionSetting() {
             type="number"
             min={1}
             max={3650}
-            value={days ?? String(state.data ?? 180)}
+            value={days ?? String(state.data ?? RETENTION_DAYS)}
+            disabled
             onChange={(e) => setDays(e.target.value)}
           />
         </label>
-        <Button onClick={save}>Save retention period</Button>
+        <Button onClick={save}>Review retention period</Button>
       </div>
+      <p className="text-sm">Approved policy: {RETENTION_DAYS} days. Current configuration: {state.data == null ? "unavailable" : `${state.data} days`}. Automatic deletion is paused in this preview to protect financial history.</p>
       {message && <Alert kind="info">{message}</Alert>}
     </Card>
   );

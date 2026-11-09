@@ -214,22 +214,10 @@ export async function resumeRuns(db: SupabaseClient) {
 }
 
 async function purge(db: SupabaseClient, orgId: string, reason: string) {
-  // Remove objects first: failed storage deletion leaves metadata available for retry.
-  const source = await db.from("files").select("storage_path").eq("org_id", orgId);
-  if (source.error) throw new Error("RETENTION_LIST_FAILED");
-  const pending = (source.data ?? []).map((f) => f.storage_path);
-  for (let i = 0; i < pending.length; i += 100) {
-    const removed = await db.storage.from("uploads").remove(pending.slice(i, i + 100));
-    if (removed.error) throw new Error("RETENTION_STORAGE_FAILED");
-  }
-  const redacted = await db.rpc("retention_redact_reports", { p_org: orgId });
-  if (redacted.error) throw new Error("RETENTION_REDACTION_FAILED");
-  const { data: paths, error } = await db.rpc("purge_org_phi", { p_org: orgId, p_reason: reason });
-  if (error) throw new Error(error.message);
-  const list = (paths ?? []) as string[];
-  for (let i = 0; i < list.length; i += 100)
-    await db.storage.from("uploads").remove(list.slice(i, i + 100));
-  return list.length;
+  // shortcut: financial/PHI preservation needs approved SQL and isolated acceptance before resuming purges.
+  const logged = await db.rpc("log_event", { p_action: "retention_held_financial_review", p_entity: "organizations", p_entity_id: orgId });
+  if (logged.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
+  return { status: "held", reason: reason === "retention" ? "RETENTION_REVIEW_REQUIRED" : "DELETION_REVIEW_REQUIRED" };
 }
 
 async function processDeletions(db: SupabaseClient) {
@@ -239,12 +227,8 @@ async function processDeletions(db: SupabaseClient) {
     .eq("status", "approved");
   for (const r of reqs ?? []) {
     await purge(db, r.org_id, "deletion_request");
-    await db
-      .from("deletion_requests")
-      .update({ status: "completed", completed_at: new Date().toISOString() })
-      .eq("id", r.id);
   }
-  return (reqs ?? []).length;
+  return { completed: 0, held: (reqs ?? []).length };
 }
 
 async function hourly(db: SupabaseClient) {
@@ -254,17 +238,10 @@ async function hourly(db: SupabaseClient) {
   if (scrubDue.error) throw new Error("SCRUB_RETENTION_LIST_FAILED");
   let scrubPurged = 0;
   for (const f of scrubDue.data ?? []) {
-    const removed = await db.storage.from("uploads").remove([f.storage_path]);
-    if (removed.error) throw new Error("SCRUB_RETENTION_STORAGE_FAILED");
-    const deleted = await db
-      .from("files")
-      .delete()
-      .eq("id", f.id)
-      .eq("intake_purpose", "pre_submission");
-    if (deleted.error) throw new Error("SCRUB_RETENTION_DELETE_FAILED");
-    scrubPurged++;
+    await purge(db, f.org_id, "retention");
   }
   res.scrub_retention_purged = scrubPurged;
+  res.scrub_retention_held = (scrubDue.data ?? []).length;
   // upload reminders: signed up, no upload after 2 and 5 days
   const { data: orgs } = await db
     .from("organizations")
@@ -367,7 +344,8 @@ async function hourly(db: SupabaseClient) {
   // retention (PRD 13.3) + approved deletion requests
   const { data: dueOrgs } = await db.rpc("retention_due");
   for (const id of (dueOrgs ?? []) as string[]) await purge(db, id, "retention");
-  res.retention_purged = (dueOrgs ?? []).length;
+  res.retention_purged = 0;
+  res.retention_held = (dueOrgs ?? []).length;
   res.deletions = await processDeletions(db);
   await call("send-email", {});
   return res;

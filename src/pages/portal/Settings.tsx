@@ -3,6 +3,7 @@ import { useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
+import { configuredRetentionDays, RETENTION_DAYS } from "@/lib/retention";
 import { useAuth, PRACTICE_MFA_SETUP_ENABLED } from "@/lib/auth";
 import { LEAD_STATUS_LABEL, dateTime } from "@/lib/format";
 import {
@@ -533,8 +534,8 @@ function RetentionReadOnly() {
       .select("value")
       .eq("key", "retention.days_after_release")
       .maybeSingle();
-    if (error || typeof data?.value !== "number") return null;
-    return data.value;
+    if (error) return null;
+    return configuredRetentionDays(data?.value);
   }, []);
   return (
     <Card title="Data retention">
@@ -542,7 +543,7 @@ function RetentionReadOnly() {
         {(days) => (
           <p>
             {days === null
-              ? "Your configured retention period is unavailable. Contact support."
+              ? `Approved policy: ${RETENTION_DAYS} days. Configuration is awaiting a reviewed dry-run and approval; contact support.`
               : `${days} days after report release · Managed by your administrator`}
           </p>
         )}
