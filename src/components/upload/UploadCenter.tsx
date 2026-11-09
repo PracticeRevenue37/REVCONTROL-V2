@@ -165,9 +165,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       const typed = prompt(`Archive ${f.original_name}? Files and financial records will be kept. Type the exact filename.`);
       if (typed === null) return;
       if (typed !== f.original_name) throw new Error("The filename did not match. Nothing was archived.");
-      const reason = prompt("Why are you archiving this file? Do not include patient details.");
+      const reason = prompt("Reason: Practice request, Wrong practice, Duplicate or Other. Do not include patient details.");
       if (reason === null) return;
       if (!reason.trim() || reason.length > 140) throw new Error("Enter a reason of 1–140 characters.");
+      if (!["Practice request", "Wrong practice", "Duplicate", "Other"].includes(reason)) throw new Error("Choose one of the listed reasons.");
       await rpc("archive_uploaded_file", { p_file: f.id, p_filename: typed, p_reason: reason });
       files.reload(true);
       checklist.reload(true);

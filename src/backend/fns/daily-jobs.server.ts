@@ -213,9 +213,9 @@ export async function resumeRuns(db: SupabaseClient) {
   return out;
 }
 
-async function purge(db: SupabaseClient, orgId: string, reason: string) {
+export async function purge(db: SupabaseClient, orgId: string, reason: string) {
   // shortcut: financial/PHI preservation needs approved SQL and isolated acceptance before resuming purges.
-  const logged = await db.rpc("log_event", { p_action: "retention_held_financial_review", p_entity: "organizations", p_entity_id: orgId });
+  const logged = await db.from("audit_log").insert({ org_id: orgId, actor_id:null, action: "retention_held_financial_review", entity: "organizations", entity_id:orgId });
   if (logged.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
   return { status: "held", reason: reason === "retention" ? "RETENTION_REVIEW_REQUIRED" : "DELETION_REVIEW_REQUIRED" };
 }
@@ -236,11 +236,10 @@ async function hourly(db: SupabaseClient) {
   // Drafts have no report-release date: expire after the configured retention period from receipt.
   const scrubDue = await db.rpc("scrub_due_files");
   if (scrubDue.error) throw new Error("SCRUB_RETENTION_LIST_FAILED");
-  let scrubPurged = 0;
   for (const f of scrubDue.data ?? []) {
     await purge(db, f.org_id, "retention");
   }
-  res.scrub_retention_purged = scrubPurged;
+  res.scrub_retention_purged = 0;
   res.scrub_retention_held = (scrubDue.data ?? []).length;
   // upload reminders: signed up, no upload after 2 and 5 days
   const { data: orgs } = await db
