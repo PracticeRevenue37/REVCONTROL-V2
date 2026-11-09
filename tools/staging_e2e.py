@@ -8,11 +8,12 @@ Refuses to run unless the target is clearly staging; never production.
 
 Env: STAGING_APP_URL, STAGING_SUPABASE_URL, STAGING_SERVICE_ROLE_KEY. No credentials are printed.
 """
-import asyncio, base64, hashlib, hmac, os, re, secrets, struct, subprocess, sys, tempfile, time
+import asyncio, base64, hashlib, hmac, json, os, re, secrets, struct, subprocess, sys, tempfile, time
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
 from playwright.async_api import async_playwright, expect
+from staging_e2e_checks import target_allowed, verification_allowed, actionable_answer, valid_pdf
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = os.environ.get('STAGING_APP_URL', '').rstrip('/')
@@ -22,10 +23,14 @@ RESULTS = []
 
 def guard():
     if not (APP and BACKEND and SERVICE):
-        print('E2E SKIPPED: staging secrets are not set.'); sys.exit(0)
-    if urlparse(APP).hostname in ('rcm-audit.lovable.app', 'localhost', '127.0.0.1') or 'mcqibmwriatitztyacyd' in BACKEND \
-       or '51e0241f-fb2f-410b-8ec9-c7580831a3bf' in APP:
-        print('BLOCKED: production or the editor preview is never an E2E target.'); sys.exit(1)
+        print('E2E BLOCKED: isolated staging secrets are required; no fallback.'); sys.exit(1)
+    if not target_allowed(APP, BACKEND, os.environ.get('STAGING_APP_BACKEND_URL', ''), os.environ.get('STAGING_IS_DISPOSABLE', '')):
+        print('BLOCKED: verified disposable staging pair required.'); sys.exit(1)
+    # Cleanup must be provisioned independently by the staging operator, not invented by a PR.
+    for key in ['STAGING_EMAIL_INBOX_DIR', 'STAGING_CLEANUP_SCRIPT']:
+        value = os.environ.get(key, '')
+        if not value or not Path(value).is_absolute() or not Path(value).exists():
+            print(f'E2E BLOCKED: private staging {key} is not provisioned.'); sys.exit(1)
     r = requests.get(f'{BACKEND}/rest/v1/engine_settings?key=eq.env.is_staging&select=value', headers=H(), timeout=30)
     if not r.ok or not r.json() or r.json()[0].get('value') is not True:
         print("BLOCKED: target backend is not marked staging (engine_settings 'env.is_staging' = true)."); sys.exit(1)
@@ -47,8 +52,8 @@ def step(name):
         async def run(*a):
             try:
                 await fn(*a); RESULTS.append((name, 'passed', ''))
-            except Exception as e:  # message only: never page DOM or credentials
-                RESULTS.append((name, 'FAILED', type(e).__name__ + ': ' + str(e).splitlines()[0][:160])); raise
+            except Exception as e:  # Fixed fields only: Playwright messages can include credentials/DOM.
+                RESULTS.append((name, 'FAILED', type(e).__name__)); raise
         return run
     return wrap
 
@@ -74,7 +79,7 @@ async def main():
             browser = await p.chromium.launch(headless=True)
             page = await (await browser.new_context(viewport={'width': 1280, 'height': 1800})).new_page()
 
-            @step('Signup (staging-confirmed)')
+            @step('Signup and delivered verification email')
             async def signup():
                 await page.goto(APP + '/signup')
                 for label, v in [('Your name', 'E2E Synthetic Owner'), ('Work email', owner['email']), ('Phone', '5550100100'),
@@ -87,8 +92,21 @@ async def main():
                 users = admin_api('GET', f'/auth/v1/admin/users?per_page=200')['users']
                 uid = next(u['id'] for u in users if u['email'] == owner['email'])
                 created.append(uid)
-                admin_api('PUT', f'/auth/v1/admin/users/{uid}', json={'email_confirm': True})
+                profile = admin_api('GET', f'/rest/v1/profiles?id=eq.{uid}&select=org_id')
+                if not profile or not profile[0].get('org_id'): raise AssertionError('SIGNUP_ORG_MISSING')
+                state['org'] = profile[0]['org_id']
+                inbox = Path(os.environ['STAGING_EMAIL_INBOX_DIR']) / (owner['email'] + '.json')
+                for _ in range(120):
+                    if inbox.exists(): break
+                    await asyncio.sleep(1)
+                if not inbox.exists(): raise AssertionError('VERIFICATION_EMAIL_NOT_DELIVERED')
+                message = json.loads(inbox.read_text())
+                link = message.get('verification_url', '')
+                if message.get('to') != owner['email'] or not verification_allowed(link, APP, BACKEND):
+                    raise AssertionError('VERIFICATION_EMAIL_TARGET_MISMATCH')
+                await page.goto(link)
                 await login(page, owner['email'], owner['password'])
+                await expect(page.get_by_text('STAGING – test data only', exact=False).first).to_be_visible()
             await signup()
 
             @step('Practice profile, providers and BAA')
@@ -149,7 +167,9 @@ async def main():
                 box = page.get_by_role('textbox').last
                 await box.fill('What is my next step?')
                 await page.get_by_role('button', name='Submit').last.click()
-                await expect(page.locator('[data-role=assistant], .is-assistant').last).to_contain_text(re.compile(r'\w{4,}'), timeout=90000)
+                answer = page.locator('[data-role=assistant], .is-assistant').last
+                await expect(answer).to_contain_text(re.compile(r'\w{4,}'), timeout=90000)
+                if not actionable_answer(await answer.inner_text()): raise AssertionError('GUIDE_NO_ACTIONABLE_NEXT_STEP')
             await guide()
 
             # Staff: synthetic admin with an authenticator enrolled through the staging admin API.
@@ -189,19 +209,49 @@ async def main():
                 await page.get_by_label('Current password').fill(owner['password'])
                 await page.get_by_role('button', name='Verify and continue').click()
                 await page.wait_for_function('window.__printOpened===true', timeout=30000)
+                # Product uses browser print, not a download response. Validate its actual print PDF.
+                await expect(page.locator('.rcm-print-copy')).to_be_visible()
+                await page.emulate_media(media='print')
+                output = await page.pdf(format='Letter', print_background=True)
+                if not valid_pdf(output): raise AssertionError('REPORT_PDF_INVALID')
             await pdf()
             await browser.close()
     finally:
+        # A private adapter receives only this run's manifest and must cancel its jobs,
+        # remove scoped storage/data and return nonzero on leftovers. No blanket reset.
+        cleanup_ok = False
+        try:
+            manifest = {'synthetic_generator': 'tools/generate_synthetic_data.py', 'tag': tag,
+                        'users': created, 'org': state.get('org'), 'run': state.get('run')}
+            with tempfile.TemporaryDirectory(prefix='e2e-cleanup-') as d:
+                path = Path(d) / 'manifest.json'; path.write_text(json.dumps(manifest))
+                result = subprocess.run([os.environ['STAGING_CLEANUP_SCRIPT'], str(path)], timeout=180,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if result.returncode != 0: raise AssertionError('SCOPED_CLEANUP_FAILED')
+            if state.get('org'):
+                for table in ['organizations', 'profiles', 'files', 'claims', 'claim_lines', 'reports', 'audit_runs', 'baa_agreements']:
+                    key = 'id' if table == 'organizations' else 'org_id'
+                    if admin_api('GET', f'/rest/v1/{table}?{key}=eq.{state["org"]}&select={key}&limit=1'):
+                        raise AssertionError('SCOPED_CLEANUP_LEFTOVERS')
+            cleanup_ok = True
+        except Exception:
+            RESULTS.append(('Scoped data/storage cleanup', 'FAILED', 'CLEANUP_UNVERIFIED'))
         for uid in created:
             try: admin_api('DELETE', f'/auth/v1/admin/users/{uid}')
             except Exception:
-                # Signed BAA rows keep the profile; soft-delete removes the sign-in and anonymizes the account instead.
-                try: admin_api('DELETE', f'/auth/v1/admin/users/{uid}', json={'should_soft_delete': True})
-                except Exception: RESULTS.append(('Cleanup', 'FAILED', 'could not delete a synthetic test user; delete it on staging'))
+                RESULTS.append(('User cleanup', 'FAILED', 'USER_DELETE_FAILED'))
+            else:
+                check = requests.get(f'{BACKEND}/auth/v1/admin/users/{uid}', headers=H(), timeout=30)
+                if check.status_code != 404: RESULTS.append(('User cleanup', 'FAILED', 'USER_DELETE_UNVERIFIED'))
+        if cleanup_ok: RESULTS.append(('Scoped cleanup', 'passed', 'Data removal verified; adapter owns storage removal'))
         report = '\n'.join(f'| {n} | {r} | {d} |' for n, r, d in RESULTS)
         summary = os.environ.get('GITHUB_STEP_SUMMARY')
         if summary: Path(summary).open('a').write('| E2E step | Result | Detail |\n|---|---|---|\n' + report + '\n')
         print(report)
     if any(r == 'FAILED' for _, r, _ in RESULTS): sys.exit(1)
 
-asyncio.run(main())
+if __name__ == '__main__':
+    try: asyncio.run(main())
+    except Exception as error:
+        print('E2E FAILED: ' + type(error).__name__)
+        sys.exit(1)
