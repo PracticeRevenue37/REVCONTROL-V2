@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { authenticatedSecurity, safeSecurityError, takeRate } from './_shared/security.server';
-import { API_SCOPES, brandSchema, validatedBrand } from '@/lib/enterprise';
+import { API_SCOPES, brandSchema, canCreateOrganizationKey, validatedBrand } from '@/lib/enterprise';
 
 export async function digestCredential(value:string) {
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
@@ -49,6 +49,8 @@ export async function handleEnterprise(request:Request) {
       const result=await db.rpc('enterprise_key_revoke',{p_org:org,p_key:id,p_actor:auth.user.id});
       return result.error?safeSecurityError(503):json({ok:true});
     }
+    const claims = await auth.db.auth.getClaims(auth.token);
+    if (claims.error || !canCreateOrganizationKey(claims.data?.claims?.aal)) return json({error:'Complete two-step sign-in before creating an API key.',code:'MFA_REQUIRED'},403);
     const d=z.object({name:z.string().trim().min(1).max(80),scopes:z.array(z.enum(API_SCOPES)).min(1).max(3),days:z.number().int().min(1).max(365),replace_id:z.string().uuid().optional()}).parse(b.data);
     const credential=randomCredential();
     const {data:id,error}=await db.rpc('enterprise_key_write',{p_org:org,p_name:d.name,p_hash:await digestCredential(credential),p_scopes:d.scopes,p_expires:new Date(Date.now()+d.days*86400000).toISOString(),...(d.replace_id?{p_replace:d.replace_id}:{}),p_actor:auth.user.id});

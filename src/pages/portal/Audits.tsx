@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hasFailedCheck } from "@/lib/product-operations";
 import { RotateCw } from "lucide-react";
 import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
@@ -28,6 +29,14 @@ export default function Audits() {
     return data as AuditRun[];
   }, [ctx?.org_id]);
 
+  const failures = useAsync(async () => {
+    const ids = (runs.data ?? []).map(r => r.id);
+    if (!ids.length) return [];
+    const { data, error } = await supabase.from('engine_jobs').select('run_id,status').in('run_id', ids);
+    if (error) throw new Error('Check outcomes unavailable.');
+    return (data ?? []).filter(j => hasFailedCheck([j])).map(j => j.run_id);
+  }, [runs.data]);
+  const partial = (r: AuditRun) => failures.data?.includes(r.id) === true;
   const restart = async (r: AuditRun) => {
     setBusyId(r.id);
     try {
@@ -55,8 +64,8 @@ export default function Audits() {
             { key: "period", header: "Data period", render: (r) => `${date(r.period_start)} – ${date(r.period_end)}` },
             { key: "status", header: "Status", render: (r) => (
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={r.status === "complete" ? "green" : r.status === "failed" || isStalled(r) ? "amber" : "blue"}>
-                  {isStalled(r) ? "Not started" : RUN_STATUS_LABEL[r.status] ?? r.status}
+                <Badge tone={r.status === "complete" && !partial(r) ? "green" : r.status === "failed" || isStalled(r) ? "amber" : "blue"}>
+                  {partial(r) ? "Partial – a check failed" : isStalled(r) ? "Not started" : RUN_STATUS_LABEL[r.status] ?? r.status}
                 </Badge>
                 {isStalled(r) && (
                   <Button variant="secondary" className="!min-h-9 px-3 py-1 text-xs" disabled={busyId === r.id}
@@ -68,7 +77,7 @@ export default function Audits() {
                 {msg[r.id] && <span className="text-xs text-slate-600">{msg[r.id]}</span>}
               </div>
             ) },
-            { key: "headline", header: "Headline", className: "text-right", render: (r) => r.status === "complete" ? <span className="font-semibold text-brand-800">{usd((r.totals as { headline_usd?: number } | null)?.headline_usd)}</span> : "-" },
+            { key: "headline", header: "Estimate", className: "text-right", render: (r) => r.status === "complete" && !partial(r) && !failures.error && !failures.loading ? <span className="font-semibold text-brand-800">{usd((r.totals as { headline_usd?: number } | null)?.headline_usd)}</span> : "-" },
             { key: "created_at", header: "Date", render: (r) => dateTime(r.created_at) }]} />
         )}</Loadable>
       </Card>

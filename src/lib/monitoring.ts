@@ -14,6 +14,17 @@ export const METRIC_LABEL: Record<MonitoringMetric | 'practice_score', string> =
 };
 /** Industry-default targets (chosen by the practice owner). */
 export const TARGETS = { denial_rate: 5, days_in_ar: 35, net_collection_rate: 96, practice_score: 80 } as const;
+/** Count usable months per metric/payer; repeated metric rows cannot create history. */
+export function enoughHistory(rows: { month: string; metric: string; payer_id: string | null; value: number | null }[]) {
+  const series = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const key = `${row.metric}:${row.payer_id ?? 'all'}`;
+    const months = series.get(key) ?? new Set<string>();
+    if (row.value !== null && Number.isFinite(Number(row.value))) months.add(row.month.slice(0, 7));
+    series.set(key, months);
+  }
+  return series.size > 0 && [...series.values()].every(months => months.size >= 6);
+}
 
 const unit = (m: MonitoringMetric) => (m === 'days_in_ar' ? ' days' : m === 'underpayment_usd' ? '' : '%');
 const fmt = (m: MonitoringMetric, v: number | null) => (v == null ? '—' : m === 'underpayment_usd' ? `$${Math.round(v).toLocaleString('en-US')}` : `${Number(v).toFixed(1)}${unit(m)}`);

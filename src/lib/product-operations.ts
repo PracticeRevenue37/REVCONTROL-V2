@@ -13,3 +13,8 @@ export function flagMatches(flag: FeatureFlag | null, orgId: string | null, buck
 export function versionLabel(version: number, count: number | null) {
   return `Version ${version}${count === null ? '' : ` – ${count} finding${count === 1 ? '' : 's'} updated`}`;
 }
+export function reportReadError(error: { code?: string } | null): 'not_found' | 'unavailable' | null {
+  if (!error) return null;
+  return ['PGRST116', '42501', '22P02'].includes(error.code ?? '') ? 'not_found' : 'unavailable';
+}
+export const hasFailedCheck = (jobs: { status: string }[]) => jobs.some(job => job.status === 'failed');

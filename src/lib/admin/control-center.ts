@@ -9,7 +9,7 @@ export type ControlData = {
   services: { label: string; rate: number | null; events: EventRow[] | null }[];
   reference: { dataset: string; status: string; loadedAt: string | null }[] | null;
   unavailable: string[];
-  ai: { configured: boolean; status: 'connected' | 'error' | 'no_calls' | 'not_configured'; lastSuccess: string | null; lastError: string | null; events: EventRow[] | null };
+  ai: { configured: boolean; status: 'connected' | 'error' | 'no_calls' | 'not_configured' | 'unavailable'; lastSuccess: string | null; lastError: string | null; events: EventRow[] | null };
   jobs: { lastRun: string | null; lastOk: boolean | null; lastSuccess: string | null; nextRun: string; schedule: string; events: EventRow[] | null };
   chatPaused: boolean | null;
   actions: Record<string, boolean>;

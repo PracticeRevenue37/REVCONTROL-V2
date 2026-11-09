@@ -60,8 +60,8 @@ export function Reconciliation({ orgId }: { orgId: string }) {
   if (!r.data) return null;
   const x = r.data;
   return <p className="text-sm text-muted-foreground" data-testid="recovery-reconciliation">
-    Matches your latest report: recoverable denials {usdCents(x.denials_ledger)} (report {usdCents(x.denials_report)}, line rounding) · underpayments {usdCents(x.underpay_ledger)} actually short-paid on these claims (report {usdCents(x.underpay_report)} is that {usdCents(x.underpay_period)} annualized) · aged A/R {usdCents(x.ar_ledger)} · correctable bundling {usdCents(x.bundling_ledger)}.
-    {" "}Preventable future denials ({usdCents(x.prevention)}) are prevention savings, tracked in Trends, not here.{Number(x.ledger_other_runs) > 0 ? ` Plus ${usdCents(x.ledger_other_runs)} carried from earlier audits.` : ""}
+    Latest-run ledger vs report estimates: recoverable denials {usdCents(x.denials_ledger)} in this run's ledger; report estimate {usdCents(x.denials_report)} · underpayments {usdCents(x.underpay_ledger)} in this run's ledger; report period estimate {usdCents(x.underpay_period)}, annual estimate {usdCents(x.underpay_report)} · aged A/R {usdCents(x.ar_ledger)} in this run's ledger; report estimate {usdCents(x.ar_report)} · correctable bundling {usdCents(x.bundling_ledger)} in this run's ledger; report estimate {usdCents(x.bundling_report)}.
+    {" "}These scopes may differ; matching lines can remain linked to an earlier audit. Preventable future denials ({usdCents(x.prevention)}) are prevention estimates, tracked in Trends, not here.{Number(x.ledger_other_runs) > 0 ? ` Earlier-audit ledger entries total ${usdCents(x.ledger_other_runs)}; they are not additional opportunity from this report.` : ""}
   </p>;
 }
 

@@ -5,6 +5,8 @@ export const WEBHOOK_EVENTS = ['report.published', 'appeal.updated', 'sync.faile
 export const brandSchema = z.object({ name:z.string().trim().min(1).max(120), logo_data:z.string().max(350000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/).nullable().optional(), primary_color:z.string().regex(/^#[0-9a-f]{6}$/i), accent_color:z.string().regex(/^#[0-9a-f]{6}$/i), custom_domain:z.string().max(253).regex(/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/).nullable().optional(), domain_verified:z.boolean().optional() });
 export type PartnerBrand = z.infer<typeof brandSchema>;
 export type EnterpriseAccount = { id:string; name:string; kind:'group'|'partner' };
+export const canCreateOrganizationKey = (aal: unknown) => aal === 'aal2';
+export const canOpenEnterprise = (role: string | undefined, accounts: EnterpriseAccount[]) => role === 'admin' || accounts.length > 0;
 export type ReportSummary = { report_id:string; run_id:string; org_id:string; version:number; published_at:string; opportunity:number|null; underpayments:number|null; recoverable_denials:number|null; findings:number };
 export type EnterpriseClient = {org_id:string; name:string; is_test:boolean; location:string|null; report:ReportSummary|null; recovered:number};
 export type GroupSummary = {clients:EnterpriseClient[]; practices:number; opportunity:number|null; underpayments:number|null; recovered:number|null};

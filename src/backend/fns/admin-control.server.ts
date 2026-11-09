@@ -201,7 +201,7 @@ export async function handleAdminControl(req: Request) {
   const aiConfigured = !!process.env.ANTHROPIC_API_KEY;
   const lastOk = (e: EventRow[] | null) => e?.find(r => r.ok)?.at ?? null;
   const ai: ControlData['ai'] = { configured: aiConfigured, events: aiEvents, lastSuccess: lastOk(aiEvents), lastError: aiEvents?.find(r => !r.ok)?.at ?? null,
-    status: !aiConfigured ? 'not_configured' : !aiEvents?.length ? 'no_calls' : aiEvents[0].ok ? 'connected' : 'error' };
+    status: health?.aiStatus ?? 'unavailable' };
   const jobs: ControlData['jobs'] = { events: jobEvents, lastRun: jobEvents?.[0]?.at ?? null, lastOk: jobEvents?.[0]?.ok ?? null, lastSuccess: lastOk(jobEvents), nextRun: (await import('./_shared/ops-events.server')).nextHourly(17), schedule: 'Every hour at :17 UTC' };
   const hasService = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
   const data: ControlData = {

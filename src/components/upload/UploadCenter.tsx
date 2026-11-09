@@ -16,7 +16,7 @@ import { Alert, Badge, Button, Card, FileStatusChip, Input, Loadable, Modal, Sel
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
-import { uploadContentHash, uploadNameKey } from '@/lib/upload-checks';
+import { uploadNameKey } from '@/lib/upload-checks';
 
 type ChecklistItem = { key: string; label: string; period: string; unlocks: string; required: boolean; done: boolean; types: string[] };
 
@@ -53,10 +53,9 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     try { batchId = await startUploadBatch(list); } catch (e) { setErr(errorText(e)); return; }
     setProgress({ done: 0, total: list.length });
     for (const f of list) {
-      const hash = await uploadContentHash(await f.arrayBuffer());
       const { data: current, error: lookupError } = await supabase.from('files').select('id,original_name,content_sha256,status').eq('org_id', ctx.org_id);
       if (lookupError) { setErr('Could not check previous uploads. Please try again.'); break; }
-      if ((current ?? []).some(row => row.content_sha256 === hash && row.status !== 'failed')) { toast.info(`${f.name}: Same file already uploaded`); continue; }
+      // The locked server hash check owns duplicate decisions; browser metadata cannot prove retained content.
       const matches = (current ?? []).filter(row => uploadNameKey(row.original_name) === uploadNameKey(f.name));
       const choice = matches.length ? await new Promise<'replace' | 'keep' | 'cancel'>(resolve => setDuplicate({ name: f.name, resolve })) : 'keep';
       setDuplicate(null);

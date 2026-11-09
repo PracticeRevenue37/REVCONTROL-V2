@@ -5,6 +5,8 @@ import { useAuth } from "@/lib/auth";
 import { canOpen, featureFor, planNeeded, PLAN_LABEL, type PlanGrid } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
+import { invoke } from '@/lib/api';
+import { canOpenEnterprise, type EnterpriseAccount } from '@/lib/enterprise';
 import { PageHeader } from "@/components/ui";
 import { UnlockMore } from "@/components/practice/UnlockMore";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -42,8 +44,10 @@ export function PortalLayout() {
   useEffect(() => { dropTagsForPrivateArea(); }, []);
   // Free practices: paid tabs hidden, one "Unlock more" item; opening a paid page shows the unlock page (data is also refused server-side).
   const grid = useAsync(async () => ((await supabase.from("plan_features").select("feature_key,in_essentials,in_complete")).data ?? null) as PlanGrid | null, []);
-  const open = NAV.filter((i) => canOpen(ctx, i.to, grid.data));
-  const items = open.length === NAV.length ? NAV : [...open, UNLOCK];
+  const enterprise = useAsync(() => ctx ? invoke<{accounts: EnterpriseAccount[]}>('enterprise', {action:'overview'}) : Promise.resolve({accounts:[]}), [ctx?.user_id]);
+  const available = NAV.filter(i => i.to !== '/app/enterprise' || canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? []));
+  const open = available.filter((i) => canOpen(ctx, i.to, grid.data));
+  const items = open.length === available.length ? open : [...open, UNLOCK];
   const lockedBy = canOpen(ctx, pathname, grid.data) ? null : featureFor(pathname);
   const need = lockedBy ? planNeeded(pathname, grid.data) : null;
   const needLabel = need ? PLAN_LABEL[need] : "a custom plan";
