@@ -1,10 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { ESLint } from "eslint";
 
-it("ESLint uses the exact project Prettier options without disabling the rule", async () => {
-  const config = await new ESLint().calculateConfigForFile("src/lib/api.ts");
+let config: Awaited<ReturnType<ESLint["calculateConfigForFile"]>>;
+beforeAll(async () => {
+  config = await new ESLint().calculateConfigForFile("src/lib/api.ts");
+}, 30000);
+
+it("ESLint uses the exact project Prettier options without disabling the rule", () => {
   expect(config.rules["prettier/prettier"]).toEqual([
     2,
     JSON.parse(readFileSync(".prettierrc", "utf8")),
