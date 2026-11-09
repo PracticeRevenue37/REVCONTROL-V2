@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
-import { unzipSync } from "fflate";
+import { readUploadArchive } from '@/lib/upload-archive';
 import { Download, FileArchive, UploadCloud } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc, safeFileName } from "@/lib/api";
@@ -42,7 +42,8 @@ export default function Tier2Sample() {
   useInterval(() => state.reload(true), 4000, status === "running");
 
   const put = async (name: string, data: Blob) => {
-    const path = `${ctx!.org_id}/notes/${runId}/${crypto.randomUUID()}-${safeFileName(name)}`;
+    if (!ctx?.org_id || !runId) throw new Error('Sign in again before uploading notes.');
+    const path = `${ctx.org_id}/notes/${runId}/${crypto.randomUUID()}-${safeFileName(name)}`;
     const up = await supabase.storage.from("uploads").upload(path, data);
     if (up.error) throw new Error(errorText(up.error));
     return { storage_path: path, original_name: name };
@@ -63,10 +64,10 @@ export default function Tier2Sample() {
       const items: { name: string; data: Blob }[] = [];
       for (const f of Array.from(list)) {
         if (/\.zip$/i.test(f.name)) {
-          const z = unzipSync(new Uint8Array(await f.arrayBuffer()));
-          for (const [n, b] of Object.entries(z)) {
-            const base = n.split("/").pop()!;
-            if (base && !n.endsWith("/") && encs.some((e) => matches(base, e))) items.push({ name: base, data: new Blob([b]) });
+          const z = readUploadArchive(new Uint8Array(await f.arrayBuffer()));
+          for (const member of z) {
+            const base = member.name.split('/').pop();
+            if (base && member.read && encs.some((e) => matches(base, e))) items.push({name:base,data:new Blob([member.read().slice().buffer])});
           }
         } else items.push({ name: f.name, data: f });
       }
