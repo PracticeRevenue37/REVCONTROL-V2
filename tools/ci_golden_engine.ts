@@ -42,7 +42,9 @@ const dbDate = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", "select curr
   encoding: "utf8",
 }).trim();
 if (dbDate !== golden.as_of)
-  throw new Error("GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed");
+  throw new Error(
+    "GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed",
+  );
 
 // Synthetic owner (signup trigger creates the practice), uploads open, BAA signed.
 const email = `golden-${Date.now()}@ci-test.invalid`,

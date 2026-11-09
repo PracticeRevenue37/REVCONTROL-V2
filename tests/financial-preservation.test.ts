@@ -22,13 +22,31 @@ describe("approved financial safeguards", () => {
     expect(productFlagDefaultOn("safe_file_archival")).toBe(false);
     expect(productFlagDefaultOn("canonical_recovery")).toBe(false);
   });
-  it("holds retention before any object deletion, financial mutation or report redaction", async()=>{
-    const actions:unknown[]=[];
-    const db={from:(table:string)=>{
-      if(table!=="audit_log") throw new Error("Financial mutation attempted");
-      return {insert:async(value:unknown)=>{actions.push(value);return {error:null};}};
-    },rpc:()=>{throw new Error("Legacy purge called");},storage:{from:()=>{throw new Error("Object deletion attempted");}}} as unknown as SupabaseClient;
-    expect(await purge(db,"33333333-3333-4333-8333-333333333333","retention")).toEqual({status:"held",reason:"RETENTION_REVIEW_REQUIRED"});
+  it("holds retention before any object deletion, financial mutation or report redaction", async () => {
+    const actions: unknown[] = [];
+    const db = {
+      from: (table: string) => {
+        if (table !== "audit_log") throw new Error("Financial mutation attempted");
+        return {
+          insert: async (value: unknown) => {
+            actions.push(value);
+            return { error: null };
+          },
+        };
+      },
+      rpc: () => {
+        throw new Error("Legacy purge called");
+      },
+      storage: {
+        from: () => {
+          throw new Error("Object deletion attempted");
+        },
+      },
+    } as unknown as SupabaseClient;
+    expect(await purge(db, "33333333-3333-4333-8333-333333333333", "retention")).toEqual({
+      status: "held",
+      reason: "RETENTION_REVIEW_REQUIRED",
+    });
     expect(actions).toHaveLength(1);
   });
 });
