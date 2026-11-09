@@ -172,6 +172,11 @@ async function hourly(db: SupabaseClient) {
   const { data: appealReminders } = await db.rpc("appeal_due_reminders");
   res.appeal_reminders = appealReminders ?? 0;
 
+  // Suggested overturn rates (admin-approved before the engine reads them; flag-gated per practice).
+  const overturn = await db.rpc("overturn_rates_compute");
+  if (overturn.error) console.error(JSON.stringify({ fn: "daily-jobs", step: "overturn_rates_compute", code: overturn.error.code }));
+  else res.overturn_suggestions = overturn.data ?? 0;
+
   // admin alerts (PRD 18.3): one email per alert kind per day to every admin
   const { data: alerts } = await db.rpc("admin_alerts_for_job");
   const { data: admins } = await db.rpc("admin_emails");

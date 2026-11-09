@@ -295,10 +295,14 @@ async function buildAndSave(db: SupabaseClient, run: { org_id: string; tier: num
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
   payload.narrative = narrative ?? await narrate(db, payload);
+  // Quick Wins: deterministic top-5 from the same findings; flag-gated, never changes totals.
+  const qwFlag = await db.rpc("feature_enabled", { p_flag: "quick_wins", p_org: run.org_id });
+  const wins = qwFlag.data === true ? computeQuickWins((payload.findings as Finding[] | undefined) ?? []) : [];
+  payload.quick_wins = quickWinsPayload(wins);
   const { data: hold } = await db.rpc("run_hold_reason", { p_run: runId });
   const { data: prev } = await db.from("reports").select("version").eq("run_id", runId).order("version", { ascending: false }).limit(1);
   const now = new Date().toISOString();
-  const ins = await db.from("reports").insert({ run_id: runId, org_id: run.org_id, version: (prev?.[0]?.version ?? 0) + 1, payload,
+  const ins = await db.from("reports").insert({ run_id: runId, org_id: run.org_id, version: (prev?.[0]?.version ?? 0) + 1, payload, quick_wins: payload.quick_wins,
     published_at: hold ? null : now, hold_reason: hold ?? null, change_note: changeNote, published_by: actor }).select("id,version").single();
   if (ins.error) throw new Error(codeForSqlState(ins.error.code));
   if (!hold) {
