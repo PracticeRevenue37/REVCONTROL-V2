@@ -1,0 +1,2 @@
+-- Exact hosted routine backup, captured read-only 2026-11-09. REVIEW ONLY.
+-- Do not run unless separately approving rollback; restores older unsafe behavior.
