@@ -42,6 +42,8 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         </ol>
       </Section>
 
+      {p.quick_wins && p.quick_wins.count > 0 && <QuickWins p={p} />}
+
       {p.narrative?.next_steps?.length ? (
         <Section title="Recommended next steps">
           <ol className="list-decimal space-y-1 pl-6 text-slate-700">{p.narrative.next_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
