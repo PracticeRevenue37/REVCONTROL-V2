@@ -22,7 +22,7 @@ export function FindingsList({ findings, title = "All findings", onAction }: { f
               </div>
               <div className="flex items-center gap-2">
                 {f.severity && <SeverityBadge severity={f.severity} />}
-                {Number(f.dollar_impact) > 0 && <span className={`font-semibold ${f.direction === "overcode" ? "text-amber-700" : "text-brand-800"}`}>{usd(f.dollar_impact)}</span>}
+                {Number(f.dollar_impact) > 0 && <span className={`font-semibold ${f.direction === "overcode" ? "text-amber-700" : "text-brand-800"}`}>{f.engine === "denials" ? "Estimate " : ""}{usd(f.dollar_impact)}</span>}
               </div>
             </div>
             {(f as { locked?: boolean }).locked && <p className="mt-1 text-sm text-slate-600">Details locked — <a className="font-medium text-brand-700 hover:underline" href="/app/unlock">Unlock with Essentials</a></p>}

@@ -25,7 +25,7 @@ export function Recovery({ p }: { p: ReportPayload }) {
                   <td className="px-3 py-2 text-slate-600">{r.basis}</td>
                 </tr>
               ))}
-              <tr className="bg-brand-50 font-semibold"><td className="px-3 py-2">Total annual opportunity</td><td className="px-3 py-2 text-right text-brand-800">{usd(total)}</td><td colSpan={2} /></tr>
+              <tr className="bg-brand-50 font-semibold"><td className="px-3 py-2">Total annual opportunity — Estimate</td><td className="px-3 py-2 text-right text-brand-800">{usd(total)}</td><td colSpan={2} /></tr>
             </tbody>
           </table>
         </div>
@@ -37,7 +37,7 @@ export function Recovery({ p }: { p: ReportPayload }) {
               <div className="font-serif font-semibold text-brand-800">{k === "Week 1" ? "First two weeks" : k === "30 days" ? "Within 30 days" : "Within 60-90 days"}</div>
               {plan[k].length === 0 ? <p className="mt-2 text-sm text-slate-500">Nothing urgent here.</p> : (
                 <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-700">
-                  {plan[k].map((a) => <li key={a.title}>{a.title}{a.usd > 0 && <span className="text-slate-500"> ({usd(a.usd)})</span>}</li>)}
+                  {plan[k].map((a) => <li key={a.title}>{a.title}{a.usd > 0 && <span className="text-slate-500"> (Estimate {usd(a.usd)})</span>}</li>)}
                 </ul>
               )}
             </div>

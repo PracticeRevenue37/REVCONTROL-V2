@@ -26,7 +26,7 @@ export function Denials({ p, onDownloadAppeals }: { p: ReportPayload; onDownload
       {d.trend?.length > 0 && (
         <Section title="Denials by month"><Bars data={d.trend} x="month" bars={[{ key: "denied_usd", label: "Denied $" }]} money /></Section>
       )}
-      <Section title="Recoverable denials" subtitle="Still inside the appeal window × historical overturn rate">
+      <Section title="Recoverable denials — Estimate" subtitle="Still inside the appeal window × historical overturn rate; recovery is not guaranteed">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-100 bg-brand-50 p-4">
           <div><div className="text-sm text-brand-800">Estimated recoverable</div><div className="text-2xl font-semibold text-brand-800">{usd(d.recoverable_usd)}</div></div>
           {onDownloadAppeals && <Button variant="secondary" className="no-print" onClick={onDownloadAppeals}>Download recoverable list (CSV)</Button>}

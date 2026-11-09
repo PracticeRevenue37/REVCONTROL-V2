@@ -77,7 +77,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
 
   // 1. Cover
   add("Cover", tier2 ? "DOCUMENTATION AUDIT REPORT" : "PRACTICE AUDIT REPORT", tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit", [
-    { kind: "stat", value: money(headlineTotal(p.headline)), detail: p.headline?.label || "Revenue opportunity", tone: "rust" },
+    { kind: "stat", value: money(headlineTotal(p.headline)), detail: `Estimate — ${p.headline?.label || "Revenue opportunity"}`, tone: "rust" },
     { kind: "stat", value: kv("denial_rate", "%"), detail: "Highest payer denial rate", tone: "navy" },
     { kind: "stat", value: kv("days_in_ar", " days"), detail: "Days in A/R", tone: "navy" },
     { kind: "stat", value: score.total === null ? "-" : `${score.total}/100`, detail: "Practice score (target 85+)", tone: score.total !== null && score.total < 60 ? "rust" : "blue" },
@@ -93,16 +93,16 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
   const clean = RULES.filter((r) => ran(p, r.engine) && !findings.some((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))));
   add("Bottom line", "THE BOTTOM LINE", "What this audit found", biggest ? [
     { kind: "heading", value: "The biggest problem" },
-    { kind: "text", value: `**${biggest.title}**${Number(biggest.dollar_impact) > 0 ? ` (${money(biggest.dollar_impact)})` : ""}. ${biggest.detail ?? ""}` },
+    { kind: "text", value: `**${biggest.title}**${Number(biggest.dollar_impact) > 0 ? ` (${biggest.engine === "denials" ? "Estimate " : ""}${money(biggest.dollar_impact)})` : ""}. ${biggest.detail ?? ""}` },
     { kind: "heading", value: "If nothing changes in 90 days" },
-    { kind: "text", value: `The causes behind the **${money(headlineTotal(p.headline))}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials of ${money(p.denials.recoverable_usd)} move closer to their appeal deadlines.` : ""}` },
+    { kind: "text", value: `The causes behind the **Estimate ${money(headlineTotal(p.headline))}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials (Estimate ${money(p.denials.recoverable_usd)}) move closer to their appeal deadlines; recovery is not guaranteed.` : ""}` },
     { kind: "heading", value: "The good news" },
     { kind: "text", value: clean.length ? `${clean.length} of ${RULES.length} guideline checks found no issues: ${clean.map((r) => r.rule).join(", ")}.` : "Every issue in this report has a clear owner and a fix in the action plan." },
   ] : [na()]);
 
   // 3. Scorecard
   add("Scorecard", "PRACTICE SCORECARD", "How the practice scores today", score.total === null ? [na()] : [
-    { kind: "score", value: `${score.total}`, detail: "out of 100", extra: [score.grade, `Target ${score.target90}/100 in 90 days and ${score.target180}+ in six months.`, "Each area is scored 0–10 from the audit results."] },
+    { kind: "score", value: `${score.total}`, detail: "out of 100", extra: [score.grade, `Today: ${score.total} / 100 · 90-day target: ${score.target90} / 100 · 6-month target: ${score.target180}+ / 100.`, "Each area is scored 0–10 from the audit results."] },
     ...score.categories.map((c): RcmBlock => c.score === null ? { kind: "bullet", value: `**${c.label}:** ${NA} (${c.evidence})` } : { kind: "scoreRow", value: c.label, detail: c.evidence, score: c.score }),
   ]);
 
@@ -112,14 +112,14 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
 
   // 5. Team gaps
   const gaps = teamGaps(p);
-  add("Team gaps", "WHERE THE PROCESS BREAKS", "Gaps by team", gaps.length ? gaps.map((g) => ({ kind: "team", value: g.label, detail: g.headline, extra: [g.evidence.join(" · ") + (g.usd > 0 ? ` · ${money(g.usd)}` : "")] })) : [na()]);
+  add("Team gaps", "WHERE THE PROCESS BREAKS", "Gaps by team", gaps.length ? gaps.map((g) => ({ kind: "team", value: g.label, detail: g.headline, extra: [g.evidence.join(" · ") + (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : "") + " Owner totals include unrecoverable items; opportunity total excludes them."] })) : [na()]);
 
   // 6. Executive summary
   const nar = p.narrative;
   add("Summary", "EXECUTIVE SUMMARY", "Executive summary", nar?.paragraphs?.length ? [
     ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
     ...(nar.next_steps?.length ? [{ kind: "heading", value: "Next steps" } as RcmBlock, ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t }))] : []),
-  ] : [{ kind: "text", value: `This audit identified **${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.` }]);
+  ] : [{ kind: "text", value: `This audit identified **Estimate ${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.` }]);
 
   // 7. A/R snapshot (Tier 1) or provider scorecards (Tier 2)
   if (tier2) {
@@ -173,7 +173,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
   const t10 = top.slice(0, 10);
   chunk(t10, 5).forEach((part, i, all) => add("Findings", "DETAILED FINDINGS", `Top findings${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`, part.length ? part.map((f, j): RcmBlock => ({
     kind: "finding", number: String(i * 5 + j + 1), value: f.title,
-    detail: `**${cap(f.severity)}**${Number(f.dollar_impact) > 0 ? ` · ${money(f.dollar_impact)}` : ""} · ${ENGINE_LABEL[f.engine] ?? f.engine}${f.provider ? ` · ${f.provider}` : ""}. ${f.detail ?? ""}${f.fix ? ` **Fix:** ${f.fix}` : ""}`,
+    detail: `**${cap(f.severity)}**${Number(f.dollar_impact) > 0 ? ` · ${f.engine === "denials" ? "Estimate " : ""}${money(f.dollar_impact)}` : ""} · ${ENGINE_LABEL[f.engine] ?? f.engine}${f.provider ? ` · ${f.provider}` : ""}. ${f.detail ?? ""}${f.fix ? ` **Fix:** ${f.fix}` : ""}`,
   })) : [na()]));
 
   // 11. Recovery and action plan
