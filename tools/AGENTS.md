@@ -1,0 +1,1 @@
+- Golden comparisons enumerate all numeric fixture outcomes and verify the actual isolated PostgreSQL date before writes; engine SQL and deadline data stay unchanged. Why: missing fields or an unfrozen clock must fail rather than produce misleading acceptance.

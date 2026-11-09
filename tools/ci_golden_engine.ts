@@ -34,6 +34,15 @@ execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), di
 const golden = JSON.parse(
   readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"),
 );
+// Refuse a drifting clock before creating synthetic users, uploads or audit rows.
+const dbUrl = env("CI_GOLDEN_DATABASE_URL");
+if (!/^postgres(ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\//.test(dbUrl))
+  throw new Error("GOLDEN_CLOCK_BLOCKED: isolated SQL connection required");
+const dbDate = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", "select current_date::text"], {
+  encoding: "utf8",
+}).trim();
+if (dbDate !== golden.as_of)
+  throw new Error("GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed");
 
 // Synthetic owner (signup trigger creates the practice), uploads open, BAA signed.
 const email = `golden-${Date.now()}@ci-test.invalid`,
@@ -132,17 +141,6 @@ const claims = await admin
   .eq("org_id", orgId);
 if (lines.error || claims.error) throw new Error("Golden counts request failed");
 const counts = { claims: claims.count, claim_lines: lines.count };
-// Fixed clock must be verified through the SQL connection; never replace engine current_date in source.
-const dbUrl = env("CI_GOLDEN_DATABASE_URL");
-if (!/^postgres(ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\//.test(dbUrl))
-  throw new Error("GOLDEN_CLOCK_BLOCKED: isolated SQL connection required");
-const dbDate = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", "select current_date::text"], {
-  encoding: "utf8",
-}).trim();
-if (dbDate !== golden.as_of)
-  throw new Error(
-    "GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed",
-  );
 const metrics = must(
   await admin.from("engine_jobs").select("engine,metrics").eq("run_id", runId),
   "engine observations",
