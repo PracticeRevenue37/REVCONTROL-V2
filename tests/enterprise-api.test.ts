@@ -9,6 +9,19 @@ const request=(path:string,authenticated=true)=>new Request(`https://example.tes
 beforeEach(()=>{vi.clearAllMocks();f.rate.mockResolvedValue(true);});
 function credential(overrides={}){const row={id:'key',org_id:org,scopes:['audits:read','findings:read','reports:read'],expires_at:'2030-01-01',revoked_at:null,...overrides};const query={select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),maybeSingle:vi.fn().mockResolvedValue({data:row,error:null})};f.from.mockReturnValue(query);return query;}
 it('anonymous API call is denied',async()=>expect((await handleEnterpriseApi(request('audits',false))).status).toBe(401));
+it('writes are rejected before credential or report access',async()=>{
+  for(const method of ['POST','PUT','PATCH','DELETE']){
+    const r=await handleEnterpriseApi(new Request('https://example.test/api/public/v1/audits',{method}));
+    expect(r.status).toBe(405);expect(r.headers.get('allow')).toBe('GET');
+  }
+  expect(f.from).not.toHaveBeenCalled();expect(f.rpc).not.toHaveBeenCalled();
+});
+it('undocumented suffixes and empty resource segments never read tenant data',async()=>{
+  for(const path of [`audits/${other}/unexpected`,`findings/${other}/unexpected`,`pdf/rvl_${'a'.repeat(64)}/unexpected`,`reports/${other}`,`reports/${other}/wrong`,`audits/`]){
+    expect((await handleEnterpriseApi(request(path))).status).toBe(404);
+  }
+  expect(f.from).not.toHaveBeenCalled();expect(f.rpc).not.toHaveBeenCalled();
+});
 it('credential cannot select another organization',async()=>{credential();expect((await handleEnterpriseApi(request(`audits?organization_id=${other}`))).status).toBe(403);expect(f.rpc).not.toHaveBeenCalled();});
 it('expired credential is denied',async()=>{credential({expires_at:'2000-01-01'});expect((await handleEnterpriseApi(request('audits'))).status).toBe(401);});
 it('revoked credential is denied',async()=>{credential({revoked_at:'2026-10-29'});expect((await handleEnterpriseApi(request('audits'))).status).toBe(401);});
