@@ -66,7 +66,7 @@ Never say "done" for something you did not verify.
 - Real-client file removal: add an audited, stepped-up admin "Remove file and its data" action that deletes only that file's exclusive contributions and preserves rows supplied by another retained file. Not implemented.
 - Upload content hashes now skip identical direct files and ZIP members within the same practice; different-content names retain Replace/Keep both. Existing historical uploads require server hash backfill. Replace is still NOT atomic and remains open (all-or-nothing).
 - Temporary upload cap: 50 MiB (52,428,800 bytes), introduced with content-security validation rather than this duplicate migration; the earlier 200 MiB registration cap did not reflect parser limits. Keep 50 MiB while ingestion buffers whole files/decoded text. Larger-file plan: resumable direct-to-private-storage upload, incremental server SHA-256/content scan and CSV/X12 parsing in bounded batches, ZIP extraction with bounded per-member streaming, then atomic staged import; validate peak memory and recovery before raising the cap. No larger-file support claimed yet.
-- Emails 0% delivered: Resend domain mail.ucontrolbilling.com needs 3 DNS records at SiteGround (waiting for CEO).
+- Email sender/domain verification remains open (checked 9 Nov 2026): published and preview email health both report OK / 100% over 24 hours; the old 0% delivery observation is no longer current. Fiza reports own-domain sending, but the current provider/From address and provider-dashboard SPF/DKIM/DMARC have not been verified. Gmail remains supported in code and its connector is still linked. Do not close or claim complete migration until the active sender and hosted sign-in mail configuration are independently confirmed.
 - Supabase HIPAA plan and vendor BAAs (Supabase, Anthropic, Resend): required before real patient data.
 - Audit comparison vs expected answers; duplicate count question (8 vs 6).
 - Free vs paid menu: visual check, then publish.
@@ -98,6 +98,14 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 
 ## Email sender decision (6 Nov 2026, Aliza Javed)
 - Email via Gmail is TEMPORARY for testing. Before real clients: own domain + Resend (or similar) with SPF, DKIM, DMARC, and BAA where needed.
+
+### Read-only email verification (9 Nov 2026, Fiza)
+- Fiza reports the owned email domain is now sending; it supersedes Gmail as the intended sender. No sending configuration was changed in this check.
+- Published and preview /api/public/health returned email OK and 100% 24-hour aggregate delivery; this does not identify the provider or prove inbox delivery/domain authentication.
+- Provider and From are server secrets (EMAIL_PROVIDER, EMAIL_FROM_ADDRESS, EMAIL_FROM_NAME); values were not exposed. No non-secret email.provider/email.from* settings were found in engine_settings. Gmail connector and GOOGLE_MAIL_API_KEY remain configured; Gmail selection/MIME/send code remains in src/backend/fns/email-delivery.server.ts. Full Gmail removal cannot be confirmed and is not complete in source/configuration.
+- Lovable-managed email tooling reports no sender domain configured for this project; no accessible Resend/Postmark connection or provider dashboard was available. SPF, DKIM and DMARC remain unverified, not failed. Do not change the domain from this unrelated workspace list.
+- App upload/alert/invite/report/security notices share deliver(); hosted signup/reset/sign-in-link emails use Auth separately, so their sender is unverified. No payment-receipt template exists in the current app template catalog; receipt delivery is not certified. Signed BAA PDF attachments are outside the body-only privacy scan.
+- tests/email-phi.test.ts: 18 passed. Temporary read-only scan enumerated all 21 EMAIL_TEMPLATES and checked subject, HTML and plain text against synthetic patient-name/DOB/member-ID/amount fields: 21 passed, 0 failed. Full suite: 552 Vitest + 6 Bun = 558 passed, 9 skipped, 0 failed; database-dependent golden checks not run. No database writes, sends, connector/settings changes or publication.
 
 ## Recovery fee decision (6 Nov 2026, Aliza Javed)
 - Recovery fee model (percentage of recovered cash) is display-only in the ROI view and must be reviewed by a lawyer before any use for billing. It is never charged, invoiced or emailed automatically.
