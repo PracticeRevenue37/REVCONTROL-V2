@@ -120,3 +120,14 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 - Plan features and limits — admin "Plans & limits" page (step-up + reason, logged).
 - Upload and recovery limits per practice — admin practice page cards (logged).
 - Chart review AI check and back-off — no switch; always on (pauses itself while the AI check fails).
+
+## Safe admin file removal (9 Nov 2026, Fiza) — Phase 1 built, migration NOT applied
+- Admin > Practices > [practice]: "Remove file and its data", switch `admin_file_removal` (default off). Admin-only, enforced in the database.
+- Phase 1 removes a file only when its data is exclusive. Any shared or competing claim, line, payment, remit or denial, a recorded source overlap, or unclear provenance blocks with: "This file shares data with other files. Removal needs engineering review." Blocked attempts are logged.
+- Proposed SQL: docs/proposed-migrations/0133_admin_file_removal.sql. Apply only after Fiza's OK and a green CI run (tools/ci_db_tests.sh).
+- The existing practice-side `delete_file` is UNSAFE for shared data (it can delete or blank rows another retained file also supplied). Admins no longer use it; it needs Phase 2.
+
+## Phase 2 (not built) — shared-data file removal
+- Shared-contribution provenance: a `file_data_contributions` table written by ingestion, recording which file supplied or competed for each claim, line, payment, remit and denial (including X12-over-CSV choices).
+- Retained-winner restore: when a removed file had won a competition, restore the retained file's values (e.g. CSV payment values) instead of deleting the shared row; recompute only inputs, never engine math.
+- Then make `delete_file` use the same safe path.
