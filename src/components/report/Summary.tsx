@@ -59,6 +59,28 @@ export function Disclaimer({ text }: { text: string }) {
   return <p className="report-section rounded-md bg-slate-100 p-4 text-xs leading-relaxed text-slate-600"><strong>Disclaimer. </strong>{text}</p>;
 }
 
+/** Quick Wins: up to five deterministic fixes from the findings. Free reports show titles + count only. */
+function QuickWins({ p }: { p: ReportPayload }) {
+  const qw = p.quick_wins!;
+  const detailed = qw.items.some((w) => typeof w.dollar_impact === "number");
+  return (
+    <Section title={`Quick wins (${qw.count})`}>
+      <ol className="divide-y divide-slate-100 rounded-md border border-slate-200">
+        {qw.items.map((w, i) => (
+          <li key={w.finding_id ?? i} className="flex items-start justify-between gap-4 px-4 py-3">
+            <div className="flex gap-3"><span className="font-serif font-semibold text-accent-700">{i + 1}</span>
+              <div><div className="font-medium text-slate-800">{w.title}</div>
+                {w.category && <div className="text-xs text-slate-500">{w.category.replace(/_/g, " ")}</div>}
+                {w.fix && <div className="text-sm text-slate-500">Fix: {w.fix}</div>}</div></div>
+            {detailed && Number(w.dollar_impact) > 0 && <span className="flex-none font-semibold text-brand-800">{usd(w.dollar_impact!)}</span>}
+          </li>
+        ))}
+      </ol>
+      {!detailed && <p className="mt-2 text-sm text-slate-500">Amounts and the claim-level detail for these quick wins are included in the full report on a paid plan.</p>}
+    </Section>
+  );
+}
+
 const MAP_COLORS = ["bg-accent-600", "bg-accent-500", "bg-brand-500", "bg-brand-700", "bg-brand-900", "bg-brand-200"];
 /** Stacked bar of opportunity buckets with the dollar amount under each. */
 function MoneyMap({ buckets }: { buckets: [string, number][] }) {
