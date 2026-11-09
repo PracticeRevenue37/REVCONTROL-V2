@@ -105,10 +105,8 @@ export function FileRemovalCard({ orgId, files }: { orgId: string; files: FileRo
             {(preview.counts.linked_reports ?? 0) > 0 && <p className="mt-1 text-ink-muted">Linked finished reports will show "Superseded — source file removed" and keep totals only.</p>}
           </div>
           <label className="block" htmlFor="fr-reason">Reason</label>
-          <Select id="fr-reason" value={reason} onChange={(e) => setReason(e.target.value as RemovalReason)}>
-            <option value="">Choose a reason</option>
-            {REMOVAL_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </Select>
+          <Select id="fr-reason" placeholder="Choose a reason" value={reason} onChange={(e) => setReason(e.target.value as RemovalReason)}
+            options={REMOVAL_REASONS.map((r) => [r.value, r.label] as [string, string])} />
           <Textarea rows={2} aria-label="Note" maxLength={200} placeholder={reason === "other" ? "Short business note (required)" : "Short business note (optional)"} value={note} onChange={(e) => setNote(e.target.value)} />
           <label className="block" htmlFor="fr-typed">Type the file name to confirm</label>
           <Input id="fr-typed" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
