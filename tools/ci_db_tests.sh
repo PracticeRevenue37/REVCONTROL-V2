@@ -2,64 +2,75 @@
 # CI ONLY: starts a DISPOSABLE local Supabase, applies every migration in supabase-source/migrations,
 # then runs the RLS test, the audiology rules test and the golden engine test.
 # Never point this at staging or production: it only talks to the local stack it starts.
-set -uo pipefail
+set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 fail() { echo "::error title=$1::$2"; echo "| $1 | FAILED | $2 |" >> "$SUMMARY"; exit 1; }
 pass() { echo "$1 passed"; echo "| $1 | passed | |" >> "$SUMMARY"; }
 
-# A clean project folder so the app's own supabase/config.toml is never used or changed.
-cd "$WORK" && supabase init --force >/dev/null
+# Always discard this stack, including after assertion/startup failure.
+cleanup() { (cd "$WORK" && supabase stop --no-backup >/dev/null 2>&1) || true; rm -rf "$WORK"; }
+trap cleanup EXIT
+command -v docker >/dev/null || fail "Local stack" "Docker is required; no hosted fallback is allowed"
+command -v supabase >/dev/null || fail "Local stack" "Supabase CLI is required"
+cd "$WORK"
+supabase init --force >/dev/null
 mkdir -p supabase/migrations
 for f in "$ROOT"/supabase-source/migrations/*.sql; do
-  # Supabase CLI needs <digits>_name.sql; prefix 2026 keeps the numbered order.
   cp "$f" "supabase/migrations/2026$(basename "$f")"
 done
-supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor >/tmp/supabase-start.log 2>&1 \
-  || { tail -40 /tmp/supabase-start.log; fail "Migrations" "a migration failed to apply on a fresh database (see log above)"; }
+supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor >"$WORK/start.log" 2>&1 \
+  || fail "Local stack / migrations" "Fresh startup or migration application failed; inspect the private runner log"
 pass "Migrations ($(ls supabase/migrations | wc -l) files)"
 eval "$(supabase status -o env | sed 's/^/export /')"
 DB="$DB_URL"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/supabase-source/tests/rls_test.sql" 2>&1)
-echo "$out" | grep -q "RLS TESTS PASSED" || fail "RLS tests" "$(echo "$out" | grep -o 'FAIL:[^"]*' | head -3 | tr '\n' ' ')${out:+ }$(echo "$out" | tail -2 | tr '\n' ' ')"
-pass "RLS tests"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/claim_scrubber_policy.sql" 2>&1)
-code=$?
-[ $code -eq 0 ] || fail "Claim scrubber policy" "SQL score or private-access assertion failed"
-pass "Claim scrubber policy"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/contracts_policy.sql" 2>&1)
-code=$?
-[ $code -eq 0 ] || fail "Contract policy" "SQL expected payment or private-access assertion failed"
-pass "Contract policy"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/coder_quality.sql" 2>&1)
-code=$?
-[ $code -eq 0 ] || fail "Coder quality" "Regression promotion or SLA assertion failed"
-pass "Coder quality"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/enterprise_access.sql" 2>&1)
-code=$?
-[ $code -eq 0 ] || fail "Enterprise access" "Group isolation, API privileges or publication gate failed"
-pass "Enterprise access"
-
-out=$(psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$ROOT/tests/sql/role_isolation_matrix.sql" 2>&1)
-echo "$out" > "${RUNNER_TEMP:-/tmp}/isolation-matrix.txt"
-echo "| Isolation matrix counts (fails, passes, info, skipped) | $(echo "$out" | grep SUMMARY | head -1 | tr '|' ' ') | |" >> "$SUMMARY"
-echo "$out" | grep -q "ISOLATION MATRIX PASSED" || fail "Isolation matrix" "$(echo "$out" | grep ',FAIL$' | head -3 | tr '\n' ' ')"
-pass "Isolation matrix"
-
+[[ "$DB" =~ ^postgres(ql)?://[^/]+@(127\.0\.0\.1|localhost):[0-9]+/ ]] || fail "Local stack" "Nonlocal database refused"
+FAILED=0
+RESULT_DIR="${RUNNER_TEMP:-$WORK}/database-results"
+mkdir -p "$RESULT_DIR"
+run_sql() {
+  local file="$1" marker="${2:-}" name="$(basename "$1")" code=0
+  psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$file" >"$RESULT_DIR/$name.txt" 2>&1 || code=$?
+  if [ "$code" -ne 0 ] || { [ -n "$marker" ] && ! grep -q "$marker" "$RESULT_DIR/$name.txt"; }; then
+    echo "::error title=$name::SQL assertion failed; see database-results/$name.txt"
+    echo "| $name | FAILED | exit $code; assertion output in artifact |" >> "$SUMMARY"
+    FAILED=1
+  else pass "$name"; fi
+}
+run_sql "$ROOT/supabase-source/tests/rls_test.sql" "RLS TESTS PASSED"
+for file in claim_scrubber_policy contracts_policy coder_quality enterprise_access; do
+  run_sql "$ROOT/tests/sql/$file.sql"
+done
+run_sql "$ROOT/tests/sql/role_isolation_matrix.sql" "ISOLATION MATRIX PASSED"
+cp "$RESULT_DIR/role_isolation_matrix.sql.txt" "${RUNNER_TEMP:-$WORK}/isolation-matrix.txt"
+# Weaken ONLY this local copy inside the same rollback transaction as the real RLS test.
+python3 - "$ROOT/supabase-source/tests/rls_test.sql" "$WORK/rls-negative.sql" <<'CONTROL'
+import sys
+source = open(sys.argv[1]).read()
+if source.count('begin;') != 1:
+    raise SystemExit('RLS negative control refused: transaction boundary changed')
+source = source.replace('begin;', 'begin;\ncreate policy ci_negative_leak on public.organizations for select to authenticated using (true);', 1)
+open(sys.argv[2], 'w').write(source)
+CONTROL
+code=0
+psql "$DB" -v ON_ERROR_STOP=1 -X -q -f "$WORK/rls-negative.sql" >"$RESULT_DIR/rls-negative.txt" 2>&1 || code=$?
+if [ "$code" -eq 0 ] || ! grep -q 'FAIL: owner A can read org B organizations' "$RESULT_DIR/rls-negative.txt"; then
+  echo "::error title=RLS negative control::Known cross-practice leak was not caught by the real isolation assertion"
+  echo "| RLS negative control | FAILED | expected cross-practice failure missing |" >> "$SUMMARY"
+  FAILED=1
+else pass "RLS negative control (known leak rejected)"; fi
+# Both checked-in and regenerated audiology rules must pass.
+run_sql "$ROOT/supabase-source/tests/audiology_rules_test.sql" "AUDIOLOGY RULES PASSED"
 python3 "$ROOT/tools/generate_synthetic_data.py" "$WORK/data" >/dev/null
-out=$(psql "$DB" -X -q -f "$WORK/data/hearing/audiology_rules_test.sql" 2>&1)
-echo "$out" | grep -q "AUDIOLOGY RULES PASSED" || fail "Audiology rules" "$(echo "$out" | grep -o 'AUDIOLOGY RULES FAILED.*' | head -1)"
-pass "Audiology rules"
+run_sql "$WORK/data/hearing/audiology_rules_test.sql" "AUDIOLOGY RULES PASSED"
+[ "$FAILED" -eq 0 ] || fail "Database SQL checks" "One or more test files failed; golden execution stopped"
 
 cd "$ROOT"
+code=0
 out=$(CI_LOCAL_SUPABASE=1 SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-  PHI_KEY="$(openssl rand -base64 32)" PHI_KEY_ID=ci PHI_SALT=ci-salt APP_ENV=development bun tools/ci_golden_engine.ts 2>&1)
-code=$?; echo "$out"
+  PHI_KEY="$(openssl rand -base64 32)" PHI_KEY_ID=ci PHI_SALT=ci-salt APP_ENV=development bun tools/ci_golden_engine.ts 2>&1) || code=$?
+printf '%s\n' "$out" > "$RESULT_DIR/golden-engine.txt"
+echo "$out"
 [ $code -eq 0 ] || fail "Golden engine" "$(echo "$out" | grep -E 'GOLDEN ENGINE FAILED|Error' | head -1)"
 pass "Golden engine"

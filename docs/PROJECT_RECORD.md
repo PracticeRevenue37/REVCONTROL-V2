@@ -144,6 +144,9 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 - Chart review AI check and back-off — no switch; always on (pauses itself while the AI check fails).
 
 ## Standing approval rules (9 Nov 2026, Fiza)
+### PRD 16.3 CI hardening (9 Nov, approved)
+- Reused existing PR workflow, disposable SQL/golden runner and staging E2E/AI tools; strict exit+marker failures, per-file artifacts, local RLS known-leak negative control and shared golden comparator/output-mismatch control added. No engine SQL, audit math, existing RLS, fixture, pages or appearance changes; no migrations/switches/publish.
+- Local suites: 592 Vitest + 6 Bun + 6 Python = 604 passed, 9 skipped, 0 failed; shell syntax and preview build OK. DB/negative-control execution blocked by absent Docker; staging/actual AI blocked by isolated deployment, private verification inbox/cleanup adapter, QA fixtures and GitHub configuration. No external test calls performed. Acceptance is NOT complete until GitHub evidence and branch protection are verified. Exact inventory and private staging contracts: docs/CI_ACCEPTANCE.md.
 - Start every task with a short plan naming tables, pages and tests; wait for "go" before implementation.
 - Main is allowed while uploads.accept_real is OFF. If ON, stop and tell Fiza database changes require drafts and GitHub checks. Read-only check on 9 Nov returned false; recheck for each task.
 - Before every database change: ask Fiza to take a backup, wait for "backup done", show the full SQL, then wait for "go". No execution before both approvals.

@@ -30,7 +30,8 @@ export function score(cases: { expected: Expected; billedEm: string | null; revi
     for (const p of expected) { prTotal++; if (got.has(p)) prOk++; }
     for (const p of got) if(!expected.has(p)) prTotal++;
   }
-  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 100);
+  // Do not round a below-target result up to the promotion threshold.
+  const pct = (a: number, b: number) => (b ? (a / b) * 100 : 100);
   return { em_pct: pct(emOk, emTotal), procedure_pct: pct(prOk, prTotal), em_total:emTotal,procedure_total:prTotal,failed_cases:cases.filter(c=>!c.review).length, em: `${emOk}/${emTotal}`, procedures: `${prOk}/${prTotal}` };
 }
 
