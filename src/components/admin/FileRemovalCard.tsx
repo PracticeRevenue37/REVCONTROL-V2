@@ -24,7 +24,7 @@ async function downloadReceipt(jobId: string) {
   const page = pdf.addPage([612, 792]);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   receiptLines(r).forEach((line, i) => page.drawText(line.replace(/—/g, "-").replace(/’/g, "'"), { x: 56, y: 730 - i * 20, size: i === 0 ? 16 : 11, font, maxWidth: 500 }));
-  const url = URL.createObjectURL(new Blob([await pdf.save()], { type: "application/pdf" }));
+  const url = URL.createObjectURL(new Blob([(await pdf.save()) as BlobPart], { type: "application/pdf" }));
   Object.assign(document.createElement("a"), { href: url, download: `deletion-receipt-${r.receipt_id.slice(0, 8)}.pdf` }).click();
   URL.revokeObjectURL(url);
 }
