@@ -120,3 +120,13 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 - Plan features and limits — admin "Plans & limits" page (step-up + reason, logged).
 - Upload and recovery limits per practice — admin practice page cards (logged).
 - Chart review AI check and back-off — no switch; always on (pauses itself while the AI check fails).
+
+## Standing approval rules (9 Nov 2026, Fiza)
+- Start every task with a short plan naming tables, pages and tests; wait for "go" before implementation.
+- Main is allowed while uploads.accept_real is OFF. If ON, stop and tell Fiza database changes require drafts and GitHub checks. Read-only check on 9 Nov returned false; recheck for each task.
+- Before every database change: ask Fiza to take a backup, wait for "backup done", show the full SQL, then wait for "go". No execution before both approvals.
+- Audit engine SQL, all 13 checks, audit math, existing RLS and Summit golden 130 lines / $861.02 are locked.
+- New features require a default-OFF Product switch and Plans & limits enforcement. New tables require deny-by-default access and role_isolation_matrix.sql coverage.
+- Dollars come from rules/data, never AI. No patient data to AI, logs, emails or Zoho. Heavy work uses the existing queue; preserve the design system, three themes and phone width.
+- Run the full test suite at task completion and report pass/fail; if anything fails, stop and tell Fiza.
+- Never publish; Fiza publishes. These rules supersede earlier conflicting approval/publication instructions.
