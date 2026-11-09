@@ -118,6 +118,12 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 ## Decisions needed from Sir
 - OCR service hosting (AWS Lambda or Google Cloud Run) and signing that host's BAA before any real patient page is processed.
 
+## Quick Wins + Recovery Autopilot corrections (9 Nov 2026, Fiza; backup done, go given)
+- Migration 0132 (source 0133): reports.quick_wins jsonb column; report_free_view keeps quick-win titles+count only for Free; appeal_status_events gains kind ('status'/'payment_posted') + remit_id; appeal_set_status no longer accepts a typed recovered amount (p_recovered deprecated/ignored, lost=0, won target = denied amount); appeal_remit_candidates + appeal_link_remit (recovered dollars only from the practice's own 835 line: same claim line, paid>0, check date after sent; payment_posted event with remit evidence; recovery ledger updated with the same 835 rules as the automatic match); overturn_rates table (deny-by-default, service_role only) with nightly overturn_rates_compute suggestions (flag-gated per practice) and admin_overturn_rates/admin_decide_overturn_rate (require_admin + fresh step-up + 140-char reason; approval writes the existing denials.overturn_rate engine setting — engine SQL untouched, golden unchanged while nothing is approved); build_crm_payload adds quick-win titles+count only.
+- New Product switches, all default OFF: quick_wins, recovery_autopilot, overturn_rate_suggestions.
+- Code: src/lib/quick-wins.ts (deterministic top-5; compliance/info/exclusion/possible_match/chart_review/no-dollar findings never qualify), run-audit publish stores quick wins, appeals service remit_candidates/link_remit actions, AppealsWorkbench (amount field removed; Link remit modal), EngineSettings "Win rates" tab, report Summary Quick Wins block (web+print), daily-jobs hourly computes suggestions.
+- Tests: tests/quick-wins.test.ts (5 new); overturn_rates added to tests/sql/role_isolation_matrix.sql as server-only. Full suite: 580 Vitest + 6 Bun = 586 passed, 9 skipped, 0 failed. Golden 130/$861.02 and the SQL isolation matrix run only in the disposable CI stack (not executed here). Not published.
+
 ## On/off switches (6 Nov 2026, Aliza Javed)
 Admin Control Center feature switches (feature_flags table) unless noted:
 - `free_report_trim` — Free practices see only the summary report. **On** (all practices, from 6 Nov 2026 after publish).
