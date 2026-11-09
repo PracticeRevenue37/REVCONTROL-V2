@@ -57,7 +57,7 @@ export default function QaReview() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (busy || modal || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input,textarea,select,[contenteditable=true],[role=combobox]")) return;
+      if (busy || modal || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input,textarea,select,[contenteditable=true],[role=combobox]")) return;
       const key=e.key.toLowerCase();
       if(["j","k","a","e","r","n","c"].includes(key))e.preventDefault();
       if (key === "j") setSel((s) => Math.min(s + 1, findings.length - 1));
@@ -141,7 +141,16 @@ export default function QaReview() {
               setModal(null); enc.reload(true);
             } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
           }}>Save</Button></>}>
-          <form className="space-y-3" onSubmit={e=>{e.preventDefault();if(modal?.f&&modal.kind==="reject")void decide(modal.f,"reject",undefined,form.reason);}}>
+          <form className="space-y-3" onSubmit={e=>{
+            e.preventDefault();
+            if (!modal?.f || busy) return;
+            if (modal.kind === "reject") void decide(modal.f, "reject", undefined, form.reason);
+            if (modal.kind === "edit") void decide(modal.f, "edit", {
+              supported: form.supported || undefined, variance: form.variance || undefined,
+              units: form.units ? Number(form.units) : undefined, modifier: form.modifier || undefined,
+              rationale: form.rationale || undefined, dollar_impact: form.dollar ? Number(form.dollar) : undefined,
+            }, form.reason);
+          }}>
             {modal?.kind !== "reject" && <>
               {modal?.kind === "add" && <>
                 <Field label="Title"><Input value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
