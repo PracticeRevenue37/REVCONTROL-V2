@@ -2,7 +2,6 @@
 import asyncio
 import base64
 import json
-import os
 import time
 from pathlib import Path
 
@@ -121,7 +120,8 @@ async def check(browser, width, theme):
     await page.get_by_text('Decision: edit by Synthetic Coder - Synthetic edit reason', exact=True).wait_for()
     await page.keyboard.press('r')
     await page.get_by_role('dialog').wait_for()
-    await tab_to(page, page.get_by_role('button', name='Save', exact=True))
+    assert await page.get_by_role('button', name='Save', exact=True).is_disabled()
+    await tab_to(page, page.locator('textarea'))
     await page.keyboard.press('Enter')
     assert await page.get_by_role('dialog').is_visible() and len(decisions) == 2
     await tab_to(page, page.locator('textarea'))
