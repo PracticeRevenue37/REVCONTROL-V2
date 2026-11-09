@@ -188,7 +188,8 @@ export async function handler(req: Request): Promise<Response> {
     }).catch(() => console.error(`start-audit: run-audit unreachable for run ${runId}`));
     const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })
       .EdgeRuntime;
-    rt ? rt.waitUntil(kick) : await kick;
+    if (rt) rt.waitUntil(kick);
+    else await kick;
   }
 
   console.log(`start-audit ok: org=${org} run=${runId}`);

@@ -184,6 +184,7 @@ export async function handleMfa(request: Request) {
           expires_at: new Date(Date.now() + 120_000).toISOString(),
         } as never);
       if (approval.error) return safeSecurityError(503);
+      let cleanupFailed = false;
       try {
         await removeAllFactors(target);
         const state = await db
@@ -195,12 +196,18 @@ export async function handleMfa(request: Request) {
           } as never);
         if (state.error) throw new Error("MFA_STATE");
       } finally {
-        const cleared = await db
-          .from("mfa_reset_approvals" as never)
-          .delete()
-          .eq("user_id", target);
-        if (cleared.error) throw new Error("MFA_APPROVAL");
+        // Cleanup must not replace a factor-reset failure with its own error.
+        try {
+          const cleared = await db
+            .from("mfa_reset_approvals" as never)
+            .delete()
+            .eq("user_id", target);
+          cleanupFailed = Boolean(cleared.error);
+        } catch {
+          cleanupFailed = true;
+        }
       }
+      if (cleanupFailed) throw new Error("MFA_APPROVAL");
       const { data: ended, error: endError } = await db.rpc(
         "mfa_end_all_sessions" as never,
         { p_user: target } as never,

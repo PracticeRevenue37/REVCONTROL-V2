@@ -61,7 +61,8 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   useEffect(() => {
     if (redirectIn === null) return;
     if (redirectIn <= 0) {
-      onSigned ? onSigned() : nav("/app/upload");
+      if (onSigned) onSigned();
+      else nav("/app/upload");
       return;
     }
     const t = setTimeout(() => setRedirectIn(redirectIn - 1), 1000);
