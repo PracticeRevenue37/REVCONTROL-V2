@@ -4,7 +4,6 @@ import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, pct } from "@/lib/format";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, PageHeader, Table, Textarea } from "@/components/ui";
-import { DEFAULT_ANTHROPIC_MODEL } from '@/backend/fns/_shared/ai-models';
 import { PlugZap } from 'lucide-react';
 
 type Pv = { id: string; task: string; version: number; body: string; model: string; is_active: boolean; created_at: string };
@@ -48,14 +47,14 @@ export default function Prompts() {
   };
   const save = async () => {
     if(!edit)return;
-    try { await rpc("admin_create_prompt_version", { p_task: edit.task, p_body: edit.body, p_model: edit.model, p_activate: edit.task==="chart_review"?false:edit.activate }); setEdit(null); pv.reload(true); }
+    try { await rpc("admin_create_prompt_version", { p_task: edit.task, p_body: edit.body, p_model: edit.model, p_activate: false }); setEdit(null); pv.reload(true); }
     catch (e) { setErr(errorText(e)); }
   };
   const activate = async (id: string) => { try{await rpc("admin_activate_prompt", { p_id: id }); pv.reload(true);}catch(e){setErr(errorText(e));} };
   const agree = (id: string) => stats.data?.by_prompt.find((s) => s.prompt_version_id === id);
   return (
     <div>
-      <PageHeader title="Prompt versions" subtitle={`Claude model: ${DEFAULT_ANTHROPIC_MODEL}`} />
+      <PageHeader title="Prompt versions" subtitle="Execution uses each active prompt's model" />
       {connectionFlag.data === true && <div className="mb-5"><Button variant="secondary" onClick={() => { setConnection(null); setCode(''); setTestOpen(true); }}><PlugZap size={16} aria-hidden="true" />Test connection</Button></div>}
       {connection && <div role="status" className="mb-5"><Alert kind={connection.ok ? 'info' : 'error'}>{connection.message}</Alert></div>}
       {err&&<Alert kind="error">{err}</Alert>}
@@ -63,13 +62,13 @@ export default function Prompts() {
         <div className="space-y-6">
           {["chart_review", "narrative"].map((task) => (
             <Card key={task} title={task === "chart_review" ? "Chart review" : "Report narrative"}
-              actions={<Button variant="secondary" onClick={() => { const cur = rows.find((r) => r.task === task && r.is_active); setEdit({ task, body: cur?.body ?? "", model: DEFAULT_ANTHROPIC_MODEL, activate: task!=="chart_review" }); }}>New version</Button>}>
+              actions={<Button variant="secondary" onClick={() => { const cur = rows.find((r) => r.task === task && r.is_active); setEdit({ task, body: cur?.body ?? "", model: cur?.model ?? "", activate: false }); }}>New version</Button>}>
               <Table rows={rows.filter((r) => r.task === task)} rowKey={(r) => r.id} columns={[
                 { key: "version", header: "Version", render: (r) => <>v{r.version} {r.is_active && <Badge tone="green">Active</Badge>}</> },
                 { key: "model", header: "Model" }, { key: "created_at", header: "Created", render: (r) => dateTime(r.created_at) },
                 ...(task === "chart_review" ? [{ key: "agree", header: "Coder agreement", render: (r: Pv) => { const a = agree(r.id); return a ? <>{pct(a.agreement_pct)} over {a.encounters} encounters {a.flagged && <Badge tone="red">Below 90% - revise</Badge>}</> : "-"; } },
                   {key:"regression",header:"Regression certification",render:(r:Pv)=>{const v=regressions.data?.find(x=>x.prompt_version_id===r.id);return v?<span>{v.status} · E/M {v.em_correct}/{v.em_total} · Procedures {v.procedure_correct}/{v.procedure_total}</span>:<Badge tone="amber">Not evaluated · promotion blocked</Badge>;}}] : []),
-                { key: "a", header: "", render: (r) => !r.is_active && <Button disabled={r.task==="chart_review"&&!regressions.data?.some(x=>x.prompt_version_id===r.id&&x.status==="complete"&&x.em_total>0&&x.procedure_total>0&&x.failed_cases===0&&100*x.em_correct/x.em_total>=90&&100*x.procedure_correct/x.procedure_total>=95)} hint="Pass the prompt check first (E/M 90%, procedures 95%)" variant="ghost" className="!py-1" onClick={() => activate(r.id)}>Make active</Button> }]} />
+                { key: "a", header: "", render: (r) => !r.is_active && <Button disabled={!regressions.data?.some(x=>x.prompt_version_id===r.id&&x.status==="complete"&&x.em_total>0&&x.procedure_total>0&&x.failed_cases===0&&100*x.em_correct/x.em_total>=90&&100*x.procedure_correct/x.procedure_total>=95)} hint="Pass the prompt check first (E/M 90%, procedures 95%)" variant="ghost" className="!py-1" onClick={() => activate(r.id)}>Make active</Button> }]} />
             </Card>
           ))}
         </div>
@@ -87,10 +86,9 @@ export default function Prompts() {
       <Modal wide open={!!edit} onClose={() => setEdit(null)} title={`New ${edit?.task} prompt version`}
         footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Create version</Button></>}>
         {edit && <div className="space-y-3">{err && <Alert kind="error">{err}</Alert>}
-          <Field label="Claude model"><Input value={DEFAULT_ANTHROPIC_MODEL} readOnly /></Field>
+          <Field label="Claude model"><Input value={edit.model} readOnly /></Field>
           <Field label="Prompt"><Textarea rows={16} className="font-mono text-xs" value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} /></Field>
-          {edit.task!=="chart_review"&&<Checkbox label="Make this the active version" checked={edit.activate} onChange={(e) => setEdit({ ...edit, activate: e.target.checked })} />}
-          {edit.task==="chart_review"&&<Alert kind="info">Created inactive. A trusted regression evaluation must meet E/M 90% and procedures 95% before promotion.</Alert>}</div>}
+          <Alert kind="info">Created inactive. A trusted passing test with a working key is required before promotion.</Alert></div>}
       </Modal>
       <Modal open={testOpen} onClose={() => { if (!testing) { setTestOpen(false); setCode(''); } }} title="Test Claude connection"
         footer={<><Button variant="secondary" disabled={testing} onClick={() => { setTestOpen(false); setCode(''); }}>Cancel</Button><Button loading={testing} disabled={code.length !== 6} hint="Enter your current 6-digit authenticator code" onClick={testConnection}>Verify & test</Button></>}>

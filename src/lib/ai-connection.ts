@@ -3,6 +3,7 @@ export function aiConnectionMessage(code: string): string {
   const messages: Record<string, string> = {
     OK: 'OK — Claude accepted the connection test.',
     NO_KEY: 'No Anthropic key is set. Add it securely in Project Settings → Secrets.',
+    NO_ACTIVE_PROMPT: 'No active prompt model is available. Check the active prompt before testing again.',
     HTTP_401: 'Anthropic rejected the key. Replace it securely in Project Settings → Secrets.',
     HTTP_403: 'Anthropic denied access. Check permissions on the BAA-covered account.',
     HTTP_402: 'Anthropic billing needs attention. Check the account balance and billing settings.',
