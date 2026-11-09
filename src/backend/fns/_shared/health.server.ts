@@ -1,13 +1,15 @@
 // Service health (PRD 18.3) for /api/public/health and the admin dashboard. Aggregates only.
 import { emailDeliveryRate, snapshot, type HealthSnapshot } from './alerts.server';
+import { directAiStatus } from '@/lib/ai-connection';
 
-export type CheckStatus = 'ok' | 'degraded' | 'down' | 'not_configured';
+export type CheckStatus = 'ok' | 'degraded' | 'down' | 'not_configured' | 'no_calls';
 export type Health = {
   status: 'ok' | 'degraded' | 'down';
   checkedAt: string;
   checks: { database: CheckStatus; storage: CheckStatus; ai: CheckStatus; email: CheckStatus; queue: CheckStatus; crm?: CheckStatus };
   queue: { waiting: number; running: number; waitingOver15m: number; oldestWaitingSeconds: number } | null;
   emailDelivery24h: number | null;
+  aiStatus?: ReturnType<typeof directAiStatus>;
 };
 
 export function summarize(checks: Health['checks']): Health['status'] {
@@ -35,14 +37,21 @@ export function healthFrom(s: HealthSnapshot | null, storageOk: boolean | null, 
 
 export async function checkHealth(): Promise<Health> {
   let s: HealthSnapshot | null = null, storageOk: boolean | null = null;
+  let events: {at: string; ok: boolean}[] | null = null;
   try {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const [snap, buckets] = await Promise.all([snapshot(supabaseAdmin), supabaseAdmin.storage.listBuckets().catch(() => ({ error: true }))]);
+    const [snap, buckets, ops] = await Promise.all([snapshot(supabaseAdmin), supabaseAdmin.storage.listBuckets().catch(() => ({ error: true })),
+      supabaseAdmin.from('audit_log').select('action,at').like('action', 'ops:ai_%').order('at', {ascending:false}).limit(100)]);
     s = snap; storageOk = !(buckets as { error: unknown }).error;
+    if (!ops.error) events = (ops.data ?? []).filter(row => /^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action)).map(row => ({at:row.at,ok:row.action.split(':')[2]==='ok'}));
   } catch { /* reported as down */ }
   const { providerConfigured } = await import('../email-delivery.server');
   const { zohoStatus } = await import('./zoho.server');
-  const h = healthFrom(s, storageOk, !!(process.env['LOVABLE_API_KEY'] || process.env['ANTHROPIC_API_KEY']), providerConfigured());
+  const configured = !!process.env['ANTHROPIC_API_KEY'];
+  const h = healthFrom(s, storageOk, configured, providerConfigured());
+  h.aiStatus = directAiStatus(configured, events, s?.ai_errors_1h);
+  h.checks.ai = ({connected:'ok',error:'degraded',unavailable:'down',no_calls:'no_calls',not_configured:'not_configured'} as const)[h.aiStatus];
+  h.status = summarize(h.checks);
   h.checks.crm = await zohoStatus();
   return h;
 }

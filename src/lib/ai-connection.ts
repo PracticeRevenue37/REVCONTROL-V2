@@ -15,3 +15,12 @@ export function aiConnectionMessage(code: string): string {
   };
   return messages[code] ?? 'Anthropic could not complete the test. Check its service status before testing again.';
 }
+/** Configuration is not connectivity; only completed direct-AI outcomes count. */
+export function directAiStatus(configured: boolean, events: { at: string; ok: boolean }[] | null, errors = 0) {
+  if (!configured) return 'not_configured' as const;
+  if (events === null) return 'unavailable' as const;
+  if (errors > 0) return 'error' as const;
+  const latest = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  if (!latest) return 'no_calls' as const;
+  return latest.ok ? 'connected' as const : 'error' as const;
+}
