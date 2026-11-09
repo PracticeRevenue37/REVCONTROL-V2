@@ -208,19 +208,17 @@ export const LEIE_CHUNK_ROWS = 15000;
 const LEIE_STUCK_MS = 2 * 3600 * 1000;
 export function leieFailureCode(error: unknown) {
   const code = error instanceof Error ? error.message : '';
-  return ['LEIE_DOWNLOAD_FAILED','LEIE_FILE_INCOMPLETE','LEIE_STAGE_FAILED','LEIE_PROGRESS_FAILED','LEIE_RELOAD_TIMEOUT','LEIE_ACTIVATE_FAILED','LEIE_PART_MISSING','LEIE_PART_INVALID'].includes(code) ? code : 'LEIE_RELOAD_FAILED';
+  return ['LEIE_DOWNLOAD_FAILED','LEIE_BODY_FAILED','LEIE_PARSE_FAILED','LEIE_FILE_INCOMPLETE','LEIE_STAGE_FAILED','LEIE_PROGRESS_FAILED','LEIE_RELOAD_TIMEOUT','LEIE_ACTIVATE_FAILED','LEIE_PART_MISSING','LEIE_PART_INVALID'].includes(code) ? code : 'LEIE_RELOAD_FAILED';
 }
 const stagePart = (version: string, part: number) => `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
 
 async function leieCleanup(db: SupabaseClient, version: string | null, total: number | null) {
-  await db.from("ref_leie_staging").delete().neq("version", "");
+  if (version && total) await db.from("ref_leie_staging").delete().in("version", Array.from({ length: Math.ceil(total / LEIE_CHUNK_ROWS) }, (_, i) => `${version}#${i * LEIE_CHUNK_ROWS}`));
   if (version && total) await db.storage.from("reference").remove(Array.from({ length: Math.ceil(total / LEIE_CHUNK_ROWS) }, (_, i) => stagePart(version, i)));
 }
 
 export async function leieFail(db: SupabaseClient, version: string | null, total: number | null, e: unknown): Promise<never> {
   await leieCleanup(db, version, total);
-  const msg = e instanceof Error ? e.message : String(e);
-  await db.from("ref_datasets").update({ status: "failed", error: msg.slice(0, 200), pending_version: null, pending_offset: null, pending_total: null }).eq("dataset", "leie");
   throw e;
 }
 
@@ -231,33 +229,39 @@ export async function leieStart(db: SupabaseClient, path: string | null = null, 
   const id = reserved.data as string;
   const version = `${versionIn ?? 'LEIE'} ${new Date().toISOString()} ${id}`;
   let total: number | null = null;
+  let stage = 'LEIE_DOWNLOAD_FAILED';
   try {
     let text: string;
     if (path) {
       const dl = await db.storage.from("reference").download(path);
       if (dl.error || !dl.data) throw new Error("LEIE_DOWNLOAD_FAILED");
-      text = await dl.data.text();
+      stage = 'LEIE_BODY_FAILED'; text = await dl.data.text();
     } else {
       const res = await fetch(LEIE_URL, { signal: AbortSignal.timeout(45000), headers: {
         "User-Agent": "Mozilla/5.0", Accept: "text/csv,text/plain,*/*" } });
       if (!res.ok) throw new Error("LEIE_DOWNLOAD_FAILED");
-      text = await res.text();
+      stage = 'LEIE_BODY_FAILED'; text = await res.text();
     }
+    stage = 'LEIE_PARSE_FAILED';
     const rows = leieRows(text);
     if (rows.length < 1000) throw new Error("LEIE_FILE_INCOMPLETE");
     total = rows.length;
+    stage = 'LEIE_STAGE_FAILED';
     for (let i = 0; i * LEIE_CHUNK_ROWS < rows.length; i++) {
       const up = await db.storage.from("reference").upload(stagePart(version, i),
         new Blob([JSON.stringify(rows.slice(i * LEIE_CHUNK_ROWS, (i + 1) * LEIE_CHUNK_ROWS))]), { upsert: true, contentType: "application/json" });
       if (up.error) throw new Error("LEIE_STAGE_FAILED");
     }
+    stage = 'LEIE_PROGRESS_FAILED';
     const staged = await db.rpc("ref_reload_staged", { p_run: id, p_version: version, p_total: total });
     if (staged.error) throw new Error("LEIE_PROGRESS_FAILED");
     return { status: "staged", version, total };
   } catch (error) {
-    const code = leieFailureCode(error);
+    const known = leieFailureCode(error);
+    const code = known === 'LEIE_RELOAD_FAILED' ? stage : known;
+    await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: id, p_code: code });
-    return leieFail(db, version, total, new Error(code));
+    throw new Error(code);
   }
 }
 
@@ -301,8 +305,9 @@ export async function leieAdvance(db: SupabaseClient): Promise<null | { done: bo
     return { done: false, version, rows: offset + rows.length };
   } catch (error) {
     const code = leieFailureCode(error);
+    await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: d.id, p_code: code });
-    return leieFail(db, version, total, new Error(code));
+    throw new Error(code);
   }
 }
 

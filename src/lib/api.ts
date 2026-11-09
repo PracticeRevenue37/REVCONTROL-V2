@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { ensureStepUp, securityRequest } from "./security-client";
+import { fixedCallCode, sessionRefusal, type CallStage } from "./call-errors";
 
 /** Human-friendly error text from Supabase / Postgres errors. */
 export function errorText(e: unknown): string {
@@ -10,11 +11,11 @@ export function errorText(e: unknown): string {
 }
 
 /** Fire-and-forget: records only the call name and error code (server adds time + org). Never the message. */
-export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, code: string) {
+export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, code: string, stage: CallStage = 'rpc') {
   void supabase.auth.getSession().then(({ data: s }) => {
     const token = s.session?.access_token;
     if (!token) return;
-    return fetch('/api/public/rpc-error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ source, fn, code: String(code).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40) }) });
+    return fetch('/api/public/rpc-error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ source, fn, stage, code: fixedCallCode({ code }, 'UNKNOWN') }) });
   }).catch(() => { /* reporting must never break the page */ });
 }
 
@@ -27,8 +28,9 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
   if (error?.code === 'P0402') throw new Error('This feature is not included in your plan. Open "Unlock more" to see the options.');
   // Plan limits carry a fixed, plain-language message written by the database (no data values).
   if (error?.code === 'P0403') throw new Error(planLimitText(error.message));
-  if (error) reportCallError('rpc', fn, error.code || 'RPC_ERROR');
-  if (error) throw new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.');
+  if (error && sessionRefusal(error)) throw Object.assign(new Error('Please sign in again'), { code: fixedCallCode(error, 'SESSION_REQUIRED'), stage: 'rpc' });
+  if (error) reportCallError('rpc', fn, fixedCallCode(error, 'RPC_UNCODED'), 'rpc');
+  if (error) throw Object.assign(new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.'), { code: fixedCallCode(error, 'RPC_UNCODED'), stage: 'rpc' });
   return data as T;
 }
 
@@ -53,8 +55,12 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
   let data: unknown = null;
   try { data = await res.json(); } catch { /* empty body */ }
   const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
-  if (!res.ok || err) reportCallError('service', fn, res.ok ? 'APP_ERROR' : `HTTP_${res.status}`);
-  if (!res.ok || err) throw new Error(err ?? `Request failed (${res.status})`);
+  const details = data && typeof data === 'object' ? data as { code?: unknown; stage?: unknown } : {};
+  const code = fixedCallCode(details, res.ok ? 'APP_ERROR' : `HTTP_${res.status}`);
+  const stage: CallStage = ['input', 'query', 'server'].includes(String(details.stage)) ? details.stage as CallStage : 'response';
+  if (sessionRefusal({ code, status: res.status })) throw Object.assign(new Error('Please sign in again'), { code, stage });
+  if (!res.ok || err) reportCallError('service', fn, code, stage);
+  if (!res.ok || err) throw Object.assign(new Error(err ?? `Request failed (${res.status})`), { code, stage });
   return data as T;
 }
 

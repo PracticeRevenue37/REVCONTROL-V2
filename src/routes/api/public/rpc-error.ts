@@ -7,6 +7,7 @@ const Body = z.object({
   source: z.enum(['rpc', 'service', 'test']),
   fn: z.string().regex(/^[a-z0-9_-]{1,64}$/),
   code: z.string().regex(/^[A-Za-z0-9_]{1,40}$/),
+  stage: z.enum(['rpc', 'transport', 'response', 'input', 'query', 'server']).optional(),
 });
 
 export const Route = createFileRoute('/api/public/rpc-error')({
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/api/public/rpc-error')({
         if (allowed !== true) return new Response(null, { status: 429, headers: { 'Retry-After': '60' } });
         const { data: p } = await supabaseAdmin.from('profiles').select('org_id').eq('id', u.user.id).maybeSingle();
         const { recordServerError } = await import('@/backend/fns/_shared/observability.server');
-        await recordServerError({ source: parsed.data.source, fn: parsed.data.fn, code: parsed.data.code, orgId: p?.org_id ?? null });
+        await recordServerError({ source: parsed.data.source, fn: `${parsed.data.fn}/${parsed.data.stage ?? 'rpc'}`, code: parsed.data.code, orgId: p?.org_id ?? null });
         return new Response(null, { status: 204 });
       },
     },
