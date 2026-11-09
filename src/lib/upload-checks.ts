@@ -1,4 +1,8 @@
 /** Browser copy suffixes do not make an upload a different report. */
+export function activeUpload(file: { status?: string | null; deleted_at?: string | null }) {
+  return !file.deleted_at && file.status !== "deleted" && file.status !== "soft_deleted";
+}
+
 export function uploadNameKey(name: string) {
   return name
     .trim()

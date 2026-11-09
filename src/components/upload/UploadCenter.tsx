@@ -33,7 +33,7 @@ import {
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
-import { uploadNameKey } from "@/lib/upload-checks";
+import { activeUpload, uploadNameKey } from "@/lib/upload-checks";
 
 type ChecklistItem = {
   key: string;
@@ -52,16 +52,15 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
   const files = useAsync(async () => {
+    if (!ctx?.org_id) return [];
     const { data, error } = await supabase
       .from("files")
-      .select(
-        "id,original_name,detected_type,status,row_count,created_at,parent_file_id,size_bytes,error,source",
-      )
-      .eq("org_id", ctx!.org_id)
+      .select("*")
+      .eq("org_id", ctx.org_id)
       .or("detected_type.is.null,detected_type.neq.chart_note")
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return data as FileRow[];
+    return (data as FileRow[]).filter(activeUpload);
   }, [ctx?.org_id]);
   const checklistKey = JSON.stringify(checklist.data ?? null);
   useEffect(() => {
@@ -110,7 +109,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     for (const f of list) {
       const { data: current, error: lookupError } = await supabase
         .from("files")
-        .select("id,original_name,content_sha256,status")
+        .select("*")
         .eq("org_id", ctx.org_id);
       if (lookupError) {
         setErr("Could not check previous uploads. Please try again.");
@@ -118,7 +117,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       }
       // The locked server hash check owns duplicate decisions; browser metadata cannot prove retained content.
       const matches = (current ?? []).filter(
-        (row) => uploadNameKey(row.original_name) === uploadNameKey(f.name),
+        (row) => activeUpload(row) && uploadNameKey(row.original_name) === uploadNameKey(f.name),
       );
       const choice = matches.length
         ? await new Promise<"replace" | "keep" | "cancel">((resolve) =>
@@ -129,16 +128,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       if (choice === "cancel") continue;
       setBusy((b) => [...b, f.name]);
       try {
-        if (choice === "replace" && /\.zip$/i.test(f.name))
-          throw new Error(
-            "Keep both ZIPs, or replace their individual files. Replacing an entire ZIP is not supported.",
-          );
         if (choice === "replace")
-          await rpc("log_event", {
-            p_action: "upload_replace_requested",
-            p_entity: "files",
-            p_entity_id: matches[0]?.id,
-          });
+          throw new Error(
+            "Replace is paused to protect payment and appeal history. Keep both files or contact support.",
+          );
         const id = await uploadAndParse(ctx.org_id, f, type, batchId);
         if (/\.zip$/i.test(f.name)) {
           const { data: z } = await supabase
@@ -148,32 +141,6 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
             .single();
           if (z?.error?.message)
             (z.status === "parsed" ? toast.success : toast.error)(`${f.name}: ${z.error.message}`);
-        }
-        if (choice === "replace") {
-          // All-or-nothing: old rows are removed in one database transaction; on failure the new file is undone.
-          let oldPaths: string[];
-          try {
-            oldPaths = await rpc<string[]>("replace_uploaded_files", {
-              p_new: id,
-              p_old: matches.map((m) => m.id),
-            });
-          } catch (e) {
-            const undo = await rpc<string>("delete_file", { p_file_id: id })
-              .then((p) => supabase.storage.from("uploads").remove([p]))
-              .catch(() => null);
-            throw new Error(
-              undo
-                ? `Replace did not go ahead, nothing was changed. ${errorText(e)}`
-                : "Replace did not go ahead. Your previous file was kept, but the new file could not be removed. Please remove it from the list.",
-            );
-          }
-          const { error: storageError } = await supabase.storage.from("uploads").remove(oldPaths);
-          if (storageError)
-            await rpc("log_event", {
-              p_action: "upload_replace_storage_cleanup_failed",
-              p_entity: "files",
-              p_entity_id: id,
-            }).catch(() => null);
         }
       } catch (e) {
         setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -192,10 +159,31 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     checklist.reload(true);
   };
   const remove = async (f: FileRow) => {
-    if (!confirm(`Remove ${f.original_name} and the rows it added?`)) return;
     try {
-      const path = await rpc<string>("delete_file", { p_file_id: f.id });
-      await supabase.storage.from("uploads").remove([path]);
+      if (
+        !(await rpc<boolean>("feature_enabled", {
+          p_flag: "safe_file_archival",
+          p_org: ctx?.org_id,
+        }))
+      )
+        throw new Error(
+          "File removal is paused to protect payments and appeal history. Contact support.",
+        );
+      const typed = prompt(
+        `Archive ${f.original_name}? Files and financial records will be kept. Type the exact filename.`,
+      );
+      if (typed === null) return;
+      if (typed !== f.original_name)
+        throw new Error("The filename did not match. Nothing was archived.");
+      const reason = prompt(
+        "Reason: Practice request, Wrong practice, Duplicate or Other. Do not include patient details.",
+      );
+      if (reason === null) return;
+      if (!reason.trim() || reason.length > 140)
+        throw new Error("Enter a reason of 1–140 characters.");
+      if (!["Practice request", "Wrong practice", "Duplicate", "Other"].includes(reason))
+        throw new Error("Choose one of the listed reasons.");
+      await rpc("archive_uploaded_file", { p_file: f.id, p_filename: typed, p_reason: reason });
       files.reload(true);
       checklist.reload(true);
     } catch (e) {

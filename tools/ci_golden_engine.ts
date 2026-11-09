@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { compareGolden, goldenFailures } from "./golden-compare";
+import { compareGolden, goldenFailures, type GoldenObservations } from "./golden-compare";
 
 const env = (k: string) => process.env[k] ?? "";
 const url = env("SUPABASE_URL");
@@ -34,6 +34,17 @@ execFileSync("python3", [join(import.meta.dir, "generate_synthetic_data.py"), di
 const golden = JSON.parse(
   readFileSync(join(import.meta.dir, "..", "docs", "golden_expected.json"), "utf8"),
 );
+// Refuse a drifting clock before creating synthetic users, uploads or audit rows.
+const dbUrl = env("CI_GOLDEN_DATABASE_URL");
+if (!/^postgres(ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\//.test(dbUrl))
+  throw new Error("GOLDEN_CLOCK_BLOCKED: isolated SQL connection required");
+const dbDate = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", "select current_date::text"], {
+  encoding: "utf8",
+}).trim();
+if (dbDate !== golden.as_of)
+  throw new Error(
+    "GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed",
+  );
 
 // Synthetic owner (signup trigger creates the practice), uploads open, BAA signed.
 const email = `golden-${Date.now()}@ci-test.invalid`,
@@ -132,7 +143,29 @@ const claims = await admin
   .eq("org_id", orgId);
 if (lines.error || claims.error) throw new Error("Golden counts request failed");
 const counts = { claims: claims.count, claim_lines: lines.count };
-const results = compareGolden(payload, golden, counts);
+const metrics = must(
+  await admin.from("engine_jobs").select("engine,metrics").eq("run_id", runId),
+  "engine observations",
+) as { engine: string; metrics: unknown }[];
+const providerLines = JSON.parse(
+  execFileSync(
+    "psql",
+    [
+      dbUrl,
+      "-X",
+      "-A",
+      "-t",
+      "-c",
+      `select coalesce(jsonb_object_agg(full_name,n),'{}') from (select p.full_name,count(*) n from public.claim_lines l join public.claims c on c.id=l.claim_id join public.providers p on p.id=c.provider_id where l.org_id='${orgId}'::uuid group by p.full_name) s`,
+    ],
+    { encoding: "utf8" },
+  ).trim(),
+);
+const observed: GoldenObservations = {
+  providerLines,
+  engines: Object.fromEntries(metrics.map((m) => [m.engine, m.metrics])),
+};
+const results = compareGolden(payload, golden, counts, observed);
 for (const r of results)
   console.log(
     `${r.pass ? "PASS" : "FAIL"} ${r.metric}: actual ${r.actual}, expected ${r.expected}`,
@@ -146,8 +179,8 @@ if (failures.length) {
 const broken = structuredClone(payload);
 broken.underpayments.period_usd += 1;
 if (
-  !goldenFailures(compareGolden(broken, golden, counts)).some((f) =>
-    f.startsWith("underpayment_period_usd:"),
+  !goldenFailures(compareGolden(broken, golden, counts, observed)).some((f) =>
+    f.startsWith("underpayment.variance_usd:"),
   )
 ) {
   console.error("GOLDEN NEGATIVE CONTROL FAILED: changed engine total was accepted");

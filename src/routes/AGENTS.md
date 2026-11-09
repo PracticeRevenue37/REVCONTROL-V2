@@ -1,0 +1,1 @@
+- Public content uses server rendering and leaf head metadata; browser consent is read after hydration. Why: crawlers need page-specific tags without executing JavaScript, and storage reads must not mismatch SSR.

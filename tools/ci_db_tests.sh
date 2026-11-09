@@ -68,7 +68,7 @@ run_sql "$WORK/data/hearing/audiology_rules_test.sql" "AUDIOLOGY RULES PASSED"
 
 cd "$ROOT"
 code=0
-out=$(CI_LOCAL_SUPABASE=1 SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+out=$(CI_LOCAL_SUPABASE=1 CI_GOLDEN_DATABASE_URL="$DB" SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   PHI_KEY="$(openssl rand -base64 32)" PHI_KEY_ID=ci PHI_SALT=ci-salt APP_ENV=development bun tools/ci_golden_engine.ts 2>&1) || code=$?
 printf '%s\n' "$out" > "$RESULT_DIR/golden-engine.txt"
 echo "$out"

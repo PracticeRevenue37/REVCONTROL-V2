@@ -3,7 +3,7 @@
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload } from "@/lib/file-security";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
-import { practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
+import { activeUpload, practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
 import { chooseUploadSource, type UploadSource } from "@/lib/upload-source";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
@@ -33,6 +33,8 @@ import * as XLSX from "xlsx";
 type RowError = { row: number; reason: string };
 type Mapping = Record<string, number>;
 type FileRow = {
+  deleted_at?: string | null;
+  status?: string | null;
   intake_purpose?: string;
   id: string;
   org_id: string;
@@ -1051,16 +1053,14 @@ function chargeRowsToClaims(
       });
     }
     const units = parseFloat(get(r, "units") || "1");
-    claims
-      .get(key)!
-      .lines.push({
-        line_no: lineNo,
-        cpt,
-        modifiers: splitCodes(get(r, "modifiers")),
-        units: Number.isFinite(units) ? units : 1,
-        icd10: normIcd(get(r, "icd10")),
-        charge,
-      });
+    claims.get(key)!.lines.push({
+      line_no: lineNo,
+      cpt,
+      modifiers: splitCodes(get(r, "modifiers")),
+      units: Number.isFinite(units) ? units : 1,
+      icd10: normIcd(get(r, "icd10")),
+      charge,
+    });
   });
   return [...claims.values()];
 }
@@ -1590,15 +1590,10 @@ export async function processFile(
   fileId: string,
 ): Promise<{ status: string; rows?: number; type?: string }> {
   const file = must(
-    await db
-      .from("files")
-      .select(
-        "id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose,batch_id",
-      )
-      .eq("id", fileId)
-      .single(),
+    await db.from("files").select("*").eq("id", fileId).single(),
     "load file",
   ) as FileRow;
+  if (!activeUpload(file)) throw new Error("FILE_ARCHIVED");
   const setStatus = async (status: string, extra: Record<string, unknown> = {}) =>
     must(
       await db
@@ -1705,14 +1700,13 @@ export async function processFile(
       const same = must(
         await db
           .from("files")
-          .select("id")
+          .select("*")
           .eq("org_id", file.org_id)
           .eq("content_sha256", hash)
-          .neq("status", "failed")
-          .limit(1),
+          .in("status", ["uploaded", "quarantined", "parsing", "parsed", "needs_mapping"]),
         "check member content",
-      ) as { id: string }[];
-      if (same.length) {
+      ) as { id: string; status: string; deleted_at?: string | null }[];
+      if (same.some(activeUpload)) {
         summary.push({ name: base, status: "Skipped: Same file already uploaded" });
         continue;
       }

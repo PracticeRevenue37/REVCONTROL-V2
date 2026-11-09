@@ -317,6 +317,8 @@ begin
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
    ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),
    ('admin_approve_leie_activation (invalid run)', 'select admin_approve_leie_activation(gen_random_uuid(), ''Synthetic review'')::text', array[]::text[]),
+   ('archive_uploaded_file (invalid file)', 'select archive_uploaded_file(gen_random_uuid(), ''synthetic.csv'', ''Duplicate'')::text', array[]::text[]),
+   ('delete_file (legacy unsafe call)', 'select delete_file(gen_random_uuid())::text', array[]::text[]),
    ('support_touch_ticket (direct call)', 'select support_touch_ticket()::text', array[]::text[]),
    ('validate_provider (direct call)', 'select validate_provider()::text', array[]::text[])
   ) v(name, sqltxt, allowed) loop

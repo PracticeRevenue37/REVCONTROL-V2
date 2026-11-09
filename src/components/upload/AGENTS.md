@@ -1,1 +1,1 @@
-- Upload Replace removes older same-name files only through replace_uploaded_files (one transaction, after a clean parse); a failed Replace undoes the new file. Why: no half-updated data.
+- Upload Delete uses gated archival only and never deletes storage; Replace stays paused until provenance-safe SQL is accepted. Why: legacy removal cascades into financial history.

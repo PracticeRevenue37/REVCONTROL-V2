@@ -8,6 +8,8 @@ export const PRODUCT_FLAGS = [
   "quick_wins",
   "recovery_autopilot",
   "overturn_rate_suggestions",
+  "safe_file_archival",
+  "canonical_recovery",
 ] as const;
 export const productFlagDefaultOn = (name: string) =>
   ![
@@ -16,6 +18,8 @@ export const productFlagDefaultOn = (name: string) =>
     "quick_wins",
     "recovery_autopilot",
     "overturn_rate_suggestions",
+    "safe_file_archival",
+    "canonical_recovery",
   ].includes(name);
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
 export type FeatureFlag = {

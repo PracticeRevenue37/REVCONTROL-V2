@@ -25,13 +25,14 @@ export function PublicLayout() {
   const loc = useLocation();
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
-  const [banner, setBanner] = useState(() => {
+  const [banner, setBanner] = useState(false);
+  useEffect(() => {
     try {
-      return localStorage.getItem("cookie_consent") === null;
+      setBanner(localStorage.getItem("cookie_consent") === null);
     } catch {
-      return false;
+      setBanner(false);
     }
-  });
+  }, []);
   // While the next route's code is still loading, the router keeps the old page mounted.
   // Only switch to the auth/audit shell once the matching route has actually resolved,
   // so the previous page never flashes inside the new frame.
