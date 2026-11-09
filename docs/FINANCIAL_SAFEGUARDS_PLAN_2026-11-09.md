@@ -24,6 +24,7 @@ Additional upstream cascades relevant to this review:
 - claims → claim_lines (`claim_lines_claim_id_fkey`). Remit/denial claim-line references use default NO ACTION, not CASCADE.
 - files → child files (`files_parent_file_id_fkey`), CPT frequency (`cpt_frequency_source_file_id_fkey`) and scrub batches (`scrub_batches_file_id_fkey`). ZIP deletion therefore needs descendant handling.
 - audit_runs → reports (`reports_run_id_fkey`) and contract_line_calculations (`contract_line_calculations_run_id_fkey`), among other operational children. Stored financial reports must not disappear as a side-effect of an input-removal action.
+- organizations → recovery_limits (`recovery_limits_org_id_fkey`) also cascades; it is a settings dependency rather than a financial line/payment history.
 
 Recovery does **not** currently have a denial FK. Its appeal, claim-line, finding and run references use SET NULL. Remit references from appeal payment events use default NO ACTION. A RESTRICT proposal must protect the existing dependency paths; it must not claim to change a nonexistent recovery→denial constraint.
 
