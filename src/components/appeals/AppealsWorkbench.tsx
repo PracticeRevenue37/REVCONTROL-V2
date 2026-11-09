@@ -7,6 +7,7 @@ import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { appealTotals } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat } from "@/components/ui";
+import { FeatureGate } from "@/components/product/FeatureGate";
 
 type Row = { denial_id: string; appeal_id: string | null; status: string; letter_category: LetterCategory | null; payer: string; carc: string | null;
   rarc: string[] | null; category: string; amount: number; expected: number | null; estimate: number | null; rate: number; rate_basis: number; standard_estimate: number | null; default_rate: number;
@@ -195,14 +196,24 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             {row.attachments.map((a) => <Checkbox key={a.key} label={a.label} checked={a.done} disabled={busy === `att:${a.key}`}
               onChange={(e) => run(`att:${a.key}`, async () => { await rpc("appeal_set_attachment", { p_appeal: row.appeal_id, p_key: a.key, p_done: e.target.checked }); })} />)}
           </fieldset>
-          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="New status"><Select value={status} onChange={(e) => { setStatus(e.target.value); setAmount(e.target.value === "won" ? String(row.amount) : ""); }} options={NEXT[row.status]} /></Field>
+          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="New status"><Select value={status} onChange={(e) => setStatus(e.target.value)} options={NEXT[row.status]} /></Field>
             <Field label="Date"><Input type="date" max={today()} value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
-            {needsAmount && <Field label="Recovered amount ($)"><Input type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
           </div> : null}
+          {["sent", "pending", "won", "partly_won"].includes(row.status) && <FeatureGate flag="recovery_autopilot">
+            <div className="rounded-md border border-slate-200 p-3">
+              <div className="font-medium">Recovered (matched remits)</div>
+              <p className="text-xs text-muted-foreground">Recovered dollars are proved only by an 835 payment line from your own uploads, dated after the appeal was sent.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {row.recovered_amount !== null && row.recovered_amount > 0 && <Badge tone="green">{usdCents(row.recovered_amount)} recovered</Badge>}
+                <Button variant="secondary" onClick={() => setLinkRemit(true)}>Link remit</Button>
+              </div>
+            </div>
+          </FeatureGate>}
           <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Close</Button>
-            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status || (needsAmount && !(Number(amount) > 0))} hint={!status?"Choose a new status":"Enter the amount won"} onClick={save}>Save status</Button> : null}</div>
+            {NEXT[row.status]?.length ? <Button loading={busy === "status"} disabled={!status} hint={!status ? "Choose a new status" : undefined} onClick={save}>Save status</Button> : null}</div>
           <p className="text-xs">Every status change is written to the audit log.</p>
+          {linkRemit && <LinkRemitModal row={row} onClose={() => setLinkRemit(false)} />}
         </div>
       </Modal>
     );
