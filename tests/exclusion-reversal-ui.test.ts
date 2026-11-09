@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { canCancelTier2, canReverseConfirmation, confirmMatchQuestion, exclusionListLabel } from "@/lib/exclusions";
+import {
+  canCancelTier2,
+  canReverseConfirmation,
+  confirmMatchQuestion,
+  exclusionListLabel,
+} from "@/lib/exclusions";
 
 describe("Confirm match are-you-sure step", () => {
   it("names the person and says OIG for the LEIE list", () => {
-    expect(confirmMatchQuestion("Maria Gonzalez", "LEIE")).toBe("Confirm that Maria Gonzalez is the person on the OIG exclusion list?");
+    expect(confirmMatchQuestion("Maria Gonzalez", "LEIE")).toBe(
+      "Confirm that Maria Gonzalez is the person on the OIG exclusion list?",
+    );
   });
   it("says SAM for the SAM list", () => {
     expect(exclusionListLabel("SAM")).toBe("SAM");

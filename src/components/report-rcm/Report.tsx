@@ -7,81 +7,593 @@ import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
 import { ensureStepUp } from "@/lib/security-client";
-import { validatedBrand,type PartnerBrand } from '@/lib/enterprise';
+import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 
 function Rich({ text = "" }: { text?: string }) {
-  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>;
+  return (
+    <>
+      {text
+        .split(/(\*\*[^*]+\*\*)/g)
+        .map((part, index) =>
+          part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part,
+        )}
+    </>
+  );
 }
-function Chip({ value }: { value: string }) { return <span className={`rcm-chip ${/critical|high|week 1|today/i.test(value) ? "rust" : /medium|at risk|30 days/i.test(value) ? "amber" : /ongoing/i.test(value) ? "green" : "blue"}`}>{value}</span>; }
-function TableBlock({ headers, rows: raw, appendix, filter, category, mask }: { headers: string[]; rows: string[][]; appendix?: boolean; filter?: string; category?: string; mask?: boolean }) {
-  const pi = headers.findIndex(h => /^patient/i.test(h)), ai = headers.findIndex(h => /^acc(t|ount)/i.test(h));
-  const rows = mask ? raw.map(r => r.map((c, j) => j === pi ? maskName(c) : j === ai ? maskAcct(c) : c)) : raw;
-  return <div className="rcm-table-scroll" tabIndex={0} role="region" aria-label={appendix ? 'Appendix table' : 'Report table'}><table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}><thead><tr>{headers.map((h, i) => <th scope="col" key={i}>{h}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={i} className={((filter && !row.some(cell => cell.toLowerCase().includes(filter.toLowerCase()))) || (category && row[4] !== category)) ? "rcm-screen-filtered" : undefined}>{row.map((cell, j) => <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>{j === 0 ? <strong>{cell}</strong> : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? <Chip value={cell} /> : <Rich text={cell} />}</td>)}</tr>)}</tbody></table></div>;
+function Chip({ value }: { value: string }) {
+  return (
+    <span
+      className={`rcm-chip ${/critical|high|week 1|today/i.test(value) ? "rust" : /medium|at risk|30 days/i.test(value) ? "amber" : /ongoing/i.test(value) ? "green" : "blue"}`}
+    >
+      {value}
+    </span>
+  );
+}
+function TableBlock({
+  headers,
+  rows: raw,
+  appendix,
+  filter,
+  category,
+  mask,
+}: {
+  headers: string[];
+  rows: string[][];
+  appendix?: boolean;
+  filter?: string;
+  category?: string;
+  mask?: boolean;
+}) {
+  const pi = headers.findIndex((h) => /^patient/i.test(h)),
+    ai = headers.findIndex((h) => /^acc(t|ount)/i.test(h));
+  const rows = mask
+    ? raw.map((r) => r.map((c, j) => (j === pi ? maskName(c) : j === ai ? maskAcct(c) : c)))
+    : raw;
+  return (
+    <div
+      className="rcm-table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={appendix ? "Appendix table" : "Report table"}
+    >
+      <table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}>
+        <thead>
+          <tr>
+            {headers.map((h, i) => (
+              <th scope="col" key={i}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr
+              key={i}
+              className={
+                (filter &&
+                  !row.some((cell) => cell.toLowerCase().includes(filter.toLowerCase()))) ||
+                (category && row[4] !== category)
+                  ? "rcm-screen-filtered"
+                  : undefined
+              }
+            >
+              {row.map((cell, j) => (
+                <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>
+                  {j === 0 ? (
+                    <strong>{cell}</strong>
+                  ) : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? (
+                    <Chip value={cell} />
+                  ) : (
+                    <Rich text={cell} />
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 function Block({ b }: { b: RcmBlock }) {
   if (b.kind === "columns" || b.kind === "row") return null;
-  if (b.kind === "text") return <p className="rcm-paragraph"><Rich text={b.value} /></p>;
+  if (b.kind === "text")
+    return (
+      <p className="rcm-paragraph">
+        <Rich text={b.value} />
+      </p>
+    );
   if (b.kind === "heading") return <h3 className="rcm-subhead">{b.value}</h3>;
-  if (b.kind === "stat") return <div className={`rcm-stat ${b.tone ?? "navy"}`}><strong>{b.value}</strong><span>{b.detail}</span></div>;
-  if (b.kind === "callout") return <div className={`rcm-callout ${b.tone === "flag" ? "flag" : "info"}`}><strong>{b.value}</strong><p><Rich text={b.detail} /></p></div>;
-  if (b.kind === "bullet") return <div className="rcm-bullet"><span aria-hidden="true">•</span><p><Rich text={b.value} /></p></div>;
-  if (b.kind === "ordered" || b.kind === "finding") return <div className="rcm-finding"><span className="rcm-number">{b.number}</span><div>{b.kind === "finding" && <h3 className="rcm-subhead">{b.value}</h3>}<p><Rich text={b.detail ?? (b.kind === "ordered" ? b.value : "")} /></p></div></div>;
-  if (b.kind === "recommendation") return <div className="rcm-recommendation"><span className="rcm-rec-number">{b.number}</span><div><strong>{b.value}</strong><p><Rich text={b.detail} /></p></div><Chip value={b.timing ?? ""} /></div>;
-  if (b.kind === "team") return <div className="rcm-team"><h3>{b.value}</h3><div><strong>{b.detail}</strong><p>{b.extra?.[0]}</p></div></div>;
-  if (b.kind === "approach") return <div className="rcm-approach"><h3>{b.value}</h3><p>{b.detail}</p></div>;
-  if (b.kind === "action") return <div className="rcm-action"><h3>{b.value}</h3><ul>{b.extra?.map((v, i) => <li key={i}>{v}</li>)}</ul></div>;
-  if (b.kind === "score") return <div className="rcm-score-intro"><div className="rcm-score-box"><strong>{b.value}</strong><span>{b.detail}</span><b>{b.extra?.[0]}</b></div><div><p>{b.extra?.[1]}</p><small>{b.extra?.[2]}</small></div></div>;
-  if (b.kind === "scoreRow") return <div className="rcm-score-row"><div><strong>{b.value}</strong><small>{b.detail}</small></div><div className="rcm-score-track"><i style={{ width: `${(b.score ?? 0)*10}%` }} /></div><b>{b.score} / 10</b></div>;
-  if (b.kind === "scale") return <div className="rcm-scale"><div><span /><span /><span /></div><p>{b.extra?.map((s, i) => <b key={i}>{s}</b>)}</p></div>;
-  if (b.kind === "arBar") return <div className="rcm-aging"><div className="rcm-aging-bar">{b.items?.map((item,i) => <span key={i} style={{width:`${item.value}%`}}>{item.text}</span>)}</div><div className="rcm-aging-legend">{b.items?.map((item,i) => <span key={i}>{item.label}</span>)}</div></div>;
-  if (b.kind === "info") return <div className="rcm-info-grid">{b.items?.map((item,i) => <div key={i}><b className="rcm-eyebrow">{item.label}</b><p>{item.text}</p></div>)}</div>;
-  if (b.kind === "contact") return <div className="rcm-contact"><strong>{b.value}</strong><strong>{b.detail}</strong></div>;
-  if (b.kind === "links") return <div className="rcm-links">{b.extra?.map((v,i) => <a key={i} href={b.href ?? "#"}>{v}</a>)}</div>;
-  if (b.kind === "cta") return <div className="rcm-cta"><div><h3>{b.value}</h3><p>{b.detail}</p></div><div>{b.extra?.[0] && <a href={`tel:${b.extra?.[0]?.replace(/[^\d+]/g, "")}`}>{b.extra?.[0]}</a>}<a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a><a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>{BOOKING_URL && <a className="rcm-book no-print" href={BOOKING_URL}>Book the review call</a>}</div></div>;
-  if (b.kind === "pair") return <p className="rcm-paragraph"><strong>{b.value}</strong> {b.detail}</p>;
+  if (b.kind === "stat")
+    return (
+      <div className={`rcm-stat ${b.tone ?? "navy"}`}>
+        <strong>{b.value}</strong>
+        <span>{b.detail}</span>
+      </div>
+    );
+  if (b.kind === "callout")
+    return (
+      <div className={`rcm-callout ${b.tone === "flag" ? "flag" : "info"}`}>
+        <strong>{b.value}</strong>
+        <p>
+          <Rich text={b.detail} />
+        </p>
+      </div>
+    );
+  if (b.kind === "bullet")
+    return (
+      <div className="rcm-bullet">
+        <span aria-hidden="true">•</span>
+        <p>
+          <Rich text={b.value} />
+        </p>
+      </div>
+    );
+  if (b.kind === "ordered" || b.kind === "finding")
+    return (
+      <div className="rcm-finding">
+        <span className="rcm-number">{b.number}</span>
+        <div>
+          {b.kind === "finding" && <h3 className="rcm-subhead">{b.value}</h3>}
+          <p>
+            <Rich text={b.detail ?? (b.kind === "ordered" ? b.value : "")} />
+          </p>
+        </div>
+      </div>
+    );
+  if (b.kind === "recommendation")
+    return (
+      <div className="rcm-recommendation">
+        <span className="rcm-rec-number">{b.number}</span>
+        <div>
+          <strong>{b.value}</strong>
+          <p>
+            <Rich text={b.detail} />
+          </p>
+        </div>
+        <Chip value={b.timing ?? ""} />
+      </div>
+    );
+  if (b.kind === "team")
+    return (
+      <div className="rcm-team">
+        <h3>{b.value}</h3>
+        <div>
+          <strong>{b.detail}</strong>
+          <p>{b.extra?.[0]}</p>
+        </div>
+      </div>
+    );
+  if (b.kind === "approach")
+    return (
+      <div className="rcm-approach">
+        <h3>{b.value}</h3>
+        <p>{b.detail}</p>
+      </div>
+    );
+  if (b.kind === "action")
+    return (
+      <div className="rcm-action">
+        <h3>{b.value}</h3>
+        <ul>
+          {b.extra?.map((v, i) => (
+            <li key={i}>{v}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  if (b.kind === "score")
+    return (
+      <div className="rcm-score-intro">
+        <div className="rcm-score-box">
+          <strong>{b.value}</strong>
+          <span>{b.detail}</span>
+          <b>{b.extra?.[0]}</b>
+        </div>
+        <div>
+          <p>{b.extra?.[1]}</p>
+          <small>{b.extra?.[2]}</small>
+        </div>
+      </div>
+    );
+  if (b.kind === "scoreRow")
+    return (
+      <div className="rcm-score-row">
+        <div>
+          <strong>{b.value}</strong>
+          <small>{b.detail}</small>
+        </div>
+        <div className="rcm-score-track">
+          <i style={{ width: `${(b.score ?? 0) * 10}%` }} />
+        </div>
+        <b>{b.score} / 10</b>
+      </div>
+    );
+  if (b.kind === "scale")
+    return (
+      <div className="rcm-scale">
+        <div>
+          <span />
+          <span />
+          <span />
+        </div>
+        <p>
+          {b.extra?.map((s, i) => (
+            <b key={i}>{s}</b>
+          ))}
+        </p>
+      </div>
+    );
+  if (b.kind === "arBar")
+    return (
+      <div className="rcm-aging">
+        <div className="rcm-aging-bar">
+          {b.items?.map((item, i) => (
+            <span key={i} style={{ width: `${item.value}%` }}>
+              {item.text}
+            </span>
+          ))}
+        </div>
+        <div className="rcm-aging-legend">
+          {b.items?.map((item, i) => (
+            <span key={i}>{item.label}</span>
+          ))}
+        </div>
+      </div>
+    );
+  if (b.kind === "info")
+    return (
+      <div className="rcm-info-grid">
+        {b.items?.map((item, i) => (
+          <div key={i}>
+            <b className="rcm-eyebrow">{item.label}</b>
+            <p>{item.text}</p>
+          </div>
+        ))}
+      </div>
+    );
+  if (b.kind === "contact")
+    return (
+      <div className="rcm-contact">
+        <strong>{b.value}</strong>
+        <strong>{b.detail}</strong>
+      </div>
+    );
+  if (b.kind === "links")
+    return (
+      <div className="rcm-links">
+        {b.extra?.map((v, i) => (
+          <a key={i} href={b.href ?? "#"}>
+            {v}
+          </a>
+        ))}
+      </div>
+    );
+  if (b.kind === "cta")
+    return (
+      <div className="rcm-cta">
+        <div>
+          <h3>{b.value}</h3>
+          <p>{b.detail}</p>
+        </div>
+        <div>
+          {b.extra?.[0] && (
+            <a href={`tel:${b.extra?.[0]?.replace(/[^\d+]/g, "")}`}>{b.extra?.[0]}</a>
+          )}
+          <a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a>
+          <a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>
+          {BOOKING_URL && (
+            <a className="rcm-book no-print" href={BOOKING_URL}>
+              Book the review call
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  if (b.kind === "pair")
+    return (
+      <p className="rcm-paragraph">
+        <strong>{b.value}</strong> {b.detail}
+      </p>
+    );
   return null;
 }
-function Page({ report, page, search, category, mask,brand }: { report: RcmAuditReport; page: RcmAuditReport['pages'][number]; search: string; category: string; mask: boolean;brand?:PartnerBrand|null }) {
-  const isApx = page.nav === 'Appendix'; const firstApx = report.pages.findIndex(p => p.nav === 'Appendix') + 1;
+function Page({
+  report,
+  page,
+  search,
+  category,
+  mask,
+  brand,
+}: {
+  report: RcmAuditReport;
+  page: RcmAuditReport["pages"][number];
+  search: string;
+  category: string;
+  mask: boolean;
+  brand?: PartnerBrand | null;
+}) {
+  const isApx = page.nav === "Appendix";
+  const firstApx = report.pages.findIndex((p) => p.nav === "Appendix") + 1;
   const blocks = page.blocks;
-  const renderBlocks = () => blocks.map((b, index) => {
-    if (b.kind === "row") return null;
-    if (b.kind === "columns") {
-      const rows: string[][] = [];
-      for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
-      return <TableBlock key={index} headers={b.cells ?? []} rows={rows} appendix={isApx} filter={isApx ? search : undefined} category={isApx && page.number <= firstApx + 2 ? category : undefined} mask={mask} />;
-    }
-    return <Block key={index} b={b} />;
-  });
-  return <article className={`rcm-page ${page.number === 1 ? 'rcm-cover' : ''}`} id={`rcm-page-${page.number}`}>
-    {page.number === 1 ? <div className="rcm-cover-band"><div className="rcm-brand"><img className="rcm-logo" src={brand?.logo_data??revlensLogo.url} alt={brand?.name??'REVLENS'} /><div><b>{brand?.name??report.headerBrand}</b><small>{brand?'REVLENS by UControl Billing':report.tagline}</small></div></div><span className="rcm-cover-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{report.practiceName}<br />{report.specialtyLine}</p></div> : <header className="rcm-page-header"><div className="rcm-brand"><img className="rcm-logo" src={brand?.logo_data??revlensLogo.url} alt={brand?.name??'REVLENS'} /><div><b>{brand?.name??report.headerBrand}</b><small>{brand?'REVLENS by UControl Billing':report.tagline}</small></div></div><div className="rcm-header-right"><b>{report.practiceShort} / {brand?.name??report.brandName}</b><span>{report.reportTitle} · {report.reportDate}</span></div></header>}
-    <div className="rcm-page-body">{page.number !== 1 && <><div className="rcm-eyebrow">{page.eyebrow}</div><h1>{page.title}</h1></>}{renderBlocks()}</div>
-    {page.number !== 1 && <footer className="rcm-page-footer"><span>{report.footer}</span><b>{page.number} / {report.pages.length}</b></footer>}
-  </article>;
+  const renderBlocks = () =>
+    blocks.map((b, index) => {
+      if (b.kind === "row") return null;
+      if (b.kind === "columns") {
+        const rows: string[][] = [];
+        for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
+        return (
+          <TableBlock
+            key={index}
+            headers={b.cells ?? []}
+            rows={rows}
+            appendix={isApx}
+            filter={isApx ? search : undefined}
+            category={isApx && page.number <= firstApx + 2 ? category : undefined}
+            mask={mask}
+          />
+        );
+      }
+      return <Block key={index} b={b} />;
+    });
+  return (
+    <article
+      className={`rcm-page ${page.number === 1 ? "rcm-cover" : ""}`}
+      id={`rcm-page-${page.number}`}
+    >
+      {page.number === 1 ? (
+        <div className="rcm-cover-band">
+          <div className="rcm-brand">
+            <img
+              className="rcm-logo"
+              src={brand?.logo_data ?? revlensLogo.url}
+              alt={brand?.name ?? "REVLENS"}
+            />
+            <div>
+              <b>{brand?.name ?? report.headerBrand}</b>
+              <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
+            </div>
+          </div>
+          <span className="rcm-cover-eyebrow">{page.eyebrow}</span>
+          <h1>{page.title}</h1>
+          <p>
+            {report.practiceName}
+            <br />
+            {report.specialtyLine}
+          </p>
+        </div>
+      ) : (
+        <header className="rcm-page-header">
+          <div className="rcm-brand">
+            <img
+              className="rcm-logo"
+              src={brand?.logo_data ?? revlensLogo.url}
+              alt={brand?.name ?? "REVLENS"}
+            />
+            <div>
+              <b>{brand?.name ?? report.headerBrand}</b>
+              <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
+            </div>
+          </div>
+          <div className="rcm-header-right">
+            <b>
+              {report.practiceShort} / {brand?.name ?? report.brandName}
+            </b>
+            <span>
+              {report.reportTitle} · {report.reportDate}
+            </span>
+          </div>
+        </header>
+      )}
+      <div className="rcm-page-body">
+        {page.number !== 1 && (
+          <>
+            <div className="rcm-eyebrow">{page.eyebrow}</div>
+            <h1>{page.title}</h1>
+          </>
+        )}
+        {renderBlocks()}
+      </div>
+      {page.number !== 1 && (
+        <footer className="rcm-page-footer">
+          <span>{report.footer}</span>
+          <b>
+            {page.number} / {report.pages.length}
+          </b>
+        </footer>
+      )}
+    </article>
+  );
 }
-export function RcmReport({ report, sample = false,partner }: { report: RcmAuditReport; sample?: boolean;partner?:PartnerBrand|null }) {
-  const brand=sample?null:validatedBrand(partner);
-  const [section, setSection] = useState('2');
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const toc = useMemo(() => report.pages.filter((page, i) => i > 0 && report.pages[i-1]?.nav !== page.nav).map(p => ({ nav:p.nav,number:p.number })),[report]);
+export function RcmReport({
+  report,
+  sample = false,
+  partner,
+}: {
+  report: RcmAuditReport;
+  sample?: boolean;
+  partner?: PartnerBrand | null;
+}) {
+  const brand = sample ? null : validatedBrand(partner);
+  const [section, setSection] = useState("2");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const toc = useMemo(
+    () =>
+      report.pages
+        .filter((page, i) => i > 0 && report.pages[i - 1]?.nav !== page.nav)
+        .map((p) => ({ nav: p.nav, number: p.number })),
+    [report],
+  );
   const [mask, setMask] = useState(true);
   const [securityError, setSecurityError] = useState<string | null>(null);
   const [unmaskUntil, setUnmaskUntil] = useState(0);
-  useEffect(() => { if (sample || !unmaskUntil) return; const id = window.setTimeout(() => { setMask(true); setUnmaskUntil(0); }, Math.max(0, unmaskUntil - Date.now())); return () => window.clearTimeout(id); }, [sample, unmaskUntil]);
-  const unmask = async (hide: boolean) => { if (hide || sample) { setMask(hide); return; } try { await ensureStepUp(); setMask(false); setUnmaskUntil(Date.now() + 5 * 60_000); } catch { setSecurityError('Identity verification is required to show patient names.'); } };
-  const print = async () => { try { if (!sample) await ensureStepUp(); window.print(); } catch { setSecurityError('Identity verification is required to export this report.'); } };
-  const categories = useMemo(() => [...new Set(report.pages.filter(p => p.nav === 'Appendix').slice(0,3).flatMap(p => p.blocks.filter(b => b.kind === 'row').map(b => b.cells?.[4]).filter((v): v is string => Boolean(v))))].sort(), [report]);
-  useEffect(() => { const previous = document.title; document.title = `${report.practiceName} — ${report.reportTitle} · REVLENS`; return () => {document.title = previous}; },[report]);
-  function jump(v: string) { setSection(v); document.getElementById(`rcm-page-${v}`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
-  return <div className="rcm-report" ref={node=>{if(!node)return;if(brand){node.style.setProperty('--rcm-partner-primary',brand.primary_color);node.style.setProperty('--rcm-partner-accent',brand.accent_color);node.dataset.partner='true';}else{node.style.removeProperty('--rcm-partner-primary');node.style.removeProperty('--rcm-partner-accent');delete node.dataset.partner;}}}>
-    <div className="rcm-toolbar no-print"><div><strong>{report.reportTitle}</strong><small>{report.practiceName}</small></div><div className="rcm-toolbar-actions"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={mask} onChange={e => void unmask(e.target.checked)} />Hide patient names</label><Button variant="secondary" aria-label="Print" title="Print" onClick={print}><Printer size={16}/>Print</Button><Button aria-label="Download PDF" title="Download PDF" onClick={print}><Download size={16}/>Download PDF</Button></div></div>
-    {securityError && <p role="alert" className="no-print">{securityError}</p>}
-    {sample && <div className="rcm-sample no-print">{report.banner}</div>}
-    <div className="rcm-shell"><aside className="rcm-toc no-print"><div className="rcm-toc-title">CONTENTS</div><nav aria-label="Report contents">{toc.map(({nav,number})=><a key={number} href={`#rcm-page-${number}`} onClick={() => setSection(String(number))} className={section === String(number) ? 'active' : ''}>{nav}</a>)}</nav></aside>
-      <main className="rcm-pages"><div className="rcm-mobile-toc no-print"><label htmlFor="rcm-section">CONTENTS</label><select id="rcm-section" value={section} onChange={e => jump(e.target.value)}>{toc.map(({nav,number})=><option key={number} value={number}>{nav}</option>)}</select></div>
-        <div className="rcm-search no-print"><Search size={16}/><input aria-label="Search appendix" placeholder="Search appendix accounts, patients, categories…" value={search} onChange={e=>setSearch(e.target.value)} /><select aria-label="Appendix category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(v=><option key={v} value={v}>{v}</option>)}</select></div>
-        {report.pages.map(page => <Page key={page.number} report={report} page={page} search={search} category={category} mask={mask} brand={brand}/>)}</main>
+  useEffect(() => {
+    if (sample || !unmaskUntil) return;
+    const id = window.setTimeout(
+      () => {
+        setMask(true);
+        setUnmaskUntil(0);
+      },
+      Math.max(0, unmaskUntil - Date.now()),
+    );
+    return () => window.clearTimeout(id);
+  }, [sample, unmaskUntil]);
+  const unmask = async (hide: boolean) => {
+    if (hide || sample) {
+      setMask(hide);
+      return;
+    }
+    try {
+      await ensureStepUp();
+      setMask(false);
+      setUnmaskUntil(Date.now() + 5 * 60_000);
+    } catch {
+      setSecurityError("Identity verification is required to show patient names.");
+    }
+  };
+  const print = async () => {
+    try {
+      if (!sample) await ensureStepUp();
+      window.print();
+    } catch {
+      setSecurityError("Identity verification is required to export this report.");
+    }
+  };
+  const categories = useMemo(
+    () =>
+      [
+        ...new Set(
+          report.pages
+            .filter((p) => p.nav === "Appendix")
+            .slice(0, 3)
+            .flatMap((p) =>
+              p.blocks
+                .filter((b) => b.kind === "row")
+                .map((b) => b.cells?.[4])
+                .filter((v): v is string => Boolean(v)),
+            ),
+        ),
+      ].sort(),
+    [report],
+  );
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${report.practiceName} — ${report.reportTitle} · REVLENS`;
+    return () => {
+      document.title = previous;
+    };
+  }, [report]);
+  function jump(v: string) {
+    setSection(v);
+    document
+      .getElementById(`rcm-page-${v}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  return (
+    <div
+      className="rcm-report"
+      ref={(node) => {
+        if (!node) return;
+        if (brand) {
+          node.style.setProperty("--rcm-partner-primary", brand.primary_color);
+          node.style.setProperty("--rcm-partner-accent", brand.accent_color);
+          node.dataset.partner = "true";
+        } else {
+          node.style.removeProperty("--rcm-partner-primary");
+          node.style.removeProperty("--rcm-partner-accent");
+          delete node.dataset.partner;
+        }
+      }}
+    >
+      <div className="rcm-toolbar no-print">
+        <div>
+          <strong>{report.reportTitle}</strong>
+          <small>{report.practiceName}</small>
+        </div>
+        <div className="rcm-toolbar-actions">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={mask} onChange={(e) => void unmask(e.target.checked)} />
+            Hide patient names
+          </label>
+          <Button variant="secondary" aria-label="Print" title="Print" onClick={print}>
+            <Printer size={16} />
+            Print
+          </Button>
+          <Button aria-label="Download PDF" title="Download PDF" onClick={print}>
+            <Download size={16} />
+            Download PDF
+          </Button>
+        </div>
+      </div>
+      {securityError && (
+        <p role="alert" className="no-print">
+          {securityError}
+        </p>
+      )}
+      {sample && <div className="rcm-sample no-print">{report.banner}</div>}
+      <div className="rcm-shell">
+        <aside className="rcm-toc no-print">
+          <div className="rcm-toc-title">CONTENTS</div>
+          <nav aria-label="Report contents">
+            {toc.map(({ nav, number }) => (
+              <a
+                key={number}
+                href={`#rcm-page-${number}`}
+                onClick={() => setSection(String(number))}
+                className={section === String(number) ? "active" : ""}
+              >
+                {nav}
+              </a>
+            ))}
+          </nav>
+        </aside>
+        <main className="rcm-pages">
+          <div className="rcm-mobile-toc no-print">
+            <label htmlFor="rcm-section">CONTENTS</label>
+            <select id="rcm-section" value={section} onChange={(e) => jump(e.target.value)}>
+              {toc.map(({ nav, number }) => (
+                <option key={number} value={number}>
+                  {nav}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="rcm-search no-print">
+            <Search size={16} />
+            <input
+              aria-label="Search appendix"
+              placeholder="Search appendix accounts, patients, categories…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              aria-label="Appendix category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+          {report.pages.map((page) => (
+            <Page
+              key={page.number}
+              report={report}
+              page={page}
+              search={search}
+              category={category}
+              mask={mask}
+              brand={brand}
+            />
+          ))}
+        </main>
+      </div>
     </div>
-  </div>;
+  );
 }

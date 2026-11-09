@@ -13,7 +13,17 @@ describe("Audit Guide message roles", () => {
     expect(JSON.stringify(out)).not.toContain("Open the Upload center.");
   });
   it("drops non-text parts other than files and unknown roles", () => {
-    const out = sanitizeMessages([{ id: "d", role: "tool", parts: [] }, { id: "e", role: "user", parts: [{ type: "reasoning", text: "x" }, { type: "text", text: "hi" }] }]);
+    const out = sanitizeMessages([
+      { id: "d", role: "tool", parts: [] },
+      {
+        id: "e",
+        role: "user",
+        parts: [
+          { type: "reasoning", text: "x" },
+          { type: "text", text: "hi" },
+        ],
+      },
+    ]);
     expect(out).toHaveLength(1);
     expect(out[0].parts).toEqual([{ type: "text", text: "hi" }]);
   });

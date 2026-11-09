@@ -14,7 +14,11 @@ describe("soft launch", () => {
   });
   it("admin signup email is link-only, without practice name", () => {
     expect(EMAIL_TEMPLATES).toContain("admin_new_signup");
-    const e = renderEmail("admin_new_signup", { practice: "Harborlight Hearing Center" }, "https://x.test");
+    const e = renderEmail(
+      "admin_new_signup",
+      { practice: "Harborlight Hearing Center" },
+      "https://x.test",
+    );
     expect(e.html).toContain("https://x.test/admin/orgs");
     expect(e.html).not.toContain("Harborlight");
   });

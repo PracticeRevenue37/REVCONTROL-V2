@@ -7,7 +7,8 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
   const track = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const s = sec.current, t = track.current;
+    const s = sec.current,
+      t = track.current;
     if (!s || !t) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
@@ -37,7 +38,11 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
     addEventListener("scroll", run, { passive: true });
     addEventListener("resize", run);
     run();
-    return () => { removeEventListener("scroll", run); removeEventListener("resize", run); cancelAnimationFrame(raf); };
+    return () => {
+      removeEventListener("scroll", run);
+      removeEventListener("resize", run);
+      cancelAnimationFrame(raf);
+    };
   }, [steps.length]);
 
   return (
@@ -47,18 +52,36 @@ export function HowItWorksTimeline({ steps }: { steps: string[][] }) {
         <div ref={track} className="hw-track">
           <div className="hw-intro">
             <p className="uh-eyebrow">[ How it works ]</p>
-            <h2 id="hw-title" className="hw-title">From billing reports to a clear plan</h2>
+            <h2 id="hw-title" className="hw-title">
+              From billing reports to a clear plan
+            </h2>
             <p className="hw-period">4 steps · Signed BAA first</p>
           </div>
           <ol className="hw-rail">
-            <div className="hw-line" aria-hidden><span className="hw-cap" /><span className="hw-fill" /><span className="hw-cap" /></div>
+            <div className="hw-line" aria-hidden>
+              <span className="hw-cap" />
+              <span className="hw-fill" />
+              <span className="hw-cap" />
+            </div>
             {steps.map(([title, desc], i) => (
-              <li key={title} className={`hw-item ${i % 2 ? "hw-bottom" : "hw-top"}`} style={{ left: `${4 + i * 24}%` }}>
-                <span className="hw-stem" aria-hidden><span className="hw-node" /></span>
+              <li
+                key={title}
+                className={`hw-item ${i % 2 ? "hw-bottom" : "hw-top"}`}
+                style={{ left: `${4 + i * 24}%` }}
+              >
+                <span className="hw-stem" aria-hidden>
+                  <span className="hw-node" />
+                </span>
                 <div className="hw-copy">
-                  <span className="hw-mask"><span className="hw-num">Step {String(i + 1).padStart(2, "0")}</span></span>
-                  <span className="hw-mask"><h3>{title}</h3></span>
-                  <span className="hw-mask"><p>{desc}</p></span>
+                  <span className="hw-mask">
+                    <span className="hw-num">Step {String(i + 1).padStart(2, "0")}</span>
+                  </span>
+                  <span className="hw-mask">
+                    <h3>{title}</h3>
+                  </span>
+                  <span className="hw-mask">
+                    <p>{desc}</p>
+                  </span>
                 </div>
               </li>
             ))}

@@ -2,10 +2,10 @@
 type Mod = { getHandler: () => ((req: Request) => Response | Promise<Response>) | undefined };
 
 const loaders: Record<string, () => Promise<Mod>> = {
-  'summit-demo': () => import('./summit-demo.server'),
-  enterprise: () => import('./enterprise.server'),
-  'plan-interest': () => import('./plan-interest.server'),
-  contracts: () => import('./contracts.server'),
+  "summit-demo": () => import("./summit-demo.server"),
+  enterprise: () => import("./enterprise.server"),
+  "plan-interest": () => import("./plan-interest.server"),
+  contracts: () => import("./contracts.server"),
   "claim-scrubber": () => import("./claim-scrubber.server"),
   appeals: () => import("./appeals.server"),
   "audit-action": () => import("./audit-action.server"),
@@ -33,15 +33,18 @@ export async function runFunction(name: string, req: Request): Promise<Response>
   const load = loaders[name];
   if (!load) return Response.json({ error: "Unknown service", code: "NOT_FOUND" }, { status: 404 });
   try {
-    const { sensitiveServiceGuard } = await import('./_shared/security.server');
+    const { sensitiveServiceGuard } = await import("./_shared/security.server");
     const denied = await sensitiveServiceGuard(name, req);
     if (denied) return denied;
     const h = (await load()).getHandler();
-    if (!h) return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
+    if (!h)
+      return Response.json({ error: "Service unavailable", code: "UNAVAILABLE" }, { status: 503 });
     return await h(req);
   } catch (e) {
     // error type only (never message text, which may include file contents)
-    console.error(JSON.stringify({ fn: name, code: "INTERNAL", type: e instanceof Error ? e.name : typeof e }));
+    console.error(
+      JSON.stringify({ fn: name, code: "INTERNAL", type: e instanceof Error ? e.name : typeof e }),
+    );
     return Response.json({ error: "Something went wrong", code: "INTERNAL" }, { status: 500 });
   }
 }

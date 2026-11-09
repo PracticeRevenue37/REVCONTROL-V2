@@ -3,18 +3,30 @@
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
-import { guardDisclosure } from './_shared/disclosure.server';
-import { isProductionEnv, serverAppEnv } from '@/lib/app-env';
+import { guardDisclosure } from "./_shared/disclosure.server";
+import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 
 /** Outside production, only addresses on STAGING_EMAIL_ALLOWLIST (comma list of emails or @domains) may receive mail. */
-export function stagingAllows(to: string, allowlist = env('STAGING_EMAIL_ALLOWLIST') ?? ''): boolean {
+export function stagingAllows(
+  to: string,
+  allowlist = env("STAGING_EMAIL_ALLOWLIST") ?? "",
+): boolean {
   const addr = to.trim().toLowerCase();
-  return allowlist.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
-    .some((x) => (x.startsWith('@') ? addr.endsWith(x) : addr === x));
+  return allowlist
+    .split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean)
+    .some((x) => (x.startsWith("@") ? addr.endsWith(x) : addr === x));
 }
 
 export type Attachment = { filename: string; contentBase64: string; contentType: string };
-export type Outgoing = { to: string; subject: string; html: string; text?: string; attachments?: Attachment[] };
+export type Outgoing = {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  attachments?: Attachment[];
+};
 export type SendResult = { ok: true } | { ok: false; code: string };
 
 const env = (k: string) => process.env[k];
@@ -25,7 +37,8 @@ export function emailProvider(): "resend" | "postmark" | "gmail" {
 }
 
 export function fromAddress(): string {
-  const name = env("EMAIL_FROM_NAME"), addr = env("EMAIL_FROM_ADDRESS");
+  const name = env("EMAIL_FROM_NAME"),
+    addr = env("EMAIL_FROM_ADDRESS");
   if (addr) return name ? `${name.replace(/[<>"]/g, "")} <${addr}>` : addr;
   return env("EMAIL_FROM") ?? "REVLENS by UControl Billing <no-reply@ucontrolbilling.com>";
 }
@@ -44,108 +57,221 @@ export function providerConfigured(): boolean {
 /** UTF-8 MIME preserves the shared HTML/plain-text templates and explicitly requested attachments. */
 export function gmailRaw(m: Outgoing, from: string, reply: string): string {
   const header = (value: string) => {
-    if (/[\r\n\x00]/.test(value)) throw new Error('INVALID_EMAIL_HEADER');
+    if (/[\r\n\x00]/.test(value)) throw new Error("INVALID_EMAIL_HEADER");
     return value;
   };
   const base64 = (value: string) => {
-    let binary = '';
+    let binary = "";
     for (const byte of new TextEncoder().encode(value)) binary += String.fromCharCode(byte);
     return btoa(binary);
   };
-  const wrap = (value: string) => value.match(/.{1,76}/g)?.join('\r\n') ?? '';
-  const mixed = `mixed_${crypto.randomUUID()}`, alternative = `alternative_${crypto.randomUUID()}`;
+  const wrap = (value: string) => value.match(/.{1,76}/g)?.join("\r\n") ?? "";
+  const mixed = `mixed_${crypto.randomUUID()}`,
+    alternative = `alternative_${crypto.randomUUID()}`;
   const subject = header(m.subject);
-  const lines = [`From: ${header(from)}`, `To: ${header(m.to)}`, `Reply-To: ${header(reply)}`,
-    `Subject: =?UTF-8?B?${base64(subject)}?=`, 'MIME-Version: 1.0',
-    `Content-Type: multipart/mixed; boundary="${mixed}"`, '', `--${mixed}`,
-    `Content-Type: multipart/alternative; boundary="${alternative}"`, ''];
-  for (const [type, body] of [['text/plain', m.text ?? ''], ['text/html', m.html]]) {
-    lines.push(`--${alternative}`, `Content-Type: ${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', wrap(base64(body)));
+  const lines = [
+    `From: ${header(from)}`,
+    `To: ${header(m.to)}`,
+    `Reply-To: ${header(reply)}`,
+    `Subject: =?UTF-8?B?${base64(subject)}?=`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${mixed}"`,
+    "",
+    `--${mixed}`,
+    `Content-Type: multipart/alternative; boundary="${alternative}"`,
+    "",
+  ];
+  for (const [type, body] of [
+    ["text/plain", m.text ?? ""],
+    ["text/html", m.html],
+  ]) {
+    lines.push(
+      `--${alternative}`,
+      `Content-Type: ${type}; charset=UTF-8`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      wrap(base64(body)),
+    );
   }
   lines.push(`--${alternative}--`);
   for (const attachment of m.attachments ?? []) {
-    const filename = header(attachment.filename).replace(/["\\]/g, '_');
+    const filename = header(attachment.filename).replace(/["\\]/g, "_");
     const contentType = header(attachment.contentType);
-    if (!/^[\w.+-]+\/[\w.+-]+$/.test(contentType) || !/^[A-Za-z0-9+/]*={0,2}$/.test(attachment.contentBase64)) throw new Error('INVALID_EMAIL_ATTACHMENT');
-    lines.push(`--${mixed}`, `Content-Type: ${contentType}`, `Content-Disposition: attachment; filename="${filename}"`,
-      'Content-Transfer-Encoding: base64', '', wrap(attachment.contentBase64));
+    if (
+      !/^[\w.+-]+\/[\w.+-]+$/.test(contentType) ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(attachment.contentBase64)
+    )
+      throw new Error("INVALID_EMAIL_ATTACHMENT");
+    lines.push(
+      `--${mixed}`,
+      `Content-Type: ${contentType}`,
+      `Content-Disposition: attachment; filename="${filename}"`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      wrap(attachment.contentBase64),
+    );
   }
-  lines.push(`--${mixed}--`, '');
-  return base64(lines.join('\r\n')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  lines.push(`--${mixed}--`, "");
+  return base64(lines.join("\r\n")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /** Sends one email. Never returns provider body text (it may echo addresses) — only a fixed code. */
 export async function deliver(m: Outgoing): Promise<SendResult> {
   const from = fromAddress();
-  if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to)) return { ok: false, code: 'STAGING_SUPPRESSED' };
-  if (!providerConfigured()) return { ok: false, code: 'EMAIL_NOT_CONFIGURED' };
+  if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to))
+    return { ok: false, code: "STAGING_SUPPRESSED" };
+  if (!providerConfigured()) return { ok: false, code: "EMAIL_NOT_CONFIGURED" };
   try {
-    await guardDisclosure(`${m.subject}\n${m.html}\n${m.text ?? ''}`, 'email');
+    await guardDisclosure(`${m.subject}\n${m.html}\n${m.text ?? ""}`, "email");
     let res: Response;
     if (emailProvider() === "gmail") {
-      res = await fetch('https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me/messages/send', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${env('LOVABLE_API_KEY')}`, 'X-Connection-Api-Key': env('GOOGLE_MAIL_API_KEY') ?? '', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ raw: gmailRaw(m, from, replyTo()) }),
-      });
+      res = await fetch(
+        "https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me/messages/send",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env("LOVABLE_API_KEY")}`,
+            "X-Connection-Api-Key": env("GOOGLE_MAIL_API_KEY") ?? "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ raw: gmailRaw(m, from, replyTo()) }),
+        },
+      );
     } else if (emailProvider() === "postmark") {
       res = await fetch("https://api.postmarkapp.com/email", {
         method: "POST",
-        headers: { "X-Postmark-Server-Token": env("POSTMARK_SERVER_TOKEN") ?? '', "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ From: from, To: m.to, Subject: m.subject, HtmlBody: m.html, TextBody: m.text, ReplyTo: replyTo(), MessageStream: "outbound",
-          Attachments: (m.attachments ?? []).map((a) => ({ Name: a.filename, Content: a.contentBase64, ContentType: a.contentType })) }),
+        headers: {
+          "X-Postmark-Server-Token": env("POSTMARK_SERVER_TOKEN") ?? "",
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          From: from,
+          To: m.to,
+          Subject: m.subject,
+          HtmlBody: m.html,
+          TextBody: m.text,
+          ReplyTo: replyTo(),
+          MessageStream: "outbound",
+          Attachments: (m.attachments ?? []).map((a) => ({
+            Name: a.filename,
+            Content: a.contentBase64,
+            ContentType: a.contentType,
+          })),
+        }),
       });
     } else {
       res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${env("LOVABLE_API_KEY")}`, "X-Connection-Api-Key": env("RESEND_API_KEY") ?? '', "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [m.to], subject: m.subject, html: m.html, text: m.text, reply_to: replyTo(),
-          attachments: (m.attachments ?? []).map((a) => ({ filename: a.filename, content: a.contentBase64 })) }),
+        headers: {
+          Authorization: `Bearer ${env("LOVABLE_API_KEY")}`,
+          "X-Connection-Api-Key": env("RESEND_API_KEY") ?? "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [m.to],
+          subject: m.subject,
+          html: m.html,
+          text: m.text,
+          reply_to: replyTo(),
+          attachments: (m.attachments ?? []).map((a) => ({
+            filename: a.filename,
+            content: a.contentBase64,
+          })),
+        }),
       });
     }
-    if (!res.ok) { await res.text().catch(() => ""); return { ok: false, code: `PROVIDER_REJECTED_${res.status}` }; }
+    if (!res.ok) {
+      await res.text().catch(() => "");
+      return { ok: false, code: `PROVIDER_REJECTED_${res.status}` };
+    }
     return { ok: true };
   } catch {
     return { ok: false, code: "PROVIDER_UNAVAILABLE" };
   }
 }
 
-const ascii = (s: string) => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E]/g, " ");
+const ascii = (s: string) =>
+  s
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[–—]/g, "-")
+    .replace(/[^\x20-\x7E]/g, " ");
 
 /** Sensitive signed agreement copy for authenticated portal downloads only; never email it. */
-export async function baaPdf(sig: { practice: string; signer: string; title?: string | null; version: string; signedAt: string; ip?: string | null; agreementId?: string; timezone?: string | null }): Promise<string> {
+export async function baaPdf(sig: {
+  practice: string;
+  signer: string;
+  title?: string | null;
+  version: string;
+  signedAt: string;
+  ip?: string | null;
+  agreementId?: string;
+  timezone?: string | null;
+}): Promise<string> {
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const W = 612, H = 792, M = 54, size = 10, lh = 14;
-  let page = pdf.addPage([W, H]), y = H - M;
+  const font = await pdf.embedFont(StandardFonts.Helvetica),
+    bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const W = 612,
+    H = 792,
+    M = 54,
+    size = 10,
+    lh = 14;
+  let page = pdf.addPage([W, H]),
+    y = H - M;
   const line = (t: string, f = font, s = size) => {
-    if (y < M) { page = pdf.addPage([W, H]); y = H - M; }
-    page.drawText(t, { x: M, y, size: s, font: f }); y -= s === size ? lh : s + 6;
+    if (y < M) {
+      page = pdf.addPage([W, H]);
+      y = H - M;
+    }
+    page.drawText(t, { x: M, y, size: s, font: f });
+    y -= s === size ? lh : s + 6;
   };
   const para = (t: string, f = font) => {
     let cur = "";
     for (const w of ascii(t).split(/\s+/)) {
       const next = cur ? `${cur} ${w}` : w;
-      if (f.widthOfTextAtSize(next, size) > W - 2 * M) { line(cur, f); cur = w; } else cur = next;
+      if (f.widthOfTextAtSize(next, size) > W - 2 * M) {
+        line(cur, f);
+        cur = w;
+      } else cur = next;
     }
     if (cur) line(cur, f);
     y -= 6;
   };
   line(ascii(BAA_TITLE), bold, 14);
   para(`Practice: ${sig.practice}`);
-  for (const [h, body] of BAA_SECTIONS) { para(h, bold); para(body); }
+  for (const [h, body] of BAA_SECTIONS) {
+    para(h, bold);
+    para(body);
+  }
   y -= 10;
   para("Signature record", bold);
   para(`Signed by: ${sig.signer}${sig.title ? `, ${sig.title}` : ""}`);
   para(`BAA version: ${sig.version}`);
   const at = new Date(sig.signedAt);
-  para(`Signed at (UTC): ${isNaN(+at) ? sig.signedAt : at.toISOString().replace("T", " ").slice(0, 19)}`);
-  if (sig.timezone && !isNaN(+at)) { try { para(`Signed at (${sig.timezone}): ${at.toLocaleString("en-US", { timeZone: sig.timezone })}`); } catch { /* unknown zone */ } }
+  para(
+    `Signed at (UTC): ${isNaN(+at) ? sig.signedAt : at.toISOString().replace("T", " ").slice(0, 19)}`,
+  );
+  if (sig.timezone && !isNaN(+at)) {
+    try {
+      para(
+        `Signed at (${sig.timezone}): ${at.toLocaleString("en-US", { timeZone: sig.timezone })}`,
+      );
+    } catch {
+      /* unknown zone */
+    }
+  }
   if (sig.ip) para(`IP address: ${sig.ip}`);
-  y -= 6; para("Signed electronically", bold);
-  para(`This agreement was signed electronically through the REVLENS portal by UControl Billing.${sig.agreementId ? ` Agreement ID: ${sig.agreementId}` : ""}`);
+  y -= 6;
+  para("Signed electronically", bold);
+  para(
+    `This agreement was signed electronically through the REVLENS portal by UControl Billing.${sig.agreementId ? ` Agreement ID: ${sig.agreementId}` : ""}`,
+  );
   para("This document contains no patient information.");
   const bytes = await pdf.save();
-  let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin);
 }

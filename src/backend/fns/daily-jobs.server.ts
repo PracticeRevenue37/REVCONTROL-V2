@@ -19,56 +19,144 @@ const url = () => Deno.env.get("SUPABASE_URL")!;
 const serviceKey = () => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 async function call(name: string, body: unknown) {
   try {
-    const r = await fetch(`${url()}/functions/v1/${name}`, { method: "POST", signal: AbortSignal.timeout(25000),
-      headers: { Authorization: `Bearer ${serviceKey()}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await fetch(`${url()}/functions/v1/${name}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(25000),
+      headers: { Authorization: `Bearer ${serviceKey()}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
     return r.status;
-  } catch { console.error('BACKGROUND_CALL_FAILED'); return 0; }
+  } catch {
+    console.error("BACKGROUND_CALL_FAILED");
+    return 0;
+  }
 }
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
 // ---------- ad conversions (PRD 13.6) ----------
 // Meta Conversions API: META_PIXEL_ID + META_CAPI_TOKEN. GA4 Measurement Protocol: GA4_MEASUREMENT_ID + GA4_API_SECRET.
 // Sent only with the visitor's ad-cookie consent; only a SHA-256 email hash, the event name and click IDs are sent.
-const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
-  .map((b) => b.toString(16).padStart(2, "0")).join("");
-const META_EVENT: Record<string, string> = { lead_submitted: "Lead", baa_signed: "CompleteRegistration", report_delivered: "SubmitApplication", tier2_requested: "Schedule" };
-type Conversion = { id: number; event: string; event_time: number; email: string | null; consent: boolean; gclid: string | null;
-  fbclid: string | null; captured_at: string | null; utm_source: string | null; utm_campaign: string | null };
+const sha256 = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+const META_EVENT: Record<string, string> = {
+  lead_submitted: "Lead",
+  baa_signed: "CompleteRegistration",
+  report_delivered: "SubmitApplication",
+  tier2_requested: "Schedule",
+};
+type Conversion = {
+  id: number;
+  event: string;
+  event_time: number;
+  email: string | null;
+  consent: boolean;
+  gclid: string | null;
+  fbclid: string | null;
+  captured_at: string | null;
+  utm_source: string | null;
+  utm_campaign: string | null;
+};
 
 async function sendConversions(db: SupabaseClient) {
   const meta = { pixel: Deno.env.get("META_PIXEL_ID"), token: Deno.env.get("META_CAPI_TOKEN") };
   const ga = { id: Deno.env.get("GA4_MEASUREMENT_ID"), secret: Deno.env.get("GA4_API_SECRET") };
-  const { data: rows } = await db.from("conversion_events").select("id,attempts").in("status", ["pending", "failed"]).lt("attempts", 5)
-    .order("id").limit(50);
+  const { data: rows } = await db
+    .from("conversion_events")
+    .select("id,attempts")
+    .in("status", ["pending", "failed"])
+    .lt("attempts", 5)
+    .order("id")
+    .limit(50);
   const res = { sent: 0, skipped: 0, failed: 0 };
   for (const row of rows ?? []) {
-    const { data: c } = await db.rpc("conversion_payload", { p_id: row.id }) as { data: Conversion | null };
-    const set = (patch: Record<string, unknown>) => db.from("conversion_events").update(patch).eq("id", row.id);
+    const { data: c } = (await db.rpc("conversion_payload", { p_id: row.id })) as {
+      data: Conversion | null;
+    };
+    const set = (patch: Record<string, unknown>) =>
+      db.from("conversion_events").update(patch).eq("id", row.id);
     if (!c || !c.consent || !c.email || (!(meta.pixel && meta.token) && !(ga.id && ga.secret))) {
-      await set({ status: "skipped", error: !c?.consent ? "no ad consent" : "no ad platform configured" }); res.skipped++; continue;
+      await set({
+        status: "skipped",
+        error: !c?.consent ? "no ad consent" : "no ad platform configured",
+      });
+      res.skipped++;
+      continue;
     }
     try {
       const em = await sha256(c.email);
       if (meta.pixel && meta.token) {
         // fbc format: fb.1.<click time ms>.<fbclid>
-        const fbc = c.fbclid ? `fb.1.${c.captured_at ? Date.parse(c.captured_at) : c.event_time * 1000}.${c.fbclid}` : undefined;
-        const r = await fetch(`https://graph.facebook.com/v19.0/${meta.pixel}/events?access_token=${encodeURIComponent(meta.token)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ data: [{ event_name: META_EVENT[c.event] ?? c.event, event_time: c.event_time, event_id: `conv-${c.id}`,
-            action_source: "website", user_data: { em: [em], ...(fbc ? { fbc } : {}) },
-            custom_data: { funnel_step: c.event, utm_source: c.utm_source, utm_campaign: c.utm_campaign } }] }) });
+        const fbc = c.fbclid
+          ? `fb.1.${c.captured_at ? Date.parse(c.captured_at) : c.event_time * 1000}.${c.fbclid}`
+          : undefined;
+        const r = await fetch(
+          `https://graph.facebook.com/v19.0/${meta.pixel}/events?access_token=${encodeURIComponent(meta.token)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(15000),
+            body: JSON.stringify({
+              data: [
+                {
+                  event_name: META_EVENT[c.event] ?? c.event,
+                  event_time: c.event_time,
+                  event_id: `conv-${c.id}`,
+                  action_source: "website",
+                  user_data: { em: [em], ...(fbc ? { fbc } : {}) },
+                  custom_data: {
+                    funnel_step: c.event,
+                    utm_source: c.utm_source,
+                    utm_campaign: c.utm_campaign,
+                  },
+                },
+              ],
+            }),
+          },
+        );
         if (!r.ok) throw new Error(`Meta ${r.status}: ${(await r.text()).slice(0, 200)}`);
       }
       if (ga.id && ga.secret) {
-        const r = await fetch(`https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(ga.id)}&api_secret=${encodeURIComponent(ga.secret)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ client_id: `srv.${em.slice(0, 16)}`, user_id: em, timestamp_micros: c.event_time * 1_000_000,
-            events: [{ name: c.event, params: { gclid: c.gclid ?? undefined, source: c.utm_source ?? undefined, campaign: c.utm_campaign ?? undefined } }] }) });
+        const r = await fetch(
+          `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(ga.id)}&api_secret=${encodeURIComponent(ga.secret)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(15000),
+            body: JSON.stringify({
+              client_id: `srv.${em.slice(0, 16)}`,
+              user_id: em,
+              timestamp_micros: c.event_time * 1_000_000,
+              events: [
+                {
+                  name: c.event,
+                  params: {
+                    gclid: c.gclid ?? undefined,
+                    source: c.utm_source ?? undefined,
+                    campaign: c.utm_campaign ?? undefined,
+                  },
+                },
+              ],
+            }),
+          },
+        );
         if (!r.ok) throw new Error(`GA4 ${r.status}`);
       }
-      await set({ status: "sent", sent_at: new Date().toISOString(), error: null, attempts: row.attempts + 1 }); res.sent++;
+      await set({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        error: null,
+        attempts: row.attempts + 1,
+      });
+      res.sent++;
     } catch (e) {
-      await set({ status: "failed", error: e instanceof Error ? e.message : String(e), attempts: row.attempts + 1 }); res.failed++;
+      await set({
+        status: "failed",
+        error: e instanceof Error ? e.message : String(e),
+        attempts: row.attempts + 1,
+      });
+      res.failed++;
     }
   }
   return res;
@@ -76,54 +164,85 @@ async function sendConversions(db: SupabaseClient) {
 
 export async function resumeRuns(db: SupabaseClient) {
   const out: string[] = [];
-  const recovered = await db.rpc('audit_recover_missing_queue');
-  if (recovered.error) throw new Error('QUEUE_RECOVERY_FAILED');
+  const recovered = await db.rpc("audit_recover_missing_queue");
+  if (recovered.error) throw new Error("QUEUE_RECOVERY_FAILED");
   if (recovered.data > 0) {
-    const wake = await db.rpc('audit_wake_worker');
-    if (wake.error) throw new Error('QUEUE_WAKE_FAILED');
+    const wake = await db.rpc("audit_wake_worker");
+    if (wake.error) throw new Error("QUEUE_WAKE_FAILED");
   }
   // Tier 1 queued or running with no progress (browser closed, outage): run-audit picks up remaining engines
-  const { data: t1 } = await db.from("audit_runs").select("id,status,started_at,created_at").eq("tier", 1).in("status", ["queued", "running"]);
+  const { data: t1 } = await db
+    .from("audit_runs")
+    .select("id,status,started_at,created_at")
+    .eq("tier", 1)
+    .in("status", ["queued", "running"]);
   for (const r of t1 ?? []) {
     const since = r.started_at ?? r.created_at;
     if ((r.status === "queued" && since < ago(2)) || (r.status === "running" && since < ago(20))) {
-      await db.from("engine_jobs").update({ status: "queued" }).eq("run_id", r.id).eq("status", "running");
-      await call("run-audit", { run_id: r.id }); out.push(r.id);
+      await db
+        .from("engine_jobs")
+        .update({ status: "queued" })
+        .eq("run_id", r.id)
+        .eq("status", "running");
+      await call("run-audit", { run_id: r.id });
+      out.push(r.id);
     }
   }
   // Tier 2 scored after QA -> publish; chart review interrupted -> continue
-  const { data: t2 } = await db.from("audit_runs").select("id,status").eq("tier", 2).in("status", ["scoring", "running"]);
+  const { data: t2 } = await db
+    .from("audit_runs")
+    .select("id,status")
+    .eq("tier", 2)
+    .in("status", ["scoring", "running"]);
   for (const r of t2 ?? []) {
-    if (r.status === "scoring") { await call("run-audit", { run_id: r.id, action: "publish" }); out.push(r.id); continue; }
-    const { count } = await db.from("sample_encounters").select("id", { count: "exact", head: true }).eq("run_id", r.id).eq("review_status", "pending");
-    if ((count ?? 0) > 0) { await call("chart-review", { action: "review", run_id: r.id }); out.push(r.id); }
+    if (r.status === "scoring") {
+      await call("run-audit", { run_id: r.id, action: "publish" });
+      out.push(r.id);
+      continue;
+    }
+    const { count } = await db
+      .from("sample_encounters")
+      .select("id", { count: "exact", head: true })
+      .eq("run_id", r.id)
+      .eq("review_status", "pending");
+    if ((count ?? 0) > 0) {
+      await call("chart-review", { action: "review", run_id: r.id });
+      out.push(r.id);
+    }
   }
   return out;
 }
 
 async function purge(db: SupabaseClient, orgId: string, reason: string) {
   // Remove objects first: failed storage deletion leaves metadata available for retry.
-  const source = await db.from('files').select('storage_path').eq('org_id', orgId);
-  if (source.error) throw new Error('RETENTION_LIST_FAILED');
-  const pending = (source.data ?? []).map(f => f.storage_path);
+  const source = await db.from("files").select("storage_path").eq("org_id", orgId);
+  if (source.error) throw new Error("RETENTION_LIST_FAILED");
+  const pending = (source.data ?? []).map((f) => f.storage_path);
   for (let i = 0; i < pending.length; i += 100) {
-    const removed = await db.storage.from('uploads').remove(pending.slice(i, i + 100));
-    if (removed.error) throw new Error('RETENTION_STORAGE_FAILED');
+    const removed = await db.storage.from("uploads").remove(pending.slice(i, i + 100));
+    if (removed.error) throw new Error("RETENTION_STORAGE_FAILED");
   }
-  const redacted = await db.rpc('retention_redact_reports', { p_org: orgId });
-  if (redacted.error) throw new Error('RETENTION_REDACTION_FAILED');
+  const redacted = await db.rpc("retention_redact_reports", { p_org: orgId });
+  if (redacted.error) throw new Error("RETENTION_REDACTION_FAILED");
   const { data: paths, error } = await db.rpc("purge_org_phi", { p_org: orgId, p_reason: reason });
   if (error) throw new Error(error.message);
   const list = (paths ?? []) as string[];
-  for (let i = 0; i < list.length; i += 100) await db.storage.from("uploads").remove(list.slice(i, i + 100));
+  for (let i = 0; i < list.length; i += 100)
+    await db.storage.from("uploads").remove(list.slice(i, i + 100));
   return list.length;
 }
 
 async function processDeletions(db: SupabaseClient) {
-  const { data: reqs } = await db.from("deletion_requests").select("id,org_id").eq("status", "approved");
+  const { data: reqs } = await db
+    .from("deletion_requests")
+    .select("id,org_id")
+    .eq("status", "approved");
   for (const r of reqs ?? []) {
     await purge(db, r.org_id, "deletion_request");
-    await db.from("deletion_requests").update({ status: "completed", completed_at: new Date().toISOString() }).eq("id", r.id);
+    await db
+      .from("deletion_requests")
+      .update({ status: "completed", completed_at: new Date().toISOString() })
+      .eq("id", r.id);
   }
   return (reqs ?? []).length;
 }
@@ -131,50 +250,95 @@ async function processDeletions(db: SupabaseClient) {
 async function hourly(db: SupabaseClient) {
   const res: Record<string, unknown> = {};
   // Drafts have no report-release date: expire after the configured retention period from receipt.
-  const scrubDue = await db.rpc('scrub_due_files');
-  if (scrubDue.error) throw new Error('SCRUB_RETENTION_LIST_FAILED');
+  const scrubDue = await db.rpc("scrub_due_files");
+  if (scrubDue.error) throw new Error("SCRUB_RETENTION_LIST_FAILED");
   let scrubPurged = 0;
   for (const f of scrubDue.data ?? []) {
-    const removed = await db.storage.from('uploads').remove([f.storage_path]);
-    if (removed.error) throw new Error('SCRUB_RETENTION_STORAGE_FAILED');
-    const deleted = await db.from('files').delete().eq('id',f.id).eq('intake_purpose','pre_submission');
-    if (deleted.error) throw new Error('SCRUB_RETENTION_DELETE_FAILED');
+    const removed = await db.storage.from("uploads").remove([f.storage_path]);
+    if (removed.error) throw new Error("SCRUB_RETENTION_STORAGE_FAILED");
+    const deleted = await db
+      .from("files")
+      .delete()
+      .eq("id", f.id)
+      .eq("intake_purpose", "pre_submission");
+    if (deleted.error) throw new Error("SCRUB_RETENTION_DELETE_FAILED");
     scrubPurged++;
   }
   res.scrub_retention_purged = scrubPurged;
   // upload reminders: signed up, no upload after 2 and 5 days
-  const { data: orgs } = await db.from("organizations").select("id,created_at").eq("is_internal", false).lt("created_at", ago(2 * 1440));
+  const { data: orgs } = await db
+    .from("organizations")
+    .select("id,created_at")
+    .eq("is_internal", false)
+    .lt("created_at", ago(2 * 1440));
   let reminders = 0;
   for (const o of orgs ?? []) {
-    const { count } = await db.from("files").select("id", { count: "exact", head: true }).eq("org_id", o.id);
+    const { count } = await db
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", o.id);
     if ((count ?? 0) > 0) continue;
     const days = (Date.now() - Date.parse(o.created_at)) / 864e5;
-    for (const d of [2, 5]) if (days >= d && days < d + 3) {
-      await db.rpc("queue_email", { p_org: o.id, p_template: "reminder_upload", p_data: { path: "/app/upload" }, p_dedupe: `reminder:${o.id}:${d}` });
-      reminders++;
-    }
+    for (const d of [2, 5])
+      if (days >= d && days < d + 3) {
+        await db.rpc("queue_email", {
+          p_org: o.id,
+          p_template: "reminder_upload",
+          p_data: { path: "/app/upload" },
+          p_dedupe: `reminder:${o.id}:${d}`,
+        });
+        reminders++;
+      }
   }
   res.reminders = reminders;
 
   // 90-day re-audit reminders (PRD 19.2)
-  const { data: due } = await db.from("audit_runs").select("id,org_id,finished_at").eq("tier", 2).eq("status", "complete")
-    .is("reaudit_reminded_at", null).is("baseline_run_id", null).lt("finished_at", ago(90 * 1440));
+  const { data: due } = await db
+    .from("audit_runs")
+    .select("id,org_id,finished_at")
+    .eq("tier", 2)
+    .eq("status", "complete")
+    .is("reaudit_reminded_at", null)
+    .is("baseline_run_id", null)
+    .lt("finished_at", ago(90 * 1440));
   for (const r of due ?? []) {
-    await db.rpc("queue_email", { p_org: r.org_id, p_template: "reaudit_due", p_data: { path: `/app/audits/${r.id}/report` }, p_dedupe: `reaudit:${r.id}` });
-    await db.from("audit_runs").update({ reaudit_reminded_at: new Date().toISOString() }).eq("id", r.id);
+    await db.rpc("queue_email", {
+      p_org: r.org_id,
+      p_template: "reaudit_due",
+      p_data: { path: `/app/audits/${r.id}/report` },
+      p_dedupe: `reaudit:${r.id}`,
+    });
+    await db
+      .from("audit_runs")
+      .update({ reaudit_reminded_at: new Date().toISOString() })
+      .eq("id", r.id);
   }
   res.reaudit_reminders = (due ?? []).length;
 
   // appeal deadline reminders: one count-only email per practice, 7 days ahead
   // Recovery: identified denial lines past the payer appeal deadline become Not pursued (with reason).
   const skipped = await db.rpc("recovery_skip_past_deadline");
-  if (skipped.error) console.error(JSON.stringify({ fn: "daily-jobs", step: "recovery_skip_past_deadline", code: skipped.error.code }));
+  if (skipped.error)
+    console.error(
+      JSON.stringify({
+        fn: "daily-jobs",
+        step: "recovery_skip_past_deadline",
+        code: skipped.error.code,
+      }),
+    );
   const { data: appealReminders } = await db.rpc("appeal_due_reminders");
   res.appeal_reminders = appealReminders ?? 0;
 
   // Suggested overturn rates (admin-approved before the engine reads them; flag-gated per practice).
   const overturn = await db.rpc("overturn_rates_compute");
-  if (overturn.error) console.error(JSON.stringify({ fn: "daily-jobs", step: "overturn_rates_compute", code: overturn.error.code }));
+  if (overturn.error)
+    console.error(
+      JSON.stringify({
+        fn: "daily-jobs",
+        step: "overturn_rates_compute",
+        code: overturn.error.code,
+      }),
+    );
   else res.overturn_suggestions = overturn.data ?? 0;
 
   // admin alerts (PRD 18.3): one email per alert kind per day to every admin
@@ -183,8 +347,17 @@ async function hourly(db: SupabaseClient) {
   const day = new Date().toISOString().slice(0, 10);
   for (const a of (alerts ?? []) as { kind: string; message: string }[]) {
     for (const email of (admins ?? []) as string[]) {
-      await db.rpc("queue_email", { p_org: "00000000-0000-0000-0000-000000000001", p_template: "admin_alert",
-        p_data: { title: a.kind.replace(/_/g, " "), message: a.message, path: a.kind.startsWith("reference_") ? "/admin/reference" : "/admin" }, p_dedupe: `alert:${a.kind}:${day}:${email}`, p_to: email });
+      await db.rpc("queue_email", {
+        p_org: "00000000-0000-0000-0000-000000000001",
+        p_template: "admin_alert",
+        p_data: {
+          title: a.kind.replace(/_/g, " "),
+          message: a.message,
+          path: a.kind.startsWith("reference_") ? "/admin/reference" : "/admin",
+        },
+        p_dedupe: `alert:${a.kind}:${day}:${email}`,
+        p_to: email,
+      });
     }
   }
   res.alerts = (alerts ?? []).length;
@@ -200,24 +373,41 @@ async function hourly(db: SupabaseClient) {
   return res;
 }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-               "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), {
+    status: s,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
 
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   let body: { action?: string } = {};
-  try { body = await req.json(); } catch { /* empty body */ }
+  try {
+    body = await req.json();
+  } catch {
+    /* empty body */
+  }
   const db = createClient(url(), serviceKey(), { auth: { persistSession: false } });
   if (token !== serviceKey()) {
-    const userDb = createClient(url(), Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+    const userDb = createClient(url(), Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
     const { data: isAdmin } = await userDb.rpc("is_admin");
     if (!isAdmin || body.action !== "process_deletions") return json({ error: "Not allowed" }, 403);
   }
   try {
     if (body.action === "frequent") {
-      const [email, crm, conversions] = await Promise.all([call("send-email", {}), call("crm-sync", {}), sendConversions(db)]);
+      const [email, crm, conversions] = await Promise.all([
+        call("send-email", {}),
+        call("crm-sync", {}),
+        sendConversions(db),
+      ]);
       return json({ email, crm, conversions, resumed: await resumeRuns(db) });
     }
     if (body.action === "hourly") return json(await hourly(db));
@@ -225,8 +415,8 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "process_deletions") return json({ completed: await processDeletions(db) });
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
-    console.error('DAILY_JOB_FAILED');
-    return json({ error: 'Background task could not finish.' }, 500);
+    console.error("DAILY_JOB_FAILED");
+    return json({ error: "Background task could not finish." }, 500);
   }
 }
 

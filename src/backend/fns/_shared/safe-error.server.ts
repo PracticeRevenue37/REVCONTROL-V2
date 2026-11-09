@@ -36,13 +36,21 @@ export function codeForSqlState(state?: string | null): SafeCode {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 /** Log a safe event. meta may only contain uuids, safe codes, short enum-like words and numbers. */
-export function safeLog(code: SafeCode | "OK", step: string, meta: Record<string, string | number | null | undefined> = {}) {
+export function safeLog(
+  code: SafeCode | "OK",
+  step: string,
+  meta: Record<string, string | number | null | undefined> = {},
+) {
   const clean: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(meta)) {
     if (typeof v === "number") clean[k] = v;
     else if (typeof v === "string" && (UUID.test(v) || /^[a-z0-9_]{1,40}$/i.test(v))) clean[k] = v;
   }
-  const line = JSON.stringify({ code, step: /^[a-z0-9_:-]{1,40}$/i.test(step) ? step : "step", ...clean });
+  const line = JSON.stringify({
+    code,
+    step: /^[a-z0-9_:-]{1,40}$/i.test(step) ? step : "step",
+    ...clean,
+  });
   (code === "OK" ? console.log : console.error)(line);
 }
 

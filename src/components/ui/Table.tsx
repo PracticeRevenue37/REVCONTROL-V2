@@ -1,21 +1,56 @@
 import type { ReactNode } from "react";
 
-export type Column<T> = { key: string; header: ReactNode; render?: (row: T) => ReactNode; className?: string };
+export type Column<T> = {
+  key: string;
+  header: ReactNode;
+  render?: (row: T) => ReactNode;
+  className?: string;
+};
 
-export function Table<T>({ columns, rows, empty = "Nothing here yet.", rowKey, onRowClick }:
-  { columns: Column<T>[]; rows: T[]; empty?: ReactNode; rowKey?: (r: T, i: number) => string; onRowClick?: (r: T) => void }) {
+export function Table<T>({
+  columns,
+  rows,
+  empty = "Nothing here yet.",
+  rowKey,
+  onRowClick,
+}: {
+  columns: Column<T>[];
+  rows: T[];
+  empty?: ReactNode;
+  rowKey?: (r: T, i: number) => string;
+  onRowClick?: (r: T) => void;
+}) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-slate-500">{empty}</p>;
   return (
     <div className="ui-table-scroll overflow-x-auto">
       <table className="ui-table min-w-full">
         <thead className="bg-slate-50">
-          <tr>{columns.map((c) => <th key={c.key} className={`th ${c.className ?? ""}`}>{c.header}</th>)}</tr>
+          <tr>
+            {columns.map((c) => (
+              <th key={c.key} className={`th ${c.className ?? ""}`}>
+                {c.header}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r, i) => (
-            <tr key={rowKey ? rowKey(r, i) : i} className={onRowClick ? "ui-clickable-row cursor-pointer" : ""}
-              onClick={() => onRowClick?.(r)} tabIndex={onRowClick ? 0 : undefined}
-              onKeyDown={onRowClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowClick(r); } } : undefined}>
+            <tr
+              key={rowKey ? rowKey(r, i) : i}
+              className={onRowClick ? "ui-clickable-row cursor-pointer" : ""}
+              onClick={() => onRowClick?.(r)}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={
+                onRowClick
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onRowClick(r);
+                      }
+                    }
+                  : undefined
+              }
+            >
               {columns.map((c) => (
                 <td key={c.key} className={`td ${c.className ?? ""}`}>
                   {c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? "")}

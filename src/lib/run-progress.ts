@@ -5,8 +5,12 @@ export const CHECK_OVERDUE_MS = 6 * 60 * 1000;
 type ProgressJob = { status: string; started_at: string | null; attempts?: number | null };
 
 export function checkOverdue(jobs: ProgressJob[], now = Date.now()): boolean {
-  return jobs.some((j) =>
-    j.status === "failed"
-    || (j.status !== "done" && j.status !== "skipped" && (j.attempts ?? 0) > 1)
-    || (j.status === "running" && !!j.started_at && now - Date.parse(j.started_at) > CHECK_OVERDUE_MS));
+  return jobs.some(
+    (j) =>
+      j.status === "failed" ||
+      (j.status !== "done" && j.status !== "skipped" && (j.attempts ?? 0) > 1) ||
+      (j.status === "running" &&
+        !!j.started_at &&
+        now - Date.parse(j.started_at) > CHECK_OVERDUE_MS),
+  );
 }

@@ -7,7 +7,9 @@ const sql = readFileSync("supabase-source/migrations/0030_test_org_upload_allowl
 
 describe("test organization upload allowlist", () => {
   it("opens uploads only globally or for the caller's own Test organization", () => {
-    expect(sql).toMatch(/= 'true'::jsonb, false\)\s+or exists \(select 1 from organizations where id = public\.my_org_id\(\) and is_test\)/);
+    expect(sql).toMatch(
+      /= 'true'::jsonb, false\)\s+or exists \(select 1 from organizations where id = public\.my_org_id\(\) and is_test\)/,
+    );
   });
   it("Test flag defaults off for every practice", () => {
     expect(sql).toMatch(/is_test boolean not null default false/);
@@ -28,7 +30,9 @@ describe("SheetJS quarterly reminder", () => {
   });
   it("is Due in a new quarter and Up to date within the same quarter", () => {
     expect(quarterlyDue(null)).toBe("overdue");
-    expect(quarterlyDue("2026-10-02T00:00:00Z", new Date("2026-12-31T00:00:00Z"))).toBe("up_to_date");
+    expect(quarterlyDue("2026-10-02T00:00:00Z", new Date("2026-12-31T00:00:00Z"))).toBe(
+      "up_to_date",
+    );
     expect(quarterlyDue("2026-09-30T00:00:00Z", new Date("2026-10-01T00:00:00Z"))).toBe("overdue");
   });
 });

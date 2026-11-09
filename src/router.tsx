@@ -5,7 +5,11 @@ import { routeTree } from "./routeTree.gen";
 
 // Per-request CSP nonce set by the securityHeaders middleware (src/start.ts). Undefined in the browser.
 function cspNonce(): string | undefined {
-  try { return (getGlobalStartContext() as { cspNonce?: string } | undefined)?.cspNonce; } catch { return undefined; }
+  try {
+    return (getGlobalStartContext() as { cspNonce?: string } | undefined)?.cspNonce;
+  } catch {
+    return undefined;
+  }
 }
 
 export const getRouter = () => {

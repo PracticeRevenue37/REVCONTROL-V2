@@ -6,8 +6,24 @@ import { Alert, Button, Card, Field, Input, Select, Spinner } from "@/components
 import { validNpi, NPI_ERROR } from "@/lib/npi";
 import { SPECIALTIES } from "@/lib/constants";
 
-type Details = { title: string; credentials: string; specialty: string; npi: string; license: string; bio: string; avatar: string };
-const EMPTY: Details = { title: "", credentials: "", specialty: "", npi: "", license: "", bio: "", avatar: "" };
+type Details = {
+  title: string;
+  credentials: string;
+  specialty: string;
+  npi: string;
+  license: string;
+  bio: string;
+  avatar: string;
+};
+const EMPTY: Details = {
+  title: "",
+  credentials: "",
+  specialty: "",
+  npi: "",
+  license: "",
+  bio: "",
+  avatar: "",
+};
 
 /** Shrink a picture to a small square JPEG so it can be saved with the account. */
 function shrink(file: File, size = 160): Promise<string> {
@@ -17,7 +33,17 @@ function shrink(file: File, size = 160): Promise<string> {
       const c = document.createElement("canvas");
       c.width = c.height = size;
       const s = Math.min(img.width, img.height);
-      c.getContext("2d")!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      c.getContext("2d")!.drawImage(
+        img,
+        (img.width - s) / 2,
+        (img.height - s) / 2,
+        s,
+        s,
+        0,
+        0,
+        size,
+        size,
+      );
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL("image/jpeg", 0.82));
     };
@@ -43,14 +69,26 @@ export function MyProfileCard() {
       const { data: u } = await supabase.auth.getUser();
       const user = u.user;
       if (!user) return;
-      const { data: p } = await supabase.from("profiles").select("full_name,phone").eq("id", user.id).maybeSingle();
+      const { data: p } = await supabase
+        .from("profiles")
+        .select("full_name,phone")
+        .eq("id", user.id)
+        .maybeSingle();
       const m = (user.user_metadata ?? {}) as Record<string, unknown>;
       const s = (k: string) => (typeof m[k] === "string" ? (m[k] as string) : "");
       setName((p?.full_name as string | null) ?? s("full_name"));
       setPhone((p?.phone as string | null) ?? s("phone"));
-      setEmail(user.email ?? ""); setOrigEmail(user.email ?? "");
-      setD({ title: s("title"), credentials: s("credentials"), specialty: s("doctor_specialty"), npi: s("npi"),
-        license: s("license"), bio: s("bio"), avatar: s("avatar_url") });
+      setEmail(user.email ?? "");
+      setOrigEmail(user.email ?? "");
+      setD({
+        title: s("title"),
+        credentials: s("credentials"),
+        specialty: s("doctor_specialty"),
+        npi: s("npi"),
+        license: s("license"),
+        bio: s("bio"),
+        avatar: s("avatar_url"),
+      });
       setLoading(false);
     })();
   }, []);
@@ -59,9 +97,16 @@ export function MyProfileCard() {
 
   const pick = async (f?: File) => {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return setMsg({ kind: "error", text: "Please choose a picture (JPG or PNG)." });
-    if (f.size > 8 * 1024 * 1024) return setMsg({ kind: "error", text: "Please choose a picture under 8 MB." });
-    try { set("avatar")(await shrink(f)); setMsg(null); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    if (!f.type.startsWith("image/"))
+      return setMsg({ kind: "error", text: "Please choose a picture (JPG or PNG)." });
+    if (f.size > 8 * 1024 * 1024)
+      return setMsg({ kind: "error", text: "Please choose a picture under 8 MB." });
+    try {
+      set("avatar")(await shrink(f));
+      setMsg(null);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
   };
 
   const save = async (e: FormEvent) => {
@@ -69,68 +114,160 @@ export function MyProfileCard() {
     setMsg(null);
     if (!name.trim()) return setMsg({ kind: "error", text: "Please enter your full name." });
     if (d.npi && !validNpi(d.npi)) return setMsg({ kind: "error", text: NPI_ERROR });
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg({ kind: "error", text: "Please enter a valid email." });
+    if (!/^\S+@\S+\.\S+$/.test(email))
+      return setMsg({ kind: "error", text: "Please enter a valid email." });
     setBusy(true);
     try {
-      const { error: pe } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() || null }).eq("id", ctx!.user_id);
+      const { error: pe } = await supabase
+        .from("profiles")
+        .update({ full_name: name.trim(), phone: phone.trim() || null })
+        .eq("id", ctx!.user_id);
       if (pe) throw pe;
       const emailChanged = email.trim().toLowerCase() !== origEmail.toLowerCase();
       const { error: ue } = await supabase.auth.updateUser({
         ...(emailChanged ? { email: email.trim() } : {}),
-        data: { full_name: name.trim(), phone: phone.trim(), title: d.title.trim(), credentials: d.credentials.trim(),
-          doctor_specialty: d.specialty.trim(), npi: d.npi.trim(), license: d.license.trim(), bio: d.bio.trim(), avatar_url: d.avatar },
+        data: {
+          full_name: name.trim(),
+          phone: phone.trim(),
+          title: d.title.trim(),
+          credentials: d.credentials.trim(),
+          doctor_specialty: d.specialty.trim(),
+          npi: d.npi.trim(),
+          license: d.license.trim(),
+          bio: d.bio.trim(),
+          avatar_url: d.avatar,
+        },
       });
       if (ue) throw ue;
       await refresh();
-      setMsg({ kind: "success", text: emailChanged
-        ? "Profile saved. We sent a link to your new email — click it to confirm the change."
-        : "Profile saved." });
-    } catch (err) { setMsg({ kind: "error", text: errorText(err) }); }
+      setMsg({
+        kind: "success",
+        text: emailChanged
+          ? "Profile saved. We sent a link to your new email — click it to confirm the change."
+          : "Profile saved.",
+      });
+    } catch (err) {
+      setMsg({ kind: "error", text: errorText(err) });
+    }
     setBusy(false);
   };
 
-  if (loading) return <Card title="My profile"><Spinner /></Card>;
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+  if (loading)
+    return (
+      <Card title="My profile">
+        <Spinner />
+      </Card>
+    );
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("") || "?";
 
   return (
     <Card title="My profile" subtitle="Your photo, contact details and doctor information">
       <form onSubmit={save} className="space-y-6">
         <div className="flex flex-wrap items-center gap-4">
-          {d.avatar
-            ? <img src={d.avatar} alt="Your profile photo" className="h-24 w-24 rounded-full border border-slate-200 object-cover" />
-            : <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-100 text-2xl font-semibold text-brand-800">{initials}</div>}
+          {d.avatar ? (
+            <img
+              src={d.avatar}
+              alt="Your profile photo"
+              className="h-24 w-24 rounded-full border border-slate-200 object-cover"
+            />
+          ) : (
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-100 text-2xl font-semibold text-brand-800">
+              {initials}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
-            <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()}>{d.avatar ? "Change photo" : "Upload photo"}</Button>
-            {d.avatar && <Button type="button" variant="ghost" onClick={() => set("avatar")("")}>Remove photo</Button>}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                void pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()}>
+              {d.avatar ? "Change photo" : "Upload photo"}
+            </Button>
+            {d.avatar && (
+              <Button type="button" variant="ghost" onClick={() => set("avatar")("")}>
+                Remove photo
+              </Button>
+            )}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
-          <Field label="Title (e.g. Dr., Practice Manager)"><Input value={d.title} onChange={(e) => set("title")(e.target.value)} /></Field>
-          <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Field label="Phone"><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+          <Field label="Full name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} required />
+          </Field>
+          <Field label="Title (e.g. Dr., Practice Manager)">
+            <Input value={d.title} onChange={(e) => set("title")(e.target.value)} />
+          </Field>
+          <Field label="Email">
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Phone">
+            <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
         </div>
 
         <div>
           <h3 className="mb-3 text-base font-semibold">Doctor details</h3>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Credentials (e.g. MD, DO, NP)"><Input value={d.credentials} onChange={(e) => set("credentials")(e.target.value)} /></Field>
-            <Field label="Specialty"><Select value={d.specialty} onChange={(e) => set("specialty")(e.target.value)} placeholder="Choose" options={d.specialty && !SPECIALTIES.includes(d.specialty) ? [d.specialty, ...SPECIALTIES] : SPECIALTIES} /></Field>
-            <Field label="Individual NPI (10 digits)" error={d.npi && !validNpi(d.npi) ? NPI_ERROR : undefined}><Input inputMode="numeric" maxLength={10} value={d.npi} onChange={(e) => set("npi")(e.target.value.replace(/\D/g, ""))} /></Field>
-            <Field label="License number"><Input value={d.license} onChange={(e) => set("license")(e.target.value)} /></Field>
+            <Field label="Credentials (e.g. MD, DO, NP)">
+              <Input value={d.credentials} onChange={(e) => set("credentials")(e.target.value)} />
+            </Field>
+            <Field label="Specialty">
+              <Select
+                value={d.specialty}
+                onChange={(e) => set("specialty")(e.target.value)}
+                placeholder="Choose"
+                options={
+                  d.specialty && !SPECIALTIES.includes(d.specialty)
+                    ? [d.specialty, ...SPECIALTIES]
+                    : SPECIALTIES
+                }
+              />
+            </Field>
+            <Field
+              label="Individual NPI (10 digits)"
+              error={d.npi && !validNpi(d.npi) ? NPI_ERROR : undefined}
+            >
+              <Input
+                inputMode="numeric"
+                maxLength={10}
+                value={d.npi}
+                onChange={(e) => set("npi")(e.target.value.replace(/\D/g, ""))}
+              />
+            </Field>
+            <Field label="License number">
+              <Input value={d.license} onChange={(e) => set("license")(e.target.value)} />
+            </Field>
           </div>
           <div className="mt-4">
             <Field label="Short bio">
-              <textarea rows={4} maxLength={1000} value={d.bio} onChange={(e) => set("bio")(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base focus:border-brand-600" />
+              <textarea
+                rows={4}
+                maxLength={1000}
+                value={d.bio}
+                onChange={(e) => set("bio")(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base focus:border-brand-600"
+              />
             </Field>
           </div>
         </div>
 
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-        <Button type="submit" loading={busy}>Save profile</Button>
+        <Button type="submit" loading={busy}>
+          Save profile
+        </Button>
       </form>
     </Card>
   );

@@ -37,8 +37,12 @@ export function HyperText({ text, className = "", duration = 800 }: HyperTextPro
       }
       setDisplay(
         chars.map((c, i) =>
-          c === " " ? c : i <= progress ? c : alphabets[Math.floor(Math.random() * alphabets.length)]
-        )
+          c === " "
+            ? c
+            : i <= progress
+              ? c
+              : alphabets[Math.floor(Math.random() * alphabets.length)],
+        ),
       );
       raf.current = requestAnimationFrame(step);
     };
@@ -58,13 +62,17 @@ export function HyperText({ text, className = "", duration = 800 }: HyperTextPro
       onMouseEnter={start}
       aria-label={text}
     >
-      {words.map(({ w, start }, wi) => (
-        <span key={wi} className="inline-block whitespace-nowrap">
-          {w.split("").map((_, ci) => (
-            <span key={ci} className="inline-block min-w-[0.1em]">{display[start + ci]}</span>
-          ))}
-        </span>
-      )).reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " ", el] : [el]), [])}
+      {words
+        .map(({ w, start }, wi) => (
+          <span key={wi} className="inline-block whitespace-nowrap">
+            {w.split("").map((_, ci) => (
+              <span key={ci} className="inline-block min-w-[0.1em]">
+                {display[start + ci]}
+              </span>
+            ))}
+          </span>
+        ))
+        .reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " ", el] : [el]), [])}
     </span>
   );
 }

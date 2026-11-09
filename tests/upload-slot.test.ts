@@ -5,7 +5,12 @@ import { waitForSlot } from "@/backend/fns/parse-file.server";
 
 const fakeDb = (answers: boolean[]) => {
   const calls: string[] = [];
-  const db = { rpc: async (fn: string) => { calls.push(fn); return { data: answers.shift() ?? false, error: null }; } } as unknown as SupabaseClient;
+  const db = {
+    rpc: async (fn: string) => {
+      calls.push(fn);
+      return { data: answers.shift() ?? false, error: null };
+    },
+  } as unknown as SupabaseClient;
   return { db, calls };
 };
 
@@ -27,6 +32,8 @@ describe("Process again / column mapping share the one-at-a-time slot", () => {
   });
   it("handler waits for the slot before reading a file directly", () => {
     const src = readFileSync("src/backend/fns/parse-file.server.ts", "utf8");
-    expect(src.indexOf("waitForSlot(db, visible.org_id, fileId)")).toBeLessThan(src.indexOf("await processFile(db, fileId);"));
+    expect(src.indexOf("waitForSlot(db, visible.org_id, fileId)")).toBeLessThan(
+      src.indexOf("await processFile(db, fileId);"),
+    );
   });
 });

@@ -1,10 +1,10 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
-import { inspectUpload } from '@/lib/file-security';
+import { inspectUpload } from "@/lib/file-security";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
-import { practiceMismatch, uploadContentHash } from '@/lib/upload-checks';
-import { chooseUploadSource, type UploadSource } from '@/lib/upload-source';
+import { practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
+import { chooseUploadSource, type UploadSource } from "@/lib/upload-source";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -34,8 +34,14 @@ type RowError = { row: number; reason: string };
 type Mapping = Record<string, number>;
 type FileRow = {
   intake_purpose?: string;
-  id: string; org_id: string; uploaded_by: string | null; storage_path: string; detected_type: string | null;
-  original_name: string; parent_file_id: string | null; batch_id?: string | null;
+  id: string;
+  org_id: string;
+  uploaded_by: string | null;
+  storage_path: string;
+  detected_type: string | null;
+  original_name: string;
+  parent_file_id: string | null;
+  batch_id?: string | null;
 };
 
 // ---------------------------------------------------------------------
@@ -44,20 +50,34 @@ type FileRow = {
 /** RFC 4180 CSV parser (quotes, escaped quotes, CRLF, newlines inside quotes). */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
-  let row: string[] = [], field = "", q = false;
+  let row: string[] = [],
+    field = "",
+    q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) {
-      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
-      else field += ch;
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else q = false;
+      } else field += ch;
     } else if (ch === '"') q = true;
-    else if (ch === ",") { row.push(field); field = ""; }
-    else if (ch === "\n" || ch === "\r") {
+    else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i++;
-      row.push(field); rows.push(row); row = []; field = "";
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
     } else field += ch;
   }
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  if (field !== "" || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
   return rows;
 }
 
@@ -65,12 +85,19 @@ export function parseCsv(text: string): string[][] {
 export function readSpreadsheet(bytes: Uint8Array): string[][] {
   const wb = XLSX.read(bytes, { type: "array", cellDates: true });
   const ws = wb.Sheets[wb.SheetNames[0]];
-  return (XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: "yyyy-mm-dd", defval: "" }) as unknown[][])
-    .map((r) => r.map((c) => String(c ?? "")));
+  return (
+    XLSX.utils.sheet_to_json(ws, {
+      header: 1,
+      raw: false,
+      dateNF: "yyyy-mm-dd",
+      defval: "",
+    }) as unknown[][]
+  ).map((r) => r.map((c) => String(c ?? "")));
 }
 
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
-const isXlsx = (name: string, b: Uint8Array) => /\.xlsx?$/i.test(name) || (isZip(b) && /\.xls/i.test(name));
+const isXlsx = (name: string, b: Uint8Array) =>
+  /\.xlsx?$/i.test(name) || (isZip(b) && /\.xls/i.test(name));
 const decode = (b: Uint8Array) => new TextDecoder().decode(b).replace(/^﻿/, "");
 
 // ---------------------------------------------------------------------
@@ -86,7 +113,10 @@ export function tokenizeX12(text: string): { segments: X12Segment[]; component: 
   const component = t[104];
   let term = t[105];
   if (term === "\r" || term === "\n") term = t[105] === "\r" && t[106] === "\n" ? "\r\n" : term;
-  const segments = t.split(term).map((s) => s.replace(/[\r\n]/g, "").trim()).filter(Boolean)
+  const segments = t
+    .split(term)
+    .map((s) => s.replace(/[\r\n]/g, "").trim())
+    .filter(Boolean)
     .map((s) => s.split(elem));
   return { segments, component };
 }
@@ -98,96 +128,202 @@ export function x12Type(text: string): "835" | "837P" | null {
   return st[1] === "835" ? "835" : "837P";
 }
 
-const x12Date = (v?: string) => (v && /^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : null);
-const num = (v?: string) => (v === undefined || v === "" ? null : Math.round(parseFloat(v) * 100) / 100);
+const x12Date = (v?: string) =>
+  v && /^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : null;
+const num = (v?: string) =>
+  v === undefined || v === "" ? null : Math.round(parseFloat(v) * 100) / 100;
 
 export type PaymentRecord = {
   remitted_modifiers?: string[];
-  row: number; claim_number: string; line_no: number | null; cpt: string | null; payer: string | null;
-  billed: number | null; allowed: number | null; paid: number | null; patient_resp: number | null;
-  group: string | null; carcs: string[]; pr_carcs: string[]; rarc: string[]; status: string | null;
-  check_date: string | null; check_number: string | null;
+  row: number;
+  claim_number: string;
+  line_no: number | null;
+  cpt: string | null;
+  payer: string | null;
+  billed: number | null;
+  allowed: number | null;
+  paid: number | null;
+  patient_resp: number | null;
+  group: string | null;
+  carcs: string[];
+  pr_carcs: string[];
+  rarc: string[];
+  status: string | null;
+  check_date: string | null;
+  check_number: string | null;
 };
 
 /** 835: one PaymentRecord per service line (SVC). */
 export function parse835(text: string): PaymentRecord[] {
   const { segments, component } = tokenizeX12(text);
   const out: PaymentRecord[] = [];
-  let payer: string | null = null, checkDate: string | null = null, checkNo: string | null = null;
-  let clp: X12Segment | null = null, lineIdx = 0, cur: PaymentRecord | null = null, claimPr = 0;
-  const flush = () => { if (cur) out.push(cur); cur = null; };
+  let payer: string | null = null,
+    checkDate: string | null = null,
+    checkNo: string | null = null;
+  let clp: X12Segment | null = null,
+    lineIdx = 0,
+    cur: PaymentRecord | null = null,
+    claimPr = 0;
+  const flush = () => {
+    if (cur) out.push(cur);
+    cur = null;
+  };
   segments.forEach((s, i) => {
     switch (s[0]) {
-      case "BPR": checkDate = x12Date(s[16]); break;
-      case "TRN": checkNo = s[2] ?? null; break;
-      case "N1": if (s[1] === "PR") payer = s[2] ?? null; break;
-      case "CLP": flush(); clp = s; lineIdx = 0; claimPr = num(s[5]) ?? 0; break;
+      case "BPR":
+        checkDate = x12Date(s[16]);
+        break;
+      case "TRN":
+        checkNo = s[2] ?? null;
+        break;
+      case "N1":
+        if (s[1] === "PR") payer = s[2] ?? null;
+        break;
+      case "CLP":
+        flush();
+        clp = s;
+        lineIdx = 0;
+        claimPr = num(s[5]) ?? 0;
+        break;
       case "SVC": {
         flush();
         if (!clp) break;
         lineIdx++;
         const proc = (s[1] ?? "").split(component);
-        cur = { row: i + 1, claim_number: clp[1], line_no: lineIdx, cpt: (proc[1] ?? "").toUpperCase() || null, payer,
-          remitted_modifiers: proc.slice(2,6).filter(Boolean).map(m=>m.toUpperCase()),
-          billed: num(s[2]), allowed: null, paid: num(s[3]), patient_resp: 0, group: null, carcs: [], pr_carcs: [], rarc: [],
-          status: clp[2] ?? null, check_date: checkDate, check_number: checkNo };
+        cur = {
+          row: i + 1,
+          claim_number: clp[1],
+          line_no: lineIdx,
+          cpt: (proc[1] ?? "").toUpperCase() || null,
+          payer,
+          remitted_modifiers: proc
+            .slice(2, 6)
+            .filter(Boolean)
+            .map((m) => m.toUpperCase()),
+          billed: num(s[2]),
+          allowed: null,
+          paid: num(s[3]),
+          patient_resp: 0,
+          group: null,
+          carcs: [],
+          pr_carcs: [],
+          rarc: [],
+          status: clp[2] ?? null,
+          check_date: checkDate,
+          check_number: checkNo,
+        };
         break;
       }
       case "CAS": {
         if (!cur) break;
         const group = s[1];
         for (let k = 2; k + 1 < s.length; k += 3) {
-          const code = s[k], amt = num(s[k + 1]) ?? 0;
+          const code = s[k],
+            amt = num(s[k + 1]) ?? 0;
           if (!code) continue;
-          if (group === "PR") { cur.pr_carcs.push(code); cur.patient_resp = Math.round(((cur.patient_resp ?? 0) + amt) * 100) / 100; }
-          else { cur.carcs.push(code); cur.group = cur.group ?? group; }
+          if (group === "PR") {
+            cur.pr_carcs.push(code);
+            cur.patient_resp = Math.round(((cur.patient_resp ?? 0) + amt) * 100) / 100;
+          } else {
+            cur.carcs.push(code);
+            cur.group = cur.group ?? group;
+          }
         }
         break;
       }
-      case "REF": if (cur && s[1] === "6R" && /^\d+$/.test(s[2] ?? "")) cur.line_no = parseInt(s[2], 10); break;
-      case "AMT": if (cur && s[1] === "B6") cur.allowed = num(s[2]); break;
-      case "LQ": if (cur && s[1] === "HE" && s[2]) cur.rarc.push(s[2]); break;
-      case "SE": flush(); clp = null; break;
+      case "REF":
+        if (cur && s[1] === "6R" && /^\d+$/.test(s[2] ?? "")) cur.line_no = parseInt(s[2], 10);
+        break;
+      case "AMT":
+        if (cur && s[1] === "B6") cur.allowed = num(s[2]);
+        break;
+      case "LQ":
+        if (cur && s[1] === "HE" && s[2]) cur.rarc.push(s[2]);
+        break;
+      case "SE":
+        flush();
+        clp = null;
+        break;
     }
   });
   flush();
   // allowed not sent: paid + patient responsibility (PR) is the allowed amount
-  for (const r of out) if (r.allowed === null && r.paid !== null) r.allowed = Math.round((r.paid + (r.patient_resp ?? 0)) * 100) / 100;
+  for (const r of out)
+    if (r.allowed === null && r.paid !== null)
+      r.allowed = Math.round((r.paid + (r.patient_resp ?? 0)) * 100) / 100;
   void claimPr;
   return out;
 }
 
 export type ClaimRecord = {
-  row: number; claim_number: string; dos: string; acct: string; patient_name: string; patient_key: string;
-  rendering_npi: string; provider_name: string; payer: string; pos: string; created: string | null;
-  lines: { line_no: number; cpt: string; modifiers: string[]; units: number; icd10: string[]; charge: number; dos?: string }[];
+  row: number;
+  claim_number: string;
+  dos: string;
+  acct: string;
+  patient_name: string;
+  patient_key: string;
+  rendering_npi: string;
+  provider_name: string;
+  payer: string;
+  pos: string;
+  created: string | null;
+  lines: {
+    line_no: number;
+    cpt: string;
+    modifiers: string[];
+    units: number;
+    icd10: string[];
+    charge: number;
+    dos?: string;
+  }[];
 };
 
 /** 837P: one ClaimRecord per CLM (lines from SV1, diagnoses from HI pointers). */
 export function parse837P(text: string): ClaimRecord[] {
   const { segments, component } = tokenizeX12(text);
   const out: ClaimRecord[] = [];
-  let created: string | null = null, payer = "", billingNpi = "", subscriber = { name: "", id: "", dob: "" };
+  let created: string | null = null,
+    payer = "",
+    billingNpi = "",
+    subscriber = { name: "", id: "", dob: "" };
   let patient: { name: string; dob: string } | null = null;
-  let claim: ClaimRecord | null = null, dx: string[] = [], lastNm1 = "", line: ClaimRecord["lines"][number] | null = null;
+  let claim: ClaimRecord | null = null,
+    dx: string[] = [],
+    lastNm1 = "",
+    line: ClaimRecord["lines"][number] | null = null;
   let lineNpi = "";
   const finishLine = () => {
-    if (claim && line) { claim.lines.push(line); if (lineNpi && !claim.rendering_npi) claim.rendering_npi = lineNpi; }
-    line = null; lineNpi = "";
+    if (claim && line) {
+      claim.lines.push(line);
+      if (lineNpi && !claim.rendering_npi) claim.rendering_npi = lineNpi;
+    }
+    line = null;
+    lineNpi = "";
   };
   const finishClaim = () => {
     finishLine();
     if (claim) {
       if (!claim.rendering_npi) claim.rendering_npi = billingNpi;
-      if (!claim.dos) claim.dos = claim.lines.map((l) => l.dos).filter(Boolean).sort()[0] ?? "";
+      if (!claim.dos)
+        claim.dos =
+          claim.lines
+            .map((l) => l.dos)
+            .filter(Boolean)
+            .sort()[0] ?? "";
       out.push(claim);
     }
-    claim = null; dx = [];
+    claim = null;
+    dx = [];
   };
   segments.forEach((s, i) => {
     switch (s[0]) {
-      case "BHT": created = x12Date(s[4]); break;
-      case "HL": finishClaim(); if (s[3] === "22") patient = null; break;
+      case "BHT":
+        created = x12Date(s[4]);
+        break;
+      case "HL":
+        finishClaim();
+        if (s[3] === "22") patient = null;
+        break;
       case "NM1": {
         lastNm1 = s[1];
         const name = [s[4], s[3]].filter(Boolean).join(" ").trim();
@@ -196,22 +332,42 @@ export function parse837P(text: string): ClaimRecord[] {
         if (s[1] === "QC") patient = { name, dob: "" };
         if (s[1] === "PR") payer = s[3] ?? "";
         if (s[1] === "82") {
-          if (line) { lineNpi = s[9] ?? ""; }
-          else if (claim) { claim.rendering_npi = s[9] ?? ""; claim.provider_name = name; }
+          if (line) {
+            lineNpi = s[9] ?? "";
+          } else if (claim) {
+            claim.rendering_npi = s[9] ?? "";
+            claim.provider_name = name;
+          }
         }
         break;
       }
-      case "DMG": if (lastNm1 === "IL") subscriber.dob = s[2] ?? ""; if (lastNm1 === "QC" && patient) patient.dob = s[2] ?? ""; break;
+      case "DMG":
+        if (lastNm1 === "IL") subscriber.dob = s[2] ?? "";
+        if (lastNm1 === "QC" && patient) patient.dob = s[2] ?? "";
+        break;
       case "CLM": {
         finishClaim();
         const pos = (s[5] ?? "").split(component)[0] ?? "";
         const who = patient ?? { name: subscriber.name, dob: subscriber.dob };
-        claim = { row: i + 1, claim_number: s[1] ?? "", dos: "", acct: s[1] ?? "", patient_name: who.name,
-          patient_key: `${subscriber.id}|${who.name.toLowerCase()}|${who.dob}`, rendering_npi: "", provider_name: "",
-          payer, pos, created, lines: [] };
+        claim = {
+          row: i + 1,
+          claim_number: s[1] ?? "",
+          dos: "",
+          acct: s[1] ?? "",
+          patient_name: who.name,
+          patient_key: `${subscriber.id}|${who.name.toLowerCase()}|${who.dob}`,
+          rendering_npi: "",
+          provider_name: "",
+          payer,
+          pos,
+          created,
+          lines: [],
+        };
         break;
       }
-      case "REF": if (claim && !line && s[1] === "EA" && s[2]) claim.acct = s[2]; break;
+      case "REF":
+        if (claim && !line && s[1] === "EA" && s[2]) claim.acct = s[2];
+        break;
       case "HI": {
         for (const el of s.slice(1)) {
           const [q, code] = el.split(component);
@@ -219,14 +375,28 @@ export function parse837P(text: string): ClaimRecord[] {
         }
         break;
       }
-      case "LX": finishLine(); break;
+      case "LX":
+        finishLine();
+        break;
       case "SV1": {
         finishLine();
         if (!claim) break;
         const proc = (s[1] ?? "").split(component);
-        const ptrs = (s[7] ?? "").split(component).map((p) => parseInt(p, 10)).filter((p) => p > 0);
-        line = { line_no: claim.lines.length + 1, cpt: (proc[1] ?? "").toUpperCase(), modifiers: proc.slice(2, 6).filter(Boolean).map((m) => m.toUpperCase()),
-          units: parseFloat(s[4] ?? "1") || 1, icd10: ptrs.map((p) => dx[p - 1]).filter(Boolean), charge: num(s[2]) ?? 0 };
+        const ptrs = (s[7] ?? "")
+          .split(component)
+          .map((p) => parseInt(p, 10))
+          .filter((p) => p > 0);
+        line = {
+          line_no: claim.lines.length + 1,
+          cpt: (proc[1] ?? "").toUpperCase(),
+          modifiers: proc
+            .slice(2, 6)
+            .filter(Boolean)
+            .map((m) => m.toUpperCase()),
+          units: parseFloat(s[4] ?? "1") || 1,
+          icd10: ptrs.map((p) => dx[p - 1]).filter(Boolean),
+          charge: num(s[2]) ?? 0,
+        };
         break;
       }
       case "DTP": {
@@ -236,7 +406,9 @@ export function parse837P(text: string): ClaimRecord[] {
         else if (claim && d) claim.dos = d;
         break;
       }
-      case "SE": finishClaim(); break;
+      case "SE":
+        finishClaim();
+        break;
     }
   });
   finishClaim();
@@ -246,14 +418,33 @@ export function parse837P(text: string): ClaimRecord[] {
 // ---------------------------------------------------------------------
 // 3. Spreadsheet templates: canonical field -> accepted header names
 // ---------------------------------------------------------------------
-export const TEMPLATES: Record<string, { label: string; required: string[]; fields: Record<string, string[]> }> = {
+export const TEMPLATES: Record<
+  string,
+  { label: string; required: string[]; fields: Record<string, string[]> }
+> = {
   charge_detail: {
     label: "Charge detail",
-    required: ["claim_number", "line_no", "patient_account", "dos", "rendering_npi", "payer", "cpt", "charge"],
+    required: [
+      "claim_number",
+      "line_no",
+      "patient_account",
+      "dos",
+      "rendering_npi",
+      "payer",
+      "cpt",
+      "charge",
+    ],
     fields: {
       claim_number: ["claim #", "claim number", "claim no", "claim id", "claimid", "encounter id"],
       line_no: ["line #", "line number", "line no", "line", "seq", "service line", "detail id"],
-      patient_account: ["patient acct", "patient account", "account #", "account number", "acct #", "mrn"],
+      patient_account: [
+        "patient acct",
+        "patient account",
+        "account #",
+        "account number",
+        "acct #",
+        "mrn",
+      ],
       patient_name: ["patient name", "patient"],
       dos: ["dos", "date of service", "service date", "from date"],
       rendering_npi: ["rendering npi", "provider npi", "npi"],
@@ -265,7 +456,15 @@ export const TEMPLATES: Record<string, { label: string; required: string[]; fiel
       units: ["units", "unit", "qty"],
       icd10: ["dx codes", "diagnosis", "diagnosis codes", "icd10", "icd-10", "dx"],
       charge: ["charge amt", "charge", "charges", "billed", "charge amount"],
-      claim_created: ["claim created", "created date", "entry date", "posted date", "submission date", "submit date", "post date"],
+      claim_created: [
+        "claim created",
+        "created date",
+        "entry date",
+        "posted date",
+        "submission date",
+        "submit date",
+        "post date",
+      ],
       billing_npi: ["billing npi", "practice npi", "group npi", "organization npi"],
     },
   },
@@ -286,7 +485,14 @@ export const TEMPLATES: Record<string, { label: string; required: string[]; fiel
       pr_carc: ["patient resp carc", "pr carc"],
       rarc: ["rarc", "remark code", "remark codes"],
       claim_status: ["claim status", "status code", "clp02"],
-      check_date: ["check date", "payment date", "paid date", "eft date", "remit date", "remittance date"],
+      check_date: [
+        "check date",
+        "payment date",
+        "paid date",
+        "eft date",
+        "remit date",
+        "remittance date",
+      ],
       check_number: ["check #", "check number", "eft #", "trace number"],
     },
   },
@@ -329,7 +535,16 @@ export const TEMPLATES: Record<string, { label: string; required: string[]; fiel
       payer: ["payer", "insurance", "payer name"],
       cpt: ["cpt", "cpt code", "code"],
       modifier: ["modifier", "mod"],
-      rate: ["rate", "allowed", "allowed amount", "contract rate", "fee", "amount", "fee amount", "contracted amount"],
+      rate: [
+        "rate",
+        "allowed",
+        "allowed amount",
+        "contract rate",
+        "fee",
+        "amount",
+        "fee amount",
+        "contracted amount",
+      ],
       effective_date: ["effective date", "effective from", "start date"],
     },
   },
@@ -359,22 +574,33 @@ export const TEMPLATES: Record<string, { label: string; required: string[]; fiel
   },
 };
 
-const norm = (s: string) => s.trim().replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[_\s]+/g, " ");
+const norm = (s: string) =>
+  s
+    .trim()
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .replace(/[_\s]+/g, " ");
 // Alias additions apply to every template, so mapping and auto-detection agree.
 const HEADER_ALIASES: Record<string, string[]> = {
-  claim_number: ['claim identifier', 'encounter number', 'visit id', 'claimid'],
-  patient_account: ['patient account number', 'patient acct #', 'patient id', 'chart number', 'account no'],
-  dos: ['service from date', 'service date from', 'servicedate'],
-  rendering_npi: ['rendering provider npi', 'performing provider npi'],
-  provider_name: ['performing provider', 'servicing provider'],
-  cpt: ['procedurecode', 'procedure code', 'hcpcs code', 'cpt hcpcs code'],
-  modifiers: ['mod', 'modifier 1', 'modifier1'],
-  charge: ['billed amount', 'charge total', 'gross charge'],
-  payer: ['insurance name', 'insurance carrier', 'carrier', 'primary insurance name'],
-  paid: ['payment amount', 'insurance payment', 'paid amount'],
-  denial_code: ['adjustment reason code', 'carc code'],
-  icd10: ['diagnosis code 1'],
-  check_number: ['check/eft #'],
+  claim_number: ["claim identifier", "encounter number", "visit id", "claimid"],
+  patient_account: [
+    "patient account number",
+    "patient acct #",
+    "patient id",
+    "chart number",
+    "account no",
+  ],
+  dos: ["service from date", "service date from", "servicedate"],
+  rendering_npi: ["rendering provider npi", "performing provider npi"],
+  provider_name: ["performing provider", "servicing provider"],
+  cpt: ["procedurecode", "procedure code", "hcpcs code", "cpt hcpcs code"],
+  modifiers: ["mod", "modifier 1", "modifier1"],
+  charge: ["billed amount", "charge total", "gross charge"],
+  payer: ["insurance name", "insurance carrier", "carrier", "primary insurance name"],
+  paid: ["payment amount", "insurance payment", "paid amount"],
+  denial_code: ["adjustment reason code", "carc code"],
+  icd10: ["diagnosis code 1"],
+  check_number: ["check/eft #"],
 };
 for (const template of Object.values(TEMPLATES)) {
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
@@ -384,58 +610,110 @@ for (const template of Object.values(TEMPLATES)) {
 export const headerSignature = (headers: string[]) => headers.map(norm).join("|");
 
 /** Find the header row (first row with >= 3 recognized names, or matching a saved mapping) and map columns. */
-export function mapColumns(rows: string[][], reportType: string, saved?: Record<string, string> | null) {
+export function mapColumns(
+  rows: string[][],
+  reportType: string,
+  saved?: Record<string, string> | null,
+) {
   const t = TEMPLATES[reportType];
   if (!t) throw new Error(`Unsupported report type: ${reportType}`);
   const known = new Set(Object.values(t.fields).flat().map(norm));
-  let headerIndex = rows.findIndex((r) => r.filter((c) => known.has(norm(c))).length >= Math.min(3, t.required.length));
+  let headerIndex = rows.findIndex(
+    (r) => r.filter((c) => known.has(norm(c))).length >= Math.min(3, t.required.length),
+  );
   if (saved) {
     const savedIdx = rows.findIndex((r) => r.filter((c) => saved[c] !== undefined).length >= 2);
     if (savedIdx >= 0) headerIndex = savedIdx;
   }
-  if (headerIndex < 0) return { headerIndex: -1, map: {} as Mapping, missing: t.required, headers: [] as string[] };
+  if (headerIndex < 0)
+    return { headerIndex: -1, map: {} as Mapping, missing: t.required, headers: [] as string[] };
   const headers = rows[headerIndex];
   const map: Mapping = {};
   headers.forEach((h, i) => {
-    if (saved && saved[h] && saved[h] !== "ignore") { map[saved[h]] = i; return; }
+    if (saved && saved[h] && saved[h] !== "ignore") {
+      map[saved[h]] = i;
+      return;
+    }
     const hn = norm(h);
     for (const [field, names] of Object.entries(t.fields)) {
-      if (map[field] === undefined && names.map(norm).includes(hn)) { map[field] = i; break; }
+      if (map[field] === undefined && names.map(norm).includes(hn)) {
+        map[field] = i;
+        break;
+      }
     }
   });
   let required = t.required;
-  if (reportType === 'ar_aging' && map.balance !== undefined && (map.days_outstanding !== undefined || map.aging_bucket !== undefined)) required = ['payer', 'balance'];
-  if (reportType === 'staff_roster' && map.full_name !== undefined) required = ['full_name'];
+  if (
+    reportType === "ar_aging" &&
+    map.balance !== undefined &&
+    (map.days_outstanding !== undefined || map.aging_bucket !== undefined)
+  )
+    required = ["payer", "balance"];
+  if (reportType === "staff_roster" && map.full_name !== undefined) required = ["full_name"];
   return { headerIndex, map, missing: required.filter((f) => map[f] === undefined), headers };
 }
 
 /** Required-column evidence outranks incidental columns; close matches need confirmation. */
 export function detectSpreadsheetType(rows: string[][]): string | null {
-  const candidates: { type: string; required: number; score: number; complete: boolean; transactional: boolean }[] = [];
+  const candidates: {
+    type: string;
+    required: number;
+    score: number;
+    complete: boolean;
+    transactional: boolean;
+  }[] = [];
   for (const type of Object.keys(TEMPLATES)) {
     const { missing, map } = mapColumns(rows, type);
     const score = Object.keys(map).length;
-    const minimum = type === 'charge_detail' || (['payment_detail', 'denial_report'].includes(type) && map.cpt !== undefined) ? missing.filter(f => f !== 'line_no') : missing;
-    const required = type === 'ar_aging' && map.balance !== undefined ? ['payer', 'balance'] : type === 'staff_roster' && map.full_name !== undefined ? ['full_name'] : TEMPLATES[type].required;
-    const transactional = ['payment_detail', 'denial_report'].includes(type) && map.claim_number !== undefined;
-    candidates.push({ type, required: required.filter(f => map[f] !== undefined).length, score, complete: minimum.length === 0, transactional });
+    const minimum =
+      type === "charge_detail" ||
+      (["payment_detail", "denial_report"].includes(type) && map.cpt !== undefined)
+        ? missing.filter((f) => f !== "line_no")
+        : missing;
+    const required =
+      type === "ar_aging" && map.balance !== undefined
+        ? ["payer", "balance"]
+        : type === "staff_roster" && map.full_name !== undefined
+          ? ["full_name"]
+          : TEMPLATES[type].required;
+    const transactional =
+      ["payment_detail", "denial_report"].includes(type) && map.claim_number !== undefined;
+    candidates.push({
+      type,
+      required: required.filter((f) => map[f] !== undefined).length,
+      score,
+      complete: minimum.length === 0,
+      transactional,
+    });
   }
   // Missing mandatory columns cannot outrank a valid export of another type.
-  const valid = candidates.filter(c => c.complete && c.required > 0);
-  const transactional = valid.filter(c => c.transactional);
-  const [best, next] = (transactional.length ? transactional : valid)
-    .sort((a, b) => b.required - a.required || b.score - a.score);
+  const valid = candidates.filter((c) => c.complete && c.required > 0);
+  const transactional = valid.filter((c) => c.transactional);
+  const [best, next] = (transactional.length ? transactional : valid).sort(
+    (a, b) => b.required - a.required || b.score - a.score,
+  );
   if (!best) return null;
   // Units alone must not turn an incomplete transactional export into a CPT summary.
-  if (best.type === 'cpt_frequency' && candidates.some(c =>
-    ['charge_detail', 'payment_detail', 'denial_report'].includes(c.type) && c.score > best.score)) return null;
+  if (
+    best.type === "cpt_frequency" &&
+    candidates.some(
+      (c) =>
+        ["charge_detail", "payment_detail", "denial_report"].includes(c.type) &&
+        c.score > best.score,
+    )
+  )
+    return null;
   if (next && best.required === next.required && best.score - next.score <= 1) return null;
   return best.type;
 }
 
 export function recognizedHeaders(headers: string[]) {
-  const known = new Set(Object.values(TEMPLATES).flatMap(t => Object.values(t.fields).flat()).map(norm));
-  return headers.filter(h => known.has(norm(h)));
+  const known = new Set(
+    Object.values(TEMPLATES)
+      .flatMap((t) => Object.values(t.fields).flat())
+      .map(norm),
+  );
+  return headers.filter((h) => known.has(norm(h)));
 }
 
 // ---------------------------------------------------------------------
@@ -446,9 +724,15 @@ export function parseMoney(v: string | undefined): number | null {
   let s = v.trim();
   if (!s) return null;
   let neg = false;
-  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (/^\(.*\)$/.test(s)) {
+    neg = true;
+    s = s.slice(1, -1);
+  }
   s = s.replace(/[$,\s]/g, "");
-  if (s.startsWith("-")) { neg = !neg; s = s.slice(1); }
+  if (s.startsWith("-")) {
+    neg = !neg;
+    s = s.slice(1);
+  }
   if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
   const n = Math.round(parseFloat(s) * 100) / 100;
   return neg ? -n : n;
@@ -469,38 +753,71 @@ export function parseDate(v: string | undefined): string | null {
 }
 
 export const splitCodes = (v: string | undefined) =>
-  (v ?? "").split(/[;,\s|]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+  (v ?? "")
+    .split(/[;,\s|]+/)
+    .map((x) => x.trim().toUpperCase())
+    .filter(Boolean);
 export const normIcd = (v: string | undefined) => splitCodes(v).map((c) => c.replace(/\./g, ""));
 
 export function guessPayerType(name: string): string {
   const n = name.toLowerCase();
-  if (/medicare/.test(n) && /advantage|\bma\b|humana|united|aetna/.test(n)) return "medicare_advantage";
+  if (/medicare/.test(n) && /advantage|\bma\b|humana|united|aetna/.test(n))
+    return "medicare_advantage";
   if (/medicare/.test(n)) return "medicare";
-  if (/medicaid/.test(n) && /mco|managed|caresource|molina|amerigroup/.test(n)) return "medicaid_mco";
+  if (/medicaid/.test(n) && /mco|managed|caresource|molina|amerigroup/.test(n))
+    return "medicaid_mco";
   if (/medicaid/.test(n)) return "medicaid";
   if (/self.?pay|cash/.test(n)) return "self_pay";
   if (/work.*comp/.test(n)) return "workers_comp";
-  if (/blue|bcbs|aetna|cigna|united|uhc|humana|anthem|commercial|kaiser|oscar|ambetter/.test(n)) return "commercial";
+  if (/blue|bcbs|aetna|cigna|united|uhc|humana|anthem|commercial|kaiser|oscar|ambetter/.test(n))
+    return "commercial";
   return "other";
 }
 
 /** Patient-responsibility and contractual CARCs never count as a denial (PRD 8.1). */
 export const NON_DENIAL_CARC = new Set(["1", "2", "3", "45"]);
 const CARC_CATEGORY: Record<string, string> = {
-  "26": "eligibility", "27": "eligibility", "31": "eligibility", "109": "eligibility", "200": "eligibility",
-  "15": "prior_auth", "62": "prior_auth", "197": "prior_auth", "198": "prior_auth",
-  "4": "coding_bundling", "11": "coding_bundling", "97": "coding_bundling", "234": "coding_bundling", "236": "coding_bundling",
-  "50": "medical_necessity", "55": "medical_necessity", "56": "medical_necessity", "167": "medical_necessity",
-  "16": "missing_info", "125": "missing_info", "252": "missing_info",
-  "18": "duplicate", "29": "timely_filing", "22": "cob", "23": "cob",
-  "B7": "credentialing", "170": "credentialing", "185": "credentialing",
+  "26": "eligibility",
+  "27": "eligibility",
+  "31": "eligibility",
+  "109": "eligibility",
+  "200": "eligibility",
+  "15": "prior_auth",
+  "62": "prior_auth",
+  "197": "prior_auth",
+  "198": "prior_auth",
+  "4": "coding_bundling",
+  "11": "coding_bundling",
+  "97": "coding_bundling",
+  "234": "coding_bundling",
+  "236": "coding_bundling",
+  "50": "medical_necessity",
+  "55": "medical_necessity",
+  "56": "medical_necessity",
+  "167": "medical_necessity",
+  "16": "missing_info",
+  "125": "missing_info",
+  "252": "missing_info",
+  "18": "duplicate",
+  "29": "timely_filing",
+  "22": "cob",
+  "23": "cob",
+  B7: "credentialing",
+  "170": "credentialing",
+  "185": "credentialing",
 };
-export function isDenied(paid: number | null, carcs: string[], status: string | null | undefined): boolean {
+export function isDenied(
+  paid: number | null,
+  carcs: string[],
+  status: string | null | undefined,
+): boolean {
   if ((status ?? "").trim() === "4") return true;
   return (paid ?? 0) === 0 && carcs.some((c) => !NON_DENIAL_CARC.has(c));
 }
-export const denialCategory = (carcs: string[]) => carcs.map((c) => CARC_CATEGORY[c]).find(Boolean) ?? "other";
-const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+export const denialCategory = (carcs: string[]) =>
+  carcs.map((c) => CARC_CATEGORY[c]).find(Boolean) ?? "other";
+const addDays = (d: string, n: number) =>
+  new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------------
 // 5. PHI protection: AES-256-GCM encryption + salted SHA-256 hash
@@ -514,7 +831,10 @@ export async function encryptPhi(plain: string | undefined | null): Promise<stri
 export async function hashPatient(orgId: string, key: string): Promise<string> {
   const salt = Deno.env.get("PHI_SALT");
   if (!salt) throw new Error("PHI_SALT secret is not set");
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|${orgId}|${key.trim()}`));
+  const d = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${salt}|${orgId}|${key.trim()}`),
+  );
   return toHex(new Uint8Array(d));
 }
 
@@ -531,22 +851,33 @@ function must<T>(res: { data: T; error: { message: string } | null }, what: stri
 }
 
 async function payerResolver(db: SupabaseClient, orgId: string) {
-  const existing = must(await db.from("payers").select("id,name").eq("org_id", orgId), "load payers") as { id: string; name: string }[];
+  const existing = must(
+    await db.from("payers").select("id,name").eq("org_id", orgId),
+    "load payers",
+  ) as { id: string; name: string }[];
   const byName = new Map(existing.map((p) => [norm(p.name), p.id]));
   return async (name: string): Promise<string | null> => {
     const key = norm(name || "");
     if (!key) return null;
     if (byName.has(key)) return byName.get(key)!;
-    const ins = must(await db.from("payers").insert({ org_id: orgId, name: name.trim(), payer_type: guessPayerType(name) })
-      .select("id").single(), "insert payer") as { id: string };
+    const ins = must(
+      await db
+        .from("payers")
+        .insert({ org_id: orgId, name: name.trim(), payer_type: guessPayerType(name) })
+        .select("id")
+        .single(),
+      "insert payer",
+    ) as { id: string };
     byName.set(key, ins.id);
     return ins.id;
   };
 }
 
 async function providerResolver(db: SupabaseClient, orgId: string) {
-  const provs = must(await db.from("providers").select("id,npi,full_name").eq("org_id", orgId), "load providers") as
-    { id: string; npi: string | null; full_name: string }[];
+  const provs = must(
+    await db.from("providers").select("id,npi,full_name").eq("org_id", orgId),
+    "load providers",
+  ) as { id: string; npi: string | null; full_name: string }[];
   const byNpi = new Map(provs.filter((p) => p.npi).map((p) => [p.npi!.trim(), p.id]));
   const byName = new Map(provs.map((p) => [norm(p.full_name), p.id]));
   const unmatched = new Map<string, { npi: string; name: string; rows: number }>();
@@ -555,7 +886,8 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
     if (!id) {
       const k = npi || name || "blank";
       const u = unmatched.get(k) ?? { npi, name, rows: 0 };
-      u.rows++; unmatched.set(k, u);
+      u.rows++;
+      unmatched.set(k, u);
     }
     return id;
   };
@@ -563,20 +895,37 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
 }
 
 /** Claims + lines from charge detail rows or 837P (same claim number + DOS replaces, PRD 7 step 8). */
-async function writeClaims(db: SupabaseClient, orgId: string, fileId: string, claims: ClaimRecord[], errors: RowError[], overlap: Map<string, string>) {
+async function writeClaims(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  claims: ClaimRecord[],
+  errors: RowError[],
+  overlap: Map<string, string>,
+) {
   const sources = await loadUploadSources(db, orgId);
   const incoming = sources.get(fileId);
-  if (!incoming) throw new Error('SOURCE_NOT_FOUND');
+  if (!incoming) throw new Error("SOURCE_NOT_FOUND");
   const existingClaims = new Map<string, string>();
   for (let from = 0; ; from += 1000) {
-    const rows = must(await db.from('claims').select('claim_number,dos,source_file_id').eq('org_id', orgId).order('id').range(from, from + 999), 'load claim sources') as { claim_number: string; dos: string; source_file_id: string }[];
-    for (const row of rows) existingClaims.set(`${row.claim_number}|${row.dos}`, row.source_file_id);
+    const rows = must(
+      await db
+        .from("claims")
+        .select("claim_number,dos,source_file_id")
+        .eq("org_id", orgId)
+        .order("id")
+        .range(from, from + 999),
+      "load claim sources",
+    ) as { claim_number: string; dos: string; source_file_id: string }[];
+    for (const row of rows)
+      existingClaims.set(`${row.claim_number}|${row.dos}`, row.source_file_id);
     if (rows.length < 1000) break;
   }
-  claims = claims.filter(c => {
-    const previous = sources.get(existingClaims.get(`${c.claim_number}|${c.dos}`) ?? '');
+  claims = claims.filter((c) => {
+    const previous = sources.get(existingClaims.get(`${c.claim_number}|${c.dos}`) ?? "");
     const chosen = chooseUploadSource(incoming, previous);
-    if (previous && previous.id !== fileId) overlap.set(previous.original_name, chosen.original_name);
+    if (previous && previous.id !== fileId)
+      overlap.set(previous.original_name, chosen.original_name);
     return chosen.id === fileId;
   });
   const providers = await providerResolver(db, orgId);
@@ -584,83 +933,171 @@ async function writeClaims(db: SupabaseClient, orgId: string, fileId: string, cl
   const claimRows: Record<string, unknown>[] = [];
   const valid: ClaimRecord[] = [];
   for (const c of claims) {
-    if (!c.claim_number) { errors.push({ row: c.row, reason: "Missing claim number" }); continue; }
-    if (!c.dos) { errors.push({ row: c.row, reason: "Missing or invalid date of service" }); continue; }
-    if (!c.lines.length) { errors.push({ row: c.row, reason: "Claim has no valid service lines" }); continue; }
+    if (!c.claim_number) {
+      errors.push({ row: c.row, reason: "Missing claim number" });
+      continue;
+    }
+    if (!c.dos) {
+      errors.push({ row: c.row, reason: "Missing or invalid date of service" });
+      continue;
+    }
+    if (!c.lines.length) {
+      errors.push({ row: c.row, reason: "Claim has no valid service lines" });
+      continue;
+    }
     const providerId = providers.find(c.rendering_npi, c.provider_name);
-    if (!providerId) errors.push({ row: c.row, reason: `Provider not found (NPI ${c.rendering_npi || "blank"}); add them in Settings > Providers` });
+    if (!providerId)
+      errors.push({
+        row: c.row,
+        reason: `Provider not found (NPI ${c.rendering_npi || "blank"}); add them in Settings > Providers`,
+      });
     valid.push(c);
     claimRows.push({
-      org_id: orgId, source_file_id: fileId, claim_number: c.claim_number, dos: c.dos, pos: c.pos || null,
-      patient_account_enc: await encryptPhi(c.acct), patient_name_enc: await encryptPhi(c.patient_name), phi_key_id: currentKeyId(),
-      patient_hash: await hashPatient(orgId, c.patient_key || c.acct), provider_id: providerId,
-      payer_id: await payerId(c.payer), claim_created: c.created,
+      org_id: orgId,
+      source_file_id: fileId,
+      claim_number: c.claim_number,
+      dos: c.dos,
+      pos: c.pos || null,
+      patient_account_enc: await encryptPhi(c.acct),
+      patient_name_enc: await encryptPhi(c.patient_name),
+      phi_key_id: currentKeyId(),
+      patient_hash: await hashPatient(orgId, c.patient_key || c.acct),
+      provider_id: providerId,
+      payer_id: await payerId(c.payer),
+      claim_created: c.created,
       total_charge: Math.round(c.lines.reduce((s, l) => s + l.charge, 0) * 100) / 100,
     });
   }
   const idByKey = new Map<string, string>();
   await inChunks(claimRows, async (chunk) => {
-    const data = must(await db.from("claims").upsert(chunk, { onConflict: "org_id,claim_number,dos" })
-      .select("id,claim_number,dos"), "upsert claims") as { id: string; claim_number: string; dos: string }[];
+    const data = must(
+      await db
+        .from("claims")
+        .upsert(chunk, { onConflict: "org_id,claim_number,dos" })
+        .select("id,claim_number,dos"),
+      "upsert claims",
+    ) as { id: string; claim_number: string; dos: string }[];
     data.forEach((d) => idByKey.set(`${d.claim_number}|${d.dos}`, d.id));
   });
-  const lineByKey = new Map<string, Record<string, unknown>>();   // last row wins on duplicate claim + line
+  const lineByKey = new Map<string, Record<string, unknown>>(); // last row wins on duplicate claim + line
   for (const c of valid) {
     const claimId = idByKey.get(`${c.claim_number}|${c.dos}`);
     for (const l of c.lines) {
-      lineByKey.set(`${claimId}|${l.line_no}`, { claim_id: claimId, org_id: orgId, line_no: l.line_no, cpt: l.cpt,
-        modifiers: l.modifiers, units: l.units, icd10: l.icd10, charge: l.charge });
+      lineByKey.set(`${claimId}|${l.line_no}`, {
+        claim_id: claimId,
+        org_id: orgId,
+        line_no: l.line_no,
+        cpt: l.cpt,
+        modifiers: l.modifiers,
+        units: l.units,
+        icd10: l.icd10,
+        charge: l.charge,
+      });
     }
   }
   const lineRows = [...lineByKey.values()];
   await inChunks(lineRows, async (chunk) => {
-    must(await db.from("claim_lines").upsert(chunk, { onConflict: "claim_id,line_no" }), "upsert claim_lines");
+    must(
+      await db.from("claim_lines").upsert(chunk, { onConflict: "claim_id,line_no" }),
+      "upsert claim_lines",
+    );
   });
   return { count: lineRows.length, unmatched: providers.unmatched() };
 }
 
-function chargeRowsToClaims(rows: string[][], map: Mapping, firstDataRow: number, errors: RowError[]): ClaimRecord[] {
+function chargeRowsToClaims(
+  rows: string[][],
+  map: Mapping,
+  firstDataRow: number,
+  errors: RowError[],
+): ClaimRecord[] {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const claims = new Map<string, ClaimRecord>();
   rows.forEach((r, i) => {
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
-    const claimNo = get(r, "claim_number"), dos = parseDate(get(r, "dos")), cpt = get(r, "cpt").toUpperCase();
-    const charge = parseMoney(get(r, "charge")), lineNo = map.line_no === undefined ? (claims.get(`${claimNo}|${dos}`)?.lines.length ?? 0) + 1 : parseInt(get(r, "line_no"), 10), acct = get(r, "patient_account");
+    const claimNo = get(r, "claim_number"),
+      dos = parseDate(get(r, "dos")),
+      cpt = get(r, "cpt").toUpperCase();
+    const charge = parseMoney(get(r, "charge")),
+      lineNo =
+        map.line_no === undefined
+          ? (claims.get(`${claimNo}|${dos}`)?.lines.length ?? 0) + 1
+          : parseInt(get(r, "line_no"), 10),
+      acct = get(r, "patient_account");
     if (!claimNo) return errors.push({ row: rowNo, reason: "Missing claim number" });
     if (!dos) return errors.push({ row: rowNo, reason: "Missing or invalid date of service" });
-    if (!/^[A-Z0-9]{5}$/.test(cpt)) return errors.push({ row: rowNo, reason: "Invalid CPT/HCPCS code" });
-    if (charge === null || Number.isNaN(charge)) return errors.push({ row: rowNo, reason: "Invalid charge amount" });
+    if (!/^[A-Z0-9]{5}$/.test(cpt))
+      return errors.push({ row: rowNo, reason: "Invalid CPT/HCPCS code" });
+    if (charge === null || Number.isNaN(charge))
+      return errors.push({ row: rowNo, reason: "Invalid charge amount" });
     if (!Number.isFinite(lineNo)) return errors.push({ row: rowNo, reason: "Invalid line number" });
     if (!acct) return errors.push({ row: rowNo, reason: "Missing patient account" });
     const key = `${claimNo}|${dos}`;
     if (!claims.has(key)) {
-      claims.set(key, { row: rowNo, claim_number: claimNo, dos, acct, patient_name: get(r, "patient_name"), patient_key: acct,
-        rendering_npi: get(r, "rendering_npi"), provider_name: get(r, "provider_name"), payer: get(r, "payer"),
-        pos: get(r, "pos"), created: parseDate(get(r, "claim_created")), lines: [] });
+      claims.set(key, {
+        row: rowNo,
+        claim_number: claimNo,
+        dos,
+        acct,
+        patient_name: get(r, "patient_name"),
+        patient_key: acct,
+        rendering_npi: get(r, "rendering_npi"),
+        provider_name: get(r, "provider_name"),
+        payer: get(r, "payer"),
+        pos: get(r, "pos"),
+        created: parseDate(get(r, "claim_created")),
+        lines: [],
+      });
     }
     const units = parseFloat(get(r, "units") || "1");
-    claims.get(key)!.lines.push({ line_no: lineNo, cpt, modifiers: splitCodes(get(r, "modifiers")),
-      units: Number.isFinite(units) ? units : 1, icd10: normIcd(get(r, "icd10")), charge });
+    claims
+      .get(key)!
+      .lines.push({
+        line_no: lineNo,
+        cpt,
+        modifiers: splitCodes(get(r, "modifiers")),
+        units: Number.isFinite(units) ? units : 1,
+        icd10: normIcd(get(r, "icd10")),
+        charge,
+      });
   });
   return [...claims.values()];
 }
 
-function paymentRowsToRecords(rows: string[][], map: Mapping, firstDataRow: number, errors: RowError[]): PaymentRecord[] {
+function paymentRowsToRecords(
+  rows: string[][],
+  map: Mapping,
+  firstDataRow: number,
+  errors: RowError[],
+): PaymentRecord[] {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const out: PaymentRecord[] = [];
   rows.forEach((r, i) => {
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
     const paid = parseMoney(get(r, "paid"));
-    if (paid === null || Number.isNaN(paid)) return errors.push({ row: rowNo, reason: "Invalid paid amount" });
+    if (paid === null || Number.isNaN(paid))
+      return errors.push({ row: rowNo, reason: "Invalid paid amount" });
     const lineNo = parseInt(get(r, "line_no"), 10);
-    out.push({ row: rowNo, claim_number: get(r, "claim_number"), line_no: Number.isFinite(lineNo) ? lineNo : null,
-      cpt: get(r, "cpt").toUpperCase() || null, payer: get(r, "payer") || null,
-      billed: parseMoney(get(r, "billed")), allowed: parseMoney(get(r, "allowed")), paid, patient_resp: parseMoney(get(r, "patient_resp")),
-      group: get(r, "group_code").toUpperCase() || null, carcs: splitCodes(get(r, "carc")), pr_carcs: splitCodes(get(r, "pr_carc")),
-      rarc: splitCodes(get(r, "rarc")), status: get(r, "claim_status") || null, check_date: parseDate(get(r, "check_date")),
-      check_number: get(r, "check_number") || null });
+    out.push({
+      row: rowNo,
+      claim_number: get(r, "claim_number"),
+      line_no: Number.isFinite(lineNo) ? lineNo : null,
+      cpt: get(r, "cpt").toUpperCase() || null,
+      payer: get(r, "payer") || null,
+      billed: parseMoney(get(r, "billed")),
+      allowed: parseMoney(get(r, "allowed")),
+      paid,
+      patient_resp: parseMoney(get(r, "patient_resp")),
+      group: get(r, "group_code").toUpperCase() || null,
+      carcs: splitCodes(get(r, "carc")),
+      pr_carcs: splitCodes(get(r, "pr_carc")),
+      rarc: splitCodes(get(r, "rarc")),
+      status: get(r, "claim_status") || null,
+      check_date: parseDate(get(r, "check_date")),
+      check_number: get(r, "check_number") || null,
+    });
   });
   return out;
 }
@@ -668,22 +1105,58 @@ function paymentRowsToRecords(rows: string[][], map: Mapping, firstDataRow: numb
 async function loadUploadSources(db: SupabaseClient, orgId: string) {
   const sources = new Map<string, UploadSource>();
   for (let from = 0; ; from += 1000) {
-    const rows = must(await db.from('files').select('id,original_name,detected_type').eq('org_id', orgId).order('id').range(from, from + 999), 'load upload sources') as UploadSource[];
+    const rows = must(
+      await db
+        .from("files")
+        .select("id,original_name,detected_type")
+        .eq("org_id", orgId)
+        .order("id")
+        .range(from, from + 999),
+      "load upload sources",
+    ) as UploadSource[];
     for (const row of rows) sources.set(row.id, row);
     if (rows.length < 1000) return sources;
   }
 }
 
-type LineRef = { id: string; claim_id: string; line_no: number; payer_id: string | null; cpt: string; charge: number };
+type LineRef = {
+  id: string;
+  claim_id: string;
+  line_no: number;
+  payer_id: string | null;
+  cpt: string;
+  charge: number;
+};
 type LineIndex = { byLine: Map<string, LineRef>; byCpt: Map<string, LineRef[]> };
 async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineIndex> {
-  const byLine: LineIndex["byLine"] = new Map(), byCpt: LineIndex["byCpt"] = new Map();
+  const byLine: LineIndex["byLine"] = new Map(),
+    byCpt: LineIndex["byCpt"] = new Map();
   for (let from = 0; ; from += 1000) {
-    const data = must(await db.from("claim_lines").select("id,claim_id,line_no,cpt,charge,claims!inner(claim_number,payer_id)")
-      .eq("org_id", orgId).order("id").range(from, from + 999), "load claim lines") as unknown as
-      { id: string; claim_id: string; line_no: number; cpt: string; charge: number; claims: { claim_number: string; payer_id: string | null } }[];
+    const data = must(
+      await db
+        .from("claim_lines")
+        .select("id,claim_id,line_no,cpt,charge,claims!inner(claim_number,payer_id)")
+        .eq("org_id", orgId)
+        .order("id")
+        .range(from, from + 999),
+      "load claim lines",
+    ) as unknown as {
+      id: string;
+      claim_id: string;
+      line_no: number;
+      cpt: string;
+      charge: number;
+      claims: { claim_number: string; payer_id: string | null };
+    }[];
     for (const d of data) {
-      const v: LineRef = { id: d.id, claim_id: d.claim_id, line_no: d.line_no, payer_id: d.claims.payer_id, cpt: d.cpt, charge: Number(d.charge) };
+      const v: LineRef = {
+        id: d.id,
+        claim_id: d.claim_id,
+        line_no: d.line_no,
+        payer_id: d.claims.payer_id,
+        cpt: d.cpt,
+        charge: Number(d.charge),
+      };
       byLine.set(`${d.claims.claim_number}|${d.line_no}`, v);
       const k = `${d.claims.claim_number}|${d.cpt}`;
       byCpt.set(k, [...(byCpt.get(k) ?? []), v]);
@@ -694,69 +1167,148 @@ async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineInd
 }
 
 /** Remits + denials from payment detail or 835; returns "waiting" when charges are not loaded yet. */
-async function applyPayments(db: SupabaseClient, orgId: string, fileId: string, recs: PaymentRecord[], errors: RowError[], overlap: Map<string, string>) {
+async function applyPayments(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  recs: PaymentRecord[],
+  errors: RowError[],
+  overlap: Map<string, string>,
+) {
   const idx = await loadLineIndex(db, orgId);
   if (idx.byLine.size === 0) return "waiting" as const;
   const sources = await loadUploadSources(db, orgId);
   const incoming = sources.get(fileId);
-  if (!incoming) throw new Error('SOURCE_NOT_FOUND');
+  if (!incoming) throw new Error("SOURCE_NOT_FOUND");
   const existingRemits = new Map<string, string>();
   for (let from = 0; ; from += 1000) {
-    const rows = must(await db.from('remits').select('claim_line_id,source_file_id').eq('org_id', orgId).order('id').range(from, from + 999), 'load payment sources') as { claim_line_id: string; source_file_id: string }[];
+    const rows = must(
+      await db
+        .from("remits")
+        .select("claim_line_id,source_file_id")
+        .eq("org_id", orgId)
+        .order("id")
+        .range(from, from + 999),
+      "load payment sources",
+    ) as { claim_line_id: string; source_file_id: string }[];
     for (const row of rows) existingRemits.set(row.claim_line_id, row.source_file_id);
     if (rows.length < 1000) break;
   }
   const payerId = await payerResolver(db, orgId);
   const used = new Set<string>();
-  const remitsBy = new Map<string, Record<string, unknown>>(), denialsBy = new Map<string, Record<string, unknown>>();
+  const remitsBy = new Map<string, Record<string, unknown>>(),
+    denialsBy = new Map<string, Record<string, unknown>>();
   const lineUpdates: Record<string, unknown>[] = [];
   for (const r of recs) {
     let line = r.line_no !== null ? idx.byLine.get(`${r.claim_number}|${r.line_no}`) : undefined;
     if (line && r.cpt && line.cpt !== r.cpt) line = undefined;
-    if (!line && r.cpt) line = (idx.byCpt.get(`${r.claim_number}|${r.cpt}`) ?? []).find((l) => !used.has(l.id));
-    if (!line) { errors.push({ row: r.row, reason: "No matching charge line (claim # + line # or CPT)" }); continue; }
+    if (!line && r.cpt)
+      line = (idx.byCpt.get(`${r.claim_number}|${r.cpt}`) ?? []).find((l) => !used.has(l.id));
+    if (!line) {
+      errors.push({ row: r.row, reason: "No matching charge line (claim # + line # or CPT)" });
+      continue;
+    }
     used.add(line.id);
-    const previous = sources.get(existingRemits.get(line.id) ?? '');
+    const previous = sources.get(existingRemits.get(line.id) ?? "");
     const chosen = chooseUploadSource(incoming, previous);
-    if (previous && previous.id !== fileId) overlap.set(previous.original_name, chosen.original_name);
+    if (previous && previous.id !== fileId)
+      overlap.set(previous.original_name, chosen.original_name);
     if (chosen.id !== fileId) continue;
     const billed = r.billed ?? line.charge;
     const pId = r.payer ? await payerId(r.payer) : line.payer_id;
     const adjustments = [
-      ...r.carcs.map((c) => ({ group: r.group, carc: c, amount: c === "45" && r.allowed != null
-        ? Math.round((billed - r.allowed) * 100) / 100 : null })),
+      ...r.carcs.map((c) => ({
+        group: r.group,
+        carc: c,
+        amount:
+          c === "45" && r.allowed != null ? Math.round((billed - r.allowed) * 100) / 100 : null,
+      })),
       ...r.pr_carcs.map((c) => ({ group: "PR", carc: c, amount: r.patient_resp })),
     ];
-    remitsBy.set(line.id, { org_id: orgId, claim_line_id: line.id, source_file_id: fileId, payer_id: pId,
-      ...(r.remitted_modifiers ? {remitted_modifiers:r.remitted_modifiers} : {}),
-      claim_status_code: r.status, billed, allowed: r.allowed, paid: r.paid, patient_resp: r.patient_resp, adjustments,
-      rarc: r.rarc, check_date: r.check_date, check_number: r.check_number });
-    lineUpdates.push({ id: line.id, claim_id: line.claim_id, org_id: orgId, line_no: line.line_no, cpt: line.cpt, charge: line.charge, allowed: r.allowed, paid: r.paid, carc: [...r.carcs, ...r.pr_carcs], rarc: r.rarc });
+    remitsBy.set(line.id, {
+      org_id: orgId,
+      claim_line_id: line.id,
+      source_file_id: fileId,
+      payer_id: pId,
+      ...(r.remitted_modifiers ? { remitted_modifiers: r.remitted_modifiers } : {}),
+      claim_status_code: r.status,
+      billed,
+      allowed: r.allowed,
+      paid: r.paid,
+      patient_resp: r.patient_resp,
+      adjustments,
+      rarc: r.rarc,
+      check_date: r.check_date,
+      check_number: r.check_number,
+    });
+    lineUpdates.push({
+      id: line.id,
+      claim_id: line.claim_id,
+      org_id: orgId,
+      line_no: line.line_no,
+      cpt: line.cpt,
+      charge: line.charge,
+      allowed: r.allowed,
+      paid: r.paid,
+      carc: [...r.carcs, ...r.pr_carcs],
+      rarc: r.rarc,
+    });
     if (isDenied(r.paid, r.carcs, r.status)) {
-      denialsBy.set(line.id, { org_id: orgId, claim_line_id: line.id, payer_id: pId, group_code: r.group,
-        carc: r.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? r.carcs[0] ?? null, rarc: r.rarc,
-        category: denialCategory(r.carcs), denied_amount: billed, denial_date: r.check_date, source_file_id: fileId,
-        appeal_deadline: r.check_date ? addDays(r.check_date, 90) : null });
+      denialsBy.set(line.id, {
+        org_id: orgId,
+        claim_line_id: line.id,
+        payer_id: pId,
+        group_code: r.group,
+        carc: r.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? r.carcs[0] ?? null,
+        rarc: r.rarc,
+        category: denialCategory(r.carcs),
+        denied_amount: billed,
+        denial_date: r.check_date,
+        source_file_id: fileId,
+        appeal_deadline: r.check_date ? addDays(r.check_date, 90) : null,
+      });
     }
   }
-  const remits = [...remitsBy.values()], denials = [...denialsBy.values()];
-  await inChunks(remits, async (c) => { must(await db.from("remits").upsert(c, { onConflict: "claim_line_id" }), "upsert remits"); });
-  await inChunks(denials, async (c) => { must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials"); });
+  const remits = [...remitsBy.values()],
+    denials = [...denialsBy.values()];
+  await inChunks(remits, async (c) => {
+    must(await db.from("remits").upsert(c, { onConflict: "claim_line_id" }), "upsert remits");
+  });
+  await inChunks(denials, async (c) => {
+    must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials");
+  });
   // one bulk write per chunk instead of one request per line (large 835s took over 30 seconds)
-  await inChunks(lineUpdates, async (c) => { must(await db.from("claim_lines").upsert(c, { onConflict: "id" }), "update claim lines"); });
+  await inChunks(lineUpdates, async (c) => {
+    must(await db.from("claim_lines").upsert(c, { onConflict: "id" }), "update claim lines");
+  });
   return remits.length;
 }
 
-async function writeDenialReport(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping,
-  errors: RowError[], firstDataRow: number) {
+async function writeDenialReport(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  rows: string[][],
+  map: Mapping,
+  errors: RowError[],
+  firstDataRow: number,
+) {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const idx = await loadLineIndex(db, orgId);
   if (idx.byLine.size === 0) return "waiting" as const;
   const payerId = await payerResolver(db, orgId);
   const existing = new Set<string>();
-  for (let from = 0; ; from += 1000) {   // denials from 835 / payment detail win (more detail)
-    const d = must(await db.from("denials").select("claim_line_id").eq("org_id", orgId).is("source_file_id", null)
-      .range(from, from + 999), "load denials") as { claim_line_id: string }[];
+  for (let from = 0; ; from += 1000) {
+    // denials from 835 / payment detail win (more detail)
+    const d = must(
+      await db
+        .from("denials")
+        .select("claim_line_id")
+        .eq("org_id", orgId)
+        .is("source_file_id", null)
+        .range(from, from + 999),
+      "load denials",
+    ) as { claim_line_id: string }[];
     d.forEach((x) => existing.add(x.claim_line_id));
     if (d.length < 1000) break;
   }
@@ -765,29 +1317,55 @@ async function writeDenialReport(db: SupabaseClient, orgId: string, fileId: stri
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
     let line = idx.byLine.get(`${get(r, "claim_number")}|${parseInt(get(r, "line_no"), 10)}`);
-    if (!line && get(r, "cpt")) line = (idx.byCpt.get(`${get(r, "claim_number")}|${get(r, "cpt").toUpperCase()}`) ?? [])[0];
-    if (!line) return errors.push({ row: rowNo, reason: "No matching charge line (claim # + line #)" });
+    if (!line && get(r, "cpt"))
+      line = (idx.byCpt.get(`${get(r, "claim_number")}|${get(r, "cpt").toUpperCase()}`) ?? [])[0];
+    if (!line)
+      return errors.push({ row: rowNo, reason: "No matching charge line (claim # + line #)" });
     if (existing.has(line.id)) return;
     const carcs = splitCodes(get(r, "denial_code"));
     const amt = parseMoney(get(r, "amount"));
     const date = parseDate(get(r, "denial_date"));
-    out.set(line.id, { org_id: orgId, claim_line_id: line.id, payer_id: line.payer_id, source_file_id: fileId,
-      group_code: get(r, "group_code").toUpperCase() || "CO", carc: carcs[0] ?? null, rarc: splitCodes(get(r, "rarc")),
-      category: denialCategory(carcs), denied_amount: amt !== null && !Number.isNaN(amt) ? amt : line.charge,
-      denial_date: date, appeal_deadline: parseDate(get(r, "appeal_deadline")) ?? (date ? addDays(date, 90) : null) });
+    out.set(line.id, {
+      org_id: orgId,
+      claim_line_id: line.id,
+      payer_id: line.payer_id,
+      source_file_id: fileId,
+      group_code: get(r, "group_code").toUpperCase() || "CO",
+      carc: carcs[0] ?? null,
+      rarc: splitCodes(get(r, "rarc")),
+      category: denialCategory(carcs),
+      denied_amount: amt !== null && !Number.isNaN(amt) ? amt : line.charge,
+      denial_date: date,
+      appeal_deadline: parseDate(get(r, "appeal_deadline")) ?? (date ? addDays(date, 90) : null),
+    });
   });
   void payerId;
   const list = [...out.values()];
-  await inChunks(list, async (c) => { must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials"); });
+  await inChunks(list, async (c) => {
+    must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials");
+  });
   return list.length;
 }
 
-async function writeArAging(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping,
-  errors: RowError[], firstDataRow: number) {
+async function writeArAging(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  rows: string[][],
+  map: Mapping,
+  errors: RowError[],
+  firstDataRow: number,
+) {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const payerId = await payerResolver(db, orgId);
   const out = new Map<string, Record<string, unknown>>();
-  const buckets: [string, string][] = [["b0_30", "0-30"], ["b31_60", "31-60"], ["b61_90", "61-90"], ["b91_120", "91-120"], ["b120", "120+"]];
+  const buckets: [string, string][] = [
+    ["b0_30", "0-30"],
+    ["b31_60", "31-60"],
+    ["b61_90", "61-90"],
+    ["b91_120", "91-120"],
+    ["b120", "120+"],
+  ];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.every((c) => !String(c).trim())) continue;
@@ -795,29 +1373,62 @@ async function writeArAging(db: SupabaseClient, orgId: string, fileId: string, r
     if (!payer || /^(grand )?total/i.test(payer)) continue;
     const asOf = parseDate(get(r, "as_of")) ?? new Date().toISOString().slice(0, 10);
     const pId = await payerId(payer);
-    const longFormat = map.balance !== undefined && (map.days_outstanding !== undefined || map.aging_bucket !== undefined);
+    const longFormat =
+      map.balance !== undefined &&
+      (map.days_outstanding !== undefined || map.aging_bucket !== undefined);
     if (longFormat) {
-      const bal = parseMoney(get(r, 'balance'));
-      const label = agingBucket(get(r, 'aging_bucket'), get(r, 'days_outstanding'));
-      if (bal === null || Number.isNaN(bal) || !label) { errors.push({ row: firstDataRow + i + 1, reason: 'Invalid aging balance or bucket' }); continue; }
+      const bal = parseMoney(get(r, "balance"));
+      const label = agingBucket(get(r, "aging_bucket"), get(r, "days_outstanding"));
+      if (bal === null || Number.isNaN(bal) || !label) {
+        errors.push({ row: firstDataRow + i + 1, reason: "Invalid aging balance or bucket" });
+        continue;
+      }
       const key = `${asOf}|${pId}|${label}`;
       const previous = out.get(key);
-      out.set(key, { org_id: orgId, as_of: asOf, payer_id: pId, bucket: label, balance: Math.round((Number(previous?.balance ?? 0) + bal) * 100) / 100, source_file_id: fileId });
+      out.set(key, {
+        org_id: orgId,
+        as_of: asOf,
+        payer_id: pId,
+        bucket: label,
+        balance: Math.round((Number(previous?.balance ?? 0) + bal) * 100) / 100,
+        source_file_id: fileId,
+      });
       continue;
     }
     for (const [f, label] of buckets) {
       const bal = parseMoney(get(r, f));
-      if (bal === null || Number.isNaN(bal)) { errors.push({ row: firstDataRow + i + 1, reason: `Invalid ${label} balance` }); continue; }
-      out.set(`${asOf}|${pId}|${label}`, { org_id: orgId, as_of: asOf, payer_id: pId, bucket: label, balance: bal, source_file_id: fileId });
+      if (bal === null || Number.isNaN(bal)) {
+        errors.push({ row: firstDataRow + i + 1, reason: `Invalid ${label} balance` });
+        continue;
+      }
+      out.set(`${asOf}|${pId}|${label}`, {
+        org_id: orgId,
+        as_of: asOf,
+        payer_id: pId,
+        bucket: label,
+        balance: bal,
+        source_file_id: fileId,
+      });
     }
   }
   const list = [...out.values()];
-  if (list.length) must(await db.from("ar_snapshots").upsert(list, { onConflict: "org_id,as_of,payer_id,bucket" }), "upsert ar_snapshots");
+  if (list.length)
+    must(
+      await db.from("ar_snapshots").upsert(list, { onConflict: "org_id,as_of,payer_id,bucket" }),
+      "upsert ar_snapshots",
+    );
   return list.length;
 }
 
-async function writeFeeSchedule(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping,
-  errors: RowError[], firstDataRow: number) {
+async function writeFeeSchedule(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  rows: string[][],
+  map: Mapping,
+  errors: RowError[],
+  firstDataRow: number,
+) {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const payerId = await payerResolver(db, orgId);
   const out = [];
@@ -828,54 +1439,121 @@ async function writeFeeSchedule(db: SupabaseClient, orgId: string, fileId: strin
     const rate = parseMoney(get(r, "rate"));
     const cpt = get(r, "cpt").toUpperCase();
     if (!/^[A-Z0-9]{5}$/.test(cpt) || rate === null || Number.isNaN(rate)) {
-      errors.push({ row: firstDataRow + i + 1, reason: "Invalid CPT or rate" }); continue;
+      errors.push({ row: firstDataRow + i + 1, reason: "Invalid CPT or rate" });
+      continue;
     }
     const pId = await payerId(get(r, "payer"));
     if (pId) payerIds.add(pId);
-    out.push({ org_id: orgId, payer_id: pId, cpt, modifier: get(r, "modifier").toUpperCase() || null, rate, source_file_id: fileId });
+    out.push({
+      org_id: orgId,
+      payer_id: pId,
+      cpt,
+      modifier: get(r, "modifier").toUpperCase() || null,
+      rate,
+      source_file_id: fileId,
+    });
   }
-  for (const p of payerIds) must(await db.from("fee_schedules").delete().eq("org_id", orgId).eq("payer_id", p), "clear fee schedule");
-  await inChunks(out, async (c) => { must(await db.from("fee_schedules").insert(c), "insert fee_schedules"); });
+  for (const p of payerIds)
+    must(
+      await db.from("fee_schedules").delete().eq("org_id", orgId).eq("payer_id", p),
+      "clear fee schedule",
+    );
+  await inChunks(out, async (c) => {
+    must(await db.from("fee_schedules").insert(c), "insert fee_schedules");
+  });
   return out.length;
 }
 
-async function writeStaffRoster(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping,
-  errors: RowError[], firstDataRow: number) {
+async function writeStaffRoster(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  rows: string[][],
+  map: Mapping,
+  errors: RowError[],
+  firstDataRow: number,
+) {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const out = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.every((c) => !String(c).trim())) continue;
-    const full = get(r, 'full_name').trim();
-    const parts = full.includes(',') ? full.split(',').map(s => s.trim()).reverse() : full.split(/\s+/);
-    const first = get(r, "first_name") || (parts.length > 1 ? parts[0] : ''), last = get(r, "last_name") || (parts.length > 1 ? parts.slice(1).join(' ') : '');
-    if (!first || !last) { errors.push({ row: firstDataRow + i + 1, reason: "First and last name are required" }); continue; }
+    const full = get(r, "full_name").trim();
+    const parts = full.includes(",")
+      ? full
+          .split(",")
+          .map((s) => s.trim())
+          .reverse()
+      : full.split(/\s+/);
+    const first = get(r, "first_name") || (parts.length > 1 ? parts[0] : ""),
+      last = get(r, "last_name") || (parts.length > 1 ? parts.slice(1).join(" ") : "");
+    if (!first || !last) {
+      errors.push({ row: firstDataRow + i + 1, reason: "First and last name are required" });
+      continue;
+    }
     const npi = get(r, "npi");
-    if (npi && !/^\d{10}$/.test(npi)) errors.push({ row: firstDataRow + i + 1, reason: "NPI should be 10 digits (kept without NPI)" });
-    out.push({ org_id: orgId, source_file_id: fileId, first_name: first, last_name: last, role: get(r, "role") || null,
-      npi: /^\d{10}$/.test(npi) ? npi : null, dob_enc: await encryptPhi(parseDate(get(r, "dob")) ?? undefined), phi_key_id: currentKeyId() });
+    if (npi && !/^\d{10}$/.test(npi))
+      errors.push({
+        row: firstDataRow + i + 1,
+        reason: "NPI should be 10 digits (kept without NPI)",
+      });
+    out.push({
+      org_id: orgId,
+      source_file_id: fileId,
+      first_name: first,
+      last_name: last,
+      role: get(r, "role") || null,
+      npi: /^\d{10}$/.test(npi) ? npi : null,
+      dob_enc: await encryptPhi(parseDate(get(r, "dob")) ?? undefined),
+      phi_key_id: currentKeyId(),
+    });
   }
-  must(await db.from("staff_roster").delete().eq("org_id", orgId).eq("source_file_id", fileId), "clear roster");
-  await inChunks(out, async (c) => { must(await db.from("staff_roster").insert(c), "insert staff_roster"); });
+  must(
+    await db.from("staff_roster").delete().eq("org_id", orgId).eq("source_file_id", fileId),
+    "clear roster",
+  );
+  await inChunks(out, async (c) => {
+    must(await db.from("staff_roster").insert(c), "insert staff_roster");
+  });
   return out.length;
 }
 
-async function writeCptFrequency(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping,
-  errors: RowError[], firstDataRow: number) {
+async function writeCptFrequency(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  rows: string[][],
+  map: Mapping,
+  errors: RowError[],
+  firstDataRow: number,
+) {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const providers = await providerResolver(db, orgId);
   const out = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.every((c) => !String(c).trim())) continue;
-    const cpt = get(r, "cpt").toUpperCase(), n = parseInt(get(r, "count").replace(/,/g, ""), 10);
-    if (!/^[A-Z0-9]{5}$/.test(cpt) || !Number.isFinite(n)) { errors.push({ row: firstDataRow + i + 1, reason: "Invalid CPT or count" }); continue; }
-    out.push({ org_id: orgId, source_file_id: fileId, provider_id: providers.find(get(r, "provider_npi"), get(r, "provider_name")),
-      provider_name: get(r, "provider_name") || null, cpt, line_count: n,
-      period_start: parseDate(get(r, "period_start")), period_end: parseDate(get(r, "period_end")) });
+    const cpt = get(r, "cpt").toUpperCase(),
+      n = parseInt(get(r, "count").replace(/,/g, ""), 10);
+    if (!/^[A-Z0-9]{5}$/.test(cpt) || !Number.isFinite(n)) {
+      errors.push({ row: firstDataRow + i + 1, reason: "Invalid CPT or count" });
+      continue;
+    }
+    out.push({
+      org_id: orgId,
+      source_file_id: fileId,
+      provider_id: providers.find(get(r, "provider_npi"), get(r, "provider_name")),
+      provider_name: get(r, "provider_name") || null,
+      cpt,
+      line_count: n,
+      period_start: parseDate(get(r, "period_start")),
+      period_end: parseDate(get(r, "period_end")),
+    });
   }
   must(await db.from("cpt_frequency").delete().eq("source_file_id", fileId), "clear cpt frequency");
-  await inChunks(out, async (c) => { must(await db.from("cpt_frequency").insert(c), "insert cpt_frequency"); });
+  await inChunks(out, async (c) => {
+    must(await db.from("cpt_frequency").insert(c), "insert cpt_frequency");
+  });
   return { count: out.length, unmatched: providers.unmatched() };
 }
 
@@ -884,35 +1562,71 @@ async function writeCptFrequency(db: SupabaseClient, orgId: string, fileId: stri
 // ---------------------------------------------------------------------
 const PREVIEW_ROWS = 5;
 export function agingBucket(bucket: string, days: string): string | null {
-  const normalized = bucket.trim().replace(/\s+/g, '').replace(/days$/i, '');
-  if (['0-30', '31-60', '61-90', '91-120'].includes(normalized)) return normalized;
-  if (/^(120\+|121\+|>120|over120)$/i.test(normalized)) return '120+';
+  const normalized = bucket.trim().replace(/\s+/g, "").replace(/days$/i, "");
+  if (["0-30", "31-60", "61-90", "91-120"].includes(normalized)) return normalized;
+  if (/^(120\+|121\+|>120|over120)$/i.test(normalized)) return "120+";
   if (!/^\d+$/.test(days.trim())) return null;
   const age = Number(days);
-  return age <= 30 ? '0-30' : age <= 60 ? '31-60' : age <= 90 ? '61-90' : age <= 120 ? '91-120' : '120+';
+  return age <= 30
+    ? "0-30"
+    : age <= 60
+      ? "31-60"
+      : age <= 90
+        ? "61-90"
+        : age <= 120
+          ? "91-120"
+          : "120+";
 }
-const templateSummary = () => Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) =>
-  [k, { label: t.label, required: t.required, fields: Object.keys(t.fields) }]));
+const templateSummary = () =>
+  Object.fromEntries(
+    Object.entries(TEMPLATES).map(([k, t]) => [
+      k,
+      { label: t.label, required: t.required, fields: Object.keys(t.fields) },
+    ]),
+  );
 
-export async function processFile(db: SupabaseClient, fileId: string): Promise<{ status: string; rows?: number; type?: string }> {
-  const file = must(await db.from("files").select("id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose,batch_id")
-    .eq("id", fileId).single(), "load file") as FileRow;
+export async function processFile(
+  db: SupabaseClient,
+  fileId: string,
+): Promise<{ status: string; rows?: number; type?: string }> {
+  const file = must(
+    await db
+      .from("files")
+      .select(
+        "id,org_id,uploaded_by,storage_path,detected_type,original_name,parent_file_id,intake_purpose,batch_id",
+      )
+      .eq("id", fileId)
+      .single(),
+    "load file",
+  ) as FileRow;
   const setStatus = async (status: string, extra: Record<string, unknown> = {}) =>
-    must(await db.from("files").update({ status, ...extra }).eq("id", fileId), "update file status");
-  await setStatus("quarantined", { error: null, validation_status: 'quarantined' });
-  if (file.intake_purpose === 'pre_submission') {
-    const { processScrubFile } = await import('./claim-scrubber.server');
-    return processScrubFile(db,fileId);
+    must(
+      await db
+        .from("files")
+        .update({ status, ...extra })
+        .eq("id", fileId),
+      "update file status",
+    );
+  await setStatus("quarantined", { error: null, validation_status: "quarantined" });
+  if (file.intake_purpose === "pre_submission") {
+    const { processScrubFile } = await import("./claim-scrubber.server");
+    return processScrubFile(db, fileId);
   }
 
   const dl = await db.storage.from("uploads").download(file.storage_path);
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded file");
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
   const name = file.original_name ?? "";
-  const bound = must(await db.rpc('bind_upload_content', { p_file: fileId, p_hash: await uploadContentHash(bytes.slice().buffer) }), 'bind upload content') as string;
+  const bound = must(
+    await db.rpc("bind_upload_content", {
+      p_file: fileId,
+      p_hash: await uploadContentHash(bytes.slice().buffer),
+    }),
+    "bind upload content",
+  ) as string;
   if (bound !== fileId) {
-    await setStatus('failed', { row_count: 0, error: { message: 'Same file already uploaded' } });
-    return { status: 'skipped', rows: 0 };
+    await setStatus("failed", { row_count: 0, error: { message: "Same file already uploaded" } });
+    return { status: "skipped", rows: 0 };
   }
   let archive: ReturnType<typeof readUploadArchive> | null = null;
   try {
@@ -924,56 +1638,127 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
         const payload = member.read();
         if (/\.zip$/i.test(member.name)) readUploadArchive(payload);
       }
-    }
-    else inspectUpload(bytes);
+    } else inspectUpload(bytes);
+  } catch (e) {
+    const zipText = isZip(bytes)
+      ? (ZIP_ERROR_TEXT[(e as Error).message] ??
+        'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.')
+      : null;
+    await setStatus("failed", {
+      validation_status: "rejected",
+      error: {
+        message: zipText ?? "File content was rejected. Upload an 837P, 835 or CSV export.",
+      },
+    });
+    return { status: "failed" };
   }
-  catch (e) {
-    const zipText = isZip(bytes) ? ZIP_ERROR_TEXT[(e as Error).message] ?? 'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.' : null;
-    await setStatus('failed', { validation_status: 'rejected', error: { message: zipText ?? 'File content was rejected. Upload an 837P, 835 or CSV export.' } });
-    return { status: 'failed' };
-  }
-  await setStatus('parsing', { validation_status: 'validated' });
+  await setStatus("parsing", { validation_status: "validated" });
 
-  if (/\.pdf$/i.test(name) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) {
-    await setStatus("failed", { error: { message: "This looks like a PDF of the report. Please export it as Excel or CSV." } });
+  if (
+    /\.pdf$/i.test(name) ||
+    (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)
+  ) {
+    await setStatus("failed", {
+      error: { message: "This looks like a PDF of the report. Please export it as Excel or CSV." },
+    });
     return { status: "failed" };
   }
 
   // ZIP of many files: each member passes the single-upload content check and becomes its own file (PRD 7)
   if (archive) {
-    must(await db.from('files').update({ detected_type: 'zip' }).eq('id', fileId), 'record ZIP');
-    const readable = archive.filter(m => m.read && !m.status).length;
-    if (!must(await db.rpc('upload_zip_members_allowed', { p_file: fileId, p_members: readable }), 'check daily limit')) {
-      await setStatus('failed', { error: { code: 'DAILY_LIMIT', message: 'Daily upload limit reached — try again tomorrow or contact support' } });
-      return { status: 'failed' };
+    must(await db.from("files").update({ detected_type: "zip" }).eq("id", fileId), "record ZIP");
+    const readable = archive.filter((m) => m.read && !m.status).length;
+    if (
+      !must(
+        await db.rpc("upload_zip_members_allowed", { p_file: fileId, p_members: readable }),
+        "check daily limit",
+      )
+    ) {
+      await setStatus("failed", {
+        error: {
+          code: "DAILY_LIMIT",
+          message: "Daily upload limit reached — try again tomorrow or contact support",
+        },
+      });
+      return { status: "failed" };
     }
-    let total = 0, added = 0; const summary: { name: string; status: string; rows?: number }[] = [];
+    let total = 0,
+      added = 0;
+    const summary: { name: string; status: string; rows?: number }[] = [];
     for (const member of archive) {
       const base = member.name.split("/").pop() || member.name;
-      if (member.status?.startsWith('ignored:')) continue; // folders' hidden/system files are not reported
+      if (member.status?.startsWith("ignored:")) continue; // folders' hidden/system files are not reported
       let data: Uint8Array | null = null;
-      if (member.read && !member.status) try { data = member.read(); if (isZip(data)) throw new Error('nested'); inspectUpload(data); } catch { data = null; }
-      if (!data) { summary.push({ name: base, status: member.status ?? 'Skipped: not a supported report' }); continue; }
+      if (member.read && !member.status)
+        try {
+          data = member.read();
+          if (isZip(data)) throw new Error("nested");
+          inspectUpload(data);
+        } catch {
+          data = null;
+        }
+      if (!data) {
+        summary.push({ name: base, status: member.status ?? "Skipped: not a supported report" });
+        continue;
+      }
       const hash = await uploadContentHash(data.slice().buffer);
-      const same = must(await db.from('files').select('id').eq('org_id', file.org_id).eq('content_sha256', hash).neq('status', 'failed').limit(1), 'check member content') as { id: string }[];
-      if (same.length) { summary.push({ name: base, status: 'Skipped: Same file already uploaded' }); continue; }
+      const same = must(
+        await db
+          .from("files")
+          .select("id")
+          .eq("org_id", file.org_id)
+          .eq("content_sha256", hash)
+          .neq("status", "failed")
+          .limit(1),
+        "check member content",
+      ) as { id: string }[];
+      if (same.length) {
+        summary.push({ name: base, status: "Skipped: Same file already uploaded" });
+        continue;
+      }
       const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.\-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
-      const child = must(await db.from("files").insert({ batch_id: file.batch_id ?? null, org_id: file.org_id, uploaded_by: file.uploaded_by, storage_path: path,
-        original_name: base, detected_type: null, status: "uploaded", parent_file_id: fileId, size_bytes: data.length })
-        .select("id").single(), "insert zip member") as { id: string };
+      const child = must(
+        await db
+          .from("files")
+          .insert({
+            batch_id: file.batch_id ?? null,
+            org_id: file.org_id,
+            uploaded_by: file.uploaded_by,
+            storage_path: path,
+            original_name: base,
+            detected_type: null,
+            status: "uploaded",
+            parent_file_id: fileId,
+            size_bytes: data.length,
+          })
+          .select("id")
+          .single(),
+        "insert zip member",
+      ) as { id: string };
       added++;
       const res = await processFile(db, child.id).catch(async () => {
-        await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file." } }).eq("id", child.id);
+        await db
+          .from("files")
+          .update({ status: "failed", error: { message: "We couldn't read this file." } })
+          .eq("id", child.id);
         return { status: "failed", rows: 0 };
       });
-      total += res.rows ?? 0; summary.push({ name: base, status: res.status, rows: res.rows });
+      total += res.rows ?? 0;
+      summary.push({ name: base, status: res.status, rows: res.rows });
     }
     const skipped = summary.length - added;
-    const message = `${added} file${added === 1 ? '' : 's'} added, ${skipped} skipped`;
-      const status = added || summary.some(m => m.status === 'Skipped: Same file already uploaded') ? 'parsed' : 'failed';
-    await setStatus(status, { row_count: total, detected_type: "zip", error: { message, added, skipped, members: summary } });
+    const message = `${added} file${added === 1 ? "" : "s"} added, ${skipped} skipped`;
+    const status =
+      added || summary.some((m) => m.status === "Skipped: Same file already uploaded")
+        ? "parsed"
+        : "failed";
+    await setStatus(status, {
+      row_count: total,
+      detected_type: "zip",
+      error: { message, added, skipped, members: summary },
+    });
     return { status, rows: total };
   }
 
@@ -982,97 +1767,244 @@ export async function processFile(db: SupabaseClient, fileId: string): Promise<{
   const x12 = x12Type(head);
   let type = file.detected_type;
   const errors: RowError[] = [];
-  let count: number | "waiting" = 0, unmatched: { npi: string; name: string; rows: number }[] = [];
+  let count: number | "waiting" = 0,
+    unmatched: { npi: string; name: string; rows: number }[] = [];
   let mismatch = false;
   const overlap = new Map<string, string>();
   const checkPractice = async (billing: string[], npis: string[], names: string[] = []) => {
-    const org = must(await db.from('organizations').select('group_npi').eq('id', file.org_id).single(), 'load practice NPI') as { group_npi: string | null };
-    const providers = must(await db.from('providers').select('npi,full_name').eq('org_id', file.org_id), 'load practice providers') as { npi: string | null; full_name: string }[];
-    const knownNames = new Set(providers.map(p => norm(p.full_name)));
-    mismatch = practiceMismatch(org.group_npi, providers.flatMap(p => p.npi ? [p.npi] : []), billing, npis) ||
-      (knownNames.size > 0 && names.some(n => n && !knownNames.has(norm(n))));
+    const org = must(
+      await db.from("organizations").select("group_npi").eq("id", file.org_id).single(),
+      "load practice NPI",
+    ) as { group_npi: string | null };
+    const providers = must(
+      await db.from("providers").select("npi,full_name").eq("org_id", file.org_id),
+      "load practice providers",
+    ) as { npi: string | null; full_name: string }[];
+    const knownNames = new Set(providers.map((p) => norm(p.full_name)));
+    mismatch =
+      practiceMismatch(
+        org.group_npi,
+        providers.flatMap((p) => (p.npi ? [p.npi] : [])),
+        billing,
+        npis,
+      ) ||
+      (knownNames.size > 0 && names.some((n) => n && !knownNames.has(norm(n))));
   };
 
   if (x12) {
     const text = decode(bytes);
     type = x12;
-    must(await db.from('files').update({ detected_type: type }).eq('id', fileId), 'record X12 source');
+    must(
+      await db.from("files").update({ detected_type: type }).eq("id", fileId),
+      "record X12 source",
+    );
     const { segments } = tokenizeX12(text);
-    await checkPractice(segments.filter(s => (s[0] === 'NM1' && s[1] === '85' && s[8] === 'XX') || (s[0] === 'N1' && s[1] === 'PE' && s[3] === 'XX')).map(s => s[0] === 'NM1' ? s[9] : s[4]),
-      segments.filter(s => s[0] === 'NM1' && s[1] === '82' && s[8] === 'XX').map(s => s[9]));
-    if (x12 === "835") count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
-    else { const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors, overlap); count = r.count; unmatched = r.unmatched; }
+    await checkPractice(
+      segments
+        .filter(
+          (s) =>
+            (s[0] === "NM1" && s[1] === "85" && s[8] === "XX") ||
+            (s[0] === "N1" && s[1] === "PE" && s[3] === "XX"),
+        )
+        .map((s) => (s[0] === "NM1" ? s[9] : s[4])),
+      segments.filter((s) => s[0] === "NM1" && s[1] === "82" && s[8] === "XX").map((s) => s[9]),
+    );
+    if (x12 === "835")
+      count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
+    else {
+      const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors, overlap);
+      count = r.count;
+      unmatched = r.unmatched;
+    }
   } else {
     if (type === "835" || type === "837P") {
-      await setStatus("failed", { error: { message: `This file does not look like an X12 ${type} file (no ISA header).` } });
+      await setStatus("failed", {
+        error: { message: `This file does not look like an X12 ${type} file (no ISA header).` },
+      });
       return { status: "failed" };
     }
     let rows: string[][];
-    try { rows = isXlsx(name, bytes) ? readSpreadsheet(bytes) : parseCsv(decode(bytes)); }
-    catch { await setStatus("failed", { error: { message: "We couldn't open this file. Please export it as CSV or Excel." } }); return { status: "failed" }; }
-    if (!rows.length) { await setStatus("failed", { error: { message: "The file is empty." } }); return { status: "failed" }; }
+    try {
+      rows = isXlsx(name, bytes) ? readSpreadsheet(bytes) : parseCsv(decode(bytes));
+    } catch {
+      await setStatus("failed", {
+        error: { message: "We couldn't open this file. Please export it as CSV or Excel." },
+      });
+      return { status: "failed" };
+    }
+    if (!rows.length) {
+      await setStatus("failed", { error: { message: "The file is empty." } });
+      return { status: "failed" };
+    }
 
     // saved mapping for this header layout (org first, then global templates)
     const sigRow = rows.find((r) => r.filter((c) => String(c).trim()).length >= 3) ?? [];
     const signature = headerSignature(sigRow);
-    let savedQuery = db.from("column_mappings").select("mapping,report_type,org_id").eq("header_signature", signature)
-      .or(`org_id.eq.${file.org_id},org_id.is.null`).order("created_at", { ascending: false });
+    let savedQuery = db
+      .from("column_mappings")
+      .select("mapping,report_type,org_id")
+      .eq("header_signature", signature)
+      .or(`org_id.eq.${file.org_id},org_id.is.null`)
+      .order("created_at", { ascending: false });
     if (type) savedQuery = savedQuery.eq("report_type", type);
-    const saved = must(await savedQuery.limit(5), "load mappings") as { mapping: Record<string, string>; report_type: string; org_id: string | null }[];
+    const saved = must(await savedQuery.limit(5), "load mappings") as {
+      mapping: Record<string, string>;
+      report_type: string;
+      org_id: string | null;
+    }[];
     const pick = saved.find((s) => s.org_id === file.org_id) ?? saved[0];
     if (!type && pick) type = pick.report_type;
     if (!type) type = detectSpreadsheetType(rows);
     if (!type) {
-      await setStatus("needs_mapping", { error: { message: "Not used in the audit. Confirm the report type and match its columns if this is an audit export.", recognized_headers: recognizedHeaders(sigRow),
-        headers: sigRow, header_signature: signature, preview: rows.slice(rows.indexOf(sigRow) + 1, rows.indexOf(sigRow) + 1 + PREVIEW_ROWS),
-        templates: templateSummary() } });
+      await setStatus("needs_mapping", {
+        error: {
+          message:
+            "Not used in the audit. Confirm the report type and match its columns if this is an audit export.",
+          recognized_headers: recognizedHeaders(sigRow),
+          headers: sigRow,
+          header_signature: signature,
+          preview: rows.slice(rows.indexOf(sigRow) + 1, rows.indexOf(sigRow) + 1 + PREVIEW_ROWS),
+          templates: templateSummary(),
+        },
+      });
       return { status: "needs_mapping" };
     }
     const mapping = mapColumns(rows, type, pick?.report_type === type ? pick.mapping : null);
     const { headerIndex, map, headers } = mapping;
-    const missing = type === 'charge_detail' || (['payment_detail', 'denial_report'].includes(type) && map.cpt !== undefined) ? mapping.missing.filter(f => f !== 'line_no') : mapping.missing;
+    const missing =
+      type === "charge_detail" ||
+      (["payment_detail", "denial_report"].includes(type) && map.cpt !== undefined)
+        ? mapping.missing.filter((f) => f !== "line_no")
+        : mapping.missing;
     if (missing.length) {
       const hdr = headerIndex >= 0 ? headers : sigRow;
       const start = (headerIndex >= 0 ? headerIndex : rows.indexOf(sigRow)) + 1;
-      await setStatus("needs_mapping", { detected_type: type, error: { message: "Some required columns were not recognized.",
-        missing_fields: missing, headers: hdr, recognized_headers: recognizedHeaders(hdr), header_signature: headerSignature(hdr), preview: rows.slice(start, start + PREVIEW_ROWS),
-        auto_map: Object.fromEntries(Object.entries(map).map(([f, i]) => [hdr[i], f])), templates: templateSummary() } });
+      await setStatus("needs_mapping", {
+        detected_type: type,
+        error: {
+          message: "Some required columns were not recognized.",
+          missing_fields: missing,
+          headers: hdr,
+          recognized_headers: recognizedHeaders(hdr),
+          header_signature: headerSignature(hdr),
+          preview: rows.slice(start, start + PREVIEW_ROWS),
+          auto_map: Object.fromEntries(Object.entries(map).map(([f, i]) => [hdr[i], f])),
+          templates: templateSummary(),
+        },
+      });
       return { status: "needs_mapping" };
     }
     const data = rows.slice(headerIndex + 1);
-    must(await db.from('files').update({ detected_type: type }).eq('id', fileId), 'record CSV source');
+    must(
+      await db.from("files").update({ detected_type: type }).eq("id", fileId),
+      "record CSV source",
+    );
     const first = headerIndex + 1;
-    const columnValues = (field: string) => map[field] === undefined ? [] : [...new Set(data.map(r => (r[map[field]] ?? '').trim()).filter(Boolean))];
-    await checkPractice(columnValues('billing_npi'), [...columnValues('rendering_npi'), ...columnValues('provider_npi'), ...columnValues('npi')], columnValues('provider_name'));
+    const columnValues = (field: string) =>
+      map[field] === undefined
+        ? []
+        : [...new Set(data.map((r) => (r[map[field]] ?? "").trim()).filter(Boolean))];
+    await checkPractice(
+      columnValues("billing_npi"),
+      [...columnValues("rendering_npi"), ...columnValues("provider_npi"), ...columnValues("npi")],
+      columnValues("provider_name"),
+    );
     switch (type) {
       case "charge_detail": {
-        const r = await writeClaims(db, file.org_id, fileId, chargeRowsToClaims(data, map, first, errors), errors, overlap);
-        count = r.count; unmatched = r.unmatched; break;
+        const r = await writeClaims(
+          db,
+          file.org_id,
+          fileId,
+          chargeRowsToClaims(data, map, first, errors),
+          errors,
+          overlap,
+        );
+        count = r.count;
+        unmatched = r.unmatched;
+        break;
       }
-      case "payment_detail": count = await applyPayments(db, file.org_id, fileId, paymentRowsToRecords(data, map, first, errors), errors, overlap); break;
-      case "denial_report": count = await writeDenialReport(db, file.org_id, fileId, data, map, errors, first); break;
-      case "ar_aging": count = await writeArAging(db, file.org_id, fileId, data, map, errors, first); break;
-      case "fee_schedule": count = await writeFeeSchedule(db, file.org_id, fileId, data, map, errors, first); break;
-      case "staff_roster": count = await writeStaffRoster(db, file.org_id, fileId, data, map, errors, first); break;
-      case "cpt_frequency": { const r = await writeCptFrequency(db, file.org_id, fileId, data, map, errors, first); count = r.count; unmatched = r.unmatched; break; }
-      default: await setStatus("failed", { error: { message: `Report type "${type}" is not supported.` } }); return { status: "failed" };
+      case "payment_detail":
+        count = await applyPayments(
+          db,
+          file.org_id,
+          fileId,
+          paymentRowsToRecords(data, map, first, errors),
+          errors,
+          overlap,
+        );
+        break;
+      case "denial_report":
+        count = await writeDenialReport(db, file.org_id, fileId, data, map, errors, first);
+        break;
+      case "ar_aging":
+        count = await writeArAging(db, file.org_id, fileId, data, map, errors, first);
+        break;
+      case "fee_schedule":
+        count = await writeFeeSchedule(db, file.org_id, fileId, data, map, errors, first);
+        break;
+      case "staff_roster":
+        count = await writeStaffRoster(db, file.org_id, fileId, data, map, errors, first);
+        break;
+      case "cpt_frequency": {
+        const r = await writeCptFrequency(db, file.org_id, fileId, data, map, errors, first);
+        count = r.count;
+        unmatched = r.unmatched;
+        break;
+      }
+      default:
+        await setStatus("failed", {
+          error: { message: `Report type "${type}" is not supported.` },
+        });
+        return { status: "failed" };
     }
   }
 
   if (count === "waiting") {
-    await setStatus("uploaded", { detected_type: type, error: { practice_mismatch: mismatch, message: "Waiting for the charge detail / 837P file. This file will be read automatically after it." } });
+    await setStatus("uploaded", {
+      detected_type: type,
+      error: {
+        practice_mismatch: mismatch,
+        message:
+          "Waiting for the charge detail / 837P file. This file will be read automatically after it.",
+      },
+    });
     return { status: "waiting", type: type ?? undefined };
   }
-  await setStatus("parsed", { detected_type: type, row_count: count,
-    error: errors.length || unmatched.length || mismatch || overlap.size ? { source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })), practice_mismatch: mismatch, message: errors.length ? `${errors.length} row(s) need attention (download the error list)` : unmatched.length ? "Some providers were not recognized" : undefined,
-      rows: errors.slice(0, 1000), error_count: errors.length, unmatched_providers: unmatched } : null });
-  await db.from("audit_log").insert({ org_id: file.org_id, action: "parse_file", entity: "files", entity_id: fileId });
+  await setStatus("parsed", {
+    detected_type: type,
+    row_count: count,
+    error:
+      errors.length || unmatched.length || mismatch || overlap.size
+        ? {
+            source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })),
+            practice_mismatch: mismatch,
+            message: errors.length
+              ? `${errors.length} row(s) need attention (download the error list)`
+              : unmatched.length
+                ? "Some providers were not recognized"
+                : undefined,
+            rows: errors.slice(0, 1000),
+            error_count: errors.length,
+            unmatched_providers: unmatched,
+          }
+        : null,
+  });
+  await db
+    .from("audit_log")
+    .insert({ org_id: file.org_id, action: "parse_file", entity: "files", entity_id: fileId });
 
   // claims (re)loaded -> re-link payment, 835 and denial files of this org (idempotent upserts)
   if (type === "charge_detail" || type === "837P") {
-    const others = must(await db.from("files").select("id").eq("org_id", file.org_id)
-      .in("detected_type", ["payment_detail", "835", "denial_report"]).in("status", ["uploaded", "failed", "parsed"]), "find payment files") as { id: string }[];
-    for (const w of others) await processFile(db, w.id).catch(() => console.error('RELINK_FAILED'));
+    const others = must(
+      await db
+        .from("files")
+        .select("id")
+        .eq("org_id", file.org_id)
+        .in("detected_type", ["payment_detail", "835", "denial_report"])
+        .in("status", ["uploaded", "failed", "parsed"]),
+      "find payment files",
+    ) as { id: string }[];
+    for (const w of others) await processFile(db, w.id).catch(() => console.error("RELINK_FAILED"));
   }
   return { status: "parsed", rows: count, type: type ?? undefined };
 }
@@ -1086,30 +2018,59 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
 
 /** Processes the practice's waiting files one at a time (oldest first) for up to ~40 s; another request already working returns "queued". */
-export async function drainQueue(db: SupabaseClient, orgId: string, fileId: string, budgetMs = 40_000) {
+export async function drainQueue(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  budgetMs = 40_000,
+) {
   const end = Date.now() + budgetMs;
   let processed = 0;
   while (Date.now() < end) {
-    const next = must(await db.rpc("claim_next_upload_file", { p_org: orgId }), "claim next file") as string | null;
+    const next = must(
+      await db.rpc("claim_next_upload_file", { p_org: orgId }),
+      "claim next file",
+    ) as string | null;
     if (!next) break;
     await processFile(db, next).catch(async () => {
-      console.error('PARSE_FILE_FAILED');
-      await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export and try again." } }).eq("id", next);
+      console.error("PARSE_FILE_FAILED");
+      await db
+        .from("files")
+        .update({
+          status: "failed",
+          error: { message: "We couldn't read this file. Please check the export and try again." },
+        })
+        .eq("id", next);
     });
     processed++;
   }
   const { data } = await db.from("files").select("status").eq("id", fileId).single();
-  return { status: data?.status === "uploaded" ? "queued" : data?.status ?? "queued", processed };
+  return { status: data?.status === "uploaded" ? "queued" : (data?.status ?? "queued"), processed };
 }
 
 /** Polls the practice slot for up to ~40 s; true once this file holds it. */
-export async function waitForSlot(db: SupabaseClient, orgId: string, fileId: string, budgetMs = 40_000, stepMs = 2_000) {
+export async function waitForSlot(
+  db: SupabaseClient,
+  orgId: string,
+  fileId: string,
+  budgetMs = 40_000,
+  stepMs = 2_000,
+) {
   const end = Date.now() + budgetMs;
   for (;;) {
-    if (must(await db.rpc("claim_upload_slot", { p_org: orgId, p_file: fileId }), "claim upload slot") === true) return true;
+    if (
+      must(
+        await db.rpc("claim_upload_slot", { p_org: orgId, p_file: fileId }),
+        "claim upload slot",
+      ) === true
+    )
+      return true;
     if (Date.now() + stepMs > end) return false;
     await new Promise((r) => setTimeout(r, stepMs));
   }
@@ -1120,32 +2081,62 @@ async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const url = Deno.env.get("SUPABASE_URL")!;
   const authHeader = req.headers.get("Authorization") ?? "";
-  const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
+  const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: authHeader } },
+  });
   const { data: u } = await userDb.auth.getUser(authHeader.replace(/^Bearer\s+/i, ""));
   if (!u?.user) return json({ error: "Not signed in" }, 401);
   let fileId: string;
-  try { fileId = (await req.json()).file_id; } catch { return json({ error: "Invalid body" }, 400); }
+  try {
+    fileId = (await req.json()).file_id;
+  } catch {
+    return json({ error: "Invalid body" }, 400);
+  }
   if (!fileId) return json({ error: "file_id is required" }, 400);
-  const { data: visible } = await userDb.from("files").select("id,org_id").eq("id", fileId).maybeSingle();   // RLS check
+  const { data: visible } = await userDb
+    .from("files")
+    .select("id,org_id")
+    .eq("id", fileId)
+    .maybeSingle(); // RLS check
   if (!visible) return json({ error: "File not found" }, 404);
   const { data: myOrg } = await userDb.rpc("my_org_id");
   if (myOrg !== visible.org_id) return json({ error: "Not allowed" }, 403);
 
-  const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const { data: target } = await db.from("files").select("status,error,batch_id").eq("id", fileId).single();
+  const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const { data: target } = await db
+    .from("files")
+    .select("status,error,batch_id")
+    .eq("id", fileId)
+    .single();
   // Batch uploads go through the one-at-a-time practice queue.
-  if (target?.batch_id && target.status === "uploaded" && target.error == null) return json(await drainQueue(db, visible.org_id, fileId));
+  if (target?.batch_id && target.status === "uploaded" && target.error == null)
+    return json(await drainQueue(db, visible.org_id, fileId));
   // Re-reads and mapping wait for the same practice slot, so only one file is read at a time.
-  if (!(await waitForSlot(db, visible.org_id, fileId))) return json({ status: "busy", message: "Another file is being read — try again in a minute." }, 409);
+  if (!(await waitForSlot(db, visible.org_id, fileId)))
+    return json(
+      { status: "busy", message: "Another file is being read — try again in a minute." },
+      409,
+    );
   try {
     const out = await processFile(db, fileId);
-    await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null);   // let waiting batch files continue
+    await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null); // let waiting batch files continue
     return json(out);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
-    console.error('PARSE_FILE_FAILED');
-    await db.from("files").update({ status: "failed", error: { message: "We couldn't read this file. Please check the export and try again." } }).eq("id", fileId);
-    return json({ status: "failed", message: 'File processing failed. Please check your export.' }, 500);
+    console.error("PARSE_FILE_FAILED");
+    await db
+      .from("files")
+      .update({
+        status: "failed",
+        error: { message: "We couldn't read this file. Please check the export and try again." },
+      })
+      .eq("id", fileId);
+    return json(
+      { status: "failed", message: "File processing failed. Please check your export." },
+      500,
+    );
   }
 }
 

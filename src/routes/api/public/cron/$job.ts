@@ -7,17 +7,23 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
     { fn: "daily-jobs", body: { action: "frequent" } },
     { fn: "daily-jobs", body: { action: "hourly" } },
   ],
-  "audit-worker": [{ fn: "audit-worker", body: {} }, { fn: "chart-review", body: { action: "tick" } }],
+  "audit-worker": [
+    { fn: "audit-worker", body: {} },
+    { fn: "chart-review", body: { action: "tick" } },
+  ],
   "connectors-nightly": [{ fn: "connectors", body: { action: "nightly" } }],
   "monthly-leie": [{ fn: "refresh-reference", body: { dataset: "leie" } }],
   "daily-sam": [],
 };
 
 // Reserve saved work; the minute worker advances it without nested requests.
-async function samStep(db: import('@supabase/supabase-js').SupabaseClient) {
-  const { samStart } = await import('@/backend/fns/sam-reference.server');
-  try { return Response.json({ job: 'daily-sam', ...await samStart(db) }, { status: 202 }); }
-  catch { return Response.json({ code: 'SAM_START_FAILED' }, { status: 500 }); }
+async function samStep(db: import("@supabase/supabase-js").SupabaseClient) {
+  const { samStart } = await import("@/backend/fns/sam-reference.server");
+  try {
+    return Response.json({ job: "daily-sam", ...(await samStart(db)) }, { status: 202 });
+  } catch {
+    return Response.json({ code: "SAM_START_FAILED" }, { status: 500 });
+  }
 }
 
 // The exclusion reload: this request only downloads and stages the file; the
@@ -25,9 +31,16 @@ async function samStep(db: import('@supabase/supabase-js').SupabaseClient) {
 // (A chain of nested requests died at the request time limit and left a partial list.)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function leieFailed(db: any) {
-  await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
+  await (
+    await import("@/backend/fns/_shared/ops-events.server")
+  ).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
   const { sendAlert } = await import("@/backend/fns/_shared/alerts.server");
-  await sendAlert(db, "reference_reload_failed", "The OIG exclusion list reload failed; the previous list is still in use.", `reference_reload_failed:${new Date().toISOString().slice(0, 10)}`).catch(() => null);
+  await sendAlert(
+    db,
+    "reference_reload_failed",
+    "The OIG exclusion list reload failed; the previous list is still in use.",
+    `reference_reload_failed:${new Date().toISOString().slice(0, 10)}`,
+  ).catch(() => null);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,8 +52,18 @@ async function leieStep(db: any) {
     return Response.json({ job: "monthly-leie", ...r }, { status: 202 });
   } catch (e) {
     await leieFailed(db);
-    console.log(JSON.stringify({ cron: "monthly-leie", status: "failed", phase: "start", type: e instanceof Error ? e.name : "unknown" }));
-    return Response.json({ job: "monthly-leie", status: "failed", code: "LEIE_RELOAD_FAILED" }, { status: 500 });
+    console.log(
+      JSON.stringify({
+        cron: "monthly-leie",
+        status: "failed",
+        phase: "start",
+        type: e instanceof Error ? e.name : "unknown",
+      }),
+    );
+    return Response.json(
+      { job: "monthly-leie", status: "failed", code: "LEIE_RELOAD_FAILED" },
+      { status: 500 },
+    );
   }
 }
 
@@ -72,12 +95,16 @@ async function handle(request: Request, job: string) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   // The server-only service key is also accepted so the admin Control Center can start a run.
-  const { data: ok } = token === serviceKey ? { data: true } : await db.rpc("cron_token_ok" as never, { p_token: token } as never);
+  const { data: ok } =
+    token === serviceKey
+      ? { data: true }
+      : await db.rpc("cron_token_ok" as never, { p_token: token } as never);
   if (ok !== true) return Response.json({ code: "UNAUTHORIZED" }, { status: 401 });
   if (job === "monthly-leie") {
     // service-key callers may drive one step at a time with {"phase":"advance"}
     const body = token === serviceKey ? await request.json().catch(() => ({})) : {};
-    if ((body as { phase?: string }).phase === "advance") return Response.json({ job: "monthly-leie", step: await leieAdvanceStep(db) });
+    if ((body as { phase?: string }).phase === "advance")
+      return Response.json({ job: "monthly-leie", step: await leieAdvanceStep(db) });
     return leieStep(db);
   }
   if (job === "daily-sam") return samStep(db);
@@ -97,7 +124,14 @@ async function handle(request: Request, job: string) {
       }),
     );
     results[`${s.fn}:${JSON.stringify(s.body)}`] = res.status;
-    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: `${job}/${s.fn}`, duration_ms: Date.now() - started, result: res.status });
+    obs.logLine({
+      kind: "job",
+      request_id: requestId,
+      role: "scheduler",
+      fn: `${job}/${s.fn}`,
+      duration_ms: Date.now() - started,
+      result: res.status,
+    });
   }
 
   console.log(JSON.stringify({ cron: job, results }));
@@ -106,10 +140,28 @@ async function handle(request: Request, job: string) {
     const started = Date.now();
     const { runAlertChecks } = await import("@/backend/fns/_shared/alerts.server");
     const alerts = await runAlertChecks(db).catch(() => ({ ok: false, results: {} }));
-    if (Object.values(alerts.results).includes("sent")) await runFunction("send-email", new Request("http://internal/functions/v1/send-email", { method: "POST", headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" }, body: "{}" }));
-    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/alerts", duration_ms: Date.now() - started, result: alerts.ok ? "ok" : "failed" });
+    if (Object.values(alerts.results).includes("sent"))
+      await runFunction(
+        "send-email",
+        new Request("http://internal/functions/v1/send-email", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+          body: "{}",
+        }),
+      );
+    obs.logLine({
+      kind: "job",
+      request_id: requestId,
+      role: "scheduler",
+      fn: "hourly/alerts",
+      duration_ms: Date.now() - started,
+      result: alerts.ok ? "ok" : "failed",
+    });
   }
-  if (job === "hourly") await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
+  if (job === "hourly")
+    await (
+      await import("@/backend/fns/_shared/ops-events.server")
+    ).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
   return Response.json({ job, results });
 }
 

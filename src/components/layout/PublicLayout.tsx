@@ -25,47 +25,103 @@ export function PublicLayout() {
   const loc = useLocation();
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
-  const [banner, setBanner] = useState(() => { try { return localStorage.getItem("cookie_consent") === null; } catch { return false; } });
+  const [banner, setBanner] = useState(() => {
+    try {
+      return localStorage.getItem("cookie_consent") === null;
+    } catch {
+      return false;
+    }
+  });
   // While the next route's code is still loading, the router keeps the old page mounted.
   // Only switch to the auth/audit shell once the matching route has actually resolved,
   // so the previous page never flashes inside the new frame.
-  const resolvedPath = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname });
+  const resolvedPath = useRouterState({
+    select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname,
+  });
 
-  useEffect(() => { captureUtm(loc.search); loadMarketingTags(loc.pathname); setOpen(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
+  useEffect(() => {
+    captureUtm(loc.search);
+    loadMarketingTags(loc.pathname);
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [loc.pathname, loc.search]);
 
-  const nav = [["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/pricing", "Pricing"], ["/security", "Security"]];
+  const nav = [
+    ["/#how-it-works", "How it works"],
+    ["/sample-report", "Sample report"],
+    ["/pricing", "Pricing"],
+    ["/security", "Security"],
+  ];
   const path = (resolvedPath || loc.pathname).replace(/\/+$/, "") || "/";
   const auth = AUTH_ROUTES.includes(path);
   const bare = BARE_ROUTES.includes(path);
   const document = DOCUMENT_ROUTES.includes(path);
 
   return (
-    <div className={`public-shell flex min-h-dvh flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}>
+    <div
+      className={`public-shell flex min-h-dvh flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}
+    >
       {!bare && (
         <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
             <Brand />
             <nav className="hidden items-center gap-6 md:flex">
-              {nav.map(([to, label]) => <NavLink key={to} to={to} className="text-sm text-slate-600 no-underline hover:text-slate-900">{label}</NavLink>)}
-              <LinkButton to="/login" variant="secondary">Log in</LinkButton>
+              {nav.map(([to, label]) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className="text-sm text-slate-600 no-underline hover:text-slate-900"
+                >
+                  {label}
+                </NavLink>
+              ))}
+              <LinkButton to="/login" variant="secondary">
+                Log in
+              </LinkButton>
               <LinkButton to="/free-audit">Get your free audit</LinkButton>
               <ThemeToggle />
             </nav>
-            <div className="flex items-center gap-1 md:hidden"><ThemeToggle /><Button variant="ghost" onClick={() => setOpen(!open)} aria-label="Menu"><Menu className="h-6 w-6" /></Button></div>
+            <div className="flex items-center gap-1 md:hidden">
+              <ThemeToggle />
+              <Button variant="ghost" onClick={() => setOpen(!open)} aria-label="Menu">
+                <Menu className="h-6 w-6" />
+              </Button>
+            </div>
           </div>
           {open && (
             <nav className="space-y-2 border-t border-slate-100 px-4 py-3 md:hidden">
-              {nav.map(([to, label]) => <Link key={to} to={to} className="block text-sm no-underline text-slate-700">{label}</Link>)}
-              <Link to={session ? "/app" : "/login"} className="block text-sm no-underline text-slate-700">{session ? "My portal" : "Log in"}</Link>
-              <LinkButton to="/free-audit" className="w-full">Get your free audit</LinkButton>
+              {nav.map(([to, label]) => (
+                <Link key={to} to={to} className="block text-sm no-underline text-slate-700">
+                  {label}
+                </Link>
+              ))}
+              <Link
+                to={session ? "/app" : "/login"}
+                className="block text-sm no-underline text-slate-700"
+              >
+                {session ? "My portal" : "Log in"}
+              </Link>
+              <LinkButton to="/free-audit" className="w-full">
+                Get your free audit
+              </LinkButton>
             </nav>
           )}
         </header>
       )}
       {bare && !document && !auth && (
-        <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5"><Brand /></div>
+        <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5">
+          <Brand />
+        </div>
       )}
-      <main className="flex-1">{auth ? <AuthShell bannerOpen={banner}><Outlet /></AuthShell> : <Outlet />}</main>
+      <main className="flex-1">
+        {auth ? (
+          <AuthShell bannerOpen={banner}>
+            <Outlet />
+          </AuthShell>
+        ) : (
+          <Outlet />
+        )}
+      </main>
       {!bare && (
         <footer className="no-print relative overflow-hidden bg-brand-900 text-brand-100">
           <MeshDrift />
@@ -73,47 +129,101 @@ export function PublicLayout() {
             <div>
               <Brand light />
               <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
-                Independent revenue-cycle audits for medical practices — find the money your billing is leaving behind.
+                Independent revenue-cycle audits for medical practices — find the money your billing
+                is leaving behind.
               </p>
             </div>
             <nav aria-label="Product">
               <h3 className="text-sm font-semibold text-white">Product</h3>
               <ul className="mt-4 space-y-2.5">
-                {[["/#how-it-works", "How it works"], ["/sample-report", "Sample report"], ["/pricing", "Pricing"], ["/security", "Security"]].map(([to, label]) => (
-                  <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+                {[
+                  ["/#how-it-works", "How it works"],
+                  ["/sample-report", "Sample report"],
+                  ["/pricing", "Pricing"],
+                  ["/security", "Security"],
+                ].map(([to, label]) => (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      className="no-underline text-brand-200/90 transition hover:text-white"
+                    >
+                      {label}
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </nav>
             <nav aria-label="Legal">
               <h3 className="text-sm font-semibold text-white">Legal</h3>
               <ul className="mt-4 space-y-2.5">
-                {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([to, label]) => (
-                  <li key={to}><Link to={to} className="no-underline text-brand-200/90 transition hover:text-white">{label}</Link></li>
+                {[
+                  ["/privacy", "Privacy"],
+                  ["/terms", "Terms"],
+                ].map(([to, label]) => (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      className="no-underline text-brand-200/90 transition hover:text-white"
+                    >
+                      {label}
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </nav>
             <div>
               <h3 className="text-sm font-semibold text-white">Contact</h3>
               <ul className="mt-4 space-y-2.5">
-                <li><a href={`mailto:${SUPPORT_EMAIL}`} className="no-underline text-brand-200/90 transition hover:text-white">{SUPPORT_EMAIL}</a></li>
+                <li>
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="no-underline text-brand-200/90 transition hover:text-white"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                </li>
               </ul>
-              <LinkButton to="/free-audit" className="mt-5 rounded-full">Get your free audit</LinkButton>
+              <LinkButton to="/free-audit" className="mt-5 rounded-full">
+                Get your free audit
+              </LinkButton>
             </div>
           </div>
           <div className="relative z-[1] border-t border-white/10">
             <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-brand-200/70">
-              © {new Date().getFullYear()} {BRAND_NAME} by UControl Billing. All rights reserved. Screening results, not legal advice.
+              © {new Date().getFullYear()} {BRAND_NAME} by UControl Billing. All rights reserved.
+              Screening results, not legal advice.
             </p>
           </div>
         </footer>
       )}
       {banner && (
-        <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print ${auth ? "auth-banner" : ""}`}>
+        <div
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-4 shadow-lg no-print ${auth ? "auth-banner" : ""}`}
+        >
           <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm md:flex-row md:items-center md:justify-between">
-            <p className="text-slate-600">We use cookies on our marketing pages to measure ads. Never inside the portal, and never with health information.</p>
+            <p className="text-slate-600">
+              We use cookies on our marketing pages to measure ads. Never inside the portal, and
+              never with health information.
+            </p>
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => { setConsent(false); setBanner(false); }}>Decline</Button>
-              <Button onClick={() => { setConsent(true); setBanner(false); loadMarketingTags(loc.pathname); }}>Accept</Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConsent(false);
+                  setBanner(false);
+                }}
+              >
+                Decline
+              </Button>
+              <Button
+                onClick={() => {
+                  setConsent(true);
+                  setBanner(false);
+                  loadMarketingTags(loc.pathname);
+                }}
+              >
+                Accept
+              </Button>
             </div>
           </div>
         </div>

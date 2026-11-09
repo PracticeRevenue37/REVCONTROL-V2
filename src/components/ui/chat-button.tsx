@@ -44,9 +44,25 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     const dashboard = React.useContext(DashboardFlowContext);
-    const flow = dashboard && !asChild && !size?.startsWith('icon') && (!variant || ['default','outline','secondary'].includes(variant)) && props.role !== 'tab' && props.role !== 'switch';
+    const flow =
+      dashboard &&
+      !asChild &&
+      !size?.startsWith("icon") &&
+      (!variant || ["default", "outline", "secondary"].includes(variant)) &&
+      props.role !== "tab" &&
+      props.role !== "switch";
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }), flow && `flow-button flow-${variant === "outline" || variant === "secondary" ? "secondary" : "primary"}`)} ref={ref} {...props}>{flow ? <FlowContent>{children}</FlowContent> : children}</Comp>
+      <Comp
+        className={cn(
+          buttonVariants({ variant, size, className }),
+          flow &&
+            `flow-button flow-${variant === "outline" || variant === "secondary" ? "secondary" : "primary"}`,
+        )}
+        ref={ref}
+        {...props}
+      >
+        {flow ? <FlowContent>{children}</FlowContent> : children}
+      </Comp>
     );
   },
 );

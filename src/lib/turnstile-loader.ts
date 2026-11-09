@@ -25,7 +25,10 @@ export function loadTurnstile(): Promise<void> {
       reject(new Error("turnstile_load"));
     };
     const loaded = () => {
-      if (!window.turnstile) { failed(); return; }
+      if (!window.turnstile) {
+        failed();
+        return;
+      }
       cleanup();
       resolve();
     };
@@ -33,6 +36,8 @@ export function loadTurnstile(): Promise<void> {
     element.addEventListener("load", loaded);
     element.addEventListener("error", failed);
     if (!element.isConnected) document.head.appendChild(element);
-  }).finally(() => { pending = null; });
+  }).finally(() => {
+    pending = null;
+  });
   return pending;
 }

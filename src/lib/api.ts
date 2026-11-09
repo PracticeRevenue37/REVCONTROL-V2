@@ -11,37 +11,97 @@ export function errorText(e: unknown): string {
 }
 
 /** Fire-and-forget: records only the call name and error code (server adds time + org). Never the message. */
-export function reportCallError(source: 'rpc' | 'service' | 'test', fn: string, code: string, stage: CallStage = 'rpc') {
-  void supabase.auth.getSession().then(({ data: s }) => {
-    const token = s.session?.access_token;
-    if (!token) return;
-    return fetch('/api/public/rpc-error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ source, fn, stage, code: fixedCallCode({ code }, 'UNKNOWN') }) });
-  }).catch(() => { /* reporting must never break the page */ });
+export function reportCallError(
+  source: "rpc" | "service" | "test",
+  fn: string,
+  code: string,
+  stage: CallStage = "rpc",
+) {
+  void supabase.auth
+    .getSession()
+    .then(({ data: s }) => {
+      const token = s.session?.access_token;
+      if (!token) return;
+      return fetch("/api/public/rpc-error", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ source, fn, stage, code: fixedCallCode({ code }, "UNKNOWN") }),
+      });
+    })
+    .catch(() => {
+      /* reporting must never break the page */
+    });
 }
 
 export const planLimitText = (msg: string) => msg.replace(/^.*?PLAN_LIMIT:\s*/s, "");
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  if (["contract_activate", "contract_set_benchmark", "scrub_set_policy", "scrub_connection_purpose", "delete_file", "replace_uploaded_files", "admin_set_user_role", "admin_set_setting", "admin_set_org_test", "admin_set_upload_limits", "report_appeal_list", "security_revoke_other_sessions", "admin_reverse_exclusion_confirmation", "admin_cancel_tier2_request"].includes(fn)) await ensureStepUp();
+  if (
+    [
+      "contract_activate",
+      "contract_set_benchmark",
+      "scrub_set_policy",
+      "scrub_connection_purpose",
+      "delete_file",
+      "replace_uploaded_files",
+      "admin_set_user_role",
+      "admin_set_setting",
+      "admin_set_org_test",
+      "admin_set_upload_limits",
+      "report_appeal_list",
+      "security_revoke_other_sessions",
+      "admin_reverse_exclusion_confirmation",
+      "admin_cancel_tier2_request",
+    ].includes(fn)
+  )
+    await ensureStepUp();
   const { data, error } = await supabase.rpc(fn, args ?? {});
-  if (error?.code === 'P0402') throw new Error('This feature is not included in your plan. Open "Unlock more" to see the options.');
+  if (error?.code === "P0402")
+    throw new Error(
+      'This feature is not included in your plan. Open "Unlock more" to see the options.',
+    );
   // Plan limits carry a fixed, plain-language message written by the database (no data values).
-  if (error?.code === 'P0403') throw new Error(planLimitText(error.message));
-  if (error && sessionRefusal(error)) throw Object.assign(new Error('Please sign in again'), { code: fixedCallCode(error, 'SESSION_REQUIRED'), stage: 'rpc' });
-  if (error) reportCallError('rpc', fn, fixedCallCode(error, 'RPC_UNCODED'), 'rpc');
-  if (error) throw Object.assign(new Error(error.code === '42501' ? 'Please verify your identity again or try again later.' : 'Could not complete this request. Please try again.'), { code: fixedCallCode(error, 'RPC_UNCODED'), stage: 'rpc' });
+  if (error?.code === "P0403") throw new Error(planLimitText(error.message));
+  if (error && sessionRefusal(error))
+    throw Object.assign(new Error("Please sign in again"), {
+      code: fixedCallCode(error, "SESSION_REQUIRED"),
+      stage: "rpc",
+    });
+  if (error) reportCallError("rpc", fn, fixedCallCode(error, "RPC_UNCODED"), "rpc");
+  if (error)
+    throw Object.assign(
+      new Error(
+        error.code === "42501"
+          ? "Please verify your identity again or try again later."
+          : "Could not complete this request. Please try again.",
+      ),
+      { code: fixedCallCode(error, "RPC_UNCODED"), stage: "rpc" },
+    );
   return data as T;
 }
 
 async function call(fn: string, body: Record<string, unknown>): Promise<Response> {
-  if (["get-download-url", "manage-users", "staging-data"].includes(fn) || (fn === 'enterprise' && ['configure','key-create','key-revoke'].includes(String(body.action))) || (fn === 'contracts' && ['save','export','localities'].includes(String(body.action))) || (fn === "claim-scrubber" && body?.action === "export") || (fn === "baa-download" && body?.action !== "store") || (fn === "appeals" && body?.action === "download")) await ensureStepUp();
+  if (
+    ["get-download-url", "manage-users", "staging-data"].includes(fn) ||
+    (fn === "enterprise" &&
+      ["configure", "key-create", "key-revoke"].includes(String(body.action))) ||
+    (fn === "contracts" && ["save", "export", "localities"].includes(String(body.action))) ||
+    (fn === "claim-scrubber" && body?.action === "export") ||
+    (fn === "baa-download" && body?.action !== "store") ||
+    (fn === "appeals" && body?.action === "download")
+  )
+    await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();
   const token = s.session?.access_token;
   try {
     return await fetch(`/api/public/fn/${fn}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(body ?? {}),
     });
   } catch {
@@ -53,43 +113,72 @@ async function call(fn: string, body: Record<string, unknown>): Promise<Response
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
   const res = await call(fn, body);
   let data: unknown = null;
-  try { data = await res.json(); } catch { /* empty body */ }
+  try {
+    data = await res.json();
+  } catch {
+    /* empty body */
+  }
   const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
-  const details = data && typeof data === 'object' ? data as { code?: unknown; stage?: unknown } : {};
-  const code = fixedCallCode(details, res.ok ? 'APP_ERROR' : `HTTP_${res.status}`);
-  const stage: CallStage = ['input', 'query', 'server'].includes(String(details.stage)) ? details.stage as CallStage : 'response';
-  if (sessionRefusal({ code, status: res.status })) throw Object.assign(new Error('Please sign in again'), { code, stage });
-  if (!res.ok || err) reportCallError('service', fn, code, stage);
-  if (!res.ok || err) throw Object.assign(new Error(err ?? `Request failed (${res.status})`), { code, stage });
+  const details =
+    data && typeof data === "object" ? (data as { code?: unknown; stage?: unknown }) : {};
+  const code = fixedCallCode(details, res.ok ? "APP_ERROR" : `HTTP_${res.status}`);
+  const stage: CallStage = ["input", "query", "server"].includes(String(details.stage))
+    ? (details.stage as CallStage)
+    : "response";
+  if (sessionRefusal({ code, status: res.status }))
+    throw Object.assign(new Error("Please sign in again"), { code, stage });
+  if (!res.ok || err) reportCallError("service", fn, code, stage);
+  if (!res.ok || err)
+    throw Object.assign(new Error(err ?? `Request failed (${res.status})`), { code, stage });
   return data as T;
 }
 
 /** Opens a protected file: the server checks access live, then returns a 60-second link used immediately. */
-export async function downloadProtected(fn: string, body: Record<string, unknown>, fileName: string) {
+export async function downloadProtected(
+  fn: string,
+  body: Record<string, unknown>,
+  fileName: string,
+) {
   const { url } = await invoke<{ url: string }>(fn, body);
-  const a = document.createElement("a"); a.href = url; a.rel = "noreferrer"; a.download = fileName;
-  document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement("a");
+  a.href = url;
+  a.rel = "noreferrer";
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-120);
 
 /** Opens a server-checked upload batch (file count, total size and daily limit) before anything is stored. */
 export const startUploadBatch = (files: File[]) =>
-  rpc<string>("start_upload_batch", { p_files: files.length, p_bytes: files.reduce((n, f) => n + f.size, 0) });
+  rpc<string>("start_upload_batch", {
+    p_files: files.length,
+    p_bytes: files.reduce((n, f) => n + f.size, 0),
+  });
 
 /** Upload into the batch folder, register the file, then wait while the practice queue reads it (one file at a time). */
-export async function uploadAndParse(orgId: string, file: File, reportType: string, batchId: string) {
-  await securityRequest('upload');
+export async function uploadAndParse(
+  orgId: string,
+  file: File,
+  reportType: string,
+  batchId: string,
+) {
+  await securityRequest("upload");
   const path = `${orgId}/${batchId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const up = await supabase.storage.from("uploads").upload(path, file, { upsert: false });
   if (up.error) throw new Error(errorText(up.error));
   let fileId: string;
   try {
     fileId = await rpc<string>("register_file", {
-      p_storage_path: path, p_original_name: file.name, p_report_type: reportType, p_size_bytes: file.size,
+      p_storage_path: path,
+      p_original_name: file.name,
+      p_report_type: reportType,
+      p_size_bytes: file.size,
     });
   } catch (error) {
-    await supabase.storage.from('uploads').remove([path]);
+    await supabase.storage.from("uploads").remove([path]);
     throw error;
   }
   // shortcut: polls up to ~11 min (stuck files fail at 10 min server-side); status is shown from the files table.

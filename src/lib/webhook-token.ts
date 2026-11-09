@@ -15,9 +15,16 @@ export async function safeEqual(a: string, b: string): Promise<boolean> {
   return diff === 0;
 }
 
-export async function webhookTokenOk(req: Request, secret: string | undefined, now = Date.now()): Promise<boolean> {
+export async function webhookTokenOk(
+  req: Request,
+  secret: string | undefined,
+  now = Date.now(),
+): Promise<boolean> {
   if (!secret) return false;
-  const header = req.headers.get("x-webhook-token") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const header =
+    req.headers.get("x-webhook-token") ??
+    req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
+    "";
   if (header) return safeEqual(header, secret);
   const query = new URL(req.url).searchParams.get("token") ?? "";
   if (query && now < LEGACY_QUERY_UNTIL) return safeEqual(query, secret);

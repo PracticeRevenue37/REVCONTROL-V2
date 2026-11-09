@@ -14,7 +14,15 @@ describe("Tier 2 model-comparison fixture", () => {
     expect(set.encounters.filter((e) => e.expected.em).length).toBe(17);
   });
   it("execution resolves the active chart prompt rather than a hardcoded model", async () => {
-    const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { id: 'synthetic', body: '', model: 'claude-sonnet-4-5', version: 1 } }) };
-    expect((await activePrompt({ from: () => q } as never, 'chart_review'))?.model).toBe('claude-sonnet-4-5');
+    const q = {
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () => ({
+        data: { id: "synthetic", body: "", model: "claude-sonnet-4-5", version: 1 },
+      }),
+    };
+    expect((await activePrompt({ from: () => q } as never, "chart_review"))?.model).toBe(
+      "claude-sonnet-4-5",
+    );
   });
 });

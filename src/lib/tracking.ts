@@ -3,7 +3,16 @@ import { IS_PRODUCTION } from "./app-env";
 
 // PRD 13.6: ad tags load ONLY on public marketing pages and only after cookie consent.
 // UTM parameters and click IDs are captured on landing and sent with the signup.
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "msclkid"];
+const UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+  "gclid",
+  "fbclid",
+  "msclkid",
+];
 export const PUBLIC_TAG_PATHS = ["/", "/free-audit", "/sample-report", "/security"];
 
 /** True when a browser session exists (any signed-in user). Tags never load for signed-in visitors. */
@@ -13,12 +22,20 @@ export function hasSignedInSession(): boolean {
       const k = localStorage.key(i) ?? "";
       if (k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k)) return true;
     }
-  } catch { /* storage blocked: treat as signed out */ }
+  } catch {
+    /* storage blocked: treat as signed out */
+  }
   return false;
 }
 
 /** Tags may load only on the listed public pages, for signed-out visitors, in production, after consent. */
-export function tagsAllowed(pathname: string, signedIn: boolean, consent: boolean, production: boolean, gtmId: string): boolean {
+export function tagsAllowed(
+  pathname: string,
+  signedIn: boolean,
+  consent: boolean,
+  production: boolean,
+  gtmId: string,
+): boolean {
   return production && !!gtmId && consent && !signedIn && PUBLIC_TAG_PATHS.includes(pathname);
 }
 
@@ -26,19 +43,47 @@ export function captureUtm(search: string) {
   const q = new URLSearchParams(search);
   const found = Object.fromEntries(UTM_KEYS.filter((k) => q.get(k)).map((k) => [k, q.get(k)!]));
   if (Object.keys(found).length) {
-    try { localStorage.setItem("utm", JSON.stringify({ ...found, landing_page: location.pathname, captured_at: new Date().toISOString() })); } catch { /* private mode */ }
+    try {
+      localStorage.setItem(
+        "utm",
+        JSON.stringify({
+          ...found,
+          landing_page: location.pathname,
+          captured_at: new Date().toISOString(),
+        }),
+      );
+    } catch {
+      /* private mode */
+    }
   }
 }
 export function storedUtm(): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem("utm") ?? "{}"); } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem("utm") ?? "{}");
+  } catch {
+    return {};
+  }
 }
 
-export const consentGiven = () => { try { return localStorage.getItem("cookie_consent") === "yes"; } catch { return false; } };
-export function setConsent(yes: boolean) { try { localStorage.setItem("cookie_consent", yes ? "yes" : "no"); } catch { /* ignore */ } }
+export const consentGiven = () => {
+  try {
+    return localStorage.getItem("cookie_consent") === "yes";
+  } catch {
+    return false;
+  }
+};
+export function setConsent(yes: boolean) {
+  try {
+    localStorage.setItem("cookie_consent", yes ? "yes" : "no");
+  } catch {
+    /* ignore */
+  }
+}
 
 let loaded = false;
 export function loadMarketingTags(pathname: string) {
-  if (loaded || !tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID)) return;
+  if (loaded || !tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID))
+    return;
   loaded = true;
   const w = window as unknown as { dataLayer: unknown[] };
   w.dataLayer = w.dataLayer || [];
@@ -50,12 +95,15 @@ export function loadMarketingTags(pathname: string) {
 }
 
 /** Tags must never run inside the portal or admin: reload the page without them if they were loaded. */
-export function tagsLoaded() { return loaded || !!(window as unknown as { dataLayer?: unknown }).dataLayer; }
+export function tagsLoaded() {
+  return loaded || !!(window as unknown as { dataLayer?: unknown }).dataLayer;
+}
 
 /** Site-wide guard: on any page where tags are not allowed (signed in, or not a listed public page), reload without them. */
 export function enforceTagScope(pathname: string) {
   if (!tagsLoaded()) return;
-  if (!tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID)) window.location.reload();
+  if (!tagsAllowed(pathname, hasSignedInSession(), consentGiven(), IS_PRODUCTION, GTM_ID))
+    window.location.reload();
 }
 
 export function dropTagsForPrivateArea() {

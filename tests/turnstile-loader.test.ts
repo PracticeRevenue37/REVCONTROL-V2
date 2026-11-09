@@ -10,16 +10,27 @@ function browserStub() {
     createElement: () => {
       const element = Object.assign(new EventTarget(), {
         isConnected: false,
-        remove() { current = null; this.isConnected = false; },
+        remove() {
+          current = null;
+          this.isConnected = false;
+        },
       });
       elements.push(element);
       return element;
     },
-    head: { appendChild: (element: typeof current) => { current = element; if (element) element.isConnected = true; } },
+    head: {
+      appendChild: (element: typeof current) => {
+        current = element;
+        if (element) element.isConnected = true;
+      },
+    },
   });
   return elements;
 }
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("Turnstile script recovery", () => {
   it("reloads a failed script on the next attempt", async () => {
