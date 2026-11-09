@@ -36,6 +36,7 @@ jobs:
         run: |
           bunx vitest run --exclude tests/parsers.test.ts --exclude tests/engine_golden.test.ts --exclude tests/no-client-run-audit.test.ts
           bun test tests/parsers.test.ts tests/no-client-run-audit.test.ts
+          python3 tests/staging_e2e_checks_test.py
 
   database:
     name: Migrations, RLS, audiology and golden engine
@@ -137,10 +138,12 @@ jobs:
               changes: "AI change detection", "ai-regression": "Chart-review AI regression", e2e: "End-to-end journeys (staging)" };
             const icon = (r) => ({ success: "PASS", failure: "FAIL", skipped: "skipped", cancelled: "cancelled" }[r] ?? r);
             const rows = Object.entries(n).map(([k, v]) => `| ${label[k] ?? k} | ${icon(v.result)} |`);
-            const required = ["checks", "database", "changes", "e2e"];
             const promptRequired = n.changes?.outputs?.prompt === "true";
-            const failed = required.some(k => n[k]?.result !== "success") ||
-              (promptRequired ? n["ai-regression"]?.result !== "success" : n["ai-regression"]?.result !== "skipped");
+            function ciPassed(needs, promptRequired) {
+              return ["checks", "database", "e2e", "changes"].every(k => needs[k]?.result === "success") &&
+                (promptRequired ? needs["ai-regression"]?.result === "success" : needs["ai-regression"]?.result === "skipped");
+            }
+            const failed = !ciPassed(n, promptRequired);
             const body = `<!-- revlens-ci -->\n### REVLENS CI: ${failed ? "FAILED" : "passed"}\n| Check | Result |\n|---|---|\n${rows.join("\n")}\n\n` +
               `Details: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await core.summary.addRaw(body).write();
