@@ -1,18 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { X12_NAME, type ConnectionRow, type Connector, type RemoteFile } from "./types";
+import { assertDropFile, dropPrefix, X12_NAME, type ConnectionRow, type Connector, type RemoteFile } from "./types";
+import { MAX_UPLOAD_BYTES } from '@/lib/file-security';
 
 export const DROP_BUCKET = "connector-drop";
 
-/** SFTP drop: a private per-practice folder (<org_id>/inbox/) that an SFTP server writes into. */
+/** Private bucket drop only; a real SFTP transport must be verified separately. */
 export function sftpDrop(db: SupabaseClient, c: ConnectionRow): Connector {
-  const prefix = (c.drop_path ?? `${c.org_id}/inbox/`).replace(/\/$/, "");
   return {
     async test() {
-      if (!prefix.startsWith(c.org_id)) return { ok: false, status: "error", code: "BAD_DROP_PATH" };
+      let prefix: string;
+      try { prefix = dropPrefix(c); } catch { return { ok: false, status: 'error', code: 'BAD_DROP_PATH' }; }
       const { error } = await db.storage.from(DROP_BUCKET).list(prefix, { limit: 1 });
       return error ? { ok: false, status: "error", code: "DROP_UNREACHABLE" } : { ok: true };
     },
     async listNewFiles() {
+      const prefix = dropPrefix(c);
       const out: RemoteFile[] = [];
       for (let offset = 0; offset < 5000; offset += 500) {
         const { data, error } = await db.storage.from(DROP_BUCKET).list(prefix, { limit: 500, offset, sortBy: { column: "name", order: "asc" } });
@@ -27,8 +29,11 @@ export function sftpDrop(db: SupabaseClient, c: ConnectionRow): Connector {
       return out;
     },
     async fetch(f) {
+      const prefix = dropPrefix(c);
+      assertDropFile(prefix, f);
       const { data, error } = await db.storage.from(DROP_BUCKET).download(f.path);
       if (error || !data) throw new Error("DROP_DOWNLOAD_FAILED");
+      if (!data.size || data.size > MAX_UPLOAD_BYTES) throw new Error('FILE_SIZE_REJECTED');
       return new Uint8Array(await data.arrayBuffer());
     },
   };
