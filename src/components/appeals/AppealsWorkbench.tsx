@@ -218,4 +218,32 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       </Modal>
     );
   }
+
+  function LinkRemitModal({ row, onClose }: { row: Row; onClose: () => void }) {
+    const candidates = useAsync(() => invoke<{ remits: { remit_id: string; paid: number; check_date: string | null; check_number: string | null; payer: string }[] }>("appeals", { action: "remit_candidates", appeal_id: row.appeal_id }).then((r) => r.remits), [row.appeal_id]);
+    const [picked, setPicked] = useState<string>("");
+    const link = () => run("link", async () => {
+      await invoke("appeals", { action: "link_remit", appeal_id: row.appeal_id, remit_id: picked });
+      onClose();
+      return "Payment linked. The recovered amount now comes from that 835 line.";
+    });
+    return (
+      <Modal open onClose={onClose} title={`Link remit · claim ${row.claim_ref ?? ""}`}
+        footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button loading={busy === "link"} disabled={!picked} hint={!picked ? "Choose a payment line" : undefined} onClick={link}>Link payment</Button></>}>
+        <Loadable state={candidates}>{(remits) => remits.length === 0 ? (
+          <p className="text-sm">No 835 payment lines for this claim yet. Upload the remittance file first.</p>
+        ) : (
+          <div className="space-y-2 text-sm">
+            <p>Only payment lines for this claim from your own 835 uploads are listed.</p>
+            {remits.map((m) => <label key={m.remit_id} className="flex items-center gap-3 rounded-md border border-slate-200 p-3">
+              <input type="radio" name="remit" value={m.remit_id} checked={picked === m.remit_id} onChange={() => setPicked(m.remit_id)} />
+              <span className="flex-1">{m.payer} · {m.check_date ? date(m.check_date) : "No date"}{m.check_number ? ` · Check ${m.check_number}` : ""}</span>
+              <span className="font-medium">{usdCents(m.paid)}</span>
+            </label>)}
+          </div>
+        )}</Loadable>
+      </Modal>
+    );
+  }
 }
