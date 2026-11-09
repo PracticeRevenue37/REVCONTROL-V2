@@ -10,13 +10,13 @@ export const Route = createFileRoute("/_public/sample-report/")({
       {
         name: "description",
         content:
-          "REVLENS: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
+          "Explore the REVLENS sample RCM and A/R audit, with fictional findings, scorecards and estimated opportunities.",
       },
       { property: "og:title", content: "Sample RCM & A/R Audit · REVLENS" },
       {
         property: "og:description",
         content:
-          "REVLENS: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
+          "Explore the REVLENS sample RCM and A/R audit, with fictional findings, scorecards and estimated opportunities.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
