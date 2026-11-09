@@ -5,7 +5,6 @@
 //
 // Env: STAGING_SUPABASE_URL, STAGING_SERVICE_ROLE_KEY (read prompt_versions only), ANTHROPIC_API_KEY,
 //      PROMPT_VERSION_ID and tests/fixtures/chart-review-candidate.json for prompt changes.
-import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -30,7 +29,7 @@ const { data: staging, error: stagingError } = await db.from("engine_settings").
 if (stagingError || staging?.value !== true) { console.error("BLOCKED: AI target is not verified staging"); process.exit(1); }
 // A changed prompt must be explicitly staged as a candidate, never silently test the old active prompt.
 if (env("REQUIRE_CANDIDATE_PROMPT") === "1" && !env("PROMPT_VERSION_ID")) { console.error("BLOCKED: candidate PROMPT_VERSION_ID required for changed chart prompt"); process.exit(1); }
-const model = DEFAULT_ANTHROPIC_MODEL;
+const model = prompt.model;
 const promptBody = prompt.body;
 if (env("REQUIRE_CANDIDATE_PROMPT") === "1") {
   let candidate: { body?: string; model?: string };
