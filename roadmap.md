@@ -1,4 +1,5 @@
 # Current request
+- [ ] Review uploaded Recovery Autopilot Quick Wins spec after Claude repair; show scoped tables/pages/tests plan and wait for go before implementation or backup-gated database work.
 - [ ] Nov 9 Claude repair: shared current model and admin synthetic connection check; replace key securely (form cancelled); synthetic/full tests and UI verification; no publication or database changes.
 - [ ] Nov 9 email verification: health OK/100%; template scan 18/18 plus all-current-template scan 21/21; full suite 558 passed/9 skipped. Provider/From, provider-dashboard SPF/DKIM/DMARC and hosted sign-in sender blocked on unavailable provider/configuration read access; Gmail removal not complete. Project record updated without falsely closing the item; no sending/settings/database changes/publish.
 - [x] Nov 6: start_chart_review AI-health refusal + Not available/Undo activity log (0122/source 0123, tests); OCR accuracy test on 20 synthetic scans (docs/OCR_ACCURACY_2026-11-06.md). OCR service not built; not published.
