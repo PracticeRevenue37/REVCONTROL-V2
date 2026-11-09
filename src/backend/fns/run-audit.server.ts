@@ -24,6 +24,8 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-error.server";
+import { computeQuickWins, quickWinsPayload } from "@/lib/quick-wins";
+import type { Finding } from "@/types";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;

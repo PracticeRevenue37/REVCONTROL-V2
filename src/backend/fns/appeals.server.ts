@@ -103,6 +103,24 @@ export async function handleAppeals(request: Request): Promise<Response> {
     return reply({ ok: true, ai, note: note ?? null });
   }
 
+  // Recovery Autopilot: list the practice's 835 payment lines that match this appeal's claim line.
+  if (body?.action === 'remit_candidates') {
+    const id = body.appeal_id;
+    if (typeof id !== 'string' || !UUID.test(id)) return reply({ error: 'Invalid request.' }, 400);
+    const list = await auth.db.rpc('appeal_remit_candidates', { p_appeal: id } as never);
+    if (list.error) return reply({ error: 'Not allowed.' }, 403);
+    return reply({ ok: true, remits: list.data });
+  }
+
+  // Recovery Autopilot: link one 835 payment line as the only proof of recovered dollars.
+  if (body?.action === 'link_remit') {
+    const id = body.appeal_id, remit = (body as { remit_id?: string }).remit_id;
+    if (typeof id !== 'string' || !UUID.test(id) || typeof remit !== 'string' || !UUID.test(remit)) return reply({ error: 'Invalid request.' }, 400);
+    const linked = await auth.db.rpc('appeal_link_remit', { p_appeal: id, p_remit: remit } as never);
+    if (linked.error) return reply({ error: 'That payment could not be linked to this appeal.' }, 422);
+    return reply({ ok: true });
+  }
+
   if (body?.action === 'download') {
     const ids = Array.isArray(body.appeal_ids) ? body.appeal_ids : [];
     if (!ids.length || ids.length > 100 || !ids.every((i) => typeof i === 'string' && UUID.test(i))) return reply({ error: 'Invalid request.' }, 400);
