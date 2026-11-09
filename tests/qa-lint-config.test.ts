@@ -6,7 +6,9 @@ import { ESLint } from "eslint";
 it("ESLint uses the exact project Prettier options without disabling the rule", async () => {
   const config = await new ESLint().calculateConfigForFile("src/lib/api.ts");
   expect(config.rules["prettier/prettier"]).toEqual([
-    2, JSON.parse(readFileSync(".prettierrc", "utf8")), { usePrettierrc: true },
+    2,
+    JSON.parse(readFileSync(".prettierrc", "utf8")),
+    { usePrettierrc: true },
   ]);
 });
 
@@ -18,7 +20,8 @@ it("browser sources do not invoke the server-only retirement function", () => {
       const path = resolve(folder, entry.name);
       if (entry.isDirectory()) scan(path);
       else if (/\.[jt]sx?$/.test(path) && !path.includes("/routes/api/")) {
-        if (/\brpc\s*\(\s*["']ai_model_retirements["']/.test(readFileSync(path, "utf8"))) calls.push(path);
+        if (/\brpc\s*\(\s*["']ai_model_retirements["']/.test(readFileSync(path, "utf8")))
+          calls.push(path);
       }
     }
   };

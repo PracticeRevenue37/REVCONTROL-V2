@@ -35,12 +35,18 @@ it("download exceptions become fixed acquisition codes after owned cleanup", asy
 it("a small-list hold preserves staged rows and remains eligible for admin review after two hours", async () => {
   const remove = vi.fn();
   const rpc = vi.fn(async (fn: string) => ({
-    data: fn === "ref_reload_claim" ? {
-      id: "synthetic-run", status: "running", version: "SYNTHETIC",
-      processed_rows: 89, source_total: 89,
-      started_at: new Date(Date.now() - 3 * 3600000).toISOString(),
-      error_code: "LEIE_LIST_TOO_SMALL",
-    } : null,
+    data:
+      fn === "ref_reload_claim"
+        ? {
+            id: "synthetic-run",
+            status: "running",
+            version: "SYNTHETIC",
+            processed_rows: 89,
+            source_total: 89,
+            started_at: new Date(Date.now() - 3 * 3600000).toISOString(),
+            error_code: "LEIE_LIST_TOO_SMALL",
+          }
+        : null,
     error: null,
   }));
   const db = { rpc, from: remove, storage: { from: remove } };
