@@ -1,5 +1,6 @@
 # Current request
-- [ ] Review uploaded Recovery Autopilot Quick Wins spec after Claude repair; show scoped tables/pages/tests plan and wait for go before implementation or backup-gated database work.
+- [x] Review Recovery Autopilot Quick Wins spec and approve compatible plan: existing appeal/835 loop reused; no engine feedback/manual recovery dollars/CRM expansion.
+- [ ] Build approved Quick Wins/Recovery presentation: blocked before database changes because report_free_view explicitly drops new summary fields; needs backup done, complete additive SQL shown, then separate go. No new ledger tables or RLS/engine edits.
 - [x] Nov 9 Claude repair code: shared model and default-OFF admin synthetic connection check; 581 tests passed/9 skipped, synthetic 390/1024/1440 light/dark/system UI verified; no migrations or publication.
 - [ ] Claude live acceptance: secure key replacement cancelled; connection/model-quality checks await new vault key and approved flag activation. Database golden/isolation checks require disposable CI target; no live substitute.
 - [ ] Nov 9 email verification: health OK/100%; template scan 18/18 plus all-current-template scan 21/21; full suite 558 passed/9 skipped. Provider/From, provider-dashboard SPF/DKIM/DMARC and hosted sign-in sender blocked on unavailable provider/configuration read access; Gmail removal not complete. Project record updated without falsely closing the item; no sending/settings/database changes/publish.
