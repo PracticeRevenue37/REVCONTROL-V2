@@ -21,6 +21,11 @@ export default function Prompts() {
     return data as Pv[];
   }, []);
   const stats = useAsync(() => rpc<Stats>("qa_agreement_stats"), []);
+  const retirements = useAsync(async () => {
+    const r = await supabase.from('engine_settings').select('value').eq('key', 'ai.model_retirements').maybeSingle();
+    if (r.error) throw r.error;
+    return (r.data?.value ?? {}) as Record<string, string>;
+  }, []);
   const learning=useAsync(()=>rpc<Learning[]>("qa_prompt_learning"),[]);
   const regressions=useAsync(async()=>{const r=await supabase.from("prompt_regressions").select("*").order("created_at",{ascending:false});if(r.error)throw r.error;return r.data as Regression[];},[]);
   const [edit, setEdit] = useState<{ task: string; body: string; model: string; activate: boolean } | null>(null);
@@ -58,6 +63,7 @@ export default function Prompts() {
       {connectionFlag.data === true && <div className="mb-5"><Button variant="secondary" onClick={() => { setConnection(null); setCode(''); setTestOpen(true); }}><PlugZap size={16} aria-hidden="true" />Test connection</Button></div>}
       {connection && <div role="status" className="mb-5"><Alert kind={connection.ok ? 'info' : 'error'}>{connection.message}</Alert></div>}
       {err&&<Alert kind="error">{err}</Alert>}
+      {pv.data?.filter(p => p.is_active && !retirements.data?.[p.model]).map(p => <Alert key={p.id} kind="error">{p.model} ({p.task === 'narrative' ? 'report summary' : 'chart review'}): retirement date unknown. Confirm the date before relying on retirement alerts.</Alert>)}
       <Loadable state={pv}>{(rows) => (
         <div className="space-y-6">
           {["chart_review", "narrative"].map((task) => (
