@@ -112,7 +112,7 @@ export function buildRcmReport(p: ReportPayload, appendix: RcmAppendix = { denia
 
   // 5. Team gaps
   const gaps = teamGaps(p);
-  add("Team gaps", "WHERE THE PROCESS BREAKS", "Gaps by team", gaps.length ? gaps.map((g) => ({ kind: "team", value: g.label, detail: g.headline, extra: [g.evidence.join(" · ") + (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : ""), "Owner totals include unrecoverable items; opportunity total excludes them."] })) : [na()]);
+  add("Team gaps", "WHERE THE PROCESS BREAKS", "Gaps by team", gaps.length ? gaps.map((g) => ({ kind: "team", value: g.label, detail: g.headline, extra: [g.evidence.join(" · ") + (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : "") + " Owner totals include unrecoverable items; opportunity total excludes them."] })) : [na()]);
 
   // 6. Executive summary
   const nar = p.narrative;
