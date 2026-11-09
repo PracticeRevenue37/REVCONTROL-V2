@@ -1053,16 +1053,14 @@ function chargeRowsToClaims(
       });
     }
     const units = parseFloat(get(r, "units") || "1");
-    claims
-      .get(key)!
-      .lines.push({
-        line_no: lineNo,
-        cpt,
-        modifiers: splitCodes(get(r, "modifiers")),
-        units: Number.isFinite(units) ? units : 1,
-        icd10: normIcd(get(r, "icd10")),
-        charge,
-      });
+    claims.get(key)!.lines.push({
+      line_no: lineNo,
+      cpt,
+      modifiers: splitCodes(get(r, "modifiers")),
+      units: Number.isFinite(units) ? units : 1,
+      icd10: normIcd(get(r, "icd10")),
+      charge,
+    });
   });
   return [...claims.values()];
 }
@@ -1592,13 +1590,7 @@ export async function processFile(
   fileId: string,
 ): Promise<{ status: string; rows?: number; type?: string }> {
   const file = must(
-    await db
-      .from("files")
-      .select(
-        "*",
-      )
-      .eq("id", fileId)
-      .single(),
+    await db.from("files").select("*").eq("id", fileId).single(),
     "load file",
   ) as FileRow;
   if (!activeUpload(file)) throw new Error("FILE_ARCHIVED");

@@ -249,7 +249,9 @@ function RetentionSetting() {
   const [days, setDays] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const save = async () => {
-    setMessage("The 90-day policy needs approved SQL and a reviewed dry-run before it can be saved.");
+    setMessage(
+      "The 90-day policy needs approved SQL and a reviewed dry-run before it can be saved.",
+    );
   };
   return (
     <Card title="Data retention">
@@ -267,7 +269,11 @@ function RetentionSetting() {
         </label>
         <Button onClick={save}>Review retention period</Button>
       </div>
-      <p className="text-sm">Approved policy: {RETENTION_DAYS} days. Current configuration: {state.data == null ? "unavailable" : `${state.data} days`}. Automatic deletion is paused in this preview to protect financial history.</p>
+      <p className="text-sm">
+        Approved policy: {RETENTION_DAYS} days. Current configuration:{" "}
+        {state.data == null ? "unavailable" : `${state.data} days`}. Automatic deletion is paused in
+        this preview to protect financial history.
+      </p>
       {message && <Alert kind="info">{message}</Alert>}
     </Card>
   );

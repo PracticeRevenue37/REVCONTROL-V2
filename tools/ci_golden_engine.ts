@@ -134,12 +134,37 @@ if (lines.error || claims.error) throw new Error("Golden counts request failed")
 const counts = { claims: claims.count, claim_lines: lines.count };
 // Fixed clock must be verified through the SQL connection; never replace engine current_date in source.
 const dbUrl = env("CI_GOLDEN_DATABASE_URL");
-if (!/^postgres(ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\//.test(dbUrl)) throw new Error("GOLDEN_CLOCK_BLOCKED: isolated SQL connection required");
-const dbDate = execFileSync("psql",[dbUrl,"-X","-A","-t","-c","select current_date::text"],{encoding:"utf8"}).trim();
-if (dbDate !== golden.as_of) throw new Error("GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed");
-const metrics = must(await admin.from("engine_jobs").select("engine,metrics").eq("run_id",runId),"engine observations") as {engine:string;metrics:unknown}[];
-const providerLines = JSON.parse(execFileSync("psql",[dbUrl,"-X","-A","-t","-c",`select coalesce(jsonb_object_agg(full_name,n),'{}') from (select p.full_name,count(*) n from public.claim_lines l join public.claims c on c.id=l.claim_id join public.providers p on p.id=c.provider_id where l.org_id='${orgId}'::uuid group by p.full_name) s`],{encoding:"utf8"}).trim());
-const observed: GoldenObservations = {providerLines,engines:Object.fromEntries(metrics.map(m=>[m.engine,m.metrics]))};
+if (!/^postgres(ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\//.test(dbUrl))
+  throw new Error("GOLDEN_CLOCK_BLOCKED: isolated SQL connection required");
+const dbDate = execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", "select current_date::text"], {
+  encoding: "utf8",
+}).trim();
+if (dbDate !== golden.as_of)
+  throw new Error(
+    "GOLDEN_CLOCK_BLOCKED: database date does not match golden as_of; no fixed-clock pass claimed",
+  );
+const metrics = must(
+  await admin.from("engine_jobs").select("engine,metrics").eq("run_id", runId),
+  "engine observations",
+) as { engine: string; metrics: unknown }[];
+const providerLines = JSON.parse(
+  execFileSync(
+    "psql",
+    [
+      dbUrl,
+      "-X",
+      "-A",
+      "-t",
+      "-c",
+      `select coalesce(jsonb_object_agg(full_name,n),'{}') from (select p.full_name,count(*) n from public.claim_lines l join public.claims c on c.id=l.claim_id join public.providers p on p.id=c.provider_id where l.org_id='${orgId}'::uuid group by p.full_name) s`,
+    ],
+    { encoding: "utf8" },
+  ).trim(),
+);
+const observed: GoldenObservations = {
+  providerLines,
+  engines: Object.fromEntries(metrics.map((m) => [m.engine, m.metrics])),
+};
 const results = compareGolden(payload, golden, counts, observed);
 for (const r of results)
   console.log(
