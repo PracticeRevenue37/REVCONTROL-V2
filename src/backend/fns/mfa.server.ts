@@ -114,15 +114,13 @@ const hashCode = (userId: string, c: string) => securityHash(`recovery:${userId}
 
 async function log(actor: string, action: string, entityId?: string, orgId?: string | null) {
   const db = await admin();
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: actor,
-      action,
-      entity: "mfa",
-      entity_id: entityId ?? null,
-      org_id: orgId ?? null,
-    });
+  await db.from("audit_log").insert({
+    actor_id: actor,
+    action,
+    entity: "mfa",
+    entity_id: entityId ?? null,
+    org_id: orgId ?? null,
+  });
 }
 async function securityEmail(
   userId: string,
@@ -176,24 +174,20 @@ export async function handleMfa(request: Request) {
         .maybeSingle();
       if (!prof) return json({ error: "User not found" }, 404);
       // One-time approval (2 min) so the staff-MFA watcher treats this removal as approved.
-      const approval = await db
-        .from("mfa_reset_approvals" as never)
-        .upsert({
-          user_id: target,
-          approved_by: auth.user.id,
-          expires_at: new Date(Date.now() + 120_000).toISOString(),
-        } as never);
+      const approval = await db.from("mfa_reset_approvals" as never).upsert({
+        user_id: target,
+        approved_by: auth.user.id,
+        expires_at: new Date(Date.now() + 120_000).toISOString(),
+      } as never);
       if (approval.error) return safeSecurityError(503);
       let cleanupFailed = false;
       try {
         await removeAllFactors(target);
-        const state = await db
-          .from("staff_mfa_state" as never)
-          .upsert({
-            user_id: target,
-            had_verified: false,
-            updated_at: new Date().toISOString(),
-          } as never);
+        const state = await db.from("staff_mfa_state" as never).upsert({
+          user_id: target,
+          had_verified: false,
+          updated_at: new Date().toISOString(),
+        } as never);
         if (state.error) throw new Error("MFA_STATE");
       } finally {
         // Cleanup must not replace a factor-reset failure with its own error.
@@ -273,15 +267,13 @@ export async function handleMfa(request: Request) {
       if (!f?.factors.some((x) => x.id === s.id && x.status !== "verified"))
         return json({ error: "Invalid setup" }, 400);
       const payload = await encrypt(JSON.stringify({ id: s.id, qr: s.qr, secret: s.secret }));
-      await db
-        .from("mfa_pending_setups")
-        .upsert({
-          user_id: uid,
-          factor_id: s.id,
-          payload_enc: payload,
-          created_at: new Date().toISOString(),
-          expires_at: new Date(Date.now() + PENDING_SETUP_MS).toISOString(),
-        });
+      await db.from("mfa_pending_setups").upsert({
+        user_id: uid,
+        factor_id: s.id,
+        payload_enc: payload,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + PENDING_SETUP_MS).toISOString(),
+      });
       return json({ ok: true });
     }
     if (action === "pending_clear") {
@@ -337,13 +329,11 @@ export async function handleMfa(request: Request) {
         await db2.auth.admin.mfa.deleteFactor({ id: f.id, userId: uid });
       await db2.from("mfa_pending_setups").delete().eq("user_id", uid);
       // Recovery-code use is an approved removal; staff must set up a new authenticator.
-      await db2
-        .from("staff_mfa_state" as never)
-        .upsert({
-          user_id: uid,
-          had_verified: false,
-          updated_at: new Date().toISOString(),
-        } as never);
+      await db2.from("staff_mfa_state" as never).upsert({
+        user_id: uid,
+        had_verified: false,
+        updated_at: new Date().toISOString(),
+      } as never);
       await log(uid, "mfa_recovery_code_login", uid, me.orgId);
       await securityEmail(uid, "mfa_recovery_used", me.orgId);
       return json({ ok: true, setup_required: isStaffRole(me.role as never) });
