@@ -75,6 +75,11 @@ export default function Prompts() {
     return data as Pv[];
   }, []);
   const stats = useAsync(() => rpc<Stats>("qa_agreement_stats"), []);
+  const summaryTests = useAsync(async () => {
+    const r = await supabase.from('summary_prompt_tests').select('prompt_version_id,working_key,checked_cases,failed_cases,created_at').order('created_at', { ascending: false });
+    if (r.error) throw r.error;
+    return r.data as { prompt_version_id: string; working_key: boolean; checked_cases: number; failed_cases: number }[];
+  }, []);
   const retirements = useAsync(async () => {
     const r = await supabase
       .from("engine_settings")
@@ -274,7 +279,7 @@ export default function Prompts() {
                         !r.is_active && (
                           <Button
                             disabled={
-                              !regressions.data?.some(
+                              r.task === 'narrative' ? !summaryTests.data?.some(x => x.prompt_version_id === r.id && x.working_key && x.checked_cases > 0 && x.failed_cases === 0) : !regressions.data?.some(
                                 (x) =>
                                   x.prompt_version_id === r.id &&
                                   x.status === "complete" &&
@@ -285,7 +290,7 @@ export default function Prompts() {
                                   (100 * x.procedure_correct) / x.procedure_total >= 95,
                               )
                             }
-                            hint="Pass the prompt check first (E/M 90%, procedures 95%)"
+                            hint={r.task === 'narrative' ? 'A trusted passing summary test with a working key is required' : 'Pass the prompt check first (E/M 90%, procedures 95%)'}
                             variant="ghost"
                             className="!py-1"
                             onClick={() => activate(r.id)}
