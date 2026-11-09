@@ -1,5 +1,6 @@
-export const PRODUCT_FLAGS = ['report_history', 'status_page', 'release_notes', 'feedback', 'billing', 'ai_connection_test'] as const;
-export const productFlagDefaultOn = (name: string) => !['billing', 'ai_connection_test'].includes(name);
+export const PRODUCT_FLAGS = ['report_history', 'status_page', 'release_notes', 'feedback', 'billing', 'ai_connection_test',
+  'quick_wins', 'recovery_autopilot', 'overturn_rate_suggestions'] as const;
+export const productFlagDefaultOn = (name: string) => !['billing', 'ai_connection_test', 'quick_wins', 'recovery_autopilot', 'overturn_rate_suggestions'].includes(name);
 export type ProductFlag = typeof PRODUCT_FLAGS[number];
 export type FeatureFlag = { flag: string; enabled: boolean; rollout_percent: number; organization_allow_list: string[] };
 export type Incident = { id: string; component: string; note: string; status: 'investigating' | 'monitoring' | 'resolved'; created_at: string };
