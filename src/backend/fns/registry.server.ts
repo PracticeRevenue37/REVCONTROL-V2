@@ -27,6 +27,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "staging-data": () => import("./staging-data.server"),
   "start-audit": () => import("./start-audit.server"),
   tier2: () => import("./tier2.server"),
+  "file-removal": () => import("./file-removal.server"),
 };
 
 export async function runFunction(name: string, req: Request): Promise<Response> {

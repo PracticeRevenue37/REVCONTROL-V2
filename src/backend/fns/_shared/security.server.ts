@@ -40,16 +40,16 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   return !error && data === true;
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
-  const protectedServices = ['plan-interest','enterprise','contracts','claim-scrubber','appeals','connectors','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey'];
+  const protectedServices = ['plan-interest','enterprise','contracts','claim-scrubber','appeals','connectors','get-download-url','manage-users','parse-file','chart-review','audit-action','start-audit','tier2','crm-sync','baa-download','email-test','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','staging-data','phi-rekey','file-removal'];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  const systemServices = ['connectors','parse-file','chart-review','audit-action','crm-sync','daily-jobs','refresh-reference','send-email','run-audit','audit-worker'];
+  const systemServices = ['connectors','parse-file','chart-review','audit-action','crm-sync','daily-jobs','refresh-reference','send-email','run-audit','audit-worker','file-removal'];
   if (systemServices.includes(name) && process.env['SUPABASE_SERVICE_ROLE_KEY'] && token === process.env['SUPABASE_SERVICE_ROLE_KEY']) return null;
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
-  if (name === 'run-audit' || name === 'audit-worker') return safeSecurityError(403);
+  if (name === 'run-audit' || name === 'audit-worker' || name === 'file-removal') return safeSecurityError(403);
   // Plan-gated services: checked against the admin feature grid (staff always pass inside plan_allows).
   const feature = ({ contracts: 'contracts', 'claim-scrubber': 'claim_scrubber', appeals: 'appeals', connectors: 'connections' } as Record<string, string>)[name];
   if (feature) {
