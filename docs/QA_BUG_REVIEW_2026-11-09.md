@@ -35,4 +35,10 @@ Missing appeals/payment metadata cannot be reconstructed from log entity IDs alo
 ## Tests / limitations
 Focused synthetic unit tests and18 report browser cases (390/1024/1440 × light/dark/system × missing/waiting-notes) passed; screenshots reviewed. Browser responses were intercepted, not genuine database permissions or persistence. Full final-suite counts are recorded after rerun below. Disposable golden/RLS/staging unavailable (no Docker/Podman); never retargeted to shared Summit.
 
+Final suites: **648 passed / 4 skipped / 0 failed** (Vitest630, Bun6, Python6, Node6). Five database golden cases excluded; disposable golden/RLS and genuine AI/owner persistence NOT RUN. Final preview compilation: build OK. A first browser command exceeded its wait; bounded rerun passed18/18. No failed acceptance represented as passed.
+
+Files touched: `src/lib/{product-operations,monitoring,enterprise,ai-connection}.ts`; `src/lib/admin/control-center.ts`; `src/pages/portal/{Report,Audits,Dashboard,Enterprise,Tier2Sample}.tsx`; `src/pages/public/Home.tsx`; `src/components/{layout/PortalLayout,monitoring/Trends,recovery/RecoveryLedger,upload/UploadCenter,admin/ControlCenter}.tsx`; `src/backend/fns/{enterprise,admin-control,refresh-reference}.server.ts`; `src/backend/fns/_shared/health.server.ts`; `src/backend/AGENTS.md`; `tests/{qa-report-safeguards,enterprise-key-mfa,reference-reload,tier2-note-intake}.test.ts`; this review/proposedSQL, `docs/PROJECT_RECORD.md` and `roadmap.md`. Browser script/screenshots are temporary under /tmp/browser/qa-bugs.
+
+No theme/global CSS/Tailwind/shared UI files changed. Route metadata on affected content pages inspected; homepage is the existing pathless public index, not a placeholder.
+
 SQL file is a proposal outside migrations. **Applied migrations: none.** No secrets requested, no AI disclosure, no report published, no switch activated.
