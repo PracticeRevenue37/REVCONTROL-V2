@@ -35,7 +35,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
                 <div><div className="font-medium text-slate-800">{f.title}</div>{f.fix && <div className="text-sm text-slate-500">Fix: {f.fix}</div>}</div></div>
               <div className="flex flex-none items-center gap-2">
                 <SeverityBadge severity={f.severity} />
-                {Number(f.dollar_impact) > 0 && <span className="font-semibold text-brand-800">{usd(f.dollar_impact)}</span>}
+                {Number(f.dollar_impact) > 0 && <span className="font-semibold text-brand-800">{f.engine === "denials" ? "Estimate " : ""}{usd(f.dollar_impact)}</span>}
               </div>
             </li>
           ))}
@@ -61,7 +61,8 @@ export function Disclaimer({ text }: { text: string }) {
 
 /** Quick Wins: up to five deterministic fixes from the findings. Free reports show titles + count only. */
 function QuickWins({ p }: { p: ReportPayload }) {
-  const qw = p.quick_wins!;
+  const qw = p.quick_wins;
+  if (!qw) return null;
   const detailed = qw.items.some((w) => typeof w.dollar_impact === "number");
   return (
     <Section title={`Quick wins (${qw.count})`}>
@@ -72,11 +73,11 @@ function QuickWins({ p }: { p: ReportPayload }) {
               <div><div className="font-medium text-slate-800">{w.title}</div>
                 {w.category && <div className="text-xs text-slate-500">{w.category.replace(/_/g, " ")}</div>}
                 {w.fix && <div className="text-sm text-slate-500">Fix: {w.fix}</div>}</div></div>
-            {detailed && Number(w.dollar_impact) > 0 && <span className="flex-none font-semibold text-brand-800">{usd(w.dollar_impact!)}</span>}
+            {detailed && typeof w.dollar_impact === "number" && w.dollar_impact > 0 && <span className="flex-none font-semibold text-brand-800">Estimate {usd(w.dollar_impact)}</span>}
           </li>
         ))}
       </ol>
-      {!detailed && <p className="mt-2 text-sm text-slate-500">Amounts and the claim-level detail for these quick wins are included in the full report on a paid plan.</p>}
+      {!detailed && <p className="mt-2 text-sm text-slate-500">Estimated amounts and the claim-level detail for these screening quick wins are included in the full report on a paid plan.</p>}
     </Section>
   );
 }
@@ -95,7 +96,7 @@ function MoneyMap({ buckets }: { buckets: [string, number][] }) {
           <li key={k} className="flex items-start gap-2 rounded-md border border-line p-3">
             <span className={`mt-1.5 h-3 w-3 flex-none rounded-sm ${MAP_COLORS[i % MAP_COLORS.length]}`} />
             <div className="min-w-0"><div className="text-sm text-ink-muted">{BUCKET_LABEL[k] ?? k} · {Math.round((Number(v) / total) * 100)}%</div>
-              <div className="tabular font-serif text-xl font-semibold text-brand-800">{usd(v)}</div></div>
+              <div className="tabular font-serif text-xl font-semibold text-brand-800">Estimate {usd(v)}</div></div>
           </li>
         ))}
       </ul>
@@ -112,7 +113,7 @@ function FixFirst({ findings }: { findings: Finding[] }) {
         {findings.map((f) => (
           <div key={f.id} className="flex flex-col rounded-lg border border-line border-t-4 border-t-accent-500 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2"><SeverityBadge severity={f.severity} />
-              {Number(f.dollar_impact) > 0 && <span className="tabular font-serif text-lg font-semibold text-accent-700">{usd(f.dollar_impact)}</span>}</div>
+              {Number(f.dollar_impact) > 0 && <span className="tabular font-serif text-lg font-semibold text-accent-700">{f.engine === "denials" ? "Estimate " : ""}{usd(f.dollar_impact)}</span>}</div>
             <div className="mt-2 font-semibold text-ink-heading">{f.title}</div>
             {(f.fix || f.detail) && <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{f.fix ?? f.detail}</p>}
             <div className="mt-auto pt-3 text-sm font-medium text-brand-700">Owner: {TEAM_LABEL[teamOf(f)]}</div>

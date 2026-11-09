@@ -10,7 +10,7 @@ export function TeamGaps({ p }: { p: ReportPayload }) {
   const open = gaps.filter((g) => g.count > 0).length;
   return (
     <Section title={open >= 3 ? "This is not an effort problem. It is an ownership problem." : "Where the process breaks"}
-      subtitle="The same issues come back when the hand-offs between front desk, charge entry, coding, billing and management are not owned. Each finding is assigned to the team that can fix it.">
+      subtitle="The same issues come back when the hand-offs between front desk, charge entry, coding, billing and management are not owned. Each finding is assigned to the team that can fix it. Owner totals include unrecoverable items; opportunity total excludes them.">
       <div className="divide-y divide-slate-200 border-y border-slate-200">
         {gaps.map((g) => (
           <div key={g.team} className="report-section grid gap-3 py-5 md:grid-cols-[220px_1fr]">
@@ -19,7 +19,7 @@ export function TeamGaps({ p }: { p: ReportPayload }) {
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                 {g.worst ? <SeverityBadge severity={g.worst} /> : <span className="text-emerald-700">No issues</span>}
                 {g.count > 0 && <span className="text-slate-500">{g.count} finding{g.count > 1 ? "s" : ""}</span>}
-                {g.usd > 0 && <span className="font-semibold text-brand-800">{usd(g.usd)}</span>}
+                {g.usd > 0 && <span className="font-semibold text-brand-800">Estimate {usd(g.usd)}</span>}
               </div>
             </div>
             <div>

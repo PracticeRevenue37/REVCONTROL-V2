@@ -25,8 +25,8 @@ export function Scorecard({ p }: { p: ReportPayload }) {
           <div>
             <div className="score-spectrum relative h-3 rounded-full">
               {s.total !== null && <Marker at={pos(s.total)} label={`Today: ${s.total}`} tone="text-accent-700" />}
-              <Marker at={pos(s.target90)} label={`90-day target: ${s.target90}`} tone="text-amber-700" below />
-              <Marker at={pos(s.target180)} label="6-month target: 85+" tone="text-brand-800" />
+              <Marker at={pos(s.target90)} label={`90d: ${s.target90}`} tone="text-amber-700" below />
+              <Marker at={pos(s.target180)} label="6m: 85+" tone="text-brand-800" />
             </div>
             <div className="mt-9 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
               <span>0-39 Critical</span><span>40-74 Needs work</span><span>75-84 Stable</span><span>85-100 Best practice</span>
@@ -45,7 +45,7 @@ export function Scorecard({ p }: { p: ReportPayload }) {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-slate-500">Areas without enough data are left out of the score instead of counting as zero. Green line = target.</p>
+        <p className="mt-2 text-xs text-slate-500">Today: {s.total ?? "No data"} / 100 · 90-day target: {s.target90} / 100 · 6-month target: {s.target180}+ / 100. Areas without enough data are left out of the score instead of counting as zero. Green line = target.</p>
       </Section>
 
       <Section title="Against industry benchmarks" subtitle="Benchmarks from MGMA, HFMA and AMA ranges used across the industry. Where the files do not contain the data, we say so.">

@@ -40,12 +40,12 @@ function WinRates() {
     try {
       await rpc("admin_decide_overturn_rate", { p_id: decision.row.id, p_decision: decision.action, p_note: note });
       setDecision(null); setNote("");
-      setMsg({ kind: "success", text: decision.action === "approved" ? "Rate approved. New audits use it for the recoverable-denials estimate." : "Suggestion dismissed." });
+      setMsg({ kind: "success", text: decision.action === "approved" ? "Rate approved. ALL practices' future audits use it for the recoverable-denials estimate." : "Suggestion dismissed." });
       state.reload(true);
     } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
   };
   return (
-    <Card title="Suggested overturn rates" subtitle="Computed from each practice's closed appeals. Nothing changes until you approve a rate; the audit math itself is unchanged.">
+    <Card title="Suggested overturn rates" subtitle="Global — applies to all practices' future estimates. Confirm before approving.">
       {msg && <div className="mb-3"><Alert kind={msg.kind}>{msg.text}</Alert></div>}
       <Loadable state={state}>{(rows) => rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No suggestions yet. They appear once a practice has enough closed appeals and the switch is on for it.</p>
@@ -66,7 +66,7 @@ function WinRates() {
         footer={<><Button variant="secondary" onClick={() => setDecision(null)}>Cancel</Button><Button onClick={save} disabled={!note.trim()} hint={!note.trim() ? "Enter a short reason" : undefined}>Confirm</Button></>}>
         {decision && <div className="space-y-3 text-sm">
           <p>{decision.row.practice} · {decision.row.payer} · {decision.row.category}: suggested {Math.round(decision.row.suggested_rate * 1000) / 10}% from {decision.row.closed} closed appeals.</p>
-          {decision.action === "approved" && <p>Approving updates the overturn rate used by the recoverable-denials estimate in future audits. Finished reports never change.</p>}
+          {decision.action === "approved" && <p>Global — applies to all practices' future estimates. Confirm before approving. Approving changes estimates for ALL practices. Finished reports never change.</p>}
           <label className="label" htmlFor="rate-note">Reason (max 140 characters)</label>
           <Input id="rate-note" maxLength={140} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>}

@@ -84,7 +84,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Open appeals" value={String(rows.length - closed.length)} />
           <Stat label="Due in 7 days" value={String(rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r)).length)} />
-          <Stat label="Estimated recoverable (standard)" value={usdCents(estimate)} hint={basis ? `With your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.` : "Uses the standard overturn rate, same as your audit report"} />
+          <Stat label="Estimated recoverable (standard)" value={usdCents(estimate)} hint={basis ? `Estimate with your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.` : "Estimate using the standard overturn rate, same as your audit report"} />
           <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
         </div>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
@@ -112,7 +112,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   <td className="td text-right">{usdCents(r.amount)}</td>
                   <td className="td text-right">{r.standard_estimate === null ? <span title="Timely filing denials are not counted as recoverable">-</span> : <>{usdCents(r.standard_estimate)}
                     <div className="text-xs">{pct(r.default_rate * 100, 0)} standard rate</div>
-                    {r.expected !== null && <div className="text-xs">Expected payment {usdCents(r.expected)} × {pct(r.default_rate * 100, 0)} = {usdCents(r.standard_estimate)}</div>}
+                    {r.expected !== null && <div className="text-xs">Expected payment {usdCents(r.expected)} × {pct(r.default_rate * 100, 0)} = Estimate {usdCents(r.standard_estimate)}</div>}
                     {r.rate_basis > 0 && r.estimate !== null && <div className="text-xs">Your win rate: {pct(r.rate * 100, 0)} ({r.rate_basis} closed appeals) → estimate {usdCents(r.estimate)}</div>}</>}</td>
                   <td className="td"><Badge tone={tone}>{label}</Badge>{r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && <div className="text-xs">{usdCents(r.recovered_amount)} recovered</div>}</td>
                   <td className="td"><div className="flex flex-wrap gap-2">
@@ -196,7 +196,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             {row.attachments.map((a) => <Checkbox key={a.key} label={a.label} checked={a.done} disabled={busy === `att:${a.key}`}
               onChange={(e) => run(`att:${a.key}`, async () => { await rpc("appeal_set_attachment", { p_appeal: row.appeal_id, p_key: a.key, p_done: e.target.checked }); })} />)}
           </fieldset>
-          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-2">
+          {NEXT[row.status]?.length ? <div className="grid gap-3 sm:grid-cols-3">
             <Field label="New status"><Select value={status} onChange={(e) => setStatus(e.target.value)} options={NEXT[row.status]} /></Field>
             <Field label="Date"><Input type="date" max={today()} value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
           </div> : null}
