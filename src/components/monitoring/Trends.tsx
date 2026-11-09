@@ -7,7 +7,7 @@ import { useAsync } from "@/lib/hooks";
 import { practiceScore } from "@/lib/insights";
 import { usd } from "@/lib/format";
 import { Alert, Badge, Button, Card, Loadable } from "@/components/ui";
-import { alertChange, alertTitle, driverText, ruleText, TARGETS, type MonitoringAlert } from "@/lib/monitoring";
+import { alertChange, alertTitle, driverText, enoughHistory, ruleText, TARGETS, type MonitoringAlert } from "@/lib/monitoring";
 import type { ReportPayload } from "@/types";
 import { toast } from "sonner";
 
@@ -92,6 +92,12 @@ const SEV_TONE = { high: "red", medium: "amber" } as const;
 const STATUS_LABEL = { open: "Open", acknowledged: "Acknowledged", resolved: "Resolved" } as const;
 
 export function AlertCentre({ orgId, compact = false }: { orgId: string; compact?: boolean }) {
+  const history = useAsync(async () => {
+    const since = new Date(); since.setUTCMonth(since.getUTCMonth() - 6);
+    const { data, error } = await supabase.from('monthly_metrics').select('month,metric,payer_id,value').eq('org_id', orgId).gte('month', since.toISOString().slice(0, 7) + '-01');
+    if (error) throw new Error('History unavailable. Please try again.');
+    return enoughHistory(data ?? []);
+  }, [orgId]);
   const state = useAsync(async () => {
     const { data, error } = await supabase.from("monitoring_alerts").select("*").eq("org_id", orgId).order("month", { ascending: false }).order("severity").limit(compact ? 5 : 100);
     if (error) throw new Error("Alerts are unavailable right now.");
@@ -105,7 +111,7 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
   };
   return <Card title="Alert centre" subtitle="Rule-based checks each month: a move of more than 2 standard deviations from the 6-month average, or crossing a target.">
     {noDataMonth && <div className="mb-3"><Alert kind="warning" title={`No new data for ${noDataMonth}`}>Upload this month's files so the monthly audit can run.</Alert></div>}
-    <Loadable state={state}>{(alerts) => alerts.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No alerts. Your monthly metrics are within their normal range.</p> :
+    <Loadable state={state}>{(alerts) => alerts.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{history.error ? 'History unavailable. Please try again.' : history.loading ? 'Checking history…' : history.data ? 'No alerts in the available history.' : 'Not enough history yet'}</p> :
       <ul className="space-y-3">{alerts.map((a) => <li key={a.id} className="rounded-xl border p-4" style={{ borderColor: "var(--workspace-line, #ddd)" }}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={SEV_TONE[a.severity]}>{a.severity === "high" ? "High" : "Medium"}</Badge>
