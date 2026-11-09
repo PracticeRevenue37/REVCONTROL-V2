@@ -8,9 +8,9 @@ describe("making a user inactive", () => {
       src.indexOf('body.action === "set_member_active"'),
       src.indexOf('body.action === "disable_staff"'),
     );
-    const end = block.search(/if\s*\(!body\.active\)\s*\{\s*const\s*\{\s*error:\s*endError\s*\}\s*=\s*await\s*db\.rpc\("mfa_end_all_sessions"/);
+    const end = block.search(/if\s*\(!body\.active\)\s*\{\s*const\s*\{\s*error:\s*endError\s*\}\s*=\s*await\s*db\.rpc\(\s*"mfa_end_all_sessions"/);
     expect(end).toBeGreaterThan(block.indexOf("deactivated_at: body.active ? null"));
     expect(end).toBeLessThan(block.indexOf("return json({ ok: true })"));
-    expect(readFileSync("src/backend/fns/mfa.server.ts", "utf8")).toMatch(/db\.rpc\(["']mfa_end_all_sessions["']/);
+    expect(readFileSync("src/backend/fns/mfa.server.ts", "utf8")).toMatch(/db\.rpc\(\s*["']mfa_end_all_sessions["']/);
   });
 });
