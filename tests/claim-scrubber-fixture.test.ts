@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,12 +9,16 @@ import type { ClaimFactor } from '@/lib/claims/types';
 import expected from '../docs/claim_scrubber_expected.json';
 
 describe('generated pre-submission fixture (parser and oracle, not SQL evaluator)', () => {
-  it('preserves planted errors and clean corrections through the actual CSV draft parser', async () => {
-    const temp = mkdtempSync(join(tmpdir(), 'revlens-scrub-'));
-    try {
+  const temp = mkdtempSync(join(tmpdir(), 'revlens-scrub-'));
+  let original: string;
+  // Fixture generation competes with parallel parser workers; assertions keep the default deadline.
+  beforeAll(() => {
       execFileSync('python3', ['tools/generate_synthetic_data.py', join(temp, 'base')], { stdio: 'ignore' });
-      const original = readFileSync(join(temp, 'base', 'charge_detail.csv'), 'utf8');
+      original = readFileSync(join(temp, 'base', 'charge_detail.csv'), 'utf8');
       execFileSync('python3', ['tools/generate_scrubber_claims.py', join(temp, 'base'), join(temp, 'drafts')]);
+  }, 30000);
+  afterAll(() => { rmSync(temp, { recursive: true, force: true }); });
+  it('preserves planted errors and clean corrections through the actual CSV draft parser', async () => {
       const drafts = await parseDrafts(new Uint8Array(readFileSync(join(temp, 'drafts', 'pre_submission_claims.csv'))));
       expect(drafts).toHaveLength(2);
       for (const target of expected.claims) {
@@ -33,7 +37,6 @@ describe('generated pre-submission fixture (parser and oracle, not SQL evaluator
         expect(result.top.map(f => f.key)).toEqual(target.expected_top_reasons);
       }
       expect(readFileSync(join(temp, 'base', 'charge_detail.csv'), 'utf8')).toBe(original);
-    } finally { rmSync(temp, { recursive: true, force: true }); }
   });
 
   it('uses the approved 10/20 own-practice history weight and refuses insufficient samples', () => {

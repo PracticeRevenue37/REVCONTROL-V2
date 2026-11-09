@@ -12,6 +12,7 @@
     "format": "prettier --write ."
   },
   "overrides": {
+    "seroval": "1.6.11",
     "rolldown": "1.2.1",
     "dompurify": "3.4.17",
     "undici": "7.30.1",
