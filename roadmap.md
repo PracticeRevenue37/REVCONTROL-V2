@@ -1,4 +1,5 @@
 # Current request
+- [ ] Nov 9 email verification: health OK/100%; template scan 18/18 plus all-current-template scan 21/21; full suite 558 passed/9 skipped. Provider/From, provider-dashboard SPF/DKIM/DMARC and hosted sign-in sender blocked on unavailable provider/configuration read access; Gmail removal not complete. Project record updated without falsely closing the item; no sending/settings/database changes/publish.
 - [x] Nov 6: start_chart_review AI-health refusal + Not available/Undo activity log (0122/source 0123, tests); OCR accuracy test on 20 synthetic scans (docs/OCR_ACCURACY_2026-11-06.md). OCR service not built; not published.
 - [x] Nov 6 email decisions: 400/24h Gmail warning + test; 208 stale failed emails expired (0121/source 0122) with audit note; 44-sent report. Not published.
 - [x] Prepare Recovery service reuse/gaps, additive schema proposal, comparison rules, screens, expected synthetic tests and estimate; plan only, no migrations/build/publish. Separate TEST practice approved; implementation awaits plan approval.
