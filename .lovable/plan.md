@@ -21,7 +21,7 @@ Audit engine SQL, all 13 checks, dollar calculations and existing RLS stay uncha
 
 ## Tables and technical scope
 Add only:
-- **`file_record_sources`**: organization-scoped source links for retained-file shared contributions; keyed hashes/row references, no raw patient content. Ingestion records all supporting files, including overlaps currently skipped. Validate older uploads in bounded queued work without changing their audit inputs; block deletion if provenance cannot be proved.
+- **`file_data_contributions`**: organization/file-scoped normalized contributions, canonical keys, source precedence and parser version, with any necessary source values encrypted through the existing PHI pipeline. Capture losing overlapping candidates too: links alone cannot restore values overwritten by the removed file. On deletion restore the retained winner using unchanged ingestion precedence, not new audit math. Reconstruct older contributions in bounded queued work from retained files and mappings without changing current inputs; block deletion if provenance or retained values cannot be proved.
 - **`file_deletion_jobs`**: request/actor, fingerprint, validated reason, preview signature/counts, job status/lease, actual removed counts, storage manifest/retries and optional re-audit reference. Reuse this row for receipt data rather than adding a receipt table.
 
 Use additive metadata on existing files/reports only where needed to enforce pending-removal and source-removal status; retain existing RLS unchanged. Every new public table gets explicit grants and per-role policies: admin-authorized access, denied practice/coder/sales access, and narrowly scoped worker operations. New actions use existing verified-session/fresh-two-step guards and database authorization, not browser permissions. Schema changes use one complete migration and a byte-identical numbered source mirror; show SQL with implementation.
@@ -32,14 +32,14 @@ Existing whole-practice purge deletes storage first and is not suitable for this
 - **Admin practice detail / Uploads:** removal action, preview/confirmation dialog, queued progress and receipt download; reuse existing modal, inputs and buttons.
 - **Admin Product switches:** add the default-OFF switch through the existing system.
 - **Existing practice/admin report and report-history views, print/PDF/download paths:** consistent superseded warning and no deleted claim-level details in browser responses or old exports.
-- **Existing ingestion, review/publication guards and queue worker:** supporting-file provenance, conflict checks and deletion/storage retry steps. No new independent recurring polling service.
+- **Existing ingestion, review/publication guards and queue worker:** per-file contributions, retained-winner restoration, conflict checks and deletion/storage retry steps. No new independent recurring polling service. Do not reuse the current practice `delete_file` unchanged: it can remove retained-file payments and leaves some sampled claims behind.
 - **Project record and backend rules:** switch, safe deletion semantics, operational limits and test prerequisites.
 
 All affected screens use existing design components, all three themes and 390/1024/1440px checks.
 
 ## Tests
 - Synthetic exclusive-source removal: every derived row and associated object is removed; counts match the receipt.
-- Retained shared source: deleting file A keeps rows supplied by file B, including CSV/835 overlap; unrelated rows in the same practice and all other practices remain unchanged.
+- Retained shared source: deleting file A keeps rows supplied by file B and restores B's correct payment/claim values where A had overwritten them, including CSV/835 overlap; unrelated rows in the same practice and all other practices remain unchanged.
 - ZIP parent/member and chart-note-only removal; historical provenance missing fails safely.
 - Admin-only access, fresh-code requirement, exact filename, feature OFF and stale-preview rejection; direct unauthorized calls fail.
 - Transaction failure rolls everything back; storage failure keeps retry state; retry is idempotent and cannot claim completion early.
