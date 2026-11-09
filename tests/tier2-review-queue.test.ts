@@ -109,6 +109,6 @@ describe("Tier 2 background review queue", () => {
     ).toEqual({ reviewed: 0, paused: "BACKOFF" });
     expect(calls).toBe(0);
     const src = readFileSync("src/backend/fns/chart-review.server.ts", "utf8");
-    expect(src).toContain('if (fails === 0) await sendAlert(db, "tier2_review_paused"');
+    expect(src).toMatch(/if\s*\(fails === 0\)\s*await sendAlert\(\s*db,\s*"tier2_review_paused"/);
   });
 });
