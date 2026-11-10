@@ -1,6 +1,7 @@
 # Latest release request
 
-- [ ] Nov10 15:57 UTC SQL go, backup export completed 10:42 UTC: apply reference lockdown with identical text fingerprints, then Summit canonical reset/idempotency, then collision-safe exclusion memory/recheck, then conditional held-report release. Each step transactional; undo and stop on failed check. No site publication or switches.
+- [x] Nov10 15:57 UTC SQL go: reference lockdown applied live0137/source0138; 44 findings and report fingerprints unchanged, catalog checks pass. Backup export completed10:42UTC.
+- [ ] Ordered steps2–4 STOPPED: canonical rollback points to historical0041 function, not current restricted recovery function; exact-current rollback required before reset/upsert. Summit817/$46534.75 unchanged, Maria2pending, report unreleased. See docs/SQL_ORDERED_RESULT_2026-11-10.md. No site publication/switches.
 
 - [x] Compare compliance lists, request publication, rerun available tests, signed-out public/health/header checks; held report untouched. See docs/RELEASE_RESULT_2026-11-10.md.
 - [ ] Signed-in checks: Fiza will perform; no authenticated acceptance claimed.

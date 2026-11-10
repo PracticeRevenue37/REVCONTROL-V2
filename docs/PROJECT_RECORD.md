@@ -11,6 +11,8 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
 
+- 10 Nov16:00 orderedSQLgo with completed10:42UTCexport: reference lockdown applied live0137/source0138,44findings+reportfreshfingerprints identical; admin-only rules/fixes and nine server-only refs verified. Step2 preflight STOP: prepared rollback points to0041 broader recovery function, not current restricted definition. No reset/upsert/exclusion/recheck/release/switch/publish;Summit817/$46534.75,Maria2pending.784Vitest+6Bunpass/4skip; disposable matrix/golden unavailable. docs/SQL_ORDERED_RESULT_2026-11-10.md.
+
 - 10 Nov14:43 Fiza accepted existing46lint/stagingrisk;publication requested/publicHTTP200 health+pages+login/6headers verified,held8af1b3f4unreleased,newflagsOFF/approvedfourON preserved. Compliance sixcore unchanged,saved10vs8 tracksAlice two-clearance timing;Maria two pending.796pass/9skip,46lint/52warnings. SQLnone:backup literal/completecanonical+identitypackages absent;zero-add republish unrun. Nov5livegenericLEIE failure/497ms,oldHTTPexception unavailable(last-hourlogtool). docs/RELEASE_RESULT_2026-11-10.md.
 
 - 10 Nov14:37 conditionalpublish preflight NOTPASS:784Vitest/4skip+6Bun+6PythonPASS;5DBgoldenskip/Dockerabsent;lint46errors52warnings. Goldencomparator corrected namedpayer130/$861.02 notwhole755/$4896.72;adminsigninscatalogOFFentry. FreshreadNov4underpaymentheadline5106.58matchesNov10(previousdoc4896.72wrong),denialonlyheadlinedifference108.75;compliancehigh8vs10/full61unverified. ExistingflagsONpreserved;freshbackupnotconfirmed/SQLpackagespending. LEIElocalTLSfails/noHTTP/nohistoricalcauseproof. NoSQL/reload/publish/reportrelease. docs/PRE_PUBLISH_STATUS_2026-11-10.md.
