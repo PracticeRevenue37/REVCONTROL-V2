@@ -1,3 +1,10 @@
+# Latest release request
+
+- [x] Compare compliance lists, request publication, rerun available tests, signed-out public/health/header checks; held report untouched. See docs/RELEASE_RESULT_2026-11-10.md.
+- [ ] Signed-in checks: Fiza will perform; no authenticated acceptance claimed.
+- [ ] Ledger reset/restore + canonical upsert + exclusion identity + zero-line republish: blocked by literal backup timestamp and incomplete reviewed SQL/rollback packages; no SQL applied.
+- [ ] Nov5 LEIE original exception/URL/status: live row generic and runtime logs only last hour; historical evidence unavailable. No reload performed.
+
 # Current request
 
 - [ ] Fiza Nov10 14:37 approvedconditionalpublishplan: comparatorpayer scope fixed/62negativecontrols;signinscatalogOFFentry.784Vitest/4skip+6Bun+6PythonPASS;5DBgoldenskip/Dockerabsent;lint46errors52warnings -> no publish. FreshNov4readcorrectsdoc:5106.58headlineunderpaymentmatchesNov10,denialdifference108.75,compliancehigh8vs10/full61unverified. Exactliveinventory/authentic smoke/gate decision blocked;backupconfirmation/fullSQLgo/canonical+exclusionpackages+disposabletests pending;LEIE TLSfailslocal/noHTTP/historicalcauseunknown,no testreload. docs/PRE_PUBLISH_STATUS_2026-11-10.md;heldreportuntouched.
