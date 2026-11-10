@@ -4413,49 +4413,133 @@
       "output_tokens": 1095,
       "usage_complete": true,
       "overcoded_reason": "The documentation shows the patient came only for a scheduled procedure with no new complaints, no problem evaluation, minimal examination limited to the procedure site only, and minimal medical decision making. All three MDM elements are minimal. Per 2021+ guidelines, this represents straightforward MDM at best, but the encounter lacks any significant E/M service beyond the procedure itself. The documentation supports at most 99211 (minimal E/M) or possibly no separate E/M service at all, since the visit was purely procedural. 99213 (low complexity) requires at least low-level MDM (2 of 3 at low), which is not documented here. Modifier 25 requires a separately identifiable E/M service, which is questionable given the statement 'here only for the scheduled procedure' and 'Examination limited to the procedure site. No other problems evaluated today.'"
+    },
+    {
+      "version": 1,
+      "index": 104,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17504.881811,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1072,
+      "usage_complete": true,
+      "overcoded_reason": "The visit was solely for a scheduled procedure with no new complaints and examination limited to the procedure site. This represents minimal problem complexity (pre-planned benign lesion destruction), minimal data (limited exam), and minimal risk (benign lesion destruction). By MDM this supports straightforward level, which is 99212 for established patient (or 99202 new). The billed 99203 requires low complexity MDM (2 of 3 elements at low level), which is not supported. Note does not state if patient is new or established, but given reference to 'last visit' and scheduled procedure, patient appears established. Even if new, 99202 not 99203 would be appropriate."
+    },
+    {
+      "version": 1,
+      "index": 94,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18667.649501,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 987,
+      "usage_complete": true,
+      "overcoded_reason": "MDM problems: 2 self-limited problems = straightforward per 2021 guidelines. Data: reviewed prior external note = 1 point = limited. Risk: OTC drug = low per table. Overall MDM: 2/3 at straightforward → 99212. Billed 99213 (low MDM). No time documented. Variance: overcode."
+    },
+    {
+      "version": 1,
+      "index": 152,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 14375.614286999997,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 776,
+      "usage_complete": true,
+      "overcoded_reason": "The MDM shows: Problems = low (1 chronic illness with exacerbation per 2021 guidelines); Data = low (review of external notes and ordering of tests meets category 1 + category 3 = low); Risk = moderate (prescription drug management). With 2 of 3 elements at low and 1 at moderate, the overall MDM is low, which supports 99213 for established patient or 99203 for new patient. However, the chief complaint states 'follow-up of skin concerns' which typically indicates an established patient, not a new patient. If this is an established patient, the supported code would be 99213, not 99203. The billed code 99203 is appropriate only if this is truly a new patient. Given the ambiguity but the use of 'follow-up' language, this is likely an overcode. If the patient is indeed new, then 99203 would match the low-level MDM."
+    },
+    {
+      "version": 1,
+      "index": 73,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 14574.881344999994,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 683,
+      "usage_complete": true,
+      "overcoded_reason": "MDM problems: One chronic stable illness with exacerbation = low level per 2021 guidelines. Data: Review of external notes (each unique source) + tests ordered/scheduled = moderate level (2 of 3 categories in data table). Risk: Prescription drug management = moderate risk. Overall MDM: 2 of 3 elements are moderate, but problems is only low. Per 2021 E/M guidelines, MDM level requires 2 of 3 elements to meet or exceed the target level. Here we have low problems, moderate data, moderate risk = 2 of 3 at moderate = moderate complexity overall, supporting 99214. 99215 requires high complexity MDM (or 40+ minutes of total time, which is not documented). This is an overcode."
     }
   ],
   "results": [
     {
       "version": 1,
       "model": "claude-sonnet-4-5",
-      "completed_cases": 200,
-      "status": "INCOMPLETE",
+      "completed_cases": 204,
+      "status": "COMPLETE",
       "invalid_after_repair": 0,
       "failures": 0,
       "repairs": 1,
       "findings": {
         "overcoded_em": {
-          "tp": 51,
-          "fp": 73,
+          "tp": 52,
+          "fp": 76,
           "fn": 0,
-          "positives": 51,
-          "precision": 0.4112903225806452,
+          "positives": 52,
+          "precision": 0.40625,
           "recall": 1,
           "tn": 76
         },
         "undercoded_em": {
           "tp": 20,
           "fp": 0,
-          "fn": 24,
-          "positives": 44,
+          "fn": 25,
+          "positives": 45,
           "precision": 1,
-          "recall": 0.45454545454545453,
-          "tn": 156
+          "recall": 0.4444444444444444,
+          "tn": 159
         },
         "unsupported_mod25": {
-          "tp": 67,
+          "tp": 68,
           "fp": 0,
           "fn": 1,
-          "positives": 68,
+          "positives": 69,
           "precision": 1,
-          "recall": 0.9852941176470589,
-          "tn": 132
+          "recall": 0.9855072463768116,
+          "tn": 135
         }
       },
-      "input_tokens": 512110,
-      "output_tokens": 177700,
-      "estimated_token_usd": 4.20183,
+      "input_tokens": 522303,
+      "output_tokens": 181218,
+      "estimated_token_usd": 4.285179,
       "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
       "p95_ms": 23290.772892999987,
       "overcoded_false_positives": [
