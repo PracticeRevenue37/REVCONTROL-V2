@@ -1,13 +1,35 @@
--- Rollback for SUMMIT_LEDGER_CANONICAL_PROPOSED_2026-11-10.sql
--- 1) Restore Summit rows exactly as snapshotted (one transaction):
-BEGIN;
-DELETE FROM public.recovery_events WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-DELETE FROM public.recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-INSERT INTO public.recovery_ledger SELECT (jsonb_populate_record(null::public.recovery_ledger, snapshot)).* FROM public.summit_ledger_reset_snapshot WHERE source_kind = 'ledger';
-INSERT INTO public.recovery_events SELECT (jsonb_populate_record(null::public.recovery_events, snapshot)).* FROM public.summit_ledger_reset_snapshot WHERE source_kind = 'recovery_event';
--- expect 817 / 46534.75 / 4
-SELECT count(*), sum(identified_amount) FROM public.recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-COMMIT;
--- 2) Function: re-create recovery_sync_run from supabase-source/migrations/0041_recovery_ledger.sql (live text, "on conflict do nothing"), then:
-DROP FUNCTION public.recovery_canonical_key(text, text, text, text, text, int);
--- Keep summit_ledger_reset_snapshot until you approve dropping it.
+-- UNAPPLIED, reviewed undo procedure, transaction managed by the eventual execution tool.
+-- First load the exact application-time pg_get_functiondef + ACL capture from docs/rollback/.
+-- Never restore from migration 0041. The current review capture is NOT the application capture.
+-- Set app.summit_reset_id to the saved snapshot UUID, and app.summit_undo_expected_hash
+-- to the explicitly reviewed current ledger+events hash before this script executes.
+DO $$
+DECLARE o uuid:='5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+  reset uuid:=nullif(current_setting('app.summit_reset_id',true),'')::uuid;
+  expected text:=nullif(current_setting('app.summit_undo_expected_hash',true),''); actual text;
+BEGIN
+  PERFORM public.require_admin(); PERFORM public.security_require_step_up();
+  PERFORM pg_advisory_xact_lock(hashtext('summit-ledger-reset'));
+  LOCK TABLE public.recovery_ledger,public.recovery_events IN SHARE ROW EXCLUSIVE MODE;
+  IF reset IS NULL OR expected IS NULL OR NOT EXISTS(SELECT 1 FROM organizations WHERE id=o AND is_test)
+    THEN RAISE EXCEPTION 'SUMMIT_UNDO_APPROVAL_REQUIRED'; END IF;
+  IF (SELECT count(*) FROM summit_ledger_reset_snapshot WHERE reset_id=reset AND org_id=o AND source_kind='ledger')<>817
+    OR (SELECT count(*) FROM summit_ledger_reset_snapshot WHERE reset_id=reset AND org_id=o AND source_kind='recovery_event')<>4
+    OR (SELECT sum((snapshot->>'identified_amount')::numeric) FROM summit_ledger_reset_snapshot WHERE reset_id=reset AND org_id=o AND source_kind='ledger')<>46534.75
+    THEN RAISE EXCEPTION 'SUMMIT_SNAPSHOT_MISMATCH'; END IF;
+  SELECT md5(coalesce((SELECT jsonb_agg(to_jsonb(l) ORDER BY id)::text FROM recovery_ledger l WHERE org_id=o),'[]')
+    ||coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY id)::text FROM recovery_events e WHERE org_id=o),'[]')) INTO actual;
+  IF actual IS DISTINCT FROM expected THEN RAISE EXCEPTION 'SUMMIT_CHANGED_SINCE_UNDO_REVIEW'; END IF;
+  DELETE FROM recovery_events WHERE org_id=o;
+  DELETE FROM recovery_ledger WHERE org_id=o;
+  INSERT INTO recovery_ledger SELECT (jsonb_populate_record(NULL::public.recovery_ledger,snapshot)).*
+    FROM summit_ledger_reset_snapshot WHERE reset_id=reset AND org_id=o AND source_kind='ledger';
+  INSERT INTO recovery_events SELECT (jsonb_populate_record(NULL::public.recovery_events,snapshot)).*
+    FROM summit_ledger_reset_snapshot WHERE reset_id=reset AND org_id=o AND source_kind='recovery_event';
+  IF (SELECT count(*) FROM recovery_ledger WHERE org_id=o)<>817
+    OR (SELECT sum(identified_amount) FROM recovery_ledger WHERE org_id=o)<>46534.75
+    OR (SELECT count(*) FROM recovery_events WHERE org_id=o)<>4 THEN RAISE EXCEPTION 'SUMMIT_RESTORE_FAILED'; END IF;
+  INSERT INTO audit_log(actor_id,org_id,action,entity,entity_id)
+    VALUES(auth.uid(),o,'summit_ledger_restored','summit_ledger_reset_snapshot',reset);
+END $$;
+-- Preserve snapshot tables and the original historical archive. No other practice is touched.
