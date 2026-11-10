@@ -24,17 +24,17 @@ No rule disabled; existing rule configuration preserved. Regression test confirm
 
 ## Counts and batch gates
 
-| Stage | Formatting errors | Other errors | Warnings | Safe tests |
-|---|---:|---:|---:|---|
-| Fresh baseline |8268 |138 |54 |746passed /4skipped /0failed |
-| Generated/vendor ignores |0 |138 |54 |Baseline retained |
-| Batch1:10security-pattern errors |0 |128 |54 |750passed /4skipped /0failed |
-| Batch2:12BOM/path errors |0 |116 |54 |750passed /4skipped /0failed |
-| Batch3:13financial/auth/alert type errors |1 |103 |52 |751passed /4skipped /0failed |
-| Batch4:16chart/note type errors |0 |87 |52 |751passed /4skipped /0failed |
-| Batch5:9admin/QA/privacy-test type errors |0 |78 |52 |751passed /4skipped /0failed |
-| Batch6:14parser/MFA/queue test errors |0 |64 |52 |751passed /4skipped /0failed |
-| Batch7:18admin/chat/signup/tool errors |0 |46 |52 |751passed /4skipped /0failed |
+| Stage                                     | Formatting errors | Other errors | Warnings | Safe tests                   |
+| ----------------------------------------- | ----------------: | -----------: | -------: | ---------------------------- |
+| Fresh baseline                            |              8268 |          138 |       54 | 746passed /4skipped /0failed |
+| Generated/vendor ignores                  |                 0 |          138 |       54 | Baseline retained            |
+| Batch1:10security-pattern errors          |                 0 |          128 |       54 | 750passed /4skipped /0failed |
+| Batch2:12BOM/path errors                  |                 0 |          116 |       54 | 750passed /4skipped /0failed |
+| Batch3:13financial/auth/alert type errors |                 1 |          103 |       52 | 751passed /4skipped /0failed |
+| Batch4:16chart/note type errors           |                 0 |           87 |       52 | 751passed /4skipped /0failed |
+| Batch5:9admin/QA/privacy-test type errors |                 0 |           78 |       52 | 751passed /4skipped /0failed |
+| Batch6:14parser/MFA/queue test errors     |                 0 |           64 |       52 | 751passed /4skipped /0failed |
+| Batch7:18admin/chat/signup/tool errors    |                 0 |           46 |       52 | 751passed /4skipped /0failed |
 
 All batches removed at most20reported errors. Total92risky errors removed. Existing tests did not fail or become skipped; five new tests explain the baseline increase. The batch3formatting error was a missing final newline in the new financial test and was corrected. Warning decrease is removal of two obsolete suppression comments in alerts, not disabling warnings.
 
@@ -46,33 +46,33 @@ ESLint formatting target achieved: **0formatting errors**. A separate broad Pret
 
 ## Remaining46errors — work not completed
 
-| Path | Errors | Blocker |
-|---|---:|---|
-| `src/components/quality/DataQuality.tsx` |1 |Ordered masked-export query builder requires a precise return contract plus paged export/error-path fixture; no cast-away shortcut applied |
-| `supabase-source/functions/chart-review/index.ts` |14 |Legacy validator differs from the active strict schema; equivalence needs its own synthetic Deno harness, not copying the active schema and changing rejection behavior |
-| `supabase-source/functions/manage-users/index.ts` |1 |Legacy handler needs its own synthetic authorization harness |
-| `supabase-source/functions/run-audit/index.ts` |13 |Legacy payload also drives live SAM structure; no broad guessed DTO/engine behavior substitution |
-| `supabase-source/functions/run-audit/publish_lock_test.ts` |6 |Proxy/thenable fake must retain concurrency and raw-error masking assertions; Deno acceptance not run |
-| `supabase-source/functions/tier2/index.ts` |6 |Legacy crypto/join/filename behavior differs from active code; Deno equivalence not run |
-| `tests/engine_golden.test.ts` |5 |Authentic isolated staging/fixed-clock golden acceptance not available; existing5DBtests excluded, not counted as passed |
+| Path                                                       | Errors | Blocker                                                                                                                                                                 |
+| ---------------------------------------------------------- | -----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/quality/DataQuality.tsx`                   |      1 | Ordered masked-export query builder requires a precise return contract plus paged export/error-path fixture; no cast-away shortcut applied                              |
+| `supabase-source/functions/chart-review/index.ts`          |     14 | Legacy validator differs from the active strict schema; equivalence needs its own synthetic Deno harness, not copying the active schema and changing rejection behavior |
+| `supabase-source/functions/manage-users/index.ts`          |      1 | Legacy handler needs its own synthetic authorization harness                                                                                                            |
+| `supabase-source/functions/run-audit/index.ts`             |     13 | Legacy payload also drives live SAM structure; no broad guessed DTO/engine behavior substitution                                                                        |
+| `supabase-source/functions/run-audit/publish_lock_test.ts` |      6 | Proxy/thenable fake must retain concurrency and raw-error masking assertions; Deno acceptance not run                                                                   |
+| `supabase-source/functions/tier2/index.ts`                 |      6 | Legacy crypto/join/filename behavior differs from active code; Deno equivalence not run                                                                                 |
+| `tests/engine_golden.test.ts`                              |      5 | Authentic isolated staging/fixed-clock golden acceptance not available; existing5DBtests excluded, not counted as passed                                                |
 
 These fixes remain approved for behavior preservation; they need acceptance fixtures/infrastructure, not a new blanket approval. No remaining error or warning was suppressed.52warnings =38component-export +10hook dependencies +4obsolete suppression warnings; hooks/theme timing unchanged. Docker/Podman absent; disposable DB/RLS/golden/clock and real staging remain NOTRUN. Deno executable exists; its legacy suites were not run in this slice.
 
 ## Short launch follow-up summary
 
-| Item | Status | Blocker | Approval |
-|---|---|---|---|
-| Formatting |Owned JS/TS lint formatting clear |3locked CSS formatting warnings |Theme-file formatting not authorized |
-| Risky lint |92fixed;46remain |Legacy/export/golden equivalence coverage |Behavior-preserving work approved |
-| Shared AI health/outcomes |Code+synthetic tests done |Genuine provider/persisted readback |Connection flag approved; no other switch activation |
-| Backoff/retry/timeout |Partial |Durable retries, real-call breaker, worker budget/concurrency |SeparateSQLgo if schema needed |
-| Admin success/p95/cost |Chart samples available;cost unavailable |Prices/complete usage/signed-in readback |Pricing/schema approval |
-| Injection/schema/PHI/provenance |Code+synthetic tests done |Allowed-path acceptance; no de-identification certification |No realPHIdisclosure approval |
-| Playwright/dependencyCI |Gates/artifacts retained |GitHub/staging/inbox/cleanup/credentials;CDN coverage |Infrastructure; no new feature approval |
-| Accessibility |Semantic/limited browser checks done |Contrast/tour focus/native actions/help/zoom/authenticated audit |Theme/behavior changes need approval |
-| Uploads over50MiB |Design only |Measurements/limits/futureSQL |Approval before build |
-| Golden/RLS/financial/retention |Blocked;unchanged |Docker/clock/backup/fullrollback/SQLgo/lossless ledger projection |SeparateSQLapproval;retention dry-run only |
-| Legal/staging checklist |Drafts retained |Owner/legal/vendor approval and covered external hosting |Owner/legal approval |
+| Item                            | Status                                   | Blocker                                                           | Approval                                             |
+| ------------------------------- | ---------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| Formatting                      | Owned JS/TS lint formatting clear        | 3locked CSS formatting warnings                                   | Theme-file formatting not authorized                 |
+| Risky lint                      | 92fixed;46remain                         | Legacy/export/golden equivalence coverage                         | Behavior-preserving work approved                    |
+| Shared AI health/outcomes       | Code+synthetic tests done                | Genuine provider/persisted readback                               | Connection flag approved; no other switch activation |
+| Backoff/retry/timeout           | Partial                                  | Durable retries, real-call breaker, worker budget/concurrency     | SeparateSQLgo if schema needed                       |
+| Admin success/p95/cost          | Chart samples available;cost unavailable | Prices/complete usage/signed-in readback                          | Pricing/schema approval                              |
+| Injection/schema/PHI/provenance | Code+synthetic tests done                | Allowed-path acceptance; no de-identification certification       | No realPHIdisclosure approval                        |
+| Playwright/dependencyCI         | Gates/artifacts retained                 | GitHub/staging/inbox/cleanup/credentials;CDN coverage             | Infrastructure; no new feature approval              |
+| Accessibility                   | Semantic/limited browser checks done     | Contrast/tour focus/native actions/help/zoom/authenticated audit  | Theme/behavior changes need approval                 |
+| Uploads over50MiB               | Design only                              | Measurements/limits/futureSQL                                     | Approval before build                                |
+| Golden/RLS/financial/retention  | Blocked;unchanged                        | Docker/clock/backup/fullrollback/SQLgo/lossless ledger projection | SeparateSQLapproval;retention dry-run only           |
+| Legal/staging checklist         | Drafts retained                          | Owner/legal/vendor approval and covered external hosting          | Owner/legal approval                                 |
 
 ## Files changed
 
