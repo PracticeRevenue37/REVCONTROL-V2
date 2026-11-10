@@ -9,9 +9,9 @@ import { supabase } from "@/lib/supabase";
 
 export function StepUpProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
+  const [method, setMethod] = useState("password");
   const authenticatorOnly = requests.some((request) => request.authenticatorOnly);
   const verificationMethod = authenticatorOnly ? "mfa" : method;
-  const [method, setMethod] = useState("password");
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
