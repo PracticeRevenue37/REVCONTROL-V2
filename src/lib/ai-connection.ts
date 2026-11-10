@@ -22,8 +22,8 @@ export function aiConnectionMessage(code: string): string {
   );
 }
 /** Connection checks prove connectivity, not chart-review accuracy. */
-export function aiOutcome(row: { action: string; at: string }) {
-  if (!Number.isFinite(Date.parse(row.at))) return null;
+export function aiOutcome(row: { action: string; at: string | null }) {
+  if (!row.at || !Number.isFinite(Date.parse(row.at))) return null;
   if (/^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action))
     return { at: row.at, ok: row.action.split(":")[2] === "ok", connectionTest: false };
   if (row.action.startsWith("admin_ai_connection_test:"))
