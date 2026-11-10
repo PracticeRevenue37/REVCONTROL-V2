@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
   degraded: "Degraded",
   down: "Unavailable",
   not_configured: "Not configured",
+  no_calls: "No calls yet",
 };
 export default function Status() {
   const state = useAsync(async (): Promise<StatusResult> => {
@@ -45,7 +46,7 @@ export default function Status() {
               <dl className="my-6 divide-y divide-line">
                 {Object.entries(data.checks).map(([key, value]) => (
                   <div key={key} className="flex items-center justify-between gap-4 py-4">
-                    <dt className="capitalize">{key === "ai" ? "Audit summary service" : key}</dt>
+                    <dt className="capitalize">{key === "ai" ? "Direct AI service" : key}</dt>
                     <dd>
                       <Badge>{labels[value] ?? "Unavailable"}</Badge>
                     </dd>
