@@ -1,12 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, Field, Input, Modal, PasswordInput, Select } from "@/components/ui";
-import { registerVerification, securityRequest } from "@/lib/security-client";
+import {
+  registerVerification,
+  securityRequest,
+  type VerificationRequest,
+} from "@/lib/security-client";
 import { supabase } from "@/lib/supabase";
 
 export function StepUpProvider({ children }: { children: ReactNode }) {
-  const [requests, setRequests] = useState<
-    { resolve: () => void; reject: (error: Error) => void }[]
-  >([]);
+  const [requests, setRequests] = useState<VerificationRequest[]>([]);
+  const authenticatorOnly = requests.some((request) => request.authenticatorOnly);
+  const verificationMethod = authenticatorOnly ? "mfa" : method;
   const [method, setMethod] = useState("password");
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +44,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
     try {
       await securityRequest(
         "step-up",
-        method === "password" ? { password: value } : { code: value },
+        verificationMethod === "password" ? { password: value } : { code: value },
       );
       requests.forEach((r) => r.resolve());
       setRequests([]);
@@ -73,13 +77,16 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
           {error && <Alert kind="error">{error}</Alert>}
           <Field label="Verification method">
             <Select
-              value={method}
+              value={verificationMethod}
+              disabled={authenticatorOnly}
               onChange={(e) => {
                 setMethod(e.target.value);
                 setValue("");
               }}
               options={
-                hasAuthenticator
+                authenticatorOnly
+                  ? [["mfa", "Authenticator code"]]
+                  : hasAuthenticator
                   ? [
                       ["password", "Password"],
                       ["mfa", "Authenticator code"],
@@ -88,8 +95,10 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
               }
             />
           </Field>
-          <Field label={method === "password" ? "Current password" : "6-digit authenticator code"}>
-            {method === "password" ? (
+          <Field
+            label={verificationMethod === "password" ? "Current password" : "6-digit authenticator code"}
+          >
+            {verificationMethod === "password" ? (
               <PasswordInput
                 required
                 autoComplete="current-password"

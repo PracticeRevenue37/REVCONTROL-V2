@@ -1,13 +1,17 @@
 import { supabase } from "./supabase";
-type VerificationRequest = { resolve: () => void; reject: (error: Error) => void };
+export type VerificationOptions = { authenticatorOnly?: boolean };
+export type VerificationRequest = VerificationOptions & {
+  resolve: () => void;
+  reject: (error: Error) => void;
+};
 let listener: ((request: VerificationRequest) => void) | null = null;
 export const registerVerification = (next: typeof listener) => {
   listener = next;
 };
-export function ensureStepUp(): Promise<void> {
+export function ensureStepUp(options: VerificationOptions = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!listener) return reject(new Error("Please verify your identity again."));
-    listener({ resolve, reject });
+    listener({ ...options, resolve, reject });
   });
 }
 export async function securityRequest(action: string, body: Record<string, unknown> = {}) {
