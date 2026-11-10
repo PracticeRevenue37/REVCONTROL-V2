@@ -373,8 +373,14 @@ export function TwoFactorCard() {
       {mode === "idle" && (
         <div className="tfa-foot">
           <div>
-            <p className="tfa-status">
-              {loading ? "Checking…" : activeId ? "Enabled" : "Not enabled"}
+            <p className="tfa-status" role="status">
+              {!loading && activeId ? (
+                <span className="tfa-btn tfa-btn--outline inline-flex items-center">Enabled</span>
+              ) : loading ? (
+                "Checking…"
+              ) : (
+                "Not enabled"
+              )}
             </p>
             {activeId && remaining !== null && (
               <p className="tfa-sub">Recovery codes left: {remaining} of 10</p>
