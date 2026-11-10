@@ -18,13 +18,19 @@ export function mixedCaseOrder(cases: { expected: Record<string, boolean> }[], s
       [group[i], group[j]] = [group[j], group[i]];
     }
   }
-  const batches = Array.from({ length: Math.ceil(cases.length / comparisonBatchSize) }, () => [] as number[]);
-  for (const group of groups.values()) {
-    for (const index of group) {
-      const eligible = batches.filter((batch) => batch.length < comparisonBatchSize);
-      const smallest = eligible.reduce((a, b) => a.length <= b.length ? a : b);
-      smallest.push(index);
+  const order = [...groups.values()].flat();
+  for (let attempt = 0; attempt < 10000; attempt++) {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
     }
+    const types = Object.keys(cases[0]?.expected ?? {});
+    let mixed = true;
+    for (let offset = 0; offset < order.length; offset += comparisonBatchSize) {
+      const batch = order.slice(offset, offset + comparisonBatchSize).map((i) => cases[i]);
+      mixed &&= types.every((type) => batch.some((c) => c.expected[type])) && batch.some((c) => !Object.values(c.expected).some(Boolean));
+    }
+    if (mixed) return order;
   }
-  return batches.flat();
+  throw new Error("Cannot construct type-mixed batches");
 }
