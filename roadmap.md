@@ -1,5 +1,7 @@
 # Latest release request
 
+- [ ] Aliza Nov10 16:13 Tier2: approve continuation plan; preserve completed v1 204-case evidence; resumable bounded chunks with interruption/cost ledger; authorized inactive v4 creation, full204 comparison, ten synthetic FP review,90%/95% gates; summaryv2 trusted test recording requires missing summary_prompt_tests schema approval. No activation/publication/switch changes.
+
 - [ ] Book-a-call approved plan: typed validation/outbound projection +12tests, OFF flag catalogue, full proposed additive SQL/undo and isolation entry prepared. SQL remains UNAPPLIED pending separate SQL go/backup approval; form/server/admin/emails/Zoho acceptance still pending. Existing REVLENS Gmail recipient approved with plan; email provider verification required. No publication/flag activation.
 
 - [x] Nov10 15:57 UTC SQL go: reference lockdown applied live0137/source0138; 44 findings and report fingerprints unchanged, catalog checks pass. Backup export completed10:42UTC.
