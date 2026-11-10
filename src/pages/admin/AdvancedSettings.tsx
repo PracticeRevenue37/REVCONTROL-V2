@@ -55,7 +55,10 @@ function AcceptUploadsSetting() {
   const on = state.data === true;
   const save = async () => {
     const invalid = validateUploadOpening({ enabled: !on, reason, baasSigned, legalApproved });
-    if (invalid) { setSaveError(invalid); return; }
+    if (invalid) {
+      setSaveError(invalid);
+      return;
+    }
     setBusy(true);
     setConfirm(false);
     try {
@@ -91,9 +94,16 @@ function AcceptUploadsSetting() {
               {on ? "On" : "Off"} — practices{" "}
               {on ? "can upload billing files" : "see “Uploads open soon” and cannot upload files"}.
             </span>
-            <Button variant={on ? "secondary" : "primary"} onClick={() => {
-              setReason(""); setBaasSigned(false); setLegalApproved(false); setSaveError(null); setConfirm(true);
-            }}>
+            <Button
+              variant={on ? "secondary" : "primary"}
+              onClick={() => {
+                setReason("");
+                setBaasSigned(false);
+                setLegalApproved(false);
+                setSaveError(null);
+                setConfirm(true);
+              }}
+            >
               {on ? "Turn off" : "Turn on"}
             </Button>
           </div>
@@ -123,10 +133,20 @@ function AcceptUploadsSetting() {
         <Field label="Reason" hint="No patient information or secrets.">
           <Input maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        {!on && <div className="mt-3 space-y-3">
-          <Checkbox label="BAAs signed" checked={baasSigned} onChange={(e) => setBaasSigned(e.target.checked)} />
-          <Checkbox label="Legal approved" checked={legalApproved} onChange={(e) => setLegalApproved(e.target.checked)} />
-        </div>}
+        {!on && (
+          <div className="mt-3 space-y-3">
+            <Checkbox
+              label="BAAs signed"
+              checked={baasSigned}
+              onChange={(e) => setBaasSigned(e.target.checked)}
+            />
+            <Checkbox
+              label="Legal approved"
+              checked={legalApproved}
+              onChange={(e) => setLegalApproved(e.target.checked)}
+            />
+          </div>
+        )}
         {saveError && <Alert kind="error">{saveError}</Alert>}
       </Modal>
     </Card>
@@ -369,7 +389,10 @@ function AdminRetention() {
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     const value = Number(days ?? state.data);
-    if (!retentionReason.trim()) { setError("Enter a reason for this change."); return; }
+    if (!retentionReason.trim()) {
+      setError("Enter a reason for this change.");
+      return;
+    }
     if (!Number.isInteger(value) || value < 1 || value > 3650) {
       setError("Enter 1–3650 whole days.");
       return;
@@ -446,7 +469,11 @@ function AdminRetention() {
           deletion and is recorded in the audit log.
         </p>
         <Field label="Reason" hint="No patient information or secrets.">
-          <Input maxLength={500} value={retentionReason} onChange={(e) => setRetentionReason(e.target.value)} />
+          <Input
+            maxLength={500}
+            value={retentionReason}
+            onChange={(e) => setRetentionReason(e.target.value)}
+          />
         </Field>
         {error && <Alert kind="error">{error}</Alert>}
       </Modal>

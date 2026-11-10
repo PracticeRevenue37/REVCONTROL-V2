@@ -7,15 +7,26 @@ describe("real upload opening", () => {
     expect(validateUploadOpening({ ...ready, reason: " " })).toBe("Enter a written reason.");
   });
   it("requires signed BAAs", () => {
-    expect(validateUploadOpening({ ...ready, baasSigned: false })).toBe("Confirm that BAAs are signed.");
+    expect(validateUploadOpening({ ...ready, baasSigned: false })).toBe(
+      "Confirm that BAAs are signed.",
+    );
   });
   it("requires legal approval", () => {
-    expect(validateUploadOpening({ ...ready, legalApproved: false })).toBe("Confirm that legal approval is complete.");
+    expect(validateUploadOpening({ ...ready, legalApproved: false })).toBe(
+      "Confirm that legal approval is complete.",
+    );
   });
   it("allows opening with every confirmation", () => {
     expect(validateUploadOpening(ready)).toBeNull();
   });
   it("never blocks closing on readiness requirements", () => {
-    expect(validateUploadOpening({ enabled: false, reason: "", baasSigned: false, legalApproved: false })).toBeNull();
+    expect(
+      validateUploadOpening({
+        enabled: false,
+        reason: "",
+        baasSigned: false,
+        legalApproved: false,
+      }),
+    ).toBeNull();
   });
 });

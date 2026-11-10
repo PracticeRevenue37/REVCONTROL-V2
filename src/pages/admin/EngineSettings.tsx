@@ -238,7 +238,9 @@ function Settings() {
   const s = useAsync(async () => {
     const { data, error } = await supabase.from("engine_settings").select("*").order("key");
     if (error) throw error;
-    return (data as Setting[]).filter((row) => !["retention.days_after_release", "uploads.accept_real"].includes(row.key));
+    return (data as Setting[]).filter(
+      (row) => !["retention.days_after_release", "uploads.accept_real"].includes(row.key),
+    );
   }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
@@ -262,8 +264,15 @@ function Settings() {
   };
   return (
     <Card>
-      <label className="label" htmlFor="engine-setting-reason">Reason (no patient information or secrets)</label>
-      <Input id="engine-setting-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <label className="label" htmlFor="engine-setting-reason">
+        Reason (no patient information or secrets)
+      </label>
+      <Input
+        id="engine-setting-reason"
+        maxLength={500}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
       {msg && (
         <div className="mb-3">
           <Alert kind={msg.kind}>{msg.text}</Alert>

@@ -61,10 +61,18 @@ it("expired RPC sessions show sign-in remedy without reporting server errors", a
 });
 it("reviewed settings retain the reason and require a fresh challenge", async () => {
   m.rpc.mockResolvedValue({ data: null, error: null });
-  await rpc("admin_set_setting_reviewed", { p_key: "retention.days_after_release", p_value: 90, p_reason: "Approved policy" }, { authenticatorOnly: true });
+  await rpc(
+    "admin_set_setting_reviewed",
+    { p_key: "retention.days_after_release", p_value: 90, p_reason: "Approved policy" },
+    { authenticatorOnly: true },
+  );
   expect(ensureStepUp).toHaveBeenCalledTimes(1);
   expect(ensureStepUp).toHaveBeenCalledWith({ authenticatorOnly: true });
-  expect(m.rpc).toHaveBeenCalledWith("admin_set_setting_reviewed", { p_key: "retention.days_after_release", p_value: 90, p_reason: "Approved policy" });
+  expect(m.rpc).toHaveBeenCalledWith("admin_set_setting_reviewed", {
+    p_key: "retention.days_after_release",
+    p_value: 90,
+    p_reason: "Approved policy",
+  });
 });
 it("database failures retain code/stage without serializing private messages", async () => {
   m.rpc.mockResolvedValue({ error: { code: "08006", message: "synthetic-private" } });
