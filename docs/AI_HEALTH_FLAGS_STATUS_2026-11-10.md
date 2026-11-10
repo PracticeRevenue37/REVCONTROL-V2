@@ -12,10 +12,10 @@ V1 and v3 bodies are identical (1,751 characters; MD5 `c348e27814ea6f9c616e9f44c
 
 The direct Anthropic synthetic-only run stopped at **v1 case 7, SCHEMA_INVALID**. Six earlier responses passed strict output validation. V3 was not started; no retry or prompt correction was made after the failed check. No provider body/chart output was printed or saved in the report. Exact invalid field is unverified.
 
-| Version | Overcoded E/M precision/recall | Undercoded E/M precision/recall | Unsupported modifier25 precision/recall | p95 | Result |
-| --- | --- | --- | --- | --- | --- |
-| v1 | Unavailable: interrupted | Unavailable: interrupted | Unavailable: interrupted and no positive coverage | Unavailable: interrupted | Stopped, case7 invalid schema |
-| v3 | Not run | Not run | Not run | Not run | Not run after failure |
+| Version | Overcoded E/M precision/recall | Undercoded E/M precision/recall | Unsupported modifier25 precision/recall           | p95                      | Result                        |
+| ------- | ------------------------------ | ------------------------------- | ------------------------------------------------- | ------------------------ | ----------------------------- |
+| v1      | Unavailable: interrupted       | Unavailable: interrupted        | Unavailable: interrupted and no positive coverage | Unavailable: interrupted | Stopped, case7 invalid schema |
+| v3      | Not run                        | Not run                         | Not run                                           | Not run                  | Not run after failure         |
 
 Known usage from seven responses: **7,987 input / 7,181 output tokens**, estimated ordinary token spend **$0.131676** at verified Sonnet 4.5 standard input $3/million and output $15/million. This is partial provider-token spend, not an invoice, completed-run cost or audit/recovery money. Price source: https://platform.claude.com/docs/en/about-claude/pricing .
 
