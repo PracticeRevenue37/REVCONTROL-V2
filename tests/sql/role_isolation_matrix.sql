@@ -7,6 +7,20 @@
 begin;
 set local search_path = public, extensions;
 
+-- Proposed consumed upload-opening proofs must never be accessible to browser roles.
+DO $$ DECLARE r text; BEGIN
+ IF to_regclass('public.admin_upload_open_proofs') IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_table_privilege(r,'public.admin_upload_open_proofs','SELECT,INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'UPLOAD_OPEN_PROOF_BROWSER_GRANT';
+   END IF;
+  END LOOP;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.admin_upload_open_proofs'::regclass) THEN
+   RAISE EXCEPTION 'UPLOAD_OPEN_PROOF_RLS_REQUIRED';
+  END IF;
+ END IF;
+END $$;
+
 -- Proposed trusted summary attestations can never be forged by browser roles.
 DO $$ DECLARE r text; f regprocedure;
 BEGIN

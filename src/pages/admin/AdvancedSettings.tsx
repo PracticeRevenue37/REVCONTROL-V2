@@ -363,11 +363,13 @@ function AdminRetention() {
     return data?.value ?? "";
   }, []);
   const [days, setDays] = useState<string | null>(null);
+  const [retentionReason, setRetentionReason] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     const value = Number(days ?? state.data);
+    if (!retentionReason.trim()) { setError("Enter a reason for this change."); return; }
     if (!Number.isInteger(value) || value < 1 || value > 3650) {
       setError("Enter 1–3650 whole days.");
       return;
@@ -377,8 +379,8 @@ function AdminRetention() {
     setConfirm(false);
     try {
       await rpc(
-        "admin_set_setting",
-        { p_key: "retention.days_after_release", p_value: value },
+        "admin_set_setting_reviewed",
+        { p_key: "retention.days_after_release", p_value: value, p_reason: retentionReason.trim() },
         { authenticatorOnly: true },
       );
       state.reload(true);
@@ -443,6 +445,9 @@ function AdminRetention() {
           Change retention to {days ?? state.data} days after report release? This affects automatic
           deletion and is recorded in the audit log.
         </p>
+        <Field label="Reason" hint="No patient information or secrets.">
+          <Input maxLength={500} value={retentionReason} onChange={(e) => setRetentionReason(e.target.value)} />
+        </Field>
         {error && <Alert kind="error">{error}</Alert>}
       </Modal>
     </Card>
