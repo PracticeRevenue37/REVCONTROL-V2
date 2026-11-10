@@ -34,13 +34,11 @@ export async function handleEmailTest(request: Request): Promise<Response> {
     text: mail.text,
   });
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin
-    .from("audit_log")
-    .insert({
-      actor_id: auth.user.id,
-      action: r.ok ? "email_test_sent" : `email_test_failed`,
-      entity: "email",
-    });
+  await supabaseAdmin.from("audit_log").insert({
+    actor_id: auth.user.id,
+    action: r.ok ? "email_test_sent" : `email_test_failed`,
+    entity: "email",
+  });
   if (!r.ok)
     return reply(
       isDomainProblem(r.code)

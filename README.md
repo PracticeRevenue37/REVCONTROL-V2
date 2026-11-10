@@ -30,15 +30,15 @@ tools/
 
 Open Supabase Dashboard, then SQL Editor, and run the migrations in order.
 
-| File | What it does |
-|---|---|
+| File         | What it does                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------- |
 | 0001 to 0009 | Schema, signup, BAA, storage, parsing, engines v1, CRM outbox (already run on the demo project) |
-| 0010 | Onboarding, uploads, questionnaire, internal org, `bootstrap_admin` |
-| 0011 | Full Tier 1 audit pipeline: 12 engines, scoring, report payload |
-| 0012 | Tier 2 sampling, chart review, coder QA, Tier 2 scoring, re-audit |
-| 0013 | Admin, MFA for staff, team invites, email outbox, retention and deletion |
-| 0014 | Server-side ad conversion events |
-| 0015 | Scheduled jobs (pg_cron). **Before running it**, store two Vault secrets (see below) |
+| 0010         | Onboarding, uploads, questionnaire, internal org, `bootstrap_admin`                             |
+| 0011         | Full Tier 1 audit pipeline: 12 engines, scoring, report payload                                 |
+| 0012         | Tier 2 sampling, chart review, coder QA, Tier 2 scoring, re-audit                               |
+| 0013         | Admin, MFA for staff, team invites, email outbox, retention and deletion                        |
+| 0014         | Server-side ad conversion events                                                                |
+| 0015         | Scheduled jobs (pg_cron). **Before running it**, store two Vault secrets (see below)            |
 
 Vault secrets for 0015 (SQL Editor; values from Project Settings, then API):
 
@@ -76,26 +76,27 @@ If the demo project still has the old `generate-narrative` function, delete it: 
 
 Set these under Edge Functions, then Secrets (or `supabase secrets set NAME=value`). Never put them in the frontend.
 
-| Secret | Required | Purpose |
-|---|---|---|
-| `PHI_KEY` | yes | 32-byte key, base64, for encrypting patient fields and chart notes. Generate: `openssl rand -base64 32`. Never change it after data is loaded |
-| `PHI_SALT` | yes | Random string for patient hashes. Generate: `openssl rand -hex 32` |
-| `APP_BASE_URL` | yes | Site URL used in emails and CRM links, e.g. `https://audit.yourdomain.com` |
-| `ANTHROPIC_API_KEY` | for AI | Chart review and report wording. Without it, reports use a template and chart review goes to manual coder review |
-| `ANTHROPIC_MODEL`, `ANTHROPIC_REVIEW_MODEL` | no | Override the models set in Admin, then Prompt versions |
-| `RESEND_API_KEY`, `EMAIL_FROM` | for email | Transactional email. Without them emails are logged as "skipped" |
-| `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` | for CRM | Zoho CRM lead sync. `ZOHO_ACCOUNTS_URL` / `ZOHO_API_URL` for non-US data centers |
-| `BOOKING_WEBHOOK_SECRET` | for booking | Random string. Webhook URL: `https://<project-ref>.supabase.co/functions/v1/booking-webhook?token=<secret>` |
-| `SAM_API_KEY` | no | SAM.gov exclusion check (OIG LEIE works without it) |
-| `META_PIXEL_ID`, `META_CAPI_TOKEN` | no | Meta Conversions API |
-| `GA4_MEASUREMENT_ID`, `GA4_API_SECRET` | no | GA4 Measurement Protocol (import into Google Ads as conversions) |
-| `PECOS_DATASET_ID`, `REFERENCE_CPT_SCOPE` | no | Override the CMS PECOS dataset and NCCI import scope |
+| Secret                                                       | Required    | Purpose                                                                                                                                       |
+| ------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PHI_KEY`                                                    | yes         | 32-byte key, base64, for encrypting patient fields and chart notes. Generate: `openssl rand -base64 32`. Never change it after data is loaded |
+| `PHI_SALT`                                                   | yes         | Random string for patient hashes. Generate: `openssl rand -hex 32`                                                                            |
+| `APP_BASE_URL`                                               | yes         | Site URL used in emails and CRM links, e.g. `https://audit.yourdomain.com`                                                                    |
+| `ANTHROPIC_API_KEY`                                          | for AI      | Chart review and report wording. Without it, reports use a template and chart review goes to manual coder review                              |
+| `ANTHROPIC_MODEL`, `ANTHROPIC_REVIEW_MODEL`                  | no          | Override the models set in Admin, then Prompt versions                                                                                        |
+| `RESEND_API_KEY`, `EMAIL_FROM`                               | for email   | Transactional email. Without them emails are logged as "skipped"                                                                              |
+| `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` | for CRM     | Zoho CRM lead sync. `ZOHO_ACCOUNTS_URL` / `ZOHO_API_URL` for non-US data centers                                                              |
+| `BOOKING_WEBHOOK_SECRET`                                     | for booking | Random string. Webhook URL: `https://<project-ref>.supabase.co/functions/v1/booking-webhook?token=<secret>`                                   |
+| `SAM_API_KEY`                                                | no          | SAM.gov exclusion check (OIG LEIE works without it)                                                                                           |
+| `META_PIXEL_ID`, `META_CAPI_TOKEN`                           | no          | Meta Conversions API                                                                                                                          |
+| `GA4_MEASUREMENT_ID`, `GA4_API_SECRET`                       | no          | GA4 Measurement Protocol (import into Google Ads as conversions)                                                                              |
+| `PECOS_DATASET_ID`, `REFERENCE_CPT_SCOPE`                    | no          | Override the CMS PECOS dataset and NCCI import scope                                                                                          |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase automatically.
 
 ### Reference data
 
 In Admin, then Reference data, load:
+
 - the OIG LEIE list (downloads automatically, and refreshes monthly);
 - the NCCI PTP and MUE tables, and the ICD-10-CM code file, from CMS;
 - the Medicare physician fee schedule.
@@ -125,6 +126,7 @@ python3 tools/generate_synthetic_data.py      # writes sample-data/
 ```
 
 Sign up as a practice with 2 dermatology providers:
+
 - Dr Alice Smith, NPI 1111111111;
 - Dr Bob Lee, NPI 2222222222.
 
@@ -140,15 +142,15 @@ For Tier 2, request the documentation audit from the report page and upload `cha
 
 None of these change the app. Anything marked STAGING must never be pointed at the live site.
 
-| Test | What it checks | How to run |
-| --- | --- | --- |
-| `tests/parsers.test.ts` | 835, 837P and CSV parsers on the golden synthetic data: row counts, billed total, denied lines | `bun test ./tests/parsers.test.ts` (no backend needed) |
-| `tests/no-client-run-audit.test.ts` | Browser code never calls run-audit or holds a service key | `bun test ./tests/no-client-run-audit.test.ts` |
-| `tests/engine_golden.test.ts` (STAGING) | Loads the synthetic files into a test practice, runs a Tier 1 audit, compares claim lines, denial rate, modifier 25 rate, A/R and underpayments with `golden_expected.json` exactly; the headline is checked within the recoverable-denial window (appeal deadlines depend on today's date) | `RUN_STAGING_TESTS=1 STAGING_APP_URL=... STAGING_SUPABASE_URL=... STAGING_PUBLISHABLE_KEY=... STAGING_OWNER_EMAIL=... STAGING_OWNER_PASSWORD=... bun test ./tests/engine_golden.test.ts` (skipped otherwise). The owner must be a test practice with setup and BAA done. |
-| `supabase-source/tests/rls_test.sql` (STAGING) | Practice users cannot read other orgs; sales cannot read PHI; coders see only assigned orgs; anonymous users see nothing | `psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase-source/tests/rls_test.sql` - ends with `RLS TESTS PASSED`; runs in a transaction that is rolled back |
-| `supabase-source/tests/audiology_rules_test.sql` | Each of the 8 audiology rules fires on the fictional hearing practice with the expected count and dollars (regenerate with `python3 tools/generate_synthetic_data.py`, file in `sample-data/hearing/`) | Run it in the database SQL editor; it always rolls back and reports `AUDIOLOGY RULES PASSED` or `FAILED` in the error message |
-| `supabase-source/tests/run_engine_safe_error.sql` (STAGING) | Engine failures never leak raw errors | `psql "$STAGING_DB_URL" -f supabase-source/tests/run_engine_safe_error.sql` |
-| `tools/load_test.ts` (STAGING) | Starts 20 audit runs at once, reports how many finished and the slowest time | `bun ./tools/load_test.ts --staging --accounts staging-accounts.json` - refuses to run without `--staging` |
+| Test                                                        | What it checks                                                                                                                                                                                                                                                                              | How to run                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/parsers.test.ts`                                     | 835, 837P and CSV parsers on the golden synthetic data: row counts, billed total, denied lines                                                                                                                                                                                              | `bun test ./tests/parsers.test.ts` (no backend needed)                                                                                                                                                                                                                   |
+| `tests/no-client-run-audit.test.ts`                         | Browser code never calls run-audit or holds a service key                                                                                                                                                                                                                                   | `bun test ./tests/no-client-run-audit.test.ts`                                                                                                                                                                                                                           |
+| `tests/engine_golden.test.ts` (STAGING)                     | Loads the synthetic files into a test practice, runs a Tier 1 audit, compares claim lines, denial rate, modifier 25 rate, A/R and underpayments with `golden_expected.json` exactly; the headline is checked within the recoverable-denial window (appeal deadlines depend on today's date) | `RUN_STAGING_TESTS=1 STAGING_APP_URL=... STAGING_SUPABASE_URL=... STAGING_PUBLISHABLE_KEY=... STAGING_OWNER_EMAIL=... STAGING_OWNER_PASSWORD=... bun test ./tests/engine_golden.test.ts` (skipped otherwise). The owner must be a test practice with setup and BAA done. |
+| `supabase-source/tests/rls_test.sql` (STAGING)              | Practice users cannot read other orgs; sales cannot read PHI; coders see only assigned orgs; anonymous users see nothing                                                                                                                                                                    | `psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase-source/tests/rls_test.sql` - ends with `RLS TESTS PASSED`; runs in a transaction that is rolled back                                                                                                              |
+| `supabase-source/tests/audiology_rules_test.sql`            | Each of the 8 audiology rules fires on the fictional hearing practice with the expected count and dollars (regenerate with `python3 tools/generate_synthetic_data.py`, file in `sample-data/hearing/`)                                                                                      | Run it in the database SQL editor; it always rolls back and reports `AUDIOLOGY RULES PASSED` or `FAILED` in the error message                                                                                                                                            |
+| `supabase-source/tests/run_engine_safe_error.sql` (STAGING) | Engine failures never leak raw errors                                                                                                                                                                                                                                                       | `psql "$STAGING_DB_URL" -f supabase-source/tests/run_engine_safe_error.sql`                                                                                                                                                                                              |
+| `tools/load_test.ts` (STAGING)                              | Starts 20 audit runs at once, reports how many finished and the slowest time                                                                                                                                                                                                                | `bun ./tools/load_test.ts --staging --accounts staging-accounts.json` - refuses to run without `--staging`                                                                                                                                                               |
 
 The AI evaluation (coder agreement per prompt version, E/M target 90%, procedures 95%) is on **Admin → Prompts** and uses existing QA decisions only.
 

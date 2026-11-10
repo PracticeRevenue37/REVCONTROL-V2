@@ -341,12 +341,10 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   }
   const prompt = await activePrompt(db, "chart_review");
   const pf = await preflight(fetch, prompt?.model ?? null);
-  await db
-    .from("audit_log")
-    .insert({
-      action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
-      entity: "ops",
-    });
+  await db.from("audit_log").insert({
+    action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
+    entity: "ops",
+  });
   if (!pf.ok) {
     await release();
     if (fails === 0)
@@ -467,15 +465,13 @@ async function handler(req: Request): Promise<Response> {
       .eq("sample_encounter_id", body.encounter_id)
       .maybeSingle();
     if (!user) return json({ error: "Not signed in" }, 401);
-    const logged = await db
-      .from("audit_log")
-      .insert({
-        actor_id: user.id,
-        org_id: enc.org_id,
-        action: "view_chart_note",
-        entity: "sample_encounters",
-        entity_id: body.encounter_id,
-      });
+    const logged = await db.from("audit_log").insert({
+      actor_id: user.id,
+      org_id: enc.org_id,
+      action: "view_chart_note",
+      entity: "sample_encounters",
+      entity_id: body.encounter_id,
+    });
     if (logged.error) return json({ error: "Chart note unavailable." }, 503);
     const text = note ? await decryptPhi(note.text_enc, note.phi_key_id) : null;
     const { data: findings, error: findingsError } = await db
@@ -506,15 +502,13 @@ async function handler(req: Request): Promise<Response> {
     const prompt = await activePrompt(db, "chart_review");
     const pf = await aiPreflight(fetch, prompt?.model ?? null);
     // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
-    await db
-      .from("audit_log")
-      .insert({
-        actor_id: user.id,
-        org_id: run.org_id,
-        action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
-        entity: "audit_runs",
-        entity_id: run.id,
-      });
+    await db.from("audit_log").insert({
+      actor_id: user.id,
+      org_id: run.org_id,
+      action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
+      entity: "audit_runs",
+      entity_id: run.id,
+    });
     if (!pf.ok)
       return json(
         { error: "AI review is unavailable right now — your notes are saved.", code: pf.code },

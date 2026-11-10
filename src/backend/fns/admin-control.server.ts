@@ -147,13 +147,11 @@ export async function handleAdminControl(req: Request) {
       body: JSON.stringify({ challenge_id: challenge.id, code: body.code }),
     });
     if (!verified.ok) return response({ error: "Authenticator code was not accepted" }, 403);
-    const logged = await privileged
-      .from("audit_log")
-      .insert({
-        actor_id: user.user.id,
-        action: `admin_control_requested:${body.action}`,
-        entity: "admin_control",
-      });
+    const logged = await privileged.from("audit_log").insert({
+      actor_id: user.user.id,
+      action: `admin_control_requested:${body.action}`,
+      entity: "admin_control",
+    });
     if (logged.error) return response({ error: "Audit log unavailable; action cancelled" }, 503);
     try {
       if (body.action === "ai_test") {
@@ -162,13 +160,11 @@ export async function handleAdminControl(req: Request) {
         const prompt = await activePrompt(privileged, "narrative");
         const result = await aiPreflight(fetch, prompt?.model ?? null);
         // Not an ops/preflight-success event: this cannot clear review back-off or health gates.
-        const written = await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_ai_connection_test:${result.code}`,
-            entity: "admin_control",
-          });
+        const written = await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_ai_connection_test:${result.code}`,
+          entity: "admin_control",
+        });
         if (written.error)
           return response(
             { error: "Test finished but result logging failed. Check the audit log." },
@@ -180,13 +176,11 @@ export async function handleAdminControl(req: Request) {
         const checked = await privileged.rpc("verify_audit_integrity");
         if (checked.error) return response({ error: "Integrity verification unavailable." }, 503);
         const valid = (checked.data as { valid?: boolean } | null)?.valid === true;
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: valid ? "audit_integrity_passed" : "audit_integrity_failed",
-            entity: "audit_log",
-          });
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: valid ? "audit_integrity_passed" : "audit_integrity_failed",
+          entity: "audit_log",
+        });
         return response(
           {
             ok: valid,
@@ -204,13 +198,11 @@ export async function handleAdminControl(req: Request) {
             kind: "forced_test",
           }),
         );
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_control_${r.sent ? "completed" : "failed"}:test_error`,
-            entity: "admin_control",
-          });
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_control_${r.sent ? "completed" : "failed"}:test_error`,
+          entity: "admin_control",
+        });
         return response(
           {
             ok: r.sent,
@@ -240,13 +232,11 @@ export async function handleAdminControl(req: Request) {
             }),
           );
         }
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_control_${r === "sent" ? "completed" : "failed"}:test_alert:${kind}`,
-            entity: "admin_control",
-          });
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_control_${r === "sent" ? "completed" : "failed"}:test_alert:${kind}`,
+          entity: "admin_control",
+        });
         const msg = {
           sent: "Test alert sent to admins.",
           throttled: "A test alert of this type was already sent in the last hour.",
@@ -266,25 +256,21 @@ export async function handleAdminControl(req: Request) {
           .maybeSingle();
         if (cur.error) return response({ error: "Chat setting unavailable." }, 503);
         const paused = cur.data?.value !== true;
-        const saved = await privileged
-          .from("engine_settings")
-          .upsert(
-            {
-              key: "assistant.paused",
-              value: paused,
-              description: "Audit Guide chat paused from the admin Control Center",
-              updated_by: user.user.id,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "key" },
-          );
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_control_${saved.error ? "failed" : "completed"}:${paused ? "pause_chat" : "resume_chat"}`,
-            entity: "admin_control",
-          });
+        const saved = await privileged.from("engine_settings").upsert(
+          {
+            key: "assistant.paused",
+            value: paused,
+            description: "Audit Guide chat paused from the admin Control Center",
+            updated_by: user.user.id,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" },
+        );
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_control_${saved.error ? "failed" : "completed"}:${paused ? "pause_chat" : "resume_chat"}`,
+          entity: "admin_control",
+        });
         if (saved.error) return response({ error: "Chat setting could not be saved." }, 503);
         return response({
           ok: true,
@@ -299,13 +285,11 @@ export async function handleAdminControl(req: Request) {
           headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
           body: "{}",
         });
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_control_${res.ok ? "completed" : "failed"}:sam`,
-            entity: "admin_control",
-          });
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_control_${res.ok ? "completed" : "failed"}:sam`,
+          entity: "admin_control",
+        });
         return response(
           {
             ok: res.ok,
@@ -322,13 +306,11 @@ export async function handleAdminControl(req: Request) {
           headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
           body: "{}",
         });
-        await privileged
-          .from("audit_log")
-          .insert({
-            actor_id: user.user.id,
-            action: `admin_control_${res.ok ? "completed" : "failed"}:reference`,
-            entity: "admin_control",
-          });
+        await privileged.from("audit_log").insert({
+          actor_id: user.user.id,
+          action: `admin_control_${res.ok ? "completed" : "failed"}:reference`,
+          entity: "admin_control",
+        });
         return response(
           {
             ok: res.ok,
@@ -351,13 +333,11 @@ export async function handleAdminControl(req: Request) {
         }),
       );
       const outcome = result.ok ? "completed" : "failed";
-      const written = await privileged
-        .from("audit_log")
-        .insert({
-          actor_id: user.user.id,
-          action: `admin_control_${outcome}:${body.action}`,
-          entity: "admin_control",
-        });
+      const written = await privileged.from("audit_log").insert({
+        actor_id: user.user.id,
+        action: `admin_control_${outcome}:${body.action}`,
+        entity: "admin_control",
+      });
       if (written.error)
         return response({ error: "Action finished but result logging failed" }, 503);
       return response(
@@ -370,13 +350,11 @@ export async function handleAdminControl(req: Request) {
         result.ok ? 200 : 503,
       );
     } catch {
-      await privileged
-        .from("audit_log")
-        .insert({
-          actor_id: user.user.id,
-          action: `admin_control_failed:${body.action}`,
-          entity: "admin_control",
-        });
+      await privileged.from("audit_log").insert({
+        actor_id: user.user.id,
+        action: `admin_control_failed:${body.action}`,
+        entity: "admin_control",
+      });
       return response({ error: "Action failed. Check the audit log." }, 503);
     }
   }

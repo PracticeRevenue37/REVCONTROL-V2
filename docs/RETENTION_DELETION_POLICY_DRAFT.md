@@ -4,13 +4,13 @@
 
 ## Proposed scope
 
-| Data | Proposed treatment | Unresolved decision / evidence |
-|---|---|---|
-| Non-client raw billing uploads and chart notes |90days after the approved lifecycle release/publication trigger; one canonical setting shared by job and screens | Confirm client classification and exact trigger for unreleased/failed/draft data; draft receipt clock currently differs |
-| Financial claims/remits, appeals, payments/recovery evidence | Never cascade-delete through file removal; preserve evidence and stored report totals | Legal-approved record schedule; provenance and safe PHI minimization design |
-| Finished reports | Retain numeric/de-identified totals; mark affected versions superseded, redact removed identifiers only through approved lifecycle | Do not recalculate dollars or restore access to withdrawn versions |
-| Signed agreements and security/audit records | Separate restricted retention schedule | Legal decision;90-day raw-file policy is not blanket deletion authority |
-| Backups | Restricted, inventory-listed copies with approved expiry and restore controls | Define backup expiry/legal holds and reapply deletion decisions after restore |
+| Data                                                         | Proposed treatment                                                                                                                 | Unresolved decision / evidence                                                                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Non-client raw billing uploads and chart notes               | 90days after the approved lifecycle release/publication trigger; one canonical setting shared by job and screens                   | Confirm client classification and exact trigger for unreleased/failed/draft data; draft receipt clock currently differs |
+| Financial claims/remits, appeals, payments/recovery evidence | Never cascade-delete through file removal; preserve evidence and stored report totals                                              | Legal-approved record schedule; provenance and safe PHI minimization design                                             |
+| Finished reports                                             | Retain numeric/de-identified totals; mark affected versions superseded, redact removed identifiers only through approved lifecycle | Do not recalculate dollars or restore access to withdrawn versions                                                      |
+| Signed agreements and security/audit records                 | Separate restricted retention schedule                                                                                             | Legal decision;90-day raw-file policy is not blanket deletion authority                                                 |
+| Backups                                                      | Restricted, inventory-listed copies with approved expiry and restore controls                                                      | Define backup expiry/legal holds and reapply deletion decisions after restore                                           |
 
 ## File correction versus retention purge
 

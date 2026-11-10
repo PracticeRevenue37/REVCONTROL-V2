@@ -1,6 +1,7 @@
 # PRD 16.3 — CI acceptance
 
 ## Implemented gates
+
 - Every PR: frozen install, typecheck, changed-source lint, full unit suites, then disposable database migrations/RLS/isolation/audiology/golden checks.
 - SQL checks require exit zero AND their success marker where defined. Per-file output is retained in `database-results`; failure halts golden execution. CLI startup failure is not claimed to be a proven migration defect.
 - The real RLS suite is rerun with a deliberately permissive **local-only** organizations SELECT policy, inside its rollback transaction. Success requires the specific cross-practice assertion to reject it; unrelated SQL errors do not count as proof.
@@ -8,6 +9,7 @@
 - Required skipped/cancelled jobs fail the final summary. AI may be “not required” only after successful change detection. Forks do not receive staging secrets; their missing staging acceptance stays non-green. PR comments use a separate no-checkout job with narrowly scoped write permission; forks may only receive an Actions summary.
 
 ## Isolated staging requirements (not provisioned here)
+
 The GitHub `staging` environment must point to a separate synthetic-only app/backend. The backend must already have `env.is_staging=true`; no tool sets it as a fallback. The E2E job also needs:
 
 - `STAGING_APP_BACKEND_URL`: paired backend declaration (the workflow uses the staging backend secret).
@@ -21,17 +23,20 @@ The GitHub `staging` environment must point to a separate synthetic-only app/bac
 PDF verification exercises the product's existing password-gated **print-to-PDF** path and validates the generated PDF header/EOF/content length. No downloadable server response is invented or claimed.
 
 ## AI candidate regression
+
 For chart-prompt changes, stage an inactive candidate through the existing approved admin process; set `STAGING_CANDIDATE_PROMPT_ID` and commit `tests/fixtures/chart-review-candidate.json` containing the exact `body` and execution `model` under review. The runner fails unless the staging candidate matches both. Do not commit credentials or chart data. Shared execution-model changes use the shared model from PR code, not old prompt model metadata.
 
 Only fixed synthetic encounters run, sequentially through the existing direct Anthropic account. E/M ≥90% and procedure ≥95% use **unrounded** percentages. Missing calls, malformed output, empty denominator, below-target scores and stale candidates fail. No prompt activation/certification or feature switch is performed by this runner. Provider usage costs apply when GitHub executes the enabled job.
 
 ## Evidence still required
+
 - Run a GitHub PR: normal database suites green; RLS negative control rejects the known leak; golden comparator rejects the changed output. Docker is absent here, so no database pass is claimed.
 - Staging owner/admin/Guide/PDF/cleanup and actual AI regression must run with provisioned dependencies. They have not run here.
 - Require **Post pass/fail summary** in repository branch protection, disallow bypass, and protect the staging environment/secrets. Repository settings were not accessible/changed here.
 - Run all lint/typecheck jobs on GitHub; local build status is not a substitute.
 
 ## 9 Nov 2026 local results
+
 Full suites: 592 Vitest + 6 Bun + 6 Python = **604 passed, 9 skipped, 0 failed**. Five skipped Bun golden cases and four skipped Vitest DB cases are not acceptance evidence. Focused safety/comparator/threshold tests pass; shell syntax passes; preview build OK. No migrations, SQL application, production writes, AI calls, switches or publication.
 
 Changed files: `.github/workflows/ci.yml`; `tools/{ci_db_tests.sh,ci_golden_engine.ts,golden-compare.ts,staging_e2e.py,staging_e2e_checks.py,ai_regression.ts,ai_regression_score.ts}`; `tests/{ci-golden-compare.test.ts,ci-summary.test.ts,staging_e2e_checks_test.py,ai-regression-score.test.ts}`; `AGENTS.md`, `docs/{ENVIRONMENTS.md,CI_ACCEPTANCE.md,PROJECT_RECORD.md}`, `roadmap.md`, archived approved plan. Protected application/engine/migration/RLS/theme/shared-component files unchanged.

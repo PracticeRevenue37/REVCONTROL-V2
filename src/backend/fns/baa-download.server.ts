@@ -75,15 +75,13 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     upsert: true,
   });
   if (uploaded.error) return reply({ error: "Download unavailable." }, 503);
-  const logged = await supabaseAdmin
-    .from("audit_log")
-    .insert({
-      actor_id: auth.user.id,
-      org_id: orgId,
-      action: action === "store" ? "store_baa_pdf" : "download_baa",
-      entity: "baa_agreements",
-      entity_id: agreement.id,
-    });
+  const logged = await supabaseAdmin.from("audit_log").insert({
+    actor_id: auth.user.id,
+    org_id: orgId,
+    action: action === "store" ? "store_baa_pdf" : "download_baa",
+    entity: "baa_agreements",
+    entity_id: agreement.id,
+  });
   if (logged.error) return reply({ error: "Download unavailable." }, 503);
 
   if (action === "store") {

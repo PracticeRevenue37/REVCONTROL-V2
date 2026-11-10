@@ -186,15 +186,13 @@ export async function handler(req: Request): Promise<Response> {
   }
 
   const log = (a: string) =>
-    admin
-      .from("audit_log")
-      .insert({
-        actor_id: uid,
-        org_id: run.org_id,
-        action: a,
-        entity: "audit_runs",
-        entity_id: run.id,
-      });
+    admin.from("audit_log").insert({
+      actor_id: uid,
+      org_id: run.org_id,
+      action: a,
+      entity: "audit_runs",
+      entity_id: run.id,
+    });
 
   try {
     if (action === "restart") {

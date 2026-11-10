@@ -188,14 +188,12 @@ export async function runEngineOnce(
 type Summary = Record<string, unknown>;
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
-  const top = (p.findings ?? [])
-    .slice(0, 5)
-    .map((f: any) => ({
-      title: f.title,
-      severity: f.severity,
-      dollar_impact: Number(f.dollar_impact),
-      fix: f.fix,
-    }));
+  const top = (p.findings ?? []).slice(0, 5).map((f: any) => ({
+    title: f.title,
+    severity: f.severity,
+    dollar_impact: Number(f.dollar_impact),
+    fix: f.fix,
+  }));
   if (tier === 2) {
     return {
       practice: p.meta?.practice,
@@ -608,15 +606,13 @@ async function buildAndSave(
       await db.from("organizations").update({ lead_status: next }).eq("id", run.org_id);
     }
   }
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: actor,
-      org_id: run.org_id,
-      action: hold ? "hold_report" : "publish_report",
-      entity: "reports",
-      entity_id: ins.data.id,
-    });
+  await db.from("audit_log").insert({
+    actor_id: actor,
+    org_id: run.org_id,
+    action: hold ? "hold_report" : "publish_report",
+    entity: "reports",
+    entity_id: ins.data.id,
+  });
   if (!hold) {
     // Monthly monitoring: Zoho tasks for high alerts are created only once the month's report is published.
     try {

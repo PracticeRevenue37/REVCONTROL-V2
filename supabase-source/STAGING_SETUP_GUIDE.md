@@ -15,13 +15,13 @@ Ground rules — read these first:
 
 Words used in this guide:
 
-| Word | Meaning |
-|---|---|
-| Production | Your real Supabase project. The live app uses it. Don't touch it here. |
-| Staging | A new, empty Supabase project, used only for testing. |
-| Dashboard | The Supabase website (supabase.com) once you're signed in. |
-| Terminal | The command window on your computer (Terminal on Mac, PowerShell or WSL on Windows). |
-| Project ref | The short ID in a Supabase project's address, e.g. `abcdxyz…`. It isn't a secret. |
+| Word        | Meaning                                                                              |
+| ----------- | ------------------------------------------------------------------------------------ |
+| Production  | Your real Supabase project. The live app uses it. Don't touch it here.               |
+| Staging     | A new, empty Supabase project, used only for testing.                                |
+| Dashboard   | The Supabase website (supabase.com) once you're signed in.                           |
+| Terminal    | The command window on your computer (Terminal on Mac, PowerShell or WSL on Windows). |
+| Project ref | The short ID in a Supabase project's address, e.g. `abcdxyz…`. It isn't a secret.    |
 
 ---
 
@@ -72,8 +72,8 @@ Do this instead:
 1. In Lovable, open this project's menu → **Remix** (makes a separate copy).
    Name it `rcm-audit-STAGING-app`.
 2. **Never press Publish on the staging copy.** Use only its preview.
-3. In the staging copy, ask Lovable: *"In vite.config.ts, set VITE_SUPABASE_URL to
-   https://<STAGING_REF>.supabase.co and VITE_SUPABASE_ANON_KEY to my staging publishable key."*
+3. In the staging copy, ask Lovable: _"In vite.config.ts, set VITE_SUPABASE_URL to
+   https://<STAGING_REF>.supabase.co and VITE_SUPABASE_ANON_KEY to my staging publishable key."_
    - The publishable/anon key is meant to be public. It's fine to give it to Lovable.
    - Find it at: Staging dashboard → Project Settings → API Keys → **Publishable key**.
    - **Never** give Lovable the `service_role` / secret key.
@@ -88,19 +88,19 @@ To switch back, keep using the original project. You never need to change it.
 
 ### Where each one lives
 
-| Name | Where | Secret? |
-|---|---|---|
-| `VITE_SUPABASE_URL` | `vite.config.ts` in the **staging copy** only | No (public) |
-| `VITE_SUPABASE_ANON_KEY` | `vite.config.ts` in the **staging copy** only | No (public) |
-| `SUPABASE_URL` | Set automatically inside staging functions | No |
-| `SUPABASE_ANON_KEY` | Set automatically inside staging functions | No |
-| `SUPABASE_SERVICE_ROLE_KEY` | Set automatically inside staging functions | **YES** |
-| `ANTHROPIC_API_KEY` | Optional. Staging → Edge Functions → Secrets | **YES** |
-| `ANTHROPIC_MODEL` | Optional, same place | No |
-| `SAM_API_KEY` | Optional, same place | **YES** |
-| `PECOS_DATASET_ID` | Optional, same place (has a default) | No |
-| `STAGING_DB_URL` | Only in your terminal, for psql | **YES** (contains the DB password) |
-| Test tokens `SA_*_TOKEN`, `AA_*_TOKEN` | Only in your terminal, for tests | **YES** (short-lived logins) |
+| Name                                   | Where                                         | Secret?                            |
+| -------------------------------------- | --------------------------------------------- | ---------------------------------- |
+| `VITE_SUPABASE_URL`                    | `vite.config.ts` in the **staging copy** only | No (public)                        |
+| `VITE_SUPABASE_ANON_KEY`               | `vite.config.ts` in the **staging copy** only | No (public)                        |
+| `SUPABASE_URL`                         | Set automatically inside staging functions    | No                                 |
+| `SUPABASE_ANON_KEY`                    | Set automatically inside staging functions    | No                                 |
+| `SUPABASE_SERVICE_ROLE_KEY`            | Set automatically inside staging functions    | **YES**                            |
+| `ANTHROPIC_API_KEY`                    | Optional. Staging → Edge Functions → Secrets  | **YES**                            |
+| `ANTHROPIC_MODEL`                      | Optional, same place                          | No                                 |
+| `SAM_API_KEY`                          | Optional, same place                          | **YES**                            |
+| `PECOS_DATASET_ID`                     | Optional, same place (has a default)          | No                                 |
+| `STAGING_DB_URL`                       | Only in your terminal, for psql               | **YES** (contains the DB password) |
+| Test tokens `SA_*_TOKEN`, `AA_*_TOKEN` | Only in your terminal, for tests              | **YES** (short-lived logins)       |
 
 The scheduled jobs (migration 0015) also need two stored secrets. You only need them
 if you test `daily-jobs`, which isn't part of this guide.
@@ -315,13 +315,13 @@ Expected: `0 | 0`.
 In the **staging copy** preview, use the free-audit sign-up page to create these users.
 All names are made up. `example.test` addresses can't receive real email.
 
-| Email | Practice name | Purpose |
-|---|---|---|
-| owner.ready@example.test | Ready Org (SYNTHETIC) | complete setup + files |
-| member.ready@example.test | (invited to Ready Org as member) | permission test |
-| owner.nobaa@example.test | NoBAA Org (SYNTHETIC) | skip the BAA step |
-| owner.nofiles@example.test | NoFiles Org (SYNTHETIC) | sign BAA, upload nothing |
-| owner.other@example.test | Other Org (SYNTHETIC) | cross-organization test |
+| Email                      | Practice name                    | Purpose                  |
+| -------------------------- | -------------------------------- | ------------------------ |
+| owner.ready@example.test   | Ready Org (SYNTHETIC)            | complete setup + files   |
+| member.ready@example.test  | (invited to Ready Org as member) | permission test          |
+| owner.nobaa@example.test   | NoBAA Org (SYNTHETIC)            | skip the BAA step        |
+| owner.nofiles@example.test | NoFiles Org (SYNTHETIC)          | sign BAA, upload nothing |
+| owner.other@example.test   | Other Org (SYNTHETIC)            | cross-organization test  |
 
 If sign-up asks for email confirmation, confirm each user in Staging → Authentication →
 Users → (user) → "Confirm email". Or turn off "Confirm email" in Staging → Authentication
@@ -342,6 +342,7 @@ Save these two files on your computer and upload them in the Upload Center.
 Every name, ID and amount is fictional.
 
 `synthetic_837p.txt`:
+
 ```text
 ISA*00*          *00*          *ZZ*SYNTHSUB       *ZZ*SYNTHRCV       *260101*1200*^*00501*000000001*0*T*:~
 GS*HC*SYNTHSUB*SYNTHRCV*20260101*1200*1*X*005010X222A1~
@@ -363,6 +364,7 @@ IEA*1*000000001~
 ```
 
 `synthetic_835.txt`:
+
 ```text
 ISA*00*          *00*          *ZZ*TESTPAYERA     *ZZ*SYNTHRCV       *260201*1200*^*00501*000000002*0*T*:~
 GS*HP*TESTPAYERA*SYNTHRCV*20260201*1200*2*X*005010X221A1~
@@ -448,12 +450,15 @@ claim amount or long database message counts as a failure (section 13).
 Roll back in **reverse order**: 0018, then 0017, then 0016. Practise on staging.
 
 **0018 (Tier 2 publish lock):**
+
 ```sql
 drop table if exists public.report_publish_locks;
 ```
+
 Then redeploy the previous `run-audit` version (it uses the lock table).
 
 **0017 (safe engine errors):** not recommended, because it brings back raw error text.
+
 1. Open `supabase-source/migrations/0008_audit_engines.sql`, copy the whole
    `create or replace function public.run_engine…` block (starts near line 678), and run it.
 2. Optionally: `alter table public.engine_jobs drop column error_code;`
@@ -461,12 +466,14 @@ Then redeploy the previous `run-audit` version (it uses the lock table).
    reverting the six screens that call it.
 
 **0016 (start-audit guard):**
+
 ```sql
 drop index if exists public.audit_runs_one_active_tier1;
 drop index if exists public.engine_jobs_run_idx;
 drop index if exists public.files_org_status_type_idx;
 alter publication supabase_realtime drop table public.audit_runs, public.engine_jobs;
 ```
+
 Then `supabase functions delete start-audit` (staging) and revert the "Run my audit" button.
 
 After a rollback, the CLI still remembers the migration as applied. On staging, the
@@ -478,17 +485,17 @@ simplest clean reset is: delete the staging project and redo sections 1–5.
 
 Stop and don't continue if you see any of these:
 
-| Where | Sign of failure |
-|---|---|
-| `supabase db push` | Any `ERROR:` line, or it stops before listing all 18 |
+| Where                       | Sign of failure                                                      |
+| --------------------------- | -------------------------------------------------------------------- |
+| `supabase db push`          | Any `ERROR:` line, or it stops before listing all 18                 |
 | `supabase functions deploy` | "Error", "bundle failed", or the function missing from the dashboard |
-| Section 5 curl | `200` from run-audit without a service key |
-| Tests | Any `FAILED`, or `ignored` when you set `SA_IT=1` / `AA_IT=1` |
-| DB test | No `PASS`, or any `ERROR` |
-| Staging app | "Service isn't set up" / "Couldn't start it" messages |
-| Status page | Stays "Queued" more than 3 minutes with 0 checks started |
-| Logs | Patient names, amounts, or raw database text |
-| Count-only check | Anything other than `0 | 0` |
+| Section 5 curl              | `200` from run-audit without a service key                           |
+| Tests                       | Any `FAILED`, or `ignored` when you set `SA_IT=1` / `AA_IT=1`        |
+| DB test                     | No `PASS`, or any `ERROR`                                            |
+| Staging app                 | "Service isn't set up" / "Couldn't start it" messages                |
+| Status page                 | Stays "Queued" more than 3 minutes with 0 checks started             |
+| Logs                        | Patient names, amounts, or raw database text                         |
+| Count-only check            | Anything other than `0                                               | 0`  |
 
 What to do: write down the step number and the short error code. Don't paste secrets
 or logs with patient data. Fix it on staging, or delete and recreate staging.
@@ -497,20 +504,20 @@ or logs with patient data. Fix it on staging, or delete and recreate staging.
 
 ## 14. Dashboard vs terminal
 
-| Step | Dashboard | Terminal | Lovable |
-|---|---|---|---|
-| 1 Create staging project | ✔ | | |
-| 2 Point the app at staging | (copy publishable key) | | ✔ (Remix copy) |
-| 3 Secrets | ✔ (function secrets, keys) | ✔ (hidden `read -s`) | |
-| 4 Migrations | (check tables) | ✔ | |
-| 5 Functions | (check Active, logs) | ✔ | |
-| 6 Unit tests | | ✔ | |
-| 7 Staging tests | (copy run id) | ✔ | ✔ (create users) |
-| 8 DB test | ✔ (count check) | ✔ | |
-| 9 Synthetic data | ✔ (confirm users) | | ✔ |
-| 10 Full audit | | | ✔ |
-| 11 Inspect results | ✔ | | |
-| 12 Rollback | ✔ | ✔ (function delete) | |
+| Step                       | Dashboard                  | Terminal             | Lovable          |
+| -------------------------- | -------------------------- | -------------------- | ---------------- |
+| 1 Create staging project   | ✔                          |                      |                  |
+| 2 Point the app at staging | (copy publishable key)     |                      | ✔ (Remix copy)   |
+| 3 Secrets                  | ✔ (function secrets, keys) | ✔ (hidden `read -s`) |                  |
+| 4 Migrations               | (check tables)             | ✔                    |                  |
+| 5 Functions                | (check Active, logs)       | ✔                    |                  |
+| 6 Unit tests               |                            | ✔                    |                  |
+| 7 Staging tests            | (copy run id)              | ✔                    | ✔ (create users) |
+| 8 DB test                  | ✔ (count check)            | ✔                    |                  |
+| 9 Synthetic data           | ✔ (confirm users)          |                      | ✔                |
+| 10 Full audit              |                            |                      | ✔                |
+| 11 Inspect results         | ✔                          |                      |                  |
+| 12 Rollback                | ✔                          | ✔ (function delete)  |                  |
 
 ---
 

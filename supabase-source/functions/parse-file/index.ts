@@ -904,16 +904,14 @@ function chargeRowsToClaims(
       });
     }
     const units = parseFloat(get(r, "units") || "1");
-    claims
-      .get(key)!
-      .lines.push({
-        line_no: lineNo,
-        cpt,
-        modifiers: splitCodes(get(r, "modifiers")),
-        units: Number.isFinite(units) ? units : 1,
-        icd10: normIcd(get(r, "icd10")),
-        charge,
-      });
+    claims.get(key)!.lines.push({
+      line_no: lineNo,
+      cpt,
+      modifiers: splitCodes(get(r, "modifiers")),
+      units: Number.isFinite(units) ? units : 1,
+      icd10: normIcd(get(r, "icd10")),
+      charge,
+    });
   });
   return [...claims.values()];
 }

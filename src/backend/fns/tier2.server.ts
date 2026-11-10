@@ -223,36 +223,32 @@ async function ingest(
     "validate note",
   );
   must(
-    await db
-      .from("chart_notes")
-      .upsert(
-        {
-          sample_encounter_id: encounterId,
-          org_id: orgId,
-          file_id: file.id,
-          text_enc: await encryptPhi(text),
-          deidentified_enc: await encryptPhi(deidentify(text, name ? [name] : [])),
-          ocr_used: false,
-          char_count: text.length,
-          phi_key_id: currentKeyId(),
-        },
-        { onConflict: "sample_encounter_id" },
-      ),
+    await db.from("chart_notes").upsert(
+      {
+        sample_encounter_id: encounterId,
+        org_id: orgId,
+        file_id: file.id,
+        text_enc: await encryptPhi(text),
+        deidentified_enc: await encryptPhi(deidentify(text, name ? [name] : [])),
+        ocr_used: false,
+        char_count: text.length,
+        phi_key_id: currentKeyId(),
+      },
+      { onConflict: "sample_encounter_id" },
+    ),
     "save note",
   );
   must(
     await db.from("sample_encounters").update({ note_status: "uploaded" }).eq("id", encounterId),
     "update encounter",
   );
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: actor,
-      org_id: orgId,
-      action: "upload_chart_note",
-      entity: "sample_encounters",
-      entity_id: encounterId,
-    });
+  await db.from("audit_log").insert({
+    actor_id: actor,
+    org_id: orgId,
+    action: "upload_chart_note",
+    entity: "sample_encounters",
+    entity_id: encounterId,
+  });
   return { encounter_id: encounterId, chars: text.length };
 }
 
@@ -340,15 +336,13 @@ async function handler(req: Request): Promise<Response> {
     if (body.action === "list") {
       if (!isPractice && !isReviewer) return json({ error: "Not allowed" }, 403);
       const rows = (await sampleRows(db, run.id)).map(({ _name_enc, ...r }) => r);
-      const logged = await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          org_id: run.org_id,
-          action: "view_sample_list",
-          entity: "audit_runs",
-          entity_id: run.id,
-        });
+      const logged = await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        org_id: run.org_id,
+        action: "view_sample_list",
+        entity: "audit_runs",
+        entity_id: run.id,
+      });
       if (logged.error) return json({ error: "Sample list unavailable." }, 503);
       return json({ run_status: run.status, encounters: rows });
     }

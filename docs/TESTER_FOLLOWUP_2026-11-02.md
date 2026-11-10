@@ -1,6 +1,7 @@
 # Tester follow-up — November 2, 2026
 
 ## Verified
+
 - DQ exact local PostgreSQL error: `42702 column reference "dos" is ambiguous` inside duplicate window partition. Published/preview logs had no DQ entry because this card did not report RPC errors; added fixed-code reporting. No false claim of finding it in hosted logs.
 - Fixed only table aliases; unchanged duplicate classification, engine rules and dollars. Live privileged DQ endpoint returned HTTP 200, 1,913 lines, duplicate_line count 6. Genuine owner-session RPC not tested.
 - Card text now “Duplicate claim line: 6”. Synthetic browser renders checked at 390/1024/1440; these are not live signed-in UI verification.
@@ -11,14 +12,17 @@
 - 50 MiB limit existed in security validator before this task, while registration retained 200 MiB. This was not adequately communicated. Keep temporary 50 MiB: whole-file byte/text/ZIP buffering is unsuitable for larger inputs. PROJECT_RECORD contains bounded streaming/staged-import plan; no streaming support built.
 
 ## Tests and limits
+
 50 focused Vitest tests passed. Real installed PL/pgSQL function on a disposable local fixture: six cross-claim duplicates assertion passed after alias repair; pre-fix reproduced 42702. Two live hash-binding checks passed (self-reparse, malformed hash rejection). Latest preview build OK.
 Genuine owner upload, racing ZIP ingestion, dark-mode and full accessibility not verified. Different-content direct-file names retain existing Replace/Keep both; ZIP child different-content names still auto Keep both and lack the requested interactive decision. Replace remains non-atomic and open. Historical non-Test file hashes were not populated.
 No publication, new secret, email/Zoho action, engine SQL/math/view bypass/index performance change.
 
 ## Not ready to run
+
 All 12 current-view/base engine comparisons remain unexecuted. Faithful disposable auth/storage/pgmq/cron/net stack plus reference snapshot and authoritative golden_expected.json are missing. Existing comparison SQL is proposed in tests/sql/tier1_view_equivalence.sql. Local DQ fixture cannot certify engine equivalence or Tiny timing. Do not remove demo isolation without approved equality evidence; do not start another audit yet.
 
 ## Files
+
 src/lib/upload-checks.ts; src/components/upload/UploadCenter.tsx; src/components/quality/DataQuality.tsx; src/backend/fns/parse-file.server.ts; tests/upload-content-hash.test.ts; tests/upload-server-duplicate.test.ts; tests/sql/data_quality_function_alias_fixture.sql; docs/PROJECT_RECORD.md; docs/TIER1_EQUIVALENCE_PREPARATION.md; roadmap.md; AGENTS.md; generated integration types.
 Migration drizzle 0093, mirrored source 0095. Exact applied SQL follows (nothing to rerun):
 

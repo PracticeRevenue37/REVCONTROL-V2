@@ -133,14 +133,12 @@ export async function handleContracts(request: Request) {
     if (r.error) throw new Error("READ");
     const d = r.data as unknown as ContractDashboard;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const log = await supabaseAdmin
-      .from("audit_log")
-      .insert({
-        actor_id: auth.user.id,
-        org_id: b.org_id,
-        action: "export_contract_variance",
-        entity: "contract_line_calculations",
-      });
+    const log = await supabaseAdmin.from("audit_log").insert({
+      actor_id: auth.user.id,
+      org_id: b.org_id,
+      action: "export_contract_variance",
+      entity: "contract_line_calculations",
+    });
     if (log.error) throw new Error("LOG");
     return reply({
       rows: d.lines

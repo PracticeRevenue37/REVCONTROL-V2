@@ -102,17 +102,15 @@ async function handler(req: Request): Promise<Response> {
             })
           : { data: false };
       if (orgOk !== true || addrOk !== true) {
-        await db
-          .from("audit_log")
-          .insert({
-            actor_id: u.user.id,
-            org_id: orgId,
-            action:
-              orgOk !== true
-                ? "invite_refused:practice_daily_limit"
-                : "invite_refused:address_resend_limit",
-            entity: "invitations",
-          });
+        await db.from("audit_log").insert({
+          actor_id: u.user.id,
+          org_id: orgId,
+          action:
+            orgOk !== true
+              ? "invite_refused:practice_daily_limit"
+              : "invite_refused:address_resend_limit",
+          entity: "invitations",
+        });
         return json(
           {
             error:
@@ -146,15 +144,13 @@ async function handler(req: Request): Promise<Response> {
         p_dedupe: `invite:${ins.data.id}`,
         p_to: body.email.trim().toLowerCase(),
       });
-      await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          org_id: orgId,
-          action: "invite_member",
-          entity: "invitations",
-          entity_id: ins.data.id,
-        });
+      await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        org_id: orgId,
+        action: "invite_member",
+        entity: "invitations",
+        entity_id: ins.data.id,
+      });
       fetch(`${url}/functions/v1/send-email`, {
         method: "POST",
         headers: {
@@ -204,14 +200,12 @@ async function handler(req: Request): Promise<Response> {
           { onConflict: "id" },
         );
       if (prof.error) throw new Error(prof.error.message);
-      await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          action: `invite_staff:${body.role}`,
-          entity: "profiles",
-          entity_id: userId,
-        });
+      await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        action: `invite_staff:${body.role}`,
+        entity: "profiles",
+        entity_id: userId,
+      });
       return json({ user_id: userId, invited_by_email: !link, link });
     }
 
@@ -279,15 +273,13 @@ async function handler(req: Request): Promise<Response> {
             503,
           );
       }
-      await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          org_id: t.org_id,
-          action: body.active ? "member_reactivated" : "member_deactivated",
-          entity: "profiles",
-          entity_id: body.user_id,
-        });
+      await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        org_id: t.org_id,
+        action: body.active ? "member_reactivated" : "member_deactivated",
+        entity: "profiles",
+        entity_id: body.user_id,
+      });
       return json({ ok: true });
     }
 
@@ -302,14 +294,12 @@ async function handler(req: Request): Promise<Response> {
       const r = await db.auth.admin.updateUserById(body.user_id, { ban_duration: "876000h" });
       if (r.error) throw new Error(r.error.message);
       await db.from("org_assignments").delete().eq("user_id", body.user_id);
-      await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          action: "disable_staff",
-          entity: "profiles",
-          entity_id: body.user_id,
-        });
+      await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        action: "disable_staff",
+        entity: "profiles",
+        entity_id: body.user_id,
+      });
       return json({ ok: true });
     }
     if (body.action === "unlock_account") {
@@ -340,14 +330,12 @@ async function handler(req: Request): Promise<Response> {
         .update({ failures: 0, locked_until: null, next_allowed: null, pending_until: null })
         .eq("email_hash", hash);
       if (error) return json({ error: "Could not unlock this account. Please try again." }, 503);
-      await db
-        .from("audit_log")
-        .insert({
-          actor_id: u.user.id,
-          action: wasLocked ? "unlock_account" : "unlock_account:not_locked",
-          entity: "security_login_state",
-          entity_id: target,
-        });
+      await db.from("audit_log").insert({
+        actor_id: u.user.id,
+        action: wasLocked ? "unlock_account" : "unlock_account:not_locked",
+        entity: "security_login_state",
+        entity_id: target,
+      });
       return json({ ok: true, was_locked: wasLocked });
     }
     if (body.action === "reset_mfa") {

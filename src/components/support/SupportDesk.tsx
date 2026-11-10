@@ -61,14 +61,12 @@ export function SupportDesk({ staff }: { staff: boolean }) {
       .single();
     if (error)
       return setMsg({ kind: "error", text: "Could not send your question. Please try again." });
-    const r = await db
-      .from("support_messages")
-      .insert({
-        ticket_id: data.id,
-        body: body.trim().slice(0, 5000),
-        author_name: ctx.full_name,
-        is_staff: false,
-      });
+    const r = await db.from("support_messages").insert({
+      ticket_id: data.id,
+      body: body.trim().slice(0, 5000),
+      author_name: ctx.full_name,
+      is_staff: false,
+    });
     if (r.error)
       return setMsg({ kind: "error", text: "Could not send your question. Please try again." });
     setSubject("");
@@ -226,14 +224,12 @@ function Thread({ id, staff, onChange }: { id: string; staff: boolean; onChange:
   const send = async () => {
     if (!reply.trim()) return;
     setErr(null);
-    const { error } = await db
-      .from("support_messages")
-      .insert({
-        ticket_id: id,
-        body: reply.trim().slice(0, 5000),
-        is_staff: staff,
-        author_name: ctx?.full_name ?? null,
-      });
+    const { error } = await db.from("support_messages").insert({
+      ticket_id: id,
+      body: reply.trim().slice(0, 5000),
+      is_staff: staff,
+      author_name: ctx?.full_name ?? null,
+    });
     if (error) return setErr("Could not send. Please try again.");
     setReply("");
     t.reload(true);

@@ -1,6 +1,7 @@
 # Summit TEST correction and comparison — 2 November 2026
 
 ## Implemented and verified
+
 - DQ-only classification now reports six cross-claim copies; same-claim biopsy repeats are not duplicate issues. Engine SQL and dollar calculations were not edited. Existing run snapshots were not rewritten.
 - Migration: applied `drizzle/migrations/0092_data_quality_cross_claim_duplicates.sql`, mirrored byte-for-byte as `supabase-source/migrations/0094_data_quality_cross_claim_duplicates.sql`.
 - Test Summit specialty restored from Orthopedics to Dermatology; scoped Test guard and `qa_approved_restore_dermatology` audit entry verified at 10:43:29 UTC.
@@ -8,6 +9,7 @@
 - 35 focused Vitest tests, 4 Bun parser tests and 3 read-only SQL fixture assertions passed. Latest preview compilation: build OK.
 
 ## Not verified / blockers
+
 - No genuine signed-in ingestion/replay or new audit was executed. Available preview session is signed out; minted sessions cannot satisfy the app session check. No authentication bypass used.
 - Existing run remains `running`: Modifier failed; specialty skipped under its prior Orthopedics configuration. No published report. Five files remain `needs_mapping`.
 - Source-choice unit tests do not prove the entire persistence/recovery path. Existing imported data was not replayed or rewritten. Concurrent uploads, legacy ambiguous payment matching and source deletion/replacement require separate validation.
@@ -15,27 +17,30 @@
 - No deployment, new secrets, email or Zoho actions; real uploads remain Off.
 
 ## Comparison (historical saved findings/original synthetic-file calculation, NOT a fresh run)
-| Metric | Requested / golden | Available prior result | Fresh rerun |
-|---|---:|---:|---|
-| Cross-claim duplicates | 6 | 6 (new live read-only classification) | Pending |
-| Same-claim biopsy claims | 8 | 8; no longer DQ duplicates | Pending |
-| Missing diagnoses | 10 | 10 | Pending |
-| 17004 + 17000 | 5 | 5 | Pending |
-| Blue Cross denial rate | 13.73% | 13.73% | Pending |
-| Medicare denial rate | 7.63% | 7.63% | Pending |
-| A/R days | 45.7 | 45.7 | Pending |
-| A/R over 90 days | 21.21% | 21.21% | Pending |
-| Net collection rate | 78.94% | 78.94% | Pending |
-| Alice / Bob modifier 25 | 96.62% / 61.86% | 96.62% / 61.86% from file | Pending; engine failed |
-| Alice / Bob top-two E/M | 71.01% / 13.54% | 71.01% / 13.54% | Pending |
-| Blue Cross underpayment | 130 / $861.02 | 130 / $861.02 period variance | Pending |
+
+| Metric                   | Requested / golden |                Available prior result | Fresh rerun            |
+| ------------------------ | -----------------: | ------------------------------------: | ---------------------- |
+| Cross-claim duplicates   |                  6 | 6 (new live read-only classification) | Pending                |
+| Same-claim biopsy claims |                  8 |            8; no longer DQ duplicates | Pending                |
+| Missing diagnoses        |                 10 |                                    10 | Pending                |
+| 17004 + 17000            |                  5 |                                     5 | Pending                |
+| Blue Cross denial rate   |             13.73% |                                13.73% | Pending                |
+| Medicare denial rate     |              7.63% |                                 7.63% | Pending                |
+| A/R days                 |               45.7 |                                  45.7 | Pending                |
+| A/R over 90 days         |             21.21% |                                21.21% | Pending                |
+| Net collection rate      |             78.94% |                                78.94% | Pending                |
+| Alice / Bob modifier 25  |    96.62% / 61.86% |             96.62% / 61.86% from file | Pending; engine failed |
+| Alice / Bob top-two E/M  |    71.01% / 13.54% |                       71.01% / 13.54% | Pending                |
+| Blue Cross underpayment  |      130 / $861.02 |         130 / $861.02 period variance | Pending                |
 
 The uploaded older JSON instead expects 132 / $872.58; the user-directed 130 / $861.02 is the comparison target, not a reason to change dollar calculations. Headline change cannot be proven without the deleted prior report and a complete fresh report.
 
 ## Changed files
+
 `src/lib/upload-source.ts`, `tests/upload-source.test.ts`, `tests/sql/upload_duplicate_rule.sql`, `src/backend/fns/parse-file.server.ts`, `src/components/upload/UploadCenter.tsx`, `src/types.ts`, `src/backend/AGENTS.md`, both migration files, this report and `roadmap.md`.
 
 ## Exact applied SQL
+
 ```sql
 CREATE OR REPLACE FUNCTION public.data_quality_issues(p_org uuid)
 RETURNS TABLE(line_id uuid, issue text, claim_ref text, dos date, code text, detail text)

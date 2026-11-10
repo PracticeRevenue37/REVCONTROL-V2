@@ -215,15 +215,13 @@ export async function resumeRuns(db: SupabaseClient) {
 
 export async function purge(db: SupabaseClient, orgId: string, reason: string) {
   // shortcut: financial/PHI preservation needs approved SQL and isolated acceptance before resuming purges.
-  const logged = await db
-    .from("audit_log")
-    .insert({
-      org_id: orgId,
-      actor_id: null,
-      action: "retention_held_financial_review",
-      entity: "organizations",
-      entity_id: orgId,
-    });
+  const logged = await db.from("audit_log").insert({
+    org_id: orgId,
+    actor_id: null,
+    action: "retention_held_financial_review",
+    entity: "organizations",
+    entity_id: orgId,
+  });
   if (logged.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
   return {
     status: "held",

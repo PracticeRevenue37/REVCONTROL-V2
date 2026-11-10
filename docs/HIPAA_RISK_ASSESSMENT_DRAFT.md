@@ -12,18 +12,18 @@ REVLENS processes medical billing files, claims/remittances, notes, reports, app
 
 Qualitative priorities below are assessment judgments, not measured incident probabilities.
 
-| Risk | Priority | Existing mitigation / evidence | Gap / release evidence required |
-|---|---|---|---|
-| PHI reaches an uncovered host, AI gateway or vendor | Critical | Synthetic-only rule; direct-AI disclosure boundary | Complete data-flow inventory and signed applicable vendor BAAs; hosting approval |
-| Tenant/role data exposure | Critical | Session guards, tenant policies, `tests/sql/role_isolation_matrix.sql` | Disposable positive/negative controls and authenticated multi-tenant staging results |
-| Financial evidence silently deleted | Critical | Preview deletion/retention held | Pending financial SQL, provenance exclusion, full rollback and isolated preservation evidence |
-| Ledger duplicates or overwritten payment evidence | High | Deterministic source-based recovery; review inventory | Lossless identity/payment path; defensible Identified before/after; no guessed merge |
-| AI hallucination, injection or residual identifiers | High | Number/span checks, disclosure guard, prompt promotion gates | Adversarial redaction/schema tests, trusted real-provider synthetic regression, vendor/model verification |
-| Incomplete or unrecoverable backup | High | Backup requirement and rollback snapshots | Actual dated backup/storage inventory plus isolated full restore rehearsal |
-| Retention promise differs from execution | High | Public90-day promise, preview purge held | Canonical90-day lifecycle approval, complete dry-run and safe job evidence; no purge now |
-| Account compromise / sensitive export without MFA | High | Staff MFA, step-up, API key AAL2 gate | Every export/download boundary and normal practice enrollment tested |
-| Sensitive data in support/email/telemetry | High | Shared scrubbers, safe templates, summary-only CRM | Provider/from/auth-sender verification and outbound failure tests |
-| Vulnerable dependency or stale release | High | CI dependency gate and pinned readers | Current scan artifacts, parser compatibility and protected required checks |
+| Risk                                                | Priority | Existing mitigation / evidence                                         | Gap / release evidence required                                                                           |
+| --------------------------------------------------- | -------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| PHI reaches an uncovered host, AI gateway or vendor | Critical | Synthetic-only rule; direct-AI disclosure boundary                     | Complete data-flow inventory and signed applicable vendor BAAs; hosting approval                          |
+| Tenant/role data exposure                           | Critical | Session guards, tenant policies, `tests/sql/role_isolation_matrix.sql` | Disposable positive/negative controls and authenticated multi-tenant staging results                      |
+| Financial evidence silently deleted                 | Critical | Preview deletion/retention held                                        | Pending financial SQL, provenance exclusion, full rollback and isolated preservation evidence             |
+| Ledger duplicates or overwritten payment evidence   | High     | Deterministic source-based recovery; review inventory                  | Lossless identity/payment path; defensible Identified before/after; no guessed merge                      |
+| AI hallucination, injection or residual identifiers | High     | Number/span checks, disclosure guard, prompt promotion gates           | Adversarial redaction/schema tests, trusted real-provider synthetic regression, vendor/model verification |
+| Incomplete or unrecoverable backup                  | High     | Backup requirement and rollback snapshots                              | Actual dated backup/storage inventory plus isolated full restore rehearsal                                |
+| Retention promise differs from execution            | High     | Public90-day promise, preview purge held                               | Canonical90-day lifecycle approval, complete dry-run and safe job evidence; no purge now                  |
+| Account compromise / sensitive export without MFA   | High     | Staff MFA, step-up, API key AAL2 gate                                  | Every export/download boundary and normal practice enrollment tested                                      |
+| Sensitive data in support/email/telemetry           | High     | Shared scrubbers, safe templates, summary-only CRM                     | Provider/from/auth-sender verification and outbound failure tests                                         |
+| Vulnerable dependency or stale release              | High     | CI dependency gate and pinned readers                                  | Current scan artifacts, parser compatibility and protected required checks                                |
 
 ## Review and approval
 

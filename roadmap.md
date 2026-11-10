@@ -1,4 +1,5 @@
 # Current request
+
 - [x] Nov10 launch plan approved and first nonDB slice: CI formatting override removed; unavailable narrative/60s timeout and web/print copy; heading semantics;5legal drafts/staging checklist.727safe pass/4skip/buildOK. Status docs/LAUNCH_SLICE_STATUS_2026-11-10.md. NoSQL/switch/publish.
 - [ ] Nov10 remainder STOPPED on lintFAIL8759format/143other/54warnings per house rules. AIretry/alert/injection/redaction/metrics/regression, golden scope/member extension and fullAA/authenticstaging acceptance remain open;SQL requires complete rollback/backup/SQLgo/disposableDocker. No live fallback; nonDB first slice not fulllaunch completion.
 - [x] Nov9 16:42 reconciliation: docs/reviews/2026-11-09_golden_coverage.md inventories45current+6historical numeric leaves; old30 comparator omitted18not4, current49checks/58focusedpass. docs/PENDING_SQL_REGISTER_2026-11-09.md consolidates8ordered changes/rollback/risk/postchecks and historical ledger before$46534.75/afterundetermined/report$22357.90. PracticeRemoval currently refuses; metadataarchive does not exclude parsed inputs. No app/SQL/data/switch/publish.
@@ -186,6 +187,7 @@
 - [x] Guided tour system (tours, Show me how, assistant links, ?tour=, stuck nudge)
 
 # EMR / report gaps request
+
 - [x] Guideline review section in report
 - [x] Claim-by-claim appendix + payer-wise A/R table
 - [x] System-wise export guide + Connect button
@@ -195,6 +197,7 @@
 - [x] Duplicate replace (already exists)
 
 # PRD pending items
+
 - [x] Claude key connected (AI summary + chart review)
 - [x] Full reference lists loaded (official CMS/OIG/X12 files)
 - [x] Scheduled jobs live (hourly + monthly exclusion refresh)
@@ -210,6 +213,7 @@
 - [ ] Observability live checks — blocked: SENTRY_DSN not set (forced test error unverified); no staging project to trigger alerts; alert email needs verified sending domain.
 
 # Phase 1 – fixes before publish
+
 - [x] Published-app compatibility review with migrations 0030–0034 (static review; queue empty)
 - [x] Queue: cron only calls worker when a job waits; 5-min limit cancels the DB query, retries once; Admin queue list with ages
 - [x] Migration numbering: supabase-source/migrations renumbered 0001–0038, unique, mirrors live
@@ -224,6 +228,7 @@
 - [ ] Recovery ledger: finding->ledger lines, 835 auto-matching, Recovery page + dashboard card, ROI PDF/CSV, admin aggregate totals (synthetic 835 paying 5 denied lines)
 
 ## Zoho connector + monthly monitoring (Oct 2026)
+
 - [x] Link "Touseef's Zoho CRM", switch CRM sync to connector, real admin status, read-only lead count, list data sent to Zoho
 - [x] Monthly monitoring service (plan flag, 3rd-of-month runs, Trends, rule anomalies, alert centre/email/Zoho task) — after Zoho
 - [x] SAM.gov full reload now (133,901 rows, version 26302)

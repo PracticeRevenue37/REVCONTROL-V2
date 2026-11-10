@@ -174,14 +174,12 @@ export async function handleStagingData(request: Request): Promise<Response> {
     if (error || !u.user)
       return reply({ error: "Could not create a test user.", code: "USER_CREATE_FAILED" }, 500);
     const practice = role.startsWith("practice_");
-    await db
-      .from("profiles")
-      .upsert({
-        id: u.user.id,
-        org_id: practice ? org.id : staff.id,
-        full_name: `Test ${role.replace("_", " ")}`,
-        role,
-      } as never);
+    await db.from("profiles").upsert({
+      id: u.user.id,
+      org_id: practice ? org.id : staff.id,
+      full_name: `Test ${role.replace("_", " ")}`,
+      role,
+    } as never);
     if (role === "coder" || role === "sales")
       await db
         .from("org_assignments")
@@ -190,16 +188,14 @@ export async function handleStagingData(request: Request): Promise<Response> {
   }
 
   // Staging only (this service refuses production): accept the placeholder test NPIs used below.
-  await db
-    .from("engine_settings")
-    .upsert(
-      {
-        key: "providers.allow_test_npi",
-        value: true,
-        description: "Staging only: accept known test NPIs",
-      } as never,
-      { onConflict: "key" },
-    );
+  await db.from("engine_settings").upsert(
+    {
+      key: "providers.allow_test_npi",
+      value: true,
+      description: "Staging only: accept known test NPIs",
+    } as never,
+    { onConflict: "key" },
+  );
   const { data: provs } = await db
     .from("providers")
     .insert([
@@ -245,22 +241,20 @@ export async function handleStagingData(request: Request): Promise<Response> {
     )
     .select("id, claim_number");
   const byNum = new Map((claims ?? []).map((c) => [c.claim_number as string, c.id as string]));
-  await db
-    .from("claim_lines")
-    .insert(
-      rows.map((c) => ({
-        claim_id: byNum.get(`TEST-${String(c.n).padStart(5, "0")}`),
-        org_id: org.id,
-        line_no: 1,
-        cpt: c.cpt,
-        units: 1,
-        icd10: ["L57.0"],
-        charge: c.charge,
-        allowed: c.paid,
-        paid: c.paid,
-        carc: c.denied ? ["16"] : null,
-      })) as never,
-    );
+  await db.from("claim_lines").insert(
+    rows.map((c) => ({
+      claim_id: byNum.get(`TEST-${String(c.n).padStart(5, "0")}`),
+      org_id: org.id,
+      line_no: 1,
+      cpt: c.cpt,
+      units: 1,
+      icd10: ["L57.0"],
+      charge: c.charge,
+      allowed: c.paid,
+      paid: c.paid,
+      carc: c.denied ? ["16"] : null,
+    })) as never,
+  );
 
   await log("staging_seed", org.id);
   return reply({ ok: true, orgId: org.id, users: created, claims: rows.length });

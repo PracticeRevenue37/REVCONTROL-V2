@@ -58,11 +58,21 @@ jobs:
       - name: Keep isolation matrix result
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: isolation-matrix, path: "${{ runner.temp }}/isolation-matrix.txt", if-no-files-found: ignore }
+        with:
+          {
+            name: isolation-matrix,
+            path: "${{ runner.temp }}/isolation-matrix.txt",
+            if-no-files-found: ignore,
+          }
       - name: Keep per-file database results
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: database-results, path: "${{ runner.temp }}/database-results", if-no-files-found: warn }
+        with:
+          {
+            name: database-results,
+            path: "${{ runner.temp }}/database-results",
+            if-no-files-found: warn,
+          }
 
   changes:
     runs-on: ubuntu-latest

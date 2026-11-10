@@ -17,18 +17,18 @@ The no-applicable-contract branch retains the saved legacy underpayment calculat
 
 Already applied once; **do not run them again**. Exact applied SQL is in these source mirrors:
 
-| Applied Drizzle number | Source SQL file |
-|---|---|
-|0059|`supabase-source/migrations/0061_payer_contract_storage.sql`|
-|0060|`supabase-source/migrations/0062_payer_contract_calculator.sql`|
-|0061|`supabase-source/migrations/0063_contract_underpayment_integration.sql`|
-|0062|`supabase-source/migrations/0064_contract_access_and_analytics.sql`|
-|0063|`supabase-source/migrations/0065_contract_validation_and_locality_rates.sql`|
-|0064|`supabase-source/migrations/0066_contract_validation_alias_fix.sql`|
-|0065|`supabase-source/migrations/0067_contract_validation_consistency.sql`|
-|0066|`supabase-source/migrations/0068_contract_reference_and_trace_consistency.sql`|
-|0067|`supabase-source/migrations/0069_contract_calculation_completeness.sql`|
-|0068|`supabase-source/migrations/0070_contract_modifier_adjusted_ranking.sql`|
+| Applied Drizzle number | Source SQL file                                                                |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| 0059                   | `supabase-source/migrations/0061_payer_contract_storage.sql`                   |
+| 0060                   | `supabase-source/migrations/0062_payer_contract_calculator.sql`                |
+| 0061                   | `supabase-source/migrations/0063_contract_underpayment_integration.sql`        |
+| 0062                   | `supabase-source/migrations/0064_contract_access_and_analytics.sql`            |
+| 0063                   | `supabase-source/migrations/0065_contract_validation_and_locality_rates.sql`   |
+| 0064                   | `supabase-source/migrations/0066_contract_validation_alias_fix.sql`            |
+| 0065                   | `supabase-source/migrations/0067_contract_validation_consistency.sql`          |
+| 0066                   | `supabase-source/migrations/0068_contract_reference_and_trace_consistency.sql` |
+| 0067                   | `supabase-source/migrations/0069_contract_calculation_completeness.sql`        |
+| 0068                   | `supabase-source/migrations/0070_contract_modifier_adjusted_ranking.sql`       |
 
 Every new public table has explicit grants and RLS. Practice reads are scoped to their organization, report figures additionally to publication; assigned coder/admin access follows shared verified-session authorization; sales and anonymous access denied. Writes and exports retain server role/tenant checks and step-up requirements. No new secrets required.
 

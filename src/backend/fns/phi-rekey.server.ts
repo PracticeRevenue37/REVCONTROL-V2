@@ -81,13 +81,11 @@ export async function handlePhiRekey(request: Request): Promise<Response> {
   for (const t of Object.keys(REKEY_TABLES) as Table[]) result[t] = await rekeyTable(db, t, limit);
   const total = Object.values(result).reduce((s, r) => s + r.done, 0);
   const failed = Object.values(result).reduce((s, r) => s + r.failed, 0);
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: auth.user.id,
-      action: `phi_rekey:${currentKeyId()}:${total}:${failed}`,
-      entity: "phi_keys",
-    });
+  await db.from("audit_log").insert({
+    actor_id: auth.user.id,
+    action: `phi_rekey:${currentKeyId()}:${total}:${failed}`,
+    entity: "phi_keys",
+  });
   console.log(JSON.stringify({ fn: "phi-rekey", key_id: currentKeyId(), rows: total, failed }));
   return reply({ current_key_id: currentKeyId(), result });
 }

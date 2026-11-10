@@ -396,15 +396,13 @@ async function handler(req: Request): Promise<Response> {
       .select("text_enc")
       .eq("sample_encounter_id", body.encounter_id)
       .maybeSingle();
-    await db
-      .from("audit_log")
-      .insert({
-        actor_id: user!.id,
-        org_id: enc.org_id,
-        action: "view_chart_note",
-        entity: "sample_encounters",
-        entity_id: body.encounter_id,
-      });
+    await db.from("audit_log").insert({
+      actor_id: user!.id,
+      org_id: enc.org_id,
+      action: "view_chart_note",
+      entity: "sample_encounters",
+      entity_id: body.encounter_id,
+    });
     return json({ text: note ? await decryptPhi(note.text_enc) : null });
   }
 

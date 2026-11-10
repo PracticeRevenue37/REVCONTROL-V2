@@ -35,9 +35,7 @@
           "cpt": "99205",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L309"
-          ]
+          "icd10": ["L309"]
         }
       ],
       "pdf_filename": "ACCT100575_2025-10-09_CLM500131.pdf",
@@ -69,9 +67,7 @@
           "cpt": "99215",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L400"
-          ]
+          "icd10": ["L400"]
         }
       ],
       "pdf_filename": "ACCT100042_2026-01-16_CLM500377.pdf",
@@ -103,9 +99,7 @@
           "cpt": "99214",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "D225"
-          ]
+          "icd10": ["D225"]
         }
       ],
       "pdf_filename": "ACCT100144_2026-01-21_CLM500351.pdf",
@@ -137,9 +131,7 @@
           "cpt": "17110",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "B079"
-          ]
+          "icd10": ["B079"]
         }
       ],
       "pdf_filename": "ACCT100586_2026-02-19_CLM500623.pdf",
@@ -150,9 +142,7 @@
       "em_variance": "missing_code",
       "time_documented_minutes": 25,
       "modifier_25_expected": true,
-      "additional_expected_results": [
-        "missing_em"
-      ],
+      "additional_expected_results": ["missing_em"],
       "provider_signature_present": true,
       "rationale": "A separately documented established-patient E/M supports 99213; only 17110 is billed. E/M itself is missing, and the separate E/M would require modifier 25. This is NOT a pure missing-modifier case.",
       "expected_evidence": [
@@ -172,21 +162,15 @@
       "billed_lines": [
         {
           "cpt": "99205",
-          "modifiers": [
-            "25"
-          ],
+          "modifiers": ["25"],
           "units": 1,
-          "icd10": [
-            "L700"
-          ]
+          "icd10": ["L700"]
         },
         {
           "cpt": "17000",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L570"
-          ]
+          "icd10": ["L570"]
         }
       ],
       "pdf_filename": "ACCT100465_2026-03-19_CLM500661.pdf",
@@ -219,9 +203,7 @@
           "cpt": "99215",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L821"
-          ]
+          "icd10": ["L821"]
         }
       ],
       "pdf_filename": "ACCT100009_2026-04-08_CLM500037.pdf",
@@ -253,9 +235,7 @@
           "cpt": "99214",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L309"
-          ]
+          "icd10": ["L309"]
         }
       ],
       "pdf_filename": "ACCT100426_2026-04-17_CLM500605.pdf",
@@ -287,9 +267,7 @@
           "cpt": "99214",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L309"
-          ]
+          "icd10": ["L309"]
         }
       ],
       "pdf_filename": "ACCT100121_2026-08-06_CLM500334.pdf",
@@ -319,21 +297,15 @@
       "billed_lines": [
         {
           "cpt": "99204",
-          "modifiers": [
-            "25"
-          ],
+          "modifiers": ["25"],
           "units": 1,
-          "icd10": [
-            "L570"
-          ]
+          "icd10": ["L570"]
         },
         {
           "cpt": "17110",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "B079"
-          ]
+          "icd10": ["B079"]
         }
       ],
       "pdf_filename": "ACCT100565_2026-08-11_CLM500214.pdf",
@@ -366,9 +338,7 @@
           "cpt": "99215",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L400"
-          ]
+          "icd10": ["L400"]
         }
       ],
       "pdf_filename": "ACCT100172_2026-09-04_CLM500413.pdf",
@@ -398,21 +368,15 @@
       "billed_lines": [
         {
           "cpt": "99213",
-          "modifiers": [
-            "25"
-          ],
+          "modifiers": ["25"],
           "units": 1,
-          "icd10": [
-            "L821"
-          ]
+          "icd10": ["L821"]
         },
         {
           "cpt": "11102",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "D485"
-          ]
+          "icd10": ["D485"]
         }
       ],
       "pdf_filename": "ACCT100480_2025-10-28_CLM501139.pdf",
@@ -445,9 +409,7 @@
           "cpt": "99202",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L821"
-          ]
+          "icd10": ["L821"]
         }
       ],
       "pdf_filename": "ACCT100486_2025-11-06_CLM501243.pdf",
@@ -477,29 +439,21 @@
       "billed_lines": [
         {
           "cpt": "99213",
-          "modifiers": [
-            "25"
-          ],
+          "modifiers": ["25"],
           "units": 1,
-          "icd10": [
-            "L989"
-          ]
+          "icd10": ["L989"]
         },
         {
           "cpt": "17000",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L570"
-          ]
+          "icd10": ["L570"]
         },
         {
           "cpt": "17003",
           "modifiers": [],
           "units": 4,
-          "icd10": [
-            "L570"
-          ]
+          "icd10": ["L570"]
         }
       ],
       "pdf_filename": "ACCT100524_2025-11-19_CLM501352.pdf",
@@ -530,21 +484,15 @@
       "billed_lines": [
         {
           "cpt": "99213",
-          "modifiers": [
-            "25"
-          ],
+          "modifiers": ["25"],
           "units": 1,
-          "icd10": [
-            "L700"
-          ]
+          "icd10": ["L700"]
         },
         {
           "cpt": "17110",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "B079"
-          ]
+          "icd10": ["B079"]
         }
       ],
       "pdf_filename": "ACCT100182_2025-12-11_CLM501369.pdf",
@@ -577,9 +525,7 @@
           "cpt": "99212",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L989"
-          ]
+          "icd10": ["L989"]
         }
       ],
       "pdf_filename": "ACCT100419_2026-01-01_CLM501029.pdf",
@@ -611,9 +557,7 @@
           "cpt": "11102",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "D485"
-          ]
+          "icd10": ["D485"]
         }
       ],
       "pdf_filename": "ACCT100087_2026-01-30_CLM500717.pdf",
@@ -644,9 +588,7 @@
           "cpt": "17000",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L570"
-          ]
+          "icd10": ["L570"]
         }
       ],
       "pdf_filename": "ACCT100286_2026-03-03_CLM501127.pdf",
@@ -677,17 +619,13 @@
           "cpt": "99213",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "D225"
-          ]
+          "icd10": ["D225"]
         },
         {
           "cpt": "17110",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "B079"
-          ]
+          "icd10": ["B079"]
         }
       ],
       "pdf_filename": "ACCT100489_2026-05-22_CLM500878.pdf",
@@ -720,9 +658,7 @@
           "cpt": "99213",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "L821"
-          ]
+          "icd10": ["L821"]
         }
       ],
       "pdf_filename": "ACCT100104_2026-07-17_CLM501396.pdf",
@@ -754,9 +690,7 @@
           "cpt": "11102",
           "modifiers": [],
           "units": 1,
-          "icd10": [
-            "D485"
-          ]
+          "icd10": ["D485"]
         }
       ],
       "pdf_filename": "ACCT100466_2026-09-04_CLM501137.pdf",

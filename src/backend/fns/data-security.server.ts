@@ -16,13 +16,11 @@ export async function handleDataSecurity(request: Request) {
     if (checked.error) return safeSecurityError(503);
     const valid = (checked.data as { valid?: boolean } | null)?.valid === true;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const written = await supabaseAdmin
-      .from("audit_log")
-      .insert({
-        actor_id: auth.user.id,
-        action: valid ? "audit_integrity_passed" : "audit_integrity_failed",
-        entity: "audit_log",
-      });
+    const written = await supabaseAdmin.from("audit_log").insert({
+      actor_id: auth.user.id,
+      action: valid ? "audit_integrity_passed" : "audit_integrity_failed",
+      entity: "audit_log",
+    });
     if (written.error) return safeSecurityError(503);
     return Response.json(
       {
