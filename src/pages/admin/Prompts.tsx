@@ -18,6 +18,9 @@ import {
   Textarea,
 } from "@/components/ui";
 import { PlugZap } from "lucide-react";
+import { Select } from "@/components/ui/Field";
+import { ensureStepUp } from "@/lib/security-client";
+import { modelLifecycles, newPromptModels, promptModelSource, validateNewPrompt } from "@/lib/prompt-models";
 
 type Pv = {
   id: string;
@@ -154,6 +157,10 @@ export default function Prompts() {
   const save = async () => {
     if (!edit) return;
     try {
+      if (!validateNewPrompt(edit.model, edit.activate)) throw new Error("Choose a supported model for an inactive version.");
+      // Creation stays closed until the reviewed server guard is installed.
+      throw new Error("Version creation is paused until the admin two-step safeguards are approved and installed. Existing v2 can be tested without creating another version.");
+      await ensureStepUp();
       await rpc("admin_create_prompt_version", {
         p_task: edit.task,
         p_body: edit.body,
@@ -199,8 +206,14 @@ export default function Prompts() {
         </div>
       )}
       {err && <Alert kind="error">{err}</Alert>}
+      {Object.keys(modelLifecycles).filter((model) => pv.data?.some((p) => p.model === model)).map((model) => (
+        <Alert key={model} kind="info">
+          {model}: {model === "claude-sonnet-4-5" ? "retires 30 November 2026" : "not before 28 September 2027; exact retirement unannounced"}.{" "}
+          <a href={promptModelSource} target="_blank" rel="noreferrer" className="underline">Anthropic source</a>
+        </Alert>
+      ))}
       {pv.data
-        ?.filter((p) => p.is_active && !retirements.data?.[p.model])
+        ?.filter((p) => p.is_active && !modelLifecycles[p.model] && !retirements.data?.[p.model])
         .map((p) => (
           <Alert key={p.id} kind="error">
             {p.model} ({p.task === "narrative" ? "report summary" : "chart review"}): retirement
@@ -222,7 +235,7 @@ export default function Prompts() {
                       setEdit({
                         task,
                         body: cur?.body ?? "",
-                        model: cur?.model ?? "",
+                        model: newPromptModels[0] ?? "",
                         activate: false,
                       });
                     }}
@@ -408,7 +421,8 @@ export default function Prompts() {
           <div className="space-y-3">
             {err && <Alert kind="error">{err}</Alert>}
             <Field label="Claude model">
-              <Input
+              <Select
+                options={newPromptModels}
                 value={edit.model}
                 onChange={(e) => setEdit({ ...edit, model: e.target.value })}
               />
