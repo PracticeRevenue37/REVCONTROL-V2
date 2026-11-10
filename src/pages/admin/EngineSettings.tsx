@@ -238,7 +238,7 @@ function Settings() {
   const s = useAsync(async () => {
     const { data, error } = await supabase.from("engine_settings").select("*").order("key");
     if (error) throw error;
-    return (data as Setting[]).filter((row) => row.key !== "retention.days_after_release");
+    return (data as Setting[]).filter((row) => !["retention.days_after_release", "uploads.accept_real"].includes(row.key));
   }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
