@@ -2,10 +2,10 @@
 
 Source: https://platform.claude.com/docs/en/about-claude/model-deprecations
 
-| Requested model | Official API entry | State | Date meaning |
-| --- | --- | --- | --- |
-| `claude-sonnet-4-5` | `claude-sonnet-4-5-20250929` | Deprecated 30 Sep 2026 | **Retires 30 Nov 2026** |
-| `claude-sonnet-5-5` | `claude-sonnet-5-5` | Active | **Not sooner than 28 Sep 2027**; exact retirement not announced |
+| Requested model     | Official API entry           | State                  | Date meaning                                                    |
+| ------------------- | ---------------------------- | ---------------------- | --------------------------------------------------------------- |
+| `claude-sonnet-4-5` | `claude-sonnet-4-5-20250929` | Deprecated 30 Sep 2026 | **Retires 30 Nov 2026**                                         |
+| `claude-sonnet-5-5` | `claude-sonnet-5-5`          | Active                 | **Not sooner than 28 Sep 2027**; exact retirement not announced |
 
 The official 30 September deprecation announcement recommends Sonnet 5.5 as the replacement for 4.5. No prompt/model is changed by this evidence record. V1 and v3 both still use Sonnet 4.5 and have identical body MD5 `c348e27814ea6f9c616e9f44cf29d25f`.
 
