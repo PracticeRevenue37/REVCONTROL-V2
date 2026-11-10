@@ -57,7 +57,7 @@ export function providerConfigured(): boolean {
 /** UTF-8 MIME preserves the shared HTML/plain-text templates and explicitly requested attachments. */
 export function gmailRaw(m: Outgoing, from: string, reply: string): string {
   const header = (value: string) => {
-    if (/[\r\n\x00]/.test(value)) throw new Error("INVALID_EMAIL_HEADER");
+    if (new RegExp(String.raw`[\r\n\x00]`).test(value)) throw new Error("INVALID_EMAIL_HEADER");
     return value;
   };
   const base64 = (value: string) => {

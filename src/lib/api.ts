@@ -150,7 +150,7 @@ export async function downloadProtected(
   a.remove();
 }
 
-export const safeFileName = (name: string) => name.replace(/[^\w.\-]+/g, "_").slice(-120);
+export const safeFileName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(-120);
 
 /** Opens a server-checked upload batch (file count, total size and daily limit) before anything is stored. */
 export const startUploadBatch = (files: File[]) =>
