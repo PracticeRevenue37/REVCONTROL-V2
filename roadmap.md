@@ -1,6 +1,6 @@
 # Latest release request
 
-- [ ] Book-a-call feature: plan first; shared five-entry-point form, Turnstile+3/email/day, admin-only saved requests, business-contact email/Zoho delivery, flag OFF. Await plan go; team recipient interpreted as existing REVLENS Gmail pending correction, email provider verification required. No publication.
+- [ ] Book-a-call approved plan: typed validation/outbound projection +12tests, OFF flag catalogue, full proposed additive SQL/undo and isolation entry prepared. SQL remains UNAPPLIED pending separate SQL go/backup approval; form/server/admin/emails/Zoho acceptance still pending. Existing REVLENS Gmail recipient approved with plan; email provider verification required. No publication/flag activation.
 
 - [x] Nov10 15:57 UTC SQL go: reference lockdown applied live0137/source0138; 44 findings and report fingerprints unchanged, catalog checks pass. Backup export completed10:42UTC.
 - [ ] Ordered steps2–4 STOPPED: canonical rollback points to historical0041 function, not current restricted recovery function; exact-current rollback required before reset/upsert. Summit817/$46534.75 unchanged, Maria2pending, report unreleased. See docs/SQL_ORDERED_RESULT_2026-11-10.md. No site publication/switches.
