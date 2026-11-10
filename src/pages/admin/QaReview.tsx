@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { noteSegments, verifiedSpans, reasonRequired } from "@/lib/qa-quality";
 import { useQaTimer } from "@/lib/use-qa-timer";
+import type { chartOutputSchema } from "@/lib/ai-output";
 import type { QueueRow } from "./QaQueue";
 
 type F = {
@@ -28,7 +29,7 @@ type F = {
   severity: string;
   dollar_impact: number;
   status: string;
-  evidence: Record<string, any>;
+  evidence: Record<string, unknown>;
   decisions: {
     decision: string;
     reason: string | null;
@@ -59,7 +60,12 @@ type Enc = {
     charge: number;
     paid: number | null;
   }[];
-  ai: { model: string; valid: boolean; result: Record<string, any>; prompt_version: number } | null;
+  ai: {
+    model: string;
+    valid: boolean;
+    result: Partial<import("zod").infer<typeof chartOutputSchema>>;
+    prompt_version: number;
+  } | null;
   findings: F[];
 };
 
@@ -268,8 +274,7 @@ export default function QaReview() {
                       const ai = d.ai?.result;
                       const sup = l.cpt.startsWith("992")
                         ? ai?.em_review?.supported_code
-                        : ai?.procedure_review?.find((p: any) => p.billed_cpt === l.cpt)
-                            ?.supported_cpt;
+                        : ai?.procedure_review?.find((p) => p.billed_cpt === l.cpt)?.supported_cpt;
                       return (
                         <tr key={i}>
                           <td>

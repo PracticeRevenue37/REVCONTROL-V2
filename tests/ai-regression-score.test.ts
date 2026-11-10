@@ -50,17 +50,19 @@ describe("AI regression scoring", () => {
     expect(set.targets).toEqual({ em_pct: 90, procedure_pct: 95 });
   });
   test("perfect answers pass", () => {
-    const cases = set.encounters.map((e: any) => ({
-      expected: e.expected,
-      billedEm: e.billed_lines[0].cpt,
-      review: {
-        em_review: { variance: "overcoded", supported_code: e.expected.em },
-        procedure_review: e.expected.procedures.map((p: string) => ({
-          billed_cpt: p,
-          variance: "match",
-        })),
-      },
-    }));
+    const cases = set.encounters.map(
+      (e: { expected: { em: string; procedures: string[] }; billed_lines: { cpt: string }[] }) => ({
+        expected: e.expected,
+        billedEm: e.billed_lines[0].cpt,
+        review: {
+          em_review: { variance: "overcoded", supported_code: e.expected.em },
+          procedure_review: e.expected.procedures.map((p: string) => ({
+            billed_cpt: p,
+            variance: "match",
+          })),
+        },
+      }),
+    );
     const s = score(cases);
     expect(s.em_pct).toBe(100);
     expect(passes(s, set.targets)).toBe(true);
