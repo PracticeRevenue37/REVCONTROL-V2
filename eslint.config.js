@@ -24,6 +24,8 @@ export default tseslint.config(
       "src/integrations/supabase/previewAuthStorage.ts",
       "src/integrations/supabase/types.ts",
       ".workspace/skills/**",
+      ".agents/skills/**",
+      ".claude/skills/**",
     ],
   },
   {

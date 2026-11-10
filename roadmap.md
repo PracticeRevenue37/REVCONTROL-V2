@@ -1,5 +1,7 @@
 # Current request
 
+- [x] Aliza Nov10 13:54 formatting-only cleanup: managed asset ignores extended; one 548-file owned-source pass changed three CSS files with 3/3 equivalent parse trees. Fresh ESLint 0 formatting/46 other/52 warnings; source Prettier clean;775 Vitest pass/4 skip+6 Bun pass. Full current folder and risk inventory: docs/FORMATTING_RISK_INVENTORY_2026-11-10.md. No semantic fixes/database/switch/publication.
+
 - [x] Nov10 retention verification fix: one authenticator-only challenge owned by admin_set_setting RPC; confirmation closes before challenge, safe error code retained. 775 Vitest pass/4 skip, 6 Bun pass/5 staging skips, synthetic save90/cancel browser verified at390/1024/1440; buildOK. Real account save awaits Fiza code; no database/settings/switch/publish changes.
 
 - [ ] Fiza Nov10 12:46: continue v1/v2 204-case regressions; show original50 matrices/10 reasons; reviewed guard SQL still needs SQLgo; approved Summit reset needs complete bounded SQL/restore and fresh authenticator; ledger upsert/republish disposable test; narrow input-binding exception approved with append-only file-linked uploads/defaultOFF/61checks, SQL+rollback before apply; heldQA verbatim in plan. No publication/switch/promotion.
