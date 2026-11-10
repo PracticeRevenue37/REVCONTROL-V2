@@ -1,5 +1,7 @@
 # Current request
 
+- [ ] Fiza Nov10 14:25 admin results: investigate eight issues and present plan before code; stable exclusion person/list identity without clearing Maria; narrative job/report attribution; reviewed Summit-only reset plus canonical upsert/republish test; remove unsupported manual paid figure; source provenance and reference-file upload rejection; genuine retention step-up diagnosis; terminal LEIE status agreement; privacy-safe failed-login detail. Full SQL/rollback and separate SQL go required; no publication/switch/engine/math changes.
+
 - [x] Nov10 14:07 twenty-note runs complete: v1 E/M13/17(76.47%)FAIL, v2 17/17PASS; both procedures/units11/11,zeroinvalid/repairs. Summaryv2 local1casePASS afterchecker90boundarycorrection;notrecorded(tablemissing).779Vitest/4skip+6Bunpass,lint/buildOK. docs/TIER2_TWENTY_ACCEPTANCE_2026-11-10.md. Noactivation/SQL/switch/publish.
 - [ ] Summarytest persistence blocked missing approved schema/trustedrecording;full204candidateandgenuinecoder/stagingacceptance pending before promotion.20-notev2candidate recommended only;cost unavailable currentpriceverification.
 
