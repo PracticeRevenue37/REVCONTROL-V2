@@ -21,7 +21,7 @@ if (env("CI_LOCAL_SUPABASE") !== "1" || !/^http:\/\/(127\.0\.0\.1|localhost):\d+
 const anon = env("SUPABASE_ANON_KEY"),
   service = env("SUPABASE_SERVICE_ROLE_KEY");
 const admin = createClient(url, service, { auth: { persistSession: false } });
-const must = <T>(r: { data: T; error: any }, step: string): T => {
+const must = <T>(r: { data: T; error: { code?: string } | null }, step: string): T => {
   if (r.error) throw new Error(`${step}: request failed (${r.error.code ?? "UNKNOWN"})`);
   return r.data;
 };
@@ -131,7 +131,7 @@ for (const j of jobs)
 const payload = must(
   await admin.rpc("build_report_payload", { p_run: runId }),
   "build_report_payload",
-) as any;
+) as unknown;
 
 const lines = await admin
   .from("claim_lines")

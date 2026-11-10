@@ -33,7 +33,7 @@ describe("BAA signed email", () => {
       }),
     };
     const one = (row: object) => {
-      const q: any = {
+      const q = {
         select: () => q,
         eq: () => q,
         order: () => q,

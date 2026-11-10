@@ -79,7 +79,9 @@ export function evidenceFound(evidence: string | null | undefined, note: string)
   return best >= 0.9;
 }
 
-function evidenceChecks(r: any, note: string) {
+type ChartOutput = import("zod").infer<typeof chartOutputSchema>;
+
+function evidenceChecks(r: ChartOutput, note: string) {
   const missing: string[] = [];
   const em = r.em_review;
   if (em && typeof em === "object") {
@@ -95,17 +97,16 @@ function evidenceChecks(r: any, note: string) {
   return missing;
 }
 
-async function unknownCodes(db: SupabaseClient, r: any): Promise<string[]> {
+async function unknownCodes(db: SupabaseClient, r: ChartOutput): Promise<string[]> {
   const out: string[] = [];
   const cpts = [
     r.em_review?.supported_code,
-    ...(r.procedure_review ?? []).map((p: any) => p.supported_cpt),
+    ...(r.procedure_review ?? []).map((p) => p.supported_cpt),
   ].filter(Boolean) as string[];
   for (const c of cpts) if (!/^[0-9]{4}[0-9A-Z]$|^[A-Z][0-9]{4}$/.test(c)) out.push(c);
-  const icds = (r.diagnosis_review ?? [])
-    .map((d: any) => d.suggested_icd10)
-    .filter(Boolean)
-    .map((c: string) => c.replace(/\./g, "").toUpperCase());
+  const icds = (
+    (r.diagnosis_review ?? []).map((d) => d.suggested_icd10).filter(Boolean) as string[]
+  ).map((c: string) => c.replace(/\./g, "").toUpperCase());
   const { count } = await db.from("ref_icd10").select("code", { count: "exact", head: true });
   if ((count ?? 0) >= 10000 && icds.length) {
     const { data } = await db.from("ref_icd10").select("code").in("code", icds);
@@ -174,7 +175,10 @@ async function callClaude(
   return { text, usage: data.usage ?? {}, latency: Date.now() - t0 };
 }
 
-export function buildUserMessage(ctx: any, note: string) {
+export function buildUserMessage(
+  ctx: { facts: unknown; billed_lines: unknown; ncci_edits?: unknown; encounter_id: string },
+  note: string,
+) {
   return JSON.stringify({
     facts: ctx.facts,
     billed_lines: ctx.billed_lines,
@@ -208,9 +212,9 @@ async function reviewEncounter(
     .single();
   const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });
-  let result: any = null,
+  let result: unknown = null,
     valid = false,
-    usage: any = {},
+    usage: { input?: number; output?: number } = {},
     latency = 0,
     lastError = "";
   if (apiKey && prompt && model && note) {
@@ -240,6 +244,9 @@ async function reviewEncounter(
   } else lastError = !apiKey ? "NO_KEY" : !prompt ? "NO_ACTIVE_PROMPT" : "NO_NOTE";
 
   if (valid) {
+    const checked = result as ChartOutput & {
+      _checks: { evidence_missing: string[]; unknown_codes: string[] };
+    };
     // any confidence below the threshold = needs human attention (PRD 9.5)
     const { data: s } = await db
       .from("engine_settings")
@@ -248,16 +255,16 @@ async function reviewEncounter(
       .maybeSingle();
     const min = Number(s?.value ?? 0.7);
     const confs = [
-      result.em_review?.confidence,
-      ...(result.procedure_review ?? []).map((p: any) => p.confidence),
-      ...(result.modifier_review ?? []).map((m: any) => m.confidence),
+      checked.em_review?.confidence,
+      ...(checked.procedure_review ?? []).map((p) => p.confidence),
+      ...(checked.modifier_review ?? []).map((m) => m.confidence),
     ].filter((c) => typeof c === "number");
-    if (confs.some((c) => c < min)) result.needs_human_attention = true;
-    result._checks = {
-      evidence_missing: evidenceChecks(result, note),
-      unknown_codes: await unknownCodes(db, result),
+    if (confs.some((c) => c < min)) checked.needs_human_attention = true;
+    checked._checks = {
+      evidence_missing: evidenceChecks(checked, note),
+      unknown_codes: await unknownCodes(db, checked),
     };
-    if (result._checks.evidence_missing.length) result.needs_human_attention = true;
+    if (checked._checks.evidence_missing.length) checked.needs_human_attention = true;
   }
   const ins = await db
     .from("ai_reviews")
@@ -402,7 +409,7 @@ async function handler(req: Request): Promise<Response> {
   const url = Deno.env.get("SUPABASE_URL")!,
     serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let body: any;
+  let body: { action?: string; encounter_id: string; run_id: string; retry_failed?: boolean };
   try {
     body = await req.json();
   } catch {

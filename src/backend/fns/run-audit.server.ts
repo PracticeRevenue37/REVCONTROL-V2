@@ -25,19 +25,32 @@ export { getHandler };
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-error.server";
 import { computeQuickWins, quickWinsPayload } from "@/lib/quick-wins";
-import type { Finding } from "@/types";
+import type { Finding, Kpi, Narrative, ReportPayload } from "@/types";
 
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
 import { activePrompt } from "./_shared/ai-models";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
-type Payload = Record<string, any>; // report payload (see build_report_payload in migration 0011)
+type Payload = ReportPayload;
+type NppesResponse = {
+  results?: {
+    basic?: {
+      status?: string;
+      first_name?: string;
+      last_name?: string;
+      organization_name?: string;
+    };
+    enumeration_type?: string;
+    taxonomies?: { primary: boolean; code?: string; desc?: string; state?: string }[];
+    addresses?: { address_purpose: string; state: string }[];
+  }[];
+};
 
 // ---------------------------------------------------------------------
 // 1. Outside lookups (public registry data only, no PHI sent)
 // ---------------------------------------------------------------------
-async function fetchJson(url: string, ms = 10000): Promise<any> {
+async function fetchJson<T>(url: string, ms = 10000): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -71,7 +84,9 @@ export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
   for (const npi of npis.filter((n) => !fresh.has(n))) {
     const row: Record<string, unknown> = { npi, fetched_at: new Date().toISOString(), error: null };
     try {
-      const j = await fetchJson(`https://npiregistry.cms.hhs.gov/api/?version=2.1&number=${npi}`);
+      const j = await fetchJson<NppesResponse>(
+        `https://npiregistry.cms.hhs.gov/api/?version=2.1&number=${npi}`,
+      );
       const r = j?.results?.[0];
       row.found = !!r;
       if (r) {
@@ -108,7 +123,7 @@ export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
     }
     if (row.found) {
       try {
-        const p = await fetchJson(
+        const p = await fetchJson<unknown>(
           `https://data.cms.gov/data-api/v1/dataset/${PECOS_DATASET}/data?filter[NPI]=${npi}&size=1`,
         );
         row.pecos_enrolled = Array.isArray(p) ? p.length > 0 : null;
@@ -188,7 +203,7 @@ export async function runEngineOnce(
 type Summary = Record<string, unknown>;
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
-  const top = (p.findings ?? []).slice(0, 5).map((f: any) => ({
+  const top = (p.findings ?? []).slice(0, 5).map((f) => ({
     title: f.title,
     severity: f.severity,
     dollar_impact: Number(f.dollar_impact),
@@ -203,7 +218,7 @@ export function summaryFor(p: Payload): Summary {
       headline_usd: Number(p.headline?.usd ?? 0),
       tier2: p.tier2,
       compliance: p.headline?.compliance ?? {},
-      providers: (p.scorecards ?? []).map((s: any) => ({
+      providers: (p.scorecards ?? []).map((s) => ({
         name: s.name,
         accuracy_pct: s.accuracy_pct,
         band: s.band,
@@ -213,7 +228,7 @@ export function summaryFor(p: Payload): Summary {
       top_findings: top,
     };
   }
-  const kpi = (k: string) => (p.kpis ?? []).find((x: any) => x.key === k)?.value ?? null;
+  const kpi = (k: string) => (p.kpis ?? []).find((x) => x.key === k)?.value ?? null;
   return {
     practice: p.meta?.practice,
     tier: 1,
@@ -223,7 +238,7 @@ export function summaryFor(p: Payload): Summary {
     buckets: p.headline?.buckets ?? {},
     compliance: p.headline?.compliance ?? {},
     kpis: {
-      denial_rates: (p.denials?.by_payer ?? []).map((d: any) => ({
+      denial_rates: (p.denials?.by_payer ?? []).map((d) => ({
         payer: d.payer,
         pct: Number(d.denial_rate_lines_pct),
       })),
@@ -288,7 +303,7 @@ export function templateNarrative(s: Summary): { paragraphs: string[]; next_step
     ),
   ].slice(0, 3);
   if (s.tier === 2) {
-    const t = (s.tier2 ?? {}) as Record<string, any>;
+    const t = (s.tier2 ?? {}) as Partial<NonNullable<ReportPayload["tier2"]>>;
     const provs = (s.providers ?? []) as { name: string; accuracy_pct: number; band: string }[];
     return {
       paragraphs: [
@@ -309,8 +324,13 @@ export function templateNarrative(s: Summary): { paragraphs: string[]; next_step
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
-  const k = (s.kpis ?? {}) as Record<string, any>;
-  const worst = [...(k.denial_rates ?? [])].sort((a: any, b: any) => b.pct - a.pct)[0];
+  const k = (s.kpis ?? {}) as {
+    denial_rates?: { payer: string; pct: number }[];
+    days_in_ar?: Kpi["value"];
+    net_collection_rate_pct?: Kpi["value"];
+    ar_over_90_pct?: Kpi["value"];
+  };
+  const worst = [...(k.denial_rates ?? [])].sort((a, b) => b.pct - a.pct)[0];
   const p1 =
     `We found an estimated ${usd(Number(s.headline_usd ?? 0))} in annual revenue opportunity for ${s.practice}. ` +
     (top.length
@@ -413,7 +433,10 @@ function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headlin
   return { ...out, pinned: (out.paragraphs[0] ?? "").includes(display) };
 }
 
-export async function narrate(db: SupabaseClient, payload: Payload) {
+export async function narrate(
+  db: SupabaseClient,
+  payload: Payload,
+): Promise<Narrative & { number_check: { ok: boolean; bad?: string[]; error?: string }[] }> {
   const { recordOp } = await import("./_shared/ops-events.server");
   const { aiFailureCode } = await import("@/lib/ai-output");
   const summary = summaryFor(payload);
@@ -552,7 +575,7 @@ async function buildAndSave(
   runId: string,
   changeNote: string | null,
   actor: string | null,
-  narrative?: Payload,
+  narrative?: Narrative,
 ) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
@@ -663,7 +686,7 @@ export async function publishQueued(
   db: SupabaseClient,
   runId: string,
   baseVersion: number,
-  narrative: Payload | undefined,
+  narrative: Narrative | undefined,
 ) {
   const { data: run } = await db
     .from("audit_runs")

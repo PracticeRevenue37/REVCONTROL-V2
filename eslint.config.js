@@ -9,7 +9,23 @@ import { readFileSync } from "node:fs";
 const prettierOptions = JSON.parse(readFileSync(new URL("./.prettierrc", import.meta.url), "utf8"));
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", ".oj-cache/**", "src/routeTree.gen.ts"] },
+  {
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      ".oj-cache/**",
+      "src/routeTree.gen.ts",
+      "src/integrations/supabase/auth-attacher.ts",
+      "src/integrations/supabase/auth-middleware.ts",
+      "src/integrations/supabase/client.server.ts",
+      "src/integrations/supabase/client.ts",
+      "src/integrations/supabase/cron-auth.ts",
+      "src/integrations/supabase/previewAuthStorage.ts",
+      "src/integrations/supabase/types.ts",
+      ".workspace/skills/**",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

@@ -16,7 +16,10 @@ import {
 } from "../src/backend/fns/parse-file.server";
 
 let dir = "";
-let golden: any;
+let golden: {
+  totals: { claims: number; claim_lines: number };
+  denials: Record<string, { billed_usd: number; denied_lines: number }>;
+};
 const read = (f: string) => readFileSync(join(dir, f), "utf8");
 
 beforeAll(() => {
@@ -34,9 +37,9 @@ test("837P: claim and line counts match the golden totals", () => {
   expect(x12Type(text)).toBe("837P");
   const claims = parse837P(text);
   expect(claims.length).toBe(golden.totals.claims);
-  const lines = claims.reduce((n, c: any) => n + c.lines.length, 0);
+  const lines = claims.reduce((n, c) => n + c.lines.length, 0);
   expect(lines).toBe(golden.totals.claim_lines);
-  const first: any = claims[0];
+  const first = claims[0];
   expect(String(first.claim_number)).toMatch(/^CLM\d+$/);
   expect(first.lines[0].cpt).toMatch(/^\d{5}$/);
 });
@@ -44,7 +47,7 @@ test("837P: claim and line counts match the golden totals", () => {
 test("835: one payment record per claim line; denied lines match golden", () => {
   const text = read("remittance_835.txt");
   expect(x12Type(text)).toBe("835");
-  const recs: any[] = parse835(text);
+  const recs = parse835(text);
   expect(recs.length).toBe(golden.totals.claim_lines);
   const billed = recs.reduce((s, r) => s + Number(r.billed ?? 0), 0);
   const goldBilled = golden.denials.Medicare.billed_usd + golden.denials["Blue Cross"].billed_usd;
@@ -58,7 +61,7 @@ test("835: one payment record per claim line; denied lines match golden", () => 
 test("CSV: charge detail rows, columns map automatically", () => {
   const rows = parseCsv(read("charge_detail.csv"));
   expect(rows.length - 1).toBe(golden.totals.claim_lines);
-  const m: any = mapColumns(rows, "charge_detail");
+  const m = mapColumns(rows, "charge_detail");
   expect(m).toBeTruthy();
   expect(m.missing ?? []).toEqual([]);
 });

@@ -1,5 +1,6 @@
 // Admin alerts (PRD 18.3): email to every admin, plus Slack when SLACK_WEBHOOK_URL is set.
 // At most one alert per type per day (sendAlert). Messages carry counts only — never PHI.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 
 export const ALERT_KINDS = [
@@ -119,9 +120,8 @@ const PATHS: Record<AlertKind, string> = {
 };
 
 // Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function sendAlert(
-  db: any,
+  db: SupabaseClient,
   kind: AlertKind,
   message: string,
   key: string,
@@ -163,15 +163,13 @@ export async function sendAlert(
   return "sent";
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function snapshot(db: any): Promise<HealthSnapshot | null> {
+export async function snapshot(db: SupabaseClient): Promise<HealthSnapshot | null> {
   const { data, error } = await db.rpc("ops_health_snapshot");
   return error ? null : (data as HealthSnapshot);
 }
 
 /** Runs every alert check; called by the hourly job. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function runAlertChecks(db: any) {
+export async function runAlertChecks(db: SupabaseClient) {
   const s = await snapshot(db);
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
@@ -195,8 +193,7 @@ export async function runAlertChecks(db: any) {
 }
 
 /** Staging/development only: sends one test alert of the given type (own hourly slot, separate from real alerts). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function sendTestAlert(db: any, kind: AlertKind) {
+export async function sendTestAlert(db: SupabaseClient, kind: AlertKind) {
   if (isProductionEnv(serverAppEnv())) return "refused" as const;
   return sendAlert(
     db,
@@ -210,9 +207,8 @@ export async function sendTestAlert(db: any, kind: AlertKind) {
  * Daily hash-chain verification of the append-only audit log (PRD 13.2).
  * Runs at most once per UTC day (claimed through ops_alert_state); alerts admins if the chain is broken.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function verifyAuditChainDaily(
-  db: any,
+  db: SupabaseClient,
 ): Promise<"skipped" | "valid" | "broken" | "error"> {
   const day = new Date().toISOString().slice(0, 10);
   const { data: ran } = await db

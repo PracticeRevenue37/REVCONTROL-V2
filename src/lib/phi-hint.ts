@@ -5,7 +5,7 @@ const DOB =
 const MEMBER =
   /\b(member|subscriber|policy|insurance|mrn|medicare|medicaid)\s*(id|#|no\.?|number)?\s*[:#]?\s*[A-Z0-9-]{6,}\b|\b[A-Z0-9]{2,}\d{5,}[A-Z0-9]*\b/i;
 const NAME =
-  /\b([Pp]atient|[Pp]t|Mrs?|Ms|Miss)\.?\s*(name\s*)?[:\-]?\s*[A-Z][a-z]+(\s+[A-Z][a-z]+)?\b|\b[A-Z][a-z]+,\s*[A-Z][a-z]+\b/;
+  /\b([Pp]atient|[Pp]t|Mrs?|Ms|Miss)\.?\s*(name\s*)?[:-]?\s*[A-Z][a-z]+(\s+[A-Z][a-z]+)?\b|\b[A-Z][a-z]+,\s*[A-Z][a-z]+\b/;
 
 export const looksLikePatientDetails = (text: string) =>
   NAME.test(text) || DOB.test(text) || MEMBER.test(text);

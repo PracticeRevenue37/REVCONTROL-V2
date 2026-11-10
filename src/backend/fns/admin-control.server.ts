@@ -13,14 +13,22 @@ const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 function response(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
-async function rows(
+type EventSource = {
+  created_at?: string;
+  finished_at?: string | null;
+  started_at?: string;
+  error_code?: string | null;
+  error?: string | null;
+};
+type StatusRow = { id: string; status: string };
+async function rows<T>(
   db: SupabaseClient,
   table: string,
   columns: string,
   sinceColumn?: string,
   since?: string,
 ) {
-  const result: Record<string, any>[] = [];
+  const result: T[] = [];
   for (let offset = 0; ; offset += 1000) {
     let q = db
       .from(table)
@@ -30,7 +38,7 @@ async function rows(
     if (sinceColumn && since) q = q.gte(sinceColumn, since);
     const { data, error } = await q;
     if (error) throw new Error("DATA_UNAVAILABLE");
-    const page = data as unknown as Record<string, any>[];
+    const page = data as unknown as T[];
     result.push(...page);
     if (page.length < 1000) return result;
   }
@@ -390,18 +398,42 @@ export async function handleAdminControl(req: Request) {
     health,
   ] = await Promise.all([
     safe("Audit runs", () =>
-      rows(db, "audit_runs", "id,status,created_at,finished_at", "created_at", since),
+      rows<StatusRow & { created_at: string; finished_at: string | null }>(
+        db,
+        "audit_runs",
+        "id,status,created_at,finished_at",
+        "created_at",
+        since,
+      ),
     ),
     safe("Uploads", () =>
-      rows(db, "files", "id,status,detected_type,created_at", "created_at", since),
+      rows<StatusRow & { detected_type: string | null; created_at: string }>(
+        db,
+        "files",
+        "id,status,detected_type,created_at",
+        "created_at",
+        since,
+      ),
     ),
     safe("Chart review", () =>
-      rows(db, "ai_reviews", "id,valid,created_at,latency_ms", "created_at", since),
+      rows<{ id: string; valid: boolean | null; created_at: string; latency_ms: number | null }>(
+        db,
+        "ai_reviews",
+        "id,valid,created_at,latency_ms",
+        "created_at",
+        since,
+      ),
     ),
     safe("Email delivery", () =>
-      rows(db, "email_outbox", "id,status,error,created_at,sent_at", "created_at", since),
+      rows<StatusRow & { error: string | null; created_at: string; sent_at: string | null }>(
+        db,
+        "email_outbox",
+        "id,status,error,created_at,sent_at",
+        "created_at",
+        since,
+      ),
     ),
-    safe("Support", () => rows(db, "support_tickets", "id,status")),
+    safe("Support", () => rows<StatusRow>(db, "support_tickets", "id,status")),
     safe("Users and MFA", async () => {
       // Same source as Admin > Users (verified authenticator factors); only role/MFA counts leave this handler.
       const { data, error } = await db.rpc("admin_mfa_summary");
@@ -418,7 +450,9 @@ export async function handleAdminControl(req: Request) {
       return data ?? [];
     }),
     safe("Engine jobs", () =>
-      rows(db, "engine_jobs", "id,status,started_at,finished_at,error_code", "started_at", since),
+      rows<
+        StatusRow & { started_at: string; finished_at: string | null; error_code: string | null }
+      >(db, "engine_jobs", "id,status,started_at,finished_at,error_code", "started_at", since),
     ),
     safe("Service monitoring", async () => {
       if (!opsDb) throw new Error("DATA_UNAVAILABLE");
@@ -445,7 +479,13 @@ export async function handleAdminControl(req: Request) {
       return data?.value === true;
     }),
     safe("Security events", () =>
-      rows(db, "security_events", "id,kind,email_hash,created_at", "created_at", since),
+      rows<{ id: string; kind: string; email_hash: string | null; created_at: string }>(
+        db,
+        "security_events",
+        "id,kind,email_hash,created_at",
+        "created_at",
+        since,
+      ),
     ),
     safe("Locked accounts", async () => {
       if (!opsDb) throw new Error("DATA_UNAVAILABLE");
@@ -498,19 +538,22 @@ export async function handleAdminControl(req: Request) {
     "INTERNAL",
     "OPERATION_FAILED",
   ]);
-  const events = (data: Record<string, any>[] | null, ok: (r: any) => boolean): EventRow[] | null =>
+  const events = <T extends EventSource>(
+    data: T[] | null,
+    ok: (r: T) => boolean,
+  ): EventRow[] | null =>
     data?.map((r) => ({
-      at: r.created_at ?? r.finished_at ?? r.started_at,
+      at: (r.created_at ?? r.finished_at ?? r.started_at) as string,
       ok: ok(r),
-      code: fixedCodes.has(r.error_code ?? r.error)
-        ? (r.error_code ?? r.error)
+      code: fixedCodes.has((r.error_code ?? r.error) as string)
+        ? ((r.error_code ?? r.error) as string)
         : "OPERATION_FAILED",
     })) ?? null;
   const terminalRuns = runs?.filter((r) => ["complete", "failed"].includes(r.status)) ?? null;
   const audits = events(terminalRuns, (r) => r.status === "complete");
   const reviewEvents = events(
     reviews?.filter((r) => typeof r.valid === "boolean") ?? null,
-    (r) => r.valid,
+    (r) => r.valid as boolean,
   );
   const parseEvents = events(
     files?.filter((r) => ["parsed", "ready", "failed", "error"].includes(r.status)) ?? null,

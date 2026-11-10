@@ -39,11 +39,16 @@ const text = (msg: string, status = 400) =>
 /** Keeps only user lines; browser-sent assistant/system lines are dropped because only the server writes replies. */
 export function sanitizeMessages(input: unknown): UIMessage[] {
   if (!Array.isArray(input)) return [];
-  return input.flatMap((m: any, i: number) => {
+  return input.flatMap((m: { role?: string; id?: unknown; parts?: unknown }, i: number) => {
     if (!m || m.role !== "user") return [];
     const parts = (Array.isArray(m.parts) ? m.parts : [])
-      .filter((p: any) => p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"))
-      .map((p: any) => (p.type === "text" ? { type: "text" as const, text: p.text } : p));
+      .filter(
+        (p: { type?: string; text?: unknown }) =>
+          p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"),
+      )
+      .map((p: { type?: string; text?: unknown }) =>
+        p.type === "text" ? { type: "text" as const, text: p.text } : p,
+      );
     return [
       {
         id: typeof m.id === "string" ? m.id.slice(0, 100) : `m${i}`,

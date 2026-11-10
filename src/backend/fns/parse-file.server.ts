@@ -100,7 +100,7 @@ export function readSpreadsheet(bytes: Uint8Array): string[][] {
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
 const isXlsx = (name: string, b: Uint8Array) =>
   /\.xlsx?$/i.test(name) || (isZip(b) && /\.xls/i.test(name));
-const decode = (b: Uint8Array) => new TextDecoder().decode(b).replace(/^﻿/, "");
+const decode = (b: Uint8Array) => new TextDecoder().decode(b).replace(/^\uFEFF/, "");
 
 // ---------------------------------------------------------------------
 // 2. X12 (835 remittance, 837P professional claim)
@@ -109,7 +109,7 @@ export type X12Segment = string[];
 
 /** Split an X12 interchange into segments using the delimiters declared in ISA. */
 export function tokenizeX12(text: string): { segments: X12Segment[]; component: string } {
-  const t = text.replace(/^﻿/, "").trimStart();
+  const t = text.replace(/^\uFEFF/, "").trimStart();
   if (!t.startsWith("ISA")) throw new Error("Not an X12 file");
   const elem = t[3];
   const component = t[104];
@@ -1710,7 +1710,7 @@ export async function processFile(
         summary.push({ name: base, status: "Skipped: Same file already uploaded" });
         continue;
       }
-      const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.\-]/g, "_")}`;
+      const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
       const child = must(

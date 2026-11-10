@@ -31,7 +31,10 @@ const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g) ?? [], (x) => pa
 export async function encryptPhi(plain: string): Promise<string> {
   return encryptWithCurrent(plain);
 }
-export async function decryptPhi(v: string | null, keyId?: string | null): Promise<string> {
+export async function decryptPhi(
+  v: string | null | undefined,
+  keyId?: string | null,
+): Promise<string> {
   return decryptWithKey(v, keyId);
 }
 
@@ -55,7 +58,7 @@ export async function extractNoteText(name: string, bytes: Uint8Array): Promise<
       .replace(/&apos;/g, "'")
       .replace(/&amp;/g, "&");
   }
-  return new TextDecoder().decode(bytes).replace(/^﻿/, "");
+  return new TextDecoder().decode(bytes).replace(/^\uFEFF/, "");
 }
 
 // ---------- de-identification pass before any AI call (PRD 9.3) ----------
@@ -94,6 +97,26 @@ function must<T>(res: { data: T; error: { message: string } | null }, what: stri
 }
 const digits = (s: string) => s.replace(/\D/g, "");
 
+type ClaimName = { patient_name_enc: string | null; phi_key_id?: string | null };
+type SampleRow = {
+  id: string;
+  note_status: string;
+  review_status: string;
+  stratum: string | null;
+  service_type: string | null;
+  providers: { full_name: string | null } | null;
+  claims:
+    | (ClaimName & {
+        claim_number: string | null;
+        dos: string;
+        patient_account_enc: string | null;
+        claim_lines:
+          | { line_no: number; cpt: string; modifiers: string[] | null; units: number | null }[]
+          | null;
+      })
+    | null;
+};
+
 async function sampleRows(db: SupabaseClient, runId: string) {
   const rows = must(
     await db
@@ -106,23 +129,21 @@ async function sampleRows(db: SupabaseClient, runId: string) {
       .order("pick_rank")
       .order("id"),
     "load sample",
-  ) as any[];
+  ) as unknown as SampleRow[];
   const out = [];
   for (const r of rows) {
-    const lines = [...(r.claims?.claim_lines ?? [])].sort(
-      (a: any, b: any) => a.line_no - b.line_no,
-    );
+    const lines = [...(r.claims?.claim_lines ?? [])].sort((a, b) => a.line_no - b.line_no);
     out.push({
       encounter_id: r.id,
       claim_number: r.claims?.claim_number ?? null,
-      dos: r.claims?.dos,
+      dos: r.claims?.dos as string,
       account: await decryptPhi(r.claims?.patient_account_enc, r.claims?.phi_key_id),
       provider: r.providers?.full_name ?? null,
       stratum: r.stratum,
       service_type: r.service_type,
       codes: lines
         .map(
-          (l: any) =>
+          (l) =>
             l.cpt +
             (l.modifiers?.length ? "-" + l.modifiers.join(",") : "") +
             (Number(l.units) > 1 ? ` x${l.units}` : ""),
@@ -158,7 +179,7 @@ async function ingest(
       .eq("id", encounterId)
       .single(),
     "load encounter",
-  ) as any;
+  ) as unknown as { org_id: string; claims: ClaimName | null };
   if (enc.org_id !== orgId) throw new Error("Encounter not found");
   const dl = await db.storage.from("uploads").download(storagePath);
   if (dl.error || !dl.data) throw new Error("Could not read the uploaded note");
@@ -302,7 +323,14 @@ async function handler(req: Request): Promise<Response> {
   });
   const { data: u } = await userDb.auth.getUser(token);
   if (!u?.user) return json({ error: "Not signed in" }, 401);
-  let body: any;
+  let body: {
+    action?: string;
+    run_id?: string | null;
+    encounter_id: string;
+    storage_path: string;
+    original_name?: string | null;
+    files?: { storage_path: string; original_name: string }[] | null;
+  };
   try {
     body = await req.json();
   } catch {

@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-(globalThis as any).Deno = {
+(
+  globalThis as typeof globalThis & {
+    Deno: { env: { get: (k: string) => string | undefined }; serve: () => void };
+  }
+).Deno = {
   env: { get: (k: string) => (({ CHART_REVIEW_TEST: "1" }) as Record<string, string>)[k] },
   serve: () => {},
 };
@@ -20,7 +24,7 @@ beforeAll(async () => {
 // Fake database: `pending` visits waiting; records every rpc call.
 function fakeDb(pending: number) {
   const rpcs: string[] = [];
-  const chain: any = {
+  const chain = {
     like: () => chain,
     order: () => chain,
     limit: async () => ({ data: [] }),
@@ -31,7 +35,7 @@ function fakeDb(pending: number) {
     is: () => chain,
     single: async () => ({ data: { id: "v", org_id: "o", note_status: "unavailable" } }),
     maybeSingle: async () => ({ data: null }),
-    then: (r: any) => r({ count: pending }),
+    then: (r: (value: { count: number }) => unknown) => r({ count: pending }),
   };
   const db = {
     from: () => chain,
@@ -95,7 +99,11 @@ describe("Tier 2 background review queue", () => {
   it("skips the AI call during back-off and alerts admins only on the first failure", async () => {
     const { db } = fakeDb(2);
     let calls = 0;
-    const chain: any = (db as any).from();
+    const chain = db.from("synthetic") as unknown as {
+      like: () => unknown;
+      order: () => unknown;
+      limit: () => Promise<{ data: { action: string; at: string }[] }>;
+    };
     chain.like = () => chain;
     chain.order = () => chain;
     chain.limit = async () => ({

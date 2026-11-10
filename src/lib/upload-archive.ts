@@ -87,7 +87,7 @@ export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
       throw new Error("ZIP_INVALID");
     const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nlen));
     p += 46 + nlen + elen + clen;
-    if (/^[\/\\]|^[a-z]:|\\|(^|\/)\.\.(\/|$)|\x00/i.test(name))
+    if (new RegExp(String.raw`^[/\\]|^[a-z]:|\\|(^|/)\.\.(/|$)|\x00`, "i").test(name))
       throw new Error("ZIP_PATH_REJECTED");
     if (name.endsWith("/")) continue; // folder entry
     if (flags & 1) throw new Error("ZIP_ENCRYPTED");

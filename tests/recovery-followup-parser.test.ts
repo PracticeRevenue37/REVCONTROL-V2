@@ -21,6 +21,7 @@ describe("synthetic five-line follow-up 835 fixture (parser only)", () => {
       const text = readFileSync(join(temp, "followup", "followup_835.txt"), "utf8");
       expect(inspectUpload(new TextEncoder().encode(text))).toBe("835");
       const rows = parse835(text);
+      expect(parse835(`\uFEFF${text}`)).toEqual(rows);
       expect(rows).toHaveLength(5);
       expect(rows.map((r) => [r.claim_number, r.line_no, r.paid])).toEqual([
         ["CLM500014", 1, 242],

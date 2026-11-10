@@ -43,7 +43,7 @@ export function dropPrefix(c: Pick<ConnectionRow, "org_id" | "drop_path">): stri
   if (
     !prefix.startsWith(`${c.org_id}/`) ||
     prefix.split("/").some((p) => !p || p === "." || p === "..") ||
-    /[\\\x00-\x1f\x7f%]/.test(prefix)
+    new RegExp(String.raw`[\\\x00-\x1f\x7f%]`).test(prefix)
   )
     throw new Error("BAD_DROP_PATH");
   return prefix;
@@ -54,7 +54,7 @@ export function assertDropFile(prefix: string, file: RemoteFile): void {
     !file.name ||
     file.name === "." ||
     file.name === ".." ||
-    /[/\\\x00-\x1f\x7f%]/.test(file.name) ||
+    new RegExp(String.raw`[/\\\x00-\x1f\x7f%]`).test(file.name) ||
     !X12_NAME.test(file.name) ||
     file.path !== `${prefix}/${file.name}`
   )

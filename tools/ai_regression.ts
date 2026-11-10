@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { passes, score, type Review } from "./ai_regression_score";
 
+type SyntheticEncounter = { id: string; note: string; billed_lines: { cpt: string }[] };
+
 const env = (k: string) => process.env[k] ?? "";
 const PROD = ["mcqibmwriatitztyacyd", "rcm-audit.lovable.app"];
 const url = env("STAGING_SUPABASE_URL");
@@ -72,7 +74,7 @@ if (env("REQUIRE_CANDIDATE_PROMPT") === "1") {
   }
 }
 
-function userMessage(e: any) {
+function userMessage(e: SyntheticEncounter) {
   return [
     `Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
     `Billed lines: ${JSON.stringify(e.billed_lines)}`,
@@ -85,7 +87,7 @@ function userMessage(e: any) {
   ].join("\n");
 }
 
-async function review(e: any): Promise<Review | null> {
+async function review(e: SyntheticEncounter): Promise<Review | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -109,8 +111,8 @@ async function review(e: any): Promise<Review | null> {
     }
     if (!r.ok) return null;
     const text = ((await r.json()).content ?? [])
-      .filter((c: any) => c.type === "text")
-      .map((c: any) => c.text)
+      .filter((c: { type: string; text: string }) => c.type === "text")
+      .map((c: { type: string; text: string }) => c.text)
       .join("");
     const m = text.match(/\{[\s\S]*\}/);
     try {
@@ -125,7 +127,8 @@ async function review(e: any): Promise<Review | null> {
 const cases = [];
 for (const e of set.encounters) {
   const billedEm =
-    e.billed_lines.map((l: any) => l.cpt).find((c: string) => /^992\d\d$/.test(c)) ?? null;
+    e.billed_lines.map((l: { cpt: string }) => l.cpt).find((c: string) => /^992\d\d$/.test(c)) ??
+    null;
   cases.push({ expected: e.expected, billedEm, review: await review(e) });
 }
 const s = score(cases);

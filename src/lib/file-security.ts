@@ -97,7 +97,8 @@ export async function inspectChartNote(
   } catch {
     throw new Error("TEXT_CONTENT_REJECTED");
   }
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw new Error("TEXT_CONTENT_REJECTED");
+  if (new RegExp(String.raw`[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]`).test(text))
+    throw new Error("TEXT_CONTENT_REJECTED");
   if (/<\s*(?:script|html|svg|iframe)\b/i.test(text)) throw new Error("ACTIVE_CONTENT_REJECTED");
   return "TXT";
 }
@@ -106,7 +107,10 @@ export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind 
   const prefix = Array.from(bytes.slice(0, 8));
   const ascii = new TextDecoder("latin1").decode(bytes);
   // Office/ZIP containers, executables and HTML/SVG scripts are not accepted.
-  if (/^(MZ|PK\x03\x04|\x7fELF)/.test(ascii) || /<\s*(?:script|html|svg|iframe)\b/i.test(ascii))
+  if (
+    new RegExp(String.raw`^(MZ|PK\x03\x04|\x7fELF)`).test(ascii) ||
+    /<\s*(?:script|html|svg|iframe)\b/i.test(ascii)
+  )
     throw new Error("ACTIVE_CONTENT_REJECTED");
   if (ascii.startsWith("%PDF-")) {
     // Fail closed for compressed streams until a sandboxed PDF scanner is connected.
@@ -150,7 +154,8 @@ export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind 
   } catch {
     throw new Error("TEXT_CONTENT_REJECTED");
   }
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) throw new Error("TEXT_CONTENT_REJECTED");
+  if (new RegExp(String.raw`[\x00-\x08\x0b\x0c\x0e-\x1f]`).test(text))
+    throw new Error("TEXT_CONTENT_REJECTED");
   if (text.startsWith("ISA")) {
     const separator = text[3],
       terminator = text[105];

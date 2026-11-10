@@ -17,6 +17,8 @@ import {
   samChecks,
 } from "./run-audit.server";
 
+import type { Narrative } from "@/types";
+
 const BATCH = 5;
 type Job = {
   row_id: string;
@@ -61,7 +63,7 @@ export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
     .single();
   const stored = (row?.result ?? {}) as {
     base_version?: number;
-    narrative?: Record<string, unknown>;
+    narrative?: Narrative;
   };
   if (job.engine === "_narrative") {
     const narrative = await buildNarrative(db, job.run_id);
@@ -74,7 +76,7 @@ export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
       .eq("run_id", job.run_id)
       .eq("engine", "_narrative")
       .maybeSingle();
-    const narrative = (n?.result as { narrative?: Record<string, unknown> } | null)?.narrative;
+    const narrative = (n?.result as { narrative?: Narrative } | null)?.narrative;
     const r = await publishQueued(db, job.run_id, stored.base_version ?? 0, narrative);
     return { status: "done", result: { ...stored, report_id: r.report_id, version: r.version } };
   }
