@@ -65,6 +65,7 @@ export default function ColumnMap() {
             <div className="space-y-6">
               <Card title="1. What kind of report is this?">
                 <Select
+                  aria-label="Report type"
                   className="max-w-sm"
                   value={type}
                   onChange={(e) => {
@@ -106,6 +107,7 @@ export default function ColumnMap() {
                             </td>
                             <td className="td" data-tour={i === 0 ? "map-select" : undefined}>
                               <Select
+                                aria-label={`Map column ${i + 1}${h ? `: ${h}` : " (blank)"}`}
                                 value={map[h] ?? ""}
                                 onChange={(e) => setMap({ ...map, [h]: e.target.value })}
                                 placeholder="Ignore this column"
