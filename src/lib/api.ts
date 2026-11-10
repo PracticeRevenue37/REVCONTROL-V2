@@ -53,6 +53,7 @@ export async function rpc<T = unknown>(
       "replace_uploaded_files",
       "admin_set_user_role",
       "admin_set_setting",
+      "admin_set_setting_reviewed",
       "admin_set_org_test",
       "admin_set_upload_limits",
       "report_appeal_list",

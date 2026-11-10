@@ -5,11 +5,13 @@ import { Building2, Mail, ShieldCheck, Database, ToggleLeft, Plug } from "lucide
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
+import { validateUploadOpening } from "@/lib/admin-change-policy";
 import { useAsync } from "@/lib/hooks";
 import {
   Alert,
   Badge,
   Button,
+  Checkbox,
   Card,
   Field,
   Input,
@@ -46,17 +48,41 @@ function AcceptUploadsSetting() {
   }, []);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [baasSigned, setBaasSigned] = useState(false);
+  const [legalApproved, setLegalApproved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const on = state.data === true;
   const save = async () => {
+    const invalid = validateUploadOpening({ enabled: !on, reason, baasSigned, legalApproved });
+    if (invalid) {
+      setSaveError(invalid);
+      return;
+    }
     setBusy(true);
     setConfirm(false);
     try {
-      await ensureStepUp();
-      const { error } = await supabase.rpc("admin_set_setting", {
+      const verifiedAfter = new Date().toISOString();
+      await ensureStepUp({ authenticatorOnly: true });
+      const { error } = await supabase.rpc("admin_set_setting_reviewed", {
         p_key: "uploads.accept_real",
         p_value: !on,
+        p_reason: reason.trim() || "Emergency closure of real uploads",
+        p_baas_signed: baasSigned,
+        p_legal_approved: legalApproved,
+        p_verified_after: verifiedAfter,
       });
-      if (error) throw new Error(`Could not save: ${error.message}`);
+      if (error?.code === "PGRST202" && on) {
+        // Keep emergency closure available while the reviewed SQL is awaiting approval.
+        const closed = await supabase.rpc("admin_set_setting", {
+          p_key: "uploads.accept_real",
+          p_value: false,
+        });
+        if (closed.error) throw new Error("Could not close real uploads. Please try again.");
+      } else if (error)
+        throw new Error(
+          "Reviewed upload safeguard is not available yet. Real uploads were not enabled.",
+        );
       state.reload(true);
       toast.success(on ? "Real uploads are now closed." : "Real uploads are now open.");
     } catch (e) {
@@ -78,7 +104,16 @@ function AcceptUploadsSetting() {
               {on ? "On" : "Off"} — practices{" "}
               {on ? "can upload billing files" : "see “Uploads open soon” and cannot upload files"}.
             </span>
-            <Button variant={on ? "secondary" : "primary"} onClick={() => setConfirm(true)}>
+            <Button
+              variant={on ? "secondary" : "primary"}
+              onClick={() => {
+                setReason("");
+                setBaasSigned(false);
+                setLegalApproved(false);
+                setSaveError(null);
+                setConfirm(true);
+              }}
+            >
               {on ? "Turn off" : "Turn on"}
             </Button>
           </div>
@@ -105,6 +140,24 @@ function AcceptUploadsSetting() {
             : "Practices with a signed BAA will be able to upload real billing data."}
         </Alert>
         <p className="mt-3 text-sm">This change is recorded in the audit log.</p>
+        <Field label="Reason" hint="No patient information or secrets.">
+          <Input maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        {!on && (
+          <div className="mt-3 space-y-3">
+            <Checkbox
+              label="BAAs signed"
+              checked={baasSigned}
+              onChange={(e) => setBaasSigned(e.target.checked)}
+            />
+            <Checkbox
+              label="Legal approved"
+              checked={legalApproved}
+              onChange={(e) => setLegalApproved(e.target.checked)}
+            />
+          </div>
+        )}
+        {saveError && <Alert kind="error">{saveError}</Alert>}
       </Modal>
     </Card>
   );
@@ -340,11 +393,16 @@ function AdminRetention() {
     return data?.value ?? "";
   }, []);
   const [days, setDays] = useState<string | null>(null);
+  const [retentionReason, setRetentionReason] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     const value = Number(days ?? state.data);
+    if (!retentionReason.trim()) {
+      setError("Enter a reason for this change.");
+      return;
+    }
     if (!Number.isInteger(value) || value < 1 || value > 3650) {
       setError("Enter 1–3650 whole days.");
       return;
@@ -354,8 +412,8 @@ function AdminRetention() {
     setConfirm(false);
     try {
       await rpc(
-        "admin_set_setting",
-        { p_key: "retention.days_after_release", p_value: value },
+        "admin_set_setting_reviewed",
+        { p_key: "retention.days_after_release", p_value: value, p_reason: retentionReason.trim() },
         { authenticatorOnly: true },
       );
       state.reload(true);
@@ -420,6 +478,13 @@ function AdminRetention() {
           Change retention to {days ?? state.data} days after report release? This affects automatic
           deletion and is recorded in the audit log.
         </p>
+        <Field label="Reason" hint="No patient information or secrets.">
+          <Input
+            maxLength={500}
+            value={retentionReason}
+            onChange={(e) => setRetentionReason(e.target.value)}
+          />
+        </Field>
         {error && <Alert kind="error">{error}</Alert>}
       </Modal>
     </Card>

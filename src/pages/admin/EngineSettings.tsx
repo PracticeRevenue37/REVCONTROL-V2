@@ -238,9 +238,12 @@ function Settings() {
   const s = useAsync(async () => {
     const { data, error } = await supabase.from("engine_settings").select("*").order("key");
     if (error) throw error;
-    return (data as Setting[]).filter((row) => row.key !== "retention.days_after_release");
+    return (data as Setting[]).filter(
+      (row) => !["retention.days_after_release", "uploads.accept_real"].includes(row.key),
+    );
   }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const save = async (k: string) => {
     setMsg(null);
@@ -251,7 +254,8 @@ function Settings() {
       } catch {
         /* plain string */
       }
-      await rpc("admin_set_setting", { p_key: k, p_value: v });
+      if (!reason.trim()) throw new Error("Enter a reason for this change.");
+      await rpc("admin_set_setting_reviewed", { p_key: k, p_value: v, p_reason: reason.trim() });
       setMsg({ kind: "success", text: `${k} saved.` });
       s.reload(true);
     } catch (e) {
@@ -260,6 +264,15 @@ function Settings() {
   };
   return (
     <Card>
+      <label className="label" htmlFor="engine-setting-reason">
+        Reason (no patient information or secrets)
+      </label>
+      <Input
+        id="engine-setting-reason"
+        maxLength={500}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
       {msg && (
         <div className="mb-3">
           <Alert kind={msg.kind}>{msg.text}</Alert>

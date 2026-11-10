@@ -11,6 +11,8 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
 
+- 10 Nov16:38 approved preparation only: uploadsOFF, storageuploads16:29–16:34 metadata0objects. Opening checklist/reason/MFA UI and globalreviewedcaller skeleton prepared; SQL/undo UNAPPLIED. Exactcurrentledgerreviewundo saved(a09f01a1d6628d8bd8ddacff16330498); application-timecapture still required, reset_id added to canonicalproposal. Full all-admin-settings scope includes separateplan/limit/rule/controlcenter/stagingwrites: not yet integrated, must not apply triggerproposal until those writers are covered. NoDB/flag/clearance/report/publish changes.
+
 - 10 Nov16:34 latest order supersedes earlier sequencing; proposal approved as a plan only, ALL execution waiting: (1) exact-current ledger undo + ordered steps2–4, with Maria pending and no report release; (2) heldQA SQL; (3) combinedSQL for review; (4) reviewed Summit-only golden-input cleanup; (5) user reupload and audit; (6) rolled-back rehearsal for userapproval. Nothing applied by this instruction. Live16:31uploadswitchON remains a Main safety blocker;16:33LEIEguard/QA tables still absent on read.
 
 ## Review — Week 1 exit check

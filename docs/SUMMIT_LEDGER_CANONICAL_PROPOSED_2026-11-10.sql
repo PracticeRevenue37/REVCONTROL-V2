@@ -84,10 +84,11 @@ end $function$;
 -- Existing UNIQUE (org_id, source_key) is the key; no new index needed. Only Summit has ledger rows today (0 elsewhere).
 -- Snapshot table (the 20261110 archive only allows its original 820 rows, so a second table is needed):
 CREATE TABLE public.summit_ledger_reset_snapshot (
+  reset_id uuid NOT NULL,
   org_id uuid NOT NULL CHECK (org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'),
   source_kind text NOT NULL CHECK (source_kind IN ('ledger','recovery_event')),
   source_id text NOT NULL, snapshot jsonb NOT NULL, archived_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (source_kind, source_id));
+  PRIMARY KEY (reset_id, source_kind, source_id));
 GRANT ALL ON public.summit_ledger_reset_snapshot TO service_role;
 ALTER TABLE public.summit_ledger_reset_snapshot ENABLE ROW LEVEL SECURITY;  -- no client policies: server only
 
@@ -95,6 +96,8 @@ ALTER TABLE public.summit_ledger_reset_snapshot ENABLE ROW LEVEL SECURITY;  -- n
 -- Guards match CURRENT live state: 817 lines / $46,534.75 / 4 events (ids 18,19,20,21).
 BEGIN;
 LOCK TABLE public.recovery_ledger, public.recovery_events IN SHARE ROW EXCLUSIVE MODE;
+-- Set app.summit_reset_id to a newly generated UUID for this snapshot in this transaction.
+SELECT set_config('app.summit_reset_id',gen_random_uuid()::text,true);
 DO $$ DECLARE o uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; BEGIN
   IF NOT EXISTS (SELECT 1 FROM organizations WHERE id = o AND is_test) THEN RAISE EXCEPTION 'NOT_TEST_ORG'; END IF;
   IF (SELECT count(*) FROM recovery_ledger WHERE org_id = o) <> 817
@@ -103,10 +106,11 @@ DO $$ DECLARE o uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; BEGIN
   THEN RAISE EXCEPTION 'SUMMIT_LIVE_STATE_CHANGED'; END IF;
 END $$;
 -- Snapshot into the new table; the original 820-row archive is untouched
-INSERT INTO public.summit_ledger_reset_snapshot (org_id, source_kind, source_id, snapshot)
-  SELECT org_id, 'ledger', id::text, to_jsonb(l) FROM public.recovery_ledger l WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-INSERT INTO public.summit_ledger_reset_snapshot (org_id, source_kind, source_id, snapshot)
-  SELECT org_id, 'recovery_event', id::text, to_jsonb(e) FROM public.recovery_events e WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+INSERT INTO public.summit_ledger_reset_snapshot (reset_id, org_id, source_kind, source_id, snapshot)
+  SELECT current_setting('app.summit_reset_id')::uuid,org_id, 'ledger', id::text, to_jsonb(l) FROM public.recovery_ledger l WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+INSERT INTO public.summit_ledger_reset_snapshot (reset_id, org_id, source_kind, source_id, snapshot)
+  SELECT current_setting('app.summit_reset_id')::uuid,org_id, 'recovery_event', id::text, to_jsonb(e) FROM public.recovery_events e WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+SELECT current_setting('app.summit_reset_id') AS save_this_reset_id_for_undo;
 DELETE FROM public.recovery_events WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DELETE FROM public.recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 SELECT public.recovery_sync_run('0f97dcc0-5cfe-46bc-bf2c-06de8bb5227a');  -- run behind the latest published Summit report (6 Nov)
