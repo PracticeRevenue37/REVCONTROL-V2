@@ -11,6 +11,8 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
 
+- 10 Nov16:28 proposal requested, notSQLgo: Summit-only rebuild from future golden reupload/newrun rather than missing historical sources; retain817ledger+3event historicalarchive. Freshreadonlylive817/$46534.75+4events: separate exact-current snapshot must coverfourth event. Golden-only inputs/provenance gate, actual rehearsal totals/reportreconciliation and explicitapproval required. NoSQL/audit/report/switch/publication changes.
+
 - 10 Nov16:20 Aliza correction: held combined QA SQL is NOT applied; await latest backup timestamp and explicit SQL go for held QA first, then present combined soft-delete/deleted_at, financial FK RESTRICT, canonical ledger identity and90daysetting packages in apply order with rollback/postchecks. No new SQL authorization inferred. Read-only audit_log:12:59:13.656093UTC start_audit on8af1b3f4 attributed to Fiza account;13:00:04.750817 system hold_report. Audit left unchanged.
 
 - 10 Nov16:19 Aliza continuation approved: v1 preserved204/204,$4.285179,p9523.29s; direction104/204notexactcode gate,overcode40.63%precision/55of76mod25overlap. Bounded30/offline singleflight/attempt cost checkpoints added; freshsummaryv2PASS1/1,$0.010023,notDBrecorded(tableabsent). V4creationblockedheldstepupguard;noSQL/activation/switch/publish.803Vitest+6Bun+6PythonPASS,9skip;docs/TIER2_CONTINUATION_RESULT_2026-11-10.md.
