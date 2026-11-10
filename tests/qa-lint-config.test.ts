@@ -16,6 +16,24 @@ it("ESLint uses the exact project Prettier options without disabling the rule", 
   ]);
 });
 
+it("ignores only approved generated integrations and installed workspace assets", async () => {
+  const eslint = new ESLint();
+  const ignored = [
+    "src/routeTree.gen.ts",
+    "src/integrations/supabase/auth-attacher.ts",
+    "src/integrations/supabase/auth-middleware.ts",
+    "src/integrations/supabase/client.server.ts",
+    "src/integrations/supabase/client.ts",
+    "src/integrations/supabase/cron-auth.ts",
+    "src/integrations/supabase/previewAuthStorage.ts",
+    "src/integrations/supabase/types.ts",
+    ".workspace/skills/design-taste-frontend/assets/base.js",
+  ];
+  for (const path of ignored) expect(await eslint.isPathIgnored(path)).toBe(true);
+  for (const path of ["src/lib/api.ts", "src/backend/fns/run-audit.server.ts"])
+    expect(await eslint.isPathIgnored(path)).toBe(false);
+});
+
 it("browser sources do not invoke the server-only retirement function", () => {
   const paths = ["src/lib", "src/pages", "src/components", "src/routes"];
   const calls: string[] = [];

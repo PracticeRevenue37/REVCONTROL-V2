@@ -5,7 +5,15 @@ dist
 pnpm-lock.yaml
 package-lock.json
 bun.lock
-routeTree.gen.ts
+src/routeTree.gen.ts
+src/integrations/supabase/auth-attacher.ts
+src/integrations/supabase/auth-middleware.ts
+src/integrations/supabase/client.server.ts
+src/integrations/supabase/client.ts
+src/integrations/supabase/cron-auth.ts
+src/integrations/supabase/previewAuthStorage.ts
+src/integrations/supabase/types.ts
+.workspace/skills/**
 .oj-cache
 drizzle/migrations
 supabase-source/migrations
