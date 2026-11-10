@@ -5,10 +5,15 @@ vi.mock("../src/lib/supabase", () => ({
 import { securityRequest } from "../src/lib/security-client";
 afterEach(() => vi.unstubAllGlobals());
 it("keeps a verification refusal's HTTP code distinct from a later setting RPC error", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(
-    { error: "Please verify your identity again." }, { status: 403 },
-  )));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({ error: "Please verify your identity again." }, { status: 403 }),
+    ),
+  );
   await expect(securityRequest("step-up")).rejects.toMatchObject({
-    code: "HTTP_403", stage: "response", message: "Please verify your identity again.",
+    code: "HTTP_403",
+    stage: "response",
+    message: "Please verify your identity again.",
   });
 });

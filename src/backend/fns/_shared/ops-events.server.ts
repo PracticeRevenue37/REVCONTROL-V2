@@ -12,13 +12,11 @@ export async function recordOp(source: OpsSource, ok: boolean, code?: string, ru
     if (!url || !key) return;
     const db = createClient(url, key, { auth: { persistSession: false } });
     const safe = code && /^[A-Z0-9_]{1,40}$/.test(code) ? `:${code}` : "";
-    await db
-      .from("audit_log")
-      .insert({
-        action: `ops:${source}:${ok ? "ok" : "failed"}${safe}`,
-        entity: runId ? "audit_runs" : "ops",
-        ...(/^[0-9a-f-]{36}$/i.test(runId ?? "") ? { entity_id: runId } : {}),
-      });
+    await db.from("audit_log").insert({
+      action: `ops:${source}:${ok ? "ok" : "failed"}${safe}`,
+      entity: runId ? "audit_runs" : "ops",
+      ...(/^[0-9a-f-]{36}$/i.test(runId ?? "") ? { entity_id: runId } : {}),
+    });
   } catch {
     /* monitoring must never break the job it observes */
   }
