@@ -1,5 +1,7 @@
 # Current request
 
+- [ ] Nov10 14:07 approved20-note chart/summary acceptance: tinydirect5.5HTTP200,20PDFhashesverified;two-modelrunner/checkpoints/sharedschema+metrics tests. Summarytesttable absent;local summaryv2 evidence only, noactivation/publish. Finish results/recommendation and safe suite.
+
 - [x] Aliza Nov10 13:54 formatting-only cleanup: managed asset ignores extended; one 548-file owned-source pass changed three CSS files with 3/3 equivalent parse trees. Fresh ESLint 0 formatting/46 other/52 warnings; source Prettier clean;775 Vitest pass/4 skip+6 Bun pass. Full current folder and risk inventory: docs/FORMATTING_RISK_INVENTORY_2026-11-10.md. No semantic fixes/database/switch/publication.
 
 - [x] Nov10 retention verification fix: one authenticator-only challenge owned by admin_set_setting RPC; confirmation closes before challenge, safe error code retained. 775 Vitest pass/4 skip, 6 Bun pass/5 staging skips, synthetic save90/cancel browser verified at390/1024/1440; buildOK. Real account save awaits Fiza code; no database/settings/switch/publish changes.

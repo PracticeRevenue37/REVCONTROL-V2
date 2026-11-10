@@ -772,6 +772,100 @@
       "duration_ms": 9827.694078,
       "input_tokens": 2682,
       "output_tokens": 513
+    },
+    {
+      "version": 1,
+      "index": 12,
+      "review": {
+        "encounter_id": "synthetic-twenty-13",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": "'localized skin concern remains nonspecific after today's evaluation; no more specific diagnosis established. Focused examination was performed'"
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "No independent interpretation of tests or discussion with external physicians documented"
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": "'Discussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care instructions and follow-up.'"
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.95,
+          "rationale": "Documentation states 'Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures.' 99213 requires 20+ minutes; 25 minutes supports 99213. MDM appears straightforward (minimal problems, minimal data, minimal risk) but time supports the code. Documentation explicitly states E/M work was separate from procedure."
+        },
+        "procedure_review": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "'Actinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles. Consent obtained after discussion of risks and alternatives; aftercare provided.'",
+            "confidence": 0.98,
+            "rationale": "CPT 17000 is for destruction of premalignant lesions (first lesion). Documentation clearly describes one actinic keratosis on left temple treated with cryotherapy."
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match",
+            "evidence": "'4 additional distinct actinic keratoses (right temple, left cheek, right cheek and scalp) destroyed with liquid nitrogen, two freeze-thaw cycles per lesion. Together with the separately listed first lesion, five actinic keratoses were treated; each site was counted once.'",
+            "confidence": 0.98,
+            "rationale": "CPT 17003 is for destruction of premalignant lesions (2nd through 14th lesions). Documentation clearly lists 4 additional distinct lesions at separate anatomic sites treated with cryotherapy, supporting 4 units."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L989",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "'Skin disorder, unspecified: localized skin concern remains nonspecific after today's evaluation; no more specific diagnosis established.'",
+            "confidence": 0.9
+          },
+          {
+            "billed_icd10": "L570",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000",
+              "17003"
+            ],
+            "suggested_icd10": null,
+            "evidence": "'Actinic keratosis on the left temple destroyed with liquid nitrogen' and '4 additional distinct actinic keratoses (right temple, left cheek, right cheek and scalp) destroyed'",
+            "confidence": 0.98
+          }
+        ],
+        "modifier_review": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "Documentation explicitly states E/M was separate and significant from procedures",
+            "evidence": "'The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.' and time documentation excludes procedure time: 'This total excludes staff time and all time spent on separately billed procedures.'",
+            "confidence": 0.95
+          }
+        ],
+        "documentation_gaps": [],
+        "overall_variance": "match",
+        "needs_human_attention": false
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 17990.572585999995,
+      "input_tokens": 2960,
+      "output_tokens": 1023
     }
   ],
   "results": [],
