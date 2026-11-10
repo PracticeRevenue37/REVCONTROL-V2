@@ -101,7 +101,9 @@ const checkpoint = () => {
   writeFileSync(`${outputPath}.tmp`, JSON.stringify(result, null, 2));
   renameSync(`${outputPath}.tmp`, outputPath);
 };
-const versions = (process.env.COMPARISON_VERSIONS ?? `1,${prompts[1].version}`).split(",").map(Number);
+const versions = (process.env.COMPARISON_VERSIONS ?? `1,${prompts[1].version}`)
+  .split(",")
+  .map(Number);
 for (const prompt of prompts) {
   if (!versions.includes(prompt.version)) continue;
   if (prompt.version !== 1 && result.cases.filter((c) => c.version === 1).length !== 204)
