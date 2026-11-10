@@ -7,6 +7,25 @@
 begin;
 set local search_path = public, extensions;
 
+-- Proposed trusted summary attestations can never be forged by browser roles.
+DO $$ DECLARE r text; f regprocedure;
+BEGIN
+ f := to_regprocedure('public.record_summary_prompt_test(uuid,text,boolean,integer,integer)');
+ IF f IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_function_privilege(r,f,'EXECUTE') THEN
+    RAISE EXCEPTION 'SUMMARY_ATTESTATION_BROWSER_EXECUTE';
+   END IF;
+   IF has_table_privilege(r,'public.summary_prompt_tests','INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'SUMMARY_ATTESTATION_BROWSER_WRITE';
+   END IF;
+  END LOOP;
+  IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN
+   RAISE EXCEPTION 'SUMMARY_ATTESTATION_SERVER_EXECUTE_REQUIRED';
+  END IF;
+ END IF;
+END $$;
+
 -- Financial archive contains synthetic snapshots but never grants browser access.
 DO $$ DECLARE r text; BEGIN
  IF to_regclass('public.ledger_archive_20261110') IS NOT NULL THEN
