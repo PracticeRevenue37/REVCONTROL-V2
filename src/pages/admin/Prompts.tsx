@@ -19,7 +19,6 @@ import {
 } from "@/components/ui";
 import { PlugZap } from "lucide-react";
 import { Select } from "@/components/ui/Field";
-import { ensureStepUp } from "@/lib/security-client";
 import { modelLifecycles, newPromptModels, promptModelSource, validateNewPrompt } from "@/lib/prompt-models";
 
 type Pv = {
@@ -160,15 +159,6 @@ export default function Prompts() {
       if (!validateNewPrompt(edit.model, edit.activate)) throw new Error("Choose a supported model for an inactive version.");
       // Creation stays closed until the reviewed server guard is installed.
       throw new Error("Version creation is paused until the admin two-step safeguards are approved and installed. Existing v2 can be tested without creating another version.");
-      await ensureStepUp();
-      await rpc("admin_create_prompt_version", {
-        p_task: edit.task,
-        p_body: edit.body,
-        p_model: edit.model,
-        p_activate: false,
-      });
-      setEdit(null);
-      pv.reload(true);
     } catch (e) {
       setErr(errorText(e));
     }
