@@ -375,7 +375,19 @@ export function TwoFactorCard() {
           <div>
             <p className="tfa-status" role="status">
               {!loading && activeId ? (
-                <span className="tfa-btn tfa-btn--outline inline-flex items-center">Enabled</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="tfa-btn tfa-btn--outline"
+                  title="Regenerate recovery codes"
+                  onClick={() => {
+                    setCode("");
+                    setMode("regen");
+                  }}
+                  disabled={busy}
+                >
+                  Enabled
+                </Button>
               ) : loading ? (
                 "Checking…"
               ) : (
