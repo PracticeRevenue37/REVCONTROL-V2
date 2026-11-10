@@ -2665,7 +2665,7 @@
     "version": 2,
     "prompt_id": "2a50287d-4d96-4643-8a8d-c7b5ca56a193",
     "checked_cases": 1,
-    "failed_cases": 1,
+    "failed_cases": 0,
     "usage": {
       "input_tokens": 581,
       "output_tokens": 550
@@ -2684,6 +2684,8 @@
         "Work the aged A/R balances worth $400, starting with accounts over 90 days, and look into the 10% denial rate with Synthetic payer.",
         "Have a qualified reviewer examine the 1 high and 2 medium compliance screening items, beginning with the high-priority one."
       ]
-    }
+    },
+    "initial_validator_failed_cases": 1,
+    "validation_correction": "90-day boundary supplied in ar_over_90_pct was initially omitted from numeric allowlist; same saved provider response revalidated, no new call."
   }
 }
