@@ -83,6 +83,57 @@ export const CHART_JSON_INSTRUCTIONS =
   "Return exactly one JSON object satisfying this schema, without Markdown fences: " +
   JSON.stringify(z.toJSONSchema(chartOutputSchema));
 
+// Anthropic strict schemas omit bounds unsupported by constrained decoding; local validation retains them.
+function toolSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(toolSchema);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(
+          ([key]) => !["$schema", "maximum", "minimum", "maxLength", "maxItems"].includes(key),
+        )
+        .map(([key, child]) => [key, toolSchema(child)]),
+    );
+  return value;
+}
+export function chartToolRequest(model: string, system: string, user: string) {
+  return {
+    model,
+    max_tokens: 3000,
+    system: `${system}\n\n${AI_DATA_POLICY}\nUse the submit_chart_review tool for the complete review. Do not answer in prose.`,
+    messages: [{ role: "user", content: user }],
+    tools: [
+      {
+        name: "submit_chart_review",
+        description: "Submit the complete chart review",
+        strict: true,
+        input_schema: toolSchema(z.toJSONSchema(chartOutputSchema)),
+      },
+    ],
+    // Sonnet 5.5 rejects forced tools; accept only its strict tool result, never prose.
+    tool_choice:
+      model === "claude-sonnet-5-5"
+        ? { type: "auto" }
+        : { type: "tool", name: "submit_chart_review" },
+  };
+}
+export function chartToolText(content: unknown): string {
+  const blocks = z
+    .array(
+      z.object({ type: z.string(), name: z.string().optional(), input: z.unknown().optional() }),
+    )
+    .safeParse(content);
+  if (!blocks.success) return "";
+  const tools = blocks.data.filter(
+    (b) => b.type === "tool_use" && b.name === "submit_chart_review",
+  );
+  return tools.length === 1 ? (JSON.stringify(tools[0].input) ?? "") : "";
+}
+
+export function regressionFailureLimit(failures: number, total: number) {
+  return failures * 10 > total;
+}
+
 /** Repair schema failures once; never echo invalid provider output into another request. */
 export async function chartOutputWithRepair(
   call: (repair: boolean) => Promise<string>,

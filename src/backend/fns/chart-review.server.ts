@@ -7,10 +7,10 @@ import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
 import {
-  AI_DATA_POLICY,
   aiFailureCode,
   chartOutputSchema,
-  CHART_JSON_INSTRUCTIONS,
+  chartToolRequest,
+  chartToolText,
   chartOutputWithRepair,
 } from "@/lib/ai-output";
 const { Deno, getHandler } = makeDeno();
@@ -132,14 +132,8 @@ async function callClaude(
 ) {
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
-  const body: Record<string, unknown> = {
-    model,
-    max_tokens: 3000,
-    temperature: 0,
-    system: `${system}\n\n${AI_DATA_POLICY}\n\n${CHART_JSON_INSTRUCTIONS}`,
-    messages: [{ role: "user", content: user }],
-  };
-  let res = await fetch(
+  const body = chartToolRequest(model, system, user);
+  const res = await fetch(
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
@@ -152,32 +146,13 @@ async function callClaude(
       body: JSON.stringify(body),
     },
   );
-  if (res.status === 400) {
-    delete body.temperature;
-    res = await fetch(
-      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
-      {
-        method: "POST",
-        signal,
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      },
-    );
-  }
   if (res.status === 429 || res.status >= 500) {
     await new Promise((r) => setTimeout(r, 5000));
     throw new Error(`HTTP_${res.status}`);
   }
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
-  const text = (data.content ?? [])
-    .filter((c: { type: string }) => c.type === "text")
-    .map((c: { text: string }) => c.text)
-    .join("");
+  const text = chartToolText(data.content);
   return { text, usage: data.usage ?? {}, latency: Date.now() - t0 };
 }
 

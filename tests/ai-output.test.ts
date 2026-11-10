@@ -4,6 +4,9 @@ import {
   narrativeOutputSchema,
   aiFailureCode,
   chartOutputWithRepair,
+  chartToolRequest,
+  chartToolText,
+  regressionFailureLimit,
 } from "../src/lib/ai-output";
 
 const valid = {
@@ -17,6 +20,27 @@ const valid = {
   needs_human_attention: false,
 };
 describe("strict AI output boundary", () => {
+  it("forces the v1 tool with a strict schema and no assistant prefill or sampling parameter", () => {
+    const request = chartToolRequest("claude-sonnet-4-5", "synthetic", "synthetic");
+    expect(request.tool_choice).toEqual({ type: "tool", name: "submit_chart_review" });
+    expect(request.tools[0].strict).toBe(true);
+    expect(request.messages.map((m) => m.role)).toEqual(["user"]);
+    expect(request).not.toHaveProperty("temperature");
+  });
+  it("uses the supported auto tool choice for v4 and refuses prose", () => {
+    expect(chartToolRequest("claude-sonnet-5-5", "synthetic", "synthetic").tool_choice).toEqual({
+      type: "auto",
+    });
+    expect(chartToolText([{ type: "text", text: JSON.stringify(valid) }])).toBe("");
+    expect(chartToolText([{ type: "tool_use", name: "submit_chart_review", input: valid }])).toBe(
+      JSON.stringify(valid),
+    );
+  });
+  it("continues through 20 failures and stops at 21 of 204", () => {
+    expect(regressionFailureLimit(1, 204)).toBe(false);
+    expect(regressionFailureLimit(20, 204)).toBe(false);
+    expect(regressionFailureLimit(21, 204)).toBe(true);
+  });
   it("accepts valid output without a repair call", async () => {
     const calls: boolean[] = [];
     const result = await chartOutputWithRepair(async (repair) => {

@@ -9,8 +9,9 @@ import {
   syntheticClinicalNote,
 } from "./tier2-regression-set";
 import {
-  AI_DATA_POLICY,
-  CHART_JSON_INSTRUCTIONS,
+  chartToolRequest,
+  chartToolText,
+  regressionFailureLimit,
   chartOutputWithRepair,
   aiFailureCode,
 } from "../src/lib/ai-output";
@@ -33,7 +34,7 @@ const source = readFileSync(new URL("../docs/tier2_regression_set.json", import.
 const set = regressionSetSchema.parse(JSON.parse(source.toString()));
 const outputPath = process.env.COMPARISON_OUTPUT ?? "/tmp/tier2-comparison.json";
 const providerResponse = z.object({
-  content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  content: z.array(z.unknown()),
   usage: z
     .object({
       input_tokens: z.number().int().nonnegative(),
@@ -81,7 +82,6 @@ const result = {
   results: [] as unknown[],
 };
 for (const prompt of prompts) {
-  let terminal = false;
   for (let index = start; index < end; index++) {
     if (result.cases.some((c) => c.version === prompt.version && c.index === index)) continue;
     const c = set.cases[index];
@@ -104,18 +104,13 @@ for (const prompt of prompts) {
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
           },
-          body: JSON.stringify({
-            model: prompt.model,
-            max_tokens: 3000,
-            temperature: 0,
-            system: `${prompt.body}\n\n${AI_DATA_POLICY}\n\n${CHART_JSON_INSTRUCTIONS}`,
-            messages: [
-              {
-                role: "user",
-                content: `Encounter facts: {"specialty":"Dermatology","synthetic":true}\nBilled lines: ${JSON.stringify(c.billed)}\nApplicable NCCI edits for these codes: []\nencounter_id: ${encounterId}\nChart note:\n<<<\n${syntheticClinicalNote(c.note_text)}\n>>>${repair ? "\nThe previous response failed schema validation. Re-evaluate the same data and return complete schema-valid JSON with the exact encounter_id." : ""}`,
-              },
-            ],
-          }),
+          body: JSON.stringify(
+            chartToolRequest(
+              prompt.model,
+              prompt.body,
+              `Encounter facts: {"specialty":"Dermatology","synthetic":true}\nBilled lines: ${JSON.stringify(c.billed)}\nApplicable NCCI edits for these codes: []\nencounter_id: ${encounterId}\nChart note:\n<<<\n${syntheticClinicalNote(c.note_text)}\n>>>${repair ? "\nThe previous response failed validation. Use the tool with the exact encounter_id and complete schema." : ""}`,
+            ),
+          ),
         });
         if (!response.ok) throw new Error(`HTTP_${response.status}`);
         const data = providerResponse.parse(await response.json());
@@ -123,14 +118,10 @@ for (const prompt of prompts) {
           input += data.usage.input_tokens;
           output += data.usage.output_tokens;
         } else complete = false;
-        return data.content
-          .filter((x) => x.type === "text")
-          .map((x) => x.text ?? "")
-          .join("");
+        return chartToolText(data.content);
       }, encounterId);
     } catch (error) {
       failure = aiFailureCode(error);
-      if (failure !== "SCHEMA_INVALID") terminal = true;
     }
     result.cases.push({
       version: prompt.version,
@@ -155,7 +146,13 @@ for (const prompt of prompts) {
     });
     writeFileSync(outputPath, JSON.stringify(result, null, 2));
     console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
-    if (terminal) break; // Do not replay ambiguous transport/provider failures.
+    if (
+      regressionFailureLimit(
+        result.cases.filter((row) => row.version === prompt.version && row.failure !== null).length,
+        set.cases.length,
+      )
+    )
+      break;
   }
 }
 result.results = prompts.map((p) => {

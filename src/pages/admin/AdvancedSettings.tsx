@@ -335,9 +335,9 @@ function AdminRetention() {
       .select("value")
       .eq("key", "retention.days_after_release")
       .maybeSingle();
-    if (error || typeof data?.value !== "number")
+    if (error || (data && typeof data.value !== "number"))
       throw new Error("Configured retention period unavailable.");
-    return data.value;
+    return data?.value ?? "";
   }, []);
   const [days, setDays] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -351,6 +351,7 @@ function AdminRetention() {
     }
     setBusy(true);
     try {
+      await ensureStepUp();
       await rpc("admin_set_setting", { p_key: "retention.days_after_release", p_value: value });
       setConfirm(false);
       state.reload(true);
