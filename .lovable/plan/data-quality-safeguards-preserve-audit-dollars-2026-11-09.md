@@ -1,6 +1,7 @@
 # Data quality safeguards — preserve audit dollars
 
 ## Existing foundation
+
 Provider NPI validation, duplicate-provider cleanup, payer confirmation, all listed row warnings, run quality snapshots, Upload Center/Run Status/report boxes and masked CSV already exist. Reuse these rather than add another checker or screen.
 
 Gaps to close: test NPIs are gated by a setting rather than a mandatory staging boundary; duplicate enforcement is active-provider-only and vulnerable to concurrent inserts; merge can silently skip conflicting references; reference checks use current ICD data and suppress unavailable checks; required-column diagnostics and standalone printable quality coverage need verification.
@@ -8,6 +9,7 @@ Gaps to close: test NPIs are gated by a setting rather than a mandatory staging 
 Read-only check confirms `uploads.accept_real` OFF. Nothing was changed.
 
 ## Build
+
 1. **Providers:** retain NPI check-digit validation; require NPI for billing providers, including inactive ones when edited under the new rule. Prevent the same NPI twice within a practice, with exact error “This NPI is already added”, including concurrent requests. Known placeholder NPIs require both trusted staging configuration and existing allowlist permission; production must reject them even if the allowlist setting is enabled. Display the existing warning. Do not rewrite historical provider rows automatically.
 2. **Safe admin cleanup:** reuse Duplicate providers screen and authorized merge. Require fresh two-step confirmation; preview reference counts and merge conflicts. Same-practice/same-NPI only; transaction either completes safely or refuses with a clear remedy. Never swallow reference conflicts, delete claim lines, recalculate dollars or rewrite finished-report totals/evidence. Block with “needs engineering review” when historical dependencies cannot be preserved safely. Append the existing hash-chain audit event. This reconciles provider identity, not claim deduplication.
 3. **Post-parse checks:** reuse SQL quality helpers and parser diagnostics. Report missing required columns, DOS after the checking date or strictly older than three calendar years, zero/negative charge, payment above billed, missing reference codes, duplicate lines and unmatched provider. Preserve the approved six cross-claim duplicate definition, same-claim biopsy separation, modifier handling and X12-overlap preference. No new filtering/removal/rounding in engine inputs; malformed required data retains existing safe parser rejection.
@@ -19,18 +21,21 @@ Read-only check confirms `uploads.accept_real` OFF. Nothing was changed.
 9. **Default-OFF rollout:** add `data_quality_hardening` using existing Product controls and preserve old behavior while OFF. Keep all new switches OFF; no publish. Existing provider/quality protections remain active. Preserve plan limits and existing Free summary/detail restrictions. Heavy checking uses the existing bounded background workflow, not long page requests.
 
 ## Tables, pages and files
+
 - Reuse `providers`, `provider_locations`, `payers`, `files`, `audit_runs.data_quality`, existing reference tables and audit log. No duplicate score table or new patient store.
 - One additive migration, if required, for provider/quality/mapping/merge helpers and necessary concurrency enforcement; no existing RLS changes, engine SQL changes, golden edits or destructive cleanup. Show complete SQL/object/grant inventory before execution. Do not add a unique constraint until existing duplicates can be preserved safely; use serialized validation if needed.
 - Pages/components: `ProvidersEditor.tsx`, existing `ProviderDuplicates.tsx`, `DataQuality.tsx`, Upload Center, Run Status, Report, shared report payload/RCM print copy and report renderer only where needed. No theme/global CSS/shared UI/color/font/spacing edits.
 - Tests: existing data-quality, NPI, upload readiness, source/duplicate and report tests; disposable SQL provider/quality checks and role isolation matrix; guarded synthetic staging upload acceptance. Update `docs/PROJECT_RECORD.md`, roadmap and architecture rules.
 
 ## Approval and safety gates
+
 1. Wait for **go** on this plan before implementation.
 2. Before database changes: backup request → **backup done** → full proposed SQL/touched objects → separate **go**. Earlier queue/monitoring approvals do not authorize this migration.
 3. Use a separate synthetic staging/Upload Lab practice for planted rows and provider merges, never Summit golden inputs or real client data. Isolated staging target is currently absent; no live substitute.
 4. Existing finished reports, engine SQL/math, all 13 checks, existing RLS and Summit 130 lines/$861.02 remain locked. No automatic remediation or audit starts.
 
 ## Verification
+
 - Full test suite with passed/failed/skipped/blocked counts.
 - Concrete rules: valid/invalid NPI and check digit; billing NPI required; same-practice duplicate/concurrent insert rejection; other-practice same NPI allowed; staging placeholders warn and production rejects; merge authorization, atomic conflict refusal and immutable finished-report totals.
 - Planted synthetic rows cover every issue; today vs tomorrow and exact three-year boundary; zero/negative amounts and paid above billed; service-date ICD reference/coverage; distinct flagged-line denominator; exactly six golden duplicates and no same-claim biopsy misclassification; required vs optional columns; payer owner confirmation and invalid selection.
@@ -39,4 +44,5 @@ Read-only check confirms `uploads.accept_real` OFF. Nothing was changed.
 - Golden engine suite unchanged, including all expected figures; styling diff zero and existing views checked at 390/1024/1440 in all themes.
 
 ## Current blockers / not done
+
 Only review/planning records changed. No application implementation, migration, provider merge, uploads, tests, switch activation or publication. Staging upload/golden/RLS acceptance needs an isolated target and authorized synthetic accounts; queue and monitoring work remain independently paused at their backup gates.

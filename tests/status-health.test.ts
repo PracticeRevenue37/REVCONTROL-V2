@@ -36,12 +36,10 @@ describe("disabled public status endpoint", () => {
     const query = {
       select: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      limit: vi
-        .fn()
-        .mockResolvedValue({
-          data: null,
-          error: { code: "UNAVAILABLE", message: "private error must not leave" },
-        }),
+      limit: vi.fn().mockResolvedValue({
+        data: null,
+        error: { code: "UNAVAILABLE", message: "private error must not leave" },
+      }),
     };
     from.mockReturnValue(query);
     const response = await handler();

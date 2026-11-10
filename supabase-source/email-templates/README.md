@@ -2,13 +2,13 @@
 
 Go to **Authentication → Emails → Templates**, open each tab, set the subject, paste the whole HTML file into "Message body", and save.
 
-| Dashboard tab | Subject | File |
-|---|---|---|
-| Confirm signup | Welcome to UControl Billing – please confirm your email | confirm-signup.html |
-| Reset password | Reset your REVLENS password | reset-password.html |
-| Magic link | Your REVLENS sign-in link | magic-link.html |
-| Change email address | Confirm your new REVLENS email | change-email.html |
-| Invite user | You're invited to REVLENS | invite-user.html |
+| Dashboard tab        | Subject                                                 | File                |
+| -------------------- | ------------------------------------------------------- | ------------------- |
+| Confirm signup       | Welcome to UControl Billing – please confirm your email | confirm-signup.html |
+| Reset password       | Reset your REVLENS password                             | reset-password.html |
+| Magic link           | Your REVLENS sign-in link                               | magic-link.html     |
+| Change email address | Confirm your new REVLENS email                          | change-email.html   |
+| Invite user          | You're invited to REVLENS                               | invite-user.html    |
 
 ## Custom SMTP with Resend (so mail comes from no-reply@ucontrolbilling.com)
 

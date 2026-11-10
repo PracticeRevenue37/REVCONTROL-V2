@@ -7,5 +7,6 @@
 - Add focused consistency/privacy tests, then check the sample report on desktop and 390px mobile for errors and horizontal overflow.
 
 ## Technical details
+
 - Keep the work entirely in sample-data and presentation/test code; do not touch audit engines, calculations, database code, or `supabase-source/`.
 - Use deterministic generation so the sample is reproducible but independent of any previous client report.

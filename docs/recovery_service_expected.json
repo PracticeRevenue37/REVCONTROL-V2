@@ -3,24 +3,142 @@
   "status": "expected_answers_first_not_executed",
   "test_location": "separate_disposable_TEST_practice",
   "golden_unchanged": { "lines": 130, "variance_usd": "861.02" },
-  "test_only_terms": { "minimum_difference_usd": "1.00", "fee_percent": "20.00", "client_defaults": false },
+  "test_only_terms": {
+    "minimum_difference_usd": "1.00",
+    "fee_percent": "20.00",
+    "client_defaults": false
+  },
   "cases": [
-    { "id": "fixed_fee", "rate_usd": "100.00", "units": "2", "allowed_usd": "190.00", "expected_usd": "200.00", "identified_usd": "10.00", "fee_before_cash_usd": "0.00" },
-    { "id": "medicare_percentage", "mpfs_usd": "100.00", "contract_percent": "115.00", "units": "1", "allowed_usd": "110.00", "expected_usd": "115.00", "identified_usd": "5.00" },
-    { "id": "partial_cash", "identified_usd": "10.00", "receipts_usd": ["4.00", "6.00"], "cumulative_recovered_usd": ["4.00", "10.00"], "fees_usd": ["0.80", "1.20"], "total_fee_usd": "2.00", "statuses": ["partly_recovered", "recovered"] },
-    { "id": "deductible", "expected_usd": "100.00", "allowed_usd": "100.00", "paid_usd": "40.00", "patient_responsibility_usd": "60.00", "identified_usd": "0.00", "fee_usd": "0.00" },
-    { "id": "denied", "claim_status": "denied", "allowed_usd": "0.00", "paid_usd": "0.00", "result": "denial_not_underpayment", "fee_usd": "0.00" },
-    { "id": "reversal", "receipt_usd": "4.00", "reversal_usd": "-4.00", "net_recovered_usd": "0.00", "net_fee_usd": "0.00", "issued_statement_credit_usd": "-0.80" },
-    { "id": "modifier_51", "base_rates_usd": ["200.00", "100.00"], "explicit_contract_factors": ["1.00", "0.50"], "allowed_usd": ["200.00", "40.00"], "expected_usd": ["200.00", "50.00"], "identified_usd": ["0.00", "10.00"] },
+    {
+      "id": "fixed_fee",
+      "rate_usd": "100.00",
+      "units": "2",
+      "allowed_usd": "190.00",
+      "expected_usd": "200.00",
+      "identified_usd": "10.00",
+      "fee_before_cash_usd": "0.00"
+    },
+    {
+      "id": "medicare_percentage",
+      "mpfs_usd": "100.00",
+      "contract_percent": "115.00",
+      "units": "1",
+      "allowed_usd": "110.00",
+      "expected_usd": "115.00",
+      "identified_usd": "5.00"
+    },
+    {
+      "id": "partial_cash",
+      "identified_usd": "10.00",
+      "receipts_usd": ["4.00", "6.00"],
+      "cumulative_recovered_usd": ["4.00", "10.00"],
+      "fees_usd": ["0.80", "1.20"],
+      "total_fee_usd": "2.00",
+      "statuses": ["partly_recovered", "recovered"]
+    },
+    {
+      "id": "deductible",
+      "expected_usd": "100.00",
+      "allowed_usd": "100.00",
+      "paid_usd": "40.00",
+      "patient_responsibility_usd": "60.00",
+      "identified_usd": "0.00",
+      "fee_usd": "0.00"
+    },
+    {
+      "id": "denied",
+      "claim_status": "denied",
+      "allowed_usd": "0.00",
+      "paid_usd": "0.00",
+      "result": "denial_not_underpayment",
+      "fee_usd": "0.00"
+    },
+    {
+      "id": "reversal",
+      "receipt_usd": "4.00",
+      "reversal_usd": "-4.00",
+      "net_recovered_usd": "0.00",
+      "net_fee_usd": "0.00",
+      "issued_statement_credit_usd": "-0.80"
+    },
+    {
+      "id": "modifier_51",
+      "base_rates_usd": ["200.00", "100.00"],
+      "explicit_contract_factors": ["1.00", "0.50"],
+      "allowed_usd": ["200.00", "40.00"],
+      "expected_usd": ["200.00", "50.00"],
+      "identified_usd": ["0.00", "10.00"]
+    },
     { "id": "minimum_boundary", "differences_usd": ["0.99", "1.00"], "flagged": [false, true] },
-    { "id": "missing_b6", "explicit_allowed_usd": null, "paid_usd": "40.00", "patient_responsibility_usd": "60.00", "result": "needs_review", "identified_usd": null, "fee_usd": "0.00" },
-    { "id": "zero_cash_full_pr", "expected_usd": "100.00", "allowed_usd": "100.00", "paid_usd": "0.00", "patient_responsibility_usd": "100.00", "result": "no_underpayment_not_denial", "fee_usd": "0.00" },
-    { "id": "secondary_unconfigured", "payer_role": "secondary", "result": "needs_review", "fee_usd": "0.00" },
+    {
+      "id": "missing_b6",
+      "explicit_allowed_usd": null,
+      "paid_usd": "40.00",
+      "patient_responsibility_usd": "60.00",
+      "result": "needs_review",
+      "identified_usd": null,
+      "fee_usd": "0.00"
+    },
+    {
+      "id": "zero_cash_full_pr",
+      "expected_usd": "100.00",
+      "allowed_usd": "100.00",
+      "paid_usd": "0.00",
+      "patient_responsibility_usd": "100.00",
+      "result": "no_underpayment_not_denial",
+      "fee_usd": "0.00"
+    },
+    {
+      "id": "secondary_unconfigured",
+      "payer_role": "secondary",
+      "result": "needs_review",
+      "fee_usd": "0.00"
+    },
     { "id": "unallocated_plb", "result": "needs_review", "affected_fee_issuance": "blocked" },
-    { "id": "replayed_receipt", "import_count": 2, "receipt_usd": "4.00", "recovered_usd": "4.00", "fee_usd": "0.80" },
-    { "id": "manual_or_csv_payment", "amount_usd": "10.00", "fee_usd": "0.00", "result": "not_835_fee_evidence" },
+    {
+      "id": "replayed_receipt",
+      "import_count": 2,
+      "receipt_usd": "4.00",
+      "recovered_usd": "4.00",
+      "fee_usd": "0.80"
+    },
+    {
+      "id": "manual_or_csv_payment",
+      "amount_usd": "10.00",
+      "fee_usd": "0.00",
+      "result": "not_835_fee_evidence"
+    },
     { "id": "won_without_cash", "won_usd": "10.00", "recovered_usd": "0.00", "fee_usd": "0.00" },
-    { "id": "baseline_payment", "baseline_paid_usd": "90.00", "additional_cash_usd": "0.00", "recovered_usd": "0.00", "fee_usd": "0.00" }
+    {
+      "id": "baseline_payment",
+      "baseline_paid_usd": "90.00",
+      "additional_cash_usd": "0.00",
+      "recovered_usd": "0.00",
+      "fee_usd": "0.00"
+    }
   ],
-  "additional_required_checks": ["corrected_claim_linkage", "same_day_checks", "submitted_adjudicated_unit_mismatch", "fractional_units", "modifiers_50_51_59_25_XU", "effective_date_boundaries", "overlap_rejection", "historical_mpfs_locality_gaps", "over_recovery_review", "fee_version_payment_date", "per_line_rounding", "immutable_statements", "negative_credit_balance", "duplicate_statement_issuance", "csv_pdf_parity", "admin_step_up", "practice_own_org_reads", "coder_assignment", "sales_denied", "enterprise_line_access_denied", "direct_rpc_entitlement_and_flag", "unchanged_golden_and_engine_fingerprints"]
+  "additional_required_checks": [
+    "corrected_claim_linkage",
+    "same_day_checks",
+    "submitted_adjudicated_unit_mismatch",
+    "fractional_units",
+    "modifiers_50_51_59_25_XU",
+    "effective_date_boundaries",
+    "overlap_rejection",
+    "historical_mpfs_locality_gaps",
+    "over_recovery_review",
+    "fee_version_payment_date",
+    "per_line_rounding",
+    "immutable_statements",
+    "negative_credit_balance",
+    "duplicate_statement_issuance",
+    "csv_pdf_parity",
+    "admin_step_up",
+    "practice_own_org_reads",
+    "coder_assignment",
+    "sales_denied",
+    "enterprise_line_access_denied",
+    "direct_rpc_entitlement_and_flag",
+    "unchanged_golden_and_engine_fingerprints"
+  ]
 }

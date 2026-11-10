@@ -233,14 +233,12 @@ export async function handleScrubber(request: Request): Promise<Response> {
             })),
         );
       await must(
-        db
-          .from("audit_log")
-          .insert({
-            actor_id: auth.user.id,
-            org_id: v.org_id,
-            action: "export_scrub_corrections",
-            entity: "scrub_claims",
-          }),
+        db.from("audit_log").insert({
+          actor_id: auth.user.id,
+          org_id: v.org_id,
+          action: "export_scrub_corrections",
+          entity: "scrub_claims",
+        }),
       );
       return reply({ rows: out });
     }

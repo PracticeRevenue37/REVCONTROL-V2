@@ -188,14 +188,12 @@ export async function runEngineOnce(
 type Summary = Record<string, unknown>;
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
-  const top = (p.findings ?? [])
-    .slice(0, 5)
-    .map((f: any) => ({
-      title: f.title,
-      severity: f.severity,
-      dollar_impact: Number(f.dollar_impact),
-      fix: f.fix,
-    }));
+  const top = (p.findings ?? []).slice(0, 5).map((f: any) => ({
+    title: f.title,
+    severity: f.severity,
+    dollar_impact: Number(f.dollar_impact),
+    fix: f.fix,
+  }));
   if (tier === 2) {
     return {
       practice: p.meta?.practice,
@@ -343,21 +341,28 @@ const FALLBACK_PROMPT = `You write the executive summary of a medical billing au
 Use ONLY the numbers in the JSON you are given; never calculate or invent numbers. Plain language, each paragraph under 150 words.
 Compliance items are screening results, never overpayments. Return JSON only: {"paragraphs": ["..."], "next_steps": ["...", "...", "..."]}`;
 
-async function callClaude(system: string, summary: Summary, apiKey: string, model: string) {
+async function callClaude(
+  system: string,
+  summary: Summary,
+  apiKey: string,
+  model: string,
+  signal: AbortSignal,
+) {
+  const { AI_DATA_POLICY, narrativeOutputSchema } = await import("@/lib/ai-output");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
   const body = {
     model,
     max_tokens: 900,
     temperature: 0,
-    system,
+    system: `${system}\n\n${AI_DATA_POLICY}`,
     messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }],
   };
   let res = await fetch(
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
-      signal: AbortSignal.timeout(60000),
+      signal,
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
@@ -373,7 +378,7 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
         method: "POST",
-        signal: AbortSignal.timeout(60000),
+        signal,
         headers: {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
@@ -383,20 +388,13 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
       },
     );
   }
-  {
-    const { recordOp } = await import("./_shared/ops-events.server");
-    await recordOp("ai_narrative", res.ok, res.ok ? undefined : `HTTP_${res.status}`);
-  }
-  if (!res.ok) throw new Error(`Claude API ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
   const text = (data.content ?? [])
     .filter((c: { type: string }) => c.type === "text")
     .map((c: { text: string }) => c.text)
     .join("");
-  const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  if (!Array.isArray(j.paragraphs) || !Array.isArray(j.next_steps))
-    throw new Error("Invalid JSON shape");
-  return { paragraphs: j.paragraphs.map(String), next_steps: j.next_steps.map(String).slice(0, 3) };
+  return narrativeOutputSchema.parse(JSON.parse(text.trim()));
 }
 
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
@@ -416,6 +414,8 @@ function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headlin
 }
 
 export async function narrate(db: SupabaseClient, payload: Payload) {
+  const { recordOp } = await import("./_shared/ops-events.server");
+  const { aiFailureCode } = await import("@/lib/ai-output");
   const summary = summaryFor(payload);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
@@ -424,6 +424,7 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
   const model = prompt?.model;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey && prompt && model) {
+    const signal = AbortSignal.timeout(60000);
     const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
       .map((n) => Math.round(n * 100) / 100)
       .sort((a, b) => a - b)
@@ -437,31 +438,48 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
           summary,
           apiKey,
           model,
+          signal,
         );
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
         const ok = check.ok && ai.pinned;
         attempts.push({ ok, bad: ai.pinned ? check.bad : [...check.bad, "headline_missing"] });
-        if (ok)
+        if (ok) {
+          await recordOp("ai_narrative", true);
           return {
             paragraphs: ai.paragraphs,
             next_steps: ai.next_steps,
             source: "claude",
             model,
+            prompt_id: prompt.id,
             prompt_version: prompt?.version ?? null,
             number_check: attempts,
           };
+        }
       } catch (e) {
-        attempts.push({ ok: false, error: "DEPENDENCY_UNAVAILABLE" });
+        const code = aiFailureCode(e);
+        attempts.push({ ok: false, error: code });
+        if (
+          signal.aborted ||
+          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)
+        )
+          break;
       }
     }
   }
+  await recordOp(
+    "ai_narrative",
+    false,
+    attempts.at(-1)?.error ??
+      (attempts.length ? "NUMBER_CHECK_FAILED" : !apiKey ? "NO_KEY" : "NO_ACTIVE_PROMPT"),
+  );
   return {
     paragraphs: [],
     next_steps: [],
     source: "unavailable",
-    model: null,
-    prompt_version: null,
+    model: model ?? null,
+    prompt_id: prompt?.id ?? null,
+    prompt_version: prompt?.version ?? null,
     number_check: attempts,
   };
 }
@@ -608,15 +626,13 @@ async function buildAndSave(
       await db.from("organizations").update({ lead_status: next }).eq("id", run.org_id);
     }
   }
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: actor,
-      org_id: run.org_id,
-      action: hold ? "hold_report" : "publish_report",
-      entity: "reports",
-      entity_id: ins.data.id,
-    });
+  await db.from("audit_log").insert({
+    actor_id: actor,
+    org_id: run.org_id,
+    action: hold ? "hold_report" : "publish_report",
+    entity: "reports",
+    entity_id: ins.data.id,
+  });
   if (!hold) {
     // Monthly monitoring: Zoho tasks for high alerts are created only once the month's report is published.
     try {

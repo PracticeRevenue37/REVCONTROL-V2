@@ -288,13 +288,11 @@ export async function samAdvance(
       .eq("part_offset", offset);
     if (del.error) throw new SamError("SAM_INSERT_FAILED");
     for (let i = 0; i < packed.length; i += INSERT_CHUNK) {
-      const rows = packed
-        .slice(i, i + INSERT_CHUNK)
-        .map((a) => ({
-          ...Object.fromEntries(COLS.map((c, j) => [c, a[j]])),
-          version: run.id,
-          part_offset: offset,
-        }));
+      const rows = packed.slice(i, i + INSERT_CHUNK).map((a) => ({
+        ...Object.fromEntries(COLS.map((c, j) => [c, a[j]])),
+        version: run.id,
+        part_offset: offset,
+      }));
       const inserted = await db.from("ref_sam_staging").insert(rows);
       if (inserted.error) throw new SamError("SAM_INSERT_FAILED");
     }

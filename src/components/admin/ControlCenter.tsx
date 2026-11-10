@@ -696,6 +696,12 @@ function HealthPanel({ data }: { data: ControlData }) {
           <p className="control-caption">
             Overall: {words[h.status]} · same data as the uptime check at /api/public/health
           </p>
+          <p className="control-caption">
+            Recorded chart reviews (30 days): success {pct(data.aiMetrics?.successRate)} · p95{" "}
+            {data.aiMetrics?.p95Ms == null ? "Unavailable" : `${data.aiMetrics.p95Ms} ms`} (
+            {data.aiMetrics?.latencySamples ?? 0} latency samples) · cost per run: unavailable
+            (verified pricing and complete usage required).
+          </p>
         </>
       ) : (
         <Empty>Health check unavailable.</Empty>

@@ -24,8 +24,12 @@
       "expected_top_reasons": []
     }
   ],
-  "history": {"denied": 10, "matching_lines": 20, "expected_points": 12.5},
-  "filing": {"limit_days": 100, "ages": [74, 75, 90, 100, 101], "expected_points": [0, 10, 20, 20, 30]},
+  "history": { "denied": 10, "matching_lines": 20, "expected_points": 12.5 },
+  "filing": {
+    "limit_days": 100,
+    "ages": [74, 75, 90, 100, 101],
+    "expected_points": [0, 10, 20, 20, 30]
+  },
   "readiness": "Score zero is not Ready when required reference or enrollment evidence is missing",
   "prevention": "Estimated only; not proven payer avoidance or recovered money"
 }

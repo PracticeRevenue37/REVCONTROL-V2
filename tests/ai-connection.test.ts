@@ -139,5 +139,33 @@ describe("report summary synthetic regression", () => {
     expect(result.next_steps).toEqual([]);
     expect(mocks.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(JSON.stringify(result)).not.toContain("synthetic-private-provider-body");
+    expect(result).toMatchObject({
+      model: "obsolete-model",
+      prompt_id: "synthetic-prompt",
+      prompt_version: 1,
+    });
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401");
+  });
+  it("records rejected numeric output as failure, not HTTP success", async () => {
+    mocks.fetch.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              { type: "text", text: JSON.stringify({ paragraphs: ["$999,999"], next_steps: [] }) },
+            ],
+          }),
+        ),
+    );
+    const payload = {
+      headline: { usd: 861.02, buckets: { underpayments: 861.02 }, compliance: {} },
+      findings: [],
+      kpis: [],
+      denials: { by_payer: [] },
+    } as never;
+    expect((await narrate(db() as never, payload)).source).toBe("unavailable");
+    expect(mocks.op).toHaveBeenCalledTimes(1);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED");
   });
 });

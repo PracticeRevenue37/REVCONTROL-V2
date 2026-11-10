@@ -67,6 +67,8 @@ export type Narrative = {
   next_steps: string[];
   source: "claude" | "template" | "unavailable";
   model: string | null;
+  prompt_id?: string | null;
+  prompt_version?: number | null;
 };
 
 export type ReportPayload = {

@@ -32,15 +32,13 @@ export function StaffEditor() {
     if (!f.first_name.trim() || !f.last_name.trim())
       return setErr("First and last name are required.");
     if (f.npi && !/^\d{10}$/.test(f.npi)) return setErr("NPI must be 10 digits.");
-    const { error } = await supabase
-      .from("staff_roster")
-      .insert({
-        org_id: ctx!.org_id,
-        first_name: f.first_name.trim(),
-        last_name: f.last_name.trim(),
-        role: f.role || null,
-        npi: f.npi || null,
-      });
+    const { error } = await supabase.from("staff_roster").insert({
+      org_id: ctx!.org_id,
+      first_name: f.first_name.trim(),
+      last_name: f.last_name.trim(),
+      role: f.role || null,
+      npi: f.npi || null,
+    });
     if (error) return setErr(errorText(error));
     setF({ first_name: "", last_name: "", role: "", npi: "" });
     setErr(null);

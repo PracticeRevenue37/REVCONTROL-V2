@@ -209,15 +209,13 @@ async function handle(request: Request): Promise<Response> {
       .single();
     if (!c || (c as ConnectionRow).status === "disconnected")
       return reply({ error: "This connection is disconnected." }, 409);
-    await db
-      .from("audit_log")
-      .insert({
-        actor_id: auth.user.id,
-        org_id: (c as ConnectionRow).org_id,
-        action: "connection_sync_now",
-        entity: "connections",
-        entity_id: body.connection_id,
-      });
+    await db.from("audit_log").insert({
+      actor_id: auth.user.id,
+      org_id: (c as ConnectionRow).org_id,
+      action: "connection_sync_now",
+      entity: "connections",
+      entity_id: body.connection_id,
+    });
     return reply(await syncConnection(db, c as ConnectionRow, "manual"));
   }
   return reply({ error: "Invalid request." }, 400);

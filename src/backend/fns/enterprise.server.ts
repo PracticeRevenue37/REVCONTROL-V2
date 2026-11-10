@@ -90,7 +90,9 @@ export async function handleEnterprise(request: Request) {
         .select("id,name,scopes,created_at,expires_at,revoked_at")
         .eq("org_id", org)
         .order("created_at", { ascending: false });
-      return error ? failure(503, 'query', fixedCallCode(error, 'DEPENDENCY_UNAVAILABLE')) : json({ keys: data });
+      return error
+        ? failure(503, "query", fixedCallCode(error, "DEPENDENCY_UNAVAILABLE"))
+        : json({ keys: data });
     }
     if (b.action === "webhooks") {
       const { data, error } = await db
@@ -98,7 +100,7 @@ export async function handleEnterprise(request: Request) {
         .select("id,url,events,active")
         .eq("org_id", org);
       return error
-        ? failure(503, 'query', fixedCallCode(error, 'DEPENDENCY_UNAVAILABLE'))
+        ? failure(503, "query", fixedCallCode(error, "DEPENDENCY_UNAVAILABLE"))
         : json({
             subscriptions: data,
             available: false,
@@ -113,7 +115,7 @@ export async function handleEnterprise(request: Request) {
         .eq("org_id", org)
         .maybeSingle();
       return error
-        ? failure(503, 'query', fixedCallCode(error, 'DEPENDENCY_UNAVAILABLE'))
+        ? failure(503, "query", fixedCallCode(error, "DEPENDENCY_UNAVAILABLE"))
         : json({
             sso: data,
             sso_only_available: false,
@@ -130,7 +132,9 @@ export async function handleEnterprise(request: Request) {
         p_key: id,
         p_actor: auth.user.id,
       });
-      return result.error ? failure(503, 'query', fixedCallCode(result.error, 'DEPENDENCY_UNAVAILABLE')) : json({ ok: true });
+      return result.error
+        ? failure(503, "query", fixedCallCode(result.error, "DEPENDENCY_UNAVAILABLE"))
+        : json({ ok: true });
     }
     const claims = await auth.db.auth.getClaims(auth.token);
     if (claims.error || !canCreateOrganizationKey(claims.data?.claims?.aal))
@@ -156,7 +160,7 @@ export async function handleEnterprise(request: Request) {
       ...(d.replace_id ? { p_replace: d.replace_id } : {}),
       p_actor: auth.user.id,
     });
-    if (error) return failure(503, 'query', fixedCallCode(error, 'DEPENDENCY_UNAVAILABLE'));
+    if (error) return failure(503, "query", fixedCallCode(error, "DEPENDENCY_UNAVAILABLE"));
     return json({ id, key: credential });
   } catch (error) {
     return error instanceof z.ZodError

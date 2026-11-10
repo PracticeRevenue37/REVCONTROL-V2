@@ -46,14 +46,12 @@ export function getHandler() {
         JSON.stringify({ fn: "plan-interest", code: `TICKET_${ticket.error.code ?? "ERR"}` }),
       );
     else
-      await supabaseAdmin
-        .from("support_messages")
-        .insert({
-          ticket_id: ticket.data.id,
-          author_id: auth.user.id,
-          is_staff: false,
-          body: `We'd like to talk about the ${wanted} plan. (Sent from "Talk to us"; current plan: ${org.plan}.)`,
-        });
+      await supabaseAdmin.from("support_messages").insert({
+        ticket_id: ticket.data.id,
+        author_id: auth.user.id,
+        is_staff: false,
+        body: `We'd like to talk about the ${wanted} plan. (Sent from "Talk to us"; current plan: ${org.plan}.)`,
+      });
     let status: string;
     if (org.is_test) status = "skipped_test";
     else if (!isProductionEnv(serverAppEnv())) status = "skipped_nonproduction";
@@ -93,15 +91,13 @@ export function getHandler() {
           }),
         );
     }
-    await supabaseAdmin
-      .from("audit_log")
-      .insert({
-        actor_id: auth.user.id,
-        org_id: orgId,
-        action: `plan_interest_${status}`,
-        entity: "organizations",
-        entity_id: orgId,
-      });
+    await supabaseAdmin.from("audit_log").insert({
+      actor_id: auth.user.id,
+      org_id: orgId,
+      action: `plan_interest_${status}`,
+      entity: "organizations",
+      entity_id: orgId,
+    });
     // The practice always gets a confirmation; sales follow-up failures are logged for staff.
     return json({ ok: true });
   };

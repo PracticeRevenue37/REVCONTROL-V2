@@ -1,12 +1,14 @@
 # Failure monitoring and connected Admin panels — PRD 18.3
 
 ## Existing foundation and gaps
+
 - Existing browser-to-server Sentry relay keeps `SENTRY_DSN` server-only, skips missing configuration, and tags environment/release. Strengthen privacy: current regex scrubbing cannot reliably remove arbitrary names from error messages or stacks.
 - `security_events`, admin-only access, structured request/job logging, all four login panels, health helpers, and six requested alert types already exist. Reuse them; do not create duplicate tables, panels or monitoring stacks.
 - Current alert delivery is effectively once per day despite an hourly claim function. Email alert logic currently ignores samples below five messages. Suspicious-login aggregation uses clock-hour buckets rather than a rolling hour. `/api/health` is tied to the OFF status-page switch; `/api/public/health` is the existing monitor-accessible path.
 - Read-only check confirms real uploads remain OFF. No settings changed.
 
 ## What to build
+
 1. **PHI-safe error tracking:** retain browser relay and server-secret DSN. Construct an allowlisted payload before the browser sends anything and again before Sentry receives it: fixed error category/code, validated environment/release and correlation ID, safe static source locations only. Drop arbitrary messages, dynamic URL segments, names, emails, phone/account identifiers, bodies, file contents, headers, cookies, breadcrumbs and user data. Do not rely on regex to recognize names. Missing DSN quietly disables delivery; no session replay or added analytics. Preserve safe diagnostic location information and existing error-page behavior.
 2. **Structured logs:** reuse request middleware and job logging. Fill uncovered job paths; one canonical JSON outcome per request/job with generated request ID, verified role when available (otherwise unknown), allowlisted function, duration and fixed result code. Never log raw exceptions or request data. Do not weaken authentication or trust logging claims for authorization.
 3. **Four login panels:** reuse `security_events` and current Control Center panels. Verify exactly one durable event for actual sign-in success/failure, reset request/completion where the flow supports it, successful MFA add/remove and lock transitions. Preserve all existing lockout/wait/MFA rules and existing RLS. Keep raw identities out; use existing keyed hashes for rolling-hour counts. Connect failed logins, suspicious alerts, current locked accounts and selectable-day login activity to bounded authenticated aggregates. Show unavailable on errors, not fabricated zeros. Do not backfill invented history.
@@ -16,18 +18,21 @@
 7. **Default-OFF rollout:** register an `observability_hardening` Product switch using existing controls; preserve existing behavior while OFF. Keep all new switches OFF, including queue reliability; do not publish. Reuse existing hourly checks and event-driven failure hooks rather than adding another polling job. Respect existing Admin authorization, fresh two-step confirmation and hash-chain logging for test actions.
 
 ## Tables, pages and files
+
 - Existing tables: `security_events`, `security_login_state`, `ops_alert_state`, `email_outbox`, `server_errors`, `audit_log`; existing queue/run and reference tables are read-only inputs.
 - If needed, one additive numbered migration for aggregate/claim helpers or durable delivery fields; no recreation of `security_events`, no changes to existing RLS, audit engines or scoring math. New helper access is denied by default and covered in the isolation matrix.
 - Pages: existing Admin Control Center and Security view only; no new layout, theme, global CSS, shared UI, color/font/spacing changes.
 - Candidate files: `src/lib/observability/{scrub,browser}.ts`, existing `observability.server.ts`, `alerts.server.ts`, `health.server.ts`, verified auth/MFA event hooks only, `src/start.ts`, server error entry if required, existing browser-error/health/cron routes, Admin data service/types, Product switch catalog, related tests and project records.
 
 ## Approval and dependencies
+
 1. Wait for **go** on this plan before implementation.
 2. Before database changes: request backup → wait for **backup done** → show complete proposed SQL/touched objects → wait for separate **go**. The earlier queue plan remains paused at its own backup gate; do not apply it as part of this task.
 3. Check existing Sentry/Slack service access and secret-name availability without exposing values. No secret changes or test sends during planning. Use secure forms only if setup is authorized and required; never request keys/webhook URLs in chat.
 4. Isolated staging app/database settings are absent in this sandbox; forced external errors, real-panel acceptance and alert-delivery tests need that target, synthetic authorized users, Sentry inspection access, and staging-only activation approval. Never substitute the shared Summit backend. Missing sandbox secret variables do not establish hosted configuration.
 
 ## Verification and done criteria
+
 - Full suite with pass/fail/skipped/blocked totals; add tests for PHI-like arbitrary names/messages/stacks, missing DSN, environment/release, fixed log fields and all verified security-event transitions.
 - Concrete alert boundary tests: 15 minutes vs over 15; 90% vs below 90%; 9 vs 10 failures in rolling 60 minutes; two concurrent claims; 59:59 vs 60 minutes; channel failure and duplicate delivery. Preserve unrelated rules.
 - Isolated SQL matrix: admins read, every other role denied; spoofed event writes rejected; existing policies unchanged.

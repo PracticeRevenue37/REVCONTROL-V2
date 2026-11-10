@@ -157,32 +157,27 @@ async function samChecks(db: SupabaseClient, runId: string, orgId: string) {
             !p.npi || !x?.exclusionIdentification?.npi || x.exclusionIdentification.npi === p.npi,
         ) ?? null;
       const npiMatch = !!(hit && p.npi && hit?.exclusionIdentification?.npi === p.npi);
-      await db
-        .from("exclusion_checks")
-        .insert({
-          run_id: runId,
-          org_id: orgId,
-          subject_type: p.type,
-          subject_id: p.id,
-          subject_name: p.name,
-          subject_npi: p.npi,
-          source: "SAM",
-          result: !hit ? "clear" : npiMatch ? "confirmed_match" : "possible_match",
-          matched_record: hit
-            ? {
-                name: [
-                  hit.exclusionIdentification?.firstName,
-                  hit.exclusionIdentification?.lastName,
-                ]
-                  .filter(Boolean)
-                  .join(" "),
-                npi: hit.exclusionIdentification?.npi ?? null,
-                exclusion_type: hit.exclusionDetails?.exclusionType ?? null,
-                activate_date: hit.exclusionActions?.listOfActions?.[0]?.activateDate ?? null,
-              }
-            : null,
-          data_version: `SAM live ${new Date().toISOString().slice(0, 10)}`,
-        });
+      await db.from("exclusion_checks").insert({
+        run_id: runId,
+        org_id: orgId,
+        subject_type: p.type,
+        subject_id: p.id,
+        subject_name: p.name,
+        subject_npi: p.npi,
+        source: "SAM",
+        result: !hit ? "clear" : npiMatch ? "confirmed_match" : "possible_match",
+        matched_record: hit
+          ? {
+              name: [hit.exclusionIdentification?.firstName, hit.exclusionIdentification?.lastName]
+                .filter(Boolean)
+                .join(" "),
+              npi: hit.exclusionIdentification?.npi ?? null,
+              exclusion_type: hit.exclusionDetails?.exclusionType ?? null,
+              activate_date: hit.exclusionActions?.listOfActions?.[0]?.activateDate ?? null,
+            }
+          : null,
+        data_version: `SAM live ${new Date().toISOString().slice(0, 10)}`,
+      });
     } catch (e) {
       safeLog("DEPENDENCY_UNAVAILABLE", "sam_check");
       return; // SAM unavailable: LEIE screening still runs
@@ -251,14 +246,12 @@ async function runEngines(db: SupabaseClient, runId: string): Promise<string[]> 
 type Summary = Record<string, unknown>;
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
-  const top = (p.findings ?? [])
-    .slice(0, 5)
-    .map((f: any) => ({
-      title: f.title,
-      severity: f.severity,
-      dollar_impact: Number(f.dollar_impact),
-      fix: f.fix,
-    }));
+  const top = (p.findings ?? []).slice(0, 5).map((f: any) => ({
+    title: f.title,
+    severity: f.severity,
+    dollar_impact: Number(f.dollar_impact),
+    fix: f.fix,
+  }));
   if (tier === 2) {
     return {
       practice: p.meta?.practice,
@@ -619,15 +612,13 @@ async function buildAndSave(
       await db.from("organizations").update({ lead_status: next }).eq("id", run.org_id);
     }
   }
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: actor,
-      org_id: run.org_id,
-      action: hold ? "hold_report" : "publish_report",
-      entity: "reports",
-      entity_id: ins.data.id,
-    });
+  await db.from("audit_log").insert({
+    actor_id: actor,
+    org_id: run.org_id,
+    action: hold ? "hold_report" : "publish_report",
+    entity: "reports",
+    entity_id: ins.data.id,
+  });
   await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
   return {
     report_id: ins.data.id,
@@ -662,14 +653,12 @@ export async function runAudit(db: SupabaseClient, runId: string) {
   const failed = await runEngines(db, runId);
   if (failed.length) {
     await db.from("audit_runs").update({ status: "failed" }).eq("id", runId);
-    await db
-      .from("audit_log")
-      .insert({
-        org_id: run.org_id,
-        action: "run_failed:" + failed.join(","),
-        entity: "audit_runs",
-        entity_id: runId,
-      });
+    await db.from("audit_log").insert({
+      org_id: run.org_id,
+      action: "run_failed:" + failed.join(","),
+      entity: "audit_runs",
+      entity_id: runId,
+    });
     return { status: "failed", failed };
   }
   await db.from("audit_runs").update({ status: "scoring" }).eq("id", runId);

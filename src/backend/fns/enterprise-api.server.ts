@@ -59,14 +59,12 @@ export async function handleEnterpriseApi(request: Request) {
         logo = brand?.logo_data
           ? Uint8Array.from(atob(brand.logo_data.split(",")[1] ?? ""), (c) => c.charCodeAt(0))
           : undefined;
-      const logged = await db
-        .from("audit_log")
-        .insert({
-          org_id: link.org_id,
-          action: "api_summary_pdf_download",
-          entity: "reports",
-          entity_id: link.report_id,
-        });
+      const logged = await db.from("audit_log").insert({
+        org_id: link.org_id,
+        action: "api_summary_pdf_download",
+        entity: "reports",
+        entity_id: link.report_id,
+      });
       if (logged.error) return response({ error: "Unavailable" }, 503);
       const bytes = await buildEnterprisePdf(summary as ReportSummary, brand, logo);
       return new Response(new Uint8Array(bytes), {
@@ -163,24 +161,20 @@ export async function handleEnterpriseApi(request: Request) {
     if (resource === "reports" && path[2] === "pdf-link") {
       const ticket = `rvl_${Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, "0")).join("")}`,
         expires = new Date(Date.now() + 300000).toISOString();
-      const logged = await db
-        .from("audit_log")
-        .insert({
-          org_id: key.org_id,
-          action: "api_summary_pdf_link",
-          entity: "reports",
-          entity_id: report,
-        });
+      const logged = await db.from("audit_log").insert({
+        org_id: key.org_id,
+        action: "api_summary_pdf_link",
+        entity: "reports",
+        entity_id: report,
+      });
       if (logged.error) return response({ error: "Unavailable" }, 503);
-      const stored = await db
-        .from("enterprise_pdf_links")
-        .insert({
-          token_hash: await digestCredential(ticket),
-          org_id: key.org_id,
-          report_id: report,
-          key_id: key.id,
-          expires_at: expires,
-        });
+      const stored = await db.from("enterprise_pdf_links").insert({
+        token_hash: await digestCredential(ticket),
+        org_id: key.org_id,
+        report_id: report,
+        key_id: key.id,
+        expires_at: expires,
+      });
       if (stored.error) return response({ error: "Unavailable" }, 503);
       // Relative URL avoids trusting an attacker-controlled Host header.
       return response({ url: `/api/public/v1/pdf/${ticket}`, expires_at: expires });

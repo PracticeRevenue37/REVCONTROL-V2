@@ -1,9 +1,11 @@
 # QA SQL revision and approved lint fixes
 
 ## Scope
+
 Prepare reviewable SQL and rollback material; fix only the approved high-priority lint items. Do not apply SQL, activate prompts or switches, reload OIG, change audit math/13 checks/existing RLS, or publish. Real uploads were read OFF.
 
 ## SQL and rollback
+
 - Save the four current database function definitions and the two relevant AI settings (`ai.model_retirements`, `ai.gateway_models`) in `docs/rollback/2026-11-09_qa_followup_rollback.sql`. Both settings are currently absent; the rollback must preserve that absence. Capture existing function privileges too.
 - Replace the definition-patching block in `docs/QA_FOLLOWUP_PROPOSED.sql` with a complete `CREATE OR REPLACE FUNCTION admin_alerts_for_job`, preserving every existing alert branch.
 - Compare the deduplicated proposed LEIE list with the current active row count under the same activation lock. Accept exactly 90%; refuse below 90% and preserve the active list.
@@ -17,6 +19,7 @@ Prepare reviewable SQL and rollback material; fix only the approved high-priorit
 **Scope correction:** The proposal also creates `summary_prompt_tests`, new admin-approval storage if needed, and an audit entry; it is not functions-only. Restoring the four functions and settings does not remove later test/approval rows or reverse the append-only audit log. The final review will state these limits explicitly.
 
 ## Lint changes
+
 - MFA reset: retain cleanup on success/failure without throwing from `finally` and masking the original failure. Test reset failure, cleanup failure and session termination behavior.
 - Product administration route: use a named React component for `useAuth`; keep the same admin gate and metadata.
 - Both start-audit sources and BAA redirect: replace effectful ternaries with explicit branches. All three currently contain real function calls; none is a missing call. Keep background handoff, waiting and callback/navigation behavior.
@@ -25,6 +28,7 @@ Prepare reviewable SQL and rollback material; fix only the approved high-priorit
 - Leave the 127 explicit-any items and unrelated lower-priority errors unchanged.
 
 ## Tests and delivery
+
 - Run focused synthetic tests after each logical fix, including cleanup failures, branch behavior, control-character/header/path rejection and lint-config agreement.
 - Add disposable SQL assertions for 90% acceptance, below-90% refusal, unauthorized/expired/stale approval, unchanged active list, and alert ownership. Run only if an isolated disposable target is available; never substitute the shared backend.
 - Run the full existing safe local suites and full lint under 120 seconds; report exact counts and remaining errors. Check preview diagnostics and relevant synthetic UI flow without real-data writes.

@@ -58,11 +58,21 @@ jobs:
       - name: Keep isolation matrix result
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: isolation-matrix, path: "${{ runner.temp }}/isolation-matrix.txt", if-no-files-found: ignore }
+        with:
+          {
+            name: isolation-matrix,
+            path: "${{ runner.temp }}/isolation-matrix.txt",
+            if-no-files-found: ignore,
+          }
       - name: Keep per-file database results
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: database-results, path: "${{ runner.temp }}/database-results", if-no-files-found: warn }
+        with:
+          {
+            name: database-results,
+            path: "${{ runner.temp }}/database-results",
+            if-no-files-found: warn,
+          }
 
   changes:
     runs-on: ubuntu-latest
@@ -122,6 +132,13 @@ jobs:
           STAGING_EMAIL_INBOX_DIR: ${{ vars.STAGING_EMAIL_INBOX_DIR }}
           STAGING_CLEANUP_SCRIPT: ${{ vars.STAGING_CLEANUP_SCRIPT }}
         run: python tools/staging_e2e.py
+      - name: Keep PHI-free staging results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-results
+          path: staging-results.json
+          if-no-files-found: warn
 
   summary:
     name: Post pass/fail summary

@@ -59,15 +59,13 @@ Deno.serve(async (req) => {
   }
   if (file.validation_status !== "validated" || file.status === "quarantined")
     return json({ error: "File is not available for download." }, 403);
-  const logged = await db
-    .from("audit_log")
-    .insert({
-      actor_id: u.user.id,
-      org_id: file.org_id,
-      action: "download_file",
-      entity: "files",
-      entity_id: file.id,
-    });
+  const logged = await db.from("audit_log").insert({
+    actor_id: u.user.id,
+    org_id: file.org_id,
+    action: "download_file",
+    entity: "files",
+    entity_id: file.id,
+  });
   if (logged.error) return json({ error: "Download unavailable." }, 503);
   // Live check passed: hand out a 60-second link for the browser to open immediately (large files never pass through our server).
   const signed = await db.storage

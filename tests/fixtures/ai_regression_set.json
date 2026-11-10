@@ -1,525 +1,421 @@
 {
- "_note": "FICTIONAL synthetic encounters for the chart-review AI regression set (PRD 16.3). Never add real notes.",
- "targets": {
-  "em_pct": 90,
-  "procedure_pct": 95
- },
- "encounters": [
-  {
-   "id": "AIREG-001",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99212",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99212",
-    "procedures": []
-   }
+  "_note": "FICTIONAL synthetic encounters for the chart-review AI regression set (PRD 16.3). Never add real notes.",
+  "targets": {
+    "em_pct": 90,
+    "procedure_pct": 95
   },
-  {
-   "id": "AIREG-002",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
+  "encounters": [
     {
-     "cpt": "99213",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99212",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-003",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99212",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99212",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-004",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-005",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-006",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-007",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-008",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99215",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-009",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-010",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99215",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99215",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-011",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99215",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99215",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-012",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99215",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L309"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99215",
-    "procedures": []
-   }
-  },
-  {
-   "id": "AIREG-013",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Tangential biopsy of a single lesion on the left forearm; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-001",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99212",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99212",
+        "procedures": []
+      }
     },
     {
-     "cpt": "11102",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": [
-     "11102"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-014",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Tangential biopsy of a single lesion on the left forearm; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-002",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99212",
+        "procedures": []
+      }
     },
     {
-     "cpt": "11102",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": [
-     "11102"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-015",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Destruction of one premalignant actinic keratosis on the scalp with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-003",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One self-limited problem.\nData: None.\nRisk and management: Minimal risk: reassurance only.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99212",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99212",
+        "procedures": []
+      }
     },
     {
-     "cpt": "17000",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": [
-     "17000"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-016",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Destruction of one premalignant actinic keratosis on the scalp with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-004",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": []
+      }
     },
     {
-     "cpt": "17000",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": [
-     "17000"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-017",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Destruction of six benign warts on the right hand with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-005",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": []
+      }
     },
     {
-     "cpt": "17110",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": [
-     "17110"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-018",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Destruction of six benign warts on the right hand with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-006",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": []
+      }
     },
     {
-     "cpt": "17110",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": [
-     "17110"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-019",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Punch biopsy of a single lesion on the back; one suture placed; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-007",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": []
+      }
     },
     {
-     "cpt": "11104",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": [
-     "11104"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-020",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Punch biopsy of a single lesion on the back; one suture placed; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-008",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": []
+      }
     },
     {
-     "cpt": "11104",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": [
-     "11104"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-021",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Incision and drainage of a simple abscess on the right thigh. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99213",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-009",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": []
+      }
     },
     {
-     "cpt": "10060",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
-    }
-   ],
-   "expected": {
-    "em": "99213",
-    "procedures": [
-     "10060"
-    ]
-   }
-  },
-  {
-   "id": "AIREG-022",
-   "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Incision and drainage of a simple abscess on the right thigh. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
-   "billed_lines": [
-    {
-     "cpt": "99214",
-     "modifiers": [
-      "25"
-     ],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-010",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99215",
+        "procedures": []
+      }
     },
     {
-     "cpt": "10060",
-     "modifiers": [],
-     "units": 1,
-     "icd10": [
-      "L570"
-     ]
+      "id": "AIREG-011",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99215",
+        "procedures": []
+      }
+    },
+    {
+      "id": "AIREG-012",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with severe exacerbation threatening bodily function.\nData: Reviewed outside records, ordered labs, and discussed management with the referring rheumatologist.\nRisk and management: High risk: decision to start systemic methotrexate with drug monitoring.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99215",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L309"]
+        }
+      ],
+      "expected": {
+        "em": "99215",
+        "procedures": []
+      }
+    },
+    {
+      "id": "AIREG-013",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Tangential biopsy of a single lesion on the left forearm; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "11102",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": ["11102"]
+      }
+    },
+    {
+      "id": "AIREG-014",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Tangential biopsy of a single lesion on the left forearm; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "11102",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": ["11102"]
+      }
+    },
+    {
+      "id": "AIREG-015",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Destruction of one premalignant actinic keratosis on the scalp with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "17000",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": ["17000"]
+      }
+    },
+    {
+      "id": "AIREG-016",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Destruction of one premalignant actinic keratosis on the scalp with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "17000",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": ["17000"]
+      }
+    },
+    {
+      "id": "AIREG-017",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Destruction of six benign warts on the right hand with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": ["17110"]
+      }
+    },
+    {
+      "id": "AIREG-018",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Destruction of six benign warts on the right hand with liquid nitrogen. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "17110",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": ["17110"]
+      }
+    },
+    {
+      "id": "AIREG-019",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Punch biopsy of a single lesion on the back; one suture placed; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "11104",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": ["11104"]
+      }
+    },
+    {
+      "id": "AIREG-020",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Punch biopsy of a single lesion on the back; one suture placed; specimen sent to pathology. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "11104",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": ["11104"]
+      }
+    },
+    {
+      "id": "AIREG-021",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: Two self-limited problems.\nData: Reviewed the prior visit note.\nRisk and management: Low risk: over-the-counter hydrocortisone cream.\nProcedure: Incision and drainage of a simple abscess on the right thigh. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99213",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "10060",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99213",
+        "procedures": ["10060"]
+      }
+    },
+    {
+      "id": "AIREG-022",
+      "note": "SYNTHETIC DERMATOLOGY - PROGRESS NOTE\n*** SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI ***\nChief complaint: skin concerns.\nHPI: History reviewed with the patient today.\nExam: Focused skin examination of the affected areas.\nProblems addressed: One chronic illness with mild exacerbation.\nData: Reviewed external pathology report and ordered a fungal culture.\nRisk and management: Moderate risk: prescription topical clobetasol started.\nProcedure: Incision and drainage of a simple abscess on the right thigh. Separately identifiable E/M documented above.\nPlan: Return in 3 months.\nElectronically signed: Dr Test Provider\n",
+      "billed_lines": [
+        {
+          "cpt": "99214",
+          "modifiers": ["25"],
+          "units": 1,
+          "icd10": ["L570"]
+        },
+        {
+          "cpt": "10060",
+          "modifiers": [],
+          "units": 1,
+          "icd10": ["L570"]
+        }
+      ],
+      "expected": {
+        "em": "99214",
+        "procedures": ["10060"]
+      }
     }
-   ],
-   "expected": {
-    "em": "99214",
-    "procedures": [
-     "10060"
-    ]
-   }
-  }
- ]
+  ]
 }

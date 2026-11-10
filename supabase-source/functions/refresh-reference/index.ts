@@ -374,19 +374,17 @@ async function load(
     const del = await db.from(table).delete().neq("version", version); // previous version is replaced only after success
     if (del.error) throw new Error(del.error.message);
   }
-  await db
-    .from("ref_datasets")
-    .upsert(
-      {
-        dataset,
-        version,
-        row_count: rows.length,
-        loaded_at: new Date().toISOString(),
-        status: "ok",
-        error: null,
-      },
-      { onConflict: "dataset" },
-    );
+  await db.from("ref_datasets").upsert(
+    {
+      dataset,
+      version,
+      row_count: rows.length,
+      loaded_at: new Date().toISOString(),
+      status: "ok",
+      error: null,
+    },
+    { onConflict: "dataset" },
+  );
   return { dataset, version, rows: rows.length };
 }
 

@@ -76,9 +76,17 @@ export default function Prompts() {
   }, []);
   const stats = useAsync(() => rpc<Stats>("qa_agreement_stats"), []);
   const summaryTests = useAsync(async () => {
-    const r = await supabase.from('summary_prompt_tests').select('prompt_version_id,working_key,checked_cases,failed_cases,created_at').order('created_at', { ascending: false });
+    const r = await supabase
+      .from("summary_prompt_tests")
+      .select("prompt_version_id,working_key,checked_cases,failed_cases,created_at")
+      .order("created_at", { ascending: false });
     if (r.error) throw r.error;
-    return r.data as { prompt_version_id: string; working_key: boolean; checked_cases: number; failed_cases: number }[];
+    return r.data as {
+      prompt_version_id: string;
+      working_key: boolean;
+      checked_cases: number;
+      failed_cases: number;
+    }[];
   }, []);
   const retirements = useAsync(async () => {
     const r = await supabase
@@ -279,18 +287,30 @@ export default function Prompts() {
                         !r.is_active && (
                           <Button
                             disabled={
-                              r.task === 'narrative' ? !summaryTests.data?.some(x => x.prompt_version_id === r.id && x.working_key && x.checked_cases > 0 && x.failed_cases === 0) : !regressions.data?.some(
-                                (x) =>
-                                  x.prompt_version_id === r.id &&
-                                  x.status === "complete" &&
-                                  x.em_total > 0 &&
-                                  x.procedure_total > 0 &&
-                                  x.failed_cases === 0 &&
-                                  (100 * x.em_correct) / x.em_total >= 90 &&
-                                  (100 * x.procedure_correct) / x.procedure_total >= 95,
-                              )
+                              r.task === "narrative"
+                                ? !summaryTests.data?.some(
+                                    (x) =>
+                                      x.prompt_version_id === r.id &&
+                                      x.working_key &&
+                                      x.checked_cases > 0 &&
+                                      x.failed_cases === 0,
+                                  )
+                                : !regressions.data?.some(
+                                    (x) =>
+                                      x.prompt_version_id === r.id &&
+                                      x.status === "complete" &&
+                                      x.em_total > 0 &&
+                                      x.procedure_total > 0 &&
+                                      x.failed_cases === 0 &&
+                                      (100 * x.em_correct) / x.em_total >= 90 &&
+                                      (100 * x.procedure_correct) / x.procedure_total >= 95,
+                                  )
                             }
-                            hint={r.task === 'narrative' ? 'A trusted passing summary test with a working key is required' : 'Pass the prompt check first (E/M 90%, procedures 95%)'}
+                            hint={
+                              r.task === "narrative"
+                                ? "A trusted passing summary test with a working key is required"
+                                : "Pass the prompt check first (E/M 90%, procedures 95%)"
+                            }
                             variant="ghost"
                             className="!py-1"
                             onClick={() => activate(r.id)}

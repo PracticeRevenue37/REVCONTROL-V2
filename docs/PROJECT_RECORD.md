@@ -10,6 +10,8 @@ People: Fiza Rashid (builder, gives all instructions), Touseef Riaz (CEO, final 
 Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, security hardening, data quality gate, tests, Appeals, Recovery ledger, data connectors, Monthly Monitoring, Zoho CRM link, Turnstile, SAM.gov list, Claim scrubber, Payer contracts, AI coder assistant, Enterprise (groups, partners, API), feature switches, report versions, feedback, free vs paid plans (enforced on the server), Test organization flag, soft launch ("Accept real uploads" Off).
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
+
+- 10 Nov approved formatting/lint/nonDB follow-up: isolated 154-file formatter pass preserved37 executable ASTs and727safe pass/4skip/buildOK. Safe const, strict AI DTOs/untrusted-data policy/final contact guards, terminal outcomes and attempted provenance, chart sample metrics and CI result artifacts added; cost unavailable without verified pricing/complete usage. NoSQL/engine/math/theme/switch/provider/publish. Remaining risky lint/protected formatting, durable retry/breaker, authentic staging/Docker and contrast/tour focus blockers documented in docs/LAUNCH_FOLLOWUP_STATUS_2026-11-10.md.
 - 9 Nov16:10 plan approved: preview publicSSR enabled/consent hydration corrected,16leaf server titles/descriptions and301/307aliases verified;about404/nointernal links. UploadDelete uses default-OFF archival RPC,never storage removal;Replace paused;maintenance deletion/retention held before objects/reports/financial mutations,not deployed. Full safe suites726passed/4skipped(708Vitest+6Bun+6Python+6Node);public9width/theme andcoder9keyboard synthetic checks pass/buildOK. Comparator45numeric+3date+1invariant=49,as_ofSep15 added only;DBclock gate before writes,clock infrastructure unavailable. PhaseA full safety/archival proposal docs/FINANCIAL_PRESERVATION_PROPOSED.sql UNAPPLIED;12exactrollbackdefinitions+ACL saved. Recovery full normalization/merge/payment ingestion remains BLOCKED(unproven aggregate members,overwritten cash,noDocker),no guess-after/financial cleanup. Retention90setting/PHIpurge unapproved/unapplied;dry-run0currentdue. SQL go+backup/disposable acceptance still required;no switches/migrations/AI/audit/publish. Details docs/FINANCIAL_IMPLEMENTATION_STATUS_2026-11-09.md.
 - 9 Nov 16:06 approved lint/SQL revisions: MFA cleanup no longer throws from finally; named admin product component; three effectful ternaries replaced with explicit branches (no missing calls); seven correct security regexes unchanged and exhaustively tested. ESLint explicitly uses .prettierrc; full lint31s FAIL8775format/150semantic/54warnings, including127any left untouched. Full local675passed/4skipped; keyboard9/9 synthetic. docs/QA_FOLLOWUP_PROPOSED.sql now has full alerts function and deduped90%LEIE hold with hashed run/list-bound admin step-up approval; UNAPPLIED. Exact rollback functions/ACL and absent AI settings captured in docs/rollback/2026-11-09_qa_followup_rollback.sql. Daily backup timestamp requires user Backups page evidence; no inventory tool. Disposable SQL/RLS/golden blocked(noDocker); no hosted fallback. No switches/AI/reload/DBwrites/migration/publish. Review docs/QA_SQL_LINT_REVIEW_2026-11-09.md.
 - 9 Nov 15:19 QA follow-up approvals: fixed code/stage and enterprise classification, run-owned OIG cleanup, active-prompt models (no fallback), Seroval1.6.11, lint ignores, separate single Prettier pass and slow fixture setup implemented in preview; no database writes/activation/switch/publish. Explicit retirement dates, summary promotion server guard and OIG atomic SQL remain proposed in docs/QA_FOLLOWUP_PROPOSED.sql, requiring fresh backup + SQL go + disposable CI (Docker absent). Account evidence remains Fiza08:58:27, not Aliza. Six same-org errors08:41:18 found; session cause unproven. Full safe local659passed/4skipped before final API regressions, keyboard9/9, buildOK. Lint32s FAIL155 semantic errors plus managed/generated/rule-format conflicts; no semantic lint fixes authorized. Detailed final report docs/QA_APPROVED_FIXES_2026-11-09.md.
@@ -34,6 +36,7 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 - Database size stays Tiny until the CEO decides.
 
 == HOUSE RULES (always) ==
+
 1. Never change audit engine SQL or audit/dollar math unless the prompt explicitly says so.
 2. Every database change = one numbered migration; list the exact SQL in your reply.
 3. Never use or create real patient data. Test only in TEST organizations (the Summit test practice of fizarashid456@gmail.com) and clean up after.
@@ -45,29 +48,33 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 
 == WHEN SOMETHING GOES WRONG OR IS UNCLEAR — STOP AND ASK ==
 Stop and ask Fiza BEFORE acting if:
+
 - an error appears that you cannot clearly explain;
 - a request conflicts with this record, the house rules, or an earlier decision;
 - a fix would touch audit math, security, access rules, billing/plans, or delete data;
 - a change could cost money (database size, more scheduled runs, paid services);
 - you would need to guess a business rule, a number, or a payer rule;
 - a test cannot run (blocked, no access, no test data).
-How to ask: one short question in simple words, with 2–3 options and your recommendation. Do not continue that part until she answers. Other safe parts of the task may continue.
+  How to ask: one short question in simple words, with 2–3 options and your recommendation. Do not continue that part until she answers. Other safe parts of the task may continue.
 
 == HOW TO REPORT EVERY TASK ==
 Short and simple English (Fiza may ask for Roman Urdu):
+
 1. What was done.
 2. What was tested and the result (pass/fail with numbers).
 3. What was NOT done or NOT checked, and why.
 4. Risks or decisions needed.
 5. Files changed and migrations (exact SQL).
-Never say "done" for something you did not verify.
+   Never say "done" for something you did not verify.
 
 == SIGN-IN WAIT RULE (2 Nov) ==
+
 - Server-side per email (24-hour window): 3 wrong -> 1 min; 5 -> 2 min; 6 -> 3 min; each of 7-9 -> 15 min + security email to the owner (links only); 10 -> account locked until an admin unlocks it (existing Unlock). Per IP (shared clinics, 2 Nov, migration 0097 / source 0099): wrong attempts are counted across all emails; an IP wait starts only at 20 wrong attempts or 5+ different emails within 1 hour; first IP wait 5 min, then 15 min max, never permanent; admin alert each time an IP hits the limit. Sign-in link and reset requests: max 3 per email and 10 per IP per hour; they never reset any wrong-password counter, and a successful sign-in resets only that person's own email counter.
 - A successful sign-in resets the email counter (not the IP counter). Staff (admin, coder, sales): same rules plus an admin alert at 5.
 - The page builds the message and the m:ss countdown from the same remaining seconds; "Forgot password?" and "Email me a sign-in link" stay available while waiting and never reset the counter. Messages never say whether an email exists.
 
 == CURRENT OPEN ITEMS ==
+
 - 10 Nov launch brief plan approved; first nonDB slice only: removed CI Prettier override (no rule disabling), failed new summaries return unavailable/empty narrative with60s request timeout; web/print labels unavailable while old template history retained; animated heading accessible text corrected without styling. Five legal-review drafts and staging checklist added, synthetic-only/noLovableBAA restriction explicit. Safe suites727passed/4skipped(709Vitest+6Bun+6Python+6Node),buildOK. LintFAIL8759format/143other/54warnings; per house rules further implementation STOPPED. Public axe: invalid heading labels fixed, remaining home1/login2 contrast targets; free-audit/example-report0 in one desktop light check, not AA certification. NoSQL/migrations/settings/switch/AI/audit/publish;Docker absent,DBclock/staging/authenticated/provider/summaryprintacceptance not run. Complete scope/status/files docs/LAUNCH_SLICE_STATUS_2026-11-10.md;9NovQA stays priority1.
 - 9 Nov14:46 QA follow-up investigation: missing ai.model_retirements row does NOT disable deployed COALESCE fallback alert; previous stored-row/verified-delivery claim incorrect. Audit records Fiza account summaryv2 activation twice08:58:27UTC; assistant shared execution5-5 commit986ca55 at09:59:44UTC, no real key/regression verification. LEIE Nov5 initial request failed497ms before saved totals; exact cause lost,80583 active retained, Dec3 schedule active. Temporary full lint74.021s with cache/generated-route excludes fails19949errors/48warnings; semantic152errors. Full local647passed/1fixture5000ms timeout/4skipped; focused28+temporary4pass. No fixes/config/DB/AI/reload/switch/publish. Report Files revlens-qa-followups-2026-11-09.md; authentic incident reproduction/disposable acceptance and approval required; generalQA skill awaits next paste.
 - 9 Nov 13:53 QA plan approved: safe report/notes states, bounded Tier2 ZIP, partial audit/Estimate/history displays, shared direct-AI health, server aal2 key gate and membership menu, fixed LEIE stage diagnostics implemented. Full648 passed/4 skipped/0 failed;18 synthetic report browser states passed, buildOK. Managed evidence: no Summit remits/denials/appeals, eight Nov6 deletions, five-run aggregate ledger duplication, canonical retention row absent/job180 fallback, QA tester notTEST, two unused named payers. No exact-key duplicates. Remaining DB/provenance/cleanup/RLS/fixed clock/AI/genuine persistence blocked; full20-item status and exact UNAPPLIED independent retention/current-report proposal in docs/QA_BUG_REVIEW_2026-11-09.md and QA_DATABASE_PROPOSALS_2026-11-09.sql. No migrations/DB writes/switches/publish/engine/math/golden/existingRLS/theme changes;90-day rule not yet active. Separate backup/SQL go and RLS-lock exception required.
@@ -91,6 +98,7 @@ Never say "done" for something you did not verify.
 - Lesson from incidents: changes go straight to the live database; avoid heavy jobs on Tiny and test risky changes on staging first.
 
 FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you understand the project, (b) anything in this record that conflicts with the current code or settings, (c) your top 3 risks right now. Do not change any code in this task.
+
 - 2026-11-03: Monthly monitoring runs had no checks queued (run 4a75fcf0 stuck 9 h). Fixed in migration 0100 / source 0102: monitoring creates the same 12 checks as a normal audit; any run idle 15 min with nothing queued fails with admin alert; Test practices are skipped unless named deliberately. Open: OIG LEIE reload (3 Nov 07:00 UTC) left no record; dataset still shows 5 Oct load, status "running".
 - 2026-11-03 (follow-ups): OIG reload did run at 07:00 UTC but its nested request chain died after 39,000 of ~80,600 rows, leaving those rows mixed into the live list (119,544 = 80,544 old + 39,000 partial; 44 exact repeats in the old list) and status stuck "running". Fixed (migration 0101 / source 0103): monthly job only downloads + stages; the every-minute worker copies one 15,000-row part per minute into ref_leie_staging; leie_activate swaps the live list in one transaction only when complete, deduped on name/DOB/NPI/exclusion date; >2 h stuck fails and cleans up; failures alert admins. Reload run 3 Nov 15:24 UTC: 80,627 rows staged, 80,583 active after dedupe, ~4.3 min. Monitoring months with 0 claims create no audit, show "No new data for [month]" on Trends and email admins once. Admin alerts grouped to one per kind per day. SAM daily 3 Nov: V2_26307, 133,925 rows, done 15:32 UTC.
 - Golden expected results: docs/golden_expected.json (authoritative; synthetic_data.zip with 132 / $872.58 is obsolete).
@@ -107,9 +115,11 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 - 5 Nov 2026 (Aliza): Tier 2 2e95da86 synthetic chart-note fixture covers all 20 existing sampled encounters without changing billing. Primary cases: 3 correct, 3 overcoded, 2 undercoded, 2 missed modifier, 1 missing signature; nine extra supported controls. Approved second modifier case also omits the entire E/M (CLM500623), explicitly labelled in docs/tier2_expected.json. Every PDF says "SYNTHETIC TEST DATA – NOT A REAL PATIENT"; expected answers stay outside the upload ZIP. No notes uploaded, no AI call, no database mutation or publish. Existing CLM500131/CLM500377 note-unavailable statuses were not changed.
 
 ## Email sender decision (6 Nov 2026, Aliza Javed)
+
 - Email via Gmail is TEMPORARY for testing. Before real clients: own domain + Resend (or similar) with SPF, DKIM, DMARC, and BAA where needed.
 
 ### Read-only email verification (9 Nov 2026, Fiza)
+
 - Fiza reports the owned email domain is now sending; it supersedes Gmail as the intended sender. No sending configuration was changed in this check.
 - Published and preview /api/public/health returned email OK and 100% 24-hour aggregate delivery; this does not identify the provider or prove inbox delivery/domain authentication.
 - Provider and From are server secrets (EMAIL_PROVIDER, EMAIL_FROM_ADDRESS, EMAIL_FROM_NAME); values were not exposed. No non-secret email.provider/email.from* settings were found in engine_settings. Gmail connector and GOOGLE_MAIL_API_KEY remain configured; Gmail selection/MIME/send code remains in src/backend/fns/email-delivery.server.ts. Full Gmail removal cannot be confirmed and is not complete in source/configuration.
@@ -118,24 +128,30 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 - tests/email-phi.test.ts: 18 passed. Temporary read-only scan enumerated all 21 EMAIL_TEMPLATES and checked subject, HTML and plain text against synthetic patient-name/DOB/member-ID/amount fields: 21 passed, 0 failed. Full suite: 552 Vitest + 6 Bun = 558 passed, 9 skipped, 0 failed; database-dependent golden checks not run. No database writes, sends, connector/settings changes or publication.
 
 ## Recovery fee decision (6 Nov 2026, Aliza Javed)
+
 - Recovery fee model (percentage of recovered cash) is display-only in the ROI view and must be reviewed by a lawyer before any use for billing. It is never charged, invoiced or emailed automatically.
 
 ## Scanned-note OCR rules (6 Nov 2026, Aliza Javed) — for later, service not built
+
 - Use OCR text only when OCR confidence is high AND the claim number from the file name is found on the page.
 - Otherwise mark the visit "Needs review — scan quality too low"; never send the page image to AI.
 - Fax-quality pages always go to "Needs review".
 
 ## Decisions needed from Sir
+
 - OCR service hosting (AWS Lambda or Google Cloud Run) and signing that host's BAA before any real patient page is processed.
 
 ## Quick Wins + Recovery Autopilot corrections (9 Nov 2026, Fiza; backup done, go given)
+
 - Migration 0132 (source 0133): reports.quick_wins jsonb column; report_free_view keeps quick-win titles+count only for Free; appeal_status_events gains kind ('status'/'payment_posted') + remit_id; appeal_set_status no longer accepts a typed recovered amount (p_recovered deprecated/ignored, lost=0, won target = denied amount); appeal_remit_candidates + appeal_link_remit (recovered dollars only from the practice's own 835 line: same claim line, paid>0, check date after sent; payment_posted event with remit evidence; recovery ledger updated with the same 835 rules as the automatic match); overturn_rates table (deny-by-default, service_role only) with nightly overturn_rates_compute suggestions (flag-gated per practice) and admin_overturn_rates/admin_decide_overturn_rate (require_admin + fresh step-up + 140-char reason; approval writes the existing denials.overturn_rate engine setting — engine SQL untouched, golden unchanged while nothing is approved); build_crm_payload adds quick-win titles+count only.
 - New Product switches, all default OFF: quick_wins, recovery_autopilot, overturn_rate_suggestions.
 - Code: src/lib/quick-wins.ts (deterministic top-5; compliance/info/exclusion/possible_match/chart_review/no-dollar findings never qualify), run-audit publish stores quick wins, appeals service remit_candidates/link_remit actions, AppealsWorkbench (amount field removed; Link remit modal), EngineSettings "Win rates" tab, report Summary Quick Wins block (web+print), daily-jobs hourly computes suggestions.
 - Tests: tests/quick-wins.test.ts (5 new); overturn_rates added to tests/sql/role_isolation_matrix.sql as server-only. Full suite: 580 Vitest + 6 Bun = 586 passed, 9 skipped, 0 failed. Golden 130/$861.02 and the SQL isolation matrix run only in the disposable CI stack (not executed here). Not published.
 
 ## On/off switches (6 Nov 2026, Aliza Javed)
+
 ### Nov 9 frozen-appearance verification follow-up (Fiza, approved plan)
+
 - Added Estimate copy to Quick Wins, denial findings, money-map/owner amounts, recovery totals/actions and shared printable report; shortened marker copy only and supplied fully separated Today / 90-day / six-month targets in existing text. Restored the appeal status-entry grid to its original three columns, without restoring manual recovered-amount entry. Existing classes/styles unchanged except that requested restoration.
 - Win rates screen and approval dialog now explicitly warn: Global — applies to all practices' future estimates. Confirm before approving. Per-org application requires a locked engine change; current approval updates the shared denials.overturn_rate setting and affects ALL practices' future estimates. No rate approved and no switches changed.
 - Full whole-feature diff a858dc7 through this follow-up has zero tailwind config, theme/global CSS or shared UI changes. Synthetic 49/74/85+ targets inspected at 390/1024/1440 in light/dark/system; actual PDF scorecard and owner-note pages visually inspected. This is isolated synthetic rendering, not authenticated Summit/remit acceptance or WCAG certification.
@@ -144,6 +160,7 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 - Files and test inventory: docs/REPORT_VERIFICATION_2026-11-09.md.
 
 Admin Control Center feature switches (feature_flags table) unless noted:
+
 - `free_report_trim` — Free practices see only the summary report. **On** (all practices, from 6 Nov 2026 after publish).
 - `repeat_free_audit_check` — NPI/Tax ID repeat free audit check. **Off** (no row = off) until tested in Upload Lab TEST.
 - `summit_demo` — Summit Test-only demo monitoring/recovery. On (allow-list only).
@@ -154,16 +171,22 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 - Chart review AI check and back-off — no switch; always on (pauses itself while the AI check fails).
 
 ## Standing approval rules (9 Nov 2026, Fiza)
+
 ### Payment-proven Recovery (9 Nov, approved plan; prerequisite-only work)
+
 - Fiza confirmed recoverable findings only, preserving prevention/timely-filing exclusions. Existing ledger/page/PDF/CSV/admin summaries reused; no duplicate framework. Manual recovered-dollar entry and 95% completion shortcut still exist in current Recovery and are not claimed payment-proven.
 - Added tools/generate_recovery_followup.py and tests/recovery-followup-parser.test.ts: consume local generator output only, select five denied Blue Cross lines, produce followup_835.txt + expected.json in a temporary folder. Exact parser result: CLM500014/1 $242.00, CLM500024/2 $74.80, CLM500032/1 $140.80, CLM500033/2 $115.50, CLM500082/1 $74.80; total $647.90, 2026-10-15, SYNTHETIC-RECOVERY-5 trace. These are synthetic fixture payments, NOT recovered client money or verified ledger targets. Baseline/golden generator unchanged; no files uploaded.
 - Full suites 599 Vitest + 6 Bun + 6 Python + 6 external-bridge Node = 617 passed/9 skipped/0 failed; focused parser test passed. Current parser collapses multiple transactions to one remits row per claim line; a remit-trigger-only change cannot preserve all cash evidence. Planned separate evidence path needs complete approved SQL and isolated staging/CI verification before any DB work; no historical/manual backfill from guesses. No schema/migration/status/matching/report/UI/RLS/engine/switch/publish changes. Five-line ledger acceptance, cumulative partials/reversals and signed-in exports NOT RUN. See docs/RECOVERY_EVIDENCE_ACCEPTANCE.md.
+
 ### PRD 7.5 automatic feeds (9 Nov, approved plan; partial implementation)
+
 - Reuse existing connections/sync_runs/connection_files and Settings/Admin Connections, not a second framework. Fiza selected an existing SFTP test server. Current connector-drop is private object storage, not verified SFTP; do not relabel old receipts or claim automatic SFTP acceptance.
 - Approved code-only drop adapter checks now enforce exact org-folder boundaries, no traversal/encoded/backslash/control paths, exact child-file path and existing 50 MiB cap before byte-buffer allocation. Full suites: 598 Vitest + 6 Bun + 6 Python = 610 passed, 9 skipped, 0 failed; preview build OK. No external SFTP calls, database writes/migrations, credential entry, switch changes, UI/theme changes or publish.
 - Real SFTP is blocked on separately hosted bridge approval: no verified Worker-compatible SFTP library found; Node ssh2/ssh2-sftp-client compatibility issues documented. Bridge must pin host keys, use read-only per-org credentials, bound transfers and authorize requests. No hosting deployed/cost incurred. Durable queue and same-upload server registration updates require full proposed SQL and fresh backup/separate go; nothing applied. Staging/DB/golden/RLS acceptance NOT RUN. Clearinghouse API contract/enrollment and FHIR partner registration remain prerequisites. Evidence: docs/CONNECTOR_ACCEPTANCE.md.
 - Fiza subsequently selected existing server hosting: prepared undeployed tools/sftp-bridge Node service with provisioned destinations, host-key pinning, read-only retrieval, exact folder/regular-file checks, bounded transfer and one request at a time. No package installation/server calls/deployment/app integration. Six Node guard tests pass; final full suites 616 passed/9 skipped/0 failed after correcting Node-test discovery by Vitest. Durable queue, full proposed SQL and genuine staging acceptance remain incomplete. Root architecture note could not be added within AGENTS.md size budget; no existing rule shortened.
+
 ### PRD 16.3 CI hardening (9 Nov, approved)
+
 - Reused existing PR workflow, disposable SQL/golden runner and staging E2E/AI tools; strict exit+marker failures, per-file artifacts, local RLS known-leak negative control and shared golden comparator/output-mismatch control added. No engine SQL, audit math, existing RLS, fixture, pages or appearance changes; no migrations/switches/publish.
 - Local suites: 592 Vitest + 6 Bun + 6 Python = 604 passed, 9 skipped, 0 failed; shell syntax and preview build OK. DB/negative-control execution blocked by absent Docker; staging/actual AI blocked by isolated deployment, private verification inbox/cleanup adapter, QA fixtures and GitHub configuration. No external test calls performed. Acceptance is NOT complete until GitHub evidence and branch protection are verified. Exact inventory and private staging contracts: docs/CI_ACCEPTANCE.md.
 - Start every task with a short plan naming tables, pages and tests; wait for "go" before implementation.
@@ -176,6 +199,7 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 - Never publish; Fiza publishes. These rules supersede earlier conflicting approval/publication instructions.
 
 ## Claude repair verification (9 Nov 2026)
+
 - ANTHROPIC_API_KEY was confirmed set in the secrets vault; the replacement form was cancelled. No credential values inspected or disclosed. No Anthropic requests, review starts or queue resumes performed.
 - Admin > AI prompts has an authenticated, fresh-authenticator Test connection action using the existing fixed ping preflight. New Product flag ai_connection_test defaults OFF when absent; no flag row was inserted or enabled. Admin results use fixed plain-language errors; audit action/result records cannot clear the run-specific preflight, back-off or one-hour health gate.
 - De-identification/disclosure checks, number verification, 1/5/15/60-minute back-off, single admin alert, empty-queue no-call rule, plan enforcement and existing database policies/engine SQL remain unchanged. No tables, schema changes or migrations.

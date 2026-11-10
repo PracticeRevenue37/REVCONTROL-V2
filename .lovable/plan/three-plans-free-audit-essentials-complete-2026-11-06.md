@@ -4,28 +4,28 @@ Audit math, findings and published reports stay unchanged. Plans only decide wha
 
 ## Feature table
 
-| Feature | Free Audit | Essentials | Complete | Today |
-|---|---|---|---|---|
-| Tier 1 audit | 1 per 12 months + repeat-practice check | Yes | Yes | Exists (repeat check built, switched off) |
-| Revenue opportunity, area totals, data quality score | Yes | Yes | Yes | Exists |
-| Top 3 findings in full | Yes | All in full | All in full | New trimming |
-| Other findings | Title + $ only, locked | Full | Full | New trimming |
-| Compliance risks (exclusions, high/critical compliance) | Always full | Full | Full | New rule |
-| Claim-level appendix, CSV/PDF exports | Locked | Yes | Yes | Exists, ungated today |
-| 90-day re-audit | Locked | Yes | Yes | Partial |
-| Appeals workbench + letters | Locked | Monthly limit (admin) | Unlimited* | Exists |
-| Claim scrubber | Locked | Monthly claim limit (admin) | Unlimited* | Exists |
-| Monthly OIG/SAM staff screening | Locked | Yes | Yes | Partial (only with an audit) |
-| Monthly monitoring, trends, alerts | Locked | Locked | Yes | Exists |
-| Recovery ledger + recovered-vs-fee view | Locked | Locked | Yes | Exists |
-| Payer contracts / underpayments | Locked | Locked | Yes | Exists |
-| Tier 2 chart review | Locked | Locked | Charts per quarter (admin) | Exists |
-| Provider scorecards + education log | Locked | Locked | Yes | Partial (no education log screen) |
-| Automatic data connections | Locked | Locked | Yes | Partial (SFTP only) |
-| Annual compliance report | Locked | Locked | Yes | Missing |
-| Users | 1 | 3 | Unlimited* | No seat limit today |
-| Audit Guide chat | Daily limit | Daily limit | Daily limit | Exists (hourly count) |
-| Support | Help & support | Help & support | Priority | Exists (no priority flag) |
+| Feature                                                 | Free Audit                              | Essentials                  | Complete                   | Today                                     |
+| ------------------------------------------------------- | --------------------------------------- | --------------------------- | -------------------------- | ----------------------------------------- |
+| Tier 1 audit                                            | 1 per 12 months + repeat-practice check | Yes                         | Yes                        | Exists (repeat check built, switched off) |
+| Revenue opportunity, area totals, data quality score    | Yes                                     | Yes                         | Yes                        | Exists                                    |
+| Top 3 findings in full                                  | Yes                                     | All in full                 | All in full                | New trimming                              |
+| Other findings                                          | Title + $ only, locked                  | Full                        | Full                       | New trimming                              |
+| Compliance risks (exclusions, high/critical compliance) | Always full                             | Full                        | Full                       | New rule                                  |
+| Claim-level appendix, CSV/PDF exports                   | Locked                                  | Yes                         | Yes                        | Exists, ungated today                     |
+| 90-day re-audit                                         | Locked                                  | Yes                         | Yes                        | Partial                                   |
+| Appeals workbench + letters                             | Locked                                  | Monthly limit (admin)       | Unlimited*                 | Exists                                    |
+| Claim scrubber                                          | Locked                                  | Monthly claim limit (admin) | Unlimited*                 | Exists                                    |
+| Monthly OIG/SAM staff screening                         | Locked                                  | Yes                         | Yes                        | Partial (only with an audit)              |
+| Monthly monitoring, trends, alerts                      | Locked                                  | Locked                      | Yes                        | Exists                                    |
+| Recovery ledger + recovered-vs-fee view                 | Locked                                  | Locked                      | Yes                        | Exists                                    |
+| Payer contracts / underpayments                         | Locked                                  | Locked                      | Yes                        | Exists                                    |
+| Tier 2 chart review                                     | Locked                                  | Locked                      | Charts per quarter (admin) | Exists                                    |
+| Provider scorecards + education log                     | Locked                                  | Locked                      | Yes                        | Partial (no education log screen)         |
+| Automatic data connections                              | Locked                                  | Locked                      | Yes                        | Partial (SFTP only)                       |
+| Annual compliance report                                | Locked                                  | Locked                      | Yes                        | Missing                                   |
+| Users                                                   | 1                                       | 3                           | Unlimited*                 | No seat limit today                       |
+| Audit Guide chat                                        | Daily limit                             | Daily limit                 | Daily limit                | Exists (hourly count)                     |
+| Support                                                 | Help & support                          | Help & support              | Priority                   | Exists (no priority flag)                 |
 
 *"Unlimited" is the default; every number and every feature-to-plan tick is an admin setting.
 

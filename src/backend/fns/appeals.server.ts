@@ -247,15 +247,13 @@ export async function handleAppeals(request: Request): Promise<Response> {
         `Appeal - ${LETTER_LABELS[s.letter_category]}`,
         filled,
       );
-      const logged = await supabaseAdmin
-        .from("audit_log")
-        .insert({
-          actor_id: auth.user.id,
-          org_id: s.org_id,
-          action: "download_appeal_letter",
-          entity: "appeals",
-          entity_id: id,
-        });
+      const logged = await supabaseAdmin.from("audit_log").insert({
+        actor_id: auth.user.id,
+        org_id: s.org_id,
+        action: "download_appeal_letter",
+        entity: "appeals",
+        entity_id: id,
+      });
       if (logged.error) return reply({ error: "Download unavailable." }, 503);
     }
     const names = Object.keys(files);

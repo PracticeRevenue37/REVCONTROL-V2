@@ -1,15 +1,15 @@
 # REVLENS environments (PRD 16.2, 16.3)
 
-| | development | staging | production |
-|---|---|---|---|
-| Purpose | your laptop / preview | test every change with synthetic data | real practices |
-| Backend | local or staging project | its own Supabase project | the live REVLENS project |
-| `APP_ENV` / `VITE_APP_ENV` | `development` | `staging` | `production` (or unset) |
-| Banner "STAGING – test data only" | shown | shown | hidden |
-| Ad tags (GTM) | off | off | on public pages after consent |
-| Emails | only to `STAGING_EMAIL_ALLOWLIST` | only to `STAGING_EMAIL_ALLOWLIST` | real |
-| CRM (Zoho) sync | off (rows marked skipped) | off | on |
-| Admin → Settings → Feature flags → Seed / Reset test data | available | available | hidden and refused by the server |
+|                                                           | development                       | staging                               | production                       |
+| --------------------------------------------------------- | --------------------------------- | ------------------------------------- | -------------------------------- |
+| Purpose                                                   | your laptop / preview             | test every change with synthetic data | real practices                   |
+| Backend                                                   | local or staging project          | its own Supabase project              | the live REVLENS project         |
+| `APP_ENV` / `VITE_APP_ENV`                                | `development`                     | `staging`                             | `production` (or unset)          |
+| Banner "STAGING – test data only"                         | shown                             | shown                                 | hidden                           |
+| Ad tags (GTM)                                             | off                               | off                                   | on public pages after consent    |
+| Emails                                                    | only to `STAGING_EMAIL_ALLOWLIST` | only to `STAGING_EMAIL_ALLOWLIST`     | real                             |
+| CRM (Zoho) sync                                           | off (rows marked skipped)         | off                                   | on                               |
+| Admin → Settings → Feature flags → Seed / Reset test data | available                         | available                             | hidden and refused by the server |
 
 Unset `APP_ENV` always means **production**, so the live site behaves exactly as before.
 Never put real patient data in staging. Use only the seeded synthetic practice or files from
@@ -19,33 +19,33 @@ Never put real patient data in staging. Use only the seeded synthetic practice o
 
 Browser values (public, set as build environment variables or in `.env.<mode>`):
 
-| Name | Example |
-|---|---|
-| `VITE_SUPABASE_URL` | `https://<staging-ref>.supabase.co` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | staging publishable key |
-| `VITE_APP_ENV` | `staging` |
-| `VITE_APP_BASE_URL` | `https://staging.example.com` (used for canonical links) |
-| `VITE_BOOKING_URL` | staging booking page (optional) |
-| `VITE_GTM_ID` | leave empty on staging |
-| `VITE_APP_RELEASE` | release tag sent with error reports (optional) |
+| Name                            | Example                                                  |
+| ------------------------------- | -------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | `https://<staging-ref>.supabase.co`                      |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | staging publishable key                                  |
+| `VITE_APP_ENV`                  | `staging`                                                |
+| `VITE_APP_BASE_URL`             | `https://staging.example.com` (used for canonical links) |
+| `VITE_BOOKING_URL`              | staging booking page (optional)                          |
+| `VITE_GTM_ID`                   | leave empty on staging                                   |
+| `VITE_APP_RELEASE`              | release tag sent with error reports (optional)           |
 
 Server secrets (set in the backend's secret store, never in files):
 
-| Name | Staging value |
-|---|---|
-| `APP_ENV` | `staging` |
-| `APP_BASE_URL` | staging site URL (links in emails) |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | from the staging project |
-| `EMAIL_PROVIDER`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `EMAIL_REPLY_TO` | staging sender, e.g. `REVLENS Staging <staging@mail.example.com>` |
-| `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN` | a separate staging key |
-| `STAGING_EMAIL_ALLOWLIST` | comma list, e.g. `@revlens.test,qa@ucontrolbilling.com` |
-| `STAGING_TEST_PASSWORD` | 12+ characters; password for every seeded test user |
-| `PHI_KEY`, `SIGNUP_IP_SALT`, `LOVABLE_CRON_SECRET`, `TURNSTILE_SECRET_KEY` | **new random values — never copy production's** |
-| `PHI_KEY_ID` (optional, default `k1`), `PHI_KEYS_PREVIOUS` (optional JSON of old keys during rotation) | see docs/SECURITY.md §5 |
-| `SENTRY_DSN` | optional — server-only; browser errors are relayed through `/api/public/client-error`. Missing = error reporting off. |
-| `APP_RELEASE` | optional release tag (server) |
-| `SLACK_WEBHOOK_URL` | optional — admin alerts also post to Slack |
-| Zoho secrets | leave unset on staging (CRM is off anyway) |
+| Name                                                                                                   | Staging value                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                                                              | `staging`                                                                                                             |
+| `APP_BASE_URL`                                                                                         | staging site URL (links in emails)                                                                                    |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`                                | from the staging project                                                                                              |
+| `EMAIL_PROVIDER`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `EMAIL_REPLY_TO`                            | staging sender, e.g. `REVLENS Staging <staging@mail.example.com>`                                                     |
+| `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`                                                            | a separate staging key                                                                                                |
+| `STAGING_EMAIL_ALLOWLIST`                                                                              | comma list, e.g. `@revlens.test,qa@ucontrolbilling.com`                                                               |
+| `STAGING_TEST_PASSWORD`                                                                                | 12+ characters; password for every seeded test user                                                                   |
+| `PHI_KEY`, `SIGNUP_IP_SALT`, `LOVABLE_CRON_SECRET`, `TURNSTILE_SECRET_KEY`                             | **new random values — never copy production's**                                                                       |
+| `PHI_KEY_ID` (optional, default `k1`), `PHI_KEYS_PREVIOUS` (optional JSON of old keys during rotation) | see docs/SECURITY.md §5                                                                                               |
+| `SENTRY_DSN`                                                                                           | optional — server-only; browser errors are relayed through `/api/public/client-error`. Missing = error reporting off. |
+| `APP_RELEASE`                                                                                          | optional release tag (server)                                                                                         |
+| `SLACK_WEBHOOK_URL`                                                                                    | optional — admin alerts also post to Slack                                                                            |
+| Zoho secrets                                                                                           | leave unset on staging (CRM is off anyway)                                                                            |
 
 ## 1. Create the staging project (≈15 min)
 
@@ -62,7 +62,7 @@ Migrations live in `supabase-source/migrations/` and run in filename order (`000
 `supabase-source/migrations/` is numbered 0001, 0002, ... with no repeats and mirrors, in order, every change applied to the live database (plus `signup_attempts`, which the live database has but was never recorded as a change). CI refuses duplicate numbers. The live (production) database is migrated by Lovable only; no workflow or person may run `supabase db push` against it. Every pull request builds a fresh throwaway database from these files (`ci.yml`).
 
 Automatic (recommended): add the GitHub repository secrets `SUPABASE_ACCESS_TOKEN`, `STAGING_PROJECT_REF`,
-`STAGING_DB_PASSWORD`, plus a GitHub *Environment* `staging`. Every push to `main` that touches migrations
+`STAGING_DB_PASSWORD`, plus a GitHub _Environment_ `staging`. Every push to `main` that touches migrations
 runs `.github/workflows/migrations.yml` against staging. The workflow has no production job, and it skips (does not fail) until all three staging secrets are set.
 
 Manual (first time or offline):

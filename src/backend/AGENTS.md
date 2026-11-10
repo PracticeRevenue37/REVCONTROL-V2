@@ -1,4 +1,5 @@
 # Backend rules
+
 - Enterprise API verifies hashed organization credentials/scopes/expiry before explicit published-summary RPCs; direct browser access to key/ticket/outbox tables is revoked. SSO-only activation and arbitrary outbound webhooks fail off until trusted session-provider provenance/DNS-safe delivery exist. Why: interface controls and linked identities cannot enforce federation or tenant/network safety.
 - Enterprise API matches exact documented GET-only paths before data access. Why: trailing segments must not silently select a valid report or PDF capability.
 - Organization key creation validates signed two-step assurance as well as fresh step-up; enterprise menus use authorized membership reads, not practice ownership. Why: password-only proof must not mint credentials or reveal unassigned group controls.

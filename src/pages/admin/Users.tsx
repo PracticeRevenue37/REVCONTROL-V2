@@ -243,6 +243,7 @@ export default function Users() {
                       r.role
                     ) : (
                       <Select
+                        aria-label={`Role for ${r.full_name || r.email}`}
                         className="max-w-[140px]"
                         value={r.role}
                         onChange={(e) => setRole(r, e.target.value)}

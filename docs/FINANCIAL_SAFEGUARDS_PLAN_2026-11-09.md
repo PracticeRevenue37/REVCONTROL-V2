@@ -6,21 +6,22 @@ Review-only proposal for Aliza's 9 November 2026, 16:10 UTC decisions. No migrat
 
 Current hosted definitions were read from `pg_constraint` and `pg_get_functiondef`, not inferred solely from migrations.
 
-| Parent deleted → child affected | Constraint | Current action |
-|---|---|---|
-| denials → appeals | appeals_denial_id_fkey | CASCADE |
-| appeals → appeal_status_events | appeal_status_events_appeal_id_fkey | CASCADE |
-| organizations → appeals | appeals_org_id_fkey | CASCADE |
-| organizations → appeal_status_events | appeal_status_events_org_id_fkey | CASCADE |
-| organizations → recovery_ledger | recovery_ledger_org_id_fkey | CASCADE |
-| organizations → recovery_events | recovery_events_org_id_fkey | CASCADE |
-| recovery_ledger → recovery_events | recovery_events_ledger_id_fkey | CASCADE |
-| audit_runs → findings | findings_run_id_fkey | CASCADE |
-| findings → qa_reviews | qa_reviews_finding_id_fkey | CASCADE |
+| Parent deleted → child affected      | Constraint                          | Current action |
+| ------------------------------------ | ----------------------------------- | -------------- |
+| denials → appeals                    | appeals_denial_id_fkey              | CASCADE        |
+| appeals → appeal_status_events       | appeal_status_events_appeal_id_fkey | CASCADE        |
+| organizations → appeals              | appeals_org_id_fkey                 | CASCADE        |
+| organizations → appeal_status_events | appeal_status_events_org_id_fkey    | CASCADE        |
+| organizations → recovery_ledger      | recovery_ledger_org_id_fkey         | CASCADE        |
+| organizations → recovery_events      | recovery_events_org_id_fkey         | CASCADE        |
+| recovery_ledger → recovery_events    | recovery_events_ledger_id_fkey      | CASCADE        |
+| audit_runs → findings                | findings_run_id_fkey                | CASCADE        |
+| findings → qa_reviews                | qa_reviews_finding_id_fkey          | CASCADE        |
 
 There are **no direct CASCADE foreign keys into denials or remits**. That does not make them safe: `delete_file(uuid)` explicitly deletes both. Payment-file deletion also clears claim-line allowed/paid/CARC/RARC values. `purge_org_phi(uuid,text)` explicitly deletes denials, remits, claim lines and claims. Deleting a denial then destroys appeals and their events through the chain above.
 
 Additional upstream cascades relevant to this review:
+
 - claims → claim_lines (`claim_lines_claim_id_fkey`). Remit/denial claim-line references use default NO ACTION, not CASCADE.
 - files → child files (`files_parent_file_id_fkey`), CPT frequency (`cpt_frequency_source_file_id_fkey`) and scrub batches (`scrub_batches_file_id_fkey`). ZIP deletion therefore needs descendant handling.
 - audit_runs → reports (`reports_run_id_fkey`) and contract_line_calculations (`contract_line_calculations_run_id_fkey`), among other operational children. Stored financial reports must not disappear as a side-effect of an input-removal action.
@@ -57,14 +58,14 @@ Hosted `recovery_sync_run` already keys denial and underpayment opportunities by
 
 Read-only Summit facts at investigation time:
 
-| Measure | Current value | Proposed after value |
-|---|---:|---|
-| Ledger rows | 817 | Not calculated until identity is proven |
-| Ledger Identified estimate | $46,534.75 | Not calculated; never guess by matching amounts |
-| Latest currently published report, selected by publication timestamp | $22,357.90, 6 Nov 16:21:47 UTC | Exactly unchanged |
-| Older published baseline | $22,403.40, 4 Nov 12:16:06 UTC | Exactly unchanged |
-| A/R aggregate candidates | 6 rows / 6 runs / $13,764.00 | Candidate only; amounts vary |
-| Missing-modifier aggregate candidates | 12 rows / 6 runs / $25,705.77 | Candidate only; amounts vary |
+| Measure                                                              |                  Current value | Proposed after value                            |
+| -------------------------------------------------------------------- | -----------------------------: | ----------------------------------------------- |
+| Ledger rows                                                          |                            817 | Not calculated until identity is proven         |
+| Ledger Identified estimate                                           |                     $46,534.75 | Not calculated; never guess by matching amounts |
+| Latest currently published report, selected by publication timestamp | $22,357.90, 6 Nov 16:21:47 UTC | Exactly unchanged                               |
+| Older published baseline                                             | $22,403.40, 4 Nov 12:16:06 UTC | Exactly unchanged                               |
+| A/R aggregate candidates                                             |   6 rows / 6 runs / $13,764.00 | Candidate only; amounts vary                    |
+| Missing-modifier aggregate candidates                                |  12 rows / 6 runs / $25,705.77 | Candidate only; amounts vary                    |
 
 Version numbers reset per run: choosing the largest report version incorrectly selects the older version-7 report. Reconciliation must choose the latest eligible publication, then use observation membership rather than a ledger row's original run ID.
 
@@ -98,12 +99,12 @@ Canonical `retention.days_after_release` is absent. Hosted `retention_due` and `
 
 SELECT-only review at **2026-11-09 16:10:00 UTC** using the current organization predicate with a 90-day threshold:
 
-| Proposed eligibility | Count |
-|---|---:|
-| Organizations due | 0 |
-| Files, chart notes, claims, claim lines in those organizations | 0 each |
-| Denials, remits, appeals and recovery rows to preserve | 0 each |
-| Pre-submission files older than 90 days, separate receipt clock | 0 |
+| Proposed eligibility                                            |  Count |
+| --------------------------------------------------------------- | -----: |
+| Organizations due                                               |      0 |
+| Files, chart notes, claims, claim lines in those organizations  | 0 each |
+| Denials, remits, appeals and recovery rows to preserve          | 0 each |
+| Pre-submission files older than 90 days, separate receipt clock |      0 |
 
 These are current eligibility counts, **not proof of safe purge execution**, not a future guarantee, and not a count under a redesigned per-file policy. No purging function, storage deletion or maintenance job was called.
 

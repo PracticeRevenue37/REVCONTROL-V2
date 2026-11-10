@@ -129,14 +129,12 @@ export async function recordSecurityEvent(
 ) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin
-      .from("security_events")
-      .insert({
-        kind,
-        user_id: ids.userId ?? null,
-        email_hash: ids.emailHash ?? null,
-        ip_hash: ids.ipHash ?? null,
-      });
+    await supabaseAdmin.from("security_events").insert({
+      kind,
+      user_id: ids.userId ?? null,
+      email_hash: ids.emailHash ?? null,
+      ip_hash: ids.ipHash ?? null,
+    });
   } catch {
     /* ignore */
   }

@@ -68,10 +68,7 @@
                       "type": "integer"
                     },
                     "next_offset": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ]
+                      "type": ["integer", "null"]
                     }
                   }
                 }
@@ -213,12 +210,7 @@
                             "type": "string"
                           },
                           "severity": {
-                            "enum": [
-                              "low",
-                              "medium",
-                              "high",
-                              "critical"
-                            ]
+                            "enum": ["low", "medium", "high", "critical"]
                           },
                           "count": {
                             "type": "integer"
@@ -388,22 +380,13 @@
             "type": "string"
           },
           "opportunity": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "underpayments": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "recoverable_denials": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "findings": {
             "type": "integer"
@@ -419,11 +402,7 @@
             "format": "uuid"
           },
           "type": {
-            "enum": [
-              "report.published",
-              "appeal.updated",
-              "sync.failed"
-            ]
+            "enum": ["report.published", "appeal.updated", "sync.failed"]
           },
           "organization_id": {
             "type": "string",
@@ -448,11 +427,7 @@
     }
   },
   "x-webhooks": {
-    "events": [
-      "report.published",
-      "appeal.updated",
-      "sync.failed"
-    ],
+    "events": ["report.published", "appeal.updated", "sync.failed"],
     "status": "Disabled pending safe outbound delivery",
     "signature": "Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature; sign the unmodified JSON bytes. Reject timestamps older than five minutes and deduplicate event IDs.",
     "delivery": "At least once; maximum six attempts, delays 60/120/240/480/960 seconds; two-minute leases. Test practices do not send externally."

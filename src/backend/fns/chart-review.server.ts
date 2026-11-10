@@ -6,6 +6,7 @@ import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.se
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
+import { AI_DATA_POLICY, aiFailureCode, chartOutputSchema } from "@/lib/ai-output";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -26,55 +27,13 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const VARIANCES = new Set(["match", "overcode", "undercode", "unsupported", "missing_code"]);
-
 // ---------- crypto ----------
 const decryptPhi = (v: string | null, keyId?: string | null) => decryptWithKey(v, keyId);
 
 // ---------- schema validation (PRD 9.5) ----------
-export function validateReview(j: any): string[] {
-  const errs: string[] = [];
-  const conf = (v: unknown, where: string) => {
-    if (typeof v !== "number" || v < 0 || v > 1) errs.push(`${where}.confidence`);
-  };
-  if (!j || typeof j !== "object") return ["not an object"];
-  if (j.em_review !== null && j.em_review !== undefined) {
-    const e = j.em_review;
-    if (typeof e !== "object") errs.push("em_review");
-    else {
-      if (!VARIANCES.has(e.variance)) errs.push("em_review.variance");
-      if (
-        e.variance !== "match" &&
-        e.variance !== "unsupported" &&
-        typeof e.supported_code !== "string"
-      )
-        errs.push("em_review.supported_code");
-      conf(e.confidence, "em_review");
-    }
-  }
-  for (const [k, list] of [
-    ["procedure_review", j.procedure_review],
-    ["diagnosis_review", j.diagnosis_review],
-    ["modifier_review", j.modifier_review],
-    ["documentation_gaps", j.documentation_gaps],
-  ] as const) {
-    if (!Array.isArray(list)) errs.push(k);
-  }
-  (j.procedure_review ?? []).forEach((p: any, i: number) => {
-    if (!VARIANCES.has(p?.variance)) errs.push(`procedure_review[${i}].variance`);
-    if (typeof p?.billed_cpt !== "string" && p?.variance !== "missing_code")
-      errs.push(`procedure_review[${i}].billed_cpt`);
-    conf(p?.confidence, `procedure_review[${i}]`);
-  });
-  (j.modifier_review ?? []).forEach((m: any, i: number) => {
-    if (typeof m?.supported !== "boolean") errs.push(`modifier_review[${i}].supported`);
-    conf(m?.confidence, `modifier_review[${i}]`);
-  });
-  (j.diagnosis_review ?? []).forEach((d: any, i: number) => {
-    if (typeof d?.billed_icd10 !== "string") errs.push(`diagnosis_review[${i}].billed_icd10`);
-  });
-  if (typeof j.needs_human_attention !== "boolean") errs.push("needs_human_attention");
-  return errs;
+export function validateReview(j: unknown): string[] {
+  const checked = chartOutputSchema.safeParse(j);
+  return checked.success ? [] : checked.error.issues.map((issue) => issue.path.join("."));
 }
 
 // ---------- evidence check (PRD 9.6: fuzzy match 90% or higher) ----------
@@ -157,21 +116,27 @@ async function unknownCodes(db: SupabaseClient, r: any): Promise<string[]> {
 }
 
 // ---------- Claude call ----------
-async function callClaude(system: string, user: string, model: string, apiKey: string) {
+async function callClaude(
+  system: string,
+  user: string,
+  model: string,
+  apiKey: string,
+  signal: AbortSignal,
+) {
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
   const body: Record<string, unknown> = {
     model,
     max_tokens: 3000,
     temperature: 0,
-    system,
+    system: `${system}\n\n${AI_DATA_POLICY}`,
     messages: [{ role: "user", content: user }],
   };
   let res = await fetch(
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
-      signal: AbortSignal.timeout(120000),
+      signal,
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
@@ -186,7 +151,7 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
         method: "POST",
-        signal: AbortSignal.timeout(120000),
+        signal,
         headers: {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
@@ -196,13 +161,11 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
       },
     );
   }
-  const { recordOp } = await import("./_shared/ops-events.server");
-  await recordOp("ai_chart_review", res.ok, res.ok ? undefined : `HTTP_${res.status}`);
   if (res.status === 429 || res.status >= 500) {
     await new Promise((r) => setTimeout(r, 5000));
-    throw new Error(`Claude API ${res.status}`);
+    throw new Error(`HTTP_${res.status}`);
   }
-  if (!res.ok) throw new Error(`Claude API ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
   const text = (data.content ?? [])
     .filter((c: { type: string }) => c.type === "text")
@@ -212,16 +175,13 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
 }
 
 export function buildUserMessage(ctx: any, note: string) {
-  return [
-    `Encounter facts: ${JSON.stringify(ctx.facts)}`,
-    `Billed lines: ${JSON.stringify(ctx.billed_lines)}`,
-    `Applicable NCCI edits for these codes: ${JSON.stringify(ctx.ncci_edits ?? [])}`,
-    `encounter_id: ${ctx.encounter_id}`,
-    "Chart note:",
-    "<<<",
-    note,
-    ">>>",
-  ].join("\n");
+  return JSON.stringify({
+    facts: ctx.facts,
+    billed_lines: ctx.billed_lines,
+    ncci_edits: ctx.ncci_edits ?? [],
+    encounter_id: ctx.encounter_id,
+    chart_note: note,
+  });
 }
 
 async function reviewEncounter(
@@ -254,24 +214,30 @@ async function reviewEncounter(
     latency = 0,
     lastError = "";
   if (apiKey && prompt && model && note) {
+    const signal = AbortSignal.timeout(120000);
     for (let attempt = 0; attempt < 2 && !valid; attempt++) {
       // invalid output retried once (PRD 9.3)
       try {
-        const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey);
+        const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey, signal);
         usage = {
           input: (usage.input ?? 0) + (r.usage.input_tokens ?? 0),
           output: (usage.output ?? 0) + (r.usage.output_tokens ?? 0),
         };
         latency += r.latency;
-        result = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1));
+        result = JSON.parse(r.text.trim());
         const errs = validateReview(result);
         valid = errs.length === 0;
-        if (!valid) lastError = `schema: ${errs.slice(0, 5).join(", ")}`;
+        if (!valid) lastError = "SCHEMA_INVALID";
       } catch (e) {
-        lastError = e instanceof Error ? e.message : "error";
+        lastError = aiFailureCode(e);
+        if (
+          signal.aborted ||
+          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)
+        )
+          break;
       }
     }
-  } else lastError = apiKey ? "no note text" : "ANTHROPIC_API_KEY not set";
+  } else lastError = !apiKey ? "NO_KEY" : !prompt ? "NO_ACTIVE_PROMPT" : "NO_NOTE";
 
   if (valid) {
     // any confidence below the threshold = needs human attention (PRD 9.5)
@@ -308,6 +274,9 @@ async function reviewEncounter(
     })
     .select("id")
     .single();
+  if (ins.error || !ins.data?.id) throw new Error("REVIEW_SAVE_FAILED");
+  const { recordOp } = await import("./_shared/ops-events.server");
+  await recordOp("ai_chart_review", valid, valid ? undefined : lastError);
   await db.rpc("create_chart_findings", {
     p_encounter: encounterId,
     p_review: ins.data?.id ?? null,
@@ -341,12 +310,10 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   }
   const prompt = await activePrompt(db, "chart_review");
   const pf = await preflight(fetch, prompt?.model ?? null);
-  await db
-    .from("audit_log")
-    .insert({
-      action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
-      entity: "ops",
-    });
+  await db.from("audit_log").insert({
+    action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
+    entity: "ops",
+  });
   if (!pf.ok) {
     await release();
     if (fails === 0)
@@ -354,7 +321,7 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
         db,
         "tier2_review_paused",
         `Chart review paused — AI unavailable (${pf.code}). Waiting reviews resume automatically once the AI check passes.`,
-        `tier2_review_paused:${Date.now()}`,
+        "tier2_review_paused",
       );
     return { reviewed: 0, paused: pf.code };
   }
@@ -467,15 +434,13 @@ async function handler(req: Request): Promise<Response> {
       .eq("sample_encounter_id", body.encounter_id)
       .maybeSingle();
     if (!user) return json({ error: "Not signed in" }, 401);
-    const logged = await db
-      .from("audit_log")
-      .insert({
-        actor_id: user.id,
-        org_id: enc.org_id,
-        action: "view_chart_note",
-        entity: "sample_encounters",
-        entity_id: body.encounter_id,
-      });
+    const logged = await db.from("audit_log").insert({
+      actor_id: user.id,
+      org_id: enc.org_id,
+      action: "view_chart_note",
+      entity: "sample_encounters",
+      entity_id: body.encounter_id,
+    });
     if (logged.error) return json({ error: "Chart note unavailable." }, 503);
     const text = note ? await decryptPhi(note.text_enc, note.phi_key_id) : null;
     const { data: findings, error: findingsError } = await db
@@ -506,15 +471,13 @@ async function handler(req: Request): Promise<Response> {
     const prompt = await activePrompt(db, "chart_review");
     const pf = await aiPreflight(fetch, prompt?.model ?? null);
     // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
-    await db
-      .from("audit_log")
-      .insert({
-        actor_id: user.id,
-        org_id: run.org_id,
-        action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
-        entity: "audit_runs",
-        entity_id: run.id,
-      });
+    await db.from("audit_log").insert({
+      actor_id: user.id,
+      org_id: run.org_id,
+      action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
+      entity: "audit_runs",
+      entity_id: run.id,
+    });
     if (!pf.ok)
       return json(
         { error: "AI review is unavailable right now — your notes are saved.", code: pf.code },

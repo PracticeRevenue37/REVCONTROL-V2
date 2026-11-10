@@ -46,14 +46,12 @@ Deno.serve(async (req) => {
     .from("uploads")
     .createSignedUrl(file.storage_path, 600, { download: file.original_name ?? true });
   if (signed.error) return json({ error: "Could not create the download link" }, 500);
-  await db
-    .from("audit_log")
-    .insert({
-      actor_id: u.user.id,
-      org_id: file.org_id,
-      action: "download_file",
-      entity: "files",
-      entity_id: file.id,
-    });
+  await db.from("audit_log").insert({
+    actor_id: u.user.id,
+    org_id: file.org_id,
+    action: "download_file",
+    entity: "files",
+    entity_id: file.id,
+  });
   return json({ url: signed.data.signedUrl, expires_in: 600 });
 });
