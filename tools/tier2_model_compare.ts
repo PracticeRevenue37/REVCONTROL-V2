@@ -205,17 +205,19 @@ result.results = prompts.map((p) => {
     findings: Object.fromEntries(
       ["overcoded_em", "undercoded_em", "unsupported_mod25"].map((type) => [
         type,
-        detection(
-          rows
+        (() => {
+          const valid = rows
             .filter((c) => c.failure === null)
-            .map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] })),
-        ),
+            .map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] }));
+          const metrics = detection(valid);
+          return { ...metrics, tn: valid.filter((c) => !c.expected && !c.predicted).length };
+        })(),
       ]),
     ),
     input_tokens: input,
     output_tokens: output,
     estimated_token_usd:
-      price && rows.every((c) => c.usage_complete)
+      rows.length > 0 && price && rows.every((c) => c.usage_complete)
         ? (input * price.input + output * price.output) / 1e6
         : null,
     pricing_source: price?.source ?? null,
