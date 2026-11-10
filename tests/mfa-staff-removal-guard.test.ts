@@ -3,10 +3,17 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const calls: string[] = [];
 let role = "practice_owner";
 const table = (name: string) => {
-  const q: any = { _n: name };
-  for (const m of ["select", "eq", "is", "maybeSingle"]) q[m] = () => q;
-  q.maybeSingle = async () => ({ data: name === "profiles" ? { org_id: "o" } : null });
-  q.upsert = async (r: any) => {
+  const q = {
+    _n: name,
+    select: () => q,
+    eq: () => q,
+    is: () => q,
+    maybeSingle: async () => ({ data: name === "profiles" ? { org_id: "o" } : null }),
+    upsert: async (_r: { had_verified?: boolean; approved_by?: string }) => ({}),
+    delete: () => q,
+    insert: async () => ({}),
+  };
+  q.upsert = async (r: { had_verified?: boolean; approved_by?: string }) => {
     calls.push(`upsert:${name}:${r.had_verified ?? r.approved_by ?? ""}`);
     return {};
   };
