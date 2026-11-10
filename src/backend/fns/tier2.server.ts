@@ -136,7 +136,7 @@ async function sampleRows(db: SupabaseClient, runId: string) {
     out.push({
       encounter_id: r.id,
       claim_number: r.claims?.claim_number ?? null,
-      dos: r.claims?.dos,
+      dos: r.claims?.dos as string,
       account: await decryptPhi(r.claims?.patient_account_enc, r.claims?.phi_key_id),
       provider: r.providers?.full_name ?? null,
       stratum: r.stratum,

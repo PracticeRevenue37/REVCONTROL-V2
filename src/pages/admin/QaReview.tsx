@@ -29,7 +29,15 @@ type F = {
   severity: string;
   dollar_impact: number;
   status: string;
-  evidence: Record<string, unknown>;
+  evidence: {
+    supported?: string;
+    variance?: string;
+    confidence?: number;
+    needs_human_attention?: boolean;
+    evidence_found?: boolean;
+    second_review_pending?: boolean;
+    spans?: unknown;
+  };
   decisions: {
     decision: string;
     reason: string | null;
@@ -63,7 +71,7 @@ type Enc = {
   ai: {
     model: string;
     valid: boolean;
-    result: Partial<import("zod").infer<typeof chartOutputSchema>>;
+    result: Partial<import("zod").infer<typeof chartOutputSchema>> & { error?: string };
     prompt_version: number;
   } | null;
   findings: F[];
