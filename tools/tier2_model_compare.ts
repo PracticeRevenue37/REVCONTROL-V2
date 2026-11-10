@@ -37,7 +37,9 @@ const order = mixedCaseOrder(set.cases);
 const identity = {
   fixture_sha256: createHash("sha256").update(source).digest("hex"),
   prompt_sha256: createHash("sha256").update(JSON.stringify(prompts)).digest("hex"),
-  contract_sha256: createHash("sha256").update(readFileSync(new URL("../src/lib/ai-output.ts", import.meta.url))).digest("hex"),
+  contract_sha256: createHash("sha256")
+    .update(readFileSync(new URL("../src/lib/ai-output.ts", import.meta.url)))
+    .digest("hex"),
   seed: comparisonSeed,
   order,
 };
@@ -171,7 +173,12 @@ for (const prompt of prompts) {
     checkpoint();
     console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
     if ((position + 1) % comparisonBatchSize === 0 || position + 1 === end)
-      console.log(JSON.stringify({ version: prompt.version, batch_saved: Math.ceil((position + 1) / comparisonBatchSize) }));
+      console.log(
+        JSON.stringify({
+          version: prompt.version,
+          batch_saved: Math.ceil((position + 1) / comparisonBatchSize),
+        }),
+      );
     if (["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_429"].includes(failure ?? "")) break;
     if (
       regressionFailureLimit(
@@ -198,7 +205,11 @@ result.results = prompts.map((p) => {
     findings: Object.fromEntries(
       ["overcoded_em", "undercoded_em", "unsupported_mod25"].map((type) => [
         type,
-        detection(rows.filter((c) => c.failure === null).map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] }))),
+        detection(
+          rows
+            .filter((c) => c.failure === null)
+            .map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] })),
+        ),
       ]),
     ),
     input_tokens: input,
@@ -209,7 +220,10 @@ result.results = prompts.map((p) => {
         : null,
     pricing_source: price?.source ?? null,
     p95_ms: p95(rows.map((c) => c.duration_ms)),
-    overcoded_false_positives: rows.filter((c) => !c.failure && !c.expected.overcoded_em && c.predicted.overcoded_em).slice(0, 10).map((c) => ({ index: c.index, reason: c.overcoded_reason ?? null })),
+    overcoded_false_positives: rows
+      .filter((c) => !c.failure && !c.expected.overcoded_em && c.predicted.overcoded_em)
+      .slice(0, 10)
+      .map((c) => ({ index: c.index, reason: c.overcoded_reason ?? null })),
   };
 });
 checkpoint();

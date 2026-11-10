@@ -1,7 +1,10 @@
 export const comparisonSeed = 20261110;
 export const comparisonBatchSize = 25;
 
-export function mixedCaseOrder(cases: { expected: Record<string, boolean> }[], seed = comparisonSeed) {
+export function mixedCaseOrder(
+  cases: { expected: Record<string, boolean> }[],
+  seed = comparisonSeed,
+) {
   let state = seed >>> 0;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -28,7 +31,9 @@ export function mixedCaseOrder(cases: { expected: Record<string, boolean> }[], s
     let mixed = true;
     for (let offset = 0; offset < order.length; offset += comparisonBatchSize) {
       const batch = order.slice(offset, offset + comparisonBatchSize).map((i) => cases[i]);
-      mixed &&= types.every((type) => batch.some((c) => c.expected[type])) && batch.some((c) => !Object.values(c.expected).some(Boolean));
+      mixed &&=
+        types.every((type) => batch.some((c) => c.expected[type])) &&
+        batch.some((c) => !Object.values(c.expected).some(Boolean));
     }
     if (mixed) return order;
   }
