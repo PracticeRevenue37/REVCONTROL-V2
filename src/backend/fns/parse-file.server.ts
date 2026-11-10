@@ -1836,7 +1836,8 @@ export async function processFile(
       await setStatus("failed", {
         error: {
           code: "REFERENCE_LIST_NOT_ALLOWED",
-          message: "This is an OIG reference list, not a practice report. Reference lists belong in Admin reference data.",
+          message:
+            "This is an OIG reference list, not a practice report. Reference lists belong in Admin reference data.",
         },
       });
       return { status: "failed" };

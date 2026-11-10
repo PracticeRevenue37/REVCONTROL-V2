@@ -12,7 +12,9 @@ export function terminalReloadEvents(rows: ReferenceReloadOutcome[]) {
     .map((row) => ({
       at: row.finished_at ?? row.started_at,
       ok: row.status !== "failed",
-      ...(!row.error_code ? {} : { code: /^LEIE_[A-Z_]+$/.test(row.error_code) ? row.error_code : "OPERATION_FAILED" }),
+      ...(!row.error_code
+        ? {}
+        : { code: /^LEIE_[A-Z_]+$/.test(row.error_code) ? row.error_code : "OPERATION_FAILED" }),
     }))
     .sort((a, b) => b.at.localeCompare(a.at));
 }

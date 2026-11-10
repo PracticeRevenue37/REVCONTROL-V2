@@ -500,8 +500,17 @@ export async function handleAdminControl(req: Request) {
     }),
     safe("Service health", async () => (await import("./_shared/health.server")).checkHealth()),
     safe("OIG reload outcomes", () =>
-      rows<ReferenceReloadOutcome>(db, "ref_reload_runs", "id,dataset,status,started_at,finished_at,error_code", "started_at", since)
-        .then((data) => data.filter((row) => (row as ReferenceReloadOutcome & { dataset: string }).dataset === "leie")),
+      rows<ReferenceReloadOutcome>(
+        db,
+        "ref_reload_runs",
+        "id,dataset,status,started_at,finished_at,error_code",
+        "started_at",
+        since,
+      ).then((data) =>
+        data.filter(
+          (row) => (row as ReferenceReloadOutcome & { dataset: string }).dataset === "leie",
+        ),
+      ),
     ),
   ]);
   const security: ControlData["security"] = secEvents
