@@ -11,6 +11,13 @@ Phases 1–3 of the prompt pack: environments, audit queue, monitoring/logs, sec
 
 == DECISIONS ALREADY TAKEN (do not change without Fiza's approval) ==
 
+- 10 Nov16:34 latest order supersedes earlier sequencing; proposal approved as a plan only, ALL execution waiting: (1) exact-current ledger undo + ordered steps2–4, with Maria pending and no report release; (2) heldQA SQL; (3) combinedSQL for review; (4) reviewed Summit-only golden-input cleanup; (5) user reupload and audit; (6) rolled-back rehearsal for userapproval. Nothing applied by this instruction. Live16:31uploadswitchON remains a Main safety blocker;16:33LEIEguard/QA tables still absent on read.
+
+## Review — Week 1 exit check
+
+- **Category-level reconciliation shown, and a repeat sync adds 0 lines.** Do not require ledger total to equal report total: explain recoverable categories and period-versus-annualized amounts without changing either calculation.
+- Status: waiting; reconciliation and repeat-sync acceptance have not been performed. The earlier Week 1 exit-check wording was not present in this file; this is the authoritative check going forward.
+
 - 10 Nov16:28 proposal requested, notSQLgo: Summit-only rebuild from future golden reupload/newrun rather than missing historical sources; retain817ledger+3event historicalarchive. Freshreadonlylive817/$46534.75+4events: separate exact-current snapshot must coverfourth event. Golden-only inputs/provenance gate, actual rehearsal totals/reportreconciliation and explicitapproval required. NoSQL/audit/report/switch/publication changes.
 
 - 10 Nov16:20 Aliza correction: held combined QA SQL is NOT applied; await latest backup timestamp and explicit SQL go for held QA first, then present combined soft-delete/deleted_at, financial FK RESTRICT, canonical ledger identity and90daysetting packages in apply order with rollback/postchecks. No new SQL authorization inferred. Read-only audit_log:12:59:13.656093UTC start_audit on8af1b3f4 attributed to Fiza account;13:00:04.750817 system hold_report. Audit left unchanged.

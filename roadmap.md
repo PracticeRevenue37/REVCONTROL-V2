@@ -1,5 +1,7 @@
 # Latest release request
 
+- [ ] Authoritative16:34 order — ALL waiting, plan approval only:1 exact-current ledger undo+steps2–4(Maria pending/no release);2 heldQA SQL;3 combinedSQL for review;4 reviewed Summit-only golden-input cleanup;5 user reupload/audit;6 rolled-back rehearsal for approval. LiveuploadswitchON blocksMainexecution. Week1exit:category-level reconciliation shown and repeat sync adds0lines, not equality of totals.
+
 - [ ] Summit fresh-golden rebuild proposal approved only: preserve historical817+3archive; live817/$46534.75+4events requires separate exact-current snapshot. Execution waits heldQA/combinedSQL approval+user reupload/new golden-only run; then reviewed SQL/undo and rollback rehearsal rows/Identified beside storedreporttotal, separate approval before reset. Nootherpractice/heldreport/publish/switch changes. SQLnotapplied.
 
 - [ ] Aliza16:20 corrected order: held QA SQL remains unapplied; wait latest backup timestamp+SQLgo for QA first. Then supply combined deleted_at/financial RESTRICT/ledger identity/90daysetting SQL list with exact rollback/postchecks.12:59UTC start_audit attribution verified; leave8af1b3f4 unchanged.
