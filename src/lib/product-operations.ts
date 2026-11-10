@@ -11,6 +11,7 @@ export const PRODUCT_FLAGS = [
   "safe_file_archival",
   "canonical_recovery",
   "admin_failed_signins",
+  "call_requests",
 ] as const;
 export const productFlagDefaultOn = (_name: string) => false;
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
