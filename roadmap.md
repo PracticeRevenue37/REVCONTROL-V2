@@ -1,5 +1,7 @@
 # Latest release request
 
+- [ ] Aliza16:20 corrected order: held QA SQL remains unapplied; wait latest backup timestamp+SQLgo for QA first. Then supply combined deleted_at/financial RESTRICT/ledger identity/90daysetting SQL list with exact rollback/postchecks.12:59UTC start_audit attribution verified; leave8af1b3f4 unchanged.
+
 - [x] Aliza Nov10 16:13 approved continuation: v1 preserved204/204;30case/timebounded offline runner+attempt/chunk cost checkpoints+singleflight tested;10FP reviewed(9mod25overlap);fresh summaryv2PASS1/1.815passed/9skipped;changedlint/buildOK. Noactivation/publish/switch/SQL. docs/TIER2_CONTINUATION_RESULT_2026-11-10.md.
 - [ ] Aliza continuation blockers: authorizedv4creation needs previouslyheld stepup SQL guard/exactundo/separateSQLgo + genuineadmin verification;v4full204 unrun. Exact204procedure/code gate lacks independent expected labels. summary_prompt_tests absent: standaloneproposal/undo prepared, trusted recording requiresSQLgo. No background work left running.
 
