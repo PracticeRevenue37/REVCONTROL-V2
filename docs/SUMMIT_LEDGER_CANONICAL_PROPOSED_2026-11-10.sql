@@ -109,7 +109,7 @@ INSERT INTO public.summit_ledger_reset_snapshot (org_id, source_kind, source_id,
   SELECT org_id, 'recovery_event', id::text, to_jsonb(e) FROM public.recovery_events e WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DELETE FROM public.recovery_events WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DELETE FROM public.recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-SELECT public.recovery_sync_run('24eb812e-258a-49d1-a6d2-bb57d7566deb');  -- latest published Summit run (6 Nov)
+SELECT public.recovery_sync_run('0f97dcc0-5cfe-46bc-bf2c-06de8bb5227a');  -- run behind the latest published Summit report (6 Nov)
 INSERT INTO public.audit_log (actor_id, org_id, action, entity, entity_id)
   VALUES (null, '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd', 'summit_ledger_reset_rebuild', 'recovery_ledger', null);
 COMMIT;
@@ -117,8 +117,8 @@ COMMIT;
 -- ===== Part C: republish test (always rolled back) =====
 BEGIN;
 CREATE TEMP TABLE before_cnt AS SELECT count(*) n, sum(identified_amount) a FROM recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-SELECT public.recovery_sync_run('24eb812e-258a-49d1-a6d2-bb57d7566deb');
-SELECT public.recovery_sync_run('65c8d892-f67d-4bba-93b8-b383f2b15cbd');  -- older published run, must also add 0 lines
+SELECT public.recovery_sync_run('0f97dcc0-5cfe-46bc-bf2c-06de8bb5227a');
+SELECT public.recovery_sync_run('a23b2346-c723-49d8-9dce-9e23a576b8a2');  -- run behind the 4 Nov published report, must also add 0 lines
 SELECT b.n before_lines, (SELECT count(*) FROM recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd') after_lines,
        CASE WHEN b.n = (SELECT count(*) FROM recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd') THEN 'PASS' ELSE 'FAIL' END
 FROM before_cnt b;
