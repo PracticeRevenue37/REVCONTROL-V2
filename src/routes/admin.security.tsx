@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { useAsync } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
 import { Loadable } from "@/components/ui";
+import { FailedSignIns } from "@/components/admin/FailedSignIns";
 
 type ErrRow = { at: string; source: string; fn: string; code: string; org_id: string | null };
 function ServerErrors() {
@@ -97,6 +98,7 @@ function SecurityCenter() {
         <ShieldCheck />
       </div>
       <ServerErrors />
+      <FailedSignIns />
       <section className="control-panel">
         <h2>Security event monitoring not connected</h2>
         <p className="control-caption mt-3">
