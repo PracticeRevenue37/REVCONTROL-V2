@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 const LIMIT = 5;
@@ -51,7 +52,7 @@ export const Route = createFileRoute("/api/signup-check")({
         }
         const ipHash = await sha256(`${salt}:${ip}`);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const db = supabaseAdmin as unknown as { from: (t: string) => any };
+        const db = supabaseAdmin as unknown as SupabaseClient;
         const since = new Date(Date.now() - WINDOW_MS).toISOString();
         const { count, error } = await db
           .from("signup_attempts")

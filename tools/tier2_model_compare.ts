@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { passes, score, type Review } from "./ai_regression_score";
 import { DEFAULT_ANTHROPIC_MODEL } from "../src/backend/fns/_shared/ai-models";
 
+type SyntheticEncounter = { id: string; note: string; billed_lines: { cpt: string }[] };
+
 const key = process.env.ANTHROPIC_API_KEY ?? "",
   promptFile = process.env.PROMPT_FILE ?? "";
 if (!key || !promptFile) {
@@ -26,7 +28,7 @@ const models = (process.env.MODELS ?? DEFAULT_ANTHROPIC_MODEL)
   .map((m) => m.trim())
   .filter(Boolean);
 
-const userMessage = (e: any) =>
+const userMessage = (e: SyntheticEncounter) =>
   [
     `Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
     `Billed lines: ${JSON.stringify(e.billed_lines)}`,
@@ -38,7 +40,10 @@ const userMessage = (e: any) =>
     ">>>",
   ].join("\n");
 
-async function review(model: string, e: any): Promise<{ review: Review | null; error?: string }> {
+async function review(
+  model: string,
+  e: SyntheticEncounter,
+): Promise<{ review: Review | null; error?: string }> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -61,8 +66,8 @@ async function review(model: string, e: any): Promise<{ review: Review | null; e
     }
     if (!r.ok) return { review: null, error: `HTTP ${r.status}` }; // status only; never echo the body
     const text = ((await r.json()).content ?? [])
-      .filter((c: any) => c.type === "text")
-      .map((c: any) => c.text)
+      .filter((c: { type: string; text: string }) => c.type === "text")
+      .map((c: { type: string; text: string }) => c.text)
       .join("");
     const m = text.match(/\{[\s\S]*\}/);
     try {
@@ -79,7 +84,8 @@ for (const model of models) {
   const cases = [];
   for (const e of set.encounters) {
     const billedEm =
-      e.billed_lines.map((l: any) => l.cpt).find((c: string) => /^992\d\d$/.test(c)) ?? null;
+      e.billed_lines.map((l: { cpt: string }) => l.cpt).find((c: string) => /^992\d\d$/.test(c)) ??
+      null;
     const { review: rv, error } = await review(model, e);
     if (error) console.log(`  ${model} ${e.claim_number}: ${error}`);
     cases.push({ expected: e.expected, billedEm, review: rv });

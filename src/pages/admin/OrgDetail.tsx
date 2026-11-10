@@ -38,7 +38,23 @@ import {
 } from "@/components/ui";
 
 type Detail = {
-  org: Record<string, any>;
+  org: {
+    name: string;
+    is_test: boolean;
+    lead_status: string;
+    created_at: string;
+    crm_lead_id: string | null;
+    specialty: string | null;
+    provider_count: number;
+    pm_system: string | null;
+    group_npi: string | null;
+    timezone: string | null;
+    contact_consent: boolean;
+    contact_consent_at: string | null;
+    utm: Record<string, string> | null;
+    is_client: boolean;
+    plan: string;
+  };
   owner: { name: string; email: string; phone: string } | null;
   baa: { version: string; signer: string; title: string; signed_at: string; ip: string | null }[];
   providers: { id: string; name: string; npi: string; specialty: string }[];

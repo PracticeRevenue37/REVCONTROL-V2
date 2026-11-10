@@ -48,7 +48,11 @@ import {
   type WindowKey,
 } from "@/lib/admin/control-center";
 
-async function request(body: { action: string; code?: string; kind?: string }): Promise<any> {
+async function request(body: {
+  action: string;
+  code?: string;
+  kind?: string;
+}): Promise<ControlData> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Sign in required");
   const res = await fetch("/api/public/admin-control", {
