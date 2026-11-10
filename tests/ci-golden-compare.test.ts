@@ -64,7 +64,12 @@ function observations(): GoldenObservations {
       },
       specialty: { biopsy_primary_codes: 8, premalignant_destruction: 5 },
     },
-    underpaidLines: Array.from({ length: 130 }, (_, i) => ({ id: `line-${i}`, payer: "Blue Cross", cpt: i % 2 ? "99214" : "11102", dos: "2026-03-01" })),
+    underpaidLines: Array.from({ length: 130 }, (_, i) => ({
+      id: `line-${i}`,
+      payer: "Blue Cross",
+      cpt: i % 2 ? "99214" : "11102",
+      dos: "2026-03-01",
+    })),
     plantedClaims: {
       derm_two_primary_biopsies: Array.from({ length: 8 }, (_, i) => `CLM${501401 + i}`),
       derm_17004_with_17000: Array.from({ length: 5 }, (_, i) => `CLM${501409 + i}`),
@@ -131,15 +136,29 @@ describe("CI golden failure gates", () => {
   });
   it("rejects an unobserved future numeric array field", () => {
     const changed = { ...golden, new_results: [42] };
-    expect(compareGolden(fixture(), changed, golden.totals, observations()).find((r) => r.metric === "new_results.0")?.pass).toBe(false);
+    expect(
+      compareGolden(fixture(), changed, golden.totals, observations()).find(
+        (r) => r.metric === "new_results.0",
+      )?.pass,
+    ).toBe(false);
   });
-  for (const [field, value] of [["payer", "Medicare"], ["cpt", "99213"], ["dos", "2026-02-28"]] as const) {
+  for (const [field, value] of [
+    ["payer", "Medicare"],
+    ["cpt", "99213"],
+    ["dos", "2026-02-28"],
+  ] as const) {
     it(`rejects incorrect underpayment ${field}`, () => {
       const observed = observations();
       const line = observed.underpaidLines?.[0];
       if (!line) throw new Error("Missing fixture line");
       line[field] = value;
-      expect(compareGolden(fixture(), golden, golden.totals, observed).find((r) => r.metric === `underpayment.${field === "dos" ? "from_dos" : field === "cpt" ? "cpts" : field}`)?.pass).toBe(false);
+      expect(
+        compareGolden(fixture(), golden, golden.totals, observed).find(
+          (r) =>
+            r.metric ===
+            `underpayment.${field === "dos" ? "from_dos" : field === "cpt" ? "cpts" : field}`,
+        )?.pass,
+      ).toBe(false);
     });
   }
   for (const key of Object.keys(golden.planted_claim_ids)) {
@@ -148,17 +167,29 @@ describe("CI golden failure gates", () => {
       const claims = observed.plantedClaims?.[key];
       if (!claims) throw new Error("Missing fixture claims");
       claims[0] = "CLM999999";
-      expect(compareGolden(fixture(), golden, golden.totals, observed).find((r) => r.metric === `planted_claim_ids.${key}`)?.pass).toBe(false);
+      expect(
+        compareGolden(fixture(), golden, golden.totals, observed).find(
+          (r) => r.metric === `planted_claim_ids.${key}`,
+        )?.pass,
+      ).toBe(false);
     });
   }
   it("rejects recoverable denials above denied dollars", () => {
     const payload = fixture();
     payload.denials.recoverable_usd = 50528;
-    expect(compareGolden(payload, golden, golden.totals, observations()).find((r) => r.metric === "recoverable_denials_bounds")?.pass).toBe(false);
+    expect(
+      compareGolden(payload, golden, golden.totals, observations()).find(
+        (r) => r.metric === "recoverable_denials_bounds",
+      )?.pass,
+    ).toBe(false);
   });
   it("rejects inconsistent approved change-note values", () => {
     const changed = structuredClone(golden);
     changed.change_notes[1].to = 25;
-    expect(compareGolden(fixture(), changed, golden.totals, observations()).find((r) => r.metric === "change_notes.1.to.value")?.pass).toBe(false);
+    expect(
+      compareGolden(fixture(), changed, golden.totals, observations()).find(
+        (r) => r.metric === "change_notes.1.to.value",
+      )?.pass,
+    ).toBe(false);
   });
 });

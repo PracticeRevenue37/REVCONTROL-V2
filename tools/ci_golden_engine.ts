@@ -166,7 +166,16 @@ const observed: GoldenObservations = {
   engines: Object.fromEntries(metrics.map((m) => [m.engine, m.metrics])),
 };
 // Independent synthetic source membership; never modify engines to add evidence.
-const membership = JSON.parse(execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", `
+const membership = JSON.parse(
+  execFileSync(
+    "psql",
+    [
+      dbUrl,
+      "-X",
+      "-A",
+      "-t",
+      "-c",
+      `
 with l as (select l.*, c.claim_number from public.v_audit_lines l
  join public.claims c on c.id=l.claim_id where l.org_id='${orgId}'::uuid),
 duplicate_groups as (select patient_hash,provider_id,cpt,dos,
@@ -190,7 +199,11 @@ select jsonb_build_object(
  'duplicates',(select coalesce(jsonb_agg(distinct l.claim_number),'[]') from l join duplicate_groups d
  on l.patient_hash=d.patient_hash and l.provider_id=d.provider_id and l.cpt=d.cpt and l.dos=d.dos
  and array_to_string(array(select unnest(l.modifiers) order by 1),',')=d.mods where l.claim_number<>d.original)))
-`], { encoding: "utf8" }).trim());
+`,
+    ],
+    { encoding: "utf8" },
+  ).trim(),
+);
 observed.underpaidLines = membership.underpaidLines;
 observed.plantedClaims = membership.plantedClaims;
 const results = compareGolden(payload, golden, counts, observed);

@@ -143,36 +143,84 @@ export function compareGolden(
     results.push({ metric, actual: value, expected, pass });
   const paid = observed?.underpaidLines;
   const cpts = at(golden, "underpayment", "cpts");
-  check("underpayment.source_line_count", paid?.length, at(golden, "underpayment", "underpaid_lines"),
-    !!paid && paid.length === at(golden, "underpayment", "underpaid_lines") && new Set(paid.map((l) => l.id)).size === paid.length);
-  check("underpayment.payer", paid?.map((l) => l.payer), at(golden, "underpayment", "payer"),
-    !!paid?.length && paid.every((l) => l.payer === at(golden, "underpayment", "payer")));
-  check("underpayment.cpts", paid?.map((l) => l.cpt), cpts,
-    !!paid?.length && Array.isArray(cpts) && paid.every((l) => cpts.includes(l.cpt)) && cpts.every((cpt) => paid.some((l) => l.cpt === cpt)));
+  check(
+    "underpayment.source_line_count",
+    paid?.length,
+    at(golden, "underpayment", "underpaid_lines"),
+    !!paid &&
+      paid.length === at(golden, "underpayment", "underpaid_lines") &&
+      new Set(paid.map((l) => l.id)).size === paid.length,
+  );
+  check(
+    "underpayment.payer",
+    paid?.map((l) => l.payer),
+    at(golden, "underpayment", "payer"),
+    !!paid?.length && paid.every((l) => l.payer === at(golden, "underpayment", "payer")),
+  );
+  check(
+    "underpayment.cpts",
+    paid?.map((l) => l.cpt),
+    cpts,
+    !!paid?.length &&
+      Array.isArray(cpts) &&
+      paid.every((l) => cpts.includes(l.cpt)) &&
+      cpts.every((cpt) => paid.some((l) => l.cpt === cpt)),
+  );
   const from = at(golden, "underpayment", "from_dos");
-  check("underpayment.from_dos", paid?.map((l) => l.dos), from,
-    typeof from === "string" && !!paid?.length && paid.every((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.dos) && l.dos >= from));
+  check(
+    "underpayment.from_dos",
+    paid?.map((l) => l.dos),
+    from,
+    typeof from === "string" &&
+      !!paid?.length &&
+      paid.every((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.dos) && l.dos >= from),
+  );
   for (const [key, range] of Object.entries(record(at(golden, "planted_claim_ids")))) {
     const match = typeof range === "string" ? /^(CLM)(\d+)-(?:CLM)(\d+)$/.exec(range) : null;
-    const start = Number(match?.[2]), end = Number(match?.[3]);
-    const expected = match && end >= start && end - start < 10000
-      ? Array.from({ length: end - start + 1 }, (_, i) => `${match[1]}${start + i}`) : [];
+    const start = Number(match?.[2]),
+      end = Number(match?.[3]);
+    const expected =
+      match && end >= start && end - start < 10000
+        ? Array.from({ length: end - start + 1 }, (_, i) => `${match[1]}${start + i}`)
+        : [];
     const actual = observed?.plantedClaims?.[key];
-    check(`planted_claim_ids.${key}`, actual, expected,
-      !!actual && expected.length > 0 && actual.length === expected.length && new Set(actual).size === actual.length && expected.every((id) => actual.includes(id)));
+    check(
+      `planted_claim_ids.${key}`,
+      actual,
+      expected,
+      !!actual &&
+        expected.length > 0 &&
+        actual.length === expected.length &&
+        new Set(actual).size === actual.length &&
+        expected.every((id) => actual.includes(id)),
+    );
   }
   const recoverable = at(payload, "denials", "recoverable_usd");
   const denied = rows(at(payload, "denials", "by_payer")).map((r) => r.denied_usd);
   const deniedTotal = denied.reduce<number>((sum, value) => sum + Number(value), 0);
-  check("recoverable_denials_bounds", recoverable, `0..${deniedTotal}`,
-    typeof recoverable === "number" && Number.isFinite(recoverable) && denied.length > 0 && denied.every((v) => typeof v === "number" && Number.isFinite(v)) && recoverable >= 0 && recoverable <= deniedTotal);
+  check(
+    "recoverable_denials_bounds",
+    recoverable,
+    `0..${deniedTotal}`,
+    typeof recoverable === "number" &&
+      Number.isFinite(recoverable) &&
+      denied.length > 0 &&
+      denied.every((v) => typeof v === "number" && Number.isFinite(v)) &&
+      recoverable >= 0 &&
+      recoverable <= deniedTotal,
+  );
   rows(at(golden, "change_notes")).forEach((note, i) => {
     if (note.to === undefined || typeof note.field !== "string") return;
     const current = at(golden, ...note.field.split("."));
     const leaves = typeof note.to === "number" ? { value: note.to } : record(note.to);
     for (const [key, value] of Object.entries(leaves)) {
       const expected = typeof note.to === "number" ? current : record(current)[key];
-      check(`change_notes.${i}.to.${key}`, value, expected, typeof value === "number" && value === expected);
+      check(
+        `change_notes.${i}.to.${key}`,
+        value,
+        expected,
+        typeof value === "number" && value === expected,
+      );
     }
   });
   return results;
