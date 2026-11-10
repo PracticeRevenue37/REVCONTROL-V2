@@ -3,7 +3,6 @@ import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
-import { configuredRetentionDays, RETENTION_DAYS } from "@/lib/retention";
 import {
   Alert,
   Badge,
@@ -41,7 +40,6 @@ export default function EngineSettings() {
         title="Engine settings"
         subtitle="Changes apply to the next audit run and are written to the audit log"
       />
-      <RetentionSetting />
       <Tabs
         active={tab}
         onChange={setTab}
@@ -236,54 +234,11 @@ function WinRates() {
   );
 }
 
-function RetentionSetting() {
-  const state = useAsync(async () => {
-    const { data, error } = await supabase
-      .from("engine_settings")
-      .select("value")
-      .eq("key", "retention.days_after_release")
-      .maybeSingle();
-    if (error) throw error;
-    return configuredRetentionDays(data?.value);
-  }, []);
-  const [days, setDays] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const save = async () => {
-    setMessage(
-      "The 90-day policy needs approved SQL and a reviewed dry-run before it can be saved.",
-    );
-  };
-  return (
-    <Card title="Data retention">
-      <div className="flex flex-wrap items-end gap-3">
-        <label>
-          Days after report release
-          <Input
-            type="number"
-            min={1}
-            max={3650}
-            value={days ?? String(state.data ?? RETENTION_DAYS)}
-            disabled
-            onChange={(e) => setDays(e.target.value)}
-          />
-        </label>
-        <Button onClick={save}>Review retention period</Button>
-      </div>
-      <p className="text-sm">
-        Approved policy: {RETENTION_DAYS} days. Current configuration:{" "}
-        {state.data == null ? "unavailable" : `${state.data} days`}. Automatic deletion is paused in
-        this preview to protect financial history.
-      </p>
-      {message && <Alert kind="info">{message}</Alert>}
-    </Card>
-  );
-}
-
 function Settings() {
   const s = useAsync(async () => {
     const { data, error } = await supabase.from("engine_settings").select("*").order("key");
     if (error) throw error;
-    return data as Setting[];
+    return (data as Setting[]).filter((row) => row.key !== "retention.days_after_release");
   }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
