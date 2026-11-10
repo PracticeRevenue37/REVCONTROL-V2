@@ -345,24 +345,24 @@ export function buildRcmReport(
     nar?.source === "unavailable"
       ? [{ kind: "text", value: "AI summary unavailable" }]
       : nar?.paragraphs?.length
-      ? [
-          ...(nar.source === "template"
-            ? [{ kind: "text", value: "AI summary unavailable" } as RcmBlock]
-            : []),
-          ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
-          ...(nar.next_steps?.length
-            ? [
-                { kind: "heading", value: "Next steps" } as RcmBlock,
-                ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t })),
-              ]
-            : []),
-        ]
-      : [
-          {
-            kind: "text",
-            value: `This audit identified **Estimate ${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.`,
-          },
-        ],
+        ? [
+            ...(nar.source === "template"
+              ? [{ kind: "text", value: "AI summary unavailable" } as RcmBlock]
+              : []),
+            ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
+            ...(nar.next_steps?.length
+              ? [
+                  { kind: "heading", value: "Next steps" } as RcmBlock,
+                  ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t })),
+                ]
+              : []),
+          ]
+        : [
+            {
+              kind: "text",
+              value: `This audit identified **Estimate ${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.`,
+            },
+          ],
   );
 
   // 7. A/R snapshot (Tier 1) or provider scorecards (Tier 2)
@@ -469,16 +469,14 @@ export function buildRcmReport(
   const compF = findings.filter(
     (f) => f.direction === "compliance" || ["exclusion", "enrollment"].includes(f.engine),
   );
-  compF
-    .slice(0, 6)
-    .forEach((f) =>
-      comp.push({
-        kind: "callout",
-        value: `${cap(f.severity)}: ${f.title}`,
-        detail: f.detail ?? f.fix ?? "",
-        tone: f.severity === "high" || f.severity === "critical" ? "flag" : "info",
-      }),
-    );
+  compF.slice(0, 6).forEach((f) =>
+    comp.push({
+      kind: "callout",
+      value: `${cap(f.severity)}: ${f.title}`,
+      detail: f.detail ?? f.fix ?? "",
+      tone: f.severity === "high" || f.severity === "critical" ? "flag" : "info",
+    }),
+  );
   comp.push(
     { kind: "heading", value: "Exclusion screening (OIG / SAM)" },
     {
@@ -563,15 +561,13 @@ export function buildRcmReport(
     "Who needs to do what",
     (Object.keys(roles) as Role[]).flatMap((r) => [
       { kind: "heading", value: ROLE_LABEL[r] } as RcmBlock,
-      ...roles[r]
-        .slice(0, 4)
-        .map((a, i): RcmBlock => ({
-          kind: "recommendation",
-          number: String(i + 1),
-          value: a.title,
-          detail: a.detail,
-          timing: a.timing,
-        })),
+      ...roles[r].slice(0, 4).map((a, i): RcmBlock => ({
+        kind: "recommendation",
+        number: String(i + 1),
+        value: a.title,
+        detail: a.detail,
+        timing: a.timing,
+      })),
     ]),
   );
 
