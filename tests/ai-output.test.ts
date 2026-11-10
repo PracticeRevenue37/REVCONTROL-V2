@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { chartOutputSchema, narrativeOutputSchema, aiFailureCode } from "../src/lib/ai-output";
+import {
+  chartOutputSchema,
+  narrativeOutputSchema,
+  aiFailureCode,
+  chartOutputWithRepair,
+} from "../src/lib/ai-output";
 
 const valid = {
   encounter_id: "synthetic-encounter",
@@ -12,6 +17,44 @@ const valid = {
   needs_human_attention: false,
 };
 describe("strict AI output boundary", () => {
+  it("accepts valid output without a repair call", async () => {
+    const calls: boolean[] = [];
+    const result = await chartOutputWithRepair(async (repair) => {
+      calls.push(repair);
+      return JSON.stringify(valid);
+    }, valid.encounter_id);
+    expect(result).toEqual(valid);
+    expect(calls).toEqual([false]);
+  });
+  it("repairs invalid JSON exactly once", async () => {
+    const calls: boolean[] = [];
+    const result = await chartOutputWithRepair(async (repair) => {
+      calls.push(repair);
+      return repair ? JSON.stringify(valid) : "not JSON";
+    }, valid.encounter_id);
+    expect(result).toEqual(valid);
+    expect(calls).toEqual([false, true]);
+  });
+  it("rejects mismatched encounter identity after one repair", async () => {
+    const calls: boolean[] = [];
+    await expect(
+      chartOutputWithRepair(async (repair) => {
+        calls.push(repair);
+        return JSON.stringify({ ...valid, encounter_id: "another-encounter" });
+      }, valid.encounter_id),
+    ).rejects.toThrow("SCHEMA_INVALID");
+    expect(calls).toEqual([false, true]);
+  });
+  it("does not repair transport or disclosure failures", async () => {
+    const calls: boolean[] = [];
+    await expect(
+      chartOutputWithRepair(async (repair) => {
+        calls.push(repair);
+        throw new Error("DISCLOSURE_BLOCKED");
+      }, valid.encounter_id),
+    ).rejects.toThrow("DISCLOSURE_BLOCKED");
+    expect(calls).toEqual([false]);
+  });
   it("accepts the existing empty-review DTO", () => {
     expect(chartOutputSchema.safeParse(valid).success).toBe(true);
   });

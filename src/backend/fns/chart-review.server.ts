@@ -6,7 +6,13 @@ import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.se
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
-import { AI_DATA_POLICY, aiFailureCode, chartOutputSchema } from "@/lib/ai-output";
+import {
+  AI_DATA_POLICY,
+  aiFailureCode,
+  chartOutputSchema,
+  CHART_JSON_INSTRUCTIONS,
+  chartOutputWithRepair,
+} from "@/lib/ai-output";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -130,7 +136,7 @@ async function callClaude(
     model,
     max_tokens: 3000,
     temperature: 0,
-    system: `${system}\n\n${AI_DATA_POLICY}`,
+    system: `${system}\n\n${AI_DATA_POLICY}\n\n${CHART_JSON_INSTRUCTIONS}`,
     messages: [{ role: "user", content: user }],
   };
   let res = await fetch(
@@ -219,27 +225,28 @@ async function reviewEncounter(
     lastError = "";
   if (apiKey && prompt && model && note) {
     const signal = AbortSignal.timeout(120000);
-    for (let attempt = 0; attempt < 2 && !valid; attempt++) {
-      // invalid output retried once (PRD 9.3)
-      try {
-        const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey, signal);
+    try {
+      result = await chartOutputWithRepair(async (repair) => {
+        const user = buildUserMessage(ctx, note);
+        const r = await callClaude(
+          prompt.body,
+          repair
+            ? `${user}\nThe previous response failed schema validation. Re-evaluate the same data and return a complete schema-valid JSON object with the exact encounter_id.`
+            : user,
+          model,
+          apiKey,
+          signal,
+        );
         usage = {
           input: (usage.input ?? 0) + (r.usage.input_tokens ?? 0),
           output: (usage.output ?? 0) + (r.usage.output_tokens ?? 0),
         };
         latency += r.latency;
-        result = JSON.parse(r.text.trim());
-        const errs = validateReview(result);
-        valid = errs.length === 0;
-        if (!valid) lastError = "SCHEMA_INVALID";
-      } catch (e) {
-        lastError = aiFailureCode(e);
-        if (
-          signal.aborted ||
-          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)
-        )
-          break;
-      }
+        return r.text;
+      }, encounterId);
+      valid = true;
+    } catch (error) {
+      lastError = aiFailureCode(error);
     }
   } else lastError = !apiKey ? "NO_KEY" : !prompt ? "NO_ACTIVE_PROMPT" : "NO_NOTE";
 
