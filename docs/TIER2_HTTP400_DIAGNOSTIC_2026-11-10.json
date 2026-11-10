@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "error": {
+    "type": "invalid_request_error",
+    "message": "`temperature` is deprecated for this model."
+  },
+  "request_parameter_names": [
+    "model",
+    "max_tokens",
+    "temperature",
+    "system",
+    "messages"
+  ],
+  "diagnostic": "Fresh synthetic diagnostic; original response body was not retained"
+}
