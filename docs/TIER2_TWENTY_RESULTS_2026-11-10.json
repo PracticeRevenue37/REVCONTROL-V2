@@ -2085,8 +2085,605 @@
       "duration_ms": 9189.215724999958,
       "input_tokens": 3178,
       "output_tokens": 1123
+    },
+    {
+      "version": 2,
+      "index": 12,
+      "review": {
+        "encounter_id": "synthetic-twenty-13",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Skin disorder, unspecified: localized skin concern remains nonspecific after today’s evaluation; no more specific diagnosis established."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Time statement mentions \"record review\" but no specific data reviewed, tests ordered, or independent historian documented."
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": "Discussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care instructions and follow-up. No prescription management or other risk documented."
+            },
+            "overall": "straightforward (MDM not used; does not clearly support 99213 on its own)"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.65,
+          "rationale": "Time method: \"Total physician time on the date of service: 25 minutes\" meets the 20+ minute threshold for 99213 and below 30 for 99214. The note states the total excludes time on separately billed procedures. MDM alone would not clearly reach low. The documentation is generic with no specific problem, location or findings, which lowers confidence."
+        },
+        "procedure_review": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Actinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles.",
+            "confidence": 0.95,
+            "rationale": "First premalignant lesion destroyed by cryotherapy; 1 unit of 17000."
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match",
+            "evidence": "4 additional distinct actinic keratoses (right temple, left cheek, right cheek and scalp) destroyed with liquid nitrogen... Together with the separately listed first lesion, five actinic keratoses were treated; each site was counted once.",
+            "confidence": 0.95,
+            "rationale": "Five total lesions (2-14 range): 17000 for first plus 17003 x4 for lesions 2-5. Units match."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L989",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Skin disorder, unspecified: localized skin concern remains nonspecific after today’s evaluation; no more specific diagnosis established.",
+            "confidence": 0.7
+          },
+          {
+            "billed_icd10": "L570",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000",
+              "17003"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Actinic keratosis on the left temple destroyed with liquid nitrogen... 4 additional distinct actinic keratoses (right temple, left cheek, right cheek and scalp) destroyed",
+            "confidence": 0.95
+          }
+        ],
+        "modifier_review": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note documents an E/M for a separate skin concern, with time excluding the procedure and a different diagnosis (L98.9) from the procedure diagnosis (L57.0). Details of the separate problem are very generic, so support is moderate.",
+            "evidence": "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care... This total excludes staff time and all time spent on separately billed procedures.",
+            "confidence": 0.6
+          }
+        ],
+        "documentation_gaps": [
+          "The unspecified skin concern has no location, morphology, duration, symptoms or exam findings documented, so the separate E/M is hard to substantiate.",
+          "History and examination are generic (\"Focused examination was performed\") with no specific findings.",
+          "No MDM elements (data reviewed, risk, management decisions) are documented, so the code rests on time alone.",
+          "The time statement lists activities generically; the \"record review\" is not specified."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": true
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 15363.773744000006,
+      "input_tokens": 3575,
+      "output_tokens": 2169
+    },
+    {
+      "version": 2,
+      "index": 13,
+      "review": {
+        "encounter_id": "synthetic-twenty-14",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Acne vulgaris: facial comedones and inflammatory papules; treatment preferences reviewed. (Severity, stability and progression are not documented, so the level is not clearly higher than low.)"
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": "No tests ordered or reviewed and no independent historian are documented. 'record review' appears only in the time statement and is not specific."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Discussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care instructions and follow-up. (No prescription drug management is documented.)"
+            },
+            "overall": "low (MDM is not the basis for the code; the level is supported by time)"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.85,
+          "rationale": "Total physician time of 25 minutes on the date of service meets the 20+ minute threshold for 99213 and falls short of 30 minutes for 99214. The note says the time excludes separately billed procedure time: 'This total excludes staff time and all time spent on separately billed procedures.' MDM is at most low, which also supports 99213."
+        },
+        "procedure_review": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw cycles. ... No other benign lesions destroyed.",
+            "confidence": 0.92,
+            "rationale": "17110 covers destruction of benign lesions other than skin tags or cutaneous vascular proliferative lesions, up to 14 lesions. One wart was destroyed by cryotherapy, so one unit is supported."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Acne vulgaris: facial comedones and inflammatory papules; treatment preferences reviewed.",
+            "confidence": 0.9
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": null,
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy",
+            "confidence": 0.85
+          }
+        ],
+        "modifier_review": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The E/M addresses acne vulgaris, a problem separate from the wart treated by the procedure. The note states the work was beyond routine pre- and post-procedure care. The diagnoses are different, and the time excludes procedure time.",
+            "evidence": "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "Acne severity, extent, current therapy and response are not documented.",
+          "No specific treatment, prescription or medication decision for the acne is named. 'Treatment alternatives' is generic.",
+          "The examination is described only as 'Focused examination was performed' with no detail on the wart site.",
+          "The note does not say that the wart was evaluated separately from the acne visit. The E/M focuses on acne only, which is appropriate.",
+          "The note gives no lesion size or location detail beyond 'right hand'. This is sufficient for 17110 but sparse."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": false
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 13369.861138999986,
+      "input_tokens": 3436,
+      "output_tokens": 1815
+    },
+    {
+      "version": 2,
+      "index": 14,
+      "review": {
+        "encounter_id": "synthetic-twenty-15",
+        "em_review": {
+          "billed_code": "99212",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Skin disorder, unspecified: localized skin concern remains nonspecific after today's evaluation; no more specific diagnosis established."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "Record review is mentioned only within the time statement (\"This included record review, history and examination...\"). No specific tests or external notes are documented."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "Reviewed skin-care instructions and follow-up. No prescription drug management or procedures are documented."
+            },
+            "overall": "straightforward (MDM supports 99212 at most; time is the more favorable method)"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "The note states \"Total physician time on the date of service: 25 minutes.\" It also says the total excludes staff time and separately billed procedures. That meets the 20+ minute threshold for 99213 and is below the 30-minute threshold for 99214. The billed 99212 (10+ minutes) understates the documented time. MDM alone would support only 99212. The activities listed (record review, exam, counseling, care coordination, documentation) are countable physician activities. The time is a single total with no breakdown, so confidence is reduced somewhat."
+        },
+        "procedure_review": [],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99212",
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Skin disorder, unspecified: localized skin concern remains nonspecific after today's evaluation; no more specific diagnosis established.",
+            "confidence": 0.7
+          }
+        ],
+        "modifier_review": [],
+        "documentation_gaps": [
+          "No lesion location, morphology, size or duration is documented, so the clinical picture is vague.",
+          "Examination findings are not described (\"Focused examination was performed; findings and concerns were discussed\").",
+          "The time statement gives no breakdown of activities, and the specific records reviewed are not named.",
+          "No treatment, medication or test is specified, even though \"treatment alternatives\" were discussed.",
+          "The ICD-10 code L98.9 is nonspecific. A location or symptom-based code could be used if the findings were documented."
+        ],
+        "overall_variance": "undercode",
+        "needs_human_attention": false
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 9283.205499999982,
+      "input_tokens": 3195,
+      "output_tokens": 1287
+    },
+    {
+      "version": 2,
+      "index": 15,
+      "review": {
+        "encounter_id": "synthetic-twenty-16",
+        "em_review": null,
+        "procedure_review": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Tangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. ... Tangential tissue sample removed with a blade; hemostasis achieved with aluminum chloride. ... No additional biopsy performed.",
+            "confidence": 0.95,
+            "rationale": "A single tangential (shave) skin biopsy of one lesion is documented with a specimen sent to pathology, so 11102 x1 is supported. Add-on 11103 is not applicable because only one lesion was biopsied."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "D485",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11102"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Tangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. ... Specimen sent to pathology, labeled by site.",
+            "confidence": 0.7
+          }
+        ],
+        "modifier_review": [],
+        "documentation_gaps": [
+          "No pathology result is documented, so D48.5 (neoplasm of uncertain behavior of skin) is not supported at the time of the note. Under ICD-10-CM guidelines, D48.5 requires a histologic determination of uncertain behavior. Before the result, D49.2 (unspecified behavior) or a sign/symptom code is appropriate. Recode once the pathology report is available.",
+          "The note does not describe the lesion's clinical features (for example asymmetry, color change or size change) or the indication for biopsy beyond 'changing pigmented lesion'.",
+          "The note has no explicit statement of the clinical suspicion or differential diagnosis."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": true
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 8963.544484999962,
+      "input_tokens": 3134,
+      "output_tokens": 1145
+    },
+    {
+      "version": 2,
+      "index": 16,
+      "review": {
+        "encounter_id": "synthetic-twenty-17",
+        "em_review": null,
+        "procedure_review": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Actinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles.",
+            "confidence": 0.93,
+            "rationale": "Destruction of a single premalignant lesion (actinic keratosis) by cryosurgery is documented, supporting 17000 x1. Only one lesion is documented, so 17003/17004 do not apply. Lesion count is explicit (one lesion, left temple)."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Actinic keratosis on the left temple destroyed with liquid nitrogen, two freeze-thaw cycles.",
+            "confidence": 0.92
+          }
+        ],
+        "modifier_review": [],
+        "documentation_gaps": [
+          "Consent and aftercare are documented, but the note does not give lesion size. Size is not required for 17000.",
+          "The note does not describe pre-procedure lesion characteristics. This is a minor gap."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": false
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 6194.163798999973,
+      "input_tokens": 3052,
+      "output_tokens": 609
+    },
+    {
+      "version": 2,
+      "index": 17,
+      "review": {
+        "encounter_id": "synthetic-twenty-18",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Benign melanocytic nevi of trunk: symmetric stable pigmented lesions without bleeding or change."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "No tests ordered or independent review documented; 'record review' is mentioned only within the time statement without detail."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "Reviewed skin-care instructions and follow-up. Return in 6 weeks or sooner for change, bleeding, infection or worsening symptoms. No prescription management or other risk is documented for the nevi."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": "MDM would support only straightforward (99212), because the nevi are stable and minor and have no data or risk. The time method supports 99213 instead. The note states 'Total physician time on the date of service: 25 minutes' and that it 'excludes staff time and all time spent on separately billed procedures.' That meets the 20+ minute threshold for 99213. The note also documents that the nevus was evaluated separately from the wart destruction: 'The skin concern described above was evaluated and managed independently of the procedure.' The time statement is generic and boilerplate-like, so confidence is reduced. Modifier 25 is required on 99213 because 17110 has a 10-day global period, and it was not billed."
+        },
+        "procedure_review": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw cycles. ... No other benign lesions destroyed.",
+            "confidence": 0.9,
+            "rationale": "17110 covers destruction of benign lesions other than skin tags or cutaneous vascular proliferative lesions, up to 14 lesions. One wart was destroyed, so one unit is appropriate. Consent and aftercare are documented."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "D225",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Benign melanocytic nevi of trunk: symmetric stable pigmented lesions without bleeding or change.",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "B079",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": null,
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy",
+            "confidence": 0.75
+          }
+        ],
+        "modifier_review": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note documents a significant, separately identifiable E/M of the nevi on the same day as the 17110 procedure. 17110 has a 10-day global period, so modifier 25 is required but was not billed. Without it the E/M is likely to be denied or bundled.",
+            "evidence": "The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care",
+            "confidence": 0.8
+          }
+        ],
+        "documentation_gaps": [
+          "Modifier 25 is missing from 99213 on the claim, even though the note supports a separate E/M.",
+          "The nevus evaluation is minimal. The note has no lesion count, no dermoscopy or ABCDE detail, and no explicit plan such as observation or biopsy.",
+          "The time statement is generic and does not itemize the activities related to the nevi.",
+          "The assessment and plan is generic and does not address the nevi or the wart specifically.",
+          "The wart type (common, plantar and so on) is not specified, so B07.9 remains unspecified."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": true
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 15983.552662999951,
+      "input_tokens": 3432,
+      "output_tokens": 2226
+    },
+    {
+      "version": 2,
+      "index": 18,
+      "review": {
+        "encounter_id": "synthetic-twenty-19",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Seborrheic keratosis: waxy stuck-on benign lesions; no suspicious change."
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": "No tests ordered or reviewed and no independent historian are documented; 'record review' is mentioned only within the time statement and is not specified."
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": "Discussed the condition, expected course, treatment alternatives and warning symptoms. Reviewed skin-care instructions and follow-up."
+            },
+            "overall": "straightforward (supports 99212 by MDM)"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": "MDM alone supports only straightforward (99212). Documented total time of 25 minutes on the date of service meets the 99213 threshold (20+ minutes): 'Total physician time on the date of service: 25 minutes.' The time statement excludes staff time and separately billed procedures. The level is supported by time, but the provider signature and authentication are blank. An unauthenticated note may not support payment until it is signed or attested. Confidence is lowered for that reason."
+        },
+        "procedure_review": [],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L821",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Seborrheic keratosis: waxy stuck-on benign lesions; no suspicious change.",
+            "confidence": 0.85
+          }
+        ],
+        "modifier_review": [],
+        "documentation_gaps": [
+          "Provider signature and authentication timestamp are blank, so the note is unauthenticated.",
+          "The note has no lesion location, number or size, and no documented rationale for the visit.",
+          "The note does not say what 'record review' consisted of or which treatment alternatives were discussed.",
+          "The note does not name the clinician or credentials.",
+          "The assessment is generic and templated, which weakens the case for the medical necessity of a 25-minute visit for a benign, untreated lesion."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": true
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 9555.661989999993,
+      "input_tokens": 3183,
+      "output_tokens": 1198
+    },
+    {
+      "version": 2,
+      "index": 19,
+      "review": {
+        "encounter_id": "synthetic-twenty-20",
+        "em_review": null,
+        "procedure_review": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Tangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. Tangential tissue sample removed with a blade; hemostasis achieved with aluminum chloride. Specimen sent to pathology, labeled by site. No additional biopsy performed.",
+            "confidence": 0.95,
+            "rationale": "A single tangential (shave) skin biopsy of one lesion is documented, which matches 11102 for the first lesion at 1 unit. No add-on 11103 is supported because no additional biopsy was performed. Hemostasis and local anesthesia are included in the procedure."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "D485",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "D49.2",
+            "evidence": "Tangential (shave) biopsy of one changing pigmented lesion, left forearm, 6 mm. Specimen sent to pathology, labeled by site.",
+            "confidence": 0.75
+          }
+        ],
+        "modifier_review": [],
+        "documentation_gaps": [
+          "No pathology result or histologic diagnosis is documented. D48.5 (neoplasm of uncertain behavior of skin) requires histologic confirmation of uncertain behavior. The note describes only a 'changing pigmented lesion', which supports D49.2 (unspecified behavior) at the time of the biopsy. Another option is to hold the claim until pathology is back and then code the confirmed diagnosis.",
+          "The clinical indication for the biopsy is described only as 'changing', with no dermoscopic or morphologic details such as asymmetry, border or color change.",
+          "The lesion is documented as left forearm only, with no laterality or site-specific diagnosis code linked."
+        ],
+        "overall_variance": "match",
+        "needs_human_attention": true
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 8462.73090700002,
+      "input_tokens": 3140,
+      "output_tokens": 1107
     }
   ],
-  "results": [],
-  "summary": null
+  "results": [
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "completed": 20,
+      "em_pct": 76.47058823529412,
+      "procedure_pct": 100,
+      "em_total": 17,
+      "procedure_total": 11,
+      "failed_cases": 0,
+      "em": "13/17",
+      "procedures": "11/11",
+      "procedure_units_correct": 11,
+      "procedure_units_total": 11,
+      "procedure_units_pct": 100,
+      "passed": false,
+      "invalid_outputs": 0,
+      "repairs": 0,
+      "input_tokens": 54793,
+      "output_tokens": 14955,
+      "cost_usd": null,
+      "p95_ms": 26170.22056099998
+    },
+    {
+      "version": 2,
+      "model": "claude-sonnet-5-5",
+      "completed": 20,
+      "em_pct": 100,
+      "procedure_pct": 100,
+      "em_total": 17,
+      "procedure_total": 11,
+      "failed_cases": 0,
+      "em": "17/17",
+      "procedures": "11/11",
+      "procedure_units_correct": 11,
+      "procedure_units_total": 11,
+      "procedure_units_pct": 100,
+      "passed": true,
+      "invalid_outputs": 0,
+      "repairs": 0,
+      "input_tokens": 65325,
+      "output_tokens": 28405,
+      "cost_usd": null,
+      "p95_ms": 15971.36531199998
+    }
+  ],
+  "summary": {
+    "version": 2,
+    "prompt_id": "2a50287d-4d96-4643-8a8d-c7b5ca56a193",
+    "checked_cases": 1,
+    "failed_cases": 1,
+    "usage": {
+      "input_tokens": 581,
+      "output_tokens": 550
+    },
+    "duration_ms": 5024.36453099997,
+    "recorded": false,
+    "recording_blocker": "SUMMARY_TEST_TABLE_MISSING",
+    "output": {
+      "paragraphs": [
+        "The audit found a total revenue opportunity of $1,000 for Synthetic TEST practice. The larger share, $600, comes from underpayments, which are claims where a payer paid less than the amount it should have. The remaining $400 comes from aged accounts receivable (A/R), meaning money billed to payers or patients that has gone unpaid for a long time. Reviewing the underpaid claims first would address the biggest area.",
+        "Overall revenue cycle health shows room for improvement. Days in A/R, the average time it takes to collect payment, is 45. The net collection rate, the share of collectible money actually received, is 80%. A/R over 90 days is 20%, which means a fifth of outstanding balances are getting old and harder to collect. The denial rate for Synthetic payer is 10%, meaning about one in ten claims from that payer is being rejected and may need rework or appeal.",
+        "The audit also produced compliance screening results: 1 high-priority item and 2 medium-priority items. These are flags that deserve a closer look, not confirmed problems. They are not overpayments, they do not mean money is owed, and they are not included in the $1,000 opportunity. A qualified reviewer should look at each item to decide whether any action is needed, starting with the high-priority one."
+      ],
+      "next_steps": [
+        "Review the underpaid claims worth $600 and request corrected payments from the payers.",
+        "Work the aged A/R balances worth $400, starting with accounts over 90 days, and look into the 10% denial rate with Synthetic payer.",
+        "Have a qualified reviewer examine the 1 high and 2 medium compliance screening items, beginning with the high-priority one."
+      ]
+    }
+  }
 }
