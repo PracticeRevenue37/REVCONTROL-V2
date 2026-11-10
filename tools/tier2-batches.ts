@@ -18,12 +18,13 @@ export function mixedCaseOrder(cases: { expected: Record<string, boolean> }[], s
       [group[i], group[j]] = [group[j], group[i]];
     }
   }
-  const order: number[] = [];
-  while (order.length < cases.length) {
-    for (const group of groups.values()) {
-      const index = group.pop();
-      if (index !== undefined) order.push(index);
+  const batches = Array.from({ length: Math.ceil(cases.length / comparisonBatchSize) }, () => [] as number[]);
+  for (const group of groups.values()) {
+    for (const index of group) {
+      const eligible = batches.filter((batch) => batch.length < comparisonBatchSize);
+      const smallest = eligible.reduce((a, b) => a.length <= b.length ? a : b);
+      smallest.push(index);
     }
   }
-  return order;
+  return batches.flat();
 }
