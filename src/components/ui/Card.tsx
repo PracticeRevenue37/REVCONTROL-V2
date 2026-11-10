@@ -35,13 +35,21 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  stacked = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  stacked?: boolean;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div
+      className={
+        stacked
+          ? "mb-6 flex flex-col items-start gap-4"
+          : "mb-6 flex flex-wrap items-end justify-between gap-4"
+      }
+    >
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}

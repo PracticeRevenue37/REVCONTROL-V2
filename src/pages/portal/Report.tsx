@@ -221,6 +221,7 @@ export default function Report() {
               {pdf.copy}
               <div className={pdf.printing ? "no-print" : undefined}>
                 <PageHeader
+                  stacked
                   title={
                     run.tier === 1
                       ? "Revenue audit report"
