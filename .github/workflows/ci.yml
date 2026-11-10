@@ -30,7 +30,7 @@ jobs:
       - name: Lint (files changed in this pull request)
         run: |
           files=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.ts' '*.tsx' | grep -v 'routeTree.gen' || true)
-          if [ -n "$files" ]; then bunx eslint --rule 'prettier/prettier: off' $files; else echo "No changed source files."; fi
+          if [ -n "$files" ]; then bunx eslint $files; else echo "No changed source files."; fi
       - name: Unit tests (parsers, insights, report builder and the rest)
         run: |
           bunx vitest run --exclude tests/parsers.test.ts --exclude tests/engine_golden.test.ts --exclude tests/no-client-run-audit.test.ts
