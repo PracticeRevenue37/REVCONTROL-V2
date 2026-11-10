@@ -1,6 +1,6 @@
 # Latest release request
 
-- [ ] Aliza16:38 approved preparation: metadata-onlyuploads16:29–16:34count; realuploadsON reason+freshMFA+BAA/legalcheckboxes,OFFskipschecklist;allsetting/flagchange structuredhashlogging+adminalerts;unappliedSQL/undo beforeapply;exactcurrentledgerundo+reset_idfix forreview. Noapplication/publication.
+- [ ] Aliza16:38 preparation PARTIAL: storage0objects; opening/reasonUI andglobalreviewedcallers;SQL/undoUNAPPLIED;currentledgerreviewundo/reset_idfixsaved.815pass/9skip,lint/buildOK. Blockers: otherconfigurationwriters/ControlCenter/staging/overturnreasonboundary, operationboundproof, safevalueallowlist, DB/inbox/ledgerrehearsal acceptance. DoNOTapplyproposaluntilcovered. docs/ADMIN_CHANGE_PREPARATION_REVIEW_2026-11-10.md. Noapplication/publication.
 
 - [ ] Authoritative16:34 order — ALL waiting, plan approval only:1 exact-current ledger undo+steps2–4(Maria pending/no release);2 heldQA SQL;3 combinedSQL for review;4 reviewed Summit-only golden-input cleanup;5 user reupload/audit;6 rolled-back rehearsal for approval. LiveuploadswitchON blocksMainexecution. Week1exit:category-level reconciliation shown and repeat sync adds0lines, not equality of totals.
 
