@@ -866,6 +866,89 @@
       "duration_ms": 17990.572585999995,
       "input_tokens": 2960,
       "output_tokens": 1023
+    },
+    {
+      "version": 1,
+      "index": 13,
+      "review": {
+        "encounter_id": "synthetic-twenty-14",
+        "em_review": {
+          "billed_code": "99213",
+          "method_used": "time",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "One stable chronic condition: 'Acne vulgaris: facial comedones and inflammatory papules'"
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "No documentation of data review, independent interpretation, or ordering of tests."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "'treatment preferences reviewed' and 'Discussed the condition, expected course, treatment alternatives' suggests prescription drug management."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": 25,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.92,
+          "rationale": "The note explicitly states 'Total physician time on the date of service: 25 minutes. This included record review, history and examination, individualized counseling on the skin condition, shared treatment planning, follow-up coordination and same-day documentation. This total excludes staff time and all time spent on separately billed procedures.' 25 minutes of total time on the date of service does not meet the 20-minute threshold for 99213 (which requires 20-29 minutes) but does not reach the 30-minute threshold for 99214 (which requires 30-39 minutes). However, 2021 AMA E/M guidelines state that 99213 requires 20 minutes and 99214 requires 30 minutes. 25 minutes falls in the 99213 range (20-29 minutes). Re-examining: 99212=10-19, 99213=20-29, 99214=30-39, 99215=40+. The documented 25 minutes supports 99213. By MDM, problems are low (one stable chronic condition), data is minimal, and risk is low (prescription management). This yields low MDM = 99213. However, reviewing the time more carefully: the note states 25 minutes which is ≥20 and <30, supporting 99213. But the 2021 guidelines allow selecting the code based on time when time is in the midpoint or beyond. 25 minutes: 99213 typical time is often listed as 20-29 min. Actually, per 2021 CPT: 99212=10-19min, 99213=20-29min, 99214=30-39min, 99215=40+min. 25 minutes supports 99213. Wait, I need to recheck: AMA 2021 lists 99213 as 20-29 minutes, 99214 as 30-39 minutes. So 25 minutes = 99213. But some references list the minimum threshold: 99213≥20, 99214≥30. Under this, 25 minutes would support 99213. The billed code matches. Variance = match. Let me reconsider the typical time values from CPT 2021: The typical times are midpoints used for reference, but the actual rule is that you select the code when time is closest to the typical time OR meets/exceeds the threshold. CPT 2021 for established: 99212=10-19, 99213=20-29, 99214=30-39, 99215=40+. 25 minutes falls within 20-29, supporting 99213. Variance=match."
+        },
+        "procedure_review": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy, two freeze-thaw cycles. Consent obtained after discussion of pain, blistering, pigment change and recurrence. Aftercare provided. No other benign lesions destroyed.",
+            "confidence": 0.98,
+            "rationale": "CPT 17110 is for destruction of benign or premalignant lesions other than skin tags or cutaneous vascular lesions, up to 14 lesions. The documentation clearly states one wart was destroyed with cryotherapy. One lesion = 1 unit of 17110. Supported."
+          }
+        ],
+        "diagnosis_review": [
+          {
+            "billed_icd10": "L700",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Acne vulgaris: facial comedones and inflammatory papules",
+            "confidence": 0.95
+          },
+          {
+            "billed_icd10": "B079",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": null,
+            "evidence": "One symptomatic viral wart on the right hand was destroyed with liquid-nitrogen cryotherapy",
+            "confidence": 0.95
+          }
+        ],
+        "modifier_review": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note explicitly documents a separately identifiable E/M service: 'The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below.' The E/M addressed acne vulgaris (L700) while the procedure addressed a viral wart (B079), different diagnoses and different anatomic sites.",
+            "evidence": "Separate evaluation: The skin concern described above was evaluated and managed independently of the procedure. This work went beyond routine pre-procedure and post-procedure care; its assessment, counseling and follow-up plan are separate from the lesion treatment below. Total physician time on the date of service: 25 minutes... This total excludes staff time and all time spent on separately billed procedures.",
+            "confidence": 0.97
+          }
+        ],
+        "documentation_gaps": [],
+        "overall_variance": "match",
+        "needs_human_attention": false
+      },
+      "failure": null,
+      "repaired": false,
+      "duration_ms": 28148.933395,
+      "input_tokens": 2855,
+      "output_tokens": 1438
     }
   ],
   "results": [],
