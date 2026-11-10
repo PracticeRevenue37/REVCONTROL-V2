@@ -949,7 +949,10 @@ function aiValue(d: ControlData) {
 function aiCaption(d: ControlData) {
   if (!d.ai) return "AI monitoring unavailable";
   if (d.ai.status === "not_configured")
-    return "Claude API key not set · chart review and summaries use fallbacks";
+    return "Claude API key not set · chart review and summaries unavailable";
+  const latest = d.ai.events?.[0];
+  if (latest?.connectionTest)
+    return `Connection test ${when(latest.at)} · ${latest.ok ? "accepted" : "failed"} · chart quality not verified`;
   return `Last success ${when(d.ai.lastSuccess)}${d.ai.status === "error" ? ` · last error ${when(d.ai.lastError)}` : ""} · chart review + narrative`;
 }
 function jobValue(d: ControlData) {

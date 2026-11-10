@@ -21,16 +21,25 @@ export function aiConnectionMessage(code: string): string {
     "Anthropic could not complete the test. Check its service status before testing again."
   );
 }
+/** Connection checks prove connectivity, not chart-review accuracy. */
+export function aiOutcome(row: { action: string; at: string | null }) {
+  if (!row.at || !Number.isFinite(Date.parse(row.at))) return null;
+  if (/^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action))
+    return { at: row.at, ok: row.action.split(":")[2] === "ok", connectionTest: false };
+  if (row.action.startsWith("admin_ai_connection_test:"))
+    return { at: row.at, ok: row.action === "admin_ai_connection_test:OK", connectionTest: true };
+  return null;
+}
 /** Configuration is not connectivity; only completed direct-AI outcomes count. */
 export function directAiStatus(
   configured: boolean,
-  events: { at: string; ok: boolean }[] | null,
+  events: { at: string; ok: boolean; connectionTest?: boolean }[] | null,
   errors = 0,
 ) {
   if (!configured) return "not_configured" as const;
   if (events === null) return "unavailable" as const;
-  if (errors > 0) return "error" as const;
   const latest = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  if (errors > 0 && !latest?.connectionTest) return "error" as const;
   if (!latest) return "no_calls" as const;
   return latest.ok ? ("connected" as const) : ("error" as const);
 }
