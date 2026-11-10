@@ -1,6 +1,7 @@
 # Current request
 
-- [ ] Nov10 14:07 approved20-note chart/summary acceptance: tinydirect5.5HTTP200,20PDFhashesverified;two-modelrunner/checkpoints/sharedschema+metrics tests. Summarytesttable absent;local summaryv2 evidence only, noactivation/publish. Finish results/recommendation and safe suite.
+- [x] Nov10 14:07 twenty-note runs complete: v1 E/M13/17(76.47%)FAIL, v2 17/17PASS; both procedures/units11/11,zeroinvalid/repairs. Summaryv2 local1casePASS afterchecker90boundarycorrection;notrecorded(tablemissing).779Vitest/4skip+6Bunpass,lint/buildOK. docs/TIER2_TWENTY_ACCEPTANCE_2026-11-10.md. Noactivation/SQL/switch/publish.
+- [ ] Summarytest persistence blocked missing approved schema/trustedrecording;full204candidateandgenuinecoder/stagingacceptance pending before promotion.20-notev2candidate recommended only;cost unavailable currentpriceverification.
 
 - [x] Aliza Nov10 13:54 formatting-only cleanup: managed asset ignores extended; one 548-file owned-source pass changed three CSS files with 3/3 equivalent parse trees. Fresh ESLint 0 formatting/46 other/52 warnings; source Prettier clean;775 Vitest pass/4 skip+6 Bun pass. Full current folder and risk inventory: docs/FORMATTING_RISK_INVENTORY_2026-11-10.md. No semantic fixes/database/switch/publication.
 
