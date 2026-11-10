@@ -25,7 +25,10 @@ export function attemptCost(attempts: Attempt[], price?: { input: number; output
   const known = attempts.filter((a) => a.usage_complete);
   return {
     known_token_usd: price
-      ? known.reduce((n, a) => n + (a.input_tokens * price.input + a.output_tokens * price.output) / 1e6, 0)
+      ? known.reduce(
+          (n, a) => n + (a.input_tokens * price.input + a.output_tokens * price.output) / 1e6,
+          0,
+        )
       : null,
     unknown_calls: attempts.filter((a) => !a.usage_complete && a.status !== "rejected").length,
   };
