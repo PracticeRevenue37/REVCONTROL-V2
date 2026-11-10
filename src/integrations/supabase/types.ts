@@ -2622,6 +2622,30 @@ export type Database = {
           },
         ]
       }
+      ledger_archive_20261110: {
+        Row: {
+          archived_at: string
+          org_id: string
+          snapshot: Json
+          source_id: string
+          source_kind: string
+        }
+        Insert: {
+          archived_at?: string
+          org_id: string
+          snapshot: Json
+          source_id: string
+          source_kind: string
+        }
+        Update: {
+          archived_at?: string
+          org_id?: string
+          snapshot?: Json
+          source_id?: string
+          source_kind?: string
+        }
+        Relationships: []
+      }
       locations: {
         Row: {
           address1: string | null
