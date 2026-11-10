@@ -12,3 +12,8 @@ create policy ref_em_benchmarks_read on public.ref_em_benchmarks for select to a
 create policy ref_hcpcs_read on public.ref_hcpcs for select to authenticated using (true);
 create policy ref_icd10_read on public.ref_icd10 for select to authenticated using (true);
 create policy ref_lcd_codes_read on public.ref_lcd_codes for select to authenticated using (true);
+
+-- Before-snapshot, run 8af1b3f4 (taken 10 Nov 2026 15:2x UTC, service read):
+--   44 findings; title|detail|fix_recommendation md5 0e3eade0fa499b383a88c0a02fc5af70
+--   report payload md5 e238a071ac2efa815becdacd1610d7cc
+-- After applying 0138, re-run the same query; both hashes must match.
