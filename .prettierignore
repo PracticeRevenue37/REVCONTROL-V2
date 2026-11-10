@@ -14,6 +14,8 @@ src/integrations/supabase/cron-auth.ts
 src/integrations/supabase/previewAuthStorage.ts
 src/integrations/supabase/types.ts
 .workspace/skills/**
+.agents/skills/**
+.claude/skills/**
 .oj-cache
 drizzle/migrations
 supabase-source/migrations

@@ -28,9 +28,16 @@ it("ignores only approved generated integrations and installed workspace assets"
     "src/integrations/supabase/previewAuthStorage.ts",
     "src/integrations/supabase/types.ts",
     ".workspace/skills/design-taste-frontend/assets/base.js",
+    ".agents/skills/example/assets/base.js",
+    ".claude/skills/example/assets/base.js",
   ];
   for (const path of ignored) expect(await eslint.isPathIgnored(path)).toBe(true);
-  for (const path of ["src/lib/api.ts", "src/backend/fns/run-audit.server.ts"])
+  for (const path of [
+    "src/lib/api.ts",
+    "src/backend/fns/run-audit.server.ts",
+    "supabase-source/functions/run-audit/index.ts",
+    "tests/engine_golden.test.ts",
+  ])
     expect(await eslint.isPathIgnored(path)).toBe(false);
 });
 
