@@ -1,8 +1,11 @@
 # Latest release request
 
+- [x] Nov10 15:57 UTC SQL go: reference lockdown applied live0137/source0138; 44 findings and report fingerprints unchanged, catalog checks pass. Backup export completed10:42UTC.
+- [ ] Ordered steps2–4 STOPPED: canonical rollback points to historical0041 function, not current restricted recovery function; exact-current rollback required before reset/upsert. Summit817/$46534.75 unchanged, Maria2pending, report unreleased. See docs/SQL_ORDERED_RESULT_2026-11-10.md. No site publication/switches.
+
 - [x] Compare compliance lists, request publication, rerun available tests, signed-out public/health/header checks; held report untouched. See docs/RELEASE_RESULT_2026-11-10.md.
 - [ ] Signed-in checks: Fiza will perform; no authenticated acceptance claimed.
-- [ ] Ledger reset/restore + canonical upsert + exclusion identity + zero-line republish: blocked by literal backup timestamp and incomplete reviewed SQL/rollback packages; no SQL applied.
+- [ ] Ledger reset/restore + canonical upsert + exclusion identity + zero-line republish: backup confirmed; stopped at step2 because rollback is not the current function. Reference lockdown applied; no financial SQL applied.
 - [ ] Nov5 LEIE original exception/URL/status: live row generic and runtime logs only last hour; historical evidence unavailable. No reload performed.
 
 # Current request
