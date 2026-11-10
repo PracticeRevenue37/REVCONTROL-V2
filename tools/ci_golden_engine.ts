@@ -165,6 +165,34 @@ const observed: GoldenObservations = {
   providerLines,
   engines: Object.fromEntries(metrics.map((m) => [m.engine, m.metrics])),
 };
+// Independent synthetic source membership; never modify engines to add evidence.
+const membership = JSON.parse(execFileSync("psql", [dbUrl, "-X", "-A", "-t", "-c", `
+with l as (select l.*, c.claim_number from public.v_audit_lines l
+ join public.claims c on c.id=l.claim_id where l.org_id='${orgId}'::uuid),
+duplicate_groups as (select patient_hash,provider_id,cpt,dos,
+ array_to_string(array(select unnest(modifiers) order by 1),',') mods,
+ min(claim_number) original from l where not(modifiers && array['76','77'])
+ group by patient_hash,provider_id,cpt,dos,array_to_string(array(select unnest(modifiers) order by 1),',')
+ having count(distinct claim_id)>1),
+biopsy as (select claim_id from l where cpt in ('11102','11104','11106') group by claim_id having count(*)>1),
+destruction as (select patient_hash,dos from l group by patient_hash,dos
+ having bool_or(cpt='17004') and bool_or(cpt in ('17000','17003'))),
+underpaid_ids as (select distinct coalesce(d->>'id',d#>>'{}') id
+ from public.findings f cross join lateral jsonb_array_elements(
+ coalesce(f.evidence->'line_detail',f.evidence->'line_ids','[]'::jsonb)) d
+ where f.run_id='${runId}'::uuid and f.org_id='${orgId}'::uuid and f.engine='underpayment')
+select jsonb_build_object(
+ 'underpaidLines',(select coalesce(jsonb_agg(jsonb_build_object('id',l.line_id,'payer',l.payer,'cpt',l.cpt,'dos',l.dos)),'[]') from l join underpaid_ids u on u.id=l.line_id::text),
+ 'plantedClaims',jsonb_build_object(
+ 'derm_two_primary_biopsies',(select coalesce(jsonb_agg(distinct claim_number),'[]') from l where claim_id in(select claim_id from biopsy)),
+ 'derm_17004_with_17000',(select coalesce(jsonb_agg(distinct l.claim_number),'[]') from l join destruction d using(patient_hash,dos)),
+ 'missing_dx',(select coalesce(jsonb_agg(distinct claim_number),'[]') from l where cardinality(icd10)=0),
+ 'duplicates',(select coalesce(jsonb_agg(distinct l.claim_number),'[]') from l join duplicate_groups d
+ on l.patient_hash=d.patient_hash and l.provider_id=d.provider_id and l.cpt=d.cpt and l.dos=d.dos
+ and array_to_string(array(select unnest(l.modifiers) order by 1),',')=d.mods where l.claim_number<>d.original)))
+`], { encoding: "utf8" }).trim());
+observed.underpaidLines = membership.underpaidLines;
+observed.plantedClaims = membership.plantedClaims;
 const results = compareGolden(payload, golden, counts, observed);
 for (const r of results)
   console.log(
