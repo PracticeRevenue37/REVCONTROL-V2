@@ -49,6 +49,7 @@ describe("Tier 2 chart notes inside a ZIP", () => {
     const b = pack["notes/ACCT100575_2025-10-09_CLM500003.txt"];
     expect(await inspectChartNote("ACCT100575_2025-10-09_CLM500003.txt", b)).toBe("TXT");
     expect(await extractNoteText("x.txt", b)).toContain("Audiometry performed 92557");
+    expect(await extractNoteText("x.txt", strToU8(`\uFEFF${NOTE}`))).toBe(NOTE);
   });
   it("accepts DOCX and extracts its text", async () => {
     const b = pack["ACCT100575_2025-10-09_CLM500131.docx"];
