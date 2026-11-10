@@ -1,0 +1,1781 @@
+{
+  "fixture_sha256": "0aabfaf3c7c99ff567cb9a275837aaf8da7219660c2bb3c28099e1fa15ea39f2",
+  "promotion": false,
+  "cases": [
+    {
+      "version": 1,
+      "index": 0,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 20632.021577,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 646,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 1,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20495.420639999997,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1183,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 2,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11594.605096,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 667,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 3,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18407.986663000003,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1055,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 4,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18058.542663999993,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2591,
+      "output_tokens": 998,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 5,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 17434.834910000005,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 935,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 6,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19607.963124,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2612,
+      "output_tokens": 979,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 7,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17751.342287999985,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1030,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 8,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10755.050458000012,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 592,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 9,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 9852.367177999986,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 551,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 10,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 21692.006022999994,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1149,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 11,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 17857.386755000014,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2637,
+      "output_tokens": 999,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 12,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 8835.769522999995,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 570,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 13,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 14325.245116000006,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 679,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 14,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 20223.814870000002,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2637,
+      "output_tokens": 1039,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 15,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18158.513735000015,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 1035,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 16,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19767.130930999992,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 897,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 17,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20436.722187999985,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1062,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 18,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10634.864417999983,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 602,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 19,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 19876.05759099999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1089,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 20,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10114.077070999949,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 579,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 21,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 19210.770765000023,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 1044,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 22,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 16492.899139999994,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1018,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 23,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20744.82482899999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1188,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 24,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18816.771485999983,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 999,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 25,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17208.591550000012,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 983,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 26,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15592.262744000007,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 941,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 27,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15339.969775000005,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 727,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 28,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 16321.688200999983,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2610,
+      "output_tokens": 901,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 29,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18614.821985000046,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1109,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 30,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 21376.904658000043,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2637,
+      "output_tokens": 1132,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 31,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19236.885586000048,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2637,
+      "output_tokens": 994,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 32,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11088.71254800004,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 619,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 33,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11355.26202699996,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 614,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 34,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17889.095432000002,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 971,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 35,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11513.48471999995,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 607,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 36,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 19573.322316000005,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1153,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 37,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20906.082509000087,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 1090,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 38,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18218.817879000097,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 985,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 39,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 24416.587071000016,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1279,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 40,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11303.46873600001,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 613,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 41,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18499.35584199999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 921,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 42,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15711.240763999987,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2591,
+      "output_tokens": 953,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 43,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13096.18891700008,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 677,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 44,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11940.620613000006,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 637,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 45,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13063.739683000022,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 670,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 46,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18785.802688000025,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1106,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 47,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 22513.620437999954,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1275,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 48,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15287.979209000012,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 926,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 49,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 25980.934730999987,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 1252,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 50,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20917.113603000063,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1155,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 51,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13356.90600399999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 673,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 52,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 16745.636516000028,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 961,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 53,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11027.132709000027,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 591,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 54,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18023.820484999917,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1001,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 55,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10021.454912999994,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 592,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 56,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 26521.999210000038,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1462,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 57,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13278.294533000095,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2612,
+      "output_tokens": 799,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 58,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 16731.317926999996,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1065,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 59,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 16003.673630000092,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 902,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 60,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13397.776852000039,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 688,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 61,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 23045.780406000093,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1326,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 62,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11966.468840999878,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 647,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 63,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 16268.068867000053,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 899,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 64,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17224.23949599988,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1172,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 65,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15539.442429000046,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 671,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 66,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10966.64722699998,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 593,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 67,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 10400.982159000123,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 585,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 68,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 30107.79430900002,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2664,
+      "output_tokens": 1547,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 69,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18845.234670999926,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1184,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 70,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19049.60750199994,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 1001,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 71,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18400.39729600004,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2564,
+      "output_tokens": 1019,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 72,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18415.209164000116,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1020,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 73,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 12952.92729500006,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 650,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 74,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 24391.284871000098,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1313,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 75,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 23805.02033500001,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1175,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 76,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 18391.257203999907,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2561,
+      "output_tokens": 901,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 77,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19952.264196000062,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2564,
+      "output_tokens": 1136,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 78,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17809.475761000067,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1049,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 79,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 12874.980027999962,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 680,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 80,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 24172.51693699998,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1282,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 81,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 12927.351836000104,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 652,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 82,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 19660.32505900017,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1087,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 83,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 9957.630396999884,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 576,
+      "usage_complete": true
+    },
+    {
+      "version": 1,
+      "index": 84,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 21413.31263699988,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1285,
+      "usage_complete": true
+    }
+  ],
+  "results": [
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "completed_cases": 85,
+      "status": "INCOMPLETE_EXECUTION_WINDOW",
+      "findings_completed_subset_only": {
+        "overcoded_em": {
+          "tp": 35,
+          "fp": 37,
+          "fn": 0,
+          "precision": 0.4861111111111111,
+          "recall": 1.0
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 37,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.9487179487179487
+        }
+      },
+      "invalid_after_repair": 0,
+      "failures": 0,
+      "input_tokens": 216285,
+      "output_tokens": 79059,
+      "recorded_token_usd": 1.83474,
+      "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "p95_ms": 24391.284871000098
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "completed_cases": 0,
+      "status": "INCOMPLETE_EXECUTION_WINDOW",
+      "findings_completed_subset_only": {
+        "overcoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "invalid_after_repair": 0,
+      "failures": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "recorded_token_usd": 0.0,
+      "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "p95_ms": null
+    }
+  ],
+  "interruption": "Execution window ended; runner terminated. One in-flight request may have been billed but is not recorded. Do not blindly replay it. No promotion."
+}
