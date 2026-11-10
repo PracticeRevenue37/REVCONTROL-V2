@@ -549,7 +549,7 @@ export function RcmReport({
             ))}
           </nav>
         </aside>
-        <main className="rcm-pages">
+        <div className="rcm-pages">
           <div className="rcm-mobile-toc no-print">
             <label htmlFor="rcm-section">CONTENTS</label>
             <select id="rcm-section" value={section} onChange={(e) => jump(e.target.value)}>
@@ -592,7 +592,7 @@ export function RcmReport({
               brand={brand}
             />
           ))}
-        </main>
+        </div>
       </div>
     </div>
   );
