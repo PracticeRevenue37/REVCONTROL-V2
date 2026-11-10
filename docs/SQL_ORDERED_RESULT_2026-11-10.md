@@ -32,6 +32,7 @@ The existing current-state archive has not been altered; the proposed second sna
 
 - Intended Vitest runner: 127 files passed, 784 tests passed, four skipped.
 - Bun parser/client-boundary suite: six passed, zero failed.
+- Python staging-guard suite: six passed; total 796 passed, four skipped. Migration mirror focused rerun: three passed; source mirror byte-identical.
 - Initial broad Vitest invocation attempted three Bun-only files and produced import errors; corrected intended runners passed. No application test assertion failed.
 - SQL catalog checks: rules admin-only; reference browser-policy count zero; fingerprint/count checks passed.
 - Full role matrix/fixed-date golden and authenticated UI acceptance remain unavailable without disposable staging; no equivalent pass claimed.

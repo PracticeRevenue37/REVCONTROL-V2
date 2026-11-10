@@ -5,7 +5,7 @@
 
 - [x] Compare compliance lists, request publication, rerun available tests, signed-out public/health/header checks; held report untouched. See docs/RELEASE_RESULT_2026-11-10.md.
 - [ ] Signed-in checks: Fiza will perform; no authenticated acceptance claimed.
-- [ ] Ledger reset/restore + canonical upsert + exclusion identity + zero-line republish: blocked by literal backup timestamp and incomplete reviewed SQL/rollback packages; no SQL applied.
+- [ ] Ledger reset/restore + canonical upsert + exclusion identity + zero-line republish: backup confirmed; stopped at step2 because rollback is not the current function. Reference lockdown applied; no financial SQL applied.
 - [ ] Nov5 LEIE original exception/URL/status: live row generic and runtime logs only last hour; historical evidence unavailable. No reload performed.
 
 # Current request
