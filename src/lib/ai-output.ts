@@ -79,6 +79,27 @@ export const narrativeOutputSchema = z
   })
   .strict();
 
+export const CHART_JSON_INSTRUCTIONS =
+  "Return exactly one JSON object satisfying this schema, without Markdown fences: " +
+  JSON.stringify(z.toJSONSchema(chartOutputSchema));
+
+/** Repair schema failures once; never echo invalid provider output into another request. */
+export async function chartOutputWithRepair(
+  call: (repair: boolean) => Promise<string>,
+  encounterId: string,
+) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const text = await call(attempt === 1);
+    try {
+      const result = chartOutputSchema.parse(JSON.parse(text.trim()));
+      if (result.encounter_id === encounterId) return result;
+    } catch (error) {
+      if (!(error instanceof SyntaxError || error instanceof z.ZodError)) throw error;
+    }
+  }
+  throw new z.ZodError([{ code: "custom", path: [], message: "SCHEMA_INVALID" }]);
+}
+
 /** Fixed codes only: provider bodies and exception messages never enter output metadata. */
 export function aiFailureCode(error: unknown) {
   if (!(error instanceof Error)) return "DEPENDENCY_UNAVAILABLE";
