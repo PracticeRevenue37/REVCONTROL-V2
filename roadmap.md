@@ -1,5 +1,5 @@
 # Latest release request
-- [ ] Distinct staff/practice sidebar icons, four section dividers, duplicate regression tests and synthetic desktop light/dark screenshots; no publication.
+- [x] Distinct staff/practice sidebar icons, four section dividers, duplicate regression tests and synthetic desktop light/dark screenshots; no publication. 811 Vitest + 6 Bun passed, 4 skipped; isolated database golden not run.
 
 - [ ] Aliza16:38 preparation PARTIAL: storage0objects; opening/reasonUI andglobalreviewedcallers;SQL/undoUNAPPLIED;currentledgerreviewundo/reset_idfixsaved.815pass/9skip,lint/buildOK. Blockers: otherconfigurationwriters/ControlCenter/staging/overturnreasonboundary, operationboundproof, safevalueallowlist, DB/inbox/ledgerrehearsal acceptance. DoNOTapplyproposaluntilcovered. docs/ADMIN_CHANGE_PREPARATION_REVIEW_2026-11-10.md. Noapplication/publication.
 
