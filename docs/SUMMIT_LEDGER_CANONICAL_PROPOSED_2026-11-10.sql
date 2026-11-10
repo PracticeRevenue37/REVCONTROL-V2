@@ -82,6 +82,14 @@ begin
   return n;  -- inserted + refreshed lines (not "new lines"); the republish test counts rows instead
 end $function$;
 -- Existing UNIQUE (org_id, source_key) is the key; no new index needed. Only Summit has ledger rows today (0 elsewhere).
+-- Snapshot table (the 20261110 archive only allows its original 820 rows, so a second table is needed):
+CREATE TABLE public.summit_ledger_reset_snapshot (
+  org_id uuid NOT NULL CHECK (org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'),
+  source_kind text NOT NULL CHECK (source_kind IN ('ledger','recovery_event')),
+  source_id text NOT NULL, snapshot jsonb NOT NULL, archived_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (source_kind, source_id));
+GRANT ALL ON public.summit_ledger_reset_snapshot TO service_role;
+ALTER TABLE public.summit_ledger_reset_snapshot ENABLE ROW LEVEL SECURITY;  -- no client policies: server only
 
 -- ===== Part B: Summit TEST data step (run_sql, one transaction) =====
 -- Guards match CURRENT live state: 817 lines / $46,534.75 / 4 events (ids 18,19,20,21).
@@ -94,18 +102,17 @@ DO $$ DECLARE o uuid := '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd'; BEGIN
      OR (SELECT array_agg(id ORDER BY id) FROM recovery_events WHERE org_id = o) <> ARRAY[18,19,20,21]::bigint[]
   THEN RAISE EXCEPTION 'SUMMIT_LIVE_STATE_CHANGED'; END IF;
 END $$;
--- Snapshot (separate tag; the original 820-row archive is untouched)
-INSERT INTO public.ledger_archive_20261110 (org_id, source_kind, source_id, snapshot)
-  SELECT org_id, 'ledger_reset2', id::text, to_jsonb(l) FROM public.recovery_ledger l WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
-INSERT INTO public.ledger_archive_20261110 (org_id, source_kind, source_id, snapshot)
-  SELECT org_id, 'event_reset2', id::text, to_jsonb(e) FROM public.recovery_events e WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+-- Snapshot into the new table; the original 820-row archive is untouched
+INSERT INTO public.summit_ledger_reset_snapshot (org_id, source_kind, source_id, snapshot)
+  SELECT org_id, 'ledger', id::text, to_jsonb(l) FROM public.recovery_ledger l WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
+INSERT INTO public.summit_ledger_reset_snapshot (org_id, source_kind, source_id, snapshot)
+  SELECT org_id, 'recovery_event', id::text, to_jsonb(e) FROM public.recovery_events e WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DELETE FROM public.recovery_events WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DELETE FROM public.recovery_ledger WHERE org_id = '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 SELECT public.recovery_sync_run('24eb812e-258a-49d1-a6d2-bb57d7566deb');  -- latest published Summit run (6 Nov)
 INSERT INTO public.audit_log (actor_id, org_id, action, entity, entity_id)
   VALUES (null, '5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd', 'summit_ledger_reset_rebuild', 'recovery_ledger', null);
 COMMIT;
--- Note: if ledger_archive_20261110.source_kind has a CHECK limiting values, this fails closed before any delete.
 
 -- ===== Part C: republish test (always rolled back) =====
 BEGIN;
