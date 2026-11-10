@@ -134,7 +134,8 @@ describe("report summary synthetic regression", () => {
     mocks.fetch.mockImplementation(
       async () => new Response("synthetic-private-provider-body", { status: 401 }),
     );
-    const result = await narrate(db() as never, payload);
+    const runId = "00000000-0000-4000-8000-000000000001";
+    const result = await narrate(db() as never, payload, runId);
     expect(result.source).toBe("unavailable");
     expect(result.next_steps).toEqual([]);
     expect(mocks.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
@@ -145,7 +146,7 @@ describe("report summary synthetic regression", () => {
       prompt_version: 1,
     });
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401");
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401", runId);
   });
   it("records rejected numeric output as failure, not HTTP success", async () => {
     mocks.fetch.mockImplementation(
@@ -166,6 +167,6 @@ describe("report summary synthetic regression", () => {
     } as never;
     expect((await narrate(db() as never, payload)).source).toBe("unavailable");
     expect(mocks.op).toHaveBeenCalledTimes(1);
-    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED");
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED", undefined);
   });
 });
