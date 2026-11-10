@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { disclosureViolation } from "../src/backend/fns/_shared/disclosure.server";
 describe("outbound disclosure rules", () => {
+  it.each(["synthetic@example.test", "(555) 123-4567", "123 Synthetic Street"])(
+    "blocks residual contact identifiers at the AI boundary: %s", (text) => {
+      expect(disclosureViolation(text, "ai")).toBe(true);
+    },
+  );
+  it("preserves clinical codes and redacted placeholders", () => {
+    expect(disclosureViolation("CPT 99213, 30 minutes; email: [REDACTED]", "ai")).toBe(false);
+  });
   it("blocks dollar details in emails", () =>
     expect(disclosureViolation("Recovered $1200", "email")).toBe(true));
   it("blocks PHI field names and DOB", () =>
