@@ -612,7 +612,7 @@ export async function handleAdminControl(req: Request) {
       refs?.map((r) => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
     security,
     health,
-    aiMetrics: recordedAiMetrics(reviews),
+    aiMetrics: recordedAiMetrics(reviews?.map((row) => ({ valid: row.valid === true, latency_ms: row.latency_ms })) ?? null),
     unavailable: [
       ...unavailable,
       "Storage error history",
