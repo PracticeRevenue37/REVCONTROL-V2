@@ -54,11 +54,16 @@ BEGIN
  SELECT org_id INTO o FROM public.audit_runs WHERE id=p_run;
  IF o IS NULL OR NOT(public.security_session_valid() AND public.can_see_phi(o))
  THEN RAISE EXCEPTION 'Forbidden' USING errcode='42501'; END IF;
- IF public.run_hold_reason(p_run) IS NOT NULL THEN RETURN NULL; END IF;
+ IF public.run_hold_reason(p_run) IS NOT NULL THEN RETURN jsonb_build_object('status','correcting'); END IF;
  SELECT * INTO r FROM public.reports WHERE run_id=p_run AND org_id=o
  AND published_at IS NOT NULL ORDER BY version DESC LIMIT 1;
- IF r.id IS NULL OR NOT public.report_release_visible(r.id) OR r.unpublished_at IS NOT NULL
- THEN RETURN NULL; END IF;
+ IF r.id IS NULL THEN
+  IF EXISTS(SELECT 1 FROM public.reports WHERE run_id=p_run AND hold_reason IS NOT NULL)
+  THEN RETURN jsonb_build_object('status','correcting'); END IF;
+  RETURN NULL;
+ END IF;
+ IF NOT public.report_release_visible(r.id) OR r.unpublished_at IS NOT NULL
+ THEN RETURN jsonb_build_object('status','correcting'); END IF;
  RETURN jsonb_build_object('id',r.id,'version',r.version,'template',to_jsonb(r)->>'template',
  'change_note',r.change_note,'findings_updated',r.findings_updated,'published_at',r.published_at,
  'unpublished_at',r.unpublished_at,'payload',CASE WHEN public.report_locked_for_caller(o)
