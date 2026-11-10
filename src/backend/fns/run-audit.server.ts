@@ -341,7 +341,13 @@ const FALLBACK_PROMPT = `You write the executive summary of a medical billing au
 Use ONLY the numbers in the JSON you are given; never calculate or invent numbers. Plain language, each paragraph under 150 words.
 Compliance items are screening results, never overpayments. Return JSON only: {"paragraphs": ["..."], "next_steps": ["...", "...", "..."]}`;
 
-async function callClaude(system: string, summary: Summary, apiKey: string, model: string, signal: AbortSignal) {
+async function callClaude(
+  system: string,
+  summary: Summary,
+  apiKey: string,
+  model: string,
+  signal: AbortSignal,
+) {
   const { AI_DATA_POLICY, narrativeOutputSchema } = await import("@/lib/ai-output");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
@@ -453,11 +459,20 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
       } catch (e) {
         const code = aiFailureCode(e);
         attempts.push({ ok: false, error: code });
-        if (signal.aborted || ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)) break;
+        if (
+          signal.aborted ||
+          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)
+        )
+          break;
       }
     }
   }
-  await recordOp("ai_narrative", false, attempts.at(-1)?.error ?? (attempts.length ? "NUMBER_CHECK_FAILED" : !apiKey ? "NO_KEY" : "NO_ACTIVE_PROMPT"));
+  await recordOp(
+    "ai_narrative",
+    false,
+    attempts.at(-1)?.error ??
+      (attempts.length ? "NUMBER_CHECK_FAILED" : !apiKey ? "NO_KEY" : "NO_ACTIVE_PROMPT"),
+  );
   return {
     paragraphs: [],
     next_steps: [],

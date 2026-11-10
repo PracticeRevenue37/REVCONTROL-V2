@@ -22,16 +22,40 @@ describe("strict AI output boundary", () => {
     expect(chartOutputSchema.safeParse({ ...valid, _checks: {} }).success).toBe(false);
   });
   it.each([NaN, Infinity, -0.1, 1.1])("rejects invalid confidence %s", (confidence) => {
-    expect(chartOutputSchema.safeParse({ ...valid, modifier_review: [{ cpt: "99213", modifier: "25", supported: true, reason: "Synthetic", evidence: "Synthetic", confidence }] }).success).toBe(false);
+    expect(
+      chartOutputSchema.safeParse({
+        ...valid,
+        modifier_review: [
+          {
+            cpt: "99213",
+            modifier: "25",
+            supported: true,
+            reason: "Synthetic",
+            evidence: "Synthetic",
+            confidence,
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
   it("does not coerce narrative objects into strings", () => {
-    expect(narrativeOutputSchema.safeParse({ paragraphs: [{}], next_steps: [] }).success).toBe(false);
+    expect(narrativeOutputSchema.safeParse({ paragraphs: [{}], next_steps: [] }).success).toBe(
+      false,
+    );
   });
   it("rejects extra narrative metadata", () => {
-    expect(narrativeOutputSchema.safeParse({ paragraphs: ["Synthetic"], next_steps: [], model: "injected" }).success).toBe(false);
+    expect(
+      narrativeOutputSchema.safeParse({
+        paragraphs: ["Synthetic"],
+        next_steps: [],
+        model: "injected",
+      }).success,
+    ).toBe(false);
   });
   it("never exports exception text", () => {
-    expect(aiFailureCode(new Error("synthetic-private-provider-body"))).toBe("DEPENDENCY_UNAVAILABLE");
+    expect(aiFailureCode(new Error("synthetic-private-provider-body"))).toBe(
+      "DEPENDENCY_UNAVAILABLE",
+    );
   });
   it("classifies a timeout by type", () => {
     expect(aiFailureCode(new DOMException("synthetic", "TimeoutError"))).toBe("TIMEOUT");

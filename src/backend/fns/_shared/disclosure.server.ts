@@ -24,11 +24,15 @@ export function disclosureViolation(
     )
   )
     return true;
-  if (channel === "ai" && (
-    /[\w.+-]+@[\w-]+\.[\w.]+/.test(plain) ||
-    /\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/.test(plain) ||
-    /\b\d{1,6}\s+(?:[A-Za-z0-9.]+\s){1,4}(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|court|ct|way|place|pl|circle|cir)\b/i.test(plain)
-  )) return true;
+  if (
+    channel === "ai" &&
+    (/[\w.+-]+@[\w-]+\.[\w.]+/.test(plain) ||
+      /\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/.test(plain) ||
+      /\b\d{1,6}\s+(?:[A-Za-z0-9.]+\s){1,4}(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|court|ct|way|place|pl|circle|cir)\b/i.test(
+        plain,
+      ))
+  )
+    return true;
   return channel === "email" && /[$€£]\s*\d|\b\d[\d,.]*\s*(?:USD|dollars)\b/i.test(plain);
 }
 export async function guardDisclosure(

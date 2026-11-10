@@ -395,7 +395,9 @@ export async function handleAdminControl(req: Request) {
     safe("Uploads", () =>
       rows(db, "files", "id,status,detected_type,created_at", "created_at", since),
     ),
-    safe("Chart review", () => rows(db, "ai_reviews", "id,valid,created_at,latency_ms", "created_at", since)),
+    safe("Chart review", () =>
+      rows(db, "ai_reviews", "id,valid,created_at,latency_ms", "created_at", since),
+    ),
     safe("Email delivery", () =>
       rows(db, "email_outbox", "id,status,error,created_at,sent_at", "created_at", since),
     ),
@@ -612,7 +614,9 @@ export async function handleAdminControl(req: Request) {
       refs?.map((r) => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
     security,
     health,
-    aiMetrics: recordedAiMetrics(reviews?.map((row) => ({ valid: row.valid === true, latency_ms: row.latency_ms })) ?? null),
+    aiMetrics: recordedAiMetrics(
+      reviews?.map((row) => ({ valid: row.valid === true, latency_ms: row.latency_ms })) ?? null,
+    ),
     unavailable: [
       ...unavailable,
       "Storage error history",

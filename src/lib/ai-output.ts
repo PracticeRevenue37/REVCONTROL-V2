@@ -56,7 +56,14 @@ export const chartOutputSchema = z
     ),
     modifier_review: bounded(
       z
-        .object({ cpt: text, modifier: text, supported: z.boolean(), reason: text, evidence: text, confidence })
+        .object({
+          cpt: text,
+          modifier: text,
+          supported: z.boolean(),
+          reason: text,
+          evidence: text,
+          confidence,
+        })
         .strict(),
     ),
     documentation_gaps: bounded(text),

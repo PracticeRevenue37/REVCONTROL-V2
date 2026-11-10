@@ -116,7 +116,13 @@ async function unknownCodes(db: SupabaseClient, r: any): Promise<string[]> {
 }
 
 // ---------- Claude call ----------
-async function callClaude(system: string, user: string, model: string, apiKey: string, signal: AbortSignal) {
+async function callClaude(
+  system: string,
+  user: string,
+  model: string,
+  apiKey: string,
+  signal: AbortSignal,
+) {
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
   const body: Record<string, unknown> = {
@@ -169,7 +175,13 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
 }
 
 export function buildUserMessage(ctx: any, note: string) {
-  return JSON.stringify({ facts: ctx.facts, billed_lines: ctx.billed_lines, ncci_edits: ctx.ncci_edits ?? [], encounter_id: ctx.encounter_id, chart_note: note });
+  return JSON.stringify({
+    facts: ctx.facts,
+    billed_lines: ctx.billed_lines,
+    ncci_edits: ctx.ncci_edits ?? [],
+    encounter_id: ctx.encounter_id,
+    chart_note: note,
+  });
 }
 
 async function reviewEncounter(
@@ -218,7 +230,11 @@ async function reviewEncounter(
         if (!valid) lastError = "SCHEMA_INVALID";
       } catch (e) {
         lastError = aiFailureCode(e);
-        if (signal.aborted || ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)) break;
+        if (
+          signal.aborted ||
+          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)
+        )
+          break;
       }
     }
   } else lastError = !apiKey ? "NO_KEY" : !prompt ? "NO_ACTIVE_PROMPT" : "NO_NOTE";
