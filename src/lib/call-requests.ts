@@ -12,7 +12,7 @@ const short = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .refine((s) => !/[\r\n\u0000]/.test(s), "Invalid characters");
+    .refine((s) => !/[\r\n]/.test(s) && !s.includes(String.fromCharCode(0)), "Invalid characters");
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const callRequestSchema = z
   .object({
