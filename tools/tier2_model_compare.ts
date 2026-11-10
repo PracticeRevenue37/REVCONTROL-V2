@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { detection, p95 } from "./chart-comparison-metrics";
 import { comparisonSeed, comparisonBatchSize, mixedCaseOrder } from "./tier2-batches";
+import { acquireComparisonLock, attemptCost, chunkCanStart, unresolvedAttempt, type Attempt } from "./tier2-chunks";
 import {
   comparisonPromptsSchema,
   regressionSetSchema,
@@ -73,6 +74,8 @@ const existing =
   process.env.RESUME_COMPARISON === "yes"
     ? (JSON.parse(readFileSync(outputPath, "utf8")) as {
         identity?: typeof identity;
+        attempts?: Attempt[];
+        chunks?: unknown[];
         cases: {
           version: number;
           index: number;
@@ -95,6 +98,8 @@ const result = {
   fixture_sha256: createHash("sha256").update(source).digest("hex"),
   promotion: false,
   cases: existing.cases,
+  attempts: "attempts" in existing ? existing.attempts ?? [] : [] as Attempt[],
+  chunks: "chunks" in existing ? existing.chunks ?? [] : [] as unknown[],
   results: [] as unknown[],
 };
 const checkpoint = () => {
@@ -104,6 +109,15 @@ const checkpoint = () => {
 const versions = (process.env.COMPARISON_VERSIONS ?? `1,${prompts[1].version}`)
   .split(",")
   .map(Number);
+const budgetMs = Number(process.env.CHUNK_BUDGET_MS ?? 570000);
+if (!Number.isFinite(budgetMs) || budgetMs < 250001 || budgetMs > 570000)
+  throw new Error("Chunk budget must reserve bounded original and repair calls, and stay below 570 seconds");
+const releaseLock = acquireComparisonLock(`${outputPath}.lock`);
+process.once("exit", releaseLock);
+const chunk = new Date().toISOString();
+const chunkStarted = performance.now();
+let chunkCompleted = 0;
+try {
 for (const prompt of prompts) {
   if (!versions.includes(prompt.version)) continue;
   if (prompt.version !== 1 && result.cases.filter((c) => c.version === 1).length !== 204)
@@ -111,6 +125,9 @@ for (const prompt of prompts) {
   for (let position = start; position < end; position++) {
     const index = order[position];
     if (result.cases.some((c) => c.version === prompt.version && c.index === index)) continue;
+    if (unresolvedAttempt(result.attempts, prompt.version, index))
+      throw new Error("Interrupted call outcome unknown; reconcile provider usage before a user-authorized repeat");
+    if (!chunkCanStart(chunkCompleted, performance.now() - chunkStarted, budgetMs)) break;
     const c = set.cases[index];
     const encounterId = `synthetic-${index + 1}`;
     let input = 0,
@@ -123,6 +140,10 @@ for (const prompt of prompts) {
     try {
       review = await chartOutputWithRepair(async (repair) => {
         repaired ||= repair;
+        const attempt: Attempt = { chunk, version: prompt.version, index, repair, status: "started", input_tokens: 0, output_tokens: 0, usage_complete: false };
+        result.attempts.push(attempt);
+        checkpoint();
+        try {
         const response = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           signal: AbortSignal.timeout(120000),
@@ -139,13 +160,28 @@ for (const prompt of prompts) {
             ),
           ),
         });
-        if (!response.ok) throw new Error(`HTTP_${response.status}`);
+        if (!response.ok) {
+          attempt.status = response.status >= 400 && response.status < 500 ? "rejected" : "unknown";
+          checkpoint();
+          throw new Error(`HTTP_${response.status}`);
+        }
         const data = providerResponse.parse(await response.json());
+        attempt.status = "received";
         if (data.usage) {
           input += data.usage.input_tokens;
           output += data.usage.output_tokens;
+          attempt.input_tokens = data.usage.input_tokens;
+          attempt.output_tokens = data.usage.output_tokens;
+          attempt.usage_complete = true;
         } else complete = false;
+        checkpoint();
         return chartToolText(data.content);
+        } catch (error) {
+          if (attempt.status === "started") attempt.status = "unknown";
+          if (!attempt.usage_complete && attempt.status !== "rejected") complete = false;
+          checkpoint();
+          throw error;
+        }
       }, encounterId);
     } catch (error) {
       failure = aiFailureCode(error);
@@ -173,6 +209,7 @@ for (const prompt of prompts) {
       overcoded_reason: review?.em_review?.rationale ?? null,
     });
     checkpoint();
+    chunkCompleted++;
     console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
     if ((position + 1) % comparisonBatchSize === 0 || position + 1 === end)
       console.log(
@@ -232,3 +269,7 @@ result.results = prompts.map((p) => {
 });
 checkpoint();
 console.log(JSON.stringify({ results: result.results }, null, 2));
+} finally {
+  result.chunks.push({ id: chunk, completed_cases: chunkCompleted, duration_ms: performance.now() - chunkStarted, versions: prompts.filter(p => versions.includes(p.version)).map(p => ({ version: p.version, model: p.model, ...attemptCost(result.attempts.filter(a => a.chunk === chunk && a.version === p.version), prices[p.model]) })) });
+  checkpoint();
+}
