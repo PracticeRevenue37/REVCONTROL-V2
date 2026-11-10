@@ -188,11 +188,12 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
  unnest(array['assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
    'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
    'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
-   'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates']) t;
+   'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates',
+   'ref_leie','ref_mpfs','ref_ncci_mue','ref_ncci_ptp','ref_carc_rarc','ref_em_benchmarks','ref_hcpcs','ref_icd10','ref_lcd_codes']) t;
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
    'ref_datasets','ref_icd10_release_codes','ref_icd10_releases','ref_reload_runs','ref_sam','security_events','tier2_cancel_reasons',
-   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits','summary_prompt_tests','leie_activation_approvals']) t;
+   'enterprise_accounts','enterprise_memberships','partner_brands','feature_flags','server_errors','summit_demo_batches','free_audit_fingerprints','free_audit_reviews','recovery_limits','summary_prompt_tests','leie_activation_approvals','specialty_rules','fix_templates']) t;
 -- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
 delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
 insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
