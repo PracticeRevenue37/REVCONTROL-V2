@@ -341,7 +341,7 @@ const FALLBACK_PROMPT = `You write the executive summary of a medical billing au
 Use ONLY the numbers in the JSON you are given; never calculate or invent numbers. Plain language, each paragraph under 150 words.
 Compliance items are screening results, never overpayments. Return JSON only: {"paragraphs": ["..."], "next_steps": ["...", "...", "..."]}`;
 
-async function callClaude(system: string, summary: Summary, apiKey: string, model: string) {
+async function callClaude(system: string, summary: Summary, apiKey: string, model: string, signal: AbortSignal) {
   const { AI_DATA_POLICY, narrativeOutputSchema } = await import("@/lib/ai-output");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
@@ -352,7 +352,6 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
     system: `${system}\n\n${AI_DATA_POLICY}`,
     messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }],
   };
-  const signal = AbortSignal.timeout(60000);
   let res = await fetch(
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
@@ -419,6 +418,7 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
   const model = prompt?.model;
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey && prompt && model) {
+    const signal = AbortSignal.timeout(60000);
     const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
       .map((n) => Math.round(n * 100) / 100)
       .sort((a, b) => a - b)
@@ -432,6 +432,7 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
           summary,
           apiKey,
           model,
+          signal,
         );
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
@@ -452,7 +453,7 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
       } catch (e) {
         const code = aiFailureCode(e);
         attempts.push({ ok: false, error: code });
-        if (["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)) break;
+        if (signal.aborted || ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)) break;
       }
     }
   }

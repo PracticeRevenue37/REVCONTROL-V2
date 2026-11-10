@@ -27,8 +27,6 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const VARIANCES = new Set(["match", "overcode", "undercode", "unsupported", "missing_code"]);
-
 // ---------- crypto ----------
 const decryptPhi = (v: string | null, keyId?: string | null) => decryptWithKey(v, keyId);
 
@@ -118,7 +116,7 @@ async function unknownCodes(db: SupabaseClient, r: any): Promise<string[]> {
 }
 
 // ---------- Claude call ----------
-async function callClaude(system: string, user: string, model: string, apiKey: string) {
+async function callClaude(system: string, user: string, model: string, apiKey: string, signal: AbortSignal) {
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
   const body: Record<string, unknown> = {
@@ -128,7 +126,6 @@ async function callClaude(system: string, user: string, model: string, apiKey: s
     system: `${system}\n\n${AI_DATA_POLICY}`,
     messages: [{ role: "user", content: user }],
   };
-  const signal = AbortSignal.timeout(120000);
   let res = await fetch(
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
@@ -205,10 +202,11 @@ async function reviewEncounter(
     latency = 0,
     lastError = "";
   if (apiKey && prompt && model && note) {
+    const signal = AbortSignal.timeout(120000);
     for (let attempt = 0; attempt < 2 && !valid; attempt++) {
       // invalid output retried once (PRD 9.3)
       try {
-        const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey);
+        const r = await callClaude(prompt.body, buildUserMessage(ctx, note), model, apiKey, signal);
         usage = {
           input: (usage.input ?? 0) + (r.usage.input_tokens ?? 0),
           output: (usage.output ?? 0) + (r.usage.output_tokens ?? 0),
@@ -220,7 +218,7 @@ async function reviewEncounter(
         if (!valid) lastError = "SCHEMA_INVALID";
       } catch (e) {
         lastError = aiFailureCode(e);
-        if (["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)) break;
+        if (signal.aborted || ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(lastError)) break;
       }
     }
   } else lastError = !apiKey ? "NO_KEY" : !prompt ? "NO_ACTIVE_PROMPT" : "NO_NOTE";
