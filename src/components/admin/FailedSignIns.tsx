@@ -15,14 +15,37 @@ export function FailedSignIns() {
     <section className="control-panel" aria-labelledby="failed-signins-heading">
       <h2 id="failed-signins-heading">Failed sign-ins · last 24 hours</h2>
       <Loadable state={state}>
-        {(rows) => rows === null ? <p className="control-caption mt-3">Detailed sign-in monitoring is off.</p>
-          : rows.length === 0 ? <p className="control-caption mt-3">No failed sign-ins recorded.</p>
-          : <div className="mt-3 overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr>{["Time (UTC)", "Masked email", "IP hash", "Reason"].map((heading) => <th className="text-left" key={heading}>{heading}</th>)}</tr></thead>
-            <tbody>{rows.map((row, index) => <tr key={`${row.at}-${index}`}>
-              <td className="whitespace-nowrap">{row.at.slice(0, 19).replace("T", " ")}</td><td>{row.email}</td><td>{row.ip}</td><td>{row.reason}</td>
-            </tr>)}</tbody>
-          </table></div>}
+        {(rows) =>
+          rows === null ? (
+            <p className="control-caption mt-3">Detailed sign-in monitoring is off.</p>
+          ) : rows.length === 0 ? (
+            <p className="control-caption mt-3">No failed sign-ins recorded.</p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    {["Time (UTC)", "Masked email", "IP hash", "Reason"].map((heading) => (
+                      <th className="text-left" key={heading}>
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => (
+                    <tr key={`${row.at}-${index}`}>
+                      <td className="whitespace-nowrap">{row.at.slice(0, 19).replace("T", " ")}</td>
+                      <td>{row.email}</td>
+                      <td>{row.ip}</td>
+                      <td>{row.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
       </Loadable>
     </section>
   );
