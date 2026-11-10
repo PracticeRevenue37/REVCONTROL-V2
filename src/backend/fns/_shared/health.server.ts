@@ -1,6 +1,6 @@
 // Service health (PRD 18.3) for /api/public/health and the admin dashboard. Aggregates only.
 import { emailDeliveryRate, snapshot, type HealthSnapshot } from "./alerts.server";
-import { directAiStatus } from "@/lib/ai-connection";
+import { aiOutcome, directAiStatus } from "@/lib/ai-connection";
 
 export type CheckStatus = "ok" | "degraded" | "down" | "not_configured" | "no_calls";
 export type Health = {
@@ -64,7 +64,7 @@ export function healthFrom(
 export async function checkHealth(): Promise<Health> {
   let s: HealthSnapshot | null = null,
     storageOk: boolean | null = null;
-  let events: { at: string; ok: boolean }[] | null = null;
+  let events: NonNullable<ReturnType<typeof aiOutcome>>[] | null = null;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [snap, buckets, ops] = await Promise.all([
@@ -73,18 +73,17 @@ export async function checkHealth(): Promise<Health> {
       supabaseAdmin
         .from("audit_log")
         .select("action,at")
-        .like("action", "ops:ai_%")
+        .or("action.like.ops:ai_%,action.like.admin_ai_connection_test:%")
         .order("at", { ascending: false })
         .limit(100),
     ]);
     s = snap;
     storageOk = !(buckets as { error: unknown }).error;
     if (!ops.error)
-      events = (ops.data ?? []).flatMap((row) =>
-        row.at && /^ops:ai_(narrative|chart_review):(ok|failed)(:|$)/.test(row.action)
-          ? [{ at: row.at, ok: row.action.split(":")[2] === "ok" }]
-          : [],
-      );
+      events = (ops.data ?? []).flatMap((row) => {
+        const outcome = aiOutcome(row);
+        return outcome ? [outcome] : [];
+      });
   } catch {
     /* reported as down */
   }

@@ -11,16 +11,7 @@ export const PRODUCT_FLAGS = [
   "safe_file_archival",
   "canonical_recovery",
 ] as const;
-export const productFlagDefaultOn = (name: string) =>
-  ![
-    "billing",
-    "ai_connection_test",
-    "quick_wins",
-    "recovery_autopilot",
-    "overturn_rate_suggestions",
-    "safe_file_archival",
-    "canonical_recovery",
-  ].includes(name);
+export const productFlagDefaultOn = (_name: string) => false;
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
 export type FeatureFlag = {
   flag: string;

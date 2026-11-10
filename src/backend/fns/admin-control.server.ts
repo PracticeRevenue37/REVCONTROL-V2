@@ -460,7 +460,7 @@ export async function handleAdminControl(req: Request) {
         .from("audit_log")
         .select("action,at")
         .or(
-          "action.like.ops:%,action.like.admin_control_completed:hourly,action.like.admin_control_failed:hourly",
+          "action.like.ops:%,action.like.admin_ai_connection_test:%,action.like.admin_control_completed:hourly,action.like.admin_control_failed:hourly",
         )
         .gte("at", since)
         .order("at", { ascending: false })
@@ -578,7 +578,11 @@ export async function handleAdminControl(req: Request) {
                 : undefined,
           }))
       : null;
-  const aiEvents = opsEvents((a) => a.startsWith("ops:ai_"));
+  const { aiOutcome } = await import("@/lib/ai-connection");
+  const aiEvents = ops?.flatMap((row) => {
+    const outcome = aiOutcome(row);
+    return outcome ? [outcome] : [];
+  }) ?? null;
   const jobEvents = opsEvents((a) => a.startsWith("ops:cron_hourly") || a.endsWith(":hourly"));
   const leieEvents = opsEvents((a) => a.startsWith("ops:cron_leie"));
   const aiConfigured = !!process.env.ANTHROPIC_API_KEY;
