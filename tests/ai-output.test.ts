@@ -55,6 +55,15 @@ describe("strict AI output boundary", () => {
     ).rejects.toThrow("DISCLOSURE_BLOCKED");
     expect(calls).toEqual([false]);
   });
+  it("classifies an exhausted schema repair as invalid output", async () => {
+    let failure: unknown;
+    try {
+      await chartOutputWithRepair(async () => "not JSON", valid.encounter_id);
+    } catch (error) {
+      failure = error;
+    }
+    expect(aiFailureCode(failure)).toBe("SCHEMA_INVALID");
+  });
   it("accepts the existing empty-review DTO", () => {
     expect(chartOutputSchema.safeParse(valid).success).toBe(true);
   });

@@ -102,10 +102,10 @@ export async function chartOutputWithRepair(
 
 /** Fixed codes only: provider bodies and exception messages never enter output metadata. */
 export function aiFailureCode(error: unknown) {
+  if (error instanceof SyntaxError || error instanceof z.ZodError) return "SCHEMA_INVALID";
   if (!(error instanceof Error)) return "DEPENDENCY_UNAVAILABLE";
   if (error.name === "TimeoutError" || error.name === "AbortError") return "TIMEOUT";
   if (error.message === "DISCLOSURE_BLOCKED") return "DISCLOSURE_BLOCKED";
   if (/^HTTP_\d{3}$/.test(error.message)) return error.message;
-  if (error instanceof SyntaxError || error instanceof z.ZodError) return "SCHEMA_INVALID";
   return "DEPENDENCY_UNAVAILABLE";
 }

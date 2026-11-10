@@ -15,7 +15,7 @@ import { RcmReport } from "@/components/report-rcm/Report";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
 import { validatedBrand } from "@/lib/enterprise";
-import { reportReadError, versionLabel } from "@/lib/product-operations";
+import { reportReadError, reportIsCorrecting, versionLabel } from "@/lib/product-operations";
 import { LinkButton, Select } from "@/components/ui";
 
 type ReportRow = {
@@ -67,12 +67,14 @@ export default function Report() {
     });
     const versions = flag ? await rpc<ReportRow[]>("report_version_history", { p_run: runId }) : [];
     // Server returns the latest published version, already trimmed to the summary for Free practices.
-    const latest = (rep.data as ReportRow | null) ?? null;
+    const correcting = reportIsCorrecting(rep.data);
+    const latest = correcting ? null : ((rep.data as ReportRow | null) ?? null);
     const report = selectedVersion
       ? (versions.find((x) => String(x.version) === selectedVersion) ?? latest)
       : latest;
     return {
       run: r.data as AuditRun,
+      correcting,
       report,
       versions,
       historical: !!report && !!latest && report.version < latest.version,
@@ -183,8 +185,13 @@ export default function Report() {
         )}
       </div>
       <Loadable state={state}>
-        {({ run, report, tier2, historical }) =>
-          !report ? (
+        {({ run, report, tier2, historical, correcting }) =>
+          correcting ? (
+            <div>
+              <PageHeader title="Audit report" />
+              <Alert kind="info">This report is being corrected</Alert>
+            </div>
+          ) : !report ? (
             <div>
               <PageHeader title="Audit report" />
               {run.status === "awaiting_notes" ? (

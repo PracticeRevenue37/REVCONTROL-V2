@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { reportReadError, hasFailedCheck } from "../src/lib/product-operations";
+import { reportReadError, reportIsCorrecting, hasFailedCheck } from "../src/lib/product-operations";
 import { enoughHistory } from "../src/lib/monitoring";
 import { canCreateOrganizationKey, canOpenEnterprise } from "../src/lib/enterprise";
 import { directAiStatus } from "../src/lib/ai-connection";
 
 describe("QA report safeguards", () => {
+  it("recognizes correction state without treating a saved report or error as correction", () => {
+    expect(reportIsCorrecting({ status: "correcting" })).toBe(true);
+    expect(reportIsCorrecting({ id: "synthetic", payload: {} })).toBe(false);
+    expect(reportIsCorrecting(null)).toBe(false);
+    expect(reportIsCorrecting({ status: "forbidden" })).toBe(false);
+  });
   it("missing, malformed and unauthorized reports share the same classification", () => {
     for (const code of ["PGRST116", "22P02", "42501"])
       expect(reportReadError({ code })).toBe("not_found");

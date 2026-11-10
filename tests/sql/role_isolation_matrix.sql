@@ -7,6 +7,18 @@
 begin;
 set local search_path = public, extensions;
 
+-- Financial archive contains synthetic snapshots but never grants browser access.
+DO $$ DECLARE r text; BEGIN
+ IF to_regclass('public.ledger_archive_20261110') IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_table_privilege(r,'public.ledger_archive_20261110','SELECT,INSERT,UPDATE,DELETE')
+   THEN RAISE EXCEPTION 'LEDGER_ARCHIVE_BROWSER_GRANT'; END IF;
+  END LOOP;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.ledger_archive_20261110'::regclass)
+  THEN RAISE EXCEPTION 'LEDGER_ARCHIVE_RLS_REQUIRED'; END IF;
+ END IF;
+END $$;
+
 create temporary table iso_p(label text primary key, id uuid, sess uuid, role app_role, org text);
 create temporary table iso_org(label text primary key, id uuid);
 create temporary table iso_seed(tbl text primary key, ctid_txt text, cols text, vals text, has_org boolean, phi boolean);

@@ -2622,6 +2622,30 @@ export type Database = {
           },
         ]
       }
+      ledger_archive_20261110: {
+        Row: {
+          archived_at: string
+          org_id: string
+          snapshot: Json
+          source_id: string
+          source_kind: string
+        }
+        Insert: {
+          archived_at?: string
+          org_id: string
+          snapshot: Json
+          source_id: string
+          source_kind: string
+        }
+        Update: {
+          archived_at?: string
+          org_id?: string
+          snapshot?: Json
+          source_id?: string
+          source_kind?: string
+        }
+        Relationships: []
+      }
       locations: {
         Row: {
           address1: string | null
@@ -4832,6 +4856,8 @@ export type Database = {
           superseded_at: string | null
           unpublished_at: string | null
           version: number
+          withdrawn_at: string | null
+          withdrawn_reason: string | null
         }
         Insert: {
           change_note?: string | null
@@ -4848,6 +4874,8 @@ export type Database = {
           superseded_at?: string | null
           unpublished_at?: string | null
           version?: number
+          withdrawn_at?: string | null
+          withdrawn_reason?: string | null
         }
         Update: {
           change_note?: string | null
@@ -4864,6 +4892,8 @@ export type Database = {
           superseded_at?: string | null
           unpublished_at?: string | null
           version?: number
+          withdrawn_at?: string | null
+          withdrawn_reason?: string | null
         }
         Relationships: [
           {
@@ -7078,6 +7108,7 @@ export type Database = {
       report_for_viewer: { Args: { p_run: string }; Returns: Json }
       report_free_view: { Args: { p: Json }; Returns: Json }
       report_locked_for_caller: { Args: { p_org: string }; Returns: boolean }
+      report_release_visible: { Args: { p_report: string }; Returns: boolean }
       report_version_history: { Args: { p_run: string }; Returns: Json }
       request_deletion: { Args: never; Returns: string }
       request_system_connection: {

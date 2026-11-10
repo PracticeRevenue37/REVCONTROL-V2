@@ -51,5 +51,13 @@ export function reportReadError(
   if (!error) return null;
   return ["PGRST116", "42501", "22P02"].includes(error.code ?? "") ? "not_found" : "unavailable";
 }
+export function reportIsCorrecting(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "status" in value &&
+    value.status === "correcting"
+  );
+}
 export const hasFailedCheck = (jobs: { status: string }[]) =>
   jobs.some((job) => job.status === "failed");

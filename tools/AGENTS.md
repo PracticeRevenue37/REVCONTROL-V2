@@ -1,1 +1,2 @@
 - Golden comparisons enumerate all numeric fixture outcomes and verify the actual isolated PostgreSQL date before writes; engine SQL and deadline data stay unchanged. Why: missing fields or an unfrozen clock must fail rather than produce misleading acceptance.
+- Offline Tier 2 comparisons use hash-verified prompt snapshots, the supplied synthetic answer set and the shared one-repair validator; partial results never certify promotion. Why: model comparison must exercise the same output boundary without database or report side effects.

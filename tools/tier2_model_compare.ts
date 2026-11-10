@@ -1,181 +1,191 @@
-// Offline SYNTHETIC ONLY. PROMPT_SNAPSHOTS must contain exact read-only v1/v3 snapshots.
-// Sends no database rows; never writes regression certifications or activates prompts.
+// Offline synthetic comparison only; no database writes, promotion or report publishing.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { passes, score, type Review } from "./ai_regression_score";
-import { detection, p95, tokenCost } from "./chart-comparison-metrics";
-import { AI_DATA_POLICY, chartOutputSchema, aiFailureCode } from "../src/lib/ai-output";
+import { z } from "zod";
+import { detection, p95 } from "./chart-comparison-metrics";
+import {
+  comparisonPromptsSchema,
+  regressionSetSchema,
+  syntheticClinicalNote,
+} from "./tier2-regression-set";
+import {
+  AI_DATA_POLICY,
+  CHART_JSON_INSTRUCTIONS,
+  chartOutputWithRepair,
+  aiFailureCode,
+} from "../src/lib/ai-output";
 
-type Encounter = {
-  id: string;
-  note: string;
-  billed_lines: { cpt: string; modifiers: string[] }[];
-  expected: { em: string | null; procedures: string[] };
-};
-type Answer = { encounter_id: string; em_variance: string | null; modifier_25_expected: boolean };
-type Prompt = { version: number; model: string; body: string; body_md5: string };
 const key = process.env.ANTHROPIC_API_KEY;
-const path = process.env.PROMPT_SNAPSHOTS;
-if (!key || !path) throw new Error("SKIPPED: secure key and prompt snapshots required");
-const prompts: Prompt[] = JSON.parse(readFileSync(path, "utf8"));
-const set: {
-  synthetic_data_only: boolean;
-  targets: { em_pct: number; procedure_pct: number };
-  encounters: Encounter[];
-} = JSON.parse(
-  readFileSync(new URL("../tests/fixtures/tier2_2e95da86_notes.json", import.meta.url), "utf8"),
-);
-const answers: { synthetic_data_only: boolean; encounters: Answer[] } = JSON.parse(
-  readFileSync(new URL("../docs/tier2_expected.json", import.meta.url), "utf8"),
-);
+const snapshot = process.env.PROMPT_SNAPSHOTS;
+if (!key || !snapshot) throw new Error("Secure key and exact prompt snapshots required");
+const prompts = comparisonPromptsSchema.parse(JSON.parse(readFileSync(snapshot, "utf8")));
 if (
-  !set.synthetic_data_only ||
-  !answers.synthetic_data_only ||
-  set.encounters.some((e) => !e.note.startsWith("SYNTHETIC TEST DATA – NOT A REAL PATIENT"))
+  prompts[0].version !== 1 ||
+  prompts[0].model !== "claude-sonnet-4-5" ||
+  prompts[1].version !== 4 ||
+  prompts[1].model !== "claude-sonnet-5-5"
 )
-  throw new Error("BLOCKED: non-synthetic fixture");
-if (prompts.length !== 2 || prompts[0].version !== 1 || prompts[1].version !== 3)
-  throw new Error("BLOCKED: exact v1/v3 snapshots required");
+  throw new Error("Exact v1/v4 models required");
 for (const p of prompts)
-  if (
-    p.model !== "claude-sonnet-4-5" ||
-    createHash("md5").update(p.body).digest("hex") !== p.body_md5
-  )
-    throw new Error("BLOCKED: snapshot drift");
-const results = [];
-for (const prompt of prompts) {
-  const cases: {
-    expected: Encounter["expected"];
-    billedEm: string | null;
-    review: Review | null;
-  }[] = [];
-  const emOver = [],
-    emUnder = [],
-    modifier25 = [];
-  const durations: number[] = [];
-  let input = 0,
-    output = 0,
-    usageComplete = true;
-  for (const e of set.encounters) {
-    const answer = answers.encounters.find((a) => a.encounter_id === e.id);
-    if (!answer) throw new Error("BLOCKED: answer missing");
-    const started = performance.now();
-    let rv: ReturnType<typeof chartOutputSchema.parse> | null = null;
-    let failure: string | null = null;
-    try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        signal: AbortSignal.timeout(60000),
-        headers: {
-          "x-api-key": key,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model: prompt.model,
-          max_tokens: 3000,
-          temperature: 0,
-          system: `${prompt.body}\n\n${AI_DATA_POLICY}`,
-          messages: [
-            {
-              role: "user",
-              content: [
-                `Encounter facts: ${JSON.stringify({ specialty: "Dermatology", synthetic: true })}`,
-                `Billed lines: ${JSON.stringify(e.billed_lines)}`,
-                "Applicable NCCI edits for these codes: []",
-                `encounter_id: ${e.id}`,
-                "Chart note:",
-                "<<<",
-                e.note,
-                ">>>",
-              ].join("\n"),
-            },
-          ],
+  if (createHash("md5").update(p.body).digest("hex") !== p.body_md5 || p.body !== prompts[0].body)
+    throw new Error("Prompt snapshot drift");
+const source = readFileSync(new URL("../docs/tier2_regression_set.json", import.meta.url));
+const set = regressionSetSchema.parse(JSON.parse(source.toString()));
+const outputPath = process.env.COMPARISON_OUTPUT ?? "/tmp/tier2-comparison.json";
+const providerResponse = z.object({
+  content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  usage: z
+    .object({
+      input_tokens: z.number().int().nonnegative(),
+      output_tokens: z.number().int().nonnegative(),
+    })
+    .optional(),
+});
+const prices = process.env.MODEL_PRICES
+  ? z
+      .record(
+        z.string(),
+        z.object({
+          input: z.number().nonnegative(),
+          output: z.number().nonnegative(),
+          source: z.string().url(),
         }),
-      });
-      if (!response.ok) throw new Error(`HTTP_${response.status}`);
-      const data = (await response.json()) as {
-        content: { type: string; text?: string }[];
-        usage?: { input_tokens: number; output_tokens: number };
-      };
-      if (data.usage) {
-        input += data.usage.input_tokens;
-        output += data.usage.output_tokens;
-      } else usageComplete = false;
-      const text = data.content
-        .filter((c) => c.type === "text")
-        .map((c) => c.text ?? "")
-        .join("");
-      rv = chartOutputSchema.parse(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
-      if (rv.encounter_id !== e.id) throw new Error("SCHEMA_INVALID");
+      )
+      .parse(JSON.parse(readFileSync(process.env.MODEL_PRICES, "utf8")))
+  : {};
+const start = Number(process.env.CASE_START ?? 0);
+const end = Math.min(Number(process.env.CASE_END ?? 204), 204);
+if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= end)
+  throw new Error("Invalid case bounds");
+const existing =
+  process.env.RESUME_COMPARISON === "yes"
+    ? (JSON.parse(readFileSync(outputPath, "utf8")) as {
+        cases: {
+          version: number;
+          index: number;
+          expected: Record<string, boolean>;
+          predicted: Record<string, boolean>;
+          duration_ms: number;
+          failure: string | null;
+          repaired: boolean;
+          input_tokens: number;
+          output_tokens: number;
+          usage_complete: boolean;
+        }[];
+      })
+    : { cases: [] };
+const result = {
+  fixture_sha256: createHash("sha256").update(source).digest("hex"),
+  promotion: false,
+  cases: existing.cases,
+  results: [] as unknown[],
+};
+for (const prompt of prompts) {
+  let terminal = false;
+  for (let index = start; index < end; index++) {
+    if (result.cases.some((c) => c.version === prompt.version && c.index === index)) continue;
+    const c = set.cases[index];
+    const encounterId = `synthetic-${index + 1}`;
+    let input = 0,
+      output = 0,
+      complete = true,
+      repaired = false,
+      failure: string | null = null;
+    const started = performance.now();
+    let review: Awaited<ReturnType<typeof chartOutputWithRepair>> | null = null;
+    try {
+      review = await chartOutputWithRepair(async (repair) => {
+        repaired ||= repair;
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          signal: AbortSignal.timeout(120000),
+          headers: {
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            model: prompt.model,
+            max_tokens: 3000,
+            temperature: 0,
+            system: `${prompt.body}\n\n${AI_DATA_POLICY}\n\n${CHART_JSON_INSTRUCTIONS}`,
+            messages: [
+              {
+                role: "user",
+                content: `Encounter facts: {"specialty":"Dermatology","synthetic":true}\nBilled lines: ${JSON.stringify(c.billed)}\nApplicable NCCI edits for these codes: []\nencounter_id: ${encounterId}\nChart note:\n<<<\n${syntheticClinicalNote(c.note_text)}\n>>>${repair ? "\nThe previous response failed schema validation. Re-evaluate the same data and return complete schema-valid JSON with the exact encounter_id." : ""}`,
+              },
+            ],
+          }),
+        });
+        if (!response.ok) throw new Error(`HTTP_${response.status}`);
+        const data = providerResponse.parse(await response.json());
+        if (data.usage) {
+          input += data.usage.input_tokens;
+          output += data.usage.output_tokens;
+        } else complete = false;
+        return data.content
+          .filter((x) => x.type === "text")
+          .map((x) => x.text ?? "")
+          .join("");
+      }, encounterId);
     } catch (error) {
       failure = aiFailureCode(error);
+      if (failure !== "SCHEMA_INVALID") terminal = true;
     }
-    durations.push(performance.now() - started);
-    const billedEm = e.billed_lines.find((l) => /^992\d\d$/.test(l.cpt))?.cpt ?? null;
-    cases.push({ expected: e.expected, billedEm, review: rv });
-    emOver.push({
-      expected: answer.em_variance === "overcode",
-      predicted: rv?.em_review?.variance === "overcode",
-    });
-    emUnder.push({
-      expected: answer.em_variance === "undercode",
-      predicted: rv?.em_review?.variance === "undercode",
-    });
-    const has25 = e.billed_lines.some((l) => l.modifiers.includes("25"));
-    modifier25.push({
-      expected: has25 && !answer.modifier_25_expected,
-      predicted: !!rv?.modifier_review.some((m) => m.modifier === "25" && !m.supported && has25),
-    });
-    if (failure) {
-      console.error(JSON.stringify({ version: prompt.version, case: cases.length, failure }));
-      writeFileSync(
-        process.env.COMPARISON_OUTPUT ?? "/tmp/chart-comparison.json",
-        JSON.stringify(
-          {
-            status: "STOPPED",
-            completed: results,
-            version: prompt.version,
-            completed_cases: cases.length,
-            failure,
-            input_tokens: input,
-            output_tokens: output,
-          },
-          null,
-          2,
+    result.cases.push({
+      version: prompt.version,
+      index,
+      expected: c.expected,
+      predicted: {
+        overcoded_em: review?.em_review?.variance === "overcode",
+        undercoded_em: review?.em_review?.variance === "undercode",
+        unsupported_mod25: !!review?.modifier_review.some(
+          (m) =>
+            m.modifier === "25" &&
+            !m.supported &&
+            c.billed.some((l) => l.cpt === m.cpt && l.modifiers.includes("25")),
         ),
-      );
-      process.exit(1);
-    }
+      },
+      duration_ms: performance.now() - started,
+      failure,
+      repaired,
+      input_tokens: input,
+      output_tokens: output,
+      usage_complete: complete,
+    });
+    writeFileSync(outputPath, JSON.stringify(result, null, 2));
+    console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
+    if (terminal) break; // Do not replay ambiguous transport/provider failures.
   }
-  const agreement = score(cases);
-  results.push({
-    version: prompt.version,
-    model: prompt.model,
-    body_md5: prompt.body_md5,
-    agreement,
-    gate_pass: passes(agreement, set.targets),
-    overcoded_em: detection(emOver),
-    undercoded_em: detection(emUnder),
-    unsupported_modifier25: detection(modifier25),
+}
+result.results = prompts.map((p) => {
+  const rows = result.cases.filter((c) => c.version === p.version);
+  const input = rows.reduce((n, c) => n + c.input_tokens, 0);
+  const output = rows.reduce((n, c) => n + c.output_tokens, 0);
+  const price = prices[p.model];
+  return {
+    version: p.version,
+    model: p.model,
+    completed_cases: rows.length,
+    status: rows.length === 204 ? "COMPLETE" : "INCOMPLETE",
+    invalid_after_repair: rows.filter((c) => c.failure === "SCHEMA_INVALID").length,
+    failures: rows.filter((c) => c.failure !== null).length,
+    repairs: rows.filter((c) => c.repaired).length,
+    findings: Object.fromEntries(
+      ["overcoded_em", "undercoded_em", "unsupported_mod25"].map((type) => [
+        type,
+        detection(rows.map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] }))),
+      ]),
+    ),
     input_tokens: input,
     output_tokens: output,
-    estimated_token_usd: usageComplete ? tokenCost(input, output) : null,
-    p95_ms: p95(durations),
-    calls: cases.length,
-  });
-}
-const result = {
-  status: results.every((r) => r.gate_pass) ? "PASSED" : "FAILED",
-  pricing_source: "https://platform.claude.com/docs/en/about-claude/pricing",
-  prices_usd_per_million: { input: 3, output: 15 },
-  unsupported_modifier25_limit:
-    "Fixture contains zero unsupported billed modifier-25 positives; recall cannot be certified.",
-  results,
-};
-writeFileSync(
-  process.env.COMPARISON_OUTPUT ?? "/tmp/chart-comparison.json",
-  JSON.stringify(result, null, 2),
-);
-console.log(JSON.stringify(result, null, 2));
-process.exit(result.status === "PASSED" ? 0 : 1);
+    estimated_token_usd:
+      price && rows.every((c) => c.usage_complete)
+        ? (input * price.input + output * price.output) / 1e6
+        : null,
+    pricing_source: price?.source ?? null,
+    p95_ms: p95(rows.map((c) => c.duration_ms)),
+  };
+});
+writeFileSync(outputPath, JSON.stringify(result, null, 2));
+console.log(JSON.stringify({ results: result.results }, null, 2));
