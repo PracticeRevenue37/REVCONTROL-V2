@@ -24,10 +24,10 @@ const prompts = comparisonPromptsSchema.parse(JSON.parse(readFileSync(snapshot, 
 if (
   prompts[0].version !== 1 ||
   prompts[0].model !== "claude-sonnet-4-5" ||
-  prompts[1].version !== 4 ||
+  ![2, 4].includes(prompts[1].version) ||
   prompts[1].model !== "claude-sonnet-5-5"
 )
-  throw new Error("Exact v1/v4 models required");
+  throw new Error("Exact v1 and inactive Sonnet5.5 candidate models required");
 for (const p of prompts)
   if (createHash("md5").update(p.body).digest("hex") !== p.body_md5 || p.body !== prompts[0].body)
     throw new Error("Prompt snapshot drift");
@@ -101,11 +101,13 @@ const checkpoint = () => {
   writeFileSync(`${outputPath}.tmp`, JSON.stringify(result, null, 2));
   renameSync(`${outputPath}.tmp`, outputPath);
 };
-const versions = (process.env.COMPARISON_VERSIONS ?? "1,4").split(",").map(Number);
+const versions = (process.env.COMPARISON_VERSIONS ?? `1,${prompts[1].version}`)
+  .split(",")
+  .map(Number);
 for (const prompt of prompts) {
   if (!versions.includes(prompt.version)) continue;
-  if (prompt.version === 4 && result.cases.filter((c) => c.version === 1).length !== 204)
-    throw new Error("Finish v1 before v4");
+  if (prompt.version !== 1 && result.cases.filter((c) => c.version === 1).length !== 204)
+    throw new Error("Finish v1 before the candidate");
   for (let position = start; position < end; position++) {
     const index = order[position];
     if (result.cases.some((c) => c.version === prompt.version && c.index === index)) continue;
