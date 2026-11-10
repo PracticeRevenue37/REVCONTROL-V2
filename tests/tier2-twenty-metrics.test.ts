@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { chartOutputSchema } from "../src/lib/ai-output";
-import { resumeMatches, twentyMetrics, type TwentyExpected } from "../tools/tier2-twenty-metrics";
+import { resumeMatches, summaryNumbersValid, twentyMetrics, type TwentyExpected } from "../tools/tier2-twenty-metrics";
 
 const fixture = JSON.parse(readFileSync("docs/tier2_expected.json", "utf8")) as {
   encounters: TwentyExpected[];
@@ -62,4 +62,8 @@ it("wrong procedure units cannot pass even when procedure codes match", () => {
 it("changed prompt or fixture identity rejects checkpoint reuse", () => {
   expect(resumeMatches({ fixture: "a", prompt: "v1" }, { fixture: "a", prompt: "v1" })).toBe(true);
   expect(resumeMatches({ fixture: "a", prompt: "v1" }, { fixture: "a", prompt: "v2" })).toBe(false);
+});
+it("summary accepts the supplied 90-day bucket boundary but rejects invented dollars", () => {
+  expect(summaryNumbersValid({ paragraphs: ["$1,000 total; 20% of A/R over 90 days."], next_steps: [] })).toBe(true);
+  expect(summaryNumbersValid({ paragraphs: ["$1,000 total; $1,001 recovered."], next_steps: [] })).toBe(false);
 });

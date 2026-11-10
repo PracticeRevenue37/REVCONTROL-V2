@@ -16,6 +16,7 @@ import { syntheticClinicalNote } from "./tier2-regression-set";
 import {
   twentyMetrics,
   resumeMatches,
+  summaryNumbersValid,
   type TwentyExpected,
   type TwentyReview,
 } from "./tier2-twenty-metrics";
@@ -223,16 +224,11 @@ if (summaryPrompt) {
           .join(""),
       ),
     );
-    const numbers = [...JSON.stringify(narrative).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) =>
-      Number(m[0].replaceAll(",", "")),
-    );
-    const allowed = new Set([1000, 600, 400, 45, 80, 20, 10, 1, 2, 3]);
     result.summary = {
       version: 2,
       prompt_id: summaryPrompt.id,
       checked_cases: 1,
-      failed_cases:
-        numbers.every((n) => allowed.has(n)) && narrative.paragraphs[0]?.includes("$1,000") ? 0 : 1,
+      failed_cases: summaryNumbersValid(narrative) ? 0 : 1,
       usage: data.usage,
       duration_ms: performance.now() - started,
       recorded: false,

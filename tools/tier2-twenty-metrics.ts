@@ -48,3 +48,12 @@ export function twentyMetrics(rows: { expected: TwentyExpected; review: TwentyRe
 export function resumeMatches(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+export function summaryNumbersValid(output: { paragraphs: string[]; next_steps: string[] }) {
+  // 90 is the supplied ar_over_90_pct bucket boundary, not a calculated amount.
+  const allowed = new Set([1000, 600, 400, 45, 80, 90, 20, 10, 1, 2, 3]);
+  const numbers = [...JSON.stringify(output).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) =>
+    Number(m[0].replaceAll(",", "")),
+  );
+  return numbers.every((n) => allowed.has(n)) && !!output.paragraphs[0]?.includes("$1,000");
+}
