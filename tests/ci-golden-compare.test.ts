@@ -139,9 +139,11 @@ describe("CI golden failure gates", () => {
     payload.underpayments.lines = 130;
     payload.underpayments.period_usd = 861.02;
     payload.underpayments.by_payer = [];
-    expect(compareGolden(payload, golden, golden.totals).find(
-      (result) => result.metric === "underpayment.variance_usd",
-    )?.pass).toBe(false);
+    expect(
+      compareGolden(payload, golden, golden.totals).find(
+        (result) => result.metric === "underpayment.variance_usd",
+      )?.pass,
+    ).toBe(false);
   });
   it("pins the fixture snapshot date without changing the period or dollar target", () => {
     expect(golden.as_of).toBe("2026-09-15");
