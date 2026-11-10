@@ -14,7 +14,7 @@ export default function ApiDocs() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-5 py-12">
+    <div className="mx-auto max-w-5xl space-y-8 px-5 py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-ink-muted">Version {spec.info.version}</p>
@@ -71,6 +71,6 @@ export default function ApiDocs() {
         <p className="text-sm">{spec["x-webhooks"].delivery}</p>
       </section>
       <p className="text-sm text-ink-muted">REVLENS by UControl Billing</p>
-    </main>
+    </div>
   );
 }
