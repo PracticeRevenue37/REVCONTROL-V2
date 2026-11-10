@@ -1,12 +1,14 @@
 # Batched follow-up status — 10 November 2026
 
 ## Applied retention
+
 - Applied drizzle `0136_admin_retention_setting_creation.sql`, byte-identical mirror `supabase-source/migrations/0137_admin_retention_setting_creation.sql`.
 - Verified creation branch installed, anon execute denied, authenticated execute retained. No retention value saved; missing key remains missing. No purge or clock changes.
 - You can now enter 90 in Admin → Advanced settings → Data retention, complete fresh verification and save. Genuine signed-in save/role acceptance remains unverified; source and installed routine verified only.
 - Rollback: `docs/rollback/2026-11-10_retention_setting_create_rollback.sql`; restores prior routine without removing saved values/history. Not executed.
 
 ## Inactive v4 steps
+
 1. Admin → Prompt versions → Chart review → New version.
 2. Keep the prefilled v1 prompt unchanged (v1 is currently active).
 3. Enter `claude-sonnet-5-5` in the now-editable Claude model field.
@@ -16,17 +18,18 @@
 No temperature/tool fields exist on this screen. Shared requests omit temperature and use strict auto tools for 5.5. v4 is still absent; this task did not create or promote it.
 
 ## Regression
+
 Two fixed-seed mixed batches completed: **50/204 v1, 0 failures, 0 schema-invalid, 0 repairs**. v4 not run. Prior 85-case partial evidence was not imported because it lacks the new sealed resume identity/order and rationale fields; this is a new, separately costed run. Seed 20261110; batches25; all204 identities preserved; atomic per-case checkpoint plus batch markers.
 
 Checkpoint: `docs/TIER2_BATCHED_PROGRESS_2026-11-10.json`. Resume from position50 with this file as COMPARISON_OUTPUT, RESUME_COMPARISON=yes, COMPARISON_VERSIONS=1 and CASE_END=75 for the next batch. Requires verified prompt snapshot/key/pricing paths; never store credentials in this result. Resume identity validates fixture/prompt/request-contract hashes. No process remains running.
 
 Failed outputs excluded from matrices; failures reported separately. These are partial detection metrics, not promotion certification.
 
-| Type | TP | FP | TN | FN | Precision | Recall |
-|---|---:|---:|---:|---:|---:|---:|
-| overcoded_em | 12 | 19 | 19 | 0 | 38.71% | 100.00% |
-| undercoded_em | 5 | 0 | 39 | 6 | 100.00% | 45.45% |
-| unsupported_mod25 | 16 | 0 | 34 | 0 | 100.00% | 100.00% |
+| Type              |  TP |  FP |  TN |  FN | Precision |  Recall |
+| ----------------- | --: | --: | --: | --: | --------: | ------: |
+| overcoded_em      |  12 |  19 |  19 |   0 |    38.71% | 100.00% |
+| undercoded_em     |   5 |   0 |  39 |   6 |   100.00% |  45.45% |
+| unsupported_mod25 |  16 |   0 |  34 |   0 |   100.00% | 100.00% |
 
 Token-cost estimate: **$1.112295** (3 input /15 output dollars per million tokens, saved provider pricing source). p95 **24.66s**. Pricing source was inherited from the previous verified snapshot; no fresh pricing fetch this turn.
 
@@ -53,16 +56,19 @@ Token-cost estimate: **$1.112295** (3 input /15 output dollars per million token
 - Original case index 166 (zero-based): MDM problems: 'Two self-limited problems' = straightforward per 2021 guidelines (minimal or self-limited). Data: 'Reviewed the prior visit note' = limited (review of external records or independent historian, 1 point in category 1). Risk: 'Low risk: over-the-counter hydrocortisone cream' is documented as low, but OTC drug management is minimal risk per AMA guidelines. Taking the physician's stated 'low risk' at face value yields low risk. Overall MDM requires 2 of 3 at level: problems=straightforward, data=limited, risk=low. This gives straightforward overall (only 1 element at low or above). 99212 is supported. 99213 requires low MDM (2 of 3 at low). No time documented to use time-based method.
 
 ## Summit ledger
+
 Archive verified817+3; live ledger817/$46,534.75; full ledger JSON matched archive, no active audit, incoming FK only recovery_events, no ledger/event user triggers found. Reset **not performed**: complete bounded reset/restore SQL has not been authored/shown for separate SQL go. No rows/events/financial inputs/reports changed.
 
 Canonical upsert **not implemented**. Existing line keys suppress repeats but do not update; aggregates still use run/title keys. A/R finding lacks payer/bucket/period; engine metrics may supply context but need exact allocation. NCCI retains second-side line IDs but not full pair/value allocation. Do not guess dollar splits. Docker unavailable, no disposable idempotency/role/Summit acceptance. No report republished for testing.
 
 ## Data selection and held QA
+
 Selected-input plan/exception proposal unchanged, unapplied; complete executable snapshot SQL remains blocked on typed source/output identity and disposable validation. No checkbox facade or archival implemented.
 
 Aliza's full unchanged held SQL and statement explanations were pasted in the approved combined plan. `docs/QA_FOLLOWUP_PROPOSED.sql` remains untouched/unapplied. No QA settings/reference-list changes.
 
 ## Tests, failures and files
+
 - Focused batch/tool tests21passed after correcting an initial batch-mixing failure. Initial round-robin exhausted one category; bounded fixed-seed shuffled candidate validation now enforces all types plus controls in every25/remainder batch.
 - Full safe suite770Vitest +6Bun = **776passed /4skipped /0failed**; changed-code lint clean; latest preview buildOK.
 - One initial read query used a nonexistent identified column; corrected, no writes. Root AGENTS architecture note rejected by size limit, so not saved; tools architecture note saved.
