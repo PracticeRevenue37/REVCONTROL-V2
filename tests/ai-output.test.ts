@@ -28,9 +28,13 @@ describe("strict AI output boundary", () => {
     expect(request).not.toHaveProperty("temperature");
   });
   it("uses the supported auto tool choice for v4 and refuses prose", () => {
-    expect(chartToolRequest("claude-sonnet-5-5", "synthetic", "synthetic").tool_choice).toEqual({ type: "auto" });
+    expect(chartToolRequest("claude-sonnet-5-5", "synthetic", "synthetic").tool_choice).toEqual({
+      type: "auto",
+    });
     expect(chartToolText([{ type: "text", text: JSON.stringify(valid) }])).toBe("");
-    expect(chartToolText([{ type: "tool_use", name: "submit_chart_review", input: valid }])).toBe(JSON.stringify(valid));
+    expect(chartToolText([{ type: "tool_use", name: "submit_chart_review", input: valid }])).toBe(
+      JSON.stringify(valid),
+    );
   });
   it("continues through 20 failures and stops at 21 of 204", () => {
     expect(regressionFailureLimit(1, 204)).toBe(false);

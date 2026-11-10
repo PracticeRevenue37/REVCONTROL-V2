@@ -104,8 +104,13 @@ for (const prompt of prompts) {
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
           },
-          body: JSON.stringify(chartToolRequest(prompt.model, prompt.body,
-            `Encounter facts: {"specialty":"Dermatology","synthetic":true}\nBilled lines: ${JSON.stringify(c.billed)}\nApplicable NCCI edits for these codes: []\nencounter_id: ${encounterId}\nChart note:\n<<<\n${syntheticClinicalNote(c.note_text)}\n>>>${repair ? "\nThe previous response failed validation. Use the tool with the exact encounter_id and complete schema." : ""}`)),
+          body: JSON.stringify(
+            chartToolRequest(
+              prompt.model,
+              prompt.body,
+              `Encounter facts: {"specialty":"Dermatology","synthetic":true}\nBilled lines: ${JSON.stringify(c.billed)}\nApplicable NCCI edits for these codes: []\nencounter_id: ${encounterId}\nChart note:\n<<<\n${syntheticClinicalNote(c.note_text)}\n>>>${repair ? "\nThe previous response failed validation. Use the tool with the exact encounter_id and complete schema." : ""}`,
+            ),
+          ),
         });
         if (!response.ok) throw new Error(`HTTP_${response.status}`);
         const data = providerResponse.parse(await response.json());
@@ -141,7 +146,13 @@ for (const prompt of prompts) {
     });
     writeFileSync(outputPath, JSON.stringify(result, null, 2));
     console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
-    if (regressionFailureLimit(result.cases.filter((row) => row.version === prompt.version && row.failure !== null).length, set.cases.length)) break;
+    if (
+      regressionFailureLimit(
+        result.cases.filter((row) => row.version === prompt.version && row.failure !== null).length,
+        set.cases.length,
+      )
+    )
+      break;
   }
 }
 result.results = prompts.map((p) => {
