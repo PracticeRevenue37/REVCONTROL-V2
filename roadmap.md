@@ -1,5 +1,7 @@
 # Current request
 
+- [ ] Nov10 09:27 request: only admin AI connection-test flag approved; plan awaits go. Add exact generated/vendor lint+format ignores, target zero owned-source formatting; fix risky lint in <=20-error behavior-preserving batches with full-suite gates; summarize all launch follow-up items. Baseline8268format/138other/54warnings; uploads.accept_real=false read-only. No theme/math/engineSQL/reportrepublish/publication.
+
 - [x] Nov10 formatting-only phase: 154 files, 37 executable AST comparisons unchanged, same 727 passed/4 skipped; preview build OK. Subsequent safe const/AI schema/outcome/provenance/contact guards/recorded metrics, CI artifacts, semantic labels/landmarks and >50MiB design delivered; exact report docs/LAUNCH_FOLLOWUP_STATUS_2026-11-10.md.
 - [ ] Remaining launch blockers: protected generated/workspace formatting (8268), risky lint approval, authentic staging/Docker/provider testing, complete retry/breaker persistence, verified model prices/cost coverage and theme-locked contrast/tour focus accessibility. No SQL/switch/provider calls/publication authorized here.
 - [x] Nov10 launch plan approved and first nonDB slice: CI formatting override removed; unavailable narrative/60s timeout and web/print copy; heading semantics;5legal drafts/staging checklist.727safe pass/4skip/buildOK. Status docs/LAUNCH_SLICE_STATUS_2026-11-10.md. NoSQL/switch/publish.
