@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { ensureStepUp, securityRequest } from "./security-client";
+import { ensureStepUp, securityRequest, type VerificationOptions } from "./security-client";
 import { fixedCallCode, sessionRefusal, type CallStage } from "./call-errors";
 
 /** Human-friendly error text from Supabase / Postgres errors. */
@@ -37,7 +37,11 @@ export function reportCallError(
 export const planLimitText = (msg: string) => msg.replace(/^.*?PLAN_LIMIT:\s*/s, "");
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
-export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+export async function rpc<T = unknown>(
+  fn: string,
+  args?: Record<string, unknown>,
+  verification?: VerificationOptions,
+): Promise<T> {
   if (
     [
       "contract_activate",
@@ -57,7 +61,7 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
       "admin_cancel_tier2_request",
     ].includes(fn)
   )
-    await ensureStepUp();
+    await ensureStepUp(verification);
   const { data, error } = await supabase.rpc(fn, args ?? {});
   if (error?.code === "P0402")
     throw new Error(

@@ -5,11 +5,50 @@ vi.mock("../src/lib/supabase", () => ({
 }));
 vi.mock("../src/lib/security-client", () => ({ ensureStepUp: vi.fn(), securityRequest: vi.fn() }));
 import { rpc } from "../src/lib/api";
+import { ensureStepUp } from "../src/lib/security-client";
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(ensureStepUp).mockResolvedValue(undefined);
   m.session.mockResolvedValue({ data: { session: { access_token: "synthetic-only" } } });
   m.fetch.mockResolvedValue(new Response(null, { status: 204 }));
   vi.stubGlobal("fetch", m.fetch);
+});
+it("retention saves 90 only after one fresh authenticator challenge", async () => {
+  m.rpc.mockResolvedValue({ data: null, error: null });
+  await rpc(
+    "admin_set_setting",
+    { p_key: "retention.days_after_release", p_value: 90 },
+    { authenticatorOnly: true },
+  );
+  expect(ensureStepUp).toHaveBeenCalledTimes(1);
+  expect(ensureStepUp).toHaveBeenCalledWith({ authenticatorOnly: true });
+  expect(m.rpc).toHaveBeenCalledWith("admin_set_setting", {
+    p_key: "retention.days_after_release",
+    p_value: 90,
+  });
+  expect(vi.mocked(ensureStepUp).mock.invocationCallOrder[0]).toBeLessThan(
+    m.rpc.mock.invocationCallOrder[0],
+  );
+});
+it("cancelled retention verification never writes a setting", async () => {
+  vi.mocked(ensureStepUp).mockRejectedValueOnce(new Error("Verification cancelled."));
+  await expect(
+    rpc(
+      "admin_set_setting",
+      { p_key: "retention.days_after_release", p_value: 90 },
+      { authenticatorOnly: true },
+    ),
+  ).rejects.toThrow("Verification cancelled.");
+  expect(m.rpc).not.toHaveBeenCalled();
+});
+it("retention preserves a server identity refusal code without private text", async () => {
+  m.rpc.mockResolvedValue({ error: { code: "42501", message: "synthetic-private" } });
+  await expect(
+    rpc("admin_set_setting", { p_key: "retention.days_after_release", p_value: 90 }),
+  ).rejects.toMatchObject({
+    code: "42501",
+    message: "Please verify your identity again or try again later.",
+  });
 });
 it("expired RPC sessions show sign-in remedy without reporting server errors", async () => {
   m.rpc.mockResolvedValue({ error: { code: "PGRST301", message: "synthetic-private" } });

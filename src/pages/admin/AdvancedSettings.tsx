@@ -350,14 +350,24 @@ function AdminRetention() {
       return;
     }
     setBusy(true);
+    setError(null);
+    setConfirm(false);
     try {
-      await ensureStepUp();
-      await rpc("admin_set_setting", { p_key: "retention.days_after_release", p_value: value });
-      setConfirm(false);
+      await rpc(
+        "admin_set_setting",
+        { p_key: "retention.days_after_release", p_value: value },
+        { authenticatorOnly: true },
+      );
       state.reload(true);
       toast.success("Retention period saved.");
-    } catch {
-      setError("Please verify your identity and try again.");
+    } catch (e) {
+      const code = e && typeof e === "object" && "code" in e ? String(e.code) : "";
+      setError(
+        e instanceof Error
+          ? `${e.message}${code ? ` (${code})` : ""}`
+          : "Could not save the retention period. Please try again.",
+      );
+      setConfirm(true);
     } finally {
       setBusy(false);
     }
