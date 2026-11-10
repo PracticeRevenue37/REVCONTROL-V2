@@ -50,6 +50,8 @@ NCCI and ICD-10 also call `line_expected_allowed`, whose historical allowance fa
 
 **Potential narrowly scoped exception:** permit reviewed changes to input relation binding/helper routing only, so every selected run reads sealed snapshot relations while existing engine calculation statements, thresholds, annualization and outputs remain unchanged. This necessarily conflicts with the present locked engine binding (`SET search_path=public`) and explicit `public` helper reads; it is not currently authorized.
 
+Fiza subsequently chose **Propose narrow exception**. The proposal is saved in `docs/SELECTED_INPUT_NARROW_EXCEPTION_PROPOSAL_2026-11-10.md`: new selected-path reader copies, unchanged existing engines/RLS/math, complete snapshot coverage and separate SQL go. Permission is to propose only; implementation/application remains unapproved and full executable SQL is not ready.
+
 It is not sufficient to alter only `v_audit_lines`, `_run_ctx`, dates, or RLS. All direct source reads, helper/contract/preflight/report dependencies must be covered. Do not reintroduce the removed demo-view scheme: any proposed binding architecture needs a new review, execution-plan/performance evidence and full golden/role acceptance.
 
 If that exception is refused, the feature remains blocked unless separate infrastructure is approved to execute byte-identical SQL against a complete isolated snapshot. That alternative requires hosting, authentication, reference/configuration replication and safe output identity import. No infrastructure was provisioned.
