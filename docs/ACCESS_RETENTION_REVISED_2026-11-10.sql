@@ -22,16 +22,7 @@ END $$;
 -- Existing ACL retained by CREATE OR REPLACE.
 
 -- 2. Additional restrictive read policy; does not widen existing policies.
-CREATE POLICY reports_practice_released_versions ON public.reports
-AS RESTRICTIVE FOR SELECT TO authenticated USING (
- NOT public.is_practice_user(org_id) OR (
-   published_at IS NOT NULL AND withdrawn_at IS NULL AND hold_reason IS NULL
-   AND (unpublished_at IS NULL OR superseded_at IS NOT NULL)
-   AND public.run_hold_reason(run_id) IS NULL
- )
-);
--- run_hold_reason currently has no authenticated EXECUTE grant. Do not grant
--- it broadly: policy evaluation must use a narrow SECURITY DEFINER helper.
+-- run_hold_reason has no authenticated EXECUTE grant: use a narrow helper.
 CREATE FUNCTION public.report_release_visible(p_report uuid) RETURNS boolean
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
 DECLARE r public.reports;
@@ -45,7 +36,8 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.report_release_visible(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.report_release_visible(uuid) TO authenticated,service_role;
-ALTER POLICY reports_practice_released_versions ON public.reports
+CREATE POLICY reports_practice_released_versions ON public.reports
+AS RESTRICTIVE FOR SELECT TO authenticated
 USING (NOT public.is_practice_user(org_id) OR public.report_release_visible(id));
 
 -- 3. Latest report: no fallback to an older version after current withdrawal.
