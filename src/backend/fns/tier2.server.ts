@@ -55,7 +55,7 @@ export async function extractNoteText(name: string, bytes: Uint8Array): Promise<
       .replace(/&apos;/g, "'")
       .replace(/&amp;/g, "&");
   }
-  return new TextDecoder().decode(bytes).replace(/^﻿/, "");
+  return new TextDecoder().decode(bytes).replace(/^\uFEFF/, "");
 }
 
 // ---------- de-identification pass before any AI call (PRD 9.3) ----------

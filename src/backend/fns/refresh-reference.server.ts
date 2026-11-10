@@ -73,7 +73,7 @@ function readRows(name: string, bytes: Uint8Array): string[][] {
       }) as unknown[][]
     ).map((r) => r.map((c) => String(c ?? "")));
   }
-  const text = new TextDecoder().decode(bytes).replace(/^﻿/, "");
+  const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, "");
   const first = text.split(/\r?\n/, 5).join("\n");
   return parseDelimited(
     text,
@@ -290,7 +290,7 @@ const DEFS: Record<string, Def> = {
 };
 
 function leieRows(text: string) {
-  const rows = parseDelimited(text.replace(/^﻿/, ""), ",");
+  const rows = parseDelimited(text.replace(/^\uFEFF/, ""), ",");
   const h = rows[0].map((c) => c.trim().toUpperCase());
   const at = (r: string[], k: string) => (r[h.indexOf(k)] ?? "").trim();
   return rows
