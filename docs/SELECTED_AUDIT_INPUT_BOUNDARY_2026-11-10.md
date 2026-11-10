@@ -32,6 +32,9 @@ The following is a review inventory, not proposed replacement calculation SQL. T
 | Exclusion | Uploaded staff roster | Active providers, exclusion checks and LEIE version; registry preparation also has external/reference dependencies |
 | Enrollment | Medicare activity from `v_audit_lines` | Providers, locations, NPI lookups and questionnaire responses |
 | Workflow | `v_audit_lines` | Questionnaire responses/questions; source-dependent dollar inputs must remain selected |
+| SAM screening (preparation, 13th check) | Uploaded staff roster | Active providers, `ref_sam`/dataset version and exclusion checks; termination uses current date, not selected-file DOS |
+
+NCCI and ICD-10 also call `line_expected_allowed`, whose historical allowance fallback reads practice claims/lines outside the run period. That helper and the external NPI preparation/cache must be included in any binding review. Source references: `supabase-source/migrations/0005_audit_engines.sql:12–24`, `0099_remaining_functions_base_tables.sql:3–6`, and preparation at `src/backend/fns/audit-worker.server.ts:37–50`.
 
 ### Non-engine stages that also need the same sealed context
 
@@ -66,6 +69,7 @@ If that exception is refused, the feature remains blocked unless separate infras
 - Full safe suite: **768 Vitest + 6 Bun = 774 passed / 4 skipped / 0 failed**. These are existing tests, not acceptance of an unimplemented feature. No rule or application implementation changed, so no new behavior tests were fabricated.
 - Docker unavailable. Disposable SQL/RLS, actual Summit archive/re-upload/audit, sealed-input golden comparison and real authorized end-to-end checks **not run**. No fallback to the live database.
 - No UI changes, so viewport/theme/accessibility acceptance for the proposed selector/restore remains pending.
+- Future surfaces: `src/types.ts` (`ReportPayload`), `src/components/report/ReportView.tsx`, `src/components/report-rcm/Report.tsx`, `src/lib/report-to-rcm.ts`, portal/admin report consumers and the Files section in `src/pages/admin/OrgDetail.tsx`; no new route is required for this scope.
 - No AI/provider calls, switches, settings, migrations, uploads, audit starts, report republication or site publication.
 
 ## Pending work and blockers
