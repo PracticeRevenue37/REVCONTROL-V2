@@ -20,3 +20,7 @@ it("fails cancelled staging journeys", () =>
 it("allows AI not required only when change detection succeeds", () =>
   expect(ciPassed(good, false)).toBe(true));
 it("requires AI success for prompt changes", () => expect(ciPassed(good, true)).toBe(false));
+it("keeps the configured formatting rule enforced in the PR lint command", () => {
+  expect(workflow).not.toContain("prettier/prettier: off");
+  expect(workflow).toContain("bunx eslint $files");
+});

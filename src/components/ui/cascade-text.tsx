@@ -52,8 +52,8 @@ const TextReveal = React.memo(function TextReveal({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      aria-label={text}
     >
+      <span className="sr-only">{text}</span>
       <span
         className="inline-flex overflow-hidden relative"
         style={{ height: "1em", lineHeight: 1 }}

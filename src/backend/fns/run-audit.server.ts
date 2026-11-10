@@ -357,6 +357,7 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
@@ -372,6 +373,7 @@ async function callClaude(system: string, summary: Summary, apiKey: string, mode
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
         method: "POST",
+        signal: AbortSignal.timeout(60000),
         headers: {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
@@ -455,8 +457,9 @@ export async function narrate(db: SupabaseClient, payload: Payload) {
     }
   }
   return {
-    ...templateNarrative(summary),
-    source: "template",
+    paragraphs: [],
+    next_steps: [],
+    source: "unavailable",
     model: null,
     prompt_version: null,
     number_check: attempts,

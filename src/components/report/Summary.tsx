@@ -26,6 +26,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
       {p.narrative && (
         <Section title="The bottom line">
           <div className="space-y-3 text-slate-700">
+            {p.narrative.source !== "claude" && <p>AI summary unavailable</p>}
             {p.narrative.paragraphs.map((t, i) => (
               <p key={i}>{t}</p>
             ))}
