@@ -16,7 +16,7 @@
         "unsupported_mod25": false
       },
       "duration_ms": 34971.873033,
-      "failure": "DEPENDENCY_UNAVAILABLE",
+      "failure": "SCHEMA_INVALID",
       "repaired": true,
       "input_tokens": 3864,
       "output_tokens": 1668,
@@ -49,7 +49,7 @@
       "model": "claude-sonnet-4-5",
       "completed_cases": 1,
       "status": "INCOMPLETE",
-      "invalid_after_repair": 0,
+      "invalid_after_repair": 1,
       "failures": 1,
       "repairs": 1,
       "findings": {
@@ -124,5 +124,6 @@
       "pricing_source": null,
       "p95_ms": 243.63298300000315
     }
-  ]
+  ],
+  "diagnostic_correction": "Exhausted shared validator ZodError was initially mapped as dependency failure; classification fixed and validated offline; no provider retry."
 }
