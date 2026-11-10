@@ -10,6 +10,7 @@ export const PRODUCT_FLAGS = [
   "overturn_rate_suggestions",
   "safe_file_archival",
   "canonical_recovery",
+  "admin_failed_signins",
 ] as const;
 export const productFlagDefaultOn = (_name: string) => false;
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
