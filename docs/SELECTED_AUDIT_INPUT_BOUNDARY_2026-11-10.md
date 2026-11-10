@@ -18,21 +18,21 @@ Read-only database evidence on 10 November 2026 confirms:
 
 The following is a review inventory, not proposed replacement calculation SQL. The read-only relation extraction was corroborated against the source; temporary tables, local variables and words from comments are not input relations.
 
-| Check/engine boundary | Financial upload reads | Additional mutable context / risk |
-|---|---|---|
-| Denials | `v_audit_lines`, joined denials/payments | Payers, prior trend reads; run dates alone do not isolate selected sources |
-| A/R | Latest `ar_snapshots`, claims/lines/remits/denials | Payers; latest practice snapshot and charge lookback can come from unselected uploads |
-| Underpayment | `v_audit_lines`, `fee_schedules` | Payers, Medicare rates, settings; `contract_apply_underpayment` explicitly reads public contracts, claims, lines, calculations and reports |
-| E/M distribution | `v_audit_lines`, `cpt_frequency`, fee schedules | Organization specialty, providers, peer benchmarks, Medicare reference rates |
-| Modifier use | `v_audit_lines` | Providers, Medicare/global rules, NCCI pair reference |
-| NCCI | `v_audit_lines` | Providers, NCCI PTP/MUE reference tables |
-| ICD-10 | `v_audit_lines` | Providers, effective ICD releases/codes, LCD reference; service-date reference must stay fixed |
-| Data hygiene | `v_audit_lines`, claims, A/R | Locations, providers/provider locations and payers; duplicates/source coverage must be selected-data scoped |
-| Specialty rules | `v_audit_lines`, A/R | Organization specialty, payer context, specialty rules and NCCI reference |
-| Exclusion | Uploaded staff roster | Active providers, exclusion checks and LEIE version; registry preparation also has external/reference dependencies |
-| Enrollment | Medicare activity from `v_audit_lines` | Providers, locations, NPI lookups and questionnaire responses |
-| Workflow | `v_audit_lines` | Questionnaire responses/questions; source-dependent dollar inputs must remain selected |
-| SAM screening (preparation, 13th check) | Uploaded staff roster | Active providers, `ref_sam`/dataset version and exclusion checks; termination uses current date, not selected-file DOS |
+| Check/engine boundary                   | Financial upload reads                             | Additional mutable context / risk                                                                                                          |
+| --------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Denials                                 | `v_audit_lines`, joined denials/payments           | Payers, prior trend reads; run dates alone do not isolate selected sources                                                                 |
+| A/R                                     | Latest `ar_snapshots`, claims/lines/remits/denials | Payers; latest practice snapshot and charge lookback can come from unselected uploads                                                      |
+| Underpayment                            | `v_audit_lines`, `fee_schedules`                   | Payers, Medicare rates, settings; `contract_apply_underpayment` explicitly reads public contracts, claims, lines, calculations and reports |
+| E/M distribution                        | `v_audit_lines`, `cpt_frequency`, fee schedules    | Organization specialty, providers, peer benchmarks, Medicare reference rates                                                               |
+| Modifier use                            | `v_audit_lines`                                    | Providers, Medicare/global rules, NCCI pair reference                                                                                      |
+| NCCI                                    | `v_audit_lines`                                    | Providers, NCCI PTP/MUE reference tables                                                                                                   |
+| ICD-10                                  | `v_audit_lines`                                    | Providers, effective ICD releases/codes, LCD reference; service-date reference must stay fixed                                             |
+| Data hygiene                            | `v_audit_lines`, claims, A/R                       | Locations, providers/provider locations and payers; duplicates/source coverage must be selected-data scoped                                |
+| Specialty rules                         | `v_audit_lines`, A/R                               | Organization specialty, payer context, specialty rules and NCCI reference                                                                  |
+| Exclusion                               | Uploaded staff roster                              | Active providers, exclusion checks and LEIE version; registry preparation also has external/reference dependencies                         |
+| Enrollment                              | Medicare activity from `v_audit_lines`             | Providers, locations, NPI lookups and questionnaire responses                                                                              |
+| Workflow                                | `v_audit_lines`                                    | Questionnaire responses/questions; source-dependent dollar inputs must remain selected                                                     |
+| SAM screening (preparation, 13th check) | Uploaded staff roster                              | Active providers, `ref_sam`/dataset version and exclusion checks; termination uses current date, not selected-file DOS                     |
 
 NCCI and ICD-10 also call `line_expected_allowed`, whose historical allowance fallback reads practice claims/lines outside the run period. That helper and the external NPI preparation/cache must be included in any binding review. Source references: `supabase-source/migrations/0005_audit_engines.sql:12–24`, `0099_remaining_functions_base_tables.sql:3–6`, and preparation at `src/backend/fns/audit-worker.server.ts:37–50`.
 
