@@ -1,6 +1,7 @@
 # Latest release request
 
-- [ ] Aliza Nov10 16:13 Tier2: approve continuation plan; preserve completed v1 204-case evidence; resumable bounded chunks with interruption/cost ledger; authorized inactive v4 creation, full204 comparison, ten synthetic FP review,90%/95% gates; summaryv2 trusted test recording requires missing summary_prompt_tests schema approval. No activation/publication/switch changes.
+- [x] Aliza Nov10 16:13 approved continuation: v1 preserved204/204;30case/timebounded offline runner+attempt/chunk cost checkpoints+singleflight tested;10FP reviewed(9mod25overlap);fresh summaryv2PASS1/1.815passed/9skipped;changedlint/buildOK. Noactivation/publish/switch/SQL. docs/TIER2_CONTINUATION_RESULT_2026-11-10.md.
+- [ ] Aliza continuation blockers: authorizedv4creation needs previouslyheld stepup SQL guard/exactundo/separateSQLgo + genuineadmin verification;v4full204 unrun. Exact204procedure/code gate lacks independent expected labels. summary_prompt_tests absent: standaloneproposal/undo prepared, trusted recording requiresSQLgo. No background work left running.
 
 - [ ] Book-a-call approved plan: typed validation/outbound projection +12tests, OFF flag catalogue, full proposed additive SQL/undo and isolation entry prepared. SQL remains UNAPPLIED pending separate SQL go/backup approval; form/server/admin/emails/Zoho acceptance still pending. Existing REVLENS Gmail recipient approved with plan; email provider verification required. No publication/flag activation.
 

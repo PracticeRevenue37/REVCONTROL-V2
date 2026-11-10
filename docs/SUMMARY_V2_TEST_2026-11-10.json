@@ -1,0 +1,20 @@
+{
+  "prompt_id": "2a50287d-4d96-4643-8a8d-c7b5ca56a193",
+  "version": 2,
+  "model": "claude-sonnet-5-5",
+  "prompt_fingerprint": "0150a702ad738b1ae00d29fa38ded9faa6e626d7f77b38bc09ce34742748b4d1",
+  "started_at": "2026-11-10T16:17:11.237Z",
+  "checked_cases": 1,
+  "failed_cases": 0,
+  "working_key": true,
+  "recorded": false,
+  "recording_blocker": "SUMMARY_TEST_TABLE_MISSING",
+  "status": "received",
+  "duration_ms": 4976,
+  "input_tokens": 581,
+  "output_tokens": 552,
+  "estimated_token_usd": 0.010023,
+  "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "failure": null,
+  "numbers_valid": true
+}
