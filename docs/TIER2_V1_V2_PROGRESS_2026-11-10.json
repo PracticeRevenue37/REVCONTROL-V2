@@ -3363,49 +3363,574 @@
       "output_tokens": 676,
       "usage_complete": true,
       "overcoded_reason": "MDM requires 2 of 3 elements at the claimed level. Problems: 1 chronic illness with exacerbation = low per 2021 E/M guidelines. Data: Review of external notes (pathology) + ordering tests = 2 points = low. Risk: Prescription drug management = moderate. Only 2 elements qualify (problems=low, data=low, risk=moderate). To reach the level, 2 of 3 must be at that level. Two elements are low and one is moderate, so overall MDM is low, supporting 99203 (new) or 99213 (established). 99205 requires high MDM (2 of 3 at high) or 60+ minutes total time. No time is documented. The billed 99205 is not supported."
+    },
+    {
+      "version": 1,
+      "index": 95,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 15225.271310999999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 933,
+      "usage_complete": true,
+      "overcoded_reason": "The note explicitly states the patient came only for a scheduled procedure with no new complaints and no evaluation of other problems. The examination was limited to the procedure site only. This represents a minimal MDM or possibly no separately identifiable E/M service. If any E/M is supported, it would be 99211 (minimal) at most. 99213 (low complexity) requires more substantive evaluation and management. The modifier 25 was billed indicating a separately identifiable E/M, but the documentation shows minimal to no E/M work beyond the procedure."
+    },
+    {
+      "version": 1,
+      "index": 17,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17756.225651000004,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1090,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation shows the patient came only for a scheduled procedure with no evaluation of new or existing problems. The HPI explicitly states 'No new complaints' and the exam was 'limited to the procedure site. No other problems evaluated today.' No MDM elements are present - no problems addressed, no data reviewed, minimal risk. This is at most a nurse visit level (99211) or procedure-only visit. A 99213 requires low-level MDM (2/3 elements at low) which is not supported. The modifier 25 is also not supported as there is no separately identifiable E/M service beyond the normal pre/post-procedure work."
+    },
+    {
+      "version": 1,
+      "index": 19,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20681.363814000004,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1092,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation shows a visit solely for a pre-scheduled procedure with no new complaints, minimal exam limited to the procedure site, and no evaluation or management of any problem beyond performing the procedure. MDM: Problems=minimal (no new problem, no evaluation of existing problem beyond procedure site), Data=minimal (none documented), Risk=minimal (no management decisions beyond scheduling follow-up). This supports at most 99211 level, not 99214. The modifier 25 is billed but there is insufficient documentation of a separately identifiable E/M service distinct from the procedure's usual pre/post work."
+    },
+    {
+      "version": 1,
+      "index": 71,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 19791.865528999995,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2564,
+      "output_tokens": 1023,
+      "usage_complete": true,
+      "overcoded_reason": "MDM: Problems = straightforward (two self-limited problems per explicit documentation). Data = limited (reviewed prior visit note = 1 unique source = limited per 2021 guidelines). Risk = low (OTC drug). Overall MDM = straightforward (2 of 3 elements must be met; here problems=SF, data=limited, risk=low; best 2 are limited+low = straightforward). Straightforward MDM supports 99212 for established patient. 99213 requires low MDM (2 of 3 at low: problems low or data limited or risk moderate). Here only 1 element reaches low (data=limited), so low MDM is not achieved. No time documented to use time-based coding. Conclusion: overcode by one level."
+    },
+    {
+      "version": 1,
+      "index": 48,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15590.691182999988,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2618,
+      "output_tokens": 945,
+      "usage_complete": true,
+      "overcoded_reason": "MDM requires 2 of 3 elements at the stated level. Problems: One chronic illness with mild exacerbation qualifies as moderate level. Data: Review of external notes (1 point) and ordering unique test (1 point) = 2 points (Category 1) which is limited/low level, not moderate. Risk: Prescription drug management is moderate risk. Only 2 of 3 elements reach moderate (problems and risk), which supports 99214. For 99215 (high MDM), 2 of 3 elements must be high level. The documented MDM supports 99214 (moderate), not 99215 (high)."
+    },
+    {
+      "version": 1,
+      "index": 15,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 20254.888391999993,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2519,
+      "output_tokens": 1021,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation explicitly states the patient came only for a scheduled procedure with no new complaints, examination limited to the procedure site, and no other problems evaluated. This represents minimal MDM at best. The punch biopsy itself is separately billable via 11104. A minimal E/M (99211) might be supported for the limited pre-procedure assessment, but 99215 (high complexity) requires 2 of 3 MDM elements at high level, which is not documented. Modifier 25 was appropriately appended, but the level of E/M is not supported."
+    },
+    {
+      "version": 1,
+      "index": 33,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11239.785113999998,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 601,
+      "usage_complete": true,
+      "overcoded_reason": "MDM is high based on 2 of 3 elements at high level. Problems: high (chronic illness with severe exacerbation). Data: moderate (review of external records from 2 sources, ordering tests, discussion with external physician = 3 data points in Category 1). Risk: high (decision for drug therapy requiring intensive monitoring per Table of Risk). High MDM supports 99205 for new patient or 99215 for established; as 99205 is billed this is appropriate for new patient."
+    },
+    {
+      "version": 1,
+      "index": 167,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11224.097811000014,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 579,
+      "usage_complete": true,
+      "overcoded_reason": "MDM: Problems = low (one chronic illness with mild exacerbation). Data = moderate (review of external note/pathology PLUS independent historian or orders/tests, here review external pathology + ordering labs meets moderate). Risk = moderate (prescription drug management explicitly stated). Two of three elements at moderate level supports 99214. No time documented. Billed 99213 is an undercode."
+    },
+    {
+      "version": 1,
+      "index": 190,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11862.12305200001,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 660,
+      "usage_complete": true,
+      "overcoded_reason": "Problems: One chronic stable illness with mild exacerbation = low. Data: Reviewed external pathology report (Category 2) + ordered CBC with metabolic panel (Category 1) = moderate. Risk: Prescription drug management = moderate. Two of three elements at moderate level supports 99214. The note documents MDM elements clearly and meets moderate complexity (99214) criteria, but 99213 (low complexity) was billed."
+    },
+    {
+      "version": 1,
+      "index": 175,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 16937.62032700001,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2564,
+      "output_tokens": 897,
+      "usage_complete": true,
+      "overcoded_reason": "MDM analysis: Problems = straightforward (2 self-limited); Data = limited (reviewed prior note); Risk = low (OTC medication). Overall MDM is straightforward (2 of 3 elements at straightforward level). Under 2021 AMA guidelines, straightforward MDM supports 99212 for established patient. 99213 requires low MDM (2 of 3 at low). The documented risk is low, but problems are straightforward and data is limited, yielding overall straightforward MDM. No time is documented to support coding by time."
+    },
+    {
+      "version": 1,
+      "index": 183,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 15768.132830999995,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2610,
+      "output_tokens": 951,
+      "usage_complete": true,
+      "overcoded_reason": "MDM: Problems = low (1 chronic illness with exacerbation). Data = moderate (external pathology review + lab order = category 2 per 2021 E/M guidelines). Risk = moderate (prescription drug management documented). For low MDM, need 2/3 elements at low level; here we have problems at low and risk at moderate, which supports low overall MDM = 99213."
+    },
+    {
+      "version": 1,
+      "index": 118,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 17184.644568999996,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1009,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation shows a procedure-only visit with no new complaints, limited examination to procedure site only, and no separate evaluation or management of any problem. The chief complaint explicitly states 'here only for the scheduled procedure.' The minimal E/M work documented (straightforward MDM at best, likely below even 99212 threshold) does not support 99215 (high complexity). A minimal E/M code 99211 or 99212 might be supported if there was any legitimate separate and identifiable E/M service beyond the procedure's normal pre/post work, but even that is questionable here. The modifier 25 is applied but the documentation does not demonstrate a significant, separately identifiable E/M service."
+    },
+    {
+      "version": 1,
+      "index": 88,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 16625.158192000003,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2612,
+      "output_tokens": 973,
+      "usage_complete": true,
+      "overcoded_reason": "Per 2021+ AMA guidelines, MDM requires 2 of 3 elements at the level. Problems: Moderate level supported by one chronic illness with exacerbation per 2021 AMA table. Data: Moderate level supported by review of external notes (each external source=1 point, total 2 points) plus ordering tests (1 point in Category 1)=moderate. Risk: Moderate documented explicitly as prescription drug management. With all 3 elements at moderate, overall MDM is moderate, which supports 99214, not 99215 (high). High MDM requires either: 1 or more chronic illness with severe exacerbation/progression/side effects of treatment, OR extensive data (3+ points in Category 1 or Category 2), OR high risk. None of these are documented. Therefore 99215 is overcoded by one level."
+    },
+    {
+      "version": 1,
+      "index": 52,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 19949.866238999995,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1113,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation supports minimal MDM (straightforward level). The patient presented for a scheduled procedure only with no new complaints, no problem evaluation, no data review, and a minor procedure (cryotherapy). Problems=minimal, Data=minimal, Risk=minimal yields straightforward MDM. Even with modifier 25, an E/M service must be separately identifiable and medically necessary. The chart explicitly states 'here only for the scheduled procedure' and 'No new complaints' and 'No other problems evaluated today.' This supports at most a 99212 (straightforward) if any E/M is separately identifiable. 99215 requires high MDM. The documentation shows a 4-level overcode."
+    },
+    {
+      "version": 1,
+      "index": 2,
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 13249.91666300001,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 747,
+      "usage_complete": true,
+      "overcoded_reason": "For 99215 (high level MDM) to be supported, 2 of 3 elements (problems, data, risk) must be at high level. Problems: documentation states 'One chronic illness with mild exacerbation' which is Low level per 2021 MDM table. Data: Reviewing external notes plus ordering tests qualifies as Moderate level (category 2: independent interpretation of tests + category 1: ordering tests). Risk: Prescription drug management is Moderate level. Only 1 of 3 elements is at the high level (none actually reach high). For Moderate MDM (99214), we need 2 of 3 at moderate or above: Data=Moderate, Risk=Moderate, Problems=Low. This meets 99214 criteria. 99215 requires high MDM and is not supported."
+    },
+    {
+      "version": 1,
+      "index": 151,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 16335.947851000004,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2588,
+      "output_tokens": 917,
+      "usage_complete": true,
+      "overcoded_reason": "MDM per 2021+ guidelines: Problems = straightforward (one self-limited/minor problem per documentation). Data = minimal or none (no data reviewed or ordered). Risk = minimal (reassurance and gentle skin care). 2 of 3 elements at straightforward level supports 99202. The note explicitly states 'This evaluation is separate from and in addition to the procedure below,' supporting the use of modifier 25. Minor specificity concern: note says 'follow-up of skin concerns' and 'patient reports the concerns below' but does not clearly detail those concerns, though this does not change the MDM level which is explicitly documented by problem, data, and risk statements."
+    },
+    {
+      "version": 1,
+      "index": 125,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 24554.713130999968,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2565,
+      "output_tokens": 1466,
+      "usage_complete": true,
+      "overcoded_reason": "The note explicitly states the patient came only for a scheduled procedure with no new complaints and no evaluation of other problems. The E/M service is minimal: no problem addressed (stated explicitly), no data reviewed, and only a limited exam of the procedure site. This supports straightforward MDM at most, which is 99212 for established patients. 99214 (moderate complexity) requires moderate level in 2 of 3 MDM elements, which is not met here. The modifier 25 must be supported by a separately identifiable E/M service beyond the usual pre- and post-service work of the procedure; the documentation does not demonstrate such a service."
+    },
+    {
+      "version": 1,
+      "index": 22,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 20511.124910000013,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1155,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation shows the patient came only for a scheduled procedure with no new complaints. The HPI states 'No new complaints. The patient came in for the procedure planned at the last visit.' The exam is limited to the procedure site with 'No other problems evaluated today.' This represents minimal problem complexity (procedure-only visit for benign lesion), minimal data, and minimal risk (cryotherapy of benign warts). All three MDM elements are minimal, supporting at most straightforward level. However, even 99212 requires at least straightforward MDM (2 of 3 elements at that level). This visit has all three elements at minimal level. The visit is essentially a procedure-only visit with minimal separately identifiable E/M service. If an E/M is supported at all, it would be 99211 (minimal service). 99214 (moderate level) requires moderate MDM (2 of 3 at moderate) which is not met."
+    },
+    {
+      "version": 1,
+      "index": 29,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18906.38359099999,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2538,
+      "output_tokens": 1175,
+      "usage_complete": true,
+      "overcoded_reason": "The note explicitly states the patient came only for a scheduled procedure with no new complaints and no other problems evaluated. There is no problem-based E/M work documented - no history beyond stating there are no new complaints, and examination limited only to the procedure site. All three MDM elements (problems, data, risk) are minimal or none, which does not support even the lowest E/M level (99212 requires at least straightforward MDM with 2 of 3 elements). When a patient presents solely for a previously-planned procedure without separate identifiable E/M service, the E/M should not be billed separately. Modifier 25 requires a significant, separately identifiable E/M service, which is not documented here."
+    },
+    {
+      "version": 1,
+      "index": 86,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 18384.522956,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2513,
+      "output_tokens": 1023,
+      "usage_complete": true,
+      "overcoded_reason": "The encounter is explicitly described as 'here only for the scheduled procedure' with 'No new complaints' and 'No other problems evaluated today.' The examination was 'limited to the procedure site.' This represents a minimal problem (scheduled procedure only), minimal data, and minimal risk (benign lesion destruction). Overall MDM is straightforward, supporting 99212 at most (or possibly just the procedure without a separate E/M). 99214 requires moderate complexity with 2 of 3 MDM elements at moderate level. No time is documented. Modifier 25 requires a separately identifiable E/M service; the documentation does not support significant and separately identifiable evaluation beyond the procedure."
+    },
+    {
+      "version": 1,
+      "index": 148,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 12424.470601000008,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2531,
+      "output_tokens": 644,
+      "usage_complete": true,
+      "overcoded_reason": "MDM: Problems = low (one chronic illness with mild exacerbation per 2021 E/M guidelines). Data = moderate (review of external pathology report qualifies as category 1 external records, and ordering tests qualifies as category 1, totaling 2 points = moderate per table). Risk = moderate (prescription drug management). 2 of 3 elements are moderate, so overall MDM is moderate, supporting 99214. No time documented. Billed 99213 (low MDM), but moderate MDM is supported, so this is an undercode."
+    },
+    {
+      "version": 1,
+      "index": 98,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11700.632929000014,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2539,
+      "output_tokens": 609,
+      "usage_complete": true,
+      "overcoded_reason": "MDM is high complexity. Problems: High level - 1 chronic illness with severe exacerbation/progression/side effects meets high. Data: Moderate level - reviewing external records from 2 sources (category 2, each unique source=1 point) + independent historian/discussion with external provider (category 3, 1 point) = 3 points moderate. Risk: High - prescription drug therapy requiring intensive monitoring for toxicity (methotrexate is a known high-risk drug). Two of three elements at high supports 99215."
+    },
+    {
+      "version": 1,
+      "index": 120,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 11341.358836000029,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2485,
+      "output_tokens": 629,
+      "usage_complete": true,
+      "overcoded_reason": "The note states 'Problems addressed: Two self-limited problems.' This is straightforward level per MDM table. Data states 'Reviewed the prior visit note,' which is 1 element in category 1, meeting limited data level. Risk states 'Low risk: over-the-counter hydrocortisone cream,' which is low risk. Two of three elements at straightforward (problems=straightforward, data=limited, risk=low) means overall MDM is straightforward. For established patient, straightforward MDM supports 99212, not 99213 which requires low MDM. No time is documented. This is an overcode."
+    },
+    {
+      "version": 1,
+      "index": 93,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "predicted": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true
+      },
+      "duration_ms": 21738.148985999986,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2511,
+      "output_tokens": 1162,
+      "usage_complete": true,
+      "overcoded_reason": "The documentation explicitly states the patient came only for a scheduled procedure with no new complaints and examination limited to the procedure site. No significant separately identifiable E/M service is documented. MDM is minimal at all elements (problems: self-limited/minor/stable, data: minimal/none, risk: minimal). This represents straightforward complexity at best, but the visit appears to be primarily for the procedure. A 99211 might be supported for minimal evaluation, but 99212 with modifier 25 requires a separately identifiable E/M service beyond the procedure's normal pre/post work, which is not clearly documented here. The modifier 25 usage is questionable given the minimal documented E/M work."
+    },
+    {
+      "version": 1,
+      "index": 200,
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false
+      },
+      "predicted": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false
+      },
+      "duration_ms": 17805.973327999993,
+      "failure": null,
+      "repaired": false,
+      "input_tokens": 2637,
+      "output_tokens": 1018,
+      "usage_complete": true,
+      "overcoded_reason": "MDM: Problems = low (1 chronic illness w/ mild exacerbation per 2021 table). Data = moderate (external notes/test review + order of tests, category 2 = 2 points per 2021 table). Risk = moderate (prescription drug management). 2 of 3 elements at moderate, but the overall MDM is determined by the second-highest category when 2 of 3 are met. Since we have 1 low, 1 moderate, 1 moderate, the overall is low, which supports 99213. The note explicitly states the E/M is separate from the procedure, supporting modifier 25."
     }
   ],
   "results": [
     {
       "version": 1,
       "model": "claude-sonnet-4-5",
-      "completed_cases": 150,
+      "completed_cases": 175,
       "status": "INCOMPLETE",
       "invalid_after_repair": 0,
       "failures": 0,
       "repairs": 1,
       "findings": {
         "overcoded_em": {
-          "tp": 42,
-          "fp": 47,
+          "tp": 47,
+          "fp": 59,
           "fn": 0,
-          "positives": 42,
-          "precision": 0.47191011235955055,
+          "positives": 47,
+          "precision": 0.44339622641509435,
           "recall": 1,
-          "tn": 61
+          "tn": 69
         },
         "undercoded_em": {
-          "tp": 16,
+          "tp": 19,
           "fp": 0,
-          "fn": 19,
-          "positives": 35,
+          "fn": 21,
+          "positives": 40,
           "precision": 1,
-          "recall": 0.45714285714285713,
-          "tn": 115
+          "recall": 0.475,
+          "tn": 135
         },
         "unsupported_mod25": {
-          "tp": 46,
+          "tp": 56,
           "fp": 0,
-          "fn": 0,
-          "positives": 46,
+          "fn": 1,
+          "positives": 57,
           "precision": 1,
-          "recall": 1,
-          "tn": 104
+          "recall": 0.9824561403508771,
+          "tn": 118
         }
       },
-      "input_tokens": 385124,
-      "output_tokens": 132275,
-      "estimated_token_usd": 3.139497,
+      "input_tokens": 448745,
+      "output_tokens": 155707,
+      "estimated_token_usd": 3.68184,
       "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
       "p95_ms": 23562.821582000004,
       "overcoded_false_positives": [
