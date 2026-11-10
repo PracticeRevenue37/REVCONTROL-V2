@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin/control-center";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { aiConnectionMessage } from "@/lib/ai-connection";
+import { recordedAiMetrics } from "@/lib/ai-metrics";
 const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 
 function response(body: unknown, status = 200) {
@@ -394,7 +395,7 @@ export async function handleAdminControl(req: Request) {
     safe("Uploads", () =>
       rows(db, "files", "id,status,detected_type,created_at", "created_at", since),
     ),
-    safe("Chart review", () => rows(db, "ai_reviews", "id,valid,created_at", "created_at", since)),
+    safe("Chart review", () => rows(db, "ai_reviews", "id,valid,created_at,latency_ms", "created_at", since)),
     safe("Email delivery", () =>
       rows(db, "email_outbox", "id,status,error,created_at,sent_at", "created_at", since),
     ),
@@ -602,7 +603,7 @@ export async function handleAdminControl(req: Request) {
         ),
         events: audits,
       },
-      { label: "AI summary", rate: rate(aiEvents), events: aiEvents },
+      { label: "Direct AI", rate: rate(aiEvents), events: aiEvents },
       { label: "Email delivery", rate: rate(emailEvents), events: emailEvents },
       { label: "OIG reload", rate: rate(leieEvents), events: leieEvents },
       { label: "Tier 2 review", rate: rate(reviewEvents), events: reviewEvents },
@@ -611,6 +612,7 @@ export async function handleAdminControl(req: Request) {
       refs?.map((r) => ({ dataset: r.dataset, status: r.status, loadedAt: r.loaded_at })) ?? null,
     security,
     health,
+    aiMetrics: recordedAiMetrics(reviews),
     unavailable: [
       ...unavailable,
       "Storage error history",
