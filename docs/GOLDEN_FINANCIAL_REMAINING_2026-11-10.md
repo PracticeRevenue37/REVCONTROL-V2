@@ -123,6 +123,9 @@ The correct proposed behavior is **Archive wrong file**: hidden from normal uplo
 
 ## Verification and open limits
 
+- **Approved comparator implementation (same turn):** 45 numeric outcomes + 3 date checks + 2 invariants + 4 underpayment source checks + 4 planted-membership checks + 3 change-history consistency checks = **61 checks** for the unchanged fixture. Future numeric fields, including array leaves, now fail unless observed. Source payer/CPT/DOS/count and planted membership are collected independently by the disposable runner; missing evidence fails. No engine SQL was modified. Benchmark-reference provenance/definition and fictional exclusion seeded-list acceptance remain blocked, not certified by these 61 checks.
+- Added 10 negative controls; focused suite **68 passed / 0 failed**. Full correctly split safe suite **768 Vitest + 6 Bun = 774 passed / 4 skipped / 0 failed**; changed-file lint and formatting passed; latest preview build OK. Initial full command mistakenly included two Bun-only suites in Vitest and failed imports; rerun with the CI exclusions and correct Bun runner passed. No failure concealed as a skip.
+- Comparator files changed: `tools/golden-compare.ts`, `tools/ci_golden_engine.ts`, `tests/ci-golden-compare.test.ts`; architecture rule updated in `tools/AGENTS.md`. This report and roadmap record the outcome. No content routes or UI changed.
 - `tests/ci-golden-compare.test.ts`: 51 passed; `tests/golden_single_source.test.ts`: 3 passed; `tests/financial-preservation.test.ts`: 4 passed. **58 passed / 0 failed.**
 - Full suite not rerun for this review-only task. Existing recorded full result: 764 passed / 4 skipped, not fresh evidence.
 - No Docker-backed migration/RLS/golden run, fixed PostgreSQL clock provisioning, real-session wrong-upload check, ledger after-projection or rollback rehearsal. No SQL, secrets, switches, theme, engine/math, JSON expectations or publication changed.
