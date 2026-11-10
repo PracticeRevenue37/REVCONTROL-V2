@@ -579,10 +579,11 @@ export async function handleAdminControl(req: Request) {
           }))
       : null;
   const { aiOutcome } = await import("@/lib/ai-connection");
-  const aiEvents = ops?.flatMap((row) => {
-    const outcome = aiOutcome(row);
-    return outcome ? [outcome] : [];
-  }) ?? null;
+  const aiEvents =
+    ops?.flatMap((row) => {
+      const outcome = aiOutcome(row);
+      return outcome ? [outcome] : [];
+    }) ?? null;
   const jobEvents = opsEvents((a) => a.startsWith("ops:cron_hourly") || a.endsWith(":hourly"));
   const leieEvents = opsEvents((a) => a.startsWith("ops:cron_leie"));
   const aiConfigured = !!process.env.ANTHROPIC_API_KEY;
