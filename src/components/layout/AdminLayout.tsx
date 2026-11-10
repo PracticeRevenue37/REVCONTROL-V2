@@ -72,7 +72,12 @@ export function AdminLayout() {
               "/admin/repeat-audits",
             ].includes(to)
           ? "Review"
-          : ["/admin/contracts", "/admin/reference", "/admin/connections", "/admin/audit-log"].includes(to)
+          : [
+                "/admin/contracts",
+                "/admin/reference",
+                "/admin/connections",
+                "/admin/audit-log",
+              ].includes(to)
             ? "Data"
             : "Settings",
     }),

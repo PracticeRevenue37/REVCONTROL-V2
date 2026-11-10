@@ -158,7 +158,9 @@ export function DashboardWorkspace({
     >
       {groups.map((group) => (
         <div className="workspace-nav-group" key={group}>
-          <p className="workspace-group-label" title={group}>{group}</p>
+          <p className="workspace-group-label" title={group}>
+            {group}
+          </p>
           {items
             .filter((item) => item.group === group)
             .map((item) => (
