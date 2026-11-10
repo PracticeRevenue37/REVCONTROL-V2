@@ -21,6 +21,7 @@ import {
   type Incident,
 } from "@/lib/product-operations";
 function FlagEditor({ value, reload }: { value: FeatureFlag; reload: () => void }) {
+  const [reason, setReason] = useState("");
   const [enabled, setEnabled] = useState(value.enabled),
     [rollout, setRollout] = useState(value.rollout_percent),
     [allow, setAllow] = useState(value.organization_allow_list.join("\n")),
@@ -37,12 +38,14 @@ function FlagEditor({ value, reload }: { value: FeatureFlag; reload: () => void 
         )
       )
         throw new Error("Use valid organization IDs.");
-      await ensureStepUp();
-      await rpc("admin_save_feature_flag", {
+      if (!reason.trim()) throw new Error("Enter a reason for this change.");
+      await ensureStepUp({ authenticatorOnly: true });
+      await rpc("admin_save_feature_flag_reviewed", {
         p_flag: value.flag,
         p_enabled: enabled,
         p_rollout: rollout,
         p_allow: ids,
+        p_reason: reason.trim(),
       });
       reload();
     } catch (e) {
@@ -76,6 +79,9 @@ function FlagEditor({ value, reload }: { value: FeatureFlag; reload: () => void 
           <Textarea rows={2} value={allow} onChange={(e) => setAllow(e.target.value)} />
         </Field>
       </div>
+      <Field label="Reason" hint="No patient information or secrets.">
+        <Input maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
       <Button
         variant="secondary"
         loading={busy}
