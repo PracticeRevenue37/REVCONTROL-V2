@@ -74,9 +74,15 @@ function AcceptUploadsSetting() {
       });
       if (error?.code === "PGRST202" && on) {
         // Keep emergency closure available while the reviewed SQL is awaiting approval.
-        const closed = await supabase.rpc("admin_set_setting", { p_key: "uploads.accept_real", p_value: false });
+        const closed = await supabase.rpc("admin_set_setting", {
+          p_key: "uploads.accept_real",
+          p_value: false,
+        });
         if (closed.error) throw new Error("Could not close real uploads. Please try again.");
-      } else if (error) throw new Error("Reviewed upload safeguard is not available yet. Real uploads were not enabled.");
+      } else if (error)
+        throw new Error(
+          "Reviewed upload safeguard is not available yet. Real uploads were not enabled.",
+        );
       state.reload(true);
       toast.success(on ? "Real uploads are now closed." : "Real uploads are now open.");
     } catch (e) {
