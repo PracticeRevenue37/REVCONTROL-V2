@@ -87,16 +87,18 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
                 authenticatorOnly
                   ? [["mfa", "Authenticator code"]]
                   : hasAuthenticator
-                  ? [
-                      ["password", "Password"],
-                      ["mfa", "Authenticator code"],
-                    ]
-                  : [["password", "Password"]]
+                    ? [
+                        ["password", "Password"],
+                        ["mfa", "Authenticator code"],
+                      ]
+                    : [["password", "Password"]]
               }
             />
           </Field>
           <Field
-            label={verificationMethod === "password" ? "Current password" : "6-digit authenticator code"}
+            label={
+              verificationMethod === "password" ? "Current password" : "6-digit authenticator code"
+            }
           >
             {verificationMethod === "password" ? (
               <PasswordInput
