@@ -1,6 +1,6 @@
 # Latest release request
 
-- [ ] Summit fresh-golden rebuild proposal: preserve historical817+3archive; live817/$46534.75+4events requires separate exact-current snapshot. After heldQA/combinedSQL approval+user reupload/new golden-only run, show rollback rehearsal rows/Identified beside storedreporttotal; separate approval before reset. Nootherpractice/heldreport/publish/switch changes. Plan pending; SQLnotapplied.
+- [ ] Summit fresh-golden rebuild proposal approved only: preserve historical817+3archive; live817/$46534.75+4events requires separate exact-current snapshot. Execution waits heldQA/combinedSQL approval+user reupload/new golden-only run; then reviewed SQL/undo and rollback rehearsal rows/Identified beside storedreporttotal, separate approval before reset. Nootherpractice/heldreport/publish/switch changes. SQLnotapplied.
 
 - [ ] Aliza16:20 corrected order: held QA SQL remains unapplied; wait latest backup timestamp+SQLgo for QA first. Then supply combined deleted_at/financial RESTRICT/ledger identity/90daysetting SQL list with exact rollback/postchecks.12:59UTC start_audit attribution verified; leave8af1b3f4 unchanged.
 
