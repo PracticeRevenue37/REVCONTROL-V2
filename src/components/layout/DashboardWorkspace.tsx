@@ -76,7 +76,9 @@ export function DashboardWorkspace({
     .find(
       (item) => pathname === item.to || (item.to !== base && pathname.startsWith(`${item.to}/`)),
     );
-  const groups = [...new Set(items.map((item) => item.group))];
+  const groups = ["Operations", "Review", "Data", "Settings"].filter((group) =>
+    items.some((item) => item.group === group),
+  );
   const name = ctx?.full_name || "My account";
   const initials = name
     .split(/\s+/)
@@ -156,7 +158,7 @@ export function DashboardWorkspace({
     >
       {groups.map((group) => (
         <div className="workspace-nav-group" key={group}>
-          {mobile && <p className="workspace-group-label">{group}</p>}
+          <p className="workspace-group-label" title={group}>{group}</p>
           {items
             .filter((item) => item.group === group)
             .map((item) => (

@@ -1821,6 +1821,17 @@ html.dark .pipe-warn {
   align-items: center;
   flex: 0 1 auto;
 }
+.workspace-sidebar .workspace-group-label {
+  width: 42px;
+  margin: 8px 0 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--workspace-line);
+  color: var(--workspace-muted);
+  font-size: 9px;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 /* Help & sign-out: keep hover fill a small circle */
 .workspace-sidebar .workspace-bottom-pill {
   display: flex;

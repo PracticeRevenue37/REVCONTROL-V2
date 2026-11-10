@@ -4,17 +4,22 @@ import {
   Building2,
   LifeBuoy,
   ClipboardCheck,
+  CopyCheck,
   Database,
   FileText,
+  FileSignature,
   Gauge,
   Gavel,
   HandCoins,
+  History,
+  ListChecks,
+  Network,
+  PanelsTopLeft,
   Plug,
   MessageSquareCode,
   ScrollText,
   SlidersHorizontal,
   Tags,
-  UserCog,
   UserX,
   Users,
 } from "lucide-react";
@@ -30,19 +35,19 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin/recovery", "Recovery totals", HandCoins, ["admin", "sales"]],
   ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
   ["/admin/appeals", "Appeals", Gavel, ["admin", "coder"]],
-  ["/admin/claims", "Claim scrubber", ClipboardCheck, ["admin", "coder"]],
-  ["/admin/contracts", "Payer contracts", FileText, ["admin", "coder"]],
+  ["/admin/claims", "Claim scrubber", ListChecks, ["admin", "coder"]],
+  ["/admin/contracts", "Payer contracts", FileSignature, ["admin", "coder"]],
   ["/admin/exclusions", "Review queue", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],
   ["/admin/connections", "Data connections", Plug, ["admin"]],
-  ["/admin/provider-duplicates", "Duplicate providers", UserCog, ["admin"]],
-  ["/admin/repeat-audits", "Repeat free audits", UserX, ["admin"]],
+  ["/admin/provider-duplicates", "Duplicate providers", CopyCheck, ["admin"]],
+  ["/admin/repeat-audits", "Repeat free audits", History, ["admin"]],
   ["/admin/plans", "Plans & limits", Tags, ["admin"]],
   ["/admin/settings", "Settings", SlidersHorizontal, ["admin"]],
   ["/admin/prompts", "Prompt versions", MessageSquareCode, ["admin"]],
   ["/admin/users", "Users", Users, ["admin"]],
-  ["/admin/enterprise", "Groups & partners", Building2, ["admin"]],
-  ["/admin/product", "Product operations", SlidersHorizontal, ["admin"]],
+  ["/admin/enterprise", "Groups & partners", Network, ["admin"]],
+  ["/admin/product", "Product operations", PanelsTopLeft, ["admin"]],
   ["/admin/audit-log", "Audit log", ScrollText, ["admin"]],
 ];
 
@@ -57,17 +62,19 @@ export function AdminLayout() {
       label,
       icon,
       group: ["/admin", "/admin/orgs", "/admin/support", "/admin/recovery"].includes(to)
-        ? "Overview"
+        ? "Operations"
         : [
               "/admin/qa",
               "/admin/appeals",
               "/admin/exclusions",
-              "/admin/reference",
+              "/admin/claims",
               "/admin/provider-duplicates",
               "/admin/repeat-audits",
             ].includes(to)
-          ? "Audit management"
-          : "Administration",
+          ? "Review"
+          : ["/admin/contracts", "/admin/reference", "/admin/connections", "/admin/audit-log"].includes(to)
+            ? "Data"
+            : "Settings",
     }),
   );
   return (
