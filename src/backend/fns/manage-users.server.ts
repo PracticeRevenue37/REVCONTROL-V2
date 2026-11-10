@@ -48,7 +48,14 @@ async function handler(req: Request): Promise<Response> {
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  let body: any;
+  let body: {
+    action?: string;
+    email?: unknown;
+    role: string;
+    full_name?: string | null;
+    user_id: string;
+    active?: boolean;
+  };
   try {
     body = await req.json();
   } catch {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendAlert } from "@/backend/fns/_shared/alerts.server";
 
 // Minimal fake of the calls sendAlert makes; claim_ops_alert mirrors the SQL (1-hour throttle per key).
@@ -34,14 +35,35 @@ function fakeDb() {
 describe("admin alert grouping", () => {
   it("sends one alert of the same kind per day, even across hours", async () => {
     const db = fakeDb();
-    expect(await sendAlert(db, "reference_overdue", "x", "reference_overdue")).toBe("sent");
+    expect(
+      await sendAlert(
+        db as unknown as SupabaseClient,
+        "reference_overdue",
+        "x",
+        "reference_overdue",
+      ),
+    ).toBe("sent");
     db.state.forEach((_, k) => db.state.set(k, 0)); // pretend an hour passed
-    expect(await sendAlert(db, "reference_overdue", "x", "reference_overdue")).toBe("throttled");
+    expect(
+      await sendAlert(
+        db as unknown as SupabaseClient,
+        "reference_overdue",
+        "x",
+        "reference_overdue",
+      ),
+    ).toBe("throttled");
     expect(db.emails).toHaveLength(1);
   });
   it("different kinds are still sent separately", async () => {
     const db = fakeDb();
-    await sendAlert(db, "reference_overdue", "x", "reference_overdue");
-    expect(await sendAlert(db, "email_delivery_low", "y", "email_delivery_low")).toBe("sent");
+    await sendAlert(db as unknown as SupabaseClient, "reference_overdue", "x", "reference_overdue");
+    expect(
+      await sendAlert(
+        db as unknown as SupabaseClient,
+        "email_delivery_low",
+        "y",
+        "email_delivery_low",
+      ),
+    ).toBe("sent");
   });
 });
