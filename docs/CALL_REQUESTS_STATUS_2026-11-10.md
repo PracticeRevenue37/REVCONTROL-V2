@@ -4,7 +4,7 @@ Prepared, not applied: full additive SQL `CALL_REQUESTS_PROPOSED_2026-11-10.sql`
 
 Files: typed validation/safe outbound projection `src/lib/call-requests.ts`; twelve rule tests `tests/call-requests.test.ts`; OFF-by-default Product switch catalogue `src/lib/product-operations.ts`; role-isolation expectation `tests/sql/role_isolation_matrix.sql`; proposed SQL/undo; roadmap.
 
-Local tests: 796 Vitest + 6 Bun + 6 Python = 808 passed, four skipped. Changed-file lint initially found a null-character regex issue; replaced with an explicit character check, rerun required. Disposable database matrix/fixed-date golden not run.
+Local tests: 796 Vitest + 6 Bun + 6 Python = 808 passed, four skipped. Changed-file lint initially found a null-character regex issue; replaced with an explicit character check; lint now passes, focused twelve tests pass again, preview build OK. Disposable database matrix/fixed-date golden not run.
 
 Not built yet: shared form/entry points, intake endpoint/Turnstile checks, branded emails, admin Call requests tab, Zoho integration/dispatch, preview delivery and persistence acceptance. These depend on the reviewed database shape and separate SQL approval; do not present the feature as usable.
 
