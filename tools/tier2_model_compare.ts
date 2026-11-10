@@ -120,7 +120,8 @@ if (!Number.isFinite(budgetMs) || budgetMs < 250001 || budgetMs > 570000)
   throw new Error(
     "Chunk budget must reserve bounded original and repair calls, and stay below 570 seconds",
   );
-const releaseLock = acquireComparisonLock(`${outputPath}.lock`);
+// shortcut: offline sandbox lock, use a database lease before scheduling across hosts.
+const releaseLock = acquireComparisonLock("/tmp/revlens-direct-regression.lock");
 process.once("exit", releaseLock);
 const chunk = new Date().toISOString();
 const chunkStarted = performance.now();
@@ -128,7 +129,13 @@ let chunkCompleted = 0;
 try {
   for (const prompt of prompts) {
     if (!versions.includes(prompt.version)) continue;
-    if (prompt.version !== 1 && result.cases.filter((c) => c.version === 1).length !== 204)
+    if (result.cases.some((c) => c.version === prompt.version && ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_429"].includes(c.failure ?? "")))
+      throw new Error("Prior provider denial or rate limit: restore access and explicitly authorize recovery before more calls");
+    if (result.attempts.some(a => a.version === prompt.version && ["started", "unknown"].includes(a.status)))
+      throw new Error("Prior interrupted outcome requires provider reconciliation before continuing");
+    if (regressionFailureLimit(result.cases.filter(c => c.version === prompt.version && c.failure !== null).length, set.cases.length))
+      throw new Error("Prior regression failure threshold exceeded");
+    if (prompt.version !== 1 && (result.cases.filter((c) => c.version === 1).length !== 204 || result.cases.some(c => c.version === 1 && c.failure !== null)))
       throw new Error("Finish v1 before the candidate");
     for (let position = start; position < end; position++) {
       const index = order[position];
