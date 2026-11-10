@@ -176,8 +176,8 @@ const membership = JSON.parse(
       "-t",
       "-c",
       `
-with l as (select l.*, c.claim_number from public.v_audit_lines l
- join public.claims c on c.id=l.claim_id where l.org_id='${orgId}'::uuid),
+with l as (select l.*, py.name payer from public.v_audit_lines l
+ join public.payers py on py.id=l.payer_id where l.org_id='${orgId}'::uuid),
 duplicate_groups as (select patient_hash,provider_id,cpt,dos,
  array_to_string(array(select unnest(modifiers) order by 1),',') mods,
  min(claim_number) original from l where not(modifiers && array['76','77'])
