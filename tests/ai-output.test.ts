@@ -37,18 +37,22 @@ describe("strict AI output boundary", () => {
   });
   it("rejects mismatched encounter identity after one repair", async () => {
     const calls: boolean[] = [];
-    await expect(chartOutputWithRepair(async (repair) => {
-      calls.push(repair);
-      return JSON.stringify({ ...valid, encounter_id: "another-encounter" });
-    }, valid.encounter_id)).rejects.toThrow("SCHEMA_INVALID");
+    await expect(
+      chartOutputWithRepair(async (repair) => {
+        calls.push(repair);
+        return JSON.stringify({ ...valid, encounter_id: "another-encounter" });
+      }, valid.encounter_id),
+    ).rejects.toThrow("SCHEMA_INVALID");
     expect(calls).toEqual([false, true]);
   });
   it("does not repair transport or disclosure failures", async () => {
     const calls: boolean[] = [];
-    await expect(chartOutputWithRepair(async (repair) => {
-      calls.push(repair);
-      throw new Error("DISCLOSURE_BLOCKED");
-    }, valid.encounter_id)).rejects.toThrow("DISCLOSURE_BLOCKED");
+    await expect(
+      chartOutputWithRepair(async (repair) => {
+        calls.push(repair);
+        throw new Error("DISCLOSURE_BLOCKED");
+      }, valid.encounter_id),
+    ).rejects.toThrow("DISCLOSURE_BLOCKED");
     expect(calls).toEqual([false]);
   });
   it("accepts the existing empty-review DTO", () => {
