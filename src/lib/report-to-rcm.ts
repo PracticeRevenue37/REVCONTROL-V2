@@ -342,8 +342,13 @@ export function buildRcmReport(
     "Summary",
     "EXECUTIVE SUMMARY",
     "Executive summary",
-    nar?.paragraphs?.length
+    nar?.source === "unavailable"
+      ? [{ kind: "text", value: "AI summary unavailable" }]
+      : nar?.paragraphs?.length
       ? [
+          ...(nar.source === "template"
+            ? [{ kind: "text", value: "AI summary unavailable" } as RcmBlock]
+            : []),
           ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
           ...(nar.next_steps?.length
             ? [

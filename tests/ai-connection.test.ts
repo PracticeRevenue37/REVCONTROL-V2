@@ -107,7 +107,7 @@ describe("report summary synthetic regression", () => {
     expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).model).toBe("obsolete-model");
     expect(mocks.disclosure).toHaveBeenCalled();
   });
-  it("rejects invented dollars and retains the rule/data-based template", async () => {
+  it("rejects invented dollars without silently substituting a template", async () => {
     mocks.fetch.mockImplementation(
       async () =>
         new Response(
@@ -125,16 +125,19 @@ describe("report summary synthetic regression", () => {
         ),
     );
     const result = await narrate(db() as never, payload);
-    expect(result.source).toBe("template");
-    expect(result.paragraphs.join(" ")).toContain("$861");
+    expect(result.source).toBe("unavailable");
+    expect(result.paragraphs).toEqual([]);
+    expect(payload.headline.usd).toBe(861.02);
     expect(checkNumbers("$999,999", { headline_usd: 861.02 }).ok).toBe(false);
   });
-  it("uses the template on rejected credentials without exposing errors", async () => {
+  it("reports unavailable on rejected credentials without exposing errors", async () => {
     mocks.fetch.mockImplementation(
       async () => new Response("synthetic-private-provider-body", { status: 401 }),
     );
     const result = await narrate(db() as never, payload);
-    expect(result.source).toBe("template");
+    expect(result.source).toBe("unavailable");
+    expect(result.next_steps).toEqual([]);
+    expect(mocks.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(JSON.stringify(result)).not.toContain("synthetic-private-provider-body");
   });
 });

@@ -65,7 +65,7 @@ export type Scorecard = {
 export type Narrative = {
   paragraphs: string[];
   next_steps: string[];
-  source: "claude" | "template";
+  source: "claude" | "template" | "unavailable";
   model: string | null;
 };
 
