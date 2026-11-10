@@ -2,7 +2,7 @@
 CREATE TABLE public.ledger_archive_20261110 (
  org_id uuid NOT NULL,
  source_kind text NOT NULL CHECK (source_kind IN ('ledger','recovery_event')),
- source_id uuid NOT NULL,
+ source_id text NOT NULL,
  snapshot jsonb NOT NULL,
  archived_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(source_kind,source_id),
@@ -18,10 +18,10 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'SUMMIT_LEDGER_COUNT_DRIFT'; END IF;
 END $$;
 INSERT INTO public.ledger_archive_20261110(org_id,source_kind,source_id,snapshot)
-SELECT l.org_id,'ledger',l.id,to_jsonb(l) FROM public.recovery_ledger l
+SELECT l.org_id,'ledger',l.id::text,to_jsonb(l) FROM public.recovery_ledger l
 WHERE l.org_id='5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 INSERT INTO public.ledger_archive_20261110(org_id,source_kind,source_id,snapshot)
-SELECT l.org_id,'recovery_event',e.id,to_jsonb(e) FROM public.recovery_events e
+SELECT l.org_id,'recovery_event',e.id::text,to_jsonb(e) FROM public.recovery_events e
 JOIN public.recovery_ledger l ON l.id=e.ledger_id
 WHERE l.org_id='5ff58da2-ad2f-47fa-8be4-bbeafa46c0fd';
 DO $$ BEGIN
