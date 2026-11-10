@@ -408,7 +408,10 @@ export default function Prompts() {
           <div className="space-y-3">
             {err && <Alert kind="error">{err}</Alert>}
             <Field label="Claude model">
-              <Input value={edit.model} readOnly />
+              <Input
+                value={edit.model}
+                onChange={(e) => setEdit({ ...edit, model: e.target.value })}
+              />
             </Field>
             <Field label="Prompt">
               <Textarea
