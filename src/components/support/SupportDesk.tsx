@@ -39,7 +39,7 @@ export function SupportDesk({ staff }: { staff: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const list = useAsync(async () => {
-    let q = db
+    const q = db
       .from("support_tickets")
       .select("id,org_id,subject,status,created_at,updated_at,organizations(name)")
       .order("updated_at", { ascending: false })
