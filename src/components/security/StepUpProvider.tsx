@@ -49,8 +49,11 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       requests.forEach((r) => r.resolve());
       setRequests([]);
       setValue("");
-    } catch {
-      setError("Verification unsuccessful. Please try again.");
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      setError(
+        `${error instanceof Error ? error.message : "Verification unsuccessful. Please try again."}${/^HTTP_[1-5]\d{2}$/.test(code) ? ` (${code})` : ""}`,
+      );
     } finally {
       setBusy(false);
     }

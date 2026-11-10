@@ -25,6 +25,10 @@ export async function securityRequest(action: string, body: Record<string, unkno
     body: JSON.stringify({ action, ...body }),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? "Please try again later.");
+  if (!response.ok)
+    throw Object.assign(new Error(result.error ?? "Please try again later."), {
+      code: `HTTP_${response.status}`,
+      stage: "response",
+    });
   return result;
 }

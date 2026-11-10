@@ -8,6 +8,7 @@ import {
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { aiConnectionMessage } from "@/lib/ai-connection";
 import { recordedAiMetrics } from "@/lib/ai-metrics";
+import { terminalReloadEvents, type ReferenceReloadOutcome } from "@/lib/reference-outcomes";
 const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 
 function response(body: unknown, status = 200) {
@@ -396,6 +397,7 @@ export async function handleAdminControl(req: Request) {
     secEvents,
     locked,
     health,
+    leieReloads,
   ] = await Promise.all([
     safe("Audit runs", () =>
       rows<StatusRow & { created_at: string; finished_at: string | null }>(
@@ -497,6 +499,19 @@ export async function handleAdminControl(req: Request) {
       return count ?? 0;
     }),
     safe("Service health", async () => (await import("./_shared/health.server")).checkHealth()),
+    safe("OIG reload outcomes", () =>
+      rows<ReferenceReloadOutcome>(
+        db,
+        "ref_reload_runs",
+        "id,dataset,status,started_at,finished_at,error_code",
+        "started_at",
+        since,
+      ).then((data) =>
+        data.filter(
+          (row) => (row as ReferenceReloadOutcome & { dataset: string }).dataset === "leie",
+        ),
+      ),
+    ),
   ]);
   const security: ControlData["security"] = secEvents
     ? (() => {
@@ -585,7 +600,7 @@ export async function handleAdminControl(req: Request) {
       return outcome ? [outcome] : [];
     }) ?? null;
   const jobEvents = opsEvents((a) => a.startsWith("ops:cron_hourly") || a.endsWith(":hourly"));
-  const leieEvents = opsEvents((a) => a.startsWith("ops:cron_leie"));
+  const leieEvents = leieReloads ? terminalReloadEvents(leieReloads) : null;
   const aiConfigured = !!process.env.ANTHROPIC_API_KEY;
   const lastOk = (e: EventRow[] | null) => e?.find((r) => r.ok)?.at ?? null;
   const ai: ControlData["ai"] = {

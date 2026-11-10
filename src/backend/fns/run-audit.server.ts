@@ -436,6 +436,7 @@ function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headlin
 export async function narrate(
   db: SupabaseClient,
   payload: Payload,
+  runId?: string,
 ): Promise<Narrative & { number_check: { ok: boolean; bad?: string[]; error?: string }[] }> {
   const { recordOp } = await import("./_shared/ops-events.server");
   const { aiFailureCode } = await import("@/lib/ai-output");
@@ -468,7 +469,7 @@ export async function narrate(
         const ok = check.ok && ai.pinned;
         attempts.push({ ok, bad: ai.pinned ? check.bad : [...check.bad, "headline_missing"] });
         if (ok) {
-          await recordOp("ai_narrative", true);
+          await recordOp("ai_narrative", true, undefined, runId);
           return {
             paragraphs: ai.paragraphs,
             next_steps: ai.next_steps,
@@ -495,6 +496,7 @@ export async function narrate(
     false,
     attempts.at(-1)?.error ??
       (attempts.length ? "NUMBER_CHECK_FAILED" : !apiKey ? "NO_KEY" : "NO_ACTIVE_PROMPT"),
+    runId,
   );
   return {
     paragraphs: [],
@@ -580,7 +582,7 @@ async function buildAndSave(
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
-  payload.narrative = narrative ?? (await narrate(db, payload));
+  payload.narrative = narrative ?? (await narrate(db, payload, runId));
   // Quick Wins: deterministic top-5 from the same findings; flag-gated, never changes totals.
   const qwFlag = await db.rpc("feature_enabled", { p_flag: "quick_wins", p_org: run.org_id });
   const wins =
@@ -678,7 +680,7 @@ async function buildAndSave(
 export async function buildNarrative(db: SupabaseClient, runId: string) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
-  return narrate(db, built.data as Payload);
+  return narrate(db, built.data as Payload, runId);
 }
 
 /** Queue step "_publish": idempotent - skips when a newer version already exists. */

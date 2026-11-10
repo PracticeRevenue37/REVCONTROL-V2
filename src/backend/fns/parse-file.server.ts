@@ -2,6 +2,7 @@
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload } from "@/lib/file-security";
+import { isLeieReference } from "@/lib/reference-upload";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { activeUpload, practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
 import { chooseUploadSource, type UploadSource } from "@/lib/upload-source";
@@ -1828,6 +1829,17 @@ export async function processFile(
     }
     if (!rows.length) {
       await setStatus("failed", { error: { message: "The file is empty." } });
+      return { status: "failed" };
+    }
+
+    if (isLeieReference(rows)) {
+      await setStatus("failed", {
+        error: {
+          code: "REFERENCE_LIST_NOT_ALLOWED",
+          message:
+            "This is an OIG reference list, not a practice report. Reference lists belong in Admin reference data.",
+        },
+      });
       return { status: "failed" };
     }
 
