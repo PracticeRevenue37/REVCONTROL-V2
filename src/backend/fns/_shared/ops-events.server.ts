@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 export type OpsSource =
   "ai_chart_review" | "ai_narrative" | "cron_hourly" | "cron_leie" | "cron_sam";
 
-export async function recordOp(source: OpsSource, ok: boolean, code?: string) {
+export async function recordOp(source: OpsSource, ok: boolean, code?: string, runId?: string) {
   try {
     const url = process.env.SUPABASE_URL,
       key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -14,7 +14,11 @@ export async function recordOp(source: OpsSource, ok: boolean, code?: string) {
     const safe = code && /^[A-Z0-9_]{1,40}$/.test(code) ? `:${code}` : "";
     await db
       .from("audit_log")
-      .insert({ action: `ops:${source}:${ok ? "ok" : "failed"}${safe}`, entity: "ops" });
+      .insert({
+        action: `ops:${source}:${ok ? "ok" : "failed"}${safe}`,
+        entity: runId ? "audit_runs" : "ops",
+        ...(/^[0-9a-f-]{36}$/i.test(runId ?? "") ? { entity_id: runId } : {}),
+      });
   } catch {
     /* monitoring must never break the job it observes */
   }
