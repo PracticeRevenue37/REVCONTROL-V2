@@ -42,7 +42,11 @@ function fixture() {
       ar_as_of: golden.as_of,
       ar_buckets: [{ bucket: "120+", balance: 9000 }],
     },
-    underpayments: { lines: 130, period_usd: 861.02 },
+    underpayments: {
+      lines: 755,
+      period_usd: 4896.72,
+      by_payer: [{ payer: "Blue Cross", lines: 130, usd: 861.02 }],
+    },
     headline: { usd: 1000, buckets: { recoverable_denials_usd: 100, underpayments_usd: 900 } },
   };
 }
@@ -85,21 +89,21 @@ describe("CI golden failure gates", () => {
     ));
   it("rejects an engine result changing the locked 130 lines", () => {
     const payload = fixture();
-    payload.underpayments.lines = 132;
+    payload.underpayments.by_payer[0].lines = 132;
     expect(goldenFailures(compareGolden(payload, golden, golden.totals))).toContain(
       "underpayment.underpaid_lines: actual 132, expected 130",
     );
   });
   it("rejects an engine result changing the locked $861.02", () => {
     const payload = fixture();
-    payload.underpayments.period_usd = 872.58;
+    payload.underpayments.by_payer[0].usd = 872.58;
     expect(goldenFailures(compareGolden(payload, golden, golden.totals))).toContain(
       "underpayment.variance_usd: actual 872.58, expected 861.02",
     );
   });
   it("rejects missing and nonnumeric dollar results", () => {
     const payload = fixture();
-    payload.underpayments.period_usd = NaN;
+    payload.underpayments.by_payer[0].usd = NaN;
     expect(
       compareGolden(payload, golden, golden.totals).find(
         (r) => r.metric === "underpayment.variance_usd",
@@ -127,6 +131,17 @@ describe("CI golden failure gates", () => {
     expect(
       compareGolden(fixture(), golden, golden.totals).find(
         (r) => r.metric === "hygiene.duplicate_lines",
+      )?.pass,
+    ).toBe(false);
+  });
+  it("never substitutes whole-practice totals for a missing Blue Cross result", () => {
+    const payload = fixture();
+    payload.underpayments.lines = 130;
+    payload.underpayments.period_usd = 861.02;
+    payload.underpayments.by_payer = [];
+    expect(
+      compareGolden(payload, golden, golden.totals).find(
+        (result) => result.metric === "underpayment.variance_usd",
       )?.pass,
     ).toBe(false);
   });

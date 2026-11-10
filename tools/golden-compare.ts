@@ -31,14 +31,19 @@ export function compareGolden(
   counts: { claims: number | null; claim_lines: number | null },
   observed?: GoldenObservations,
 ) {
+  const underpayment = row(
+    at(payload, "underpayments", "by_payer"),
+    "payer",
+    String(at(golden, "underpayment", "payer")),
+  );
   const actual: Record<string, unknown> = {
     "totals.claims": counts.claims,
     "totals.claim_lines": counts.claim_lines,
     "ar.total_ar_usd": at(payload, "revenue_cycle", "total_ar"),
     "ar.ar_over_120_usd": row(at(payload, "revenue_cycle", "ar_buckets"), "bucket", "120+")
       ?.balance,
-    "underpayment.underpaid_lines": at(payload, "underpayments", "lines"),
-    "underpayment.variance_usd": at(payload, "underpayments", "period_usd"),
+    "underpayment.underpaid_lines": underpayment?.lines,
+    "underpayment.variance_usd": underpayment?.usd,
   };
   for (const payer of Object.keys(record(at(golden, "denials"))).filter(
     (p) => p !== "by_category_lines",
