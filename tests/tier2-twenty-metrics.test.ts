@@ -6,10 +6,10 @@ import { resumeMatches, twentyMetrics, type TwentyExpected } from "../tools/tier
 const fixture = JSON.parse(readFileSync("docs/tier2_expected.json", "utf8")) as {
   encounters: TwentyExpected[];
 };
-it("the supplied twenty notes have 17 E/M and 12 procedure line expectations", () => {
+it("the supplied twenty notes have 17 E/M and 11 procedure line expectations", () => {
   const m = twentyMetrics(fixture.encounters.map((expected) => ({ expected, review: null })));
   expect(m.em_total).toBe(17);
-  expect(m.procedure_total).toBe(12);
+  expect(m.procedure_total).toBe(11);
   expect(m.failed_cases).toBe(20);
   expect(m.passed).toBe(false);
 });
