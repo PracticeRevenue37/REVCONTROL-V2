@@ -1,8 +1,9 @@
 // Offline synthetic comparison only; no database writes, promotion or report publishing.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { detection, p95 } from "./chart-comparison-metrics";
+import { comparisonSeed, comparisonBatchSize, mixedCaseOrder } from "./tier2-batches";
 import {
   comparisonPromptsSchema,
   regressionSetSchema,
@@ -32,6 +33,14 @@ for (const p of prompts)
     throw new Error("Prompt snapshot drift");
 const source = readFileSync(new URL("../docs/tier2_regression_set.json", import.meta.url));
 const set = regressionSetSchema.parse(JSON.parse(source.toString()));
+const order = mixedCaseOrder(set.cases);
+const identity = {
+  fixture_sha256: createHash("sha256").update(source).digest("hex"),
+  prompt_sha256: createHash("sha256").update(JSON.stringify(prompts)).digest("hex"),
+  contract_sha256: createHash("sha256").update(readFileSync(new URL("../src/lib/ai-output.ts", import.meta.url))).digest("hex"),
+  seed: comparisonSeed,
+  order,
+};
 const outputPath = process.env.COMPARISON_OUTPUT ?? "/tmp/tier2-comparison.json";
 const providerResponse = z.object({
   content: z.array(z.unknown()),
@@ -61,6 +70,7 @@ if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= 
 const existing =
   process.env.RESUME_COMPARISON === "yes"
     ? (JSON.parse(readFileSync(outputPath, "utf8")) as {
+        identity?: typeof identity;
         cases: {
           version: number;
           index: number;
@@ -72,17 +82,30 @@ const existing =
           input_tokens: number;
           output_tokens: number;
           usage_complete: boolean;
+          overcoded_reason?: string | null;
         }[];
       })
     : { cases: [] };
+if ("identity" in existing && JSON.stringify(existing.identity) !== JSON.stringify(identity))
+  throw new Error("Resume identity mismatch; keep prior partial evidence separate");
 const result = {
+  identity,
   fixture_sha256: createHash("sha256").update(source).digest("hex"),
   promotion: false,
   cases: existing.cases,
   results: [] as unknown[],
 };
+const checkpoint = () => {
+  writeFileSync(`${outputPath}.tmp`, JSON.stringify(result, null, 2));
+  renameSync(`${outputPath}.tmp`, outputPath);
+};
+const versions = (process.env.COMPARISON_VERSIONS ?? "1,4").split(",").map(Number);
 for (const prompt of prompts) {
-  for (let index = start; index < end; index++) {
+  if (!versions.includes(prompt.version)) continue;
+  if (prompt.version === 4 && result.cases.filter((c) => c.version === 1).length !== 204)
+    throw new Error("Finish v1 before v4");
+  for (let position = start; position < end; position++) {
+    const index = order[position];
     if (result.cases.some((c) => c.version === prompt.version && c.index === index)) continue;
     const c = set.cases[index];
     const encounterId = `synthetic-${index + 1}`;
@@ -143,9 +166,13 @@ for (const prompt of prompts) {
       input_tokens: input,
       output_tokens: output,
       usage_complete: complete,
+      overcoded_reason: review?.em_review?.rationale ?? null,
     });
-    writeFileSync(outputPath, JSON.stringify(result, null, 2));
+    checkpoint();
     console.log(JSON.stringify({ version: prompt.version, completed_index: index + 1, failure }));
+    if ((position + 1) % comparisonBatchSize === 0 || position + 1 === end)
+      console.log(JSON.stringify({ version: prompt.version, batch_saved: Math.ceil((position + 1) / comparisonBatchSize) }));
+    if (["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_429"].includes(failure ?? "")) break;
     if (
       regressionFailureLimit(
         result.cases.filter((row) => row.version === prompt.version && row.failure !== null).length,
@@ -171,7 +198,7 @@ result.results = prompts.map((p) => {
     findings: Object.fromEntries(
       ["overcoded_em", "undercoded_em", "unsupported_mod25"].map((type) => [
         type,
-        detection(rows.map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] }))),
+        detection(rows.filter((c) => c.failure === null).map((c) => ({ expected: c.expected[type], predicted: c.predicted[type] }))),
       ]),
     ),
     input_tokens: input,
@@ -182,7 +209,8 @@ result.results = prompts.map((p) => {
         : null,
     pricing_source: price?.source ?? null,
     p95_ms: p95(rows.map((c) => c.duration_ms)),
+    overcoded_false_positives: rows.filter((c) => !c.failure && !c.expected.overcoded_em && c.predicted.overcoded_em).slice(0, 10).map((c) => ({ index: c.index, reason: c.overcoded_reason ?? null })),
   };
 });
-writeFileSync(outputPath, JSON.stringify(result, null, 2));
+checkpoint();
 console.log(JSON.stringify({ results: result.results }, null, 2));
