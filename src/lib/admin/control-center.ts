@@ -1,5 +1,5 @@
 export type WindowKey = "1D" | "1W" | "1M";
-export type EventRow = { at: string; ok: boolean; code?: string };
+export type EventRow = { at: string; ok: boolean; code?: string; connectionTest?: boolean };
 export type ControlData = {
   aiMetrics?: ReturnType<typeof import("@/lib/ai-metrics").recordedAiMetrics>;
   generatedAt: string;
