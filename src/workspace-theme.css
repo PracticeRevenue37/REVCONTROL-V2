@@ -1822,15 +1822,27 @@ html.dark .pipe-warn {
   flex: 0 1 auto;
 }
 .workspace-sidebar .workspace-group-label {
-  width: 42px;
+  width: 66px;
   margin: 8px 0 4px;
   padding-top: 6px;
   border-top: 1px solid var(--workspace-line);
   color: var(--workspace-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 16px;
   text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .workspace-shell {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .workspace-shell > .workspace-sidebar,
+  .workspace-sidebar .workspace-nav-pill {
+    width: 80px;
+  }
+  .workspace-sidebar .workspace-nav-group {
+    justify-items: center;
+  }
 }
 /* Help & sign-out: keep hover fill a small circle */
 .workspace-sidebar .workspace-bottom-pill {
