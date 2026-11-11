@@ -1211,7 +1211,10 @@
     padding: 0.5in 0.55in !important;
   }
   .rcm-cover {
-    padding: 0 !important;
+    padding: 0 0 0.5in !important;
+  }
+  .rcm-cover .rcm-page-body {
+    padding: 0 0.55in !important;
   }
 }
 .rcm-table td.rcm-verdict-cell {
