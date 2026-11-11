@@ -31,7 +31,7 @@ async def main():
                             auditCosts=dict(tier1PerAudit=None,tier2PerAudit=None if empty else 6,tier2AiPerAudit=None if empty else 4.5,tier2CoderPerAudit=None if empty else 1.5,measuredAudits=0 if empty else 1,eligibleAudits=0 if empty else 1))
                         await route.fulfill(status=200,json=data); return
                     if '/rest/v1/rpc/' in url:
-                        values = dict(security_active_sessions=[dict(current_session=True,started_at='2026-11-11T11:32:00Z')],my_context=dict(user_id=USER,full_name='Synthetic Admin',role='admin',org_id=ORG,org_name='Synthetic TEST',is_internal=True,mfa_required=True,aal='aal2',is_test=True,plan='complete'),security_session_valid=True,admin_audit_queue=[])
+                        values = dict(security_active_sessions=[dict(current_session=True,started_at=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))],my_context=dict(user_id=USER,full_name='Synthetic Admin',role='admin',org_id=ORG,org_name='Synthetic TEST',is_internal=True,mfa_required=True,aal='aal2',is_test=True,plan='complete'),security_session_valid=True,admin_audit_queue=[])
                         await route.fulfill(status=200,json=values.get(fn,True)); return
                     if '/rest/v1/' in url:
                         await route.fulfill(status=200,json=[]); return
@@ -50,7 +50,7 @@ async def main():
                 for is_empty in (False, True):
                     empty = is_empty
                     await page.goto(ORIGIN+'/admin/')
-                    metrics = page.get_by_role('definition').filter(has_text='unused') if False else page.locator('dl[aria-label="Audit costs and AI response time"]')
+                    metrics = page.locator('dl[aria-label="Audit costs and AI response time"]')
                     await metrics.wait_for()
                     await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')",theme)
                     text = await metrics.inner_text()
