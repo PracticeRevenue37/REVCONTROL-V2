@@ -11,10 +11,10 @@ export type ExactExpected = {
 export type ExactReview = z.infer<typeof chartOutputSchema>;
 
 export function exactScore(expected: ExactExpected, review: ExactReview | null) {
-  const procedures = expected.procedures.map((p) => {
+  const procedures = expected.procedures.map((p, index) => {
     const matches = review?.procedure_review.filter((r) => r.billed_cpt === p.billed_cpt) ?? [];
     // Repeated CPTs are matched in billed order, never reused for another expected line.
-    const occurrence = expected.procedures.slice(0, expected.procedures.indexOf(p))
+    const occurrence = expected.procedures.slice(0, index)
       .filter((previous) => previous.billed_cpt === p.billed_cpt).length;
     const got = matches[occurrence];
     return { ...p, returned_cpt: got?.supported_cpt ?? null,
