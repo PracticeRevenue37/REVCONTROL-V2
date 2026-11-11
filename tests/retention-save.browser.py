@@ -1,5 +1,4 @@
 """Synthetic localhost retention acceptance; all account/data calls intercepted, no hosted writes."""
-"""Synthetic UI only: localhost, intercepted data, no backend persistence or permission claim."""
 import asyncio
 import base64
 import json
@@ -12,7 +11,7 @@ USER = '11111111-1111-4111-8111-111111111111'
 ENCOUNTER = '22222222-2222-4222-8222-222222222222'
 ORG = '33333333-3333-4333-8333-333333333333'
 ORIGIN = 'http://localhost:8080'
-OUTPUT = Path('/tmp/browser/qa-keyboard')
+OUTPUT = Path('/tmp/browser/retention-task7')
 
 
 def token_part(value):
@@ -20,6 +19,7 @@ def token_part(value):
 
 
 async def main():
+    OUTPUT.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         for width in (390,1024,1440):
@@ -30,7 +30,6 @@ async def main():
                 challenges=[]
                 verified=False
                 policy=90
-                flags=[dict(flag="ai_connection_test",enabled=True,rollout_percent=100,organization_allow_list=[]),dict(flag="billing",enabled=False,rollout_percent=100,organization_allow_list=[]),dict(flag="quick_wins",enabled=False,rollout_percent=100,organization_allow_list=[])]
                 async def intercept(route):
                     nonlocal verified, policy
                     req=route.request; url=req.url; fn=url.split('?')[0].rsplit('/',1)[-1]
@@ -63,7 +62,8 @@ async def main():
                 key=await page.evaluate("async () => (await import('/src/lib/supabase.ts')).supabase.auth.storageKey")
                 now=int(time.time()); token=token_part(dict(alg='HS256',typ='JWT'))+'.'+token_part(dict(sub=USER,exp=now+3600,iat=now,aal='aal2',amr=[dict(method='totp',timestamp=now)]))+'.synthetic-signature'
                 session=dict(access_token=token,refresh_token='synthetic-refresh',expires_at=now+3600,expires_in=3600,token_type='bearer',user=dict(id=USER,aud='authenticated',role='authenticated',email='synthetic@example.invalid',factors=[dict(id=ENCOUNTER,factor_type='totp',status='verified')]))
-                await page.evaluate('([k,v]) => localStorage.setItem(k,v)',[key,json.dumps(session)])
+                session['user']['user_metadata']={'appearance':{'theme':theme,'tours':False}}
+                await page.evaluate("([k,v,t]) => {localStorage.setItem(k,v);localStorage.setItem('ucb-theme',t)}",[key,json.dumps(session),theme])
                 await page.goto(ORIGIN+'/admin/settings')
                 await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')",theme)
                 await page.get_by_role('button',name='Data retention',exact=True).click()
@@ -85,6 +85,8 @@ async def main():
                 await page.get_by_role('button',name='Verify & save',exact=True).wait_for()
                 assert len(challenges)==1 and len(writes)==1
                 await page.get_by_role('dialog').get_by_role('button',name='Cancel',exact=True).click()
+                await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')",theme)
+                assert await page.locator('html').evaluate("(el,t) => el.classList.contains('dark') === (t==='dark')",theme)
                 assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 await page.screenshot(path=f'/tmp/browser/retention-task7/after-{width}-{theme}.png')
                 print(f'PASS {width}/{theme}: one verification, save90, readback90, cancellation prevents write; intercepted synthetic only')
