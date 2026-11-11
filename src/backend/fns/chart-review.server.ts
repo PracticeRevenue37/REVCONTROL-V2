@@ -6,12 +6,14 @@ import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.se
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
+import { claudeFetch } from "./_shared/claude-retry.server";
 import {
   aiFailureCode,
   chartOutputSchema,
   chartToolRequest,
   chartToolText,
   chartOutputWithRepair,
+  untrustedAiData,
 } from "@/lib/ai-output";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -133,11 +135,11 @@ async function callClaude(
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
   const body = chartToolRequest(model, system, user);
-  const res = await fetch(
+  const res = await claudeFetch(
+    fetch,
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
-      signal,
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
@@ -145,11 +147,8 @@ async function callClaude(
       },
       body: JSON.stringify(body),
     },
+    signal,
   );
-  if (res.status === 429 || res.status >= 500) {
-    await new Promise((r) => setTimeout(r, 5000));
-    throw new Error(`HTTP_${res.status}`);
-  }
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
   const text = chartToolText(data.content);
@@ -160,7 +159,7 @@ export function buildUserMessage(
   ctx: { facts: unknown; billed_lines: unknown; ncci_edits?: unknown; encounter_id: string },
   note: string,
 ) {
-  return JSON.stringify({
+  return untrustedAiData({
     facts: ctx.facts,
     billed_lines: ctx.billed_lines,
     ncci_edits: ctx.ncci_edits ?? [],
@@ -169,10 +168,11 @@ export function buildUserMessage(
   });
 }
 
-async function reviewEncounter(
+export async function reviewEncounter(
   db: SupabaseClient,
   encounterId: string,
   prompt: { id: string; body: string; model: string } | null,
+  deadline = Date.now() + 120000,
 ) {
   const { data: enc } = await db
     .from("sample_encounters")
@@ -199,7 +199,7 @@ async function reviewEncounter(
     latency = 0,
     lastError = "";
   if (apiKey && prompt && model && note) {
-    const signal = AbortSignal.timeout(120000);
+    const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     try {
       result = await chartOutputWithRepair(async (repair) => {
         const user = buildUserMessage(ctx, note);
@@ -317,7 +317,7 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   let reviewed = 0;
   while (id) {
     try {
-      await reviewEncounter(db, id as string, prompt ?? null);
+      await reviewEncounter(db, id as string, prompt ?? null, end);
     } catch {
       console.error("CHART_REVIEW_FAILED");
       await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });

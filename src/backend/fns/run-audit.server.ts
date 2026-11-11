@@ -368,21 +368,22 @@ async function callClaude(
   model: string,
   signal: AbortSignal,
 ) {
-  const { AI_DATA_POLICY, narrativeOutputSchema } = await import("@/lib/ai-output");
+  const { AI_DATA_POLICY, narrativeOutputSchema, untrustedAiData } =
+    await import("@/lib/ai-output");
+  const { claudeFetch } = await import("./_shared/claude-retry.server");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
   const body = {
     model,
     max_tokens: 900,
-    temperature: 0,
     system: `${system}\n\n${AI_DATA_POLICY}`,
-    messages: [{ role: "user", content: `Audit summary data:\n${JSON.stringify(summary)}` }],
+    messages: [{ role: "user", content: untrustedAiData(summary) }],
   };
-  let res = await fetch(
+  const res = await claudeFetch(
+    fetch,
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
-      signal,
       headers: {
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
@@ -390,24 +391,8 @@ async function callClaude(
       },
       body: JSON.stringify(body),
     },
+    signal,
   );
-  if (res.status === 400) {
-    // some models reject temperature
-    const { temperature: _t, ...rest } = body;
-    res = await fetch(
-      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
-      {
-        method: "POST",
-        signal,
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(rest),
-      },
-    );
-  }
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
   const text = (data.content ?? [])
@@ -483,11 +468,7 @@ export async function narrate(
       } catch (e) {
         const code = aiFailureCode(e);
         attempts.push({ ok: false, error: code });
-        if (
-          signal.aborted ||
-          ["HTTP_401", "HTTP_402", "HTTP_403", "HTTP_404", "DISCLOSURE_BLOCKED"].includes(code)
-        )
-          break;
+        if (signal.aborted || code !== "SCHEMA_INVALID") break;
       }
     }
   }
