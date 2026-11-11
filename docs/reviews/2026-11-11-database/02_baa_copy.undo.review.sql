@@ -1,15 +1,6 @@
--- Compatible worker rollback first; retain PDFs/logs.
-CREATE OR REPLACE FUNCTION public.email_on_baa()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-begin
-  perform public.queue_email(new.org_id, 'baa_signed', jsonb_build_object('path', '/app/baa', 'version', new.baa_version,
-    'signed_at', new.signed_at, 'signer', new.signer_name), 'baa:' || new.id);
-  return new;
-end $function$;
-
-REVOKE ALL ON FUNCTION public.baa_record_pdf(uuid,text) FROM PUBLIC, anon, authenticated, service_role;
--- Retain unused helper.
+-- Safe undo: keep signer-only PHI-free routing, stored PDFs and audit events.
+-- Do not restore the legacy payload containing signer name/time.
+REVOKE ALL ON FUNCTION public.baa_record_pdf(uuid,text)
+FROM PUBLIC, anon, authenticated, service_role;
+-- Roll back worker only to a compatible version that does not send without a PDF.
+-- Retain email_on_baa: restoring its old implementation violates the email privacy rule.

@@ -12,7 +12,7 @@
 | Audit log | 128 retained view rows: 113 run-scoped, 13 report-scoped missing organization, 2 run-scoped missing organization. Current report viewer itself does not log in SQL; current page logs once with a ref. | Do not assert two current callers as proven cause. One verified idempotent logging function + visit receipt; remove any duplicate legacy path after reproduction. Never delete old hash-chain rows. |
 | Speed | Appeals expected allowance helper scans claim lines per denial; same allowances can be aggregated twice per organization, not per line. Data-quality base and issue scans should explicitly materialize. | Preserve every formula/predicate and authorization; synthetic EXPLAIN/equivalence benchmarks before applying. Successful pg_stat means do not prove timeout repair. |
 | Partial | 3 complete runs have failed engine_jobs; enum lacks partial. Current queue terminal failures already mark runs failed, but publish code can write complete. | Add partial enum separately, guard completion and release, update all status readers/types. No scoring/engine/calculator changes, no automatic historical report withdrawal/release. |
-| Enterprise | 72 retained HTTP_400 + four generic errors; no Enterprise feature flag exists; current handler has validated actions/error stages | Default-OFF server gating with safe shared branding fallback; trace exact failures using synthetic requests. Complete gating SQL is still blocked on inventory/writer integration. |
+| Enterprise | 72 retained HTTP_400 + four generic errors; no Enterprise feature flag exists; current handler has validated actions/error stages | Completed held static-quarantine SQL/undo: deny RPC/table entry points and return null optional branding. Compatible handler/API denial remains mandatory before service-role table reads; no promise the historical errors are repaired. |
 
 Counts differ from the supplied Nov10 review because its exact time window/retention is unavailable: current Nov10-only report views 13, login successes17 and Turnstile timeout1. Those current counts do not invalidate the older 126/61 or 73/119 evidence.
 
@@ -22,7 +22,7 @@ Successful retained statement stats: appeal_workbench89 calls, mean126.60ms/max4
 
 Hostnames to review on the actual widget: `rcm-audit.lovable.app`, `id-preview--51e0241f-fb2f-410b-8ec9-c7580831a3bf.lovable.app`, `preview--rcm-audit.lovable.app`, `51e0241f-fb2f-410b-8ec9-c7580831a3bf.lovableproject.com`; reconcile `project--51e0241f-fb2f-410b-8ec9-c7580831a3bf.lovable.app` (stored cron target) with current live deployment before allowlisting. Only confirmed app hosts, no bare `lovableproject.com` wildcard or all Lovable tenants. Preview test-key traffic is not a production-key acceptance test.
 
-Current app timings: script load15s; server Siteverify10s; auth-CAPTCHA probe8s with5min cache; one app retry after1s; widget `retry:never`; expired token remounts; timeout callback fails/retries. Widget challenge timeout is not explicitly configured; Cloudflare default applies. Cloudflare response tokens expire after5min and are single-use (verify against current provider docs before acceptance). No hostname settings changed.
+Correction verified against Cloudflare's current client-error documentation: **110200 is Domain not authorized**, not timeout. 110600 means Challenge timed out; 110620 means Interaction timed out. Current app timings: script load15s; server Siteverify10s; auth-CAPTCHA probe8s with5min cache; one app retry after1s; widget `retry:never`; expired token remounts; timeout callback fails/retries. Widget challenge timeout is not explicitly configured; Cloudflare default applies. Cloudflare response tokens expire after5min and are single-use. No hostname settings changed.
 
 ## SQL register — every proposed database change
 
@@ -36,9 +36,13 @@ Numbers below are review order, **not reserved migration numbers**. Source mirro
 | 04 Private report-view receipts and authorized idempotent function | `04_report_view_once.proposed.sql` | `04_report_view_once.undo.review.sql` | Full draft, caller/reproduction proof required |
 | 05 Add partial enum label | `05_partial_status_enum.proposed.sql` | Keep unused enum label; never destructive enum rebuild | Commit alone before set06 |
 | 06 Partial completion trigger and release hold | `06_partial_status_guard.proposed.sql` | `06_partial_status_guard.undo.review.sql` | Full draft, compatible status UI and publication paths required |
-| 07 Enterprise OFF flag + all-boundary gating | `07_enterprise_off.review.md` | Capture old flag absence/settings; rollback must not enable service | Blocked on full inventory and held reviewed writer |
+| 07 Enterprise static quarantine | `07_enterprise_gate.proposed.sql` | `07_enterprise_gate.undo.review.sql` | Complete held SQL draft; application/API gate and synthetic acceptance still needed |
 
 Separate data operations: exact existing-BAA repair + signer mail replay; possible historical run status correction. Neither is included as silent DML. Each requires its own IDs/snapshot/undo/review before go. Emails and credential rotation cannot be undone; no synthetic test may send to customers. RLS and audit math remain unchanged except deny-by-default RLS on the new receipts table. Extend isolation matrix for new table/functions.
+
+Fresh complete runs with failed modifiers engine: bc08a712-9183-4ae1-8e41-dc501b31c0d6 (Oct30 16:09:56.437528 UTC), 42ad86d9-ec03-4d8f-9d98-d39a72a9be5e (Nov2 11:17:05.062215 UTC), 4ad15d8a-fe7d-4a18-bf81-c22f36f96203 (Nov2 11:49:06.592833 UTC). None automatically relabeled by the held SQL; a separate approved data correction is required. Partial proposal also changes completion/release guards, not merely the enum; it does not change calculations or dollar values.
+
+Full consolidated SQL/undo: FULL_SQL_REVIEW_2026-11-11.md. Cron remains unsupported for the requested two-token guarantee; no managed schedule mutation SQL invented. BAA undo deliberately retains PHI-free signer routing rather than reinstating the unsafe legacy email payload. Historical audit rows are untouched; new receipt helper needs every view caller switched and an idempotency test before claiming duplicate writes are fixed.
 
 Review-time undo definitions are not application-time snapshots. Capture fresh definitions, owners, grants, triggers, flag state and target metadata just before applying. Stop if drift or any pre/post-check fails. Backup includes private config without exposing it in chat/source, plus protected storage inventory/copies and configuration needed to restore.
 
