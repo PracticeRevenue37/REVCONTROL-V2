@@ -12208,7 +12208,44 @@
       "evidence_failure_cases": 74,
       "failure_cases": 0,
       "cost_per_case": 0.02174088990825688,
-      "p95_ms": 23246.2
+      "p95_ms": 23246.2,
+      "flags": {
+        "overcoded_em": {
+          "tp": 86,
+          "fp": 8,
+          "fn": 1,
+          "precision": 0.9148936170212766,
+          "recall": 0.9885057471264368
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 49,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.9423076923076923
+        }
+      },
+      "avg_input_tokens": 2575.2201834862385,
+      "avg_output_tokens": 934.348623853211,
+      "worst_misses": [
+        "CLM500319",
+        "CLM500006",
+        "CLM500033",
+        "CLM500054",
+        "CLM500062",
+        "CLM500069",
+        "CLM500076",
+        "CLM500116",
+        "CLM500166",
+        "CLM500176"
+      ]
     },
     {
       "version": 2,
@@ -12222,7 +12259,33 @@
       "evidence_failure_cases": 0,
       "failure_cases": 0,
       "cost_per_case": null,
-      "p95_ms": null
+      "p95_ms": null,
+      "flags": {
+        "overcoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "avg_input_tokens": null,
+      "avg_output_tokens": null,
+      "worst_misses": []
     }
   ],
   "status": "INCOMPLETE",
