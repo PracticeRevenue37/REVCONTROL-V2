@@ -36,7 +36,7 @@ async def main():
                     if '/rest/v1/' in url:
                         await route.fulfill(status=200,json=[]); return
                     if '/auth/v1/' in url:
-                        await route.fulfill(status=200,json=dict(id=USER,factors=[])); return
+                        await route.fulfill(status=200,json=dict(id=USER,factors=[dict(id=USER,factor_type='totp',status='verified')])); return
                     if url.startswith(ORIGIN):
                         await route.continue_(); return
                     await route.fulfill(status=200,body='')
@@ -44,8 +44,8 @@ async def main():
                 await page.goto(ORIGIN)
                 key = await page.evaluate("async () => (await import('/src/lib/supabase.ts')).supabase.auth.storageKey")
                 now = int(time.time())
-                token = part(dict(alg='HS256',typ='JWT'))+'.'+part(dict(sub=USER,exp=now+3600,iat=now,aal='aal2',amr=[dict(method='totp',timestamp=now)]))+'.synthetic'
-                session = dict(access_token=token,refresh_token='synthetic-refresh',expires_at=now+3600,expires_in=3600,token_type='bearer',user=dict(id=USER,aud='authenticated',role='authenticated',email='synthetic@example.invalid',user_metadata=dict(appearance=dict(theme=theme,tours=False))))
+                token = part(dict(alg='HS256',typ='JWT'))+'.'+part(dict(sub=USER,exp=now+3600,iat=now,aal='aal2',amr=[dict(method='totp',timestamp=now)]))+'.c3ludGhldGlj'
+                session = dict(access_token=token,refresh_token='synthetic-refresh',expires_at=now+3600,expires_in=3600,token_type='bearer',user=dict(id=USER,aud='authenticated',role='authenticated',email='synthetic@example.invalid',factors=[dict(id=USER,factor_type='totp',status='verified')],user_metadata=dict(appearance=dict(theme=theme,tours=False))))
                 await page.evaluate("([k,v,t]) => {localStorage.setItem(k,v);localStorage.setItem('ucb-theme',t)}",[key,json.dumps(session),theme])
                 for is_empty in (False, True):
                     empty = is_empty
