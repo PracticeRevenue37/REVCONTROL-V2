@@ -370,12 +370,19 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
               </p>
               {!compact && (
                 <div className="flex flex-wrap gap-2">
-                  <LinkButton to="/app/trends" variant="secondary">View trends</LinkButton>
-                  <Button variant="ghost" onClick={() => {
-                    history.reload(true);
-                    state.reload(true);
-                    noData.reload(true);
-                  }}>Check again</Button>
+                  <LinkButton to="/app/trends" variant="secondary">
+                    View trends
+                  </LinkButton>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      history.reload(true);
+                      state.reload(true);
+                      noData.reload(true);
+                    }}
+                  >
+                    Check again
+                  </Button>
                 </div>
               )}
             </div>
