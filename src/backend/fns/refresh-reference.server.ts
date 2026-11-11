@@ -401,6 +401,40 @@ export async function refresh(
 // over 2 hours is failed and cleaned up.
 export const LEIE_CHUNK_ROWS = 15000;
 const LEIE_STUCK_MS = 2 * 3600 * 1000;
+type LeieDiagnostics = {
+  stage: "download" | "body" | "parse" | "staging" | "progress" | "activation";
+  reload_id: string;
+  http_status?: number | null;
+  content_type?: string | null;
+  bytes?: number | null;
+  row_count?: number | null;
+  processed_rows?: number | null;
+  activated_rows?: number | null;
+};
+
+/** Explicit allowlist: never spread upstream data or log an exception/body/path. */
+export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
+  const count = (n: number | null | undefined) =>
+    typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  const mime = d.content_type?.split(";", 1)[0].trim().toLowerCase();
+  console.log(JSON.stringify({
+    kind: "leie_diagnostic",
+    ts: new Date().toISOString(),
+    stage: d.stage,
+    reload_id: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d.reload_id)
+      ? d.reload_id : null,
+    http_status: d.http_status && Number.isInteger(d.http_status) &&
+      d.http_status >= 100 && d.http_status <= 599 ? d.http_status : null,
+    content_type: mime && ["text/csv", "text/plain", "text/html", "application/csv",
+      "application/octet-stream", "application/json"].includes(mime) ? mime : null,
+    bytes: count(d.bytes),
+    row_count: count(d.row_count),
+    processed_rows: count(d.processed_rows),
+    activated_rows: count(d.activated_rows),
+    error_code: error === undefined ? null : leieFailureCode(error),
+  }));
+}
+
 export function leieFailureCode(error: unknown) {
   const code = error instanceof Error ? error.message : "";
   return [
@@ -464,13 +498,20 @@ export async function leieStart(
   const version = `${versionIn ?? "LEIE"} ${new Date().toISOString()} ${id}`;
   let total: number | null = null;
   let stage = "LEIE_DOWNLOAD_FAILED";
+  const diagnostics: LeieDiagnostics = { stage: "download", reload_id: id };
+  logLeieDiagnostics(diagnostics);
   try {
     let text: string;
     if (path) {
       const dl = await db.storage.from("reference").download(path);
       if (dl.error || !dl.data) throw new Error("LEIE_DOWNLOAD_FAILED");
+      diagnostics.content_type = dl.data.type;
+      diagnostics.stage = "body";
+      logLeieDiagnostics(diagnostics);
       stage = "LEIE_BODY_FAILED";
-      text = await dl.data.text();
+      const bytes = new Uint8Array(await dl.data.arrayBuffer());
+      diagnostics.bytes = bytes.byteLength;
+      text = new TextDecoder().decode(bytes);
     } else {
       const res = await fetch(LEIE_URL, {
         signal: AbortSignal.timeout(45000),
@@ -479,15 +520,28 @@ export async function leieStart(
           Accept: "text/csv,text/plain,*/*",
         },
       });
+      diagnostics.http_status = res.status;
+      diagnostics.content_type = res.headers.get("content-type");
+      logLeieDiagnostics(diagnostics);
       if (!res.ok) throw new Error("LEIE_DOWNLOAD_FAILED");
       stage = "LEIE_BODY_FAILED";
-      text = await res.text();
+      diagnostics.stage = "body";
+      logLeieDiagnostics(diagnostics);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      diagnostics.bytes = bytes.byteLength;
+      text = new TextDecoder().decode(bytes);
     }
     stage = "LEIE_PARSE_FAILED";
+    diagnostics.stage = "parse";
+    logLeieDiagnostics(diagnostics);
     const rows = leieRows(text);
+    diagnostics.row_count = rows.length;
+    logLeieDiagnostics(diagnostics);
     if (rows.length < 1000) throw new Error("LEIE_FILE_INCOMPLETE");
     total = rows.length;
     stage = "LEIE_STAGE_FAILED";
+    diagnostics.stage = "staging";
+    logLeieDiagnostics(diagnostics);
     for (let i = 0; i * LEIE_CHUNK_ROWS < rows.length; i++) {
       const up = await db.storage
         .from("reference")
@@ -499,16 +553,20 @@ export async function leieStart(
       if (up.error) throw new Error("LEIE_STAGE_FAILED");
     }
     stage = "LEIE_PROGRESS_FAILED";
+    diagnostics.stage = "progress";
+    logLeieDiagnostics(diagnostics);
     const staged = await db.rpc("ref_reload_staged", {
       p_run: id,
       p_version: version,
       p_total: total,
     });
     if (staged.error) throw new Error("LEIE_PROGRESS_FAILED");
+    logLeieDiagnostics(diagnostics);
     return { status: "staged", version, total };
   } catch (error) {
     const known = leieFailureCode(error);
     const code = known === "LEIE_RELOAD_FAILED" ? stage : known;
+    logLeieDiagnostics(diagnostics, new Error(code));
     await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: id, p_code: code });
     throw new Error(code);
@@ -531,8 +589,14 @@ export async function leieAdvance(
     error_code?: string | null;
   } | null;
   if (!d) return null;
+  const diagnostics: LeieDiagnostics = {
+    stage: "progress", reload_id: d.id, row_count: d.source_total,
+    processed_rows: d.processed_rows,
+  };
+  logLeieDiagnostics(diagnostics);
   if (d.status === "downloading") {
     if (Date.now() - new Date(d.started_at).getTime() < LEIE_STUCK_MS) return null;
+    logLeieDiagnostics(diagnostics, new Error("LEIE_RELOAD_TIMEOUT"));
     await db.rpc("ref_reload_fail", { p_run: d.id, p_code: "LEIE_RELOAD_TIMEOUT" });
     throw new Error("LEIE_RELOAD_TIMEOUT");
   }
@@ -548,11 +612,15 @@ export async function leieAdvance(
     )
       throw new Error("LEIE_RELOAD_TIMEOUT");
     if (offset >= total) {
+      diagnostics.stage = "activation";
+      logLeieDiagnostics(diagnostics);
       const { data: rows, error } = await db.rpc("leie_activate", {
         p_version: version,
         p_total: total,
       });
       if (error) throw new Error("LEIE_ACTIVATE_FAILED");
+      diagnostics.activated_rows = typeof rows === "number" ? rows : null;
+      logLeieDiagnostics(diagnostics);
       // A committed small-list hold preserves staged rows until an admin reviews it.
       if (rows === null) return null;
       await leieCleanup(db, version, total);
@@ -562,14 +630,23 @@ export async function leieAdvance(
       .from("reference")
       .download(stagePart(version, offset / LEIE_CHUNK_ROWS));
     if (dl.error || !dl.data) throw new Error("LEIE_PART_MISSING");
+    diagnostics.stage = "body";
+    diagnostics.content_type = dl.data.type;
+    logLeieDiagnostics(diagnostics);
     let rows: Record<string, unknown>[];
     try {
-      rows = JSON.parse(await dl.data.text());
+      const bytes = new Uint8Array(await dl.data.arrayBuffer());
+      diagnostics.bytes = bytes.byteLength;
+      diagnostics.stage = "parse";
+      logLeieDiagnostics(diagnostics);
+      rows = JSON.parse(new TextDecoder().decode(bytes));
       if (!Array.isArray(rows)) throw new Error();
     } catch {
       throw new Error("LEIE_PART_INVALID");
     }
     // a retried part first removes its own earlier partial insert (rows are tagged by version + part offset)
+    diagnostics.stage = "staging";
+    logLeieDiagnostics(diagnostics);
     const tag = `${version}#${offset}`;
     const deleted = await db.from("ref_leie_staging").delete().eq("version", tag);
     if (deleted.error) throw new Error("LEIE_STAGE_FAILED");
@@ -581,14 +658,18 @@ export async function leieAdvance(
         .insert(rows.slice(i, i + INSERT_CHUNK).map((x) => ({ ...x, version: tag })));
       if (r.error) throw new Error("LEIE_STAGE_FAILED");
     }
+    diagnostics.stage = "progress";
     const progress = await db.rpc("ref_reload_progress", {
       p_run: d.id,
       p_offset: offset + rows.length,
     });
     if (progress.error) throw new Error("LEIE_PROGRESS_FAILED");
+    diagnostics.processed_rows = offset + rows.length;
+    logLeieDiagnostics(diagnostics);
     return { done: false, version, rows: offset + rows.length };
   } catch (error) {
     const code = leieFailureCode(error);
+    logLeieDiagnostics(diagnostics, new Error(code));
     await leieCleanup(db, version, total);
     await db.rpc("ref_reload_fail", { p_run: d.id, p_code: code });
     throw new Error(code);

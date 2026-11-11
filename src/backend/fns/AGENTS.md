@@ -1,5 +1,7 @@
 # Backend functions rules
 
+- LEIE diagnostics emit only fixed stages, reload UUID, sanitized MIME/status, numeric byte/row counters and allowlisted failure codes; activation and staging remain unchanged. Why: reference failures must be diagnosable without logging rows or upstream exceptions.
+
 - Saved mapping reuse resolves report type first and scopes PM-normalized candidates to practice/global mappings; PM lookup errors fail closed and only unknown PM allows header-only fallback. Why: identical layouts across PM systems must not reuse incompatible mappings.
 
 - Data connectors (src/backend/fns/connectors*.server.ts, connections/sync_runs/connection_files SQL): every source implements test/listNewFiles/fetch, and fetched files are copied into uploads, registered by register_connector_file (same BAA, uploads-open, size and type gates as upload, dedupe by remote path+version) and parsed by the unchanged processFile. The SFTP drop is the private connector-drop bucket (<org_id>/inbox/) with no client storage policies; credentials are server secrets referenced by connections.secret_ref, which signed-in users cannot select. Why: automatic feeds must pass the same checks as uploads and never expose credentials.

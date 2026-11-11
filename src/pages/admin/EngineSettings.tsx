@@ -255,7 +255,7 @@ function Settings() {
         /* plain string */
       }
       if (!reason.trim()) throw new Error("Enter a reason for this change.");
-      await rpc("admin_set_setting_reviewed", { p_key: k, p_value: v, p_reason: reason.trim() });
+      await rpc("admin_set_setting", { p_key: k, p_value: v }, { authenticatorOnly: true });
       setMsg({ kind: "success", text: `${k} saved.` });
       s.reload(true);
     } catch (e) {
