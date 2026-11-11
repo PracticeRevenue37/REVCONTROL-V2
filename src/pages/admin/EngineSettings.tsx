@@ -287,6 +287,7 @@ function Settings() {
               {
                 key: "key",
                 header: "Setting",
+                className: "min-w-[200px]",
                 render: (r) => (
                   <>
                     <div className="font-mono text-xs">{r.key}</div>
@@ -297,6 +298,7 @@ function Settings() {
               {
                 key: "value",
                 header: "Value",
+                className: "min-w-[160px]",
                 render: (r) => (
                   <Input
                     className="max-w-[240px] font-mono"
@@ -305,10 +307,11 @@ function Settings() {
                   />
                 ),
               },
-              { key: "updated_at", header: "Updated", render: (r) => dateTime(r.updated_at) },
+              { key: "updated_at", header: "Updated", className: "min-w-[160px]", render: (r) => dateTime(r.updated_at) },
               {
                 key: "s",
                 header: "",
+                className: "min-w-[100px] whitespace-nowrap",
                 render: (r) =>
                   vals[r.key] !== undefined && (
                     <Button className="!py-1" onClick={() => save(r.key)}>
