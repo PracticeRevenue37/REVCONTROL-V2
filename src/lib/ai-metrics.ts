@@ -19,8 +19,8 @@ export function recordedSummaryCost(calls: SummaryCall[], settings: CostSetting[
   if (!nonnegative(input) || !nonnegative(output)) return null;
   const groups = new Map<string, SummaryCall[]>();
   for (const call of calls) {
-    if (call.run_id && !runs.some(r => r.id === call.run_id && r.tier === 1 && r.status === "complete" && r.finished_at)) continue;
-    const key = call.run_id ?? "synthetic-summary-only";
+    if (!call.run_id || !runs.some(r => r.id === call.run_id && r.tier === 1 && r.status === "complete" && r.finished_at)) continue;
+    const key = call.run_id;
     groups.set(key, [...(groups.get(key) ?? []), call]);
   }
   const costs = [...groups.values()].flatMap(group => group.every(c => c.status === "response" && nonnegative(c.input_tokens) && nonnegative(c.output_tokens))

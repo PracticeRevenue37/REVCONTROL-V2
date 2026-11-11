@@ -13,7 +13,7 @@ it("one synthetic summary reserves one row and records model/version/tokens/dura
   expect(JSON.stringify(update.mock.calls)).not.toContain("synthetic-private");
 });
 it("configured $3/$15 rates produce $0.0045 for the synthetic summary-only case", () => {
-  expect(recordedSummaryCost([{ run_id: null, status: "response", input_tokens: 1000, output_tokens: 100 }], [{ key: "cost.token_price_input_per_mtok", value: 3 },{ key: "cost.token_price_output_per_mtok", value: 15 }], [])).toBe(0.0045);
+  expect(recordedSummaryCost([{ run_id: "synthetic-run", status: "response", input_tokens: 1000, output_tokens: 100 }], [{ key: "cost.token_price_input_per_mtok", value: 3 },{ key: "cost.token_price_output_per_mtok", value: 15 }], [{id:"synthetic-run",tier:1,status:"complete",finished_at:"2026-11-11T00:00:00Z"}])).toBe(0.0045);
 });
 it("missing usage and empty calls never become zero cost", () => {
   expect(recordedSummaryCost([], [], [])).toBeNull();
