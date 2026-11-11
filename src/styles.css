@@ -1789,7 +1789,7 @@ html.dark .landing-closing h2 {
 @media print {
   @page {
     size: letter;
-    margin: 14mm;
+    margin: 0; /* no browser URL/date header or footer; report pages pad themselves */
   }
   .no-print {
     display: none !important;
