@@ -901,6 +901,272 @@
       "usage_complete": true,
       "duration_ms": 7088,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 6,
+      "case_id": "CLM500014",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99205",
+          "supported_code": "99204",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99205",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99204",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": "New patient. Problems are moderate (chronic illness with mild exacerbation). Data reaches moderate: review of the external pathology report, a CBC and a metabolic panel make three items in Category 1. Risk is moderate (prescription drug management). Overall MDM is moderate, which supports 99204. No high-level element is documented, so 99205 is not supported. No total time is documented. The separate E/M for psoriasis is distinct from the wart destruction."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.8,
+            "rationale": "Cryotherapy destruction of common warts is documented, and 17110 is reported once for up to 14 lesions. The exact lesion count and the technique details are not documented."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99205",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The E/M for psoriasis management is significant and separately identifiable from the wart destruction. The claim's diagnosis pointer (L70.0, acne) does not match the documented condition and should be corrected.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": "B07.8",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2491,
+      "usage_complete": true,
+      "duration_ms": 16584,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 7,
+      "case_id": "CLM500016",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Exam: Examination limited to the procedure site. No other problems evaluated today."
+            },
+            "data": {
+              "level": "none",
+              "evidence": "HPI: No new complaints."
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": null,
+          "variance": "unsupported",
+          "confidence": 0.93,
+          "rationale": "The note documents a procedure-only visit. There is no separately identifiable E/M work beyond the usual pre-procedure assessment, and no L70.0 (acne vulgaris) problem is evaluated. Modifier 25 and 99213 are not supported."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.9,
+            "rationale": "Destruction of benign lesions (warts), up to 14 lesions, is documented. 17110 is reported once regardless of lesion count. The exact lesion count is not given, but 'up to 14' fits the code's range."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": false,
+            "reason": "No significant, separately identifiable E/M service beyond the procedure is documented.",
+            "evidence": "Chief complaint: here only for the scheduled procedure.",
+            "confidence": 0.93
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Exam: Examination limited to the procedure site. No other problems evaluated today.",
+            "confidence": 0.9
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3390,
+      "output_tokens": 1061,
+      "usage_complete": true,
+      "duration_ms": 7546,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -949,6 +1215,20 @@
     {
       "version": 4,
       "index": 6,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2491
+    },
+    {
+      "version": 4,
+      "index": 7,
+      "status": "received",
+      "input_tokens": 3390,
+      "output_tokens": 1061
+    },
+    {
+      "version": 4,
+      "index": 8,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
