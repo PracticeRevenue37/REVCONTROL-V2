@@ -35,6 +35,7 @@ export default function Report() {
   const nav = useNavigate();
   const [selectedVersion, setSelectedVersion] = useState("");
   const loggedView = useRef<string | null>(null);
+  const visit = useRef<{ runId: string | undefined; id: string } | null>(null);
   const brand = useAsync(
     () =>
       ctx?.org_id
@@ -89,13 +90,16 @@ export default function Report() {
   useEffect(() => {
     const reportId = state.data?.report?.id;
     if (!reportId || state.error || loggedView.current === reportId) return;
+    if (visit.current?.runId !== runId) visit.current = { runId, id: crypto.randomUUID() };
+    const visitId = visit.current?.id;
+    if (!visitId) return;
     loggedView.current = reportId;
-    rpc("log_event", { p_action: "view_report", p_entity: "reports", p_entity_id: reportId }).catch(
+    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(
       () => {
         loggedView.current = null;
       },
     );
-  }, [state.data?.report?.id, state.error]);
+  }, [state.data?.report?.id, state.error, runId]);
   // Tier 2: after the last QA decision the report is published automatically
   useEffect(() => {
     if (state.data?.run.tier === 2 && state.data.run.status === "scoring" && owner) {
