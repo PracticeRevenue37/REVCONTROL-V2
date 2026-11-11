@@ -3,7 +3,7 @@ import type { chartOutputSchema } from "../src/lib/ai-output";
 
 export type ExactExpected = {
   em: { supported_code: string | null; variance: string };
-  procedures: { billed_cpt: string; supported_cpt: string; units_supported: number }[];
+  procedures: { billed_cpt: string; supported_cpt: string; units_supported: number | null }[];
   modifier_25?: { supported: boolean };
   undercoded_em: boolean;
   unsupported_mod25: boolean;
@@ -19,7 +19,10 @@ export function exactScore(expected: ExactExpected, review: ExactReview | null) 
     const got = matches[occurrence];
     return { ...p, returned_cpt: got?.supported_cpt ?? null,
       returned_units: got?.units_supported ?? null,
-      correct: !!got && got.supported_cpt === p.supported_cpt && got.units_supported === p.units_supported };
+      correct: !!got && got.supported_cpt === p.supported_cpt && (p.units_supported === null
+        // v2.1 key: unstated counts are correct only when no units are supported; any invented count misses.
+        ? got.units_supported === null || got.units_supported === 0
+        : got.units_supported === p.units_supported) };
   });
   const modifier = review?.modifier_review.filter((m) => m.modifier === "25") ?? [];
   return {
