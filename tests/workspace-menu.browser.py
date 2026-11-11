@@ -29,10 +29,11 @@ async def main():
                     async def intercept(route):
                         url = route.request.url
                         fn = url.split("?")[0].rsplit("/", 1)[-1]
+                        if "/rest/v1/rpc/" in url: print("rpc",fn,flush=True)
                         if "/rest/v1/rpc/" in url:
                             values = {
                                 "security_active_sessions": [{"current_session": True, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}],
-                                "my_context": dict(user_id=USER, full_name="Synthetic TEST", role="admin" if area == "Staff" else "client_admin", org_id=ORG, org_name="Synthetic TEST", is_internal=area == "Staff", mfa_required=True, aal="aal2", is_test=True, plan="complete"),
+                                "my_context": dict(user_id=USER, full_name="Synthetic TEST", role="admin" if area == "Staff" else "practice_owner", org_id=ORG, org_name="Synthetic TEST", is_internal=area == "Staff", mfa_required=True, aal="aal2", is_test=True, plan="complete"),
                                 "security_session_valid": True,
                                 "security_step_up_ok": True,
                                 "feature_enabled": True,
@@ -52,7 +53,7 @@ async def main():
                     await page.goto(ORIGIN)
                     key = await page.evaluate("async () => (await import('/src/lib/supabase.ts')).supabase.auth.storageKey")
                     token = part({"alg": "HS256", "typ": "JWT"}) + "." + part({"sub": USER, "iat": now, "exp": now + 3600, "aal": "aal2"}) + ".synthetic"
-                    session = dict(access_token=token, refresh_token="synthetic", expires_at=now+3600, token_type="bearer", user=dict(id=USER, aud="authenticated", role="authenticated", email="synthetic@example.invalid", user_metadata={"appearance": {"theme": theme}}))
+                    session = dict(access_token=token, refresh_token="synthetic", expires_at=now+3600, expires_in=3600, token_type="bearer", user=dict(id=USER, aud="authenticated", role="authenticated", email="synthetic@example.invalid", user_metadata={"appearance": {"theme": theme, "tours": False}}))
                     await page.evaluate("([k,v,t]) => {localStorage.setItem(k,v);localStorage.setItem('ucb-theme',t)}", [key, json.dumps(session), theme])
                     path = "/admin/product" if area == "Staff" else "/app/alerts"
                     await page.goto(ORIGIN + path)
