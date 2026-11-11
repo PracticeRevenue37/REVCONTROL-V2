@@ -7589,6 +7589,1957 @@
       "usage_complete": true,
       "duration_ms": 20861,
       "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 73,
+      "case_id": "CLM500349",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.9,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2558,
+      "output_tokens": 679,
+      "usage_complete": true,
+      "duration_ms": 14884,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 74,
+      "case_id": "CLM500352",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 2,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 0,
+            "variance": "overcode",
+            "evidence": "",
+            "confidence": 0.88,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.93
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 2,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": false
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review"
+      ],
+      "failure": null,
+      "input_tokens": 2600,
+      "output_tokens": 1108,
+      "usage_complete": true,
+      "duration_ms": 19294,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 75,
+      "case_id": "CLM500353",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99205",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99205",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.98,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99205",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.97
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review"
+      ],
+      "failure": null,
+      "input_tokens": 2542,
+      "output_tokens": 1002,
+      "usage_complete": true,
+      "duration_ms": 18702,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 76,
+      "case_id": "CLM500359",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99212",
+          "supported_code": "99212",
+          "documented_mdm": "straightforward",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99212",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "match",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99212",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.92
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2593,
+      "output_tokens": 829,
+      "usage_complete": true,
+      "duration_ms": 13420,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 77,
+      "case_id": "CLM500363",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": ""
+            },
+            "data": {
+              "level": "limited",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2596,
+      "output_tokens": 905,
+      "usage_complete": true,
+      "duration_ms": 17200,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 78,
+      "case_id": "CLM500374",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.98,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review",
+        "diagnosis:0",
+        "diagnosis:1"
+      ],
+      "failure": null,
+      "input_tokens": 2567,
+      "output_tokens": 1206,
+      "usage_complete": true,
+      "duration_ms": 23422,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 79,
+      "case_id": "CLM500377",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "low",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2558,
+      "output_tokens": 743,
+      "usage_complete": true,
+      "duration_ms": 14558,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 80,
+      "case_id": "CLM500378",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.75,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99215",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review"
+      ],
+      "failure": null,
+      "input_tokens": 2600,
+      "output_tokens": 1188,
+      "usage_complete": true,
+      "duration_ms": 21340,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 81,
+      "case_id": "CLM500391",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": ""
+            },
+            "data": {
+              "level": "limited",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.88,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2511,
+      "output_tokens": 628,
+      "usage_complete": true,
+      "duration_ms": 13270,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 82,
+      "case_id": "CLM500394",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review",
+        "diagnosis:0",
+        "diagnosis:1"
+      ],
+      "failure": null,
+      "input_tokens": 2540,
+      "output_tokens": 1023,
+      "usage_complete": true,
+      "duration_ms": 17650,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 83,
+      "case_id": "CLM500400",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2566,
+      "output_tokens": 615,
+      "usage_complete": true,
+      "duration_ms": 12390,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 84,
+      "case_id": "CLM500404",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.92,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 0,
+            "variance": "overcode",
+            "evidence": "",
+            "confidence": 0.88,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": false
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review",
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2600,
+      "output_tokens": 1217,
+      "usage_complete": true,
+      "duration_ms": 20912,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 85,
+      "case_id": "CLM500406",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2566,
+      "output_tokens": 539,
+      "usage_complete": true,
+      "duration_ms": 9559,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 86,
+      "case_id": "CLM500412",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.9,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2542,
+      "output_tokens": 988,
+      "usage_complete": true,
+      "duration_ms": 16501,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 87,
+      "case_id": "CLM500414",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2566,
+      "output_tokens": 565,
+      "usage_complete": true,
+      "duration_ms": 10734,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 88,
+      "case_id": "CLM500415",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99215",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [
+        "modifier:0",
+        "diagnosis:0"
+      ],
+      "failure": null,
+      "input_tokens": 2645,
+      "output_tokens": 1174,
+      "usage_complete": true,
+      "duration_ms": 22776,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 89,
+      "case_id": "CLM500416",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": []
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2566,
+      "output_tokens": 616,
+      "usage_complete": true,
+      "duration_ms": 12247,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 90,
+      "case_id": "CLM500417",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.95,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.98,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99215",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [
+        "em_review",
+        "diagnosis:0",
+        "diagnosis:1"
+      ],
+      "failure": null,
+      "input_tokens": 2567,
+      "output_tokens": 1199,
+      "usage_complete": true,
+      "duration_ms": 21267,
+      "repaired": false
+    },
+    {
+      "version": 1,
+      "model": "claude-sonnet-4-5",
+      "index": 91,
+      "case_id": "CLM500419",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99204",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99204",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "overcode",
+          "confidence": 0.9,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.95,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99204",
+            "modifier": "25",
+            "supported": false,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ]
+      },
+      "score": {
+        "em_correct": false,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 2542,
+      "output_tokens": 1124,
+      "usage_complete": true,
+      "duration_ms": 18938,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -8102,6 +10053,139 @@
       "status": "received",
       "input_tokens": 2567,
       "output_tokens": 1075
+    },
+    {
+      "version": 1,
+      "index": 73,
+      "status": "received",
+      "input_tokens": 2558,
+      "output_tokens": 679
+    },
+    {
+      "version": 1,
+      "index": 74,
+      "status": "received",
+      "input_tokens": 2600,
+      "output_tokens": 1108
+    },
+    {
+      "version": 1,
+      "index": 75,
+      "status": "received",
+      "input_tokens": 2542,
+      "output_tokens": 1002
+    },
+    {
+      "version": 1,
+      "index": 76,
+      "status": "received",
+      "input_tokens": 2593,
+      "output_tokens": 829
+    },
+    {
+      "version": 1,
+      "index": 77,
+      "status": "received",
+      "input_tokens": 2596,
+      "output_tokens": 905
+    },
+    {
+      "version": 1,
+      "index": 78,
+      "status": "received",
+      "input_tokens": 2567,
+      "output_tokens": 1206
+    },
+    {
+      "version": 1,
+      "index": 79,
+      "status": "received",
+      "input_tokens": 2558,
+      "output_tokens": 743
+    },
+    {
+      "version": 1,
+      "index": 80,
+      "status": "received",
+      "input_tokens": 2600,
+      "output_tokens": 1188
+    },
+    {
+      "version": 1,
+      "index": 81,
+      "status": "received",
+      "input_tokens": 2511,
+      "output_tokens": 628
+    },
+    {
+      "version": 1,
+      "index": 82,
+      "status": "received",
+      "input_tokens": 2540,
+      "output_tokens": 1023
+    },
+    {
+      "version": 1,
+      "index": 83,
+      "status": "received",
+      "input_tokens": 2566,
+      "output_tokens": 615
+    },
+    {
+      "version": 1,
+      "index": 84,
+      "status": "received",
+      "input_tokens": 2600,
+      "output_tokens": 1217
+    },
+    {
+      "version": 1,
+      "index": 85,
+      "status": "received",
+      "input_tokens": 2566,
+      "output_tokens": 539
+    },
+    {
+      "version": 1,
+      "index": 86,
+      "status": "received",
+      "input_tokens": 2542,
+      "output_tokens": 988
+    },
+    {
+      "version": 1,
+      "index": 87,
+      "status": "received",
+      "input_tokens": 2566,
+      "output_tokens": 565
+    },
+    {
+      "version": 1,
+      "index": 88,
+      "status": "received",
+      "input_tokens": 2645,
+      "output_tokens": 1174
+    },
+    {
+      "version": 1,
+      "index": 89,
+      "status": "received",
+      "input_tokens": 2566,
+      "output_tokens": 616
+    },
+    {
+      "version": 1,
+      "index": 90,
+      "status": "received",
+      "input_tokens": 2567,
+      "output_tokens": 1199
+    },
+    {
+      "version": 1,
+      "index": 91,
+      "status": "received",
+      "input_tokens": 2542,
+      "output_tokens": 1124
     }
   ],
   "summaries": [
