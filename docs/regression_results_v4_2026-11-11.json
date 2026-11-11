@@ -10147,6 +10147,86 @@
       "usage_complete": true,
       "duration_ms": 15447,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 85,
+      "case_id": "CLM500406",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": "Problems addressed: One chronic illness with severe exacerbation and progression despite treatment (widespread plaque psoriasis, 30% BSA)."
+            },
+            "data": {
+              "level": "high",
+              "evidence": "Data: Reviewed records from two outside dermatologists, ordered TB testing and hepatitis panel, discussed the case with the rheumatologist."
+            },
+            "risk": {
+              "level": "high",
+              "evidence": "Risk and management: High risk: decision to start systemic immunosuppressive therapy (methotrexate) requiring intensive monitoring for toxicity."
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.8,
+          "rationale": "High MDM met on all three elements. Problems: chronic illness with severe exacerbation. Data: Category 1 met (two external record sources plus two unique tests ordered) and Category 3 met (discussion of management with an external physician). Risk: starting methotrexate with intensive toxicity monitoring is high risk. Only 2 of 3 elements are required. The note is templated and brief, which lowers confidence slightly, but each element is explicitly documented. Total time was not documented, so MDM is the method used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "99215"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: One chronic illness with severe exacerbation and progression despite treatment (widespread plaque psoriasis, 30% BSA).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3447,
+      "output_tokens": 1541,
+      "usage_complete": true,
+      "duration_ms": 11055,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -10748,6 +10828,13 @@
     {
       "version": 4,
       "index": 85,
+      "status": "received",
+      "input_tokens": 3447,
+      "output_tokens": 1541
+    },
+    {
+      "version": 4,
+      "index": 86,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
