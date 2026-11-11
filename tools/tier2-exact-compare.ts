@@ -7,6 +7,7 @@ import { claudeFetch } from "../src/backend/fns/_shared/claude-retry.server";
 import { evidenceFound } from "../src/backend/fns/chart-review.server";
 import { syntheticClinicalNote } from "./tier2-regression-set";
 import { acquireComparisonLock } from "./tier2-chunks";
+import { patientStatus } from "../src/lib/patient-status";
 import { exactScore, type ExactExpected, type ExactReview } from "./tier2-exact-score";
 
 const key = process.env.ANTHROPIC_API_KEY;
@@ -37,13 +38,6 @@ const release = acquireComparisonLock("/tmp/revlens-direct-regression.lock");
 const version = Number(process.env.COMPARISON_VERSION ?? 1);
 const prompt = prompts.find((p) => p.version === version);
 if (!prompt) throw new Error("VERSION_INVALID");
-// Patient status comes from the billed E/M family (9920x new, 9921x established), never from note wording.
-function patientStatus(billed: unknown[]) {
-  const cpts = (billed as { cpt?: string }[]).map((b) => b.cpt ?? "");
-  if (cpts.some((c) => /^9920[2-5]$/.test(c))) return { patient_status: "new" };
-  if (cpts.some((c) => /^9921[1-5]$/.test(c))) return { patient_status: "established" };
-  return {};
-}
 const responseSchema = z.object({ content: z.unknown(), usage: z.object({ input_tokens: z.number().int().nonnegative(), output_tokens: z.number().int().nonnegative() }) });
 try {
   if (result.attempts.some((a) => a.status === "started" || a.status === "unknown")) throw new Error("INTERRUPTED_BILLING_UNKNOWN");
@@ -61,7 +55,7 @@ try {
       review = await chartOutputWithRepair(async (repair) => {
         repaired ||= repair;
         const body = JSON.stringify(chartToolRequest(prompt.model, prompt.body,
-          untrustedAiData({ facts: { specialty: "Dermatology", synthetic: true, ...patientStatus(c.billed) }, billed_lines: c.billed,
+          untrustedAiData({ facts: { specialty: "Dermatology", synthetic: true, patient_status: patientStatus(c.billed) }, billed_lines: c.billed,
             ncci_edits: [], encounter_id: encounter, chart_note: note }) +
           (repair ? "\nPrevious response failed schema validation. Return the complete tool schema with the exact encounter_id." : "")));
         const tracked: typeof fetch = async (url, init) => {
