@@ -89,6 +89,9 @@ async def main():
                     assert await navigation.count() == 0
                     assert await menu.get_attribute("aria-expanded") == "false"
                     if role == "admin":
+                        await page.wait_for_timeout(1000)
+                        print("settingsurl",page.url,flush=True)
+                        await page.screenshot(path=str(OUTPUT / "settings-diagnostic.png"))
                         await page.get_by_role("heading", name="Admin settings", exact=True).wait_for()
                         assert await page.get_by_role("button", name="Two-step verification", exact=True).count() == 0
                         assert await page.get_by_role("button", name="Security policies", exact=True).get_attribute("aria-current") == "page"
