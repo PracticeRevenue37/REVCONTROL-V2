@@ -26,8 +26,6 @@ async def main():
                 for theme in ("light", "dark"):
                     context = await browser.new_context(viewport={"width": width, "height": 900})
                     page = await context.new_page()
-                    page.on("pageerror", lambda error: print("runtime",str(error),flush=True))
-                    page.on("console", lambda message: print("console",message.text,flush=True) if message.type == "error" else None)
                     now = int(time.time())
                     async def intercept(route):
                         url = route.request.url
@@ -46,7 +44,7 @@ async def main():
                         elif "/rest/v1/" in url:
                             await route.fulfill(status=200, json=[])
                         elif url.startswith(ORIGIN + "/api/"):
-                            await route.fulfill(status=200, json={"ok": True})
+                            await route.fulfill(status=200, json={"current_key_id": "synthetic-key", "pending": {"claims": 0, "chart_notes": 0, "staff_roster": 0}} if fn == "phi-rekey" else {"ok": True})
                         elif url.startswith(ORIGIN):
                             await route.continue_()
                         else:
@@ -91,9 +89,6 @@ async def main():
                     assert await navigation.count() == 0
                     assert await menu.get_attribute("aria-expanded") == "false"
                     if role == "admin":
-                        await page.wait_for_timeout(1000)
-                        print("settingsurl",page.url,flush=True)
-                        await page.screenshot(path=str(OUTPUT / "settings-diagnostic.png"))
                         await page.get_by_role("heading", name="Admin settings", exact=True).wait_for()
                         assert await page.get_by_role("button", name="Two-step verification", exact=True).count() == 0
                         assert await page.get_by_role("button", name="Security policies", exact=True).get_attribute("aria-current") == "page"
