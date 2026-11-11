@@ -57,8 +57,6 @@ async def main():
                     path = "/admin/product" if area == "Staff" else "/app/alerts"
                     await page.goto(ORIGIN + path)
                     menu = page.get_by_role("button", name="Open menu", exact=True)
-                    await page.wait_for_timeout(3000)
-                    await page.screenshot(path=str(OUTPUT / "diagnostic.png"))
                     await menu.wait_for()
                     # Dismiss optional onboarding without touching hosted data.
                     skip = page.get_by_role("button", name="Skip tour", exact=True)
@@ -71,7 +69,7 @@ async def main():
                     await menu.click()
                     navigation = page.get_by_role("navigation", name=area + " navigation", exact=True)
                     await navigation.wait_for()
-                    assert await menu.get_attribute("aria-expanded") == "true"
+                    assert await page.locator(".workspace-mobile-toggle").get_attribute("aria-expanded") == "true"
                     for link in await navigation.get_by_role("link").all():
                         assert await link.get_attribute("title") == await link.get_attribute("aria-label")
                     assert await navigation.locator(".workspace-group-label").count() == 4
