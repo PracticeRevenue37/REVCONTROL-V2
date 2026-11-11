@@ -700,16 +700,34 @@ function HealthPanel({ data }: { data: ControlData }) {
           <p className="control-caption">
             Overall: {words[h.status]} · same data as the uptime check at /api/public/health
           </p>
-          <p className="control-caption">
-            Recorded chart reviews (30 days): success {pct(data.aiMetrics?.successRate)} · p95{" "}
-            {data.aiMetrics?.p95Ms == null ? "Unavailable" : `${data.aiMetrics.p95Ms} ms`} (
-            {data.aiMetrics?.latencySamples ?? 0} latency samples) · cost per run: unavailable
-            (verified pricing and complete usage required).
-          </p>
         </>
       ) : (
         <Empty>Health check unavailable.</Empty>
       )}
+      <h3>Audit costs &amp; AI response time</h3>
+      <dl className="control-role-list" aria-label="Audit costs and AI response time">
+        {[
+          { label: "Tier 1 · narrative cost / audit", value: data.auditCosts?.tier1PerAudit },
+          { label: "Tier 2 · AI + coder cost / audit", value: data.auditCosts?.tier2PerAudit },
+          { label: "Tier 2 · AI cost / audit", value: data.auditCosts?.tier2AiPerAudit },
+          { label: "Tier 2 · coder cost / audit", value: data.auditCosts?.tier2CoderPerAudit },
+        ].map((metric) => (
+          <div key={metric.label} className="flex flex-wrap justify-between gap-2 py-2">
+            <dt>{metric.label}</dt>
+            <dd className="font-semibold">
+              {metric.value == null ? "No data yet" : metric.value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 })}
+            </dd>
+          </div>
+        ))}
+        <div className="flex flex-wrap justify-between gap-2 py-2">
+          <dt>AI p95 · recorded chart reviews</dt>
+          <dd className="font-semibold">{data.aiMetrics?.p95Ms == null ? "No data yet" : `${data.aiMetrics.p95Ms.toLocaleString()} ms`}</dd>
+        </div>
+      </dl>
+      <p className="control-caption">
+        Last 30 days · configured rates · {data.auditCosts?.measuredAudits ?? 0} of {data.auditCosts?.eligibleAudits ?? 0} completed Tier 2 audits measured · {data.aiMetrics?.latencySamples ?? 0} latency samples
+      </p>
+      <p className="control-caption">Tier 1 narrative tokens are not recorded. Tier 2 uses recorded tokens and active coder minutes; failed-call billing is not fully captured.</p>
     </Panel>
   );
 }

@@ -612,6 +612,51 @@ for (const template of Object.values(TEMPLATES)) {
 }
 export const headerSignature = (headers: string[]) => headers.map(norm).join("|");
 
+const normalizedPm = (value: string | null) => {
+  const pm = value?.trim().toLowerCase() ?? "";
+  return ["", "unknown", "other"].includes(pm) ? null : pm;
+};
+type SavedMapping = {
+  mapping: Record<string, string>;
+  report_type: string;
+  org_id: string | null;
+  pm_system: string | null;
+};
+export async function loadSavedMapping(
+  db: SupabaseClient,
+  orgId: string,
+  signature: string,
+  reportType: string,
+): Promise<SavedMapping | undefined> {
+  const org = must(
+    await db.from("organizations").select("pm_system").eq("id", orgId).single(),
+    "load mapping PM",
+  ) as { pm_system: string | null };
+  const pm = normalizedPm(org.pm_system);
+  let global: SavedMapping | undefined;
+  // Page before normalizing: newer wrong-PM templates must not hide a matching mapping.
+  for (let offset = 0; ; offset += 1000) {
+    const saved = must(
+      await db
+        .from("column_mappings")
+        .select("mapping,report_type,org_id,pm_system")
+        .eq("header_signature", signature)
+        .eq("report_type", reportType)
+        .or(`org_id.eq.${orgId},org_id.is.null`)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(offset, offset + 999),
+      "load mappings",
+    ) as SavedMapping[];
+    for (const mapping of saved) {
+      if (pm !== null && normalizedPm(mapping.pm_system) !== pm) continue;
+      if (mapping.org_id === orgId) return mapping;
+      global ??= mapping;
+    }
+    if (saved.length < 1000) return global;
+  }
+}
+
 /** Find the header row (first row with >= 3 recognized names, or matching a saved mapping) and map columns. */
 export function mapColumns(
   rows: string[][],
@@ -1843,23 +1888,9 @@ export async function processFile(
       return { status: "failed" };
     }
 
-    // saved mapping for this header layout (org first, then global templates)
+    // Resolve report type before reusing a mapping; ambiguous exports still need confirmation.
     const sigRow = rows.find((r) => r.filter((c) => String(c).trim()).length >= 3) ?? [];
     const signature = headerSignature(sigRow);
-    let savedQuery = db
-      .from("column_mappings")
-      .select("mapping,report_type,org_id")
-      .eq("header_signature", signature)
-      .or(`org_id.eq.${file.org_id},org_id.is.null`)
-      .order("created_at", { ascending: false });
-    if (type) savedQuery = savedQuery.eq("report_type", type);
-    const saved = must(await savedQuery.limit(5), "load mappings") as {
-      mapping: Record<string, string>;
-      report_type: string;
-      org_id: string | null;
-    }[];
-    const pick = saved.find((s) => s.org_id === file.org_id) ?? saved[0];
-    if (!type && pick) type = pick.report_type;
     if (!type) type = detectSpreadsheetType(rows);
     if (!type) {
       await setStatus("needs_mapping", {
@@ -1875,7 +1906,8 @@ export async function processFile(
       });
       return { status: "needs_mapping" };
     }
-    const mapping = mapColumns(rows, type, pick?.report_type === type ? pick.mapping : null);
+    const pick = await loadSavedMapping(db, file.org_id, signature, type);
+    const mapping = mapColumns(rows, type, pick?.mapping ?? null);
     const { headerIndex, map, headers } = mapping;
     const missing =
       type === "charge_detail" ||

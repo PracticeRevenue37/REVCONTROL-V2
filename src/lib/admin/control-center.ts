@@ -2,6 +2,7 @@ export type WindowKey = "1D" | "1W" | "1M";
 export type EventRow = { at: string; ok: boolean; code?: string; connectionTest?: boolean };
 export type ControlData = {
   aiMetrics?: ReturnType<typeof import("@/lib/ai-metrics").recordedAiMetrics>;
+  auditCosts?: ReturnType<typeof import("@/lib/ai-metrics").recordedAuditCosts> | null;
   generatedAt: string;
   auditRate: number | null;
   aiRate: number | null;
