@@ -17,13 +17,13 @@ it("retention saves 90 only after one fresh authenticator challenge", async () =
   m.rpc.mockResolvedValue({ data: null, error: null });
   await rpc(
     "admin_set_setting",
-    { p_key: "retention.days_after_release", p_value: 90 },
+    { p_key: "retention.prospect_days", p_value: 90 },
     { authenticatorOnly: true },
   );
   expect(ensureStepUp).toHaveBeenCalledTimes(1);
   expect(ensureStepUp).toHaveBeenCalledWith({ authenticatorOnly: true });
   expect(m.rpc).toHaveBeenCalledWith("admin_set_setting", {
-    p_key: "retention.days_after_release",
+    p_key: "retention.prospect_days",
     p_value: 90,
   });
   expect(vi.mocked(ensureStepUp).mock.invocationCallOrder[0]).toBeLessThan(
@@ -35,7 +35,7 @@ it("cancelled retention verification never writes a setting", async () => {
   await expect(
     rpc(
       "admin_set_setting",
-      { p_key: "retention.days_after_release", p_value: 90 },
+      { p_key: "retention.prospect_days", p_value: 90 },
       { authenticatorOnly: true },
     ),
   ).rejects.toThrow("Verification cancelled.");
@@ -44,7 +44,7 @@ it("cancelled retention verification never writes a setting", async () => {
 it("retention preserves a server identity refusal code without private text", async () => {
   m.rpc.mockResolvedValue({ error: { code: "42501", message: "synthetic-private" } });
   await expect(
-    rpc("admin_set_setting", { p_key: "retention.days_after_release", p_value: 90 }),
+    rpc("admin_set_setting", { p_key: "retention.prospect_days", p_value: 90 }),
   ).rejects.toMatchObject({
     code: "42501",
     message: "Please verify your identity again or try again later.",
@@ -59,6 +59,18 @@ it("expired RPC sessions show sign-in remedy without reporting server errors", a
   });
   expect(m.fetch).not.toHaveBeenCalled();
 });
+it.each(["retention.prospect_days", "recovery.full_payment_pct"])(
+  "%s saves through the installed setting RPC after exactly one verification",
+  async (key) => {
+    m.rpc.mockImplementation(async () => {
+      expect(ensureStepUp).toHaveBeenCalledTimes(1);
+      return { data: null, error: null };
+    });
+    await rpc("admin_set_setting", { p_key: key, p_value: 90 });
+    expect(m.rpc).toHaveBeenCalledTimes(1);
+    expect(m.rpc).toHaveBeenCalledWith("admin_set_setting", { p_key: key, p_value: 90 });
+  },
+);
 it("reviewed settings retain the reason and require a fresh challenge", async () => {
   m.rpc.mockResolvedValue({ data: null, error: null });
   await rpc(

@@ -382,7 +382,7 @@ function AdminRetention() {
     const { data, error } = await supabase
       .from("engine_settings")
       .select("value")
-      .eq("key", "retention.days_after_release")
+      .eq("key", "retention.prospect_days")
       .maybeSingle();
     if (error || (data && typeof data.value !== "number"))
       throw new Error("Configured retention period unavailable.");
@@ -408,8 +408,8 @@ function AdminRetention() {
     setConfirm(false);
     try {
       await rpc(
-        "admin_set_setting_reviewed",
-        { p_key: "retention.days_after_release", p_value: value, p_reason: retentionReason.trim() },
+        "admin_set_setting",
+        { p_key: "retention.prospect_days", p_value: value },
         { authenticatorOnly: true },
       );
       state.reload(true);
