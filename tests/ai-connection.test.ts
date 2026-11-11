@@ -17,6 +17,7 @@ vi.mock("../src/backend/fns/_shared/disclosure.server", () => ({
 }));
 vi.mock("../src/backend/fns/_shared/ops-events.server", () => ({ recordOp: mocks.op }));
 import { aiPreflight } from "../src/backend/fns/chart-review.server";
+import * as summaryUsage from "../src/backend/fns/_shared/summary-usage.server";
 import { checkNumbers, narrate } from "../src/backend/fns/run-audit.server";
 
 function db() {
@@ -40,6 +41,7 @@ function db() {
   };
 }
 beforeEach(() => {
+  vi.restoreAllMocks();
   vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-test-credential");
   vi.stubEnv("ANTHROPIC_MODEL", "obsolete-override");
   vi.stubEnv("ANTHROPIC_REVIEW_MODEL", "obsolete-override");
@@ -83,6 +85,7 @@ describe("Claude shared configuration and synthetic probe", () => {
 describe("report summary synthetic regression", () => {
   const payload = { meta: { practice: "SYNTHETIC TEST", tier: 1 }, headline: { usd: 861.02 } };
   it("uses active prompt metadata instead of environment overrides", async () => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
     mocks.fetch.mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -131,6 +134,7 @@ describe("report summary synthetic regression", () => {
     expect(checkNumbers("$999,999", { headline_usd: 861.02 }).ok).toBe(false);
   });
   it("reports unavailable on rejected credentials without exposing errors", async () => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
     mocks.fetch.mockImplementation(
       async () => new Response("synthetic-private-provider-body", { status: 401 }),
     );
@@ -149,6 +153,7 @@ describe("report summary synthetic regression", () => {
     expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401", runId);
   });
   it("records rejected numeric output as failure, not HTTP success", async () => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
     mocks.fetch.mockImplementation(
       async () =>
         new Response(
