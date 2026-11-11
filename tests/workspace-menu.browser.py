@@ -29,7 +29,6 @@ async def main():
                     async def intercept(route):
                         url = route.request.url
                         fn = url.split("?")[0].rsplit("/", 1)[-1]
-                        if "/rest/v1/rpc/" in url: print("rpc",fn,flush=True)
                         if "/rest/v1/rpc/" in url:
                             values = {
                                 "security_active_sessions": [{"current_session": True, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}],
@@ -52,7 +51,7 @@ async def main():
                     await page.route("**/*", intercept)
                     await page.goto(ORIGIN)
                     key = await page.evaluate("async () => (await import('/src/lib/supabase.ts')).supabase.auth.storageKey")
-                    token = part({"alg": "HS256", "typ": "JWT"}) + "." + part({"sub": USER, "iat": now, "exp": now + 3600, "aal": "aal2"}) + ".synthetic"
+                    token = part({"alg": "HS256", "typ": "JWT"}) + "." + part({"sub": USER, "iat": now, "exp": now + 3600, "aal": "aal2", "amr": [{"method": "totp", "timestamp": now}]}) + ".c3ludGhldGljLXNpZ25hdHVyZQ"
                     session = dict(access_token=token, refresh_token="synthetic", expires_at=now+3600, expires_in=3600, token_type="bearer", user=dict(id=USER, aud="authenticated", role="authenticated", email="synthetic@example.invalid", user_metadata={"appearance": {"theme": theme, "tours": False}}))
                     await page.evaluate("([k,v,t]) => {localStorage.setItem(k,v);localStorage.setItem('ucb-theme',t)}", [key, json.dumps(session), theme])
                     path = "/admin/product" if area == "Staff" else "/app/alerts"
@@ -60,7 +59,6 @@ async def main():
                     menu = page.get_by_role("button", name="Open menu", exact=True)
                     await page.wait_for_timeout(3000)
                     await page.screenshot(path=str(OUTPUT / "diagnostic.png"))
-                    print("page", page.url, "menu", await menu.count(), flush=True)
                     await menu.wait_for()
                     # Dismiss optional onboarding without touching hosted data.
                     skip = page.get_by_role("button", name="Skip tour", exact=True)
