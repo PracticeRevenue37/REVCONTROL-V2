@@ -1,0 +1,677 @@
+{
+  "identity": {
+    "fixture_hash": "9ffff7d46e5dcfe0cb846ba0db3fdaa5e9b69e8fc50483a2b08fbed47a97e4e0",
+    "prompt_hash": "550503c2c737c1a1c18669d41138db6b5585eecbaf63b4554ec739b991c7edf5",
+    "contract_hash": "64499f354855710cfe148594b02a386ee5d9e799ed7f45b3ca0c4eaeb7c4172f",
+    "scorer_version": "exact-v2-variance-overcode-20261111",
+    "order": [
+      "CLM500001",
+      "CLM500003",
+      "CLM500004",
+      "CLM500006",
+      "CLM500008",
+      "CLM500009",
+      "CLM500014",
+      "CLM500016",
+      "CLM500017",
+      "CLM500020",
+      "CLM500033",
+      "CLM500034",
+      "CLM500039",
+      "CLM500041",
+      "CLM500044",
+      "CLM500045",
+      "CLM500046",
+      "CLM500047",
+      "CLM500048",
+      "CLM500054",
+      "CLM500061",
+      "CLM500062",
+      "CLM500065",
+      "CLM500069",
+      "CLM500076",
+      "CLM500097",
+      "CLM500098",
+      "CLM500105",
+      "CLM500107",
+      "CLM500116",
+      "CLM500120",
+      "CLM500130",
+      "CLM500144",
+      "CLM500164",
+      "CLM500166",
+      "CLM500167",
+      "CLM500170",
+      "CLM500176",
+      "CLM500177",
+      "CLM500180",
+      "CLM500182",
+      "CLM500185",
+      "CLM500196",
+      "CLM500199",
+      "CLM500200",
+      "CLM500210",
+      "CLM500214",
+      "CLM500222",
+      "CLM500226",
+      "CLM500236",
+      "CLM500250",
+      "CLM500251",
+      "CLM500254",
+      "CLM500255",
+      "CLM500256",
+      "CLM500259",
+      "CLM500261",
+      "CLM500269",
+      "CLM500272",
+      "CLM500277",
+      "CLM500279",
+      "CLM500280",
+      "CLM500285",
+      "CLM500289",
+      "CLM500292",
+      "CLM500293",
+      "CLM500295",
+      "CLM500296",
+      "CLM500310",
+      "CLM500319",
+      "CLM500335",
+      "CLM500339",
+      "CLM500342",
+      "CLM500349",
+      "CLM500352",
+      "CLM500353",
+      "CLM500359",
+      "CLM500363",
+      "CLM500374",
+      "CLM500377",
+      "CLM500378",
+      "CLM500391",
+      "CLM500394",
+      "CLM500400",
+      "CLM500404",
+      "CLM500406",
+      "CLM500412",
+      "CLM500414",
+      "CLM500415",
+      "CLM500416",
+      "CLM500417",
+      "CLM500419",
+      "CLM500420",
+      "CLM500428",
+      "CLM500429",
+      "CLM500435",
+      "CLM500436",
+      "CLM500442",
+      "CLM500445",
+      "CLM500446",
+      "CLM500451",
+      "CLM500452",
+      "CLM500459",
+      "CLM500464",
+      "CLM500472",
+      "CLM500476",
+      "CLM500480",
+      "CLM500487",
+      "CLM500495",
+      "CLM500499",
+      "CLM500500",
+      "CLM500506",
+      "CLM500529",
+      "CLM500540",
+      "CLM500553",
+      "CLM500554",
+      "CLM500555",
+      "CLM500556",
+      "CLM500561",
+      "CLM500567",
+      "CLM500574",
+      "CLM500575",
+      "CLM500581",
+      "CLM500586",
+      "CLM500587",
+      "CLM500600",
+      "CLM500604",
+      "CLM500607",
+      "CLM500608",
+      "CLM500609",
+      "CLM500615",
+      "CLM500633",
+      "CLM500637",
+      "CLM500641",
+      "CLM500660",
+      "CLM500663",
+      "CLM500665",
+      "CLM500667",
+      "CLM500670",
+      "CLM500679",
+      "CLM500682",
+      "CLM500685",
+      "CLM500688",
+      "CLM500699",
+      "CLM500701",
+      "CLM500702",
+      "CLM500704",
+      "CLM500712",
+      "CLM500716",
+      "CLM500729",
+      "CLM500732",
+      "CLM500735",
+      "CLM500744",
+      "CLM500752",
+      "CLM500759",
+      "CLM500772",
+      "CLM500790",
+      "CLM500813",
+      "CLM500832",
+      "CLM500836",
+      "CLM500837",
+      "CLM500874",
+      "CLM500892",
+      "CLM500906",
+      "CLM500907",
+      "CLM500909",
+      "CLM500942",
+      "CLM500943",
+      "CLM500959",
+      "CLM500973",
+      "CLM500995",
+      "CLM501000",
+      "CLM501005",
+      "CLM501010",
+      "CLM501015",
+      "CLM501016",
+      "CLM501022",
+      "CLM501038",
+      "CLM501065",
+      "CLM501077",
+      "CLM501101",
+      "CLM501103",
+      "CLM501108",
+      "CLM501114",
+      "CLM501120",
+      "CLM501121",
+      "CLM501161",
+      "CLM501168",
+      "CLM501206",
+      "CLM501216",
+      "CLM501226",
+      "CLM501250",
+      "CLM501277",
+      "CLM501297",
+      "CLM501299",
+      "CLM501302",
+      "CLM501309",
+      "CLM501324",
+      "CLM501340",
+      "CLM501346",
+      "CLM501350",
+      "CLM501417",
+      "CLM501418",
+      "CLM501420"
+    ]
+  },
+  "cases": [
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 0,
+      "case_id": "CLM500001",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99203",
+          "supported_code": "99203",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99203",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99203",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": "Problems (two self-limited problems = low) and risk (OTC drug = low) meet low MDM; data is minimal because a prior note from the same practice is not an external note and no tests or independent historian are documented. Two of three elements at low supports 99203 for the new patient status given in the facts. No time documented. Caveat: the note references a prior visit note and 'follow-up', which conflicts with new status; per the rules, the given patient_status is used. Specific problems are not named, which lowers confidence."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1252,
+      "usage_complete": true,
+      "duration_ms": 14430,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 1,
+      "case_id": "CLM500003",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Exam: Examination limited to the procedure site. No other problems evaluated today."
+            },
+            "data": {
+              "level": "none",
+              "evidence": "HPI: No new complaints."
+            },
+            "risk": {
+              "level": "minimal",
+              "evidence": "Plan: Return in 3 months or sooner if needed."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": null,
+          "variance": "unsupported",
+          "confidence": 0.95,
+          "rationale": "Note documents only the planned procedure with no significant, separately identifiable E/M beyond the usual pre-procedure assessment, so the E/M with modifier 25 is not supported. Acne (L70.0) is not addressed anywhere in the note."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.85,
+            "rationale": "Destruction of benign lesions (warts) up to 14 is supported by the procedure description. The exact number of lesions treated is not documented, only 'up to 14', which is a minor documentation weakness."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "No significant, separately identifiable E/M service documented beyond the procedure's usual pre-procedure assessment.",
+            "evidence": "Chief complaint: here only for the scheduled procedure.",
+            "confidence": 0.95
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Exam: Examination limited to the procedure site. No other problems evaluated today.",
+            "confidence": 0.9
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": "B07.8",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3390,
+      "output_tokens": 1096,
+      "usage_complete": true,
+      "duration_ms": 7244,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 2,
+      "case_id": "CLM500004",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.88,
+          "rationale": "Chronic illness with mild exacerbation is moderate problems, prescription drug management is moderate risk, and the data (external report review plus CBC and metabolic panel orders) meets moderate. No element reaches high, so MDM supports 99214, not 99215. No total time is documented, so time cannot support a higher level."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1471,
+      "usage_complete": true,
+      "duration_ms": 10372,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 3,
+      "case_id": "CLM500006",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Exam: Examination limited to the procedure site."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "Specimen to pathology."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "No other problems evaluated today."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": null,
+          "variance": "unsupported",
+          "confidence": 0.95,
+          "rationale": "Note documents only the planned shave biopsy with no significant, separately identifiable E/M beyond the usual pre-procedure assessment. Modifier 25 is not supported and the E/M is not payable separately."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "Single tangential biopsy of skin, one lesion, is documented, which supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "No significant, separately identifiable E/M service was documented beyond the procedure's usual pre-procedure work.",
+            "evidence": "Exam: Examination limited to the procedure site.",
+            "confidence": 0.95
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Exam: Examination limited to the procedure site.",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11102"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3427,
+      "output_tokens": 1027,
+      "usage_complete": true,
+      "duration_ms": 7642,
+      "repaired": false
+    }
+  ],
+  "attempts": [
+    {
+      "version": 4,
+      "index": 0,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1252
+    },
+    {
+      "version": 4,
+      "index": 1,
+      "status": "received",
+      "input_tokens": 3390,
+      "output_tokens": 1096
+    },
+    {
+      "version": 4,
+      "index": 2,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1471
+    },
+    {
+      "version": 4,
+      "index": 3,
+      "status": "received",
+      "input_tokens": 3427,
+      "output_tokens": 1027
+    },
+    {
+      "version": 4,
+      "index": 4,
+      "status": "started",
+      "input_tokens": null,
+      "output_tokens": null
+    }
+  ],
+  "summaries": [],
+  "status": "INCOMPLETE"
+}
