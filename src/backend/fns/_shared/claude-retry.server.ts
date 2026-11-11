@@ -13,7 +13,7 @@ export async function claudeFetch(
     try {
       const response = await fetcher(url, {
         ...init,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
       });
       if (response.ok) return response;
       const retryable = response.status === 429 || response.status >= 500;

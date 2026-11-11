@@ -168,7 +168,7 @@ export function buildUserMessage(
   });
 }
 
-async function reviewEncounter(
+export async function reviewEncounter(
   db: SupabaseClient,
   encounterId: string,
   prompt: { id: string; body: string; model: string } | null,

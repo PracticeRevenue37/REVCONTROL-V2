@@ -9,6 +9,14 @@ import {
 } from "../src/lib/ai-output";
 import { verifiedSpans } from "../src/lib/qa-quality";
 
+vi.mock("../src/backend/fns/_shared/phi-keys.server", () => ({ decryptWithKey: async () => "Synthetic clinical note" }));
+vi.mock("../src/backend/fns/_shared/disclosure.server", () => ({ guardDisclosure: async () => {} }));
+vi.mock("../src/backend/fns/_shared/ops-events.server", () => ({ recordOp: async () => {} }));
+vi.mock("../src/backend/fns/_shared/runtime.server", () => ({
+  makeDeno: () => ({ Deno: { env: { get: () => "synthetic" }, serve: () => {} }, getHandler: () => undefined }),
+  localFetch: vi.fn(), phiKeyBytes: vi.fn(),
+}));
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -72,5 +80,47 @@ describe("Claude reliability", () => {
     expect(user).not.toContain("</note>");
     expect(JSON.parse(user.split("\n")[1]).chart_note).toBe(note);
     expect(verifiedSpans(note, [{ start: 0, end: 5, text: "invented evidence" }])).toEqual([]);
+  });
+  it("three 503s save an invalid review and invoke the existing coder fallback", async () => {
+    vi.useFakeTimers();
+    const { localFetch } = await import("../src/backend/fns/_shared/runtime.server");
+    vi.mocked(localFetch).mockImplementation(async () => new Response(null, { status: 503 }));
+    const { reviewEncounter } = await import("../src/backend/fns/chart-review.server");
+    const saved: unknown[] = [];
+    const rpc = vi.fn(async () => ({ data: { facts: {}, billed_lines: [], encounter_id: "synthetic" }, error: null }));
+    const db = {
+      rpc,
+      from: (table: string) => {
+        const chain = {
+          select: () => chain, eq: () => chain,
+          insert: (value: unknown) => { saved.push(value); return chain; },
+          single: async () => ({ data: table === "sample_encounters"
+            ? { id: "synthetic", org_id: "synthetic-org", note_status: "available" }
+            : table === "chart_notes" ? { deidentified_enc: "synthetic" } : { id: "synthetic-review" }, error: null }),
+        };
+        return chain;
+      },
+    };
+    const result = reviewEncounter(db as unknown as Parameters<typeof reviewEncounter>[0], "synthetic", { id: "synthetic-prompt", body: "synthetic", model: "claude-sonnet-4-5" });
+    await vi.runAllTimersAsync(); await result;
+    expect(localFetch).toHaveBeenCalledTimes(3);
+    expect(saved).toEqual([expect.objectContaining({ valid: false, result: { error: "HTTP_503" } })]);
+    expect(rpc).toHaveBeenCalledWith("create_chart_findings", { p_encounter: "synthetic", p_review: "synthetic-review" });
+  });
+  it("retries an attempt timeout but never passes the caller deadline", async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const f = vi.fn<typeof fetch>().mockRejectedValueOnce(new DOMException("synthetic", "TimeoutError")).mockResolvedValue(new Response("ok"));
+    const result = run(f); await vi.runAllTimersAsync(); await result;
+    expect(f).toHaveBeenCalledTimes(2);
+    controller.abort(new DOMException("synthetic", "TimeoutError"));
+    await expect(claudeFetch(f, "https://synthetic.invalid", {}, controller.signal)).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("honors an HTTP-date Retry-After", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-11T11:00:00Z"));
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "Wed, 11 Nov 2026 11:00:05 GMT" } })).mockResolvedValue(new Response("ok"));
+    const result = run(f); await vi.advanceTimersByTimeAsync(4999); expect(f).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1); await result; expect(f).toHaveBeenCalledTimes(2);
   });
 });
