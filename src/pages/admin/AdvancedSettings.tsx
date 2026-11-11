@@ -20,10 +20,8 @@ import {
   PageHeader,
 } from "@/components/ui";
 import EngineSettings from "./EngineSettings";
-import { TwoFactorCard } from "@/components/settings/TwoFactorCard";
 import { StagingDataCard } from "@/components/admin/StagingDataCard";
 import { PhiKeyCard } from "@/components/admin/PhiKeyCard";
-import { KeyRound } from "lucide-react";
 import { LinkButton } from "@/components/ui";
 
 function StaffMfaNotice() {
@@ -163,7 +161,6 @@ function AcceptUploadsSetting() {
   );
 }
 const sections = [
-  ["account", "Two-step verification", KeyRound],
   ["branding", "Branding", Building2],
   ["email", "Email provider", Mail],
   ["preview", "Email preview", Mail],
@@ -175,7 +172,7 @@ const sections = [
 ] as const;
 
 export default function AdvancedAdminSettings() {
-  const [tab, setTab] = useState("account");
+  const [tab, setTab] = useState("security");
   return (
     <div>
       <PageHeader title="Admin settings" />
@@ -194,7 +191,6 @@ export default function AdvancedAdminSettings() {
           ))}
         </nav>
         <div className="settings-content">
-          {tab === "account" && <TwoFactorCard />}
           {tab === "branding" && (
             <Card title="Email branding">
               <UnavailableRows rows={["From name", "From email"]} />

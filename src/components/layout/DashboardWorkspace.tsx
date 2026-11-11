@@ -71,6 +71,8 @@ export function DashboardWorkspace({
       : ctx?.role === "coder"
         ? "/admin/account"
         : "/admin/support";
+  const hasSettings = items.some((item) => item.to === settings);
+  const hasHelp = items.some((item) => item.to === help);
   const active = [...items]
     .sort((a, b) => b.to.length - a.to.length)
     .find(
@@ -135,12 +137,14 @@ export function DashboardWorkspace({
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => nav(profile)}>
           <UserRound />
-          Profile
+          {area === "staff" ? "My account" : "Profile"}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => nav(settings)}>
-          <Settings />
-          Settings
-        </DropdownMenuItem>
+        {!hasSettings && settings !== profile && (
+          <DropdownMenuItem onSelect={() => nav(settings)}>
+            <Settings />
+            Settings
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={logOut}>
           <LogOut />
@@ -202,24 +206,6 @@ export function DashboardWorkspace({
               </Button>
               <Brand to={base} />
             </div>
-            <nav className="workspace-topnav" aria-label="Top navigation">
-              {items.slice(0, 6).map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === base}
-                  className="workspace-topnav-link"
-                >
-                  <span>{item.label}</span>
-                  {active?.to === item.to && (
-                    <motion.i
-                      layoutId="workspace-top-active"
-                      transition={{ duration: reduceMotion ? 0 : 0.22 }}
-                    />
-                  )}
-                </NavLink>
-              ))}
-            </nav>
             <div className="workspace-header-actions">
               <div className="workspace-tools">
                 <Button
@@ -229,14 +215,6 @@ export function DashboardWorkspace({
                   onClick={() => setSearchOpen(true)}
                 >
                   <Search size={19} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label="Help and support"
-                  title="Help and support"
-                  onClick={() => nav(help)}
-                >
-                  <HelpCircle size={19} />
                 </Button>
               </div>
               {accountMenu}
@@ -267,14 +245,13 @@ export function DashboardWorkspace({
               </div>
               <ThemeToggle />
               {navigation()}
-              <div className="workspace-drawer-actions">
-                <Link to={help} title="Help & support" onClick={() => setDrawer(false)}>
-                  <HelpCircle size={19} /> Help & support
-                </Link>
-                <Button variant="ghost" onClick={logOut} title="Sign out">
-                  <LogOut size={19} /> Sign out
-                </Button>
-              </div>
+              {!hasHelp && help !== profile && (
+                <div className="workspace-drawer-actions">
+                  <Link to={help} title="Help & support" onClick={() => setDrawer(false)}>
+                    <HelpCircle size={19} /> Help & support
+                  </Link>
+                </div>
+              )}
             </div>
           </Modal>
           <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search pages">

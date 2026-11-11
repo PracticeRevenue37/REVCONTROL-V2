@@ -1,0 +1,3 @@
+- Both portals share DashboardWorkspace's all-width labeled drawer, with one page-navigation list and one account-menu sign-out. Why: avoid repeated controls while preserving role/plan visibility.
+- Personal staff security stays on My account; global admin settings remain separate. Why: one editable two-factor card without changing staff MFA enforcement.
+- Drawer support fallback must not label the account page as help, and identical profile/settings destinations appear once. Why: shortcuts must not imply unsupported access.

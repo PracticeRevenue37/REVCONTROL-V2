@@ -1,5 +1,5 @@
 # Latest release request
-- [ ] Nov11 duplicate review: investigate repeated controls and identical features across both portals; present evidence-backed keep/remove plan before code deletion. Real uploads confirmed OFF; no database cleanup or publication authorized.
+- [x] Nov11 approved duplicate-control cleanup: redundant header navigation/help, drawer sign-out/help, account settings and admin two-factor tab consolidated. Distinct role workflows retained; 24 synthetic viewport/theme/role checks passed, 817 tests passed/9 skipped with intended runners, lint/build OK. No SQL/switch/publication; real permissions unverified. See docs/DUPLICATE_FEATURE_REVIEW_2026-11-11.md.
 - [x] Nov11 shared mobile-style menu at all widths: staff/practice use the existing drawer; synthetic light/dark 390/1024/1440 open/close/navigation/tooltips/groups/overflow checks passed (12 combinations). 811 Vitest + 6 Bun passed, 9 skipped; lint clean, preview build OK. No publication/database/switch changes; real-account acceptance unverified.
 - [x] Distinct staff/practice sidebar icons, four section dividers, duplicate regression tests and synthetic desktop light/dark screenshots; no publication. 811 Vitest + 6 Bun passed, 4 skipped; isolated database golden not run.
 
