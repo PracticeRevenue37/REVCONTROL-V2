@@ -1,5 +1,17 @@
 # Five approved migrations — preflight result
 
+## Latest: split-check authorization, 12:46 UTC
+
+Fiza's uploaded instruction supersedes the genuine-preview acceptance requirement: agent runs database checks using synthetic user claims in rolled-back transactions; Fiza runs screen checks afterwards. No further preview login was attempted.
+
+Real uploads were confirmed OFF. The first before-count query began a transaction, set transaction-local request.jwt.claims for Summit's existing synthetic practice owner, and called data_quality_report. The database read connection refused the call with SQLSTATE 42501, `permission denied for function data_quality_report`, before any baseline was returned. Claims do not change the database connection's execution grants. No test rows were inserted. No grants were widened to bypass the restriction.
+
+Stopped before 0141; all five migrations remain unapplied and no undo was needed. BAA repair, provider call, app changes and downstream checks were not run. The migration-history inspection also returned `migration tree exceeds inspection limits`; it did not modify history.
+
+Full suites rerun at 12:48 UTC: Vitest 857 passed / 4 skipped; Bun 6 passed / 5 skipped; combined **863 passed, 9 skipped, 0 failed**. These are code tests, not substitutes for the blocked database acceptance. Nothing published.
+
+Resume requires a supported transactional database connection permitted to execute the existing functions under the approved synthetic-user claims, without changing production execution grants merely for testing.
+
 ## Authorization
 
 Fiza approved an exception to disposable Docker testing for these five migrations only on the current synthetic-data database, in this order:
