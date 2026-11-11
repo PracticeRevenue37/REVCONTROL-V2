@@ -1030,6 +1030,13 @@
       "when": 1794406536794,
       "tag": "0146_enterprise_quarantine_0144_reapply",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1794406704592,
+      "tag": "0147_disable_tier1_usage_after_test_failure",
+      "breakpoints": true
     }
   ]
 }
