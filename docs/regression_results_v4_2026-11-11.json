@@ -633,6 +633,274 @@
       "usage_complete": true,
       "duration_ms": 7642,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 4,
+      "case_id": "CLM500008",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": "Two self-limited problems meet low problems, and OTC drug management meets low risk, so 2 of 3 elements support low MDM (99213). The data element is minimal because the prior visit note is from the same practice and is not an external note. The problems are not named and no diagnosis is documented, so the support is thin and the confidence is lowered."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "A tangential shave biopsy of a single lesion is documented with consent, anesthesia, hemostasis, and the specimen sent to pathology. This supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the E/M is separate from the procedure and documents a distinct problem managed with OTC hydrocortisone, apart from the biopsied lesion. The statement is conclusory and the problems are not named, so support is marginal.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.55
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.4
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11102"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Specimen to pathology.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3515,
+      "output_tokens": 1742,
+      "usage_complete": true,
+      "duration_ms": 11642,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 5,
+      "case_id": "CLM500009",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Exam: Examination limited to the procedure site."
+            },
+            "data": {
+              "level": "none",
+              "evidence": "No other problems evaluated today."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "Chief complaint: here only for the scheduled procedure."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": null,
+          "variance": "unsupported",
+          "confidence": 0.93,
+          "rationale": "The note documents only the planned cryotherapy procedure. There is no significant, separately identifiable E/M service beyond the usual pre-procedure assessment, so the 99213 with modifier 25 is not supported."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.92,
+            "rationale": "Destruction of benign lesions (warts) up to 14 lesions is documented, which supports 17110 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": false,
+            "reason": "No significant, separately identifiable E/M service was documented apart from the procedure.",
+            "evidence": "Exam: Examination limited to the procedure site.",
+            "confidence": 0.93
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Exam: Examination limited to the procedure site.",
+            "confidence": 0.88
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": "B07.8",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.7
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3390,
+      "output_tokens": 999,
+      "usage_complete": true,
+      "duration_ms": 7088,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -667,6 +935,20 @@
     {
       "version": 4,
       "index": 4,
+      "status": "received",
+      "input_tokens": 3515,
+      "output_tokens": 1742
+    },
+    {
+      "version": 4,
+      "index": 5,
+      "status": "received",
+      "input_tokens": 3390,
+      "output_tokens": 999
+    },
+    {
+      "version": 4,
+      "index": 6,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
