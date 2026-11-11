@@ -37,9 +37,19 @@ export function recordedAuditCosts(
   const coderPrice = price("cost.coder_cost_per_minute");
   if (!nonnegative(inputPrice) || !nonnegative(outputPrice) || !nonnegative(coderPrice)) return result;
   let aiCost = 0, coderCost = 0;
-  const encountersByRun = Map.groupBy(encounters, (e) => e.run_id);
-  const reviewsByEncounter = Map.groupBy(reviews, (r) => r.sample_encounter_id);
-  const sessionsByEncounter = Map.groupBy(sessions, (s) => s.encounter_id);
+  const group = <T,>(items: T[], key: (item: T) => string) => {
+    const grouped = new Map<string, T[]>();
+    for (const item of items) {
+      const id = key(item);
+      const bucket = grouped.get(id);
+      if (bucket) bucket.push(item);
+      else grouped.set(id, [item]);
+    }
+    return grouped;
+  };
+  const encountersByRun = group(encounters, (e) => e.run_id);
+  const reviewsByEncounter = group(reviews, (r) => r.sample_encounter_id);
+  const sessionsByEncounter = group(sessions, (s) => s.encounter_id);
   for (const run of runs) {
     if (run.tier !== 2 || run.status !== "complete" || !run.finished_at) continue;
     const sample = encountersByRun.get(run.id) ?? [];
