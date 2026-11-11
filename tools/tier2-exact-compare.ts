@@ -11,13 +11,14 @@ import { exactScore, type ExactExpected, type ExactReview } from "./tier2-exact-
 
 const key = process.env.ANTHROPIC_API_KEY;
 if (!key) throw new Error("DIRECT_CLAUDE_NOT_CONFIGURED");
-const prompts = JSON.parse(readFileSync("/tmp/tier2-exact/prompts.json", "utf8")) as
+const prompts = JSON.parse(readFileSync(process.env.COMPARISON_PROMPTS ?? "/tmp/tier2-exact/prompts.json", "utf8")) as
   { id: string; version: number; model: string; body: string; body_md5: string }[];
 for (const p of prompts) if (createHash("md5").update(p.body).digest("hex") !== p.body_md5) throw new Error("PROMPT_DRIFT");
 const bytes = readFileSync("docs/tier2_regression_set_v2.json");
 const set = JSON.parse(bytes.toString()) as { cases: { claim: string; billed: unknown[]; note_text: string; expected: ExactExpected }[] };
 if (set.cases.length !== 204 || set.cases.some((c) => !c.note_text.includes("SYNTHETIC TEST RECORD - FICTIONAL PATIENT - NOT REAL PHI"))) throw new Error("FIXTURE_INVALID");
-const file = "docs/regression_results_2026-11-11.json";
+const file = process.env.COMPARISON_RESULTS ?? "docs/regression_results_2026-11-11.json";
+const keepQuotes = process.env.COMPARISON_KEEP_QUOTES === "synthetic-only";
 const hash = createHash("sha256").update(bytes).digest("hex");
 const identity = { fixture_hash: hash, prompt_hash: createHash("sha256").update(JSON.stringify(prompts)).digest("hex"),
   contract_hash: createHash("sha256").update(readFileSync("src/lib/ai-output.ts")).digest("hex"),
@@ -36,6 +37,13 @@ const release = acquireComparisonLock("/tmp/revlens-direct-regression.lock");
 const version = Number(process.env.COMPARISON_VERSION ?? 1);
 const prompt = prompts.find((p) => p.version === version);
 if (!prompt) throw new Error("VERSION_INVALID");
+// Patient status comes from the billed E/M family (9920x new, 9921x established), never from note wording.
+function patientStatus(billed: unknown[]) {
+  const cpts = (billed as { cpt?: string }[]).map((b) => b.cpt ?? "");
+  if (cpts.some((c) => /^9920[2-5]$/.test(c))) return { patient_status: "new" };
+  if (cpts.some((c) => /^9921[1-5]$/.test(c))) return { patient_status: "established" };
+  return {};
+}
 const responseSchema = z.object({ content: z.unknown(), usage: z.object({ input_tokens: z.number().int().nonnegative(), output_tokens: z.number().int().nonnegative() }) });
 try {
   if (result.attempts.some((a) => a.status === "started" || a.status === "unknown")) throw new Error("INTERRUPTED_BILLING_UNKNOWN");
@@ -53,7 +61,7 @@ try {
       review = await chartOutputWithRepair(async (repair) => {
         repaired ||= repair;
         const body = JSON.stringify(chartToolRequest(prompt.model, prompt.body,
-          untrustedAiData({ facts: { specialty: "Dermatology", synthetic: true }, billed_lines: c.billed,
+          untrustedAiData({ facts: { specialty: "Dermatology", synthetic: true, ...patientStatus(c.billed) }, billed_lines: c.billed,
             ncci_edits: [], encounter_id: encounter, chart_note: note }) +
           (repair ? "\nPrevious response failed schema validation. Return the complete tool schema with the exact encounter_id." : "")));
         const tracked: typeof fetch = async (url, init) => {
@@ -85,8 +93,8 @@ try {
       for (const [kind, items] of [["procedure", review.procedure_review], ["modifier", review.modifier_review], ["diagnosis", review.diagnosis_review]] as const)
         items.forEach((item, i) => { if (!evidenceFound(item.evidence, note)) evidence.push(`${kind}:${i}`); });
     }
-    // Persist codes/counters only, never evidence quotes, rationale or note text.
-    const returned = review ? { em: review.em_review ? { ...review.em_review, rationale: "", mdm: { ...review.em_review.mdm,
+    // synthetic-only: keepQuotes retains model evidence for this fictional set; otherwise persist codes/counters only, never evidence quotes, rationale or note text.
+    const returned = review && keepQuotes ? { em: review.em_review, procedures: review.procedure_review, modifiers: review.modifier_review, diagnoses: review.diagnosis_review } as never : review ? { em: review.em_review ? { ...review.em_review, rationale: "", mdm: { ...review.em_review.mdm,
       problems: { ...review.em_review.mdm.problems, evidence: "" }, data: { ...review.em_review.mdm.data, evidence: "" }, risk: { ...review.em_review.mdm.risk, evidence: "" } } } : null,
       procedures: review.procedure_review.map((p) => ({ ...p, evidence: "", rationale: "" })),
       modifiers: review.modifier_review.map((m) => ({ ...m, evidence: "", reason: "" })) } : null;
@@ -97,5 +105,5 @@ try {
     console.log(JSON.stringify({ version, completed: result.cases.filter((r) => r.version === version).length, case_id: c.claim, failure, evidence_failures: evidence.length }));
     if (failure && (/HTTP_(401|402|403|429)/.test(failure) || result.cases.filter((r) => r.version === version && r.failure).length > 20)) break;
   }
-  result.status = result.cases.length === 408 ? "COMPLETE" : "INCOMPLETE"; save();
+  result.status = new Set(result.cases.map((r) => `${r.version}:${r.index}`)).size === (process.env.COMPARISON_RESULTS ? 204 : 408) ? "COMPLETE" : "INCOMPLETE"; save();
 } finally { release(); }

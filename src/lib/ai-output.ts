@@ -26,7 +26,7 @@ export const chartOutputSchema = z
           .object({ problems: evidence, data: evidence, risk: evidence, overall: text })
           .strict(),
         time_documented_minutes: z.number().finite().nonnegative().nullable(),
-        supported_code: text,
+        supported_code: text.nullable(),
         variance,
         confidence,
         rationale: text,

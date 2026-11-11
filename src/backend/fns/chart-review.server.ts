@@ -64,27 +64,27 @@ function levenshtein(a: string, b: string): number {
   }
   return dp[b.length];
 }
+// Each sentence/fragment of a joined quote must match on its own; empty evidence fails.
 export function evidenceFound(evidence: string | null | undefined, note: string): boolean {
-  if (!evidence) return true;
-  const e = normText(evidence)
-      .replace(/\.\.\.|…/g, " ")
-      .trim(),
-    n = normText(note);
-  if (!e || n.includes(e)) return true;
+  const n = normText(note);
+  const parts = (evidence ?? "")
+    .split(/\.\.\.|…|\n|(?<=[.!?])\s+|"\s*[,;]?\s*"/)
+    .map((q) => normText(q).replace(/^[.\s]+|[.\s]+$/g, ""))
+    .filter(Boolean);
+  return parts.length > 0 && parts.every((e) => quoteFound(e, n));
+}
+function quoteFound(e: string, n: string): boolean {
+  if (n.includes(e)) return true;
   const ew = e.split(" "),
     nw = n.split(" ");
-  if (ew.length > 80)
-    return ew.slice(0, 40).join(" ").length > 0 && n.includes(ew.slice(0, 12).join(" "));
-  let best = 0;
   for (let i = 0; i + Math.max(1, ew.length - 2) <= nw.length; i++) {
     for (const len of [ew.length - 1, ew.length, ew.length + 1]) {
       if (len < 1 || i + len > nw.length) continue;
       const w = nw.slice(i, i + len).join(" ");
-      best = Math.max(best, 1 - levenshtein(e, w) / Math.max(e.length, w.length));
-      if (best >= 0.9) return true;
+      if (1 - levenshtein(e, w) / Math.max(e.length, w.length) >= 0.9) return true;
     }
   }
-  return best >= 0.9;
+  return false;
 }
 
 type ChartOutput = import("zod").infer<typeof chartOutputSchema>;
