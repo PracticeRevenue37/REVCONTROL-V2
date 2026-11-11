@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { canTurnOffTwoStep, qrSrc } from "@/lib/mfa-policy";
 import { clearPendingSetup, mfaRequest, notifySecurityChange } from "@/lib/mfa-client";
 
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 type Setup = { id: string; qr: string; secret: string };
@@ -375,23 +376,13 @@ export function TwoFactorCard() {
           <div>
             <p className="tfa-status" role="status">
               {!loading && activeId ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="tfa-btn tfa-btn--outline"
-                  title="Regenerate recovery codes"
-                  onClick={() => {
-                    setCode("");
-                    setMode("regen");
-                  }}
-                  disabled={busy}
-                >
-                  Enabled
-                </Button>
+                <span className="tfa-badge tfa-badge--on">
+                  <Check aria-hidden="true" size={14} /> Enabled
+                </span>
               ) : loading ? (
                 "Checking…"
               ) : (
-                "Not enabled"
+                <span className="tfa-badge">Not enabled</span>
               )}
             </p>
             {activeId && remaining !== null && (
@@ -401,7 +392,9 @@ export function TwoFactorCard() {
           {!loading &&
             (activeId ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {!canOff && <span className="tfa-sub">Required for staff accounts</span>}
+                {!canOff && (
+                  <span className="tfa-sub">Required for staff accounts — can't be turned off</span>
+                )}
                 <Button
                   type="button"
                   variant="secondary"
