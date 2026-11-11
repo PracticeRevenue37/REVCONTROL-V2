@@ -75,34 +75,21 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     upsert: true,
   });
   if (uploaded.error) return reply({ error: "Download unavailable." }, 503);
+  const recorded = await supabaseAdmin.rpc("baa_record_pdf", {
+    p_agreement: agreement.id,
+    p_path: path,
+  });
+  if (recorded.error) return reply({ error: "Download unavailable." }, 503);
+  if (action === "store") return reply({ ok: true, stored: true });
   const logged = await supabaseAdmin.from("audit_log").insert({
     actor_id: auth.user.id,
     org_id: orgId,
-    action: action === "store" ? "store_baa_pdf" : "download_baa",
+    action: "download_baa",
     entity: "baa_agreements",
     entity_id: agreement.id,
   });
   if (logged.error) return reply({ error: "Download unavailable." }, 503);
 
-  if (action === "store") {
-    // The owner copy is queued by the database on signing; add the signer only when it is someone else.
-    const signerId = (agreement as { signer_id?: string }).signer_id;
-    const signer = signerId
-      ? ((await supabaseAdmin.auth.admin.getUserById(signerId)).data.user?.email ?? null)
-      : null;
-    const { data: owner } = await supabaseAdmin.rpc("owner_email", { p_org: orgId } as never);
-    const to = baaRecipients(signer, owner as string | null);
-    for (const email of to.filter((e) => e !== (owner as string | null)?.toLowerCase())) {
-      await supabaseAdmin.rpc("queue_email", {
-        p_org: orgId,
-        p_template: "baa_signed",
-        p_data: { path: "/app/baa" },
-        p_dedupe: `baa:${agreement.id}:signer`,
-        p_to: email,
-      } as never);
-    }
-    return reply({ ok: true, stored: true });
-  }
   const signed = await storage.createSignedUrl(path, OPEN_LINK_SECONDS, {
     download: "Signed-BAA.pdf",
   });

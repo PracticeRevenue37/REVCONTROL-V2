@@ -155,6 +155,59 @@ export type Database = {
           },
         ]
       }
+      ai_summary_calls: {
+        Row: {
+          duration_ms: number | null
+          error_code: string | null
+          finished_at: string | null
+          http_status: number | null
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          prompt_version: number | null
+          run_id: string | null
+          started_at: string
+          status: string
+        }
+        Insert: {
+          duration_ms?: number | null
+          error_code?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          input_tokens?: number | null
+          model: string
+          output_tokens?: number | null
+          prompt_version?: number | null
+          run_id?: string | null
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          duration_ms?: number | null
+          error_code?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          prompt_version?: number | null
+          run_id?: string | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_summary_calls_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appeal_status_events: {
         Row: {
           appeal_id: string
@@ -6541,6 +6594,10 @@ export type Database = {
       }
       audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
       audit_wake_worker: { Args: never; Returns: boolean }
+      baa_record_pdf: {
+        Args: { p_agreement: string; p_path: string }
+        Returns: undefined
+      }
       bind_upload_content: {
         Args: { p_file: string; p_hash: string }
         Returns: string

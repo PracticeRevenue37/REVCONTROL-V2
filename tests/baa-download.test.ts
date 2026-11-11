@@ -153,17 +153,11 @@ describe("signed BAA portal download", () => {
       expect.any(Uint8Array),
       { contentType: "application/pdf", upsert: true },
     );
-    expect(fixtures.log).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "store_baa_pdf", entity_id: agreementId }),
-    );
     expect(fixtures.rpc).toHaveBeenCalledWith(
-      "queue_email",
-      expect.objectContaining({
-        p_template: "baa_signed",
-        p_to: "signer@example.test",
-        p_dedupe: `baa:${agreementId}:signer`,
-      }),
+      "baa_record_pdf", { p_agreement: agreementId, p_path: `${orgId}/baa/${agreementId}.pdf` },
     );
+    expect(fixtures.log).not.toHaveBeenCalled();
+    expect(fixtures.rpc).not.toHaveBeenCalledWith("queue_email", expect.anything());
     expect(fixtures.sign).not.toHaveBeenCalled();
   });
   it("does not queue a second BAA email when the signer is the owner", async () => {

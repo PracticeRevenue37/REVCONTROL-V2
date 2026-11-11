@@ -1,4 +1,6 @@
 import { z } from "zod";
+// Quarantine is coordinated with 0144; restoring access requires SQL and code review.
+export const ENTERPRISE_AVAILABLE = false;
 
 export const API_SCOPES = ["audits:read", "findings:read", "reports:read"] as const;
 export const WEBHOOK_EVENTS = ["report.published", "appeal.updated", "sync.failed"] as const;
