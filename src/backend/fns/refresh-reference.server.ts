@@ -417,22 +417,40 @@ export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
   const count = (n: number | null | undefined) =>
     typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
   const mime = d.content_type?.split(";", 1)[0].trim().toLowerCase();
-  console.log(JSON.stringify({
-    kind: "leie_diagnostic",
-    ts: new Date().toISOString(),
-    stage: d.stage,
-    reload_id: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d.reload_id)
-      ? d.reload_id : null,
-    http_status: d.http_status && Number.isInteger(d.http_status) &&
-      d.http_status >= 100 && d.http_status <= 599 ? d.http_status : null,
-    content_type: mime && ["text/csv", "text/plain", "text/html", "application/csv",
-      "application/octet-stream", "application/json"].includes(mime) ? mime : null,
-    bytes: count(d.bytes),
-    row_count: count(d.row_count),
-    processed_rows: count(d.processed_rows),
-    activated_rows: count(d.activated_rows),
-    error_code: error === undefined ? null : leieFailureCode(error),
-  }));
+  console.log(
+    JSON.stringify({
+      kind: "leie_diagnostic",
+      ts: new Date().toISOString(),
+      stage: d.stage,
+      reload_id: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d.reload_id)
+        ? d.reload_id
+        : null,
+      http_status:
+        d.http_status &&
+        Number.isInteger(d.http_status) &&
+        d.http_status >= 100 &&
+        d.http_status <= 599
+          ? d.http_status
+          : null,
+      content_type:
+        mime &&
+        [
+          "text/csv",
+          "text/plain",
+          "text/html",
+          "application/csv",
+          "application/octet-stream",
+          "application/json",
+        ].includes(mime)
+          ? mime
+          : null,
+      bytes: count(d.bytes),
+      row_count: count(d.row_count),
+      processed_rows: count(d.processed_rows),
+      activated_rows: count(d.activated_rows),
+      error_code: error === undefined ? null : leieFailureCode(error),
+    }),
+  );
 }
 
 export function leieFailureCode(error: unknown) {
@@ -590,7 +608,9 @@ export async function leieAdvance(
   } | null;
   if (!d) return null;
   const diagnostics: LeieDiagnostics = {
-    stage: "progress", reload_id: d.id, row_count: d.source_total,
+    stage: "progress",
+    reload_id: d.id,
+    row_count: d.source_total,
     processed_rows: d.processed_rows,
   };
   logLeieDiagnostics(diagnostics);

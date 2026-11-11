@@ -2,17 +2,28 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { leieAdvance, leieStart, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
-const csv = "LASTNAME,FIRSTNAME\n" + Array.from({ length: 1000 }, (_, i) => `SYNTH${i},TEST`).join("\n");
+const csv =
+  "LASTNAME,FIRSTNAME\n" + Array.from({ length: 1000 }, (_, i) => `SYNTH${i},TEST`).join("\n");
 let records: Record<string, unknown>[];
 beforeEach(() => {
   records = [];
   vi.spyOn(console, "log").mockImplementation((line) => records.push(JSON.parse(String(line))));
 });
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function fake(failure?: string, claim?: Record<string, unknown>) {
   const rpc = vi.fn(async (fn: string) => ({
-    data: fn === "ref_reload_begin" ? id : fn === "ref_reload_claim" ? claim : fn === "leie_activate" ? 1000 : null,
+    data:
+      fn === "ref_reload_begin"
+        ? id
+        : fn === "ref_reload_claim"
+          ? claim
+          : fn === "leie_activate"
+            ? 1000
+            : null,
     error: fn === failure ? { message: "SYNTHETIC PRIVATE ERROR" } : null,
   }));
   const remove = vi.fn(async () => ({ error: null }));
@@ -29,12 +40,41 @@ function fake(failure?: string, claim?: Record<string, unknown>) {
 }
 
 it("emits only fixed fields, sanitized MIME and numeric counters", () => {
-  logLeieDiagnostics({ stage: "body", reload_id: id, content_type: "Text/CSV; private=SECRET",
-    http_status: 200, bytes: 25, row_count: -1 }, new Error("SECRET PRIVATE BODY"));
-  expect(records[0]).toMatchObject({ stage: "body", reload_id: id, content_type: "text/csv",
-    http_status: 200, bytes: 25, row_count: null, error_code: "LEIE_RELOAD_FAILED" });
-  expect(Object.keys(records[0]).sort()).toEqual(["kind", "ts", "stage", "reload_id", "http_status",
-    "content_type", "bytes", "row_count", "processed_rows", "activated_rows", "error_code"].sort());
+  logLeieDiagnostics(
+    {
+      stage: "body",
+      reload_id: id,
+      content_type: "Text/CSV; private=SECRET",
+      http_status: 200,
+      bytes: 25,
+      row_count: -1,
+    },
+    new Error("SECRET PRIVATE BODY"),
+  );
+  expect(records[0]).toMatchObject({
+    stage: "body",
+    reload_id: id,
+    content_type: "text/csv",
+    http_status: 200,
+    bytes: 25,
+    row_count: null,
+    error_code: "LEIE_RELOAD_FAILED",
+  });
+  expect(Object.keys(records[0]).sort()).toEqual(
+    [
+      "kind",
+      "ts",
+      "stage",
+      "reload_id",
+      "http_status",
+      "content_type",
+      "bytes",
+      "row_count",
+      "processed_rows",
+      "activated_rows",
+      "error_code",
+    ].sort(),
+  );
   expect(JSON.stringify(records)).not.toContain("SECRET");
 });
 
@@ -42,20 +82,34 @@ it("records network failure at download with unknown HTTP and bytes", async () =
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("PRIVATE NETWORK BODY")));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
-  expect(records.at(-1)).toMatchObject({ stage: "download", http_status: null, bytes: null,
-    error_code: "LEIE_DOWNLOAD_FAILED" });
+  expect(records.at(-1)).toMatchObject({
+    stage: "download",
+    http_status: null,
+    bytes: null,
+    error_code: "LEIE_DOWNLOAD_FAILED",
+  });
   expect(JSON.stringify(records)).not.toContain("PRIVATE");
   expect(f.upload).not.toHaveBeenCalled();
 });
 
 it("records upstream non-200 HTML status without reading contents", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("PRIVATE HTML", {
-    status: 503, headers: { "content-type": "text/html; private=SECRET" },
-  })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response("PRIVATE HTML", {
+        status: 503,
+        headers: { "content-type": "text/html; private=SECRET" },
+      }),
+    ),
+  );
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
-  expect(records.at(-1)).toMatchObject({ stage: "download", http_status: 503,
-    content_type: "text/html", bytes: null });
+  expect(records.at(-1)).toMatchObject({
+    stage: "download",
+    http_status: 503,
+    content_type: "text/html",
+    bytes: null,
+  });
   expect(JSON.stringify(records)).not.toMatch(/PRIVATE|SECRET/);
 });
 
@@ -65,13 +119,22 @@ it("records body-read failure without inventing received byte count", async () =
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_BODY_FAILED");
-  expect(records.at(-1)).toMatchObject({ stage: "body", bytes: null, error_code: "LEIE_BODY_FAILED" });
+  expect(records.at(-1)).toMatchObject({
+    stage: "body",
+    bytes: null,
+    error_code: "LEIE_BODY_FAILED",
+  });
 });
 
 it("records HTML masquerading as CSV at parse without staging", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>PRIVATE</html>", {
-    headers: { "content-type": "text/html" },
-  })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response("<html>PRIVATE</html>", {
+        headers: { "content-type": "text/html" },
+      }),
+    ),
+  );
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow();
   expect(records.at(-1)).toMatchObject({ stage: "parse", bytes: 20, content_type: "text/html" });
@@ -83,43 +146,81 @@ it("records incomplete CSV count and keeps active data unchanged", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("LASTNAME,FIRSTNAME\nSYNTH,TEST")));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_FILE_INCOMPLETE");
-  expect(records.at(-1)).toMatchObject({ stage: "parse", row_count: 1, error_code: "LEIE_FILE_INCOMPLETE" });
+  expect(records.at(-1)).toMatchObject({
+    stage: "parse",
+    row_count: 1,
+    error_code: "LEIE_FILE_INCOMPLETE",
+  });
   expect(f.upload).not.toHaveBeenCalled();
   expect(f.db.from).not.toHaveBeenCalled();
 });
 
-it.each([["upload", "staging", "LEIE_STAGE_FAILED"],
-  ["ref_reload_staged", "progress", "LEIE_PROGRESS_FAILED"]])(
-  "records %s failure with actual bytes and parsed rows", async (failure, stage, code) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv)));
-    const f = fake(failure);
-    await expect(leieStart(f.db as never)).rejects.toThrow(code);
-    expect(records.at(-1)).toMatchObject({ stage, bytes: new TextEncoder().encode(csv).byteLength,
-      row_count: 1000, error_code: code });
-    expect(f.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
-  },
-);
+it.each([
+  ["upload", "staging", "LEIE_STAGE_FAILED"],
+  ["ref_reload_staged", "progress", "LEIE_PROGRESS_FAILED"],
+])("records %s failure with actual bytes and parsed rows", async (failure, stage, code) => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv)));
+  const f = fake(failure);
+  await expect(leieStart(f.db as never)).rejects.toThrow(code);
+  expect(records.at(-1)).toMatchObject({
+    stage,
+    bytes: new TextEncoder().encode(csv).byteLength,
+    row_count: 1000,
+    error_code: code,
+  });
+  expect(f.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
+});
 
 it("records successful staging without implying activation", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv, { headers: { "content-type": "text/csv" } })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(csv, { headers: { "content-type": "text/csv" } })),
+  );
   const f = fake();
   expect(await leieStart(f.db as never)).toMatchObject({ status: "staged", total: 1000 });
-  expect(records.at(-1)).toMatchObject({ stage: "progress", row_count: 1000,
-    activated_rows: null, error_code: null });
+  expect(records.at(-1)).toMatchObject({
+    stage: "progress",
+    row_count: 1000,
+    activated_rows: null,
+    error_code: null,
+  });
 });
 
 it("records activation only after all rows have been processed", async () => {
-  const f = fake(undefined, { id, status: "running", version: "SYNTHETIC", processed_rows: 1000,
-    source_total: 1000, started_at: new Date().toISOString() });
-  expect(await leieAdvance(f.db as never)).toEqual({ done: true, version: "SYNTHETIC", rows: 1000 });
-  expect(records.at(-1)).toMatchObject({ stage: "activation", processed_rows: 1000,
-    activated_rows: 1000, error_code: null });
+  const f = fake(undefined, {
+    id,
+    status: "running",
+    version: "SYNTHETIC",
+    processed_rows: 1000,
+    source_total: 1000,
+    started_at: new Date().toISOString(),
+  });
+  expect(await leieAdvance(f.db as never)).toEqual({
+    done: true,
+    version: "SYNTHETIC",
+    rows: 1000,
+  });
+  expect(records.at(-1)).toMatchObject({
+    stage: "activation",
+    processed_rows: 1000,
+    activated_rows: 1000,
+    error_code: null,
+  });
 });
 
 it("records activation refusal without marking it successful", async () => {
-  const f = fake("leie_activate", { id, status: "running", version: "SYNTHETIC", processed_rows: 1000,
-    source_total: 1000, started_at: new Date().toISOString() });
+  const f = fake("leie_activate", {
+    id,
+    status: "running",
+    version: "SYNTHETIC",
+    processed_rows: 1000,
+    source_total: 1000,
+    started_at: new Date().toISOString(),
+  });
   await expect(leieAdvance(f.db as never)).rejects.toThrow("LEIE_ACTIVATE_FAILED");
-  expect(records.at(-1)).toMatchObject({ stage: "activation", activated_rows: null,
-    error_code: "LEIE_ACTIVATE_FAILED" });
+  expect(records.at(-1)).toMatchObject({
+    stage: "activation",
+    activated_rows: null,
+    error_code: "LEIE_ACTIVATE_FAILED",
+  });
 });

@@ -47,12 +47,16 @@ it("engine setting saves its unchanged value after one authenticator verificatio
     stored = args.p_value;
     return { data: null, error: null };
   });
-  await rpc("admin_set_setting", { p_key: "cost.token_price_input_per_mtok", p_value: stored },
-    { authenticatorOnly: true });
+  await rpc(
+    "admin_set_setting",
+    { p_key: "cost.token_price_input_per_mtok", p_value: stored },
+    { authenticatorOnly: true },
+  );
   expect(ensureStepUp).toHaveBeenCalledTimes(1);
   expect(ensureStepUp).toHaveBeenCalledWith({ authenticatorOnly: true });
   expect(m.rpc).toHaveBeenCalledWith("admin_set_setting", {
-    p_key: "cost.token_price_input_per_mtok", p_value: 3,
+    p_key: "cost.token_price_input_per_mtok",
+    p_value: 3,
   });
   expect(stored).toBe(3);
 });
