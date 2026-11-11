@@ -31,11 +31,15 @@ export async function claudeFetch(
     } catch (error) {
       const code = aiFailureCode(error);
       if (
-        signal.aborted || attempt === 2 ||
+        signal.aborted ||
+        attempt === 2 ||
         !["TIMEOUT", "DEPENDENCY_UNAVAILABLE"].includes(code) ||
-        !(error instanceof TypeError || (error instanceof Error &&
-          ["TimeoutError", "AbortError"].includes(error.name)))
-      ) throw error;
+        !(
+          error instanceof TypeError ||
+          (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))
+        )
+      )
+        throw error;
       console.warn(`AI_RETRY:${code}`);
     }
     delay = Math.max(delay, 1000 * 2 ** attempt + Math.random() * 500);

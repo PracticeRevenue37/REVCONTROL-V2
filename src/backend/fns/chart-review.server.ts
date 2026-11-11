@@ -135,7 +135,8 @@ async function callClaude(
   await guardDisclosure(`${system}\n${user}`, "ai");
   const t0 = Date.now();
   const body = chartToolRequest(model, system, user);
-  const res = await claudeFetch(fetch,
+  const res = await claudeFetch(
+    fetch,
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
@@ -145,7 +146,8 @@ async function callClaude(
         "content-type": "application/json",
       },
       body: JSON.stringify(body),
-    }, signal,
+    },
+    signal,
   );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();

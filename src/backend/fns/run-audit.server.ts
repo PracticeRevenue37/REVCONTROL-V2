@@ -368,7 +368,8 @@ async function callClaude(
   model: string,
   signal: AbortSignal,
 ) {
-  const { AI_DATA_POLICY, narrativeOutputSchema, untrustedAiData } = await import("@/lib/ai-output");
+  const { AI_DATA_POLICY, narrativeOutputSchema, untrustedAiData } =
+    await import("@/lib/ai-output");
   const { claudeFetch } = await import("./_shared/claude-retry.server");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
@@ -378,7 +379,8 @@ async function callClaude(
     system: `${system}\n\n${AI_DATA_POLICY}`,
     messages: [{ role: "user", content: untrustedAiData(summary) }],
   };
-  const res = await claudeFetch(fetch,
+  const res = await claudeFetch(
+    fetch,
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
@@ -388,7 +390,8 @@ async function callClaude(
         "content-type": "application/json",
       },
       body: JSON.stringify(body),
-    }, signal,
+    },
+    signal,
   );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
@@ -465,11 +468,7 @@ export async function narrate(
       } catch (e) {
         const code = aiFailureCode(e);
         attempts.push({ ok: false, error: code });
-        if (
-          signal.aborted ||
-          code !== "SCHEMA_INVALID"
-        )
-          break;
+        if (signal.aborted || code !== "SCHEMA_INVALID") break;
       }
     }
   }
