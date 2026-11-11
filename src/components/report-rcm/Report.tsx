@@ -79,7 +79,7 @@ function TableBlock({
               }
             >
               {row.map((cell, j) => (
-                <td key={j} className={j === 0 ? "rcm-first-cell" : ""}>
+                <td key={j} className={j === 0 ? "rcm-first-cell" : headers[j] === "Verdict" ? "rcm-verdict-cell" : ""}>
                   {j === 0 ? (
                     <strong>{cell}</strong>
                   ) : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? (
@@ -351,7 +351,8 @@ function Page({
               alt={brand?.name ?? "REVLENS"}
             />
             <div>
-              <b>{brand?.name ?? report.headerBrand}</b>
+              {/* The REVLENS logo is a wordmark; repeat a name only for partner brands. */}
+              {brand && <b>{brand.name}</b>}
               <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
             </div>
           </div>
@@ -372,7 +373,8 @@ function Page({
               alt={brand?.name ?? "REVLENS"}
             />
             <div>
-              <b>{brand?.name ?? report.headerBrand}</b>
+              {/* The REVLENS logo is a wordmark; repeat a name only for partner brands. */}
+              {brand && <b>{brand.name}</b>}
               <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
             </div>
           </div>
