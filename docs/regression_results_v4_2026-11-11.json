@@ -1245,6 +1245,217 @@
       "usage_complete": true,
       "duration_ms": 11962,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 9,
+      "case_id": "CLM500020",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems. Data is moderate (Category 1: external pathology report review plus CBC and metabolic panel orders = 3 items). Prescription drug management is moderate risk. All three elements are moderate, so MDM is moderate and supports 99214. High-level MDM is not documented (no severe exacerbation, no extensive data, no high-risk management). No total time is documented, so 99215 cannot be supported by time."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1618,
+      "usage_complete": true,
+      "duration_ms": 11347,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 10,
+      "case_id": "CLM500033",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": true,
+        "em": {
+          "billed_code": "99214",
+          "supported_code": null,
+          "documented_mdm": null,
+          "variance": "unsupported"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": false
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99214",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Exam: Examination limited to the procedure site."
+            },
+            "data": {
+              "level": "none",
+              "evidence": "No other problems evaluated today."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Consent obtained, lidocaine with epinephrine, hemostasis with aluminum chloride."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": null,
+          "variance": "unsupported",
+          "confidence": 0.93,
+          "rationale": "The note documents only the planned shave biopsy with its usual pre-procedure assessment. It records no separately identifiable E/M work. The note itself says no other problems were evaluated. Modifier 25 and 99214 are not supported."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "A single tangential biopsy of skin is documented with a specimen sent to pathology. This matches 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99214",
+            "modifier": "25",
+            "supported": false,
+            "reason": "No significant, separately identifiable E/M service beyond the usual pre-procedure assessment is documented.",
+            "evidence": "Chief complaint: here only for the scheduled procedure.",
+            "confidence": 0.93
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "No other problems evaluated today.",
+            "confidence": 0.8
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11102"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.7
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": true
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3427,
+      "output_tokens": 1057,
+      "usage_complete": true,
+      "duration_ms": 7507,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -1314,6 +1525,20 @@
     {
       "version": 4,
       "index": 9,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1618
+    },
+    {
+      "version": 4,
+      "index": 10,
+      "status": "received",
+      "input_tokens": 3427,
+      "output_tokens": 1057
+    },
+    {
+      "version": 4,
+      "index": 11,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
