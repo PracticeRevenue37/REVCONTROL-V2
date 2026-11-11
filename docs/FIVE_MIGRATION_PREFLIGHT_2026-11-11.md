@@ -14,11 +14,12 @@ User-confirmed backup: `rcm-audit_261111.backup`, completed 11 November 2026 at 
 
 ## Stop before the first migration
 
-At 12:26:04 UTC on 11 November 2026:
+Rechecked at 12:37:39 UTC on 11 November 2026 after Fiza repeated the five-migration authorization; the same access prerequisite still fails. The earlier check was at 12:26:04 UTC.
 
 - Read-only database checks confirmed `uploads.accept_real = false`.
 - The injected browser session has no `session_id` claim. No token or personal session contents were logged.
 - Restoring that session and opening `/admin/settings` in the genuine preview, without interception, ended at `/login?next=%2Fadmin%2Fsettings`.
+- The fresh 12:37:39 UTC browser check and screenshot again confirmed that redirect and the visible login form. Real uploads were again confirmed OFF by a read-only query.
 - The login form was visible; the admin settings heading was absent. The screenshot confirmed the login state.
 - Existing `authenticatedSecurity()` requires both a valid database session and a string `session_id`; the standing preview-session limitation documents the same restriction.
 
