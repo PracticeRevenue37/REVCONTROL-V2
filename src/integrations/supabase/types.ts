@@ -6541,6 +6541,10 @@ export type Database = {
       }
       audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
       audit_wake_worker: { Args: never; Returns: boolean }
+      baa_record_pdf: {
+        Args: { p_agreement: string; p_path: string }
+        Returns: undefined
+      }
       bind_upload_content: {
         Args: { p_file: string; p_hash: string }
         Returns: string
