@@ -307,7 +307,12 @@ function Settings() {
                   />
                 ),
               },
-              { key: "updated_at", header: "Updated", className: "min-w-[160px]", render: (r) => dateTime(r.updated_at) },
+              {
+                key: "updated_at",
+                header: "Updated",
+                className: "min-w-[160px]",
+                render: (r) => dateTime(r.updated_at),
+              },
               {
                 key: "s",
                 header: "",
