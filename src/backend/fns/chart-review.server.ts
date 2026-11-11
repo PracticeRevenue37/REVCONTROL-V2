@@ -7,6 +7,7 @@ import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
 import { claudeFetch } from "./_shared/claude-retry.server";
+import { patientStatus } from "@/lib/patient-status";
 import {
   aiFailureCode,
   chartOutputSchema,
@@ -155,6 +156,11 @@ async function callClaude(
   return { text, usage: data.usage ?? {}, latency: Date.now() - t0 };
 }
 
+// review_context labels no-E/M claims "established"; the shared rule overrides it with "unknown".
+export function withPatientStatus<T extends { facts: unknown; billed_lines: unknown }>(ctx: T): T {
+  return { ...ctx, facts: { ...(ctx.facts as object), patient_status: patientStatus(ctx.billed_lines) } };
+}
+
 export function buildUserMessage(
   ctx: { facts: unknown; billed_lines: unknown; ncci_edits?: unknown; encounter_id: string },
   note: string,
@@ -202,7 +208,7 @@ export async function reviewEncounter(
     const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     try {
       result = await chartOutputWithRepair(async (repair) => {
-        const user = buildUserMessage(ctx, note);
+        const user = buildUserMessage(withPatientStatus(ctx), note);
         const r = await callClaude(
           prompt.body,
           repair
