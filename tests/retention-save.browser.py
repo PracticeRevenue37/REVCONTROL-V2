@@ -96,7 +96,7 @@ async def main():
                 await page.get_by_role('button',name='Audit engine',exact=True).click()
                 await page.get_by_label('Reason (no patient information or secrets)',exact=True).fill('Synthetic unchanged engine setting')
                 row=page.get_by_role('row').filter(has_text='cost.token_price_input_per_mtok')
-                await row.get_by_role('textbox').fill('3')
+                await row.get_by_role('textbox').select_text(); await row.get_by_role('textbox').press_sequentially('3')
                 await row.get_by_role('button',name='Save',exact=True).click()
                 await page.get_by_role('dialog').get_by_role('textbox').fill('123456')
                 await page.get_by_role('button',name='Verify and continue',exact=True).click()
@@ -107,7 +107,7 @@ async def main():
                 row=page.get_by_role('row').filter(has_text='cost.token_price_input_per_mtok')
                 assert await row.get_by_role('textbox').input_value()=='3'
                 await page.get_by_label('Reason (no patient information or secrets)',exact=True).fill('Synthetic cancelled engine setting')
-                await row.get_by_role('textbox').fill('3')
+                await row.get_by_role('textbox').select_text(); await row.get_by_role('textbox').press_sequentially('3')
                 await row.get_by_role('button',name='Save',exact=True).click()
                 await page.get_by_role('dialog').get_by_role('button',name='Cancel',exact=True).click()
                 await page.get_by_text('Verification cancelled.',exact=True).wait_for()
