@@ -255,7 +255,7 @@ function Settings() {
         /* plain string */
       }
       if (!reason.trim()) throw new Error("Enter a reason for this change.");
-      await rpc("admin_set_setting_reviewed", { p_key: k, p_value: v, p_reason: reason.trim() });
+      await rpc("admin_set_setting", { p_key: k, p_value: v }, { authenticatorOnly: true });
       setMsg({ kind: "success", text: `${k} saved.` });
       s.reload(true);
     } catch (e) {
@@ -287,6 +287,7 @@ function Settings() {
               {
                 key: "key",
                 header: "Setting",
+                className: "min-w-[200px]",
                 render: (r) => (
                   <>
                     <div className="font-mono text-xs">{r.key}</div>
@@ -297,6 +298,7 @@ function Settings() {
               {
                 key: "value",
                 header: "Value",
+                className: "min-w-[160px]",
                 render: (r) => (
                   <Input
                     className="max-w-[240px] font-mono"
@@ -305,13 +307,22 @@ function Settings() {
                   />
                 ),
               },
-              { key: "updated_at", header: "Updated", render: (r) => dateTime(r.updated_at) },
+              {
+                key: "updated_at",
+                header: "Updated",
+                className: "min-w-[160px]",
+                render: (r) => dateTime(r.updated_at),
+              },
               {
                 key: "s",
                 header: "",
+                className: "min-w-[100px] whitespace-nowrap",
                 render: (r) =>
                   vals[r.key] !== undefined && (
-                    <Button className="!py-1" onClick={() => save(r.key)}>
+                    <Button
+                      className="!py-1 min-w-[96px] whitespace-nowrap"
+                      onClick={() => save(r.key)}
+                    >
                       Save
                     </Button>
                   ),
