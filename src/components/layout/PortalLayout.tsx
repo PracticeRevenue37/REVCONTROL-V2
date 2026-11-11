@@ -23,7 +23,7 @@ import { canOpen, featureFor, planNeeded, PLAN_LABEL, type PlanGrid } from "@/li
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { invoke } from "@/lib/api";
-import { ENTERPRISE_AVAILABLE, canOpenEnterprise, type EnterpriseAccount } from "@/lib/enterprise";
+import { canOpenEnterprise, type EnterpriseAccount } from "@/lib/enterprise";
 import { PageHeader } from "@/components/ui";
 import { UnlockMore } from "@/components/practice/UnlockMore";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
@@ -87,14 +87,14 @@ export function PortalLayout() {
   );
   const enterprise = useAsync(
     () =>
-      ENTERPRISE_AVAILABLE && ctx
+      ctx
         ? invoke<{ accounts: EnterpriseAccount[] }>("enterprise", { action: "overview" })
         : Promise.resolve({ accounts: [] }),
     [ctx?.user_id],
   );
   const available = NAV.filter(
     (i) =>
-      i.to !== "/app/enterprise" || (ENTERPRISE_AVAILABLE && canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? [])),
+      i.to !== "/app/enterprise" || canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? []),
   );
   const open = available.filter((i) => canOpen(ctx, i.to, grid.data));
   const items = open.length === available.length ? open : [...open, UNLOCK];

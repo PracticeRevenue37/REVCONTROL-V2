@@ -24,7 +24,7 @@ type Outbox = {
 };
 
 import { renderEmail } from "@/lib/email-templates";
-import { ENTERPRISE_AVAILABLE, validatedBrand, type PartnerBrand } from "@/lib/enterprise";
+import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 
 export function render(
   t: Outbox,
@@ -104,7 +104,7 @@ export async function processOutbox(db: SupabaseClient) {
       continue;
     }
     let brand: PartnerBrand | null = null;
-    if (ENTERPRISE_AVAILABLE && row.org_id) {
+    if (row.org_id) {
       const resolved = await db.rpc("enterprise_brand", { p_org: row.org_id });
       if (resolved.error) {
         log(row.id, row.template, "BRAND_READ_FAILED");

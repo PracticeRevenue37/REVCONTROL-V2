@@ -1,7 +1,6 @@
 import { supabase } from "./supabase";
 import { ensureStepUp, securityRequest, type VerificationOptions } from "./security-client";
 import { fixedCallCode, sessionRefusal, type CallStage } from "./call-errors";
-import { ENTERPRISE_AVAILABLE } from "./enterprise";
 
 /** Human-friendly error text from Supabase / Postgres errors. */
 export function errorText(e: unknown): string {
@@ -43,9 +42,6 @@ export async function rpc<T = unknown>(
   args?: Record<string, unknown>,
   verification?: VerificationOptions,
 ): Promise<T> {
-  if (!ENTERPRISE_AVAILABLE && fn === "enterprise_brand") return null as T;
-  if (!ENTERPRISE_AVAILABLE && fn.startsWith("enterprise_"))
-    throw Object.assign(new Error("Groups & partners is unavailable."), { code: "ENTERPRISE_HELD" });
   if (
     [
       "contract_activate",
@@ -93,12 +89,6 @@ export async function rpc<T = unknown>(
 }
 
 async function call(fn: string, body: Record<string, unknown>): Promise<Response> {
-  if (!ENTERPRISE_AVAILABLE && fn === "enterprise") {
-    return Response.json(
-      body.action === "overview" ? { accounts: [] } : { error: "Groups & partners is unavailable.", code: "ENTERPRISE_HELD" },
-      { status: body.action === "overview" ? 200 : 503 },
-    );
-  }
   if (
     ["get-download-url", "manage-users", "staging-data"].includes(fn) ||
     (fn === "enterprise" &&

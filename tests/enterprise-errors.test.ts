@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ auth: vi.fn(), query: vi.fn(), rpc: vi.fn() }));
-vi.mock("../src/lib/enterprise", async (load) => ({ ...await load<typeof import("../src/lib/enterprise")>(), ENTERPRISE_AVAILABLE: true }));
 vi.mock("../src/backend/fns/_shared/security.server", () => ({
   authenticatedSecurity: m.auth,
   takeRate: async () => true,

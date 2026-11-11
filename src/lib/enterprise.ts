@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// Static quarantine accompanies 0144; restoring access requires the SQL undo and code review.
-export const ENTERPRISE_AVAILABLE = false;
-
 export const API_SCOPES = ["audits:read", "findings:read", "reports:read"] as const;
 export const WEBHOOK_EVENTS = ["report.published", "appeal.updated", "sync.failed"] as const;
 export const brandSchema = z.object({
