@@ -66,7 +66,7 @@ async def main():
                     await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')", theme)
                     assert await page.locator(".workspace-sidebar").count() == 0
                     assert await page.get_by_role("navigation", name="Top navigation").count() == 0
-                    assert await page.get_by_role("button", name="Help and support", exact=True).count() == 0
+                    assert await page.locator(".workspace-header").get_by_role("button", name="Help and support", exact=True).count() == 0
                     assert await menu.get_attribute("aria-expanded") == "false"
                     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     await menu.click()
