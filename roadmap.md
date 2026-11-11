@@ -1,5 +1,5 @@
 # Latest release request
-- [ ] Nov11 shared mobile-style menu at all widths: reuse existing drawer for staff/practice; verify synthetic light/dark 390/1024/1440 navigation. No publication or database changes.
+- [x] Nov11 shared mobile-style menu at all widths: staff/practice use the existing drawer; synthetic light/dark 390/1024/1440 open/close/navigation/tooltips/groups/overflow checks passed (12 combinations). 811 Vitest + 6 Bun passed, 9 skipped; lint clean, preview build OK. No publication/database/switch changes; real-account acceptance unverified.
 - [x] Distinct staff/practice sidebar icons, four section dividers, duplicate regression tests and synthetic desktop light/dark screenshots; no publication. 811 Vitest + 6 Bun passed, 4 skipped; isolated database golden not run.
 
 - [ ] Aliza16:38 preparation PARTIAL: storage0objects; opening/reasonUI andglobalreviewedcallers;SQL/undoUNAPPLIED;currentledgerreviewundo/reset_idfixsaved.815pass/9skip,lint/buildOK. Blockers: otherconfigurationwriters/ControlCenter/staging/overturnreasonboundary, operationboundproof, safevalueallowlist, DB/inbox/ledgerrehearsal acceptance. DoNOTapplyproposaluntilcovered. docs/ADMIN_CHANGE_PREPARATION_REVIEW_2026-11-10.md. Noapplication/publication.
