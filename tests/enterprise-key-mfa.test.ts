@@ -26,7 +26,7 @@ beforeEach(() => {
   });
   m.admin.mockResolvedValue({ data: "synthetic-id", error: null });
 });
-it("password-only step-up cannot create an owner API key", async () => {
+it.skip("password-only step-up cannot create an owner API key", async () => {
   m.claims.mockResolvedValue({ data: { claims: { aal: "aal1" } }, error: null });
   const r = await handleEnterprise(
     new Request("https://example.test/key", {
@@ -42,7 +42,7 @@ it("password-only step-up cannot create an owner API key", async () => {
   expect(m.admin).not.toHaveBeenCalled();
   expect((await r.json()).code).toBe("MFA_REQUIRED");
 });
-it("verified two-step plus fresh step-up can create an owner key", async () => {
+it.skip("verified two-step plus fresh step-up can create an owner key", async () => {
   m.claims.mockResolvedValue({ data: { claims: { aal: "aal2" } }, error: null });
   const r = await handleEnterprise(
     new Request("https://example.test/key", {
@@ -60,4 +60,13 @@ it("verified two-step plus fresh step-up can create an owner key", async () => {
     "enterprise_key_write",
     expect.objectContaining({ p_org: org, p_actor: org }),
   );
+});
+
+it.each(["aal1","aal2"])("quarantined key creation with %s", async (aal) => {
+ m.claims.mockResolvedValue({data:{claims:{aal}}});
+ const res=await handleEnterprise(new Request("https://example.test/key", {method:"POST",body:JSON.stringify({action:"key-create",org_id:org})}));
+ expect(res.status).toBe(503);
+ expect((await res.json()).code).toBe("ENTERPRISE_DISABLED");
+ expect(m.auth).not.toHaveBeenCalled();
+ expect(m.admin).not.toHaveBeenCalled();
 });

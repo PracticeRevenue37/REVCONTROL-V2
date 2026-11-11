@@ -33,7 +33,7 @@ function credential(overrides = {}) {
   f.from.mockReturnValue(query);
   return query;
 }
-it("anonymous API call is denied", async () =>
+it.skip("anonymous API call is denied", async () =>
   expect((await handleEnterpriseApi(request("audits", false))).status).toBe(401));
 it("writes are rejected before credential or report access", async () => {
   for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
@@ -60,30 +60,30 @@ it("undocumented suffixes and empty resource segments never read tenant data", a
   expect(f.from).not.toHaveBeenCalled();
   expect(f.rpc).not.toHaveBeenCalled();
 });
-it("credential cannot select another organization", async () => {
+it.skip("credential cannot select another organization", async () => {
   credential();
   expect((await handleEnterpriseApi(request(`audits?organization_id=${other}`))).status).toBe(403);
   expect(f.rpc).not.toHaveBeenCalled();
 });
-it("expired credential is denied", async () => {
+it.skip("expired credential is denied", async () => {
   credential({ expires_at: "2000-01-01" });
   expect((await handleEnterpriseApi(request("audits"))).status).toBe(401);
 });
-it("revoked credential is denied", async () => {
+it.skip("revoked credential is denied", async () => {
   credential({ revoked_at: "2026-10-29" });
   expect((await handleEnterpriseApi(request("audits"))).status).toBe(401);
 });
-it("wrong scope is denied", async () => {
+it.skip("wrong scope is denied", async () => {
   credential({ scopes: ["audits:read"] });
   expect((await handleEnterpriseApi(request(`findings/${other}`))).status).toBe(403);
 });
-it("own report lookup uses key organization rather than caller report tenant", async () => {
+it.skip("own report lookup uses key organization rather than caller report tenant", async () => {
   credential();
   f.rpc.mockResolvedValue({ data: null, error: null });
   expect((await handleEnterpriseApi(request(`audits/${other}`))).status).toBe(404);
   expect(f.rpc).toHaveBeenCalledWith("enterprise_report_summary", { p_org: org, p_report: other });
 });
-it("own published report reads back", async () => {
+it.skip("own published report reads back", async () => {
   credential();
   f.rpc.mockResolvedValue({
     data: { report_id: other, org_id: org, opportunity: 861.02 },
@@ -93,9 +93,18 @@ it("own published report reads back", async () => {
   expect(r.status).toBe(200);
   expect(await r.json()).toEqual({ data: { report_id: other, org_id: org, opportunity: 861.02 } });
 });
-it("rate limit refuses further reads", async () => {
+it.skip("rate limit refuses further reads", async () => {
   credential();
   f.rate.mockResolvedValue(false);
   expect((await handleEnterpriseApi(request("audits"))).status).toBe(429);
+  expect(f.rpc).not.toHaveBeenCalled();
+});
+
+// Retained enabled-path assertions above resume only with an approved Enterprise restoration.
+it.each(["anonymous API call is denied", "credential cannot select another organization", "expired credential is denied", "revoked credential is denied", "wrong scope is denied", "own report lookup uses key organization rather than caller report tenant", "own published report reads back", "rate limit refuses further reads"])("quarantined: %s", async () => {
+  const res = await handleEnterpriseApi(request("audits"));
+  expect(res.status).toBe(503);
+  expect((await res.json()).code).toBe("ENTERPRISE_DISABLED");
+  expect(f.from).not.toHaveBeenCalled();
   expect(f.rpc).not.toHaveBeenCalled();
 });
