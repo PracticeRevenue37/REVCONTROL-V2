@@ -29,15 +29,18 @@ export function recordedAuditCosts(
     tier2AiPerAudit: null as number | null,
     tier2CoderPerAudit: null as number | null,
     measuredAudits: 0,
-    eligibleAudits: runs.filter((r) => r.tier === 2 && r.status === "complete" && r.finished_at).length,
+    eligibleAudits: runs.filter((r) => r.tier === 2 && r.status === "complete" && r.finished_at)
+      .length,
   };
   const price = (key: string) => settings.find((row) => row.key === key)?.value;
   const inputPrice = price("cost.token_price_input_per_mtok");
   const outputPrice = price("cost.token_price_output_per_mtok");
   const coderPrice = price("cost.coder_cost_per_minute");
-  if (!nonnegative(inputPrice) || !nonnegative(outputPrice) || !nonnegative(coderPrice)) return result;
-  let aiCost = 0, coderCost = 0;
-  const group = <T,>(items: T[], key: (item: T) => string) => {
+  if (!nonnegative(inputPrice) || !nonnegative(outputPrice) || !nonnegative(coderPrice))
+    return result;
+  let aiCost = 0,
+    coderCost = 0;
+  const group = <T>(items: T[], key: (item: T) => string) => {
     const grouped = new Map<string, T[]>();
     for (const item of items) {
       const id = key(item);
@@ -54,13 +57,24 @@ export function recordedAuditCosts(
     if (run.tier !== 2 || run.status !== "complete" || !run.finished_at) continue;
     const sample = encountersByRun.get(run.id) ?? [];
     if (!sample.length) continue;
-    let runAi = 0, runCoder = 0, complete = true;
+    let runAi = 0,
+      runCoder = 0,
+      complete = true;
     for (const encounter of sample) {
       const usage = reviewsByEncounter.get(encounter.id) ?? [];
       const timing = sessionsByEncounter.get(encounter.id) ?? [];
-      if (encounter.review_status !== "qa_complete" || !usage.length || !timing.length ||
+      if (
+        encounter.review_status !== "qa_complete" ||
+        !usage.length ||
+        !timing.length ||
         usage.some((r) => !nonnegative(r.input_tokens) || !nonnegative(r.output_tokens)) ||
-        timing.some((s) => !nonnegative(s.active_seconds) || !s.completed_at || !Number.isFinite(Date.parse(s.completed_at)))) {
+        timing.some(
+          (s) =>
+            !nonnegative(s.active_seconds) ||
+            !s.completed_at ||
+            !Number.isFinite(Date.parse(s.completed_at)),
+        )
+      ) {
         complete = false;
         break;
       }
@@ -69,7 +83,8 @@ export function recordedAuditCosts(
           runAi += (review.input_tokens * inputPrice + review.output_tokens * outputPrice) / 1e6;
       }
       for (const session of timing) {
-        if (nonnegative(session.active_seconds)) runCoder += session.active_seconds / 60 * coderPrice;
+        if (nonnegative(session.active_seconds))
+          runCoder += (session.active_seconds / 60) * coderPrice;
       }
     }
     if (!complete || !Number.isFinite(runAi + runCoder)) continue;

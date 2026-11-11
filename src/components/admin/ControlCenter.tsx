@@ -715,19 +715,35 @@ function HealthPanel({ data }: { data: ControlData }) {
           <div key={metric.label} className="flex flex-wrap justify-between gap-2 py-2">
             <dt>{metric.label}</dt>
             <dd className="font-semibold">
-              {metric.value == null ? "No data yet" : metric.value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 })}
+              {metric.value == null
+                ? "No data yet"
+                : metric.value.toLocaleString("en-US", {
+                    style: "currency",
+                    currency: "USD",
+                    minimumFractionDigits: 4,
+                    maximumFractionDigits: 4,
+                  })}
             </dd>
           </div>
         ))}
         <div className="flex flex-wrap justify-between gap-2 py-2">
           <dt>AI p95 · recorded chart reviews</dt>
-          <dd className="font-semibold">{data.aiMetrics?.p95Ms == null ? "No data yet" : `${data.aiMetrics.p95Ms.toLocaleString()} ms`}</dd>
+          <dd className="font-semibold">
+            {data.aiMetrics?.p95Ms == null
+              ? "No data yet"
+              : `${data.aiMetrics.p95Ms.toLocaleString()} ms`}
+          </dd>
         </div>
       </dl>
       <p className="control-caption">
-        Last 30 days · configured rates · {data.auditCosts?.measuredAudits ?? 0} of {data.auditCosts?.eligibleAudits ?? 0} completed Tier 2 audits measured · {data.aiMetrics?.latencySamples ?? 0} latency samples
+        Last 30 days · configured rates · {data.auditCosts?.measuredAudits ?? 0} of{" "}
+        {data.auditCosts?.eligibleAudits ?? 0} completed Tier 2 audits measured ·{" "}
+        {data.aiMetrics?.latencySamples ?? 0} latency samples
       </p>
-      <p className="control-caption">Tier 1 narrative tokens are not recorded. Tier 2 uses recorded tokens and active coder minutes; failed-call billing is not fully captured.</p>
+      <p className="control-caption">
+        Tier 1 narrative tokens are not recorded. Tier 2 uses recorded tokens and active coder
+        minutes; failed-call billing is not fully captured.
+      </p>
     </Panel>
   );
 }
