@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { digestCredential } from "./enterprise.server";
-import { canReadKey, type ReportSummary, validatedBrand } from "@/lib/enterprise";
+import { ENTERPRISE_AVAILABLE, canReadKey, type ReportSummary, validatedBrand } from "@/lib/enterprise";
 import { buildEnterprisePdf } from "@/lib/enterprise-pdf";
 import { takeRate } from "./_shared/security.server";
 
@@ -25,6 +25,7 @@ export async function handleEnterpriseApi(request: Request) {
       (path[0] === "findings" && path.length === 2) ||
       (path[0] === "reports" && path.length === 3 && path[2] === "pdf-link");
     if (!known || path.some((segment) => !segment)) return response({ error: "Not found" }, 404);
+    if (!ENTERPRISE_AVAILABLE) return response({ error: "Unavailable", code: "ENTERPRISE_HELD" }, 503);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     if (path[0] === "pdf") {
       const ticket = path[1];
