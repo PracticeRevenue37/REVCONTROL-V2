@@ -52,8 +52,6 @@ async def main():
                     await page.goto(ORIGIN+'/admin/')
                     metrics = page.locator('dl[aria-label="Audit costs and AI response time"]')
                     await page.wait_for_timeout(1500)
-                    print("state",page.url,await page.get_by_role("heading").all_text_contents(),flush=True)
-                    await page.screenshot(path=str(OUTPUT/"debug.png"))
                     await metrics.wait_for()
                     await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')",theme)
                     text = await metrics.inner_text()
