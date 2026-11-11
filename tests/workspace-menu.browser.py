@@ -26,6 +26,7 @@ async def main():
                 for theme in ("light", "dark"):
                     context = await browser.new_context(viewport={"width": width, "height": 900})
                     page = await context.new_page()
+                    page.on("pageerror", lambda error: print("runtime",str(error),flush=True))
                     now = int(time.time())
                     async def intercept(route):
                         url = route.request.url
