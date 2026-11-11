@@ -21807,6 +21807,169 @@
       "usage_complete": true,
       "duration_ms": 14798,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 192,
+      "case_id": "CLM501277",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Psoriasis flare is a chronic illness with mild exacerbation (moderate problems). Prescription drug management (clobetasol started) is moderate risk. Two of the three MDM elements meet moderate, so MDM is moderate and 99214 is supported. Data likely also reaches moderate with 3 items (external pathology review, CBC, metabolic panel), but it is not needed. The 99213 billed is undercoded. Total time is not documented."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.92,
+            "rationale": "First premalignant lesion destroyed by cryotherapy is documented with its site and technique."
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "Procedure (17003): Cryotherapy destruction of additional actinic keratoses (each lesion counted), same session.",
+            "confidence": 0.6,
+            "rationale": "The note says each lesion was counted but never gives the number of additional lesions or their sites. The 4 units billed cannot be verified. Because 17003 is reported per lesion for lesions 2-14, the units are unsupported until the provider documents the lesion count. The additional lesions probably exist, so the code itself is plausible but the unit count is not."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The E/M addresses psoriasis, which is a separate problem from the actinic keratoses treated. The note states the work is separate from the procedure. Psoriasis management goes beyond the usual pre-procedure assessment. Modifier 25 is supported, but the E/M should be linked to a psoriasis diagnosis (L40.9) instead of L98.9.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.88
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000",
+              "17003"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 4,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": false
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3624,
+      "output_tokens": 2565,
+      "usage_complete": true,
+      "duration_ms": 16690,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -23164,6 +23327,13 @@
     {
       "version": 4,
       "index": 192,
+      "status": "received",
+      "input_tokens": 3624,
+      "output_tokens": 2565
+    },
+    {
+      "version": 4,
+      "index": 193,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
