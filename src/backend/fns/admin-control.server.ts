@@ -7,7 +7,15 @@ import {
 } from "@/lib/admin/control-center";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { aiConnectionMessage } from "@/lib/ai-connection";
-import { recordedAiMetrics } from "@/lib/ai-metrics";
+import {
+  recordedAiMetrics,
+  recordedAuditCosts,
+  type CostRun,
+  type CostEncounter,
+  type CostReview,
+  type CostSession,
+  type CostSetting,
+} from "@/lib/ai-metrics";
 import { terminalReloadEvents, type ReferenceReloadOutcome } from "@/lib/reference-outcomes";
 const serverAppEnvIsTest = () => !isProductionEnv(serverAppEnv());
 
@@ -28,6 +36,7 @@ async function rows<T>(
   columns: string,
   sinceColumn?: string,
   since?: string,
+  filter?: { column: string; values: string[] },
 ) {
   const result: T[] = [];
   for (let offset = 0; ; offset += 1000) {
@@ -37,6 +46,7 @@ async function rows<T>(
       .order("id")
       .range(offset, offset + 999);
     if (sinceColumn && since) q = q.gte(sinceColumn, since);
+    if (filter) q = q.in(filter.column, filter.values);
     const { data, error } = await q;
     if (error) throw new Error("DATA_UNAVAILABLE");
     const page = data as unknown as T[];
@@ -400,10 +410,10 @@ export async function handleAdminControl(req: Request) {
     leieReloads,
   ] = await Promise.all([
     safe("Audit runs", () =>
-      rows<StatusRow & { created_at: string; finished_at: string | null }>(
+      rows<CostRun & { created_at: string }>(
         db,
         "audit_runs",
-        "id,status,created_at,finished_at",
+        "id,tier,status,created_at,finished_at",
         "created_at",
         since,
       ),
@@ -513,6 +523,58 @@ export async function handleAdminControl(req: Request) {
       ),
     ),
   ]);
+  const auditCosts = await safe("Audit cost measurements", async () => {
+    if (!runs) throw new Error("DATA_UNAVAILABLE");
+    const cohort = runs.filter((r) => r.tier === 2 && r.status === "complete" && r.finished_at);
+    async function linked<T>(table: string, columns: string, column: string, ids: string[]) {
+      const result: T[] = [];
+      for (let offset = 0; offset < ids.length; offset += 100)
+        result.push(
+          ...(await rows<T>(db, table, columns, undefined, undefined, {
+            column,
+            values: ids.slice(offset, offset + 100),
+          })),
+        );
+      return result;
+    }
+    const encounters = await linked<CostEncounter>(
+      "sample_encounters",
+      "id,run_id,review_status",
+      "run_id",
+      cohort.map((r) => r.id),
+    );
+    const ids = encounters.map((e) => e.id);
+    const [usage, timing, pricing] = await Promise.all([
+      linked<CostReview>(
+        "ai_reviews",
+        "id,sample_encounter_id,input_tokens,output_tokens",
+        "sample_encounter_id",
+        ids,
+      ),
+      linked<CostSession>(
+        "qa_review_sessions",
+        "id,encounter_id,active_seconds,completed_at",
+        "encounter_id",
+        ids,
+      ),
+      db
+        .from("engine_settings")
+        .select("key,value")
+        .in("key", [
+          "cost.token_price_input_per_mtok",
+          "cost.token_price_output_per_mtok",
+          "cost.coder_cost_per_minute",
+        ]),
+    ]);
+    if (pricing.error) throw new Error("DATA_UNAVAILABLE");
+    return recordedAuditCosts(
+      cohort,
+      encounters,
+      usage,
+      timing,
+      (pricing.data ?? []) as CostSetting[],
+    );
+  });
   const security: ControlData["security"] = secEvents
     ? (() => {
         const recent = secEvents.filter((e) => e.created_at >= day);
@@ -680,6 +742,7 @@ export async function handleAdminControl(req: Request) {
     aiMetrics: recordedAiMetrics(
       reviews?.map((row) => ({ valid: row.valid === true, latency_ms: row.latency_ms })) ?? null,
     ),
+    auditCosts,
     unavailable: [
       ...unavailable,
       "Storage error history",
