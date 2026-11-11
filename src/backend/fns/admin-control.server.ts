@@ -10,6 +10,8 @@ import { aiConnectionMessage } from "@/lib/ai-connection";
 import {
   recordedAiMetrics,
   recordedAuditCosts,
+  recordedSummaryCost,
+  type SummaryCall,
   type CostRun,
   type CostEncounter,
   type CostReview,
@@ -567,13 +569,19 @@ export async function handleAdminControl(req: Request) {
         ]),
     ]);
     if (pricing.error) throw new Error("DATA_UNAVAILABLE");
-    return recordedAuditCosts(
+    const result = recordedAuditCosts(
       cohort,
       encounters,
       usage,
       timing,
       (pricing.data ?? []) as CostSetting[],
     );
+    const summaries = await safe("Tier 1 usage measurements", async () => {
+      if (!opsDb) throw new Error("DATA_UNAVAILABLE");
+      return rows<SummaryCall>(opsDb, "ai_summary_calls", "id,run_id,status,input_tokens,output_tokens", "started_at", since);
+    });
+    result.tier1PerAudit = summaries ? recordedSummaryCost(summaries, (pricing.data ?? []) as CostSetting[], runs) : null;
+    return result;
   });
   const security: ControlData["security"] = secEvents
     ? (() => {
