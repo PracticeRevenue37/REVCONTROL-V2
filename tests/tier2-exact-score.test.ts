@@ -20,6 +20,12 @@ function review(): ExactReview {
   };
 }
 describe("exact-code regression rules", () => {
+  it("unstated unit count: 0 or null units correct, any invented count misses", () => {
+    const e = { ...expected, procedures: [{ billed_cpt: "11102", supported_cpt: "11102", units_supported: null }] };
+    const r = review();
+    r.procedure_review[0].units_supported = 0; expect(exactScore(e, r).procedures[0].correct).toBe(true);
+    r.procedure_review[0].units_supported = 2; expect(exactScore(e, r).procedures[0].correct).toBe(false);
+  });
   it("counts unsupported as correct null E/M and positive overcode", () => {
     const s = exactScore(expected, review());
     expect(s.em_correct).toBe(true);

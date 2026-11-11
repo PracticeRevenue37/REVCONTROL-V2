@@ -1,0 +1,62 @@
+{
+ "key": "docs/tier2_regression_set_v2_1.json",
+ "em": [
+  204,
+  204
+ ],
+ "procedures": [
+  129,
+  133
+ ],
+ "modifier_25": [
+  112,
+  112
+ ],
+ "flags_tp_fp_fn": {
+  "overcoded_em": [
+   114,
+   0,
+   0
+  ],
+  "undercoded_em": [
+   45,
+   0,
+   0
+  ],
+  "unsupported_mod25": [
+   69,
+   0,
+   0
+  ]
+ },
+ "procedure_misses": [
+  [
+   "CLM500261",
+   "17003",
+   null,
+   "17003",
+   1
+  ],
+  [
+   "CLM500404",
+   "17003",
+   null,
+   "17003",
+   2
+  ],
+  [
+   "CLM500429",
+   "17003",
+   null,
+   "none",
+   0
+  ],
+  [
+   "CLM500451",
+   "17003",
+   null,
+   "17003",
+   1
+  ]
+ ]
+}
