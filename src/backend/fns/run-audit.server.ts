@@ -367,14 +367,10 @@ async function callClaude(
   apiKey: string,
   model: string,
   signal: AbortSignal,
-  db: SupabaseClient,
-  promptVersion: number,
-  runId?: string,
 ) {
   const { AI_DATA_POLICY, narrativeOutputSchema, untrustedAiData } =
     await import("@/lib/ai-output");
   const { claudeFetch } = await import("./_shared/claude-retry.server");
-  const { summaryUsageFetch } = await import("./_shared/summary-usage.server");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
   const body = {
@@ -384,7 +380,7 @@ async function callClaude(
     messages: [{ role: "user", content: untrustedAiData(summary) }],
   };
   const res = await claudeFetch(
-    summaryUsageFetch(db, fetch, model, promptVersion, runId),
+    fetch,
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
     {
       method: "POST",
@@ -452,9 +448,6 @@ export async function narrate(
           apiKey,
           model,
           signal,
-          db,
-          prompt.version,
-          runId,
         );
         const ai = pinHeadline(raw, headline);
         const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);

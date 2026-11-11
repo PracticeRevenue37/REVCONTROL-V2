@@ -741,8 +741,8 @@ function HealthPanel({ data }: { data: ControlData }) {
         {data.aiMetrics?.latencySamples ?? 0} latency samples
       </p>
       <p className="control-caption">
-        Tier 1 uses recorded summary tokens only; older usage remains unknown. Tier 2 uses
-        recorded tokens and active coder minutes; failed-call billing is not fully captured.
+        Tier 1 narrative tokens are not recorded. Tier 2 uses recorded tokens and active coder
+        minutes; failed-call billing is not fully captured.
       </p>
     </Panel>
   );

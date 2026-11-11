@@ -12,21 +12,6 @@ export type CostSession = {
   completed_at: string | null;
 };
 export type CostSetting = { key: string; value: unknown };
-export type SummaryCall = { run_id: string | null; status: string; input_tokens: number | null; output_tokens: number | null };
-export function recordedSummaryCost(calls: SummaryCall[], settings: CostSetting[], runs: CostRun[]) {
-  const input = settings.find(s => s.key === "cost.token_price_input_per_mtok")?.value;
-  const output = settings.find(s => s.key === "cost.token_price_output_per_mtok")?.value;
-  if (!nonnegative(input) || !nonnegative(output)) return null;
-  const groups = new Map<string, SummaryCall[]>();
-  for (const call of calls) {
-    if (!call.run_id || !runs.some(r => r.id === call.run_id && r.tier === 1 && r.status === "complete" && r.finished_at)) continue;
-    const key = call.run_id;
-    groups.set(key, [...(groups.get(key) ?? []), call]);
-  }
-  const costs = [...groups.values()].flatMap(group => group.every(c => c.status === "response" && nonnegative(c.input_tokens) && nonnegative(c.output_tokens))
-    ? [group.reduce((sum,c) => sum + ((c.input_tokens ?? 0) * input + (c.output_tokens ?? 0) * output) / 1e6,0)] : []);
-  return costs.length ? costs.reduce((a,b) => a+b,0)/costs.length : null;
-}
 const nonnegative = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
@@ -39,7 +24,7 @@ export function recordedAuditCosts(
   settings: CostSetting[],
 ) {
   const result = {
-    tier1PerAudit: null as number | null,
+    tier1PerAudit: null,
     tier2PerAudit: null as number | null,
     tier2AiPerAudit: null as number | null,
     tier2CoderPerAudit: null as number | null,
