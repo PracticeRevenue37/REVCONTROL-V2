@@ -30,17 +30,19 @@ async def main():
                 challenges=[]
                 verified=False
                 policy=90
+                engine_value=3
                 async def intercept(route):
-                    nonlocal verified, policy
+                    nonlocal verified, policy, engine_value
                     req=route.request; url=req.url; fn=url.split('?')[0].rsplit('/',1)[-1]
                     if '/rest/v1/rpc/' in url:
                         values={"security_active_sessions":[dict(current_session=True,started_at=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))],"my_context":dict(user_id=USER,full_name="Synthetic Admin",role="admin",org_id=ORG,org_name="Synthetic TEST",is_internal=True,mfa_required=True,aal="aal2",is_test=True,plan="complete"),"security_session_valid":True,"security_step_up_ok":True}
                         if fn=='admin_set_setting':
                             assert verified, 'Save before verification'
                             args=req.post_data_json
-                            assert args==dict(p_key='retention.prospect_days',p_value=90),args
+                            assert args in (dict(p_key='retention.prospect_days',p_value=90),dict(p_key='cost.token_price_input_per_mtok',p_value=3)),args
                             writes.append(args)
-                            policy=args['p_value']
+                            if args['p_key']=='retention.prospect_days':policy=args['p_value']
+                            else:engine_value=args['p_value']
                             verified=False
                             await route.fulfill(status=200,json=None);return
                         if fn=='admin_set_setting_reviewed':
@@ -52,7 +54,8 @@ async def main():
                         verified=True
                         await route.fulfill(status=200,json={'ok':True});return
                     if '/rest/v1/' in url:
-                        await route.fulfill(status=200,json=({'value':policy} if fn=='engine_settings' else []));return
+                        settings=({'value':policy} if 'retention.prospect_days' in url else [dict(key='cost.token_price_input_per_mtok',value=engine_value,description='Synthetic input price',updated_at='2026-11-11T00:00:00Z')])
+                        await route.fulfill(status=200,json=(settings if fn=='engine_settings' else []));return
                     if '/auth/v1/' in url:
                         await route.fulfill(status=200,json=dict(id=USER,factors=[dict(id=ENCOUNTER,factor_type='totp',status='verified')]));return
                     if url.startswith(ORIGIN):await route.continue_();return
@@ -90,6 +93,29 @@ async def main():
                 assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 await page.screenshot(path=f'/tmp/browser/retention-task7/after-{width}-{theme}.png')
                 print(f'PASS {width}/{theme}: one verification, save90, readback90, cancellation prevents write; intercepted synthetic only')
+                await page.get_by_role('button',name='Audit engine',exact=True).click()
+                await page.get_by_label('Reason (no patient information or secrets)',exact=True).fill('Synthetic unchanged engine setting')
+                row=page.get_by_role('row').filter(has_text='cost.token_price_input_per_mtok')
+                await row.get_by_role('textbox').fill('3')
+                await row.get_by_role('button',name='Save',exact=True).click()
+                await page.get_by_role('dialog').get_by_role('textbox').fill('123456')
+                await page.get_by_role('button',name='Verify and continue',exact=True).click()
+                await page.get_by_text('cost.token_price_input_per_mtok saved.',exact=True).wait_for()
+                assert len(challenges)==2 and len(writes)==2
+                await page.reload()
+                await page.get_by_role('button',name='Audit engine',exact=True).click()
+                row=page.get_by_role('row').filter(has_text='cost.token_price_input_per_mtok')
+                assert await row.get_by_role('textbox').input_value()=='3'
+                await page.get_by_label('Reason (no patient information or secrets)',exact=True).fill('Synthetic cancelled engine setting')
+                await row.get_by_role('textbox').fill('3')
+                await row.get_by_role('button',name='Save',exact=True).click()
+                await page.get_by_role('dialog').get_by_role('button',name='Cancel',exact=True).click()
+                await page.get_by_text('Verification cancelled.',exact=True).wait_for()
+                assert len(challenges)==2 and len(writes)==2
+                await page.evaluate("t => document.documentElement.classList.toggle('dark',t==='dark')",theme)
+                assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                await page.screenshot(path=f'/tmp/browser/retention-task7/engine-{width}-{theme}.png')
+                print(f'PASS {width}/{theme}: engine unchanged3, one verification, readback3, cancellation prevents write; intercepted synthetic only')
                 await context.close()
         await browser.close()
 
