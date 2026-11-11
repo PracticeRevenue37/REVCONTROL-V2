@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, UPDATE ON public.ai_summary_calls TO service_role;
