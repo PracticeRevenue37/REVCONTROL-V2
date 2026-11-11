@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { authenticatedSecurity, safeSecurityError, takeRate } from "./_shared/security.server";
 import {
+  ENTERPRISE_AVAILABLE,
   API_SCOPES,
   brandSchema,
   canCreateOrganizationKey,
@@ -34,6 +35,7 @@ const failure = (status: number, stage: "input" | "query" | "server", code: stri
     status,
   );
 export async function handleEnterprise(request: Request) {
+  if (!ENTERPRISE_AVAILABLE) return json({ error: "Groups & partners is unavailable.", code: "ENTERPRISE_DISABLED" }, 503);
   try {
     const auth = await authenticatedSecurity(request);
     if (!auth) return safeSecurityError(401);
