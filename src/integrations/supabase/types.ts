@@ -4840,6 +4840,30 @@ export type Database = {
           },
         ]
       }
+      report_view_receipts: {
+        Row: {
+          actor_id: string
+          created_at: string
+          org_id: string
+          report_id: string
+          visit_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          org_id: string
+          report_id: string
+          visit_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          org_id?: string
+          report_id?: string
+          visit_id?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           change_note: string | null
@@ -6796,6 +6820,10 @@ export type Database = {
       }
       log_event: {
         Args: { p_action: string; p_entity: string; p_entity_id: string }
+        Returns: undefined
+      }
+      log_report_view_once: {
+        Args: { p_report: string; p_visit: string }
         Returns: undefined
       }
       mark_note_unavailable: {

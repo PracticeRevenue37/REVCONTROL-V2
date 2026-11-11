@@ -988,6 +988,20 @@
       "when": 1794405537494,
       "tag": "0140_undo_enterprise_quarantine_0144",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1794405810238,
+      "tag": "0141_report_view_receipts_0140",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1794405865759,
+      "tag": "0142_disable_report_view_receipts_0140",
+      "breakpoints": true
     }
   ]
 }
