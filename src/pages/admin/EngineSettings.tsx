@@ -319,7 +319,10 @@ function Settings() {
                 className: "min-w-[100px] whitespace-nowrap",
                 render: (r) =>
                   vals[r.key] !== undefined && (
-                    <Button className="!py-1 min-w-[96px] whitespace-nowrap" onClick={() => save(r.key)}>
+                    <Button
+                      className="!py-1 min-w-[96px] whitespace-nowrap"
+                      onClick={() => save(r.key)}
+                    >
                       Save
                     </Button>
                   ),
