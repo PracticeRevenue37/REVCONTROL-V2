@@ -1167,6 +1167,84 @@
       "usage_complete": true,
       "duration_ms": 7546,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 8,
+      "case_id": "CLM500017",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99205",
+          "supported_code": "99204",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99205",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99204",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": "New patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management). Data counts as 3 Category 1 items (external pathology review, CBC, metabolic panel), which is moderate. That is not extensive data, because no independent interpretation or discussion with an external physician is documented. Nothing meets high level in 2 of 3 elements, so MDM is moderate and supports 99204, not 99205. No total time is documented, so time cannot support a higher level."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1659,
+      "usage_complete": true,
+      "duration_ms": 11962,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -1229,6 +1307,13 @@
     {
       "version": 4,
       "index": 8,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1659
+    },
+    {
+      "version": 4,
+      "index": 9,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
