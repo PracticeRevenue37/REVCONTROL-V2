@@ -17108,6 +17108,4705 @@
       "usage_complete": true,
       "duration_ms": 10630,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 144,
+      "case_id": "CLM500701",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, which satisfies 2 of 3 MDM elements. Data likely also reaches moderate: one external document reviewed plus two unique tests ordered (CBC, metabolic panel) make 3 items. The note supports 99214 for an established patient, so 99213 is undercoded. Some uncertainty remains about whether the pathology report counts as external and whether the panel counts as a separate test."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213",
+              "99214"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1541,
+      "usage_complete": true,
+      "duration_ms": 10930,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 145,
+      "case_id": "CLM500702",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": "Problems (2 or more self-limited problems = low) and risk (OTC drug = low) meet low MDM, which is 2 of 3 elements. Data is minimal because the prior visit note is from the same practice and is not an external note. The problems are not named in the note, so confidence is reduced."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Chief complaint: follow-up of skin concerns.",
+            "confidence": 0.5
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1117,
+      "usage_complete": true,
+      "duration_ms": 7089,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 146,
+      "case_id": "CLM500704",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management with clobetasol). Data reaches Category 1 (external pathology report reviewed, CBC ordered, metabolic panel ordered = 3 items), which is moderate. All three elements are moderate, so the MDM is moderate and supports 99214. The billed 99213 is undercoded. No time is documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "D22.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1541,
+      "usage_complete": true,
+      "duration_ms": 10569,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 147,
+      "case_id": "CLM500712",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate: a chronic illness with mild exacerbation. Risk is moderate: prescription drug management with clobetasol started. Together these meet 2 of 3 elements for moderate MDM. Data is also arguably moderate: one external report reviewed plus two tests ordered (CBC and metabolic panel) makes 3 items. Moderate MDM supports 99214, and 99213 was billed. No total time was documented, so MDM was used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1720,
+      "usage_complete": true,
+      "duration_ms": 11492,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 148,
+      "case_id": "CLM500716",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) each meet moderate, so MDM is moderate regardless of data. Data likely also moderate (external pathology review plus CBC and metabolic panel ordered = 3 items). Time is not documented, so MDM is used. 99214 is supported; 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1640,
+      "usage_complete": true,
+      "duration_ms": 11930,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 149,
+      "case_id": "CLM500729",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Problems (chronic illness with exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate regardless of data. Data likely also meets moderate (external pathology review plus CBC and metabolic panel ordered = 3 items), but the pathology report relates to a prior biopsy and it is not stated that it was not already counted at an earlier encounter. Billed 99213 is below the supported level. No time documented."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "Single tangential skin biopsy documented with consent, anesthesia, hemostasis and specimen sent to pathology; 11102 for the first lesion, 1 unit."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "Significant, separately identifiable E/M (psoriasis flare with prescription management) is documented beyond the biopsy's usual pre-procedure work, and the note says the evaluation is separate. The diagnosis on the E/M line should be corrected to psoriasis.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "D49.2",
+            "evidence": "Specimen to pathology.",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3579,
+      "output_tokens": 2432,
+      "usage_complete": true,
+      "duration_ms": 15401,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 150,
+      "case_id": "CLM500732",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate regardless of data. Data likely also meets moderate (external pathology report review plus CBC and metabolic panel ordered = 3 items), but this is not needed. Total time is not documented, so MDM is used. 99214 is supported, and the billed 99213 undercodes."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1630,
+      "usage_complete": true,
+      "duration_ms": 11007,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 151,
+      "case_id": "CLM500735",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99202",
+          "supported_code": "99202",
+          "documented_mdm": "straightforward",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99202",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Problems addressed: One minor, self-limited problem."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "Data: No data reviewed or ordered."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "Risk and management: Minimal risk: reassurance and gentle skin care."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99202",
+          "variance": "match",
+          "confidence": 0.5,
+          "rationale": "All three MDM elements are straightforward, which supports 99202 for a new patient. The note states a separate evaluation, but the problem is not named or located. It is also unclear whether it is distinct from the biopsied lesion, since the visit was also for a scheduled procedure. The separate E/M is therefore only weakly supported, so confidence is lowered."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "A single tangential biopsy of skin, with consent, anesthesia, hemostasis and specimen sent to pathology, supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99202",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the evaluation is separate from the procedure, and it records minor-problem management with reassurance and skin care. The problem is not identified, so the support is weak.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.5
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "D22.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: One minor, self-limited problem.",
+            "confidence": 0.6
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "D49.2",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.65
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3514,
+      "output_tokens": 2242,
+      "usage_complete": true,
+      "duration_ms": 16203,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 152,
+      "case_id": "CLM500744",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99203",
+          "supported_code": "99204",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99203",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99204",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "New patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management with clobetasol). That is 2 of 3 elements at moderate, which supports 99204. Data also appears to reach the moderate level: the pathology report review, the CBC and the metabolic panel make 3 items. That is not needed to reach the level. The billed 99203 is undercoded. Confidence is slightly lowered because the 'follow-up' wording and the 'prior biopsy' are at odds with new status, but patient_status given in the facts was used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99203"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1609,
+      "usage_complete": true,
+      "duration_ms": 11414,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 153,
+      "case_id": "CLM500752",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": "Psoriasis flare is a chronic illness with mild exacerbation (moderate problems). Prescription drug management (clobetasol started) is moderate risk. Two of three elements meet moderate, so 99214 is supported. Data also appears to reach moderate (external pathology report plus CBC and metabolic panel = 3 items), but is not needed to reach the level. The E/M is separately identifiable from the AK cryotherapy. Billed 99213 is undercoded."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.93,
+            "rationale": "Destruction of a single premalignant lesion (AK) by cryotherapy is documented, which supports 17000 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M was documented for psoriasis, a problem distinct from the actinic keratosis treated by the procedure. The note states the evaluation is separate. The E/M diagnosis should be corrected to psoriasis (L40.9) to show this link.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.88
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.92
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3544,
+      "output_tokens": 2079,
+      "usage_complete": true,
+      "duration_ms": 13787,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 154,
+      "case_id": "CLM500759",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "A chronic illness with mild exacerbation meets moderate problems. Prescription drug management (clobetasol) meets moderate risk. Problems and risk are 2 of 3 elements at moderate, so MDM is moderate and 99214 is supported for an established patient. Data likely also reaches moderate, with review of an external result and 2 ordered tests. The billed 99213 undercodes. No time is documented, so time cannot be used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1383,
+      "usage_complete": true,
+      "duration_ms": 10005,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 155,
+      "case_id": "CLM500772",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Chronic illness with exacerbation meets moderate problems and prescription drug management meets moderate risk, so 2 of 3 elements are moderate. Data is arguably moderate too (external pathology report plus 2 unique tests ordered). The note states a separately identifiable E/M: 'This evaluation is separate from and in addition to the procedure below.' Supports 99214, billed 99213. Modifier 25 is needed on the E/M but was not billed."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.92,
+            "rationale": "Destruction of a single premalignant lesion (actinic keratosis) is documented, which matches 17000 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M was performed on the same day as a procedure with a global period (17000). Modifier 25 is documented as supported but was not appended to the claim, so it should be added.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.88
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.92
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2103,
+      "usage_complete": true,
+      "duration_ms": 13857,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 156,
+      "case_id": "CLM500790",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate regardless of data. Data likely also meets moderate with 3 items in Category 1 (external pathology review, CBC, metabolic panel), though the panel type and the external source are not specified. Supported code is 99214 for an established patient; billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1584,
+      "usage_complete": true,
+      "duration_ms": 10781,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 157,
+      "case_id": "CLM500813",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems. Prescription drug management (clobetasol) meets moderate risk. Two of three elements meet moderate, so MDM is moderate and supports 99214 for an established patient. Data likely also meets moderate (pathology report review plus CBC and metabolic panel orders), but it is not needed to reach the level. The 'CBC with metabolic panel' wording is slightly ambiguous about the number of unique tests. Billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1603,
+      "usage_complete": true,
+      "duration_ms": 10005,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 158,
+      "case_id": "CLM500832",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) each meet moderate, so 2 of 3 elements support moderate MDM and 99214 for an established patient. Data may also reach moderate (external report review plus two ordered tests), but it is not needed to reach this level. Total time is not documented, so MDM is used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1558,
+      "usage_complete": true,
+      "duration_ms": 10619,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 159,
+      "case_id": "CLM500836",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management with clobetasol). Data also reaches moderate: review of one external note plus two unique tests ordered (CBC, metabolic panel) gives 3 items in Category 1. Problems and risk alone satisfy 2 of 3 elements. MDM is moderate, which supports 99214, so the billed 99213 is undercoded. No time was documented, so MDM was used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1540,
+      "usage_complete": true,
+      "duration_ms": 10363,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 160,
+      "case_id": "CLM500837",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems. Prescription drug management (clobetasol) meets moderate risk. Two of three elements are at moderate, so MDM is moderate and 99214 is supported. Data likely also meets moderate: the external pathology report review plus two ordered tests (CBC, metabolic panel) make 3 items. It is not needed for the level. The note says the evaluation is separate from the wart cryotherapy, and the psoriasis work is distinct from the procedure."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.7,
+            "rationale": "Cryotherapy destruction of common warts is documented, and 17110 covers up to 14 lesions. The note does not state the actual number of lesions treated, only 'up to 14', which reads like template wording. That lowers confidence. The note also has no consent, technique, or freeze-time details."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M of psoriasis was documented. It is distinct from the wart destruction and has its own diagnosis, data, and prescription management.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.88
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": "B07.8",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.7
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2158,
+      "usage_complete": true,
+      "duration_ms": 14352,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 161,
+      "case_id": "CLM500874",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate regardless of data. Data also appears to reach moderate (external report review plus CBC and metabolic panel ordered), though the specific tests in the panel are not itemized. No time is documented. Moderate MDM supports 99214, so the billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1522,
+      "usage_complete": true,
+      "duration_ms": 10013,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 162,
+      "case_id": "CLM500892",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": "Problems addressed: One chronic illness with severe exacerbation and progression despite treatment (widespread plaque psoriasis, 30% BSA)."
+            },
+            "data": {
+              "level": "extensive",
+              "evidence": "Data: Reviewed records from two outside dermatologists, ordered TB testing and hepatitis panel, discussed the case with the rheumatologist."
+            },
+            "risk": {
+              "level": "high",
+              "evidence": "Risk and management: High risk: decision to start systemic immunosuppressive therapy (methotrexate) requiring intensive monitoring for toxicity."
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.8,
+          "rationale": "Problems (chronic illness with severe exacerbation) and risk (drug therapy requiring intensive monitoring for toxicity) are both high, so MDM is high with 2 of 3 elements. Data is probably extensive too: external records from 2 sources plus 2 tests, plus discussion with an external physician. The note does not say whether the rheumatologist is outside the practice, so the data element is less certain. It is not needed to reach high MDM. No time is documented, so MDM is the method used."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.0",
+            "evidence": "Problems addressed: One chronic illness with severe exacerbation and progression despite treatment (widespread plaque psoriasis, 30% BSA).",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3447,
+      "output_tokens": 1646,
+      "usage_complete": true,
+      "duration_ms": 10492,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 163,
+      "case_id": "CLM500906",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems, and prescription drug management (clobetasol) meets moderate risk, so MDM is moderate on two of three elements regardless of data. Data likely also reaches moderate (external report review plus CBC and metabolic panel ordered), though this is not needed. The note states the E/M is separate from the biopsy and addresses psoriasis, a different problem from the biopsied lesion. 99214-25 is supported and 99213 is undercoded."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.92,
+            "rationale": "A single tangential shave biopsy of skin is documented with consent, anesthesia, hemostasis and a specimen sent to pathology. This supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M is documented. It addresses psoriasis with prescription management and is distinct from the biopsy of a left forearm lesion.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "D49.2",
+            "evidence": "Specimen to pathology.",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3579,
+      "output_tokens": 2287,
+      "usage_complete": true,
+      "duration_ms": 16366,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 164,
+      "case_id": "CLM500907",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Psoriasis flare is a chronic illness with mild exacerbation (moderate problems) and prescription drug management (moderate risk), so MDM is moderate on two of three elements. Data also reaches moderate (external pathology review plus CBC and metabolic panel ordered, 3 items). The note separates the E/M from the procedure, so a separately identifiable E/M is supported. The supported level is 99214, and the billed 99213 is undercoded. Modifier 25 is needed on the E/M."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.92,
+            "rationale": "Destruction of a single premalignant lesion is documented, which matches 17000 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M (psoriasis management) was performed on the same day as 17000, which has a 10-day global period. Modifier 25 is supported but was not appended to the E/M line, so the claim is missing it.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2003,
+      "usage_complete": true,
+      "duration_ms": 13199,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 165,
+      "case_id": "CLM500909",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) each meet moderate, so MDM is moderate and supports 99214 regardless of data. Data also arguably reaches moderate (external pathology review plus CBC and metabolic panel, three items), though the pathology review could have been counted with an earlier order. Billed 99213 is undercoded. No time documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1413,
+      "usage_complete": true,
+      "duration_ms": 9355,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 166,
+      "case_id": "CLM500942",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": "Two self-limited problems meet low problem complexity. OTC drug management meets low risk. Reviewing a prior note from the same practice is not external data, so data is minimal. Problems and risk both meet low, so MDM is low and 99213 is supported. The problems are not named, so confidence is reduced."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Chief complaint: follow-up of skin concerns.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1130,
+      "usage_complete": true,
+      "duration_ms": 7247,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 167,
+      "case_id": "CLM500943",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management with clobetasol). Those two elements alone support moderate MDM. Data also appears to reach moderate: the external pathology report review, the CBC order and the metabolic panel order make 3 items. The metabolic panel type is unspecified, which slightly lowers confidence in the data element only. No time is documented, so MDM is used. 99214 is supported and 99213 is undercoded."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "99213",
+            "supported_cpt": "99214",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "undercode",
+            "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects.",
+            "confidence": 0.85,
+            "rationale": "Moderate problems and moderate risk meet 2 of 3 MDM elements, which supports 99214. The billed 99213 is one level too low."
+          }
+        ],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L82.1",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1774,
+      "usage_complete": true,
+      "duration_ms": 11716,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 168,
+      "case_id": "CLM500959",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.55,
+          "rationale": "Problems (two self-limited problems = low) and risk (OTC drug = low) meet low MDM. Data is minimal because a prior note from the same practice is not an external note. The problems are not named, so the support is generic. The note states the E/M is separate from the procedure, but it does not identify which problems were evaluated apart from the biopsied lesion."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11104): Punch biopsy (4 mm) of one lesion, upper back.",
+            "confidence": 0.85,
+            "rationale": "A single 4 mm punch biopsy of one lesion supports 11104 x1. The simple suture closure is included in the biopsy code and is not separately reportable."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the E/M is separate from the procedure, but the problems evaluated are not specified, so the separate work is only conclusory.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.5
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.6
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11104"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Procedure (11104): Punch biopsy (4 mm) of one lesion, upper back.",
+            "confidence": 0.65
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11104",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3486,
+      "output_tokens": 1859,
+      "usage_complete": true,
+      "duration_ms": 13568,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 169,
+      "case_id": "CLM500973",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation) and risk is moderate (prescription drug management), so 2 of 3 elements meet moderate. Data also appears to reach moderate (external pathology report review plus CBC and metabolic panel orders = 3 items). Moderate MDM supports 99214, so the billed 99213 is undercoded. Total time is not documented. Whether the metabolic panel is basic or comprehensive is unclear, but this does not change the level."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1602,
+      "usage_complete": true,
+      "duration_ms": 10567,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 170,
+      "case_id": "CLM500995",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems, and prescription drug management meets moderate risk, so 2 of 3 elements are at the moderate level. Data is also arguably moderate: one pathology report reviewed plus CBC and metabolic panel ordered make 3 items. Established patient MDM supports 99214. The billed 99213 undercodes. No total time is documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1369,
+      "usage_complete": true,
+      "duration_ms": 8635,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 171,
+      "case_id": "CLM501000",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.8,
+          "rationale": "Two or more self-limited problems meet low problem complexity, and OTC drug management meets low risk. Reviewing a prior note from the same practice is not external data, so data is minimal. Two of three elements (problems, risk) are low, so MDM is low and supports 99213. The problems are not named, which lowers confidence."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L82.1",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.7
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1129,
+      "usage_complete": true,
+      "duration_ms": 7707,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 172,
+      "case_id": "CLM501005",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate regardless of data. Data likely also meets moderate (1 external report plus 2 ordered tests = 3 items). No time documented. Billed 99213 is below the supported 99214."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1643,
+      "usage_complete": true,
+      "duration_ms": 10422,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 173,
+      "case_id": "CLM501010",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99212",
+          "supported_code": "99212",
+          "documented_mdm": "straightforward",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99212",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "straightforward",
+              "evidence": "Problems addressed: One minor, self-limited problem."
+            },
+            "data": {
+              "level": "straightforward",
+              "evidence": "Data: No data reviewed or ordered."
+            },
+            "risk": {
+              "level": "straightforward",
+              "evidence": "Risk and management: Minimal risk: reassurance and gentle skin care."
+            },
+            "overall": "straightforward"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99212",
+          "variance": "match",
+          "confidence": 0.55,
+          "rationale": "All three MDM elements are straightforward, which supports 99212 for an established patient. The note states a separate evaluation, but the problem addressed is never named and is not linked to the billed diagnosis L70.0. The separate-E/M basis is therefore thin and should be reviewed."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11104): Punch biopsy (4 mm) of one lesion, upper back.",
+            "confidence": 0.9,
+            "rationale": "A single 4 mm punch biopsy of one lesion is documented, which matches 11104 x1. The simple closure is included in the biopsy code and is not billed separately."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99212",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the evaluation is separate from the procedure, and a minimal-risk management plan is documented. However, the problem is not identified and is not linked to the E/M diagnosis, so support is weak.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.5
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: One minor, self-limited problem.",
+            "confidence": 0.6
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11104"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Specimen to pathology.",
+            "confidence": 0.7
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11104",
+            "supported_cpt": "11104",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11104",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3485,
+      "output_tokens": 1949,
+      "usage_complete": true,
+      "duration_ms": 14055,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 174,
+      "case_id": "CLM501015",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation) and risk is moderate (prescription drug management). That meets 2 of 3 elements for moderate MDM. Data is also arguably moderate: one external note reviewed plus two tests ordered (CBC and metabolic panel) gives 3 Category 1 items. The moderate level does not depend on data. No time is documented, so the code was chosen by MDM. 99214 is supported and 99213 was billed, so the visit is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213",
+              "99214"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1507,
+      "usage_complete": true,
+      "duration_ms": 10351,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 175,
+      "case_id": "CLM501016",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": "Problems (two self-limited problems = low) and risk (OTC drug = low) meet low MDM. Data is minimal because a prior note from the same practice is not an external note. Two of three elements support low MDM, so 99213 is supported. The problems are never named, and the note only states that the evaluation is separate from the procedure. That lowers confidence."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9,
+            "rationale": "Destruction of one premalignant lesion (actinic keratosis) by cryotherapy is correctly reported as 17000 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the E/M is separate from the procedure and documents OTC hydrocortisone management of other self-limited problems. The problems are not identified, so support is weak.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.55
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.6
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3480,
+      "output_tokens": 1765,
+      "usage_complete": true,
+      "duration_ms": 12226,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 176,
+      "case_id": "CLM501022",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with mild exacerbation). Risk is moderate (prescription drug management with clobetasol started). Two of three elements meet moderate, which supports 99214. Data also appears to reach moderate: the external pathology review plus the CBC and metabolic panel orders make 3 items, though the exact panel is unspecified. Billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1586,
+      "usage_complete": true,
+      "duration_ms": 10320,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 177,
+      "case_id": "CLM501038",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. Problems are moderate (chronic illness with exacerbation). Risk is moderate (prescription drug management with clobetasol). That meets 2 of 3 elements, so MDM is moderate and supports 99214. Data likely also reaches moderate: one external result reviewed plus two unique tests ordered (CBC and metabolic panel) gives 3 items. This is not needed to reach the level. The billed 99213 is undercoded. No time was documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L82.1",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1747,
+      "usage_complete": true,
+      "duration_ms": 11998,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 178,
+      "case_id": "CLM501065",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) both meet moderate, so MDM is moderate regardless of data. Data also arguably meets moderate (external report review plus two tests ordered). The E/M is separately identifiable from the biopsy, so 99214-25 is supported and 99213 is undercoded."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "Single tangential skin biopsy documented with consent, anesthesia, hemostasis and specimen sent to pathology, which supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note documents a significant, separately identifiable E/M (psoriasis management) beyond the usual pre-procedure work for the biopsy. The linked diagnosis L57.0 is wrong and should be corrected to a psoriasis code.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.8
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "D49.2",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.65
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3579,
+      "output_tokens": 2064,
+      "usage_complete": true,
+      "duration_ms": 14746,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 179,
+      "case_id": "CLM501077",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": "Two self-limited problems meet low problems, and OTC hydrocortisone meets low risk, so 2 of 3 elements reach low MDM. The prior visit note is from the same practice and is not external, so data is minimal. The note does not name the two problems, which lowers confidence. It does state that the evaluation is separate from the procedure."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (11102): Tangential (shave) biopsy of one lesion, left forearm, 6 mm.",
+            "confidence": 0.9,
+            "rationale": "A single-lesion tangential (shave) biopsy of skin is documented with consent, anesthesia, hemostasis, and a specimen sent to pathology. This supports 11102 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note states the E/M is separate from the procedure and addresses skin concerns with OTC hydrocortisone management. The biopsy is for a scheduled lesion. The problems are not named, so the distinction is only weakly documented.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.55
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.5
+          },
+          {
+            "billed_icd10": "D48.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "11102"
+            ],
+            "suggested_icd10": "D49.2",
+            "evidence": "Specimen to pathology.",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3515,
+      "output_tokens": 1746,
+      "usage_complete": true,
+      "duration_ms": 11045,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 180,
+      "case_id": "CLM501101",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Problems are moderate (chronic illness with mild exacerbation) and risk is moderate (prescription drug management), so 2 of 3 elements meet moderate MDM. Data also appears to reach moderate (external pathology report review plus CBC and metabolic panel ordered, 3 items), but is not needed. The billed 99213 is under-coded. The note does not say whether the pathology report is truly external to the practice, which slightly lowers confidence in the data element only."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1584,
+      "usage_complete": true,
+      "duration_ms": 11551,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 181,
+      "case_id": "CLM501103",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": 5,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems, and prescription drug management (clobetasol started) meets moderate risk, so 2 of 3 elements support moderate MDM (99214). Data likely also moderate (external pathology review plus two ordered tests = 3 items). The E/M is separately identifiable from the cryotherapy (explicitly stated), so modifier 25 is supported. The billed E/M diagnosis (D22.5) does not match the problem addressed (psoriasis)."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9,
+            "rationale": "First premalignant lesion destroyed by cryotherapy is documented with site and technique."
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "Procedure (17003): Cryotherapy destruction of additional actinic keratoses (each lesion counted), same session.",
+            "confidence": 0.7,
+            "rationale": "17003 is reported per lesion for lesions 2-14. The note says lesions were 'counted' but never states the number or location of additional lesions, so 5 units cannot be verified from the documentation. Provider addendum is needed to document lesion count."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M (psoriasis flare management with prescription started) is documented beyond the usual pre-procedure assessment for the cryotherapy.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "D22.5",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Chief complaint: follow-up of skin concerns.",
+            "confidence": 0.8
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000",
+              "17003"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.85
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": 5,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": false
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3624,
+      "output_tokens": 2731,
+      "usage_complete": true,
+      "duration_ms": 18826,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 182,
+      "case_id": "CLM501108",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Established patient. A chronic illness with mild exacerbation meets moderate problems. Prescription drug management (clobetasol) meets moderate risk. Data also appears moderate: the external pathology report review, the CBC order and the metabolic panel order are three items in Category 1. Problems and risk alone satisfy 2 of 3 elements, so 99214 is supported and 99213 is undercoded. The 'metabolic panel' is not specified as basic or comprehensive, but this does not change the level."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L82.1",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1667,
+      "usage_complete": true,
+      "duration_ms": 10783,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 183,
+      "case_id": "CLM501114",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) each meet moderate, so MDM is moderate regardless of data. Data likely also reaches moderate (external report plus two ordered tests). 99214 is supported; 99213 was billed. The E/M is separately identifiable from the AK cryotherapy."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.95,
+            "rationale": "One premalignant lesion destroyed by cryotherapy matches 17000 x1."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "Significant, separately identifiable E/M (psoriasis flare managed with a new prescription) beyond the usual pre-procedure work for the AK cryotherapy.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.9
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3544,
+      "output_tokens": 2016,
+      "usage_complete": true,
+      "duration_ms": 13527,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 184,
+      "case_id": "CLM501120",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) both meet moderate, so 2 of 3 elements support moderate MDM and 99214. Data likely also reaches moderate (external pathology review plus CBC and metabolic panel orders), though it is not needed. Whether the pathology review counts is slightly ambiguous because the biopsy may have been ordered at a prior visit. The billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1757,
+      "usage_complete": true,
+      "duration_ms": 12304,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 185,
+      "case_id": "CLM501121",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": "Problems (chronic illness with mild exacerbation) and risk (prescription drug management) are both moderate, so MDM is moderate even without data. Data likely also meets moderate (external pathology review plus CBC and metabolic panel ordered = 3 items), but the metabolic panel type and the external source are not specified. Two of three elements support 99214, so 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L98.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1483,
+      "usage_complete": true,
+      "duration_ms": 9644,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 186,
+      "case_id": "CLM501161",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": "A chronic illness with mild exacerbation meets moderate problems, and prescription drug management (clobetasol started) meets moderate risk, so 2 of 3 elements are at the moderate level. Data is likely also moderate: one external report plus two ordered tests make 3 items. The unspecified 'metabolic panel' is slightly ambiguous but does not change the level. No time is documented, so MDM is used. 99214 is supported and 99213 undercodes."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1807,
+      "usage_complete": true,
+      "duration_ms": 11809,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 187,
+      "case_id": "CLM501168",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems, and prescription drug management (clobetasol) meets moderate risk, so 2 of 3 MDM elements support moderate MDM (99214) for an established patient. Data likely also meets moderate (external report review plus CBC and metabolic panel orders), though this is not needed to reach the level. Billed 99213 is undercoded."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L40.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [
+              "99213"
+            ],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.6
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1471,
+      "usage_complete": true,
+      "duration_ms": 10647,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 188,
+      "case_id": "CLM501206",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": "Problems addressed: Two self-limited problems."
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": "Data: Reviewed the prior visit note."
+            },
+            "risk": {
+              "level": "low",
+              "evidence": "Risk and management: Low risk: over-the-counter hydrocortisone cream."
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": "Two or more self-limited problems meet low problems, and OTC drug management meets low risk. Reviewing a prior note from the same practice is not external data, so data is minimal. Two of three elements are at the low level, which supports 99213. The problems are not named, which lowers confidence. No time is documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "L70.0",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": null,
+            "evidence": "Problems addressed: Two self-limited problems.",
+            "confidence": 0.75
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1103,
+      "usage_complete": true,
+      "duration_ms": 8537,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 189,
+      "case_id": "CLM501216",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 2,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems and prescription drug management (clobetasol) meets moderate risk, so 2 of 3 elements are moderate and 99214 is supported. Data is likely moderate as well, but that is not needed. The note states the E/M is separate from the procedure: 'This evaluation is separate from and in addition to the procedure below.' The psoriasis work is distinct from the AK cryotherapy. The E/M was billed as 99213, so it is undercoded."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.93,
+            "rationale": "Destruction of the first premalignant lesion (actinic keratosis) is documented with site and method."
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "Procedure (17003): Cryotherapy destruction of additional actinic keratoses (each lesion counted), same session.",
+            "confidence": 0.7,
+            "rationale": "17003 is reported per lesion for lesions 2-14. The note does not give the number of additional lesions treated or their locations. The phrase 'each lesion counted' gives no count, so the 2 billed units cannot be verified. Units are unsupported pending clarification."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "A significant, separately identifiable E/M (psoriasis management) was performed on the same day as 17000/17003, which have a 10-day global period. Modifier 25 is warranted but was not appended to the billed line.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L82.1",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.85
+          },
+          {
+            "billed_icd10": "L57.0",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17000",
+              "17003"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17000): Cryotherapy destruction of one actinic keratosis, left temple, two freeze-thaw cycles.",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 2,
+            "variance": "match",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": false
+          }
+        ],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 7275,
+      "output_tokens": 5751,
+      "usage_complete": true,
+      "duration_ms": 37426,
+      "repaired": true
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 190,
+      "case_id": "CLM501226",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Problems (chronic illness with mild exacerbation) is moderate and risk (prescription drug management) is moderate, so 2 of 3 elements meet moderate MDM. Data also likely reaches moderate (external pathology report review plus ordering CBC and metabolic panel = 3 items), though not needed. This supports 99214, so billed 99213 is undercoded. No time documented."
+        },
+        "procedures": [],
+        "modifiers": [],
+        "diagnoses": [
+          {
+            "billed_icd10": "D22.5",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1437,
+      "usage_complete": true,
+      "duration_ms": 9593,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 191,
+      "case_id": "CLM501250",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees)."
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": "Data: Reviewed the external pathology report from the prior biopsy and ordered a CBC with metabolic panel."
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": "Risk and management: Moderate risk: prescription drug management - started clobetasol 0.05% ointment twice daily and reviewed side effects."
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": "Chronic illness with mild exacerbation meets moderate problems and prescription drug management meets moderate risk, so 2 of 3 elements are moderate. Data is also arguably moderate (3 items: external pathology report review, CBC, metabolic panel). Established patient with moderate MDM supports 99214, so the billed 99213 is undercoded. The E/M is separately identifiable from the wart cryotherapy."
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.8,
+            "rationale": "Cryotherapy destruction of common warts, up to 14 lesions, is documented and matches 17110 with 1 unit. The exact lesion count is not stated, which lowers confidence slightly."
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "The note documents a significant, separately identifiable E/M (psoriasis management with prescription started) beyond the usual pre-procedure work for wart cryotherapy.",
+            "evidence": "This evaluation is separate from and in addition to the procedure below.",
+            "confidence": 0.85
+          }
+        ],
+        "diagnoses": [
+          {
+            "billed_icd10": "L30.9",
+            "specificity_ok": false,
+            "supports_medical_necessity_for": [],
+            "suggested_icd10": "L40.9",
+            "evidence": "Problems addressed: One chronic illness with mild exacerbation (psoriasis flare on elbows and knees).",
+            "confidence": 0.75
+          },
+          {
+            "billed_icd10": "B07.9",
+            "specificity_ok": true,
+            "supports_medical_necessity_for": [
+              "17110"
+            ],
+            "suggested_icd10": null,
+            "evidence": "Procedure (17110): Cryotherapy destruction of benign lesions (common warts), up to 14 lesions on the hands.",
+            "confidence": 0.8
+          }
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2210,
+      "usage_complete": true,
+      "duration_ms": 14798,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -18122,6 +22821,349 @@
     {
       "version": 4,
       "index": 144,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1541
+    },
+    {
+      "version": 4,
+      "index": 145,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1117
+    },
+    {
+      "version": 4,
+      "index": 146,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1541
+    },
+    {
+      "version": 4,
+      "index": 147,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1720
+    },
+    {
+      "version": 4,
+      "index": 148,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1640
+    },
+    {
+      "version": 4,
+      "index": 149,
+      "status": "received",
+      "input_tokens": 3579,
+      "output_tokens": 2432
+    },
+    {
+      "version": 4,
+      "index": 150,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1630
+    },
+    {
+      "version": 4,
+      "index": 151,
+      "status": "received",
+      "input_tokens": 3514,
+      "output_tokens": 2242
+    },
+    {
+      "version": 4,
+      "index": 152,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1609
+    },
+    {
+      "version": 4,
+      "index": 153,
+      "status": "received",
+      "input_tokens": 3544,
+      "output_tokens": 2079
+    },
+    {
+      "version": 4,
+      "index": 154,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1383
+    },
+    {
+      "version": 4,
+      "index": 155,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2103
+    },
+    {
+      "version": 4,
+      "index": 156,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1584
+    },
+    {
+      "version": 4,
+      "index": 157,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1603
+    },
+    {
+      "version": 4,
+      "index": 158,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1558
+    },
+    {
+      "version": 4,
+      "index": 159,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1540
+    },
+    {
+      "version": 4,
+      "index": 160,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2158
+    },
+    {
+      "version": 4,
+      "index": 161,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1522
+    },
+    {
+      "version": 4,
+      "index": 162,
+      "status": "received",
+      "input_tokens": 3447,
+      "output_tokens": 1646
+    },
+    {
+      "version": 4,
+      "index": 163,
+      "status": "received",
+      "input_tokens": 3579,
+      "output_tokens": 2287
+    },
+    {
+      "version": 4,
+      "index": 164,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2003
+    },
+    {
+      "version": 4,
+      "index": 165,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1413
+    },
+    {
+      "version": 4,
+      "index": 166,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1130
+    },
+    {
+      "version": 4,
+      "index": 167,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1774
+    },
+    {
+      "version": 4,
+      "index": 168,
+      "status": "received",
+      "input_tokens": 3486,
+      "output_tokens": 1859
+    },
+    {
+      "version": 4,
+      "index": 169,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1602
+    },
+    {
+      "version": 4,
+      "index": 170,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1369
+    },
+    {
+      "version": 4,
+      "index": 171,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1129
+    },
+    {
+      "version": 4,
+      "index": 172,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1643
+    },
+    {
+      "version": 4,
+      "index": 173,
+      "status": "received",
+      "input_tokens": 3485,
+      "output_tokens": 1949
+    },
+    {
+      "version": 4,
+      "index": 174,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1507
+    },
+    {
+      "version": 4,
+      "index": 175,
+      "status": "received",
+      "input_tokens": 3480,
+      "output_tokens": 1765
+    },
+    {
+      "version": 4,
+      "index": 176,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1586
+    },
+    {
+      "version": 4,
+      "index": 177,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1747
+    },
+    {
+      "version": 4,
+      "index": 178,
+      "status": "received",
+      "input_tokens": 3579,
+      "output_tokens": 2064
+    },
+    {
+      "version": 4,
+      "index": 179,
+      "status": "received",
+      "input_tokens": 3515,
+      "output_tokens": 1746
+    },
+    {
+      "version": 4,
+      "index": 180,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1584
+    },
+    {
+      "version": 4,
+      "index": 181,
+      "status": "received",
+      "input_tokens": 3624,
+      "output_tokens": 2731
+    },
+    {
+      "version": 4,
+      "index": 182,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1667
+    },
+    {
+      "version": 4,
+      "index": 183,
+      "status": "received",
+      "input_tokens": 3544,
+      "output_tokens": 2016
+    },
+    {
+      "version": 4,
+      "index": 184,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1757
+    },
+    {
+      "version": 4,
+      "index": 185,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1483
+    },
+    {
+      "version": 4,
+      "index": 186,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1807
+    },
+    {
+      "version": 4,
+      "index": 187,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1471
+    },
+    {
+      "version": 4,
+      "index": 188,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1103
+    },
+    {
+      "version": 4,
+      "index": 189,
+      "status": "received",
+      "input_tokens": 3622,
+      "output_tokens": 3000
+    },
+    {
+      "version": 4,
+      "index": 189,
+      "status": "received",
+      "input_tokens": 3653,
+      "output_tokens": 2751
+    },
+    {
+      "version": 4,
+      "index": 190,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1437
+    },
+    {
+      "version": 4,
+      "index": 191,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2210
+    },
+    {
+      "version": 4,
+      "index": 192,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
