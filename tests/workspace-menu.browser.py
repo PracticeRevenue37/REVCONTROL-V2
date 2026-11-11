@@ -27,6 +27,7 @@ async def main():
                     context = await browser.new_context(viewport={"width": width, "height": 900})
                     page = await context.new_page()
                     page.on("pageerror", lambda error: print("runtime",str(error),flush=True))
+                    page.on("console", lambda message: print("console",message.text,flush=True) if message.type == "error" else None)
                     now = int(time.time())
                     async def intercept(route):
                         url = route.request.url
