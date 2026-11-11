@@ -1002,6 +1002,13 @@
       "when": 1794405865759,
       "tag": "0142_disable_report_view_receipts_0140",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1794406273970,
+      "tag": "0143_report_view_receipts_correct_grants",
+      "breakpoints": true
     }
   ]
 }
