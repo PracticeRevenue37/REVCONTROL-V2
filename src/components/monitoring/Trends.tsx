@@ -16,7 +16,7 @@ import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { practiceScore } from "@/lib/insights";
 import { usd } from "@/lib/format";
-import { Alert, Badge, Button, Card, Loadable } from "@/components/ui";
+import { Alert, Badge, Button, Card, LinkButton, Loadable } from "@/components/ui";
 import {
   alertChange,
   alertTitle,
@@ -349,15 +349,36 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
       <Loadable state={state}>
         {(alerts) =>
           alerts.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {history.error
-                ? "History unavailable. Please try again."
-                : history.loading
-                  ? "Checking history…"
-                  : history.data
-                    ? "No alerts in the available history."
-                    : "Not enough history yet"}
-            </p>
+            <div className="space-y-3 py-4" role="status">
+              <Badge>
+                {history.error
+                  ? "History unavailable"
+                  : history.loading
+                    ? "Checking history…"
+                    : history.data
+                      ? "No alerts recorded"
+                      : "Waiting for monthly history"}
+              </Badge>
+              <p className="text-sm text-muted-foreground">
+                {history.error
+                  ? "We couldn't check your monthly history. Try again before relying on this status."
+                  : history.loading
+                    ? "Checking the available monthly results."
+                    : history.data
+                      ? "No alerts are recorded in the available history. Review Trends for the latest monthly results."
+                      : "There isn't enough monthly history for a six-month baseline yet. This does not mean there are no issues in your audit. Target-based alerts can appear before the baseline is ready."}
+              </p>
+              {!compact && (
+                <div className="flex flex-wrap gap-2">
+                  <LinkButton to="/app/trends" variant="secondary">View trends</LinkButton>
+                  <Button variant="ghost" onClick={() => {
+                    history.reload(true);
+                    state.reload(true);
+                    noData.reload(true);
+                  }}>Check again</Button>
+                </div>
+              )}
+            </div>
           ) : (
             <ul className="space-y-3">
               {alerts.map((a) => (
