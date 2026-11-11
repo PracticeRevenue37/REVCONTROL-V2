@@ -149,11 +149,9 @@ export function DashboardWorkspace({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  const navigation = (mobile = false) => (
+  const navigation = () => (
     <nav
-      aria-label={
-        mobile ? "Mobile navigation" : `${area === "practice" ? "Practice" : "Staff"} navigation`
-      }
+      aria-label={`${area === "practice" ? "Practice" : "Staff"} navigation`}
       className="workspace-navigation"
     >
       {groups.map((group) => (
@@ -170,8 +168,8 @@ export function DashboardWorkspace({
                 end={item.to === base}
                 className="workspace-nav-link"
                 aria-label={item.label}
-                title={!mobile ? item.label : undefined}
-                data-tour={!mobile ? item.tour : undefined}
+                title={item.label}
+                data-tour={item.tour}
                 onClick={() => setDrawer(false)}
               >
                 <item.icon size={19} strokeWidth={1.75} />
@@ -244,20 +242,6 @@ export function DashboardWorkspace({
               {accountMenu}
             </div>
           </header>
-          <aside className="workspace-sidebar no-print">
-            <div className="workspace-theme-pill">
-              <ThemeToggle />
-            </div>
-            <div className="workspace-nav-pill">{navigation()}</div>
-            <div className="workspace-bottom-pill">
-              <Link to={help} title="Help & support" aria-label="Help & support">
-                <HelpCircle size={19} />
-              </Link>
-              <Button variant="ghost" onClick={logOut} title="Sign out" aria-label="Sign out">
-                <LogOut size={19} />
-              </Button>
-            </div>
-          </aside>
           <div className="workspace-content">
             <main
               className={`workspace-main audit-dashboard ${area === "staff" ? "admin-main admin-dashboard" : ""}`}
@@ -282,7 +266,15 @@ export function DashboardWorkspace({
                 </Button>
               </div>
               <ThemeToggle />
-              {navigation(true)}
+              {navigation()}
+              <div className="workspace-drawer-actions">
+                <Link to={help} title="Help & support" onClick={() => setDrawer(false)}>
+                  <HelpCircle size={19} /> Help & support
+                </Link>
+                <Button variant="ghost" onClick={logOut} title="Sign out">
+                  <LogOut size={19} /> Sign out
+                </Button>
+              </div>
             </div>
           </Modal>
           <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search pages">
