@@ -6171,6 +6171,192 @@
       "output_tokens": 633
     }
   ],
-  "summaries": [],
-  "status": "INCOMPLETE"
+  "summaries": [
+    {
+      "version": 1,
+      "status": "INCOMPLETE",
+      "completed_cases": 56,
+      "em_correct": 21,
+      "em_total": 56,
+      "em_pct": 37.5,
+      "procedure_correct": 37,
+      "procedure_total": 37,
+      "procedure_pct": 100.0,
+      "modifier_correct": 36,
+      "modifier_total": 36,
+      "modifier_pct": 100.0,
+      "flags": {
+        "overcoded_em": {
+          "tp": 45,
+          "fp": 4,
+          "fn": 0,
+          "precision": 91.83673469387755,
+          "recall": 100.0
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "precision": 100.0,
+          "recall": 100.0
+        }
+      },
+      "schema_failure_ids": [],
+      "evidence_failure_ids": [
+        "CLM500001",
+        "CLM500003",
+        "CLM500006",
+        "CLM500008",
+        "CLM500009",
+        "CLM500016",
+        "CLM500017",
+        "CLM500020",
+        "CLM500033",
+        "CLM500045",
+        "CLM500046",
+        "CLM500048",
+        "CLM500054",
+        "CLM500062",
+        "CLM500065",
+        "CLM500069",
+        "CLM500076",
+        "CLM500097",
+        "CLM500105",
+        "CLM500116",
+        "CLM500166",
+        "CLM500167",
+        "CLM500170",
+        "CLM500176",
+        "CLM500177",
+        "CLM500180",
+        "CLM500182",
+        "CLM500196",
+        "CLM500199",
+        "CLM500200",
+        "CLM500210",
+        "CLM500214",
+        "CLM500222",
+        "CLM500236",
+        "CLM500250",
+        "CLM500251",
+        "CLM500254",
+        "CLM500255",
+        "CLM500259"
+      ],
+      "input_tokens": 144045,
+      "output_tokens": 50904,
+      "avg_input_tokens": 2572.2321428571427,
+      "avg_output_tokens": 909.0,
+      "cost_per_case_usd": 0.021351696428571428,
+      "p95_ms": 23178.5,
+      "worst_misses": [
+        {
+          "case_id": "CLM500001",
+          "reason": "E/M expected 99203; returned 99202; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500003",
+          "reason": "E/M expected None; returned 99212; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500006",
+          "reason": "E/M expected None; returned ; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500009",
+          "reason": "E/M expected None; returned 99212; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500016",
+          "reason": "E/M expected None; returned 99212; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500017",
+          "reason": "E/M expected 99204; returned 99203; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500020",
+          "reason": "E/M expected 99214; returned 99213; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500033",
+          "reason": "E/M expected None; returned 99212; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500045",
+          "reason": "E/M expected None; returned 99211; Evidence check failed",
+          "miss_count": 2
+        },
+        {
+          "case_id": "CLM500054",
+          "reason": "E/M expected None; returned 99211; Evidence check failed",
+          "miss_count": 2
+        }
+      ]
+    },
+    {
+      "version": 2,
+      "status": "INCOMPLETE",
+      "completed_cases": 0,
+      "em_correct": 0,
+      "em_total": 0,
+      "em_pct": null,
+      "procedure_correct": 0,
+      "procedure_total": 0,
+      "procedure_pct": null,
+      "modifier_correct": 0,
+      "modifier_total": 0,
+      "modifier_pct": null,
+      "flags": {
+        "overcoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "undercoded_em": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        },
+        "unsupported_mod25": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "schema_failure_ids": [],
+      "evidence_failure_ids": [],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "avg_input_tokens": null,
+      "avg_output_tokens": null,
+      "cost_per_case_usd": null,
+      "p95_ms": null,
+      "worst_misses": []
+    }
+  ],
+  "status": "INCOMPLETE",
+  "stop_reason": "EXECUTION_WINDOW_ENDED_AFTER_COMPLETED_CHUNK",
+  "database_summary_recorded": false
 }
