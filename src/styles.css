@@ -6278,17 +6278,17 @@ html.dark .auth-shell {
   scrollbar-gutter: stable;
 }
 .baa-signing input:not([type="checkbox"]) {
-  background: var(--baa-paper);
-  color: var(--baa-ink);
-  border-color: var(--baa-line);
-  border-radius: 8px;
+  background: var(--baa-paper) !important;
+  color: var(--baa-ink) !important;
+  border-color: var(--baa-line) !important;
+  border-radius: 8px !important;
   font-size: 16px;
   min-height: 46px;
 }
 .baa-signing input:focus-visible,
 .baa-signing button:focus-visible,
 .baa-signing a:focus-visible {
-  outline: 2px solid var(--baa-ink);
+  outline: 2px solid var(--baa-ink) !important;
   outline-offset: 3px;
 }
 .baa-signing .baa-email-header a:focus-visible {

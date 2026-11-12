@@ -5,6 +5,7 @@ import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import regularFont from "./fonts/baa-regular";
 import boldFont from "./fonts/baa-bold";
+import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
@@ -231,16 +232,13 @@ export async function baaPdf(sig: {
   const ink = rgb(0.067, 0.067, 0.067),
     paper = rgb(1, 1, 1),
     cream = rgb(0.969, 0.949, 0.91),
-    muted = rgb(0.357, 0.4, 0.463),
-    accent = rgb(0.949, 0.416, 0.129);
+    muted = rgb(0.357, 0.4, 0.463);
   const footerTop = 76;
   let page = pdf.addPage([W, H]),
     y = H - 142;
   page.drawRectangle({ x: 0, y: H - 106, width: W, height: 106, color: ink });
-  page.drawText("REV", { x: M, y: H - 48, size: 24, font: bold, color: paper });
-  page.drawText("LENS", {
-    x: M + bold.widthOfTextAtSize("REV", 24), y: H - 48, size: 24, font: bold, color: accent,
-  });
+  const logo = await pdf.embedPng(decodeFont(logoBytes));
+  page.drawImage(logo, { x: M, y: H - 51, width: 170, height: 170 * logo.height / logo.width });
   page.drawText("by UControl Billing · Revenue Cycle Management", {
     x: M, y: H - 75, size: 10, font, color: cream,
   });
