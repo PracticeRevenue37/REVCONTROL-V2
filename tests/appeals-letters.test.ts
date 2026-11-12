@@ -43,6 +43,7 @@ describe("appeal letters", () => {
     for (const template of Object.values(TEMPLATES)) {
       const late = deadlineSafeLetter(template, "2026-11-11", "2026-11-12");
       expect(late).not.toContain("submitted before the appeal deadline");
+      expect(late).toMatch(/\n\nSincerely,/);
       const filled = fillLetter(late, data);
       expect(filled).toContain("$180.25");
       expect(filled).toContain("$210.50");
@@ -51,10 +52,13 @@ describe("appeal letters", () => {
     }
   });
   it("also strips the claim in an existing saved letter on later download", () => {
-    const saved = TEMPLATES.authorization.replace("This appeal is submitted", "Our appeal is submitted");
+    const saved = TEMPLATES.authorization.replace(
+      "This appeal is submitted",
+      "Our appeal is submitted",
+    );
     const late = deadlineSafeLetter(saved, "2026-11-11", "2026-11-12");
     expect(late).not.toContain("submitted before");
-    expect(late).toContain("supporting documents");
+    expect(fillLetter(late, data)).toContain("$180.25");
   });
   it("templates contain no digits outside placeholders (one per category)", () => {
     expect(Object.keys(TEMPLATES)).toHaveLength(5);
