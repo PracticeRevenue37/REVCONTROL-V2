@@ -60,7 +60,7 @@ export const deadlinePassed = (deadline: string | null | undefined, today = new 
 export function deadlineSafeLetter(text: string, deadline: string | null | undefined, today?: string) {
   if (!deadlinePassed(deadline, today)) return text;
   // Saved/AI-reworded letters may contain a different sentence with the same false claim.
-  return text.replace(/[^.!?\n]*submitted before (?:the )?appeal deadline[^.!?\n]*[.!?]?\s*/gi, "");
+  return text.replace(/[^.!?\n]*submitted before (?:the )?appeal deadline[^.!?\n]*[.!?]?[ \t]*/gi, "");
 }
 
 const TAIL = `

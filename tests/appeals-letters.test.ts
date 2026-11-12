@@ -43,6 +43,7 @@ describe("appeal letters", () => {
     for (const template of Object.values(TEMPLATES)) {
       const late = deadlineSafeLetter(template, "2026-11-11", "2026-11-12");
       expect(late).not.toContain("submitted before the appeal deadline");
+      expect(late).toMatch(/\n\nSincerely,/);
       const filled = fillLetter(late, data);
       expect(filled).toContain("$180.25");
       expect(filled).toContain("$210.50");

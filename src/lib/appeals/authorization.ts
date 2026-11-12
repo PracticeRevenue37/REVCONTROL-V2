@@ -28,6 +28,6 @@ export const ambiguousAuthorization = (text: string) =>
   /authorization was obtained before[\s\S]*?\b(?:or|alternatively)\b[\s\S]*?(?:urgent|retro-authorization)/i.test(text);
 
 export const documentReferenceSafeLetter = (text: string) =>
-  text.replace(/The supporting documents listed below are enclosed\.\s*/gi, "")
+  text.replace(/The supporting documents listed below are enclosed\.[ \t]*/gi, "")
     .replace(/\b(?:listed below|referenced above)\b/gi, "supporting this appeal")
     .replace(/Billed: (\{\{CHARGE\}\})[ \t]+Denied:/g, "Billed: $1\nDenied:");
