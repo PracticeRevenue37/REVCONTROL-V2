@@ -1,0 +1,16 @@
+PROPOSED ONLY: src/routes/api/public/cron/$job.ts
+Insert before console.log({cron:job,results}) and the allOk calculation, after existing authentication:
+
+if (job === "hourly") {
+  try {
+    const { error } = await db.rpc("monitoring_dispatch_due" as never);
+    results["monitoring:dispatch_due"] = error ? 500 : 200;
+  } catch {
+    results["monitoring:dispatch_due"] = 500;
+  }
+}
+
+Remove src/routes/api/public/jobs/monitoring-monthly.ts ONLY during coordinated retirement.
+Do not edit generated routeTree.gen.ts or cron-auth.ts. Do not change JOBS allowlist/auth.
+No monitoring-monthly public/private route is added: only the existing hourly route calls the RPC.
+Rollback: remove this block and restore the old route release; scheduling cutover is separate.
