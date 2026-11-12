@@ -1,0 +1,454 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/dev-server[39m
+
+[90mstderr[2m | tests/ai-connection.test.ts[2m > [22m[2mreport summary synthetic regression[2m > [22m[2mrejects invented dollars without silently substituting a template
+[22m[39mAI_RETRY:DEPENDENCY_UNAVAILABLE
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mretries a 429 after Retry-After then succeeds
+[22m[39mAI_RETRY:HTTP_429
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mthree 503s exhaust transport without a schema repair
+[22m[39mAI_RETRY:HTTP_503
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mthree 503s exhaust transport without a schema repair
+[22m[39mAI_RETRY:HTTP_503
+
+ [32m✓[39m tests/monitoring.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 454[2mms[22m[39m
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mretries network errors with exponential jitter
+[22m[39mAI_RETRY:DEPENDENCY_UNAVAILABLE
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: -1025
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 26428
+
+[90mstderr[2m | tests/tier2-note-intake.test.ts[2m > [22m[2mTier 2 chart notes inside a ZIP[2m > [22m[2maccepts a text PDF from inside the ZIP
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Unknown/unsupported post table version 7536756
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Unknown/unsupported post table version 7208992
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mthree 503s save an invalid review and invoke the existing coder fallback
+[22m[39mAI_RETRY:HTTP_503
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mthree 503s save an invalid review and invoke the existing coder fallback
+[22m[39mAI_RETRY:HTTP_503
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mretries an attempt timeout but never passes the caller deadline
+[22m[39mAI_RETRY:TIMEOUT
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/claude-retry.test.ts[2m > [22m[2mClaude reliability[2m > [22m[2mhonors an HTTP-date Retry-After
+[22m[39mAI_RETRY:HTTP_429
+
+ [32m✓[39m tests/claude-retry.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 350[2mms[22m[39m
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 714
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Unknown/unsupported post table version 7077985
+
+ [32m✓[39m tests/tier2-note-intake.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 407[2mms[22m[39m
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 970
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+ [32m✓[39m tests/upload-findings.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 376[2mms[22m[39m
+   [32m✓[39m Upload findings [2m(21)[22m
+     [33m[2m✓[22m[39m rejects traversal, >100 files, >500 MB, zip bombs and passwords; skips nested ZIPs[33m 308[2mms[22m[39m
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: Unknown/unsupported post table version 1085800959
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: Unknown/unsupported post table version 0
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Unknown/unsupported post table version -16843009
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: getHexString - ignoring invalid character: 47
+Warning: getHexString - ignoring invalid character: 60
+Warning: getHexString - ignoring invalid character: 73
+Warning: getHexString - ignoring invalid character: 60
+Warning: getHexString - ignoring invalid character: 60
+Warning: getHexString - ignoring invalid character: 45
+Warning: getHexString - ignoring invalid character: 60
+Warning: getHexString - ignoring invalid character: 73
+Warning: getHexString - ignoring invalid character: 45
+Warning: getHexString - ignoring invalid character: 60
+Warning: getHexString - ignoring invalid character: 60
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: getTextContent - ignoring errors during "GetTextContent: page 0" task: "ParserEOFException: End of file inside dictionary.".
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Font "F1" is not available -- attempting to fallback to a default font.
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 28787
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: getHexString - ignoring invalid character: 113
+Warning: getHexString - ignoring invalid character: 47
+Warning: Unterminated hex string
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: getTextContent - ignoring errors during "GetTextContent: page 0" task: "ParserEOFException: End of file inside dictionary.".
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 23872
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 4099
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 8995
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: -462
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Invalid cMap data: FormatError: Invalid codespace range.
+Warning: Unterminated string
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 22528
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 13621
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 714
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: 1012
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Incorrect 'loca' table length -- attempting to fix it.
+Warning: FormatError: Could not fix indexToLocFormat: -27006
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Indexing all PDF objects
+
+ [32m✓[39m tests/enterprise.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1232[2mms[22m[39m
+   [32m✓[39m enterprise tenant boundary [2m(15)[22m
+     [33m[2m✓[22m[39m partner PDF uses aggregate amounts unchanged and excludes injected patient fields[33m 1183[2mms[22m[39m
+[90mstderr[2m | tests/reader-fuzz.test.ts[2m > [22m[2mreader fuzz (seeded)[2m > [22m[2mchart-note PDF check only accepts or refuses with a fixed reason
+[22m[39mWarning: Unknown/unsupported post table version 0
+
+[90mstderr[2m | tests/ai-connection.test.ts[2m > [22m[2mreport summary synthetic regression[2m > [22m[2mrejects invented dollars without silently substituting a template
+[22m[39mAI_RETRY:DEPENDENCY_UNAVAILABLE
+
+ [32m✓[39m tests/email-test.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1328[2mms[22m[39m
+   [32m✓[39m email test button and timing [2m(2)[22m
+     [33m[2m✓[22m[39m maps unverified-domain provider codes to the friendly message[33m 1320[2mms[22m[39m
+ [32m✓[39m tests/monitoring-months-fixture.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1317[2mms[22m[39m
+   [32m✓[39m two-month synthetic monitoring fixture (not SQL acceptance) [2m(1)[22m
+     [33m[2m✓[22m[39m contains 40 lines per month, 1 then 7 denials and six new CARC 197/CPT 99213 drivers[33m 1312[2mms[22m[39m
+ [32m✓[39m tests/recovery-followup-parser.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1280[2mms[22m[39m
+   [32m✓[39m synthetic five-line follow-up 835 fixture (parser only) [2m(1)[22m
+     [33m[2m✓[22m[39m parses exactly the five intended denial payments with exact dollars, dates and EFT evidence[33m 1276[2mms[22m[39m
+ [32m✓[39m tests/baa-download.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 461[2mms[22m[39m
+ [32m✓[39m tests/reader-fuzz.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1291[2mms[22m[39m
+   [32m✓[39m reader fuzz (seeded) [2m(5)[22m
+     [33m[2m✓[22m[39m chart-note PDF check only accepts or refuses with a fixed reason[33m 1031[2mms[22m[39m
+ [32m✓[39m tests/appeals-late-handler.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1439[2mms[22m[39m
+   [33m[2m✓[22m[39m downloads 1 saved late letter(s) without rewriting stored letters[33m 1167[2mms[22m[39m
+ [32m✓[39m tests/mfa-admin-reset-access.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 437[2mms[22m[39m
+ [32m✓[39m tests/tier2-review-queue.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 365[2mms[22m[39m
+ [32m✓[39m tests/lint-security-equivalence.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 185[2mms[22m[39m
+ [32m✓[39m tests/tier2-ai-preflight.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 400[2mms[22m[39m
+ [32m✓[39m tests/claim-scrubber-fixture.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1486[2mms[22m[39m
+ [32m✓[39m tests/service-access.test.ts [2m([22m[2m62 tests[22m[2m)[22m[32m 110[2mms[22m[39m
+ [32m✓[39m tests/chart-review-ai-switch.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 381[2mms[22m[39m
+ [32m✓[39m tests/patient-status.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 307[2mms[22m[39m
+ [32m✓[39m tests/leie-diagnostics.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m tests/contracts-access.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 93[2mms[22m[39m
+ [32m✓[39m tests/baa-pdf-fidelity.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1112[2mms[22m[39m
+   [32m✓[39m signed BAA PDF fidelity [2m(2)[22m
+     [33m[2m✓[22m[39m extracts every canonical prose character in order, including legal punctuation[33m 1045[2mms[22m[39m
+ [32m✓[39m tests/api-errors.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+ [32m✓[39m tests/admin-costs-endpoint.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 141[2mms[22m[39m
+ [32m✓[39m tests/mfa-staff-turn-off.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 106[2mms[22m[39m
+ [32m✓[39m tests/mfa-staff-removal-guard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 85[2mms[22m[39m
+ [32m✓[39m tests/file-readers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 260[2mms[22m[39m
+ [32m✓[39m tests/baa-email-delivery.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m tests/enterprise-errors.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 102[2mms[22m[39m
+ [32m✓[39m tests/observability.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/contracts.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m tests/admin-ai-connection.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 105[2mms[22m[39m
+ [32m✓[39m tests/enterprise-key-mfa.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 143[2mms[22m[39m
+ [32m✓[39m tests/security-request-errors.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 98[2mms[22m[39m
+ [32m✓[39m tests/qa-lint-config.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2864[2mms[22m[39m
+ [32m✓[39m tests/ai-output.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m tests/summary-usage.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m tests/enterprise-api.test.ts [2m([22m[2m18 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m tests/webhook-token.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m tests/ci-golden-compare.test.ts [2m([22m[2m62 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m tests/status-health.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+ [32m✓[39m tests/report-print-limits.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 70[2mms[22m[39m
+ [32m✓[39m tests/summit-demo-setup.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m tests/claim-scrubber-access.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+ [32m✓[39m tests/migration-mirror-and-appeals-export.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m tests/ai-connection.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 3643[2mms[22m[39m
+   [32m✓[39m report summary synthetic regression [2m(4)[22m
+     [33m[2m✓[22m[39m rejects invented dollars without silently substituting a template[33m 3523[2mms[22m[39m
+ [32m✓[39m tests/call-requests.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m tests/audit-queue.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m tests/tier2-regression-set.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/hipaa-readiness.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/us-states.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/appeals-letters.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/claim-scrubber.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/tier2-batches.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/login-wait.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/upload-content-hash.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/sidebar-icons.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32m✓[39m tests/gmail-delivery.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m tests/audit-costs.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/icd10-releases.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/environments.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m tests/lint-financial-summary.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/qa-control-patterns.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m tests/claim-scrubber-parsers.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/phase1-fixes.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/upload-slot.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m tests/leie-validation.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/tracking-scope.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/admin-result-safeguards.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/upload-server-duplicate.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/quick-wins.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/file-security.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/ai-regression-score.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/ai-model-setting.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/connectors-drop-safety.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/baa-signature.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/recovery-status-text.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/tier2-twenty-metrics.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/plans.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/auth-security.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/data-quality.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m tests/tier2-chunks.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/sam-turnstile.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/summit-demo.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/qa-error-codes.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/turnstile-loader.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/reference-reload.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/test-org-uploads.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+[90mstdout[2m | tests/leie-cleanup.test.ts[2m > [22m[2mdownload exceptions become fixed acquisition codes after owned cleanup
+[22m[39m{"kind":"leie_diagnostic","ts":"2026-11-12T12:46:00.735Z","stage":"download","reload_id":null,"http_status":null,"content_type":null,"bytes":null,"row_count":null,"processed_rows":null,"activated_rows":null,"business_rows":null,"source_rows":null,"error_code":null}
+
+[90mstdout[2m | tests/leie-cleanup.test.ts[2m > [22m[2mdownload exceptions become fixed acquisition codes after owned cleanup
+[22m[39m{"kind":"leie_diagnostic","ts":"2026-11-12T12:46:00.737Z","stage":"download","reload_id":null,"http_status":null,"content_type":null,"bytes":null,"row_count":null,"processed_rows":null,"activated_rows":null,"business_rows":null,"source_rows":null,"error_code":"LEIE_DOWNLOAD_FAILED"}
+
+[90mstdout[2m | tests/leie-cleanup.test.ts[2m > [22m[2ma small-list hold preserves staged rows and remains eligible for admin review after two hours
+[22m[39m{"kind":"leie_diagnostic","ts":"2026-11-12T12:46:00.739Z","stage":"progress","reload_id":null,"http_status":null,"content_type":null,"bytes":null,"row_count":89,"processed_rows":89,"activated_rows":null,"business_rows":null,"source_rows":null,"error_code":null}
+{"kind":"leie_diagnostic","ts":"2026-11-12T12:46:00.739Z","stage":"activation","reload_id":null,"http_status":null,"content_type":null,"bytes":null,"row_count":89,"processed_rows":89,"activated_rows":null,"business_rows":null,"source_rows":null,"error_code":null}
+
+[90mstdout[2m | tests/leie-cleanup.test.ts[2m > [22m[2ma small-list hold preserves staged rows and remains eligible for admin review after two hours
+[22m[39m{"kind":"leie_diagnostic","ts":"2026-11-12T12:46:00.740Z","stage":"activation","reload_id":null,"http_status":null,"content_type":null,"bytes":null,"row_count":89,"processed_rows":89,"activated_rows":null,"business_rows":null,"source_rows":null,"error_code":null}
+
+ [32m✓[39m tests/leie-cleanup.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/admin-change-policy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/saved-mapping.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/recovery-limits.test.ts [2m([22m[2m3 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m tests/evidence-check.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/upload-timeout.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/assistant-roles.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/upload-limits.test.ts [2m([22m[2m2 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/ai-metrics.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/tier2-model-compare-fixture.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/qa-quality.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/seroval-regression.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/qa-evidence.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/run-progress.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/admin-control.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/disclosure.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/demo-hearing-report.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/baa-canonical.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/audit-missing-queue.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/email-phi.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/recovery-rules.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/test-target.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/product-operations.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/tier2-expected.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/appeals-deadline-totals.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/turnstile-preview-host.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/tier2-exact-score.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/sample-hero-preview.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/email-grouping.test.ts [2m([22m[2m2 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/soft-launch.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/ai-health-latest.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/chart-comparison-metrics.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/live-fixes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/ci-summary.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/mfa-policy.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/member-inactive-sessions.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/appearance.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/exclusion-reversal-ui.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/qa-report-safeguards.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/financial-preservation.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/golden_single_source.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/alert-grouping.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/coder-publication-access.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/upload-source.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/connections-skip.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/npi.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/repeat-free-audit.test.ts [2m([22m[2m2 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/phi-hint.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/plpgsql-ambiguity.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/file-status-migration.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/prompt-models.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/ops-events.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/tier2-review-gate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/csv-formula.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/active-prompt.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/connectors-detect.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/flag-default-safety.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/headline.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/zoho-lead-privacy.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/plan-rules.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m148 passed[39m[22m[90m (148)[39m
+[2m      Tests [22m [1m[32m959 passed[39m[22m[2m | [22m[33m14 skipped[39m[90m (973)[39m
+[2m   Start at [22m 12:45:53
+[2m   Duration [22m 10.14s[2m (import 51%, tests 36%, transform 11%, worker 3%)[22m
+
+[2m    Isolate [22m [33m148 workers spawned[39m[2m · ~439ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~3.90s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+bun test v1.4.4 (38afee6c8)
+
+tests/engine_golden.test.ts:
+(skip) totals: claim lines match
+(skip) denial rate by payer matches exactly
+(skip) modifier 25 rate by provider matches exactly
+(skip) A/R and underpayments match exactly
+(skip) headline: date-independent buckets add up; recoverable denials stay inside the denied total
+
+tests/no-client-run-audit.test.ts:
+(pass) no frontend source file calls run-audit [16.29ms]
+(pass) no frontend source file contains a service-role key reference [16.97ms]
+
+tests/parsers.test.ts:
+(pass) 837P: claim and line counts match the golden totals [28.25ms]
+(pass) 835: one payment record per claim line; denied lines match golden [18.04ms]
+(pass) CSV: charge detail rows, columns map automatically [5.59ms]
+(pass) CSV: quoted fields, escaped quotes and CRLF [0.03ms]
+
+ 6 pass
+ 5 skip
+ 0 fail
+ 15 expect() calls
+Ran 11 tests across 3 files. [596.00ms]
+
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+
+
+/dev-server/src/pages/portal/Baa.tsx
+  124:6  warning  React Hook useEffect has missing dependencies: 'nav' and 'onSigned'. Either include them or remove the dependency array. If 'onSigned' changes too often, find the parent component that defines it and wrap that definition in useCallback  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+
+
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+textbox count 7
+PASS 390: case/no-space accepted, synthetic signed state read back, current version, no overflow; 0 page errors
+textbox count 7
+PASS 1024: case/no-space accepted, synthetic signed state read back, current version, no overflow; 0 page errors
+textbox count 7
+PASS 1440: case/no-space accepted, synthetic signed state read back, current version, no overflow; 0 page errors

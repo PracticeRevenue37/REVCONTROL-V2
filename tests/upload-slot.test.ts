@@ -25,7 +25,7 @@ describe("Process again / column mapping share the one-at-a-time slot", () => {
     expect(await waitForSlot(db, "org", "file", 5, 1)).toBe(false);
   });
   it("database slot refuses while another file of the practice is reading, and is server-only", () => {
-    const sql = readFileSync("supabase-source/migrations/0130_upload_single_file_slot.sql", "utf8");
+    const sql = readFileSync("supabase-source/migrations/0129_upload_single_file_slot.sql", "utf8");
     expect(sql).toContain("id <> p_file AND status IN ('parsing','quarantined')");
     expect(sql).toContain("FOR UPDATE");
     expect(sql).toContain("FROM public, anon, authenticated");

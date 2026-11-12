@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
 import { dateTime } from "@/lib/format";
 import { baaText } from "@/data/baa";
+import { normalizeBaaSignature } from "@/lib/baa-signature";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
 type Signed = {
@@ -37,14 +38,20 @@ export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
               <th className="border border-slate-200 p-2" scope="col">
                 <span className="sr-only">Field</span>
               </th>
-              <th className="border border-slate-200 p-2" scope="col">Business Associate</th>
-              <th className="border border-slate-200 p-2" scope="col">Covered Entity</th>
+              <th className="border border-slate-200 p-2" scope="col">
+                Business Associate
+              </th>
+              <th className="border border-slate-200 p-2" scope="col">
+                Covered Entity
+              </th>
             </tr>
           </thead>
           <tbody>
             {doc.signatureRows.map(([label, ba]) => (
               <tr key={label}>
-                <th className="border border-slate-200 p-2" scope="row">{label}</th>
+                <th className="border border-slate-200 p-2" scope="row">
+                  {label}
+                </th>
                 <td className="border border-slate-200 p-2">{ba}</td>
                 <td className="border border-slate-200 p-2">Filled in when you sign</td>
               </tr>
@@ -88,8 +95,10 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const [npiTin, setNpiTin] = useState("");
   const [signature, setSignature] = useState("");
   useEffect(() => {
-    if (org.data?.name) setEntity((v) => v || org.data!.name!);
-    if (org.data?.group_npi) setNpiTin((v) => v || org.data!.group_npi!);
+    const practiceName = org.data?.name;
+    const groupNpi = org.data?.group_npi;
+    if (practiceName) setEntity((v) => v || practiceName);
+    if (groupNpi) setNpiTin((v) => v || groupNpi);
   }, [org.data]);
   const [name, setName] = useState(ctx?.full_name ?? "");
   const [title, setTitle] = useState("");
@@ -151,7 +160,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         ? "Enter a 10-digit NPI or 9-digit Tax ID"
         : !name.trim() || !title.trim()
           ? "Enter your name and title"
-          : signature.trim() !== `/s/ ${name.trim()}`
+          : !normalizeBaaSignature(signature, name)
             ? `Type your signature as /s/ ${name.trim()}`
             : !agree
               ? "Tick the agreement box"
@@ -316,9 +325,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="text-slate-600">Status</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {missing ?? "Ready to sign"}
-                    </dd>
+                    <dd className="font-semibold text-slate-900">{missing ?? "Ready to sign"}</dd>
                   </div>
                 </dl>
               </div>

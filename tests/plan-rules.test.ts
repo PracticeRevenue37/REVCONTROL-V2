@@ -6,7 +6,7 @@ import { mapDbError } from "@/backend/fns/start-audit.server";
 import { planLimitText } from "@/lib/api";
 
 const sql = readFileSync(
-  "supabase-source/migrations/0132_plan_rules_free_summary_limits.sql",
+  "supabase-source/migrations/0131_plan_rules_free_summary_limits.sql",
   "utf8",
 );
 

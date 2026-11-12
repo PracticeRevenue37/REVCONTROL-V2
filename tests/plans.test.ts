@@ -46,7 +46,7 @@ describe("plan-based features", () => {
     expect(hasPaidAccess(e)).toBe(false);
   });
   it("server grid matches plan defaults", () => {
-    const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
+    const sql = readFileSync("supabase-source/migrations/0128_three_plans.sql", "utf8");
     const row = (k: string) =>
       sql
         .split("\n")
@@ -58,7 +58,7 @@ describe("plan-based features", () => {
     expect(row("connections")).toMatch(/,false,true\);$/);
   });
   it("database gate covers paid data and still allows the free report appeal list", () => {
-    const sql = readFileSync("supabase-source/migrations/0129_three_plans.sql", "utf8");
+    const sql = readFileSync("supabase-source/migrations/0128_three_plans.sql", "utf8");
     const re = new RegExp(
       [...sql.matchAll(/'(\^\/\(rpc\/\)\?[^']+)'/g)].map((m) => `(?:${m[1]})`).join("|"),
     );

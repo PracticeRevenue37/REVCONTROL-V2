@@ -39,7 +39,7 @@ describe("Tier 2 AI preflight", () => {
   });
   it("database refuses start without a recent passing preflight, and keeps the 1-hour rule", () => {
     const sql = readFileSync(
-      "supabase-source/migrations/0128_tier2_ai_preflight_required.sql",
+      "supabase-source/migrations/0127_tier2_ai_preflight_required.sql",
       "utf8",
     );
     expect(sql).toContain(

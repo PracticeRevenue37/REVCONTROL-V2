@@ -65,7 +65,7 @@ describe("Tier 2 background review queue", () => {
     expect(rpcs.filter((x) => x === "claim_next_chart_visit")).toHaveLength(1); // claim released, nothing reviewed
   });
   it("database claims one visit at a time across practices, server-only", () => {
-    const sql = readFileSync("supabase-source/migrations/0131_tier2_review_queue.sql", "utf8");
+    const sql = readFileSync("supabase-source/migrations/0130_tier2_review_queue.sql", "utf8");
     expect(sql).toContain("e.ai_claimed_at > now() - interval '10 minutes') THEN RETURN NULL");
     expect(sql).toContain("FROM public, anon, authenticated");
   });

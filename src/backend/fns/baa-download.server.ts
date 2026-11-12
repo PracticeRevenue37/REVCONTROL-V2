@@ -4,6 +4,7 @@ import { OPEN_LINK_SECONDS } from "@/lib/file-security";
 import { BAA_20261110_TEXT_SHA256, BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
+import { normalizeBaaSignature } from "@/lib/baa-signature";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -174,8 +175,8 @@ async function acceptCurrentBaa(
   if (!entity || !address || !signer || !title)
     return reply({ error: "Please complete every field." }, 400);
   if (!npiTin) return reply({ error: "Enter a 10-digit NPI or a 9-digit Tax ID." }, 400);
-  if (signature !== `/s/ ${signer}`)
-    return reply({ error: `Type your signature exactly as /s/ ${signer}` }, 400);
+  if (!normalizeBaaSignature(signature, signer))
+    return reply({ error: `Type your signature as /s/ ${signer}` }, 400);
   if (body.agree !== true) return reply({ error: "Tick the box to agree." }, 400);
   const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
   if (!/^[0-9a-f.:]{3,45}$/i.test(ip))
