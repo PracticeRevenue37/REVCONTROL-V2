@@ -179,6 +179,7 @@ export async function reviewEncounter(
   encounterId: string,
   prompt: { id: string; body: string; model: string } | null,
   deadline = Date.now() + 120000,
+  aiOn = true,
 ) {
   const { data: enc } = await db
     .from("sample_encounters")
@@ -204,7 +205,8 @@ export async function reviewEncounter(
     usage: { input?: number; output?: number } = {},
     latency = 0,
     lastError = "";
-  if (apiKey && prompt && model && note) {
+  if (!aiOn) lastError = "AI_DISABLED";
+  else if (apiKey && prompt && model && note) {
     const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     try {
       result = await chartOutputWithRepair(async (repair) => {
@@ -271,7 +273,8 @@ export async function reviewEncounter(
     .single();
   if (ins.error || !ins.data?.id) throw new Error("REVIEW_SAVE_FAILED");
   const { recordOp } = await import("./_shared/ops-events.server");
-  await recordOp("ai_chart_review", valid, valid ? undefined : lastError);
+  // switched off by an admin is not an AI outage; don't count it toward the 1-hour failure rule
+  if (aiOn) await recordOp("ai_chart_review", valid, valid ? undefined : lastError);
   await db.rpc("create_chart_findings", {
     p_encounter: encounterId,
     p_review: ins.data?.id ?? null,
@@ -286,6 +289,9 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
     await db.rpc("finish_chart_review_runs");
     return { reviewed: 0 };
   }
+  const aiOn = await chartReviewAiOn(db);
+  let prompt: Awaited<ReturnType<typeof activePrompt>> = null;
+  if (aiOn) {
   // circuit breaker: back off 1/5/15/60 min while the AI check keeps failing; touch no visit
   const release = () => db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id);
   const { data: recent } = await db
@@ -303,7 +309,7 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
     await release();
     return { reviewed: 0, paused: "BACKOFF" };
   }
-  const prompt = await activePrompt(db, "chart_review");
+  prompt = await activePrompt(db, "chart_review");
   const pf = await preflight(fetch, prompt?.model ?? null);
   await db.from("audit_log").insert({
     action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
@@ -320,10 +326,11 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
       );
     return { reviewed: 0, paused: pf.code };
   }
+  }
   let reviewed = 0;
   while (id) {
     try {
-      await reviewEncounter(db, id as string, prompt ?? null, end);
+      await reviewEncounter(db, id as string, prompt ?? null, end, aiOn);
     } catch {
       console.error("CHART_REVIEW_FAILED");
       await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });
@@ -334,6 +341,16 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   }
   await db.rpc("finish_chart_review_runs");
   return { reviewed };
+}
+
+/** Admin off switch (feature flag chart_review_ai). No flag row = ON, same as start_chart_review. */
+export async function chartReviewAiOn(db: SupabaseClient) {
+  const { data } = await db
+    .from("feature_flags")
+    .select("enabled")
+    .eq("flag", "chart_review_ai")
+    .maybeSingle();
+  return data?.enabled ?? true;
 }
 
 /** Minutes to wait after the Nth consecutive failed AI check: 1, 5, 15, then every 60. */
@@ -463,6 +480,7 @@ async function handler(req: Request): Promise<Response> {
     const { data: owner } = await userDb.rpc("is_org_owner", { target_org: run.org_id });
     const { data: admin } = await userDb.rpc("is_admin");
     if (!owner && !admin) return json({ error: "Audit not found" }, 404);
+    if (await chartReviewAiOn(db)) {
     const prompt = await activePrompt(db, "chart_review");
     const pf = await aiPreflight(fetch, prompt?.model ?? null);
     // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
@@ -478,6 +496,7 @@ async function handler(req: Request): Promise<Response> {
         { error: "AI review is unavailable right now — your notes are saved.", code: pf.code },
         503,
       );
+    }
     const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
     if (error) return json({ error: error.message }, 409);
     // queued: the every-minute worker reviews one visit at a time; the button never waits for the review

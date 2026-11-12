@@ -26,3 +26,15 @@ export function appealTotals(rows: EstimateRow[]) {
   );
   return { standard, learned };
 }
+
+/** Open rows past their filing deadline (excluded from the estimate), at the standard rate, rounded once. */
+export function pastDeadlineTotal(
+  rows: (EstimateRow & { days_left: number | null; category: string })[],
+) {
+  const past = rows.filter(
+    (r) => r.days_left !== null && r.days_left < 0 && r.category !== "timely_filing",
+  );
+  return roundCents(
+    past.reduce((s, r) => s + Number(r.expected ?? 0), 0) * Number(past[0]?.default_rate ?? 0),
+  );
+}
