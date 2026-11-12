@@ -70,7 +70,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const { ctx } = useAuth();
   const nav = useNavigate();
   const signed = useAsync(async () => {
-    if (!ctx?.org_id) return [];
+    if (!ctx?.org_id) return { agreements: [] as Signed[], accepted: false };
     const { data, error } = await supabase
       .from("baa_agreements")
       .select("id,baa_version,signer_name,signer_title,signed_at")
@@ -165,11 +165,8 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
       setBusy(false);
     }
   };
-  const agreements = signed.data && !Array.isArray(signed.data) ? signed.data.agreements : [];
-  const current =
-    signed.data && !Array.isArray(signed.data) && signed.data.accepted
-      ? currentBaa(agreements)
-      : undefined;
+  const agreements = signed.data?.agreements ?? [];
+  const current = signed.data?.accepted ? currentBaa(agreements) : undefined;
   const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
   const npiDigits = npiTin.replace(/[\s-]/g, "");
   const missing = !read
