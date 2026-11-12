@@ -110,7 +110,8 @@ async def owner(page,fixture,width):
     await page.get_by_label('NPI or Tax ID',exact=False).fill('12-3456789')
     await page.get_by_label('Signature',exact=False).fill('/s/ '+account['name'])
     await page.get_by_role('checkbox',name=re.compile('I have read and agree')).check()
-    await rpc_result(page,'baa-download',lambda: page.get_by_role('button',name='I Agree').click())
+    await page.get_by_role('button',name='I Agree').click()
+    await expect(page.get_by_text('Signed',exact=True).first).to_be_visible(timeout=30000)
     await page.goto(APP+'/app/upload')
     await expect(page.locator('input[type=file]')).to_be_enabled()
     with tempfile.TemporaryDirectory(prefix='synthetic-e2e-') as directory:
