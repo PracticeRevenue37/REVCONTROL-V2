@@ -295,13 +295,70 @@ export async function baaPdf(sig: {
     y -= 6;
     if (y < footerTop + 5 * lh) newPage();
     para("Signatures", bold);
+    const widths = [96, 204, 204];
+    const cellLines = (value: string, width: number) => {
+      const lines: string[] = [];
+      let current = "";
+      for (const char of value) {
+        if (!font.getCharacterSet().includes(char.codePointAt(0) ?? 0))
+          throw new Error("BAA_PDF_UNSUPPORTED_CHARACTER");
+        if (font.widthOfTextAtSize(current + char, size) > width - 16) {
+          const split = current.lastIndexOf(" ");
+          if (split > 0) {
+            lines.push(current.slice(0, split));
+            current = current.slice(split + 1);
+          } else {
+            lines.push(current);
+            current = "";
+          }
+        }
+        current += char;
+      }
+      if (current) lines.push(current);
+      return lines;
+    };
+    const drawRow = (values: string[], header = false) => {
+      const cells = values.map((value, i) => cellLines(value, widths[i] ?? 96));
+      const height = Math.max(...cells.map((cell) => cell.length)) * lh + 16;
+      let x = M;
+      for (const [i, cell] of cells.entries()) {
+        const width = widths[i] ?? 96;
+        page.drawRectangle({
+          x,
+          y: y - height,
+          width,
+          height,
+          borderWidth: 0.5,
+          borderColor: muted,
+          ...(header ? { color: cream } : {}),
+        });
+        for (const [n, value] of cell.entries())
+          page.drawText(value, {
+            x: x + 8,
+            y: y - 8 - size - n * lh,
+            size,
+            font: header ? bold : font,
+            color: ink,
+          });
+        x += width;
+      }
+      y -= height;
+    };
+    const headers = ["Field", "Business Associate", "Covered Entity"];
+    drawRow(headers, true);
     for (const [label, ba, ce] of text.signatureRows) {
-      para(`${label} - Business Associate: ${ba}`);
-      para(`${label} - Covered Entity: ${fill[ce] ?? ce}`);
+      const values = [label, ba, fill[ce] ?? ce];
+      const height =
+        Math.max(...values.map((value, i) => cellLines(value, widths[i] ?? 96).length)) * lh + 16;
+      if (y - height < footerTop) {
+        newPage();
+        drawRow(headers, true);
+      }
+      drawRow(values);
     }
   }
-  y -= 10;
-  if (y < footerTop + 5 * lh) newPage();
+  // Keep the signed evidence record distinct from the canonical signature table.
+  newPage();
   para("Signature record", bold);
   para(`Signed by: ${sig.signer}${sig.title ? `, ${sig.title}` : ""}`);
   para(`BAA version: ${sig.version}`);
@@ -309,15 +366,10 @@ export async function baaPdf(sig: {
   para(
     `Signed at (UTC): ${isNaN(+at) ? sig.signedAt : at.toISOString().replace("T", " ").slice(0, 19)}`,
   );
-  if (sig.timezone && !isNaN(+at)) {
-    try {
-      para(
-        `Signed at (${sig.timezone}): ${at.toLocaleString("en-US", { timeZone: sig.timezone })}`,
-      );
-    } catch {
-      /* unknown zone */
-    }
-  }
+  if (!isNaN(+at))
+    para(
+      `Signed at (America/New_York): ${at.toLocaleString("en-US", { timeZone: "America/New_York" })}`,
+    );
   if (sig.ip) para(`IP address: ${sig.ip}`);
   y -= 6;
   para("Signed electronically", bold);

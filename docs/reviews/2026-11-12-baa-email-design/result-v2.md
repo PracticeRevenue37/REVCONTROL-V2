@@ -1,0 +1,9 @@
+# BAA signature correction — repository only
+
+- Replaced the flattened signature lines with Field / Business Associate / Covered Entity table, using every existing canonical signature row/value. Rows wrap and stay together; continued tables repeat their header.
+- Signature record always includes exactly one UTC instant and one America/New_York instant, with daylight-saving-aware conversion. Tests assert November 12:37 UTC -> 07:37 New York and July 12:37 UTC -> 08:37 New York, even when the fixture timezone is UTC.
+- Canonical hash and prose remain unchanged; Unicode § and both dash checks pass. Existing stored PDFs and previous synthetic sample were not overwritten.
+- Synthetic v2 has nine pages; page8 is the signature table and page9 is the distinct signature record. PDF skill extraction/render review inspected all pages, with close inspection of8/9: no clipping, overlap, lost values or blank pages. Normal wrapping is the only text-layout difference.
+- Full suites: Vitest971pass/14skip, Bun6pass/5skip, Python6pass; total **983pass/19skip/0fail**. Changed-code lint0errors; preview buildOK. Initial offline diff assertion matched CREATE OR REPLACE in a comment; corrected to match the function statement, then full suite passed.
+- Files: PDF renderer, fidelity tests, versioned sample script/PDF/text/images and roadmap. Appeals proposal/undo/assertions are separate in ../2026-11-12-appeals-placeholder/; not applied. SQL runtime testing blocked by local process setup refusal; no projectDB fallback.
+- No database changes, migrations, storage writes, emails, publication, Summit PDF repair/replacement or real signing. New layout applies to new PDFs only after user publication; old signed evidence is retained.
