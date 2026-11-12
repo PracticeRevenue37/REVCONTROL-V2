@@ -1,5 +1,5 @@
 import { TestBadge } from "@/components/ui/TestBadge";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@/lib/router-compat";
 import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
@@ -20,6 +20,7 @@ import {
   canReverseConfirmation,
   confirmMatchQuestion,
   exclusionListLabel,
+  reportsReadyForRelease,
 } from "@/lib/exclusions";
 
 type Check = {
@@ -55,8 +56,61 @@ type Waiting = {
   business_days: number;
 };
 
+function useReportRelease() {
+  const [pending, setPending] = useState<{ run: string; name: string; note: string }[]>([]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const request = (r: Parameters<typeof reportsReadyForRelease>[0], org: string, note: string) => {
+    const runs = reportsReadyForRelease(r);
+    if (!runs.length) return;
+    setPending((previous) => [...previous, ...runs.filter(run => !previous.some(p => p.run === run))
+      .map(run => ({ run, name: `${org} · report ${run}`, note }))]);
+    setError(null);
+    setOpen(true);
+  };
+  const confirm = async () => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      for (const p of pending) {
+        await invoke("audit-action", { action: "republish", run_id: p.run, change_note: p.note });
+        // Remove only successful releases; retry must not create another published version.
+        setPending(previous => previous.filter(row => row.run !== p.run));
+      }
+      setOpen(false);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+  return { request, view: <>
+    {pending.length > 0 && <div className="mb-4">
+      <Alert kind="info">Review saved. {pending.length} report(s) awaiting release confirmation.</Alert>
+      <Button variant="secondary" onClick={() => setOpen(true)}>Review report release</Button>
+    </div>}
+    <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title="Release report to client?" footer={<>
+      <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Keep unreleased</Button>
+      <Button loading={busy} disabled={busy || !pending.length} onClick={confirm}>Release to client</Button>
+    </>}>
+      <div className="space-y-3 text-sm">
+        <p>Confirming will publish these reports and release them to the client:</p>
+        <ul className="list-disc pl-5 break-words">{pending.map(p => <li key={p.run}>{p.name}</li>)}</ul>
+        <p>Do not release a report while its ledger fix or other required work is pending.</p>
+        {error && <Alert kind="error">{error}</Alert>}
+      </div>
+    </Modal>
+  </> };
+}
+
 /** Monthly audits held for review by exception (high alert, data quality below 90, exclusion match). */
 function MonthlyReviewQueue() {
+  const releaseConfirmation = useReportRelease();
   const q = useAsync(() => rpc<Waiting[]>("admin_monitoring_review_queue", {}), []);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,17 +124,12 @@ function MonthlyReviewQueue() {
         "admin_release_monitoring_review",
         { p_run: w.run_id, p_note: note },
       );
-      if (!r.still_held)
-        await invoke("audit-action", {
-          action: "republish",
-          run_id: w.run_id,
-          change_note: `Monthly review: ${note}`,
-        });
+      releaseConfirmation.request(r, `${w.org} · ${monthLabel(w.month)}`, `Monthly review: ${note}`);
       setMsg({
         kind: "success",
         text: r.still_held
           ? "Saved. An exclusion match for this audit still needs review below."
-          : "Reviewed and the report was published.",
+          : "Reviewed. Report release requires confirmation.",
       });
       q.reload(true);
     } catch (e) {
@@ -109,6 +158,7 @@ function MonthlyReviewQueue() {
           <Alert kind={msg.kind}>{msg.text}</Alert>
         </div>
       )}
+      {releaseConfirmation.view}
       <Loadable state={q}>
         {(rows) =>
           rows.length === 0 ? (
@@ -174,6 +224,7 @@ function MonthlyReviewQueue() {
 }
 
 export default function Exclusions() {
+  const releaseConfirmation = useReportRelease();
   const [all, setAll] = useState(false);
   const q = useAsync(() => rpc<Check[]>("admin_exclusion_queue", { p_all: all }), [all]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -183,15 +234,6 @@ export default function Exclusions() {
   const [confirming, setConfirming] = useState<Check | null>(null);
   const [reversing, setReversing] = useState<Check | null>(null);
   const [reverseNote, setReverseNote] = useState("");
-  const republish = async (
-    r: { run_id: string; still_held: boolean; released_runs?: string[] },
-    note: string,
-  ) => {
-    if (!r.still_held)
-      await invoke("audit-action", { action: "republish", run_id: r.run_id, change_note: note });
-    for (const run of r.released_runs ?? [])
-      await invoke("audit-action", { action: "republish", run_id: run, change_note: note });
-  };
   const reverse = async () => {
     const c = reversing;
     if (!c || busyCheck) return;
@@ -202,7 +244,7 @@ export default function Exclusions() {
         "admin_reverse_exclusion_confirmation",
         { p_check: c.id, p_note: reverseNote.trim() },
       );
-      await republish(r, "Exclusion confirmation reversed");
+      releaseConfirmation.request(r, c.org, "Exclusion confirmation reversed");
       setReversing(null);
       setMsg({
         kind: "success",
@@ -234,19 +276,19 @@ export default function Exclusions() {
         { p_check: c.id, p_decision: decision, p_note: notes[c.id] ?? "" },
       );
       saved = true;
-      await republish(r, `Exclusion ${decision}`);
+      releaseConfirmation.request(r, c.org, `Exclusion ${decision}`);
       setMsg({
         kind: "success",
         text: r.still_held
           ? "Saved. Other matches for this audit still need review."
-          : "Saved and the report was published.",
+          : "Saved. Report release requires confirmation.",
       });
       await q.reload(true);
     } catch (e) {
       if (saved) {
         setMsg({
           kind: "error",
-          text: `Decision saved, but the report could not be republished: ${errorText(e)}`,
+          text: `Decision saved, but the queue could not be refreshed: ${errorText(e)}`,
         });
         await q.reload(true);
       } else setCardErr({ id: c.id, text: `Not saved: ${errorText(e)}` });
@@ -261,6 +303,7 @@ export default function Exclusions() {
         subtitle="Monthly audits held for review, and exclusion matches. A possible match is never shown to the practice until an admin verifies it (NPI, DOB, state)."
       />
       <MonthlyReviewQueue />
+      {releaseConfirmation.view}
       <h2 className="mb-3 text-lg font-semibold">Exclusion matches</h2>
       <div className="mb-4">
         <Checkbox

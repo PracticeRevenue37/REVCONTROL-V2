@@ -4,6 +4,7 @@ import {
   canReverseConfirmation,
   confirmMatchQuestion,
   exclusionListLabel,
+  reportsReadyForRelease,
 } from "@/lib/exclusions";
 
 describe("Confirm match are-you-sure step", () => {
@@ -18,6 +19,11 @@ describe("Confirm match are-you-sure step", () => {
 });
 
 describe("Reverse confirmed match", () => {
+  it("deduplicates released reports and does not release the still-held primary run", () => {
+    expect(reportsReadyForRelease({ run_id: "report-a", still_held: false, released_runs: ["report-a", "report-b", "report-b"] })).toEqual(["report-a", "report-b"]);
+    expect(reportsReadyForRelease({ run_id: "report-a", still_held: true, released_runs: ["report-b"] })).toEqual(["report-b"]);
+    expect(reportsReadyForRelease({ run_id: "report-a", still_held: true })).toEqual([]);
+  });
   it("is offered only on confirmed decisions", () => {
     expect(canReverseConfirmation("confirmed")).toBe(true);
     expect(canReverseConfirmation("cleared")).toBe(false);

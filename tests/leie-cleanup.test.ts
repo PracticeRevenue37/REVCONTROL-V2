@@ -30,7 +30,7 @@ it("download exceptions become fixed acquisition codes after owned cleanup", asy
     },
   };
   await expect(leieStart(db as never, "synthetic.csv")).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
-  expect(calls).toEqual(["ref_reload_begin:", "ref_reload_fail:LEIE_DOWNLOAD_FAILED"]);
+  expect(calls).toEqual(["ref_reload_begin:", "ref_reload_fail:LEIE_DOWNLOAD_FAILED_ERROR_HTTP_NA"]);
 });
 it("a small-list hold preserves staged rows and remains eligible for admin review after two hours", async () => {
   const remove = vi.fn();

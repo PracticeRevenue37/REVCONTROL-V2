@@ -52,9 +52,19 @@ Denial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}
 To whom it may concern,
 
 `;
+const ON_TIME_SENTENCE = "This appeal is submitted before the appeal deadline of {{APPEAL_DEADLINE}}. ";
+export const deadlinePassed = (deadline: string | null | undefined, today = new Date().toISOString().slice(0, 10)) =>
+  !!deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < today;
+
+export function deadlineSafeLetter(text: string, deadline: string | null | undefined, today?: string) {
+  if (!deadlinePassed(deadline, today)) return text;
+  // Saved/AI-reworded letters may contain a different sentence with the same false claim.
+  return text.replace(/[^.!?\n]*submitted before (?:the )?appeal deadline[^.!?\n]*[.!?]?\s*/gi, "");
+}
+
 const TAIL = `
 
-We ask that you reprocess this claim and issue payment of {{DENIED_AMOUNT}}. This appeal is submitted before the appeal deadline of {{APPEAL_DEADLINE}}. The supporting documents listed below are enclosed.
+We ask that you reprocess this claim and issue payment of {{DENIED_AMOUNT}}. ${ON_TIME_SENTENCE}The supporting documents listed below are enclosed.
 
 Sincerely,
 

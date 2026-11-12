@@ -3,7 +3,7 @@ import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usdCents } from "@/lib/format";
-import { LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
+import { deadlinePassed, LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { appealTotals } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
 import {
@@ -354,6 +354,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 )}
                             </td>
                             <td className="td">
+                              {deadlinePassed(r.appeal_deadline) && <p className="mb-2 text-sm">Deadline passed. Add a good-cause explanation if the payer accepts late appeals.</p>}
                               <div className="flex flex-wrap gap-2">
                                 {r.category !== "eligibility" &&
                                   (r.status === "not_started" || r.status === "draft") && (
@@ -556,6 +557,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         {r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && (
           <div className="mt-2 text-xs">{usdCents(r.recovered_amount)} recovered</div>
         )}
+        {deadlinePassed(r.appeal_deadline) && <p className="mt-3 text-sm">Deadline passed. Add a good-cause explanation if the payer accepts late appeals.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && (
             <Button

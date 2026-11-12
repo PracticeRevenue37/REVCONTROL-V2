@@ -3,6 +3,7 @@ import { authenticatedSecurity, takeRate } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import {
   checkWording,
+  deadlineSafeLetter,
   fillLetter,
   LETTER_LABELS,
   TEMPLATES,
@@ -167,7 +168,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
     } catch {
       return reply({ error: "Not allowed." }, 403);
     }
-    const template = TEMPLATES[s.letter_category];
+    const template = deadlineSafeLetter(TEMPLATES[s.letter_category], s.appeal_deadline);
     let text = template,
       ai = false,
       note: string | undefined;
@@ -186,6 +187,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
         }
       }
     }
+    text = deadlineSafeLetter(text, s.appeal_deadline);
     const problems = verifyLetter(text, fillLetter(text, s), s);
     if (problems.length) return reply({ error: `The letter was rejected: ${problems[0]}` }, 422);
     const saved = await auth.db.rpc("appeal_save_letter", {
@@ -237,8 +239,9 @@ export async function handleAppeals(request: Request): Promise<Response> {
         return reply({ error: "Not allowed." }, 403);
       }
       if (!s.letter_text) return reply({ error: "Generate every selected letter first." }, 400);
-      const filled = fillLetter(s.letter_text, s);
-      if (verifyLetter(s.letter_text, filled, s).length)
+      const safeText = deadlineSafeLetter(s.letter_text, s.appeal_deadline);
+      const filled = fillLetter(safeText, s);
+      if (verifyLetter(safeText, filled, s).length)
         return reply(
           { error: "A letter no longer matches the claim data. Generate it again." },
           422,

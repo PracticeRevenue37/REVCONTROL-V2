@@ -3,6 +3,10 @@ import { terminalReloadEvents } from "../src/lib/reference-outcomes";
 import { isLeieReference } from "../src/lib/reference-upload";
 
 describe("November admin result safeguards", () => {
+  it("retains bounded public HTTP diagnostics but masks unknown record contents", () => {
+    const rows = ["LEIE_DOWNLOAD_FAILED_ERROR_HTTP_503", "LEIE_DOWNLOAD_FAILED_TYPE_HTTP_NA", "SECRET 503"].map(error_code => ({ status: "failed", started_at: "2026-11-12", finished_at: null, error_code }));
+    expect(terminalReloadEvents(rows).map(row => row.code)).toEqual(["LEIE_DOWNLOAD_FAILED_ERROR_HTTP_503", "LEIE_DOWNLOAD_FAILED_TYPE_HTTP_NA", "OPERATION_FAILED"]);
+  });
   it("counts a failed reload as failure, not a successful scheduler acknowledgement", () => {
     expect(
       terminalReloadEvents([

@@ -17,3 +17,11 @@ export const canReverseConfirmation = (decision: string | null) => decision === 
 /** Cancel is offered only on a chart-review (Tier 2) request still waiting for notes. */
 export const canCancelTier2 = (run: { tier: number; status: string }) =>
   run.tier === 2 && run.status === "awaiting_notes";
+
+export function reportsReadyForRelease(r: {
+  run_id: string;
+  still_held: boolean;
+  released_runs?: string[];
+}) {
+  return [...new Set([...(r.still_held ? [] : [r.run_id]), ...(r.released_runs ?? [])])];
+}
