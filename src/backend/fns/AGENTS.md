@@ -1,5 +1,5 @@
 # Backend functions rules
-- Authorization appeal facts come only from a validated practice choice and deterministic template; PDFs preserve line breaks and existing Unicode fonts. Why: AI wording and PDF sanitization must not invent facts or join business-letter fields.
+- Payer appeal letters use deterministic templates and validated authorization choices; PDF envelopes use verified claim data and ephemeral, payer-bound correspondence details with bundled Unicode fonts and plain pagination. Why: AI must not invent facts, contact entries must not cross payers, and printed letters belong to the practice.
 
 - LEIE diagnostics emit fixed stages, reload UUID, sanitized MIME/status, numeric counters and bounded record/column/reason codes (R includes header, F is one-based column, F0 is column count) within the existing 61-character failure limit; never persist raw values. Activation and staging remain unchanged. Why: diagnose refusals without logging rows or upstream exceptions.
 - LEIE parsing requires the exact ordered OIG header and valid CSV rows; business-only rows are counted separately, never silently dropped as malformed people. Why: incomplete source parsing must fail before staging; atomic count/delta activation changes require separately approved SQL.
