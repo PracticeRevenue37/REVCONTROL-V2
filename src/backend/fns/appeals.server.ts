@@ -60,21 +60,34 @@ export async function letterPdf(_title: string, body: string): Promise<Uint8Arra
     bold = await pdf.embedFont(bytes(heavy), { subset: true, features: { liga: false } });
   const rows = body.replace(/\r\n?/g, "\n").replace(/\t/g, " ").split("\n");
   const chars = new Set(font.getCharacterSet());
-  if ([...rows.join("")].some(c => !chars.has(c.codePointAt(0) ?? 0)))
+  if ([...rows.join("")].some((c) => !chars.has(c.codePointAt(0) ?? 0)))
     throw new Error("APPEAL_PDF_UNSUPPORTED_CHARACTER");
-  const width = 504, size = 10.5, gap = 15, bottom = 76;
-  let page = pdf.addPage([612, 792]), y = 738;
-  const newPage = () => { page = pdf.addPage([612, 792]); y = 738; };
+  const width = 504,
+    size = 10.5,
+    gap = 15,
+    bottom = 76;
+  let page = pdf.addPage([612, 792]),
+    y = 738;
+  const newPage = () => {
+    page = pdf.addPage([612, 792]);
+    y = 738;
+  };
   const wrap = (row: string, f = font, sz = size) => {
-    const result: string[] = []; let line = "";
+    const result: string[] = [];
+    let line = "";
     for (const word of row.split(/ +/)) {
       if (!word) continue;
-      if (line && f.widthOfTextAtSize(`${line} ${word}`, sz) > width) { result.push(line); line = ""; }
+      if (line && f.widthOfTextAtSize(`${line} ${word}`, sz) > width) {
+        result.push(line);
+        line = "";
+      }
       // Split exceptionally long unbroken values instead of printing outside the margin.
       for (const char of [...word]) {
         const next = line ? line + char : char;
-        if (f.widthOfTextAtSize(next, sz) > width) { result.push(line); line = char; }
-        else line = next;
+        if (f.widthOfTextAtSize(next, sz) > width) {
+          result.push(line);
+          line = char;
+        } else line = next;
       }
       line += " ";
     }
@@ -82,23 +95,34 @@ export async function letterPdf(_title: string, body: string): Promise<Uint8Arra
     return result;
   };
   for (const [i, row] of rows.entries()) {
-    if (!row.trim()) { y -= 6; continue; }
+    if (!row.trim()) {
+      y -= 6;
+      continue;
+    }
     const f = i === 0 || row.startsWith("Re:") ? bold : font;
     const sz = i === 0 ? 14 : size;
     if (row.trim() === "Sincerely,") {
-      const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
+      const height = rows
+        .slice(i)
+        .reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
       if (height <= 662 && y - height < bottom) newPage();
     }
     for (const line of wrap(row, f, sz)) {
       if (y < bottom) newPage();
-      page.drawText(line, { x: 54, y, size: sz, font: f, color: rgb(0,0,0) });
+      page.drawText(line, { x: 54, y, size: sz, font: f, color: rgb(0, 0, 0) });
       y -= i === 0 ? 20 : gap;
     }
   }
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     const text = `Page ${i + 1} of ${pages.length}`;
-    p.drawText(text, { x: (612 - font.widthOfTextAtSize(text,7))/2, y: 36, size: 7, font, color: rgb(0,0,0) });
+    p.drawText(text, {
+      x: (612 - font.widthOfTextAtSize(text, 7)) / 2,
+      y: 36,
+      size: 7,
+      font,
+      color: rgb(0, 0, 0),
+    });
   });
   pdf.setTitle("Practice appeal letter");
   return pdf.save();
@@ -145,7 +169,9 @@ export async function handleAppeals(request: Request): Promise<Response> {
     const template = deadlineSafeLetter(documentReferenceSafeLetter(base), s.appeal_deadline);
     let text = template;
     const ai = false;
-    const note = body.use_ai ? "AI wording is unavailable for payer letters; the confirmed standard template was used." : undefined;
+    const note = body.use_ai
+      ? "AI wording is unavailable for payer letters; the confirmed standard template was used."
+      : undefined;
     text = deadlineSafeLetter(text, s.appeal_deadline);
     const problems = verifyLetter(text, fillLetter(text, s), s);
     if (problems.length) return reply({ error: `The letter was rejected: ${problems[0]}` }, 422);
@@ -232,15 +258,25 @@ export async function handleAppeals(request: Request): Promise<Response> {
         );
       const contact = body.correspondence?.[id];
       if (!correspondenceValid(contact) || contact.payer !== s.payer)
-        return reply({ error: "Confirm the practice contact details, letter date and address for this payer." }, 400);
-      try {
-        files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] = await letterPdf(
-          "Practice appeal letter", practiceLetter(safeText, s, contact),
+        return reply(
+          {
+            error: "Confirm the practice contact details, letter date and address for this payer.",
+          },
+          400,
         );
+      try {
+        files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] =
+          await letterPdf("Practice appeal letter", practiceLetter(safeText, s, contact));
       } catch (e) {
-        return reply({ error: e instanceof Error && e.message === "APPEAL_PDF_UNSUPPORTED_CHARACTER"
-          ? "A letter character cannot be printed. Check the correspondence details."
-          : "This letter cannot use the business-letter layout. Regenerate it before downloading." }, 422);
+        return reply(
+          {
+            error:
+              e instanceof Error && e.message === "APPEAL_PDF_UNSUPPORTED_CHARACTER"
+                ? "A letter character cannot be printed. Check the correspondence details."
+                : "This letter cannot use the business-letter layout. Regenerate it before downloading.",
+          },
+          422,
+        );
       }
       const logged = await supabaseAdmin.from("audit_log").insert({
         actor_id: auth.user.id,
