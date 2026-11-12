@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderEmail, EMAIL_TEMPLATES } from "../src/lib/email-templates";
 
-const sql = readFileSync("supabase-source/migrations/0029_soft_launch_uploads.sql", "utf8");
+const sql = readFileSync("supabase-source/migrations/0028_soft_launch_uploads.sql", "utf8");
 
 describe("soft launch", () => {
   it("uploads default to closed unless the setting is exactly true", () => {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 const sql = readFileSync(
-  "supabase-source/migrations/0123_tier2_ai_health_gate_and_note_unavailable_log.sql",
+  "supabase-source/migrations/0122_tier2_ai_health_gate_and_note_unavailable_log.sql",
   "utf8",
 );
 describe("Tier 2 server rules", () => {
