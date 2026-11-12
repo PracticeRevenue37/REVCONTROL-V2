@@ -1,7 +1,10 @@
 // Email delivery providers (PRD 14.3). Server-only.
 // EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail"
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import regularFont from "./fonts/baa-regular";
+import boldFont from "./fonts/baa-bold";
 import { baaText } from "@/data/baa";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
@@ -192,13 +195,6 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
   }
 }
 
-const ascii = (s: string) =>
-  s
-    .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/[–—]/g, "-")
-    .replace(/[^\x20-\x7E]/g, " ");
-
 /** Sensitive signed agreement copy for authenticated portal downloads only; never email it. */
 export async function baaPdf(sig: {
   practice: string;
@@ -220,8 +216,10 @@ export async function baaPdf(sig: {
 }): Promise<string> {
   const text = baaText(sig.version);
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica),
-    bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  pdf.registerFontkit(fontkit);
+  const decodeFont = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const font = await pdf.embedFont(decodeFont(regularFont), { subset: true, features: { liga: false } }),
+    bold = await pdf.embedFont(decodeFont(boldFont), { subset: true, features: { liga: false } });
   const W = 612,
     H = 792,
     M = 54,
@@ -230,6 +228,9 @@ export async function baaPdf(sig: {
   let page = pdf.addPage([W, H]),
     y = H - M;
   const line = (t: string, f = font, s = size) => {
+    // Fail closed instead of silently substituting an unsupported signer character.
+    if ([...t].some((c) => !f.getCharacterSet().includes(c.codePointAt(0) ?? 0)))
+      throw new Error("BAA_PDF_UNSUPPORTED_CHARACTER");
     if (y < M) {
       page = pdf.addPage([W, H]);
       y = H - M;
@@ -239,7 +240,7 @@ export async function baaPdf(sig: {
   };
   const para = (t: string, f = font) => {
     let cur = "";
-    for (const w of ascii(t).split(/\s+/)) {
+    for (const w of t.split(/\s+/)) {
       const next = cur ? `${cur} ${w}` : w;
       if (f.widthOfTextAtSize(next, size) > W - 2 * M) {
         line(cur, f);
@@ -249,7 +250,7 @@ export async function baaPdf(sig: {
     if (cur) line(cur, f);
     y -= 6;
   };
-  line(ascii(text.title), bold, 14);
+  para(text.title, bold);
   if (text.date) para(text.date);
   para(`Practice: ${sig.practice}`);
   for (const [h, body] of text.sections) {

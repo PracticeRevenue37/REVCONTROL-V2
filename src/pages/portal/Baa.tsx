@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
 import { dateTime } from "@/lib/format";
 import { baaText } from "@/data/baa";
+import { normalizeBaaSignature } from "@/lib/baa-signature";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
 type Signed = {
@@ -88,8 +89,10 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const [npiTin, setNpiTin] = useState("");
   const [signature, setSignature] = useState("");
   useEffect(() => {
-    if (org.data?.name) setEntity((v) => v || org.data!.name!);
-    if (org.data?.group_npi) setNpiTin((v) => v || org.data!.group_npi!);
+    const practiceName = org.data?.name;
+    const groupNpi = org.data?.group_npi;
+    if (practiceName) setEntity((v) => v || practiceName);
+    if (groupNpi) setNpiTin((v) => v || groupNpi);
   }, [org.data]);
   const [name, setName] = useState(ctx?.full_name ?? "");
   const [title, setTitle] = useState("");
@@ -151,7 +154,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         ? "Enter a 10-digit NPI or 9-digit Tax ID"
         : !name.trim() || !title.trim()
           ? "Enter your name and title"
-          : signature.trim() !== `/s/ ${name.trim()}`
+          : !normalizeBaaSignature(signature, name)
             ? `Type your signature as /s/ ${name.trim()}`
             : !agree
               ? "Tick the agreement box"

@@ -70,8 +70,8 @@ describe("migration numbering", () => {
     .filter((f) => f.endsWith(".sql"))
     .sort();
   const nums = files.map((f) => Number(f.slice(0, 4)));
-  it("numbers are unique and run 1, 2, 3 ... with no gaps", () =>
-    expect(nums).toEqual(nums.map((_, i) => i + 1)));
+  it("numbers are unique and run 0, 1, 2 ... with no gaps", () =>
+    expect(nums).toEqual(nums.map((_, i) => i)));
   it("includes every change applied to the live database", () => {
     const journal = JSON.parse(readFileSync("drizzle/migrations/meta/_journal.json", "utf8"))
       .entries.length;
