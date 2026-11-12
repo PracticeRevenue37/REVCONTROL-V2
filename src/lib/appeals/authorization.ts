@@ -22,7 +22,7 @@ const statements: Record<AuthorizationBasis, string> = {
 
 export function authorizationTemplate(basis: AuthorizationBasis) {
   return TEMPLATES.authorization.replace(
-    /The enclosed records show[\s\S]*?with this authorization on file\./,
+    'We request reconsideration of the authorization denial. Please advise what authorization information is required to review this claim.',
     statements[basis],
   );
 }

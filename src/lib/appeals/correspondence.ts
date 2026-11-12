@@ -1,0 +1,28 @@
+import { fillLetter, usDate, type LetterData } from './letters';
+
+export type Correspondence = {
+  practice_address: string;
+  practice_phone: string;
+  payer_address: string;
+  letter_date: string;
+  payer: string;
+};
+
+export function correspondenceValid(v: unknown): v is Correspondence {
+  if (!v || typeof v !== 'object') return false;
+  const d = v as Partial<Correspondence>;
+  const address = (s: unknown) => typeof s === 'string' && s.trim().length > 0 && s.length <= 600 && s.split(/\r?\n/).length <= 6 && !/[\x00-\x08\x0b-\x1f\x7f{}]/.test(s);
+  return address(d.practice_address) && address(d.payer_address) &&
+    typeof d.practice_phone === 'string' && d.practice_phone.length <= 40 && /^[+()\d .x-]+$/.test(d.practice_phone) && (d.practice_phone.match(/\d/g)?.length ?? 0) >= 7 &&
+    typeof d.payer === 'string' && d.payer.trim().length > 0 && d.payer.length <= 300 && !/[\x00-\x1f\x7f{}]/.test(d.payer) &&
+    typeof d.letter_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.letter_date) && Number.isFinite(Date.parse(d.letter_date)) && new Date(d.letter_date).toISOString().slice(0,10) === d.letter_date;
+}
+
+/** The envelope comes from verified claim data and confirmed contact details, never saved/AI prose. */
+export function practiceLetter(text: string, d: LetterData, c: Correspondence): string {
+  const start = text.indexOf('To whom it may concern,');
+  const end = text.lastIndexOf('Sincerely,');
+  if (start < 0 || end <= start) throw new Error('APPEAL_LETTER_LAYOUT_INVALID');
+  const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nProcedure: {{CPT}} {{MODIFIERS}} — units {{UNITS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}`;
+  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || 'Not on file'}\n\n${usDate(c.letter_date)}\n\nTo: ${d.payer}\nAppeals Department\n${c.payer_address.trim()}\n\nRe: Request for reconsideration\n${fillLetter(details, d)}\n\n${fillLetter(text.slice(start, end).trim(), d)}\n\nSincerely,\n\n${d.provider || 'Authorized practice representative'}\nNPI: ${d.provider_npi || 'Not on file'}\non behalf of ${d.practice}`;
+}
