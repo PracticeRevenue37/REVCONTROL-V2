@@ -1,5 +1,7 @@
 -- REVIEW ONLY. Disable new signing UI/handler first. Keep signed records/PDFs.
 -- Refresh exact owner/grant/function captures immediately before application.
+-- Also restore sign_baa from its fresh application-time capture; the review-time
+-- snapshot is sign_baa.before-review.sql (do not assume it remains current).
 DROP TRIGGER files_baa_current ON public.files;
 DROP TRIGGER baa_acceptance_complete ON public.baa_agreements;
 CREATE OR REPLACE FUNCTION public.has_signed_baa() RETURNS boolean
