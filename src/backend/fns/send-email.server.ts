@@ -57,8 +57,8 @@ async function baaAttachment(
     throw new BaaPdfError("BAA_AGREEMENT_MISSING");
   const { data: a, error } = await db
     .from("baa_agreements")
-    .eq("id", orgId)
     .select("id,pdf_path,signed_at")
+    .eq("org_id", orgId)
     .eq("id", agreementId)
     .maybeSingle();
   if (error) throw new BaaPdfError("BAA_PDF_READ_FAILED");
