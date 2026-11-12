@@ -1,10 +1,11 @@
 // Email delivery providers (PRD 14.3). Server-only.
 // EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail"
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import regularFont from "./fonts/baa-regular";
 import boldFont from "./fonts/baa-bold";
+import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
@@ -195,7 +196,7 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
   }
 }
 
-/** Sensitive signed agreement copy for authenticated portal downloads only; never email it. */
+/** Render new agreements only; retained signed PDF bytes are verified, never regenerated. */
 export async function baaPdf(sig: {
   practice: string;
   signer: string;
@@ -226,19 +227,34 @@ export async function baaPdf(sig: {
   const W = 612,
     H = 792,
     M = 54,
-    size = 10,
-    lh = 14;
+    size = 10.5,
+    lh = 15;
+  const ink = rgb(0.067, 0.067, 0.067),
+    cream = rgb(0.969, 0.949, 0.91),
+    muted = rgb(0.357, 0.4, 0.463);
+  const footerTop = 76;
   let page = pdf.addPage([W, H]),
+    y = H - 142;
+  page.drawRectangle({ x: 0, y: H - 106, width: W, height: 106, color: ink });
+  const logo = await pdf.embedPng(decodeFont(logoBytes));
+  page.drawImage(logo, { x: M, y: H - 51, width: 170, height: (170 * logo.height) / logo.width });
+  page.drawText("by UControl Billing · Revenue Cycle Management", {
+    x: M,
+    y: H - 75,
+    size: 10,
+    font,
+    color: cream,
+  });
+  const newPage = () => {
+    page = pdf.addPage([W, H]);
     y = H - M;
+  };
   const line = (t: string, f = font, s = size) => {
     // Fail closed instead of silently substituting an unsupported signer character.
     if ([...t].some((c) => !f.getCharacterSet().includes(c.codePointAt(0) ?? 0)))
       throw new Error("BAA_PDF_UNSUPPORTED_CHARACTER");
-    if (y < M) {
-      page = pdf.addPage([W, H]);
-      y = H - M;
-    }
-    page.drawText(t, { x: M, y, size: s, font: f });
+    if (y < footerTop) newPage();
+    page.drawText(t, { x: M, y, size: s, font: f, color: ink });
     y -= s === size ? lh : s + 6;
   };
   const para = (t: string, f = font, s = size) => {
@@ -257,6 +273,7 @@ export async function baaPdf(sig: {
   if (text.date) para(text.date);
   para(`Practice: ${sig.practice}`);
   for (const [h, body] of text.sections) {
+    if (y < footerTop + 5 * lh) newPage();
     para(h, bold);
     for (const p of body.split("\n")) para(p);
   }
@@ -276,6 +293,7 @@ export async function baaPdf(sig: {
       "{{acceptance_ip}}": sig.ip ?? "",
     };
     y -= 6;
+    if (y < footerTop + 5 * lh) newPage();
     para("Signatures", bold);
     for (const [label, ba, ce] of text.signatureRows) {
       para(`${label} - Business Associate: ${ba}`);
@@ -283,10 +301,7 @@ export async function baaPdf(sig: {
     }
   }
   y -= 10;
-  if (y < M + 3 * lh) {
-    page = pdf.addPage([W, H]);
-    y = H - M;
-  }
+  if (y < footerTop + 5 * lh) newPage();
   para("Signature record", bold);
   para(`Signed by: ${sig.signer}${sig.title ? `, ${sig.title}` : ""}`);
   para(`BAA version: ${sig.version}`);
@@ -310,6 +325,39 @@ export async function baaPdf(sig: {
     `This agreement was signed electronically through the REVLENS portal by UControl Billing.${sig.agreementId ? ` Agreement ID: ${sig.agreementId}` : ""}`,
   );
   para("This document contains no patient information.");
+  const pages = pdf.getPages();
+  for (const [i, p] of pages.entries()) {
+    p.drawLine({ start: { x: M, y: 61 }, end: { x: W - M, y: 61 }, thickness: 0.5, color: cream });
+    p.drawText("REVLENS by UControl Billing · Revenue Cycle Management", {
+      x: M,
+      y: 49,
+      size: 7,
+      font,
+      color: muted,
+    });
+    p.drawText("support@ucontrolbilling.com · ucontrolbilling.com", {
+      x: M,
+      y: 37,
+      size: 7,
+      font,
+      color: muted,
+    });
+    p.drawText(`BAA ${sig.version} · Agreement ID: ${sig.agreementId ?? "Not recorded"}`, {
+      x: M,
+      y: 25,
+      size: 7,
+      font,
+      color: muted,
+    });
+    const counter = `Page ${i + 1} of ${pages.length}`;
+    p.drawText(counter, {
+      x: W - M - font.widthOfTextAtSize(counter, 7),
+      y: 49,
+      size: 7,
+      font,
+      color: muted,
+    });
+  }
   const bytes = await pdf.save();
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
