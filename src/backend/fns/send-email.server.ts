@@ -25,6 +25,7 @@ type Outbox = {
 
 import { renderEmail } from "@/lib/email-templates";
 import { ENTERPRISE_AVAILABLE, validatedBrand, type PartnerBrand } from "@/lib/enterprise";
+import { BaaPdfError, storedBaaPdf } from "./baa-pdf.server";
 
 export function render(
   t: Outbox,
@@ -51,36 +52,23 @@ async function baaAttachment(
   orgId: string | null | undefined,
   agreementId?: unknown,
 ) {
-  if (!orgId) return undefined;
-  let q = db
+  if (!orgId || typeof agreementId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agreementId))
+    throw new BaaPdfError("BAA_AGREEMENT_MISSING");
+  const { data: a, error } = await db
     .from("baa_agreements")
-    .select("id,baa_version,signer_name,signer_title,signed_ip,signed_at")
-    .eq("org_id", orgId);
-  // The queued agreement, so a re-acceptance never attaches an older version.
-  q =
-    typeof agreementId === "string"
-      ? q.eq("id", agreementId)
-      : q.order("signed_at", { ascending: false }).limit(1);
-  const { data: a } = await q.maybeSingle();
-  if (!a) return undefined;
-  const { data: org } = await db
-    .from("organizations")
-    .select("name,timezone")
     .eq("id", orgId)
+    .select("id,pdf_path,signed_at")
+    .eq("id", agreementId)
     .maybeSingle();
-  const { baaPdf } = await import("./email-delivery.server");
-  const { acceptanceDetails } = await import("./baa-download.server");
-  const content = await baaPdf({
-    details: await acceptanceDetails(db, a.id, a.baa_version),
-    practice: org?.name ?? "Practice",
-    signer: a.signer_name,
-    title: a.signer_title,
-    version: a.baa_version,
-    signedAt: a.signed_at,
-    ip: a.signed_ip ? String(a.signed_ip) : null,
-    agreementId: a.id,
-    timezone: org?.timezone ?? null,
-  });
+  if (error) throw new BaaPdfError("BAA_PDF_READ_FAILED");
+  if (!a || a.id !== agreementId || !a.signed_at)
+    throw new BaaPdfError("BAA_AGREEMENT_MISSING");
+  if (!a.pdf_path) throw new BaaPdfError("BAA_PDF_LOAD_FAILED");
+  const bytes = await storedBaaPdf(db, orgId, agreementId, a.pdf_path);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const content = btoa(binary);
   return [{ filename: "Signed-BAA.pdf", contentBase64: content, contentType: "application/pdf" }];
 }
 
@@ -131,8 +119,22 @@ export async function processOutbox(db: SupabaseClient) {
     if (row.template === "baa_signed") {
       try {
         attachments = await baaAttachment(db, row.org_id, (row.data as { agreement_id?: unknown } | null)?.agreement_id);
-      } catch {
-        log(row.id, row.template, "BAA_PDF_FAILED");
+      } catch (error) {
+        const code = error instanceof BaaPdfError ? error.message : "BAA_PDF_READ_FAILED";
+        const failed = await db.from("email_outbox")
+          .update({ status: "failed", attempts: row.attempts + 1, error: code }).eq("id", row.id);
+        log(row.id, row.template, failed.error ? "BAA_FAILURE_RECORD_FAILED" : code);
+        try {
+          const { sendAlert } = await import("./_shared/alerts.server");
+          const alerted = await sendAlert(db, "email_delivery_low",
+            `BAA email ${row.id} was not sent: ${code}. Verify the stored signed PDF before retrying.`,
+            `baa-pdf:${row.id}`);
+          if (alerted === "failed") log(row.id, row.template, "BAA_ALERT_FAILED");
+        } catch {
+          log(row.id, row.template, "BAA_ALERT_FAILED");
+        }
+        out.failed++;
+        continue;
       }
     }
     const r = await deliver({

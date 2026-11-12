@@ -3,6 +3,7 @@ import { baaPdf } from "./email-delivery.server";
 import { OPEN_LINK_SECONDS } from "@/lib/file-security";
 import { BAA_20261110_TEXT_SHA256, BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -42,7 +43,7 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   const reader = isAdmin ? supabaseAdmin : auth.db;
   let q = reader
     .from("baa_agreements")
-    .select("id,org_id,signer_id,signer_name,signer_title,baa_version,signed_at,signed_ip")
+    .select("id,org_id,signer_id,signer_name,signer_title,baa_version,signed_at,signed_ip,pdf_path")
     .eq("org_id", orgId);
   q = agreementId ? q.eq("id", agreementId) : q.order("signed_at", { ascending: false }).limit(1);
   const { data: agreement, error } = await q.maybeSingle();
@@ -60,6 +61,12 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   const bucket = await supabaseAdmin.storage.getBucket("uploads");
   if (bucket.error || !bucket.data || bucket.data.public !== false)
     return reply({ error: "Download unavailable." }, 503);
+  const path = `${orgId}/baa/${agreement.id}.pdf`;
+  const storage = supabaseAdmin.storage.from("uploads");
+  try {
+  if (agreement.pdf_path) {
+    await storedBaaPdf(supabaseAdmin, orgId, agreement.id, agreement.pdf_path);
+  } else {
   const base64 = await baaPdf({
     details: await acceptanceDetails(supabaseAdmin, agreement.id, agreement.baa_version),
     practice: org.name,
@@ -72,18 +79,26 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     timezone: (org as { timezone?: string | null }).timezone ?? null,
   });
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const path = `${orgId}/baa/${agreement.id}.pdf`;
-  const storage = supabaseAdmin.storage.from("uploads");
+  const hash = await pdfHash(bytes);
   const uploaded = await storage.upload(path, bytes, {
     contentType: "application/pdf",
-    upsert: true,
+    upsert: false,
   });
   if (uploaded.error) return reply({ error: "Download unavailable." }, 503);
+  const snapshot = await supabaseAdmin.from("baa_acceptance_details")
+    .update({ pdf_sha256: hash }).eq("agreement_id", agreement.id)
+    .is("pdf_sha256", null).select("agreement_id").maybeSingle();
+  if (snapshot.error || !snapshot.data)
+    return reply({ error: "Download unavailable." }, 503);
   const recorded = await supabaseAdmin.rpc("baa_record_pdf", {
     p_agreement: agreement.id,
     p_path: path,
   });
   if (recorded.error) return reply({ error: "Download unavailable." }, 503);
+  }
+  } catch {
+    return reply({ error: "Download unavailable." }, 503);
+  }
   if (action === "store") return reply({ ok: true, stored: true });
   const logged = await supabaseAdmin.from("audit_log").insert({
     actor_id: auth.user.id,
