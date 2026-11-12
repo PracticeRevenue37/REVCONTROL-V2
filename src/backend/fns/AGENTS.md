@@ -1,6 +1,6 @@
 # Backend functions rules
 
-- LEIE diagnostics emit only fixed stages, reload UUID, sanitized MIME/status, numeric byte/row counters and allowlisted failure codes; activation and staging remain unchanged. Why: reference failures must be diagnosable without logging rows or upstream exceptions.
+- LEIE diagnostics emit fixed stages, reload UUID, sanitized MIME/status, numeric counters and bounded record/column/reason codes (R includes header, F is one-based column, F0 is column count) within the existing 61-character failure limit; never persist raw values. Activation and staging remain unchanged. Why: diagnose refusals without logging rows or upstream exceptions.
 - LEIE parsing requires the exact ordered OIG header and valid CSV rows; business-only rows are counted separately, never silently dropped as malformed people. Why: incomplete source parsing must fail before staging; atomic count/delta activation changes require separately approved SQL.
 
 - Saved mapping reuse resolves report type first and scopes PM-normalized candidates to practice/global mappings; PM lookup errors fail closed and only unknown PM allows header-only fallback. Why: identical layouts across PM systems must not reuse incompatible mappings.
