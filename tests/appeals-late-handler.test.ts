@@ -67,6 +67,7 @@ it("blocks download of a legacy mixed authorization letter before writing a down
 });
 
 it("PDF retains Unicode and separates CRLF fields into distinct text positions", async () => {
+  vi.useRealTimers();
   const bytes = await letterPdf("Synthetic", "Practice\r\nGroup NPI: 1234567893\r\n\r\nTo: Test Payer\r\n\r\n§ Evidence — confirmed\r\n\r\nSincerely,\r\nDr Test\r\non behalf of Practice");
   const proxy = await (await import("unpdf")).getDocumentProxy(bytes);
   const page = await proxy.getPage(1);
@@ -106,6 +107,7 @@ it.each([
 });
 
 it.each([1, 2])("downloads %s saved late letter(s) without rewriting stored letters", async count => {
+  vi.useRealTimers();
   const response = await handleAppeals(request({ action: "download", appeal_ids: Array(count).fill(id) }));
   expect(response.status).toBe(200);
   const result = await response.json();
