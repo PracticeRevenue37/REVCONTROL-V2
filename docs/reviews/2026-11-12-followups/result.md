@@ -1,0 +1,37 @@
+# Read-only follow-ups / safe repository repair — 12 November2026
+
+No database changes, flags, SQL execution, audit, reload, activation or publication. Uploads OFF. Only source mirror/test runner configuration and review documents changed.
+
+## 1 Recovery events22/23
+Both new events: type/source `deadline`, identified→not_pursued, created_at (actual column changed_at)2026-11-11 00:17:05.025976UTC; actorNULL, system rather than user role. Installed recovery_skip_past_deadline() emits exactly this transition/source; hourly daily-jobs calls it, rcm-hourly runs minute17. This supports automatic deadline sweep, not owner/manual action. No audit_log entry at00:16–00:19; exact historical HTTP invocation/job ID unavailable, attribution to job is inferred from code and schedule, not fabricated transaction proof. Neither event is a payment. No patient details read.
+
+## 2 Non-line identity
+18 non-line items:12 NCCI with provider/NPI;6 aged-A/R with no provider/NPI. Installed engine_ar creates practice-wide over120-day aggregate, not provider finding. Thus six are repeated practice-wide assessments, not six anonymous providers. Propose practice+engine+category+literal practice-wide identity for aged_ar; provider-specific rows use stable provider UUID, never normalized name. Missing NPI cannot match a new row by same name; missing provider-specific UUID refuses. Helper SQL/undo in non-line-key.*. Full sync/provenance/financial reset remains pending, not an applied merge or confirmed799/$14,250 projection. No title/hash/amount-only merge; actual repeat history/events must be retained. Exclusion same-name/no-NPI safeguard unchanged.
+
+## 3 Unreviewed matches
+Maria Gonzalez (synthetic staff, NPI absent): SAM possible_match checkedNov10 12:59:21.979814UTC; LEIE possible_match checked12:59:22.632053UTC. Review: admin sign-in +two-step → menu→Review queue (`/admin/exclusions`)→Summit→Maria source cards→verify list identity/state/evidence→record reason→Different person or Confirm match as evidence supports. Do not automatically clear based on name alone. Two sources need review; report release only if all holds clear. No list-record sensitive fields or staff DOB read.
+
+## 4 Summit835
+Only retained file record: remittance_835.txt, uploaded2026-11-10 11:37:49.652982UTC, statusparsed (active), hash4f074e1c. No deleted835 records exist in files; historical hard-deleted names cannot be enumerated from this table. Identical reupload remains blocked by that row.
+
+App Uploads trash icon invokes archive_uploaded_file after safe_file_archival gate, typed exact filename, reason and step-up. Current flag row absent (OFF) and archive_uploaded_file not installed: removal is PAUSED. Therefore there is NO functioning safe app removal today. Do not use legacy delete or SQL deletes; financial/archive implementation must be approved first. Future approved flow: Uploads→remittance_835.txt→Remove file→type filename→reason→fresh verification; ensure active-hash exclusion is paired server-side. BAA re-acceptance alone won't fix duplicate gate or reopen uploads. Existing payment records remain preserved.
+
+## 5 Retention
+Full proposed.sql and exact undo copied here. Only key changes retention.days_after_release→retention.prospect_days; other clock/holds/ACL preserved. Service-only selector,90 fallback. Canonical screen setting90; old key absent, fallback90. SELECT-only same predicates at fixed2026-11-12 09:42UTC for each setting name: due prospects0, files0, chart_notes0 for BOTH. No purge or write/function impersonation. purge() remains held. Old selector md5 d531537464150bee27839a6b9d410247 unchanged. Detailed SELECT predicate/source in previous status folder; counts-only output given.
+
+## 6 Cron unsupported step / safe failure / alerts
+The unsupported step is conversion of managed job6 to SQL-only `SELECT call_app_job('monitoring-monthly')` using available structured tools. Updating its target is supported, but keeps its managed bearer; private cron route verifies a DIFFERENT credential. Do not hand-author HTTP schedule SQL. Deleting job is supported via structured delete; conversion recreation requested is not available here.
+
+Removing/publishing away /api/public/jobs/monitoring-monthly makes its still-active schedule receive404; no monitoring business action occurs. Rotating app_private.cron_config affects only PRIVATE cron token, not the managed credential; rotation alone does NOT disable this managed job. Source removal without publishing changes nothing live. Other private jobs read current token dynamically.
+
+Would that monthly failure alert? **No verified automatic application alert**:404 never enters handler/runMonthlyMonitoring; alerts.server checks failed audit jobs, stale queue, email, security, reference/AI, not missing monthly cron callbacks. Handler500 logs MONITORING_JOB_FAILED, not guaranteed email alert. Schedule delivery failure may be retained by hosting, but no alert subscription verified. Don't leave silent404 as monitoring solution; pause/delete orphan job or separately approve count-only missed-month alert/backstop. No schedule/route/token changes made.
+
+## 7 Two failures, one missing mirror; tests
+Not two migrations: failures were migration-mirror-and-appeals-export.test.ts (count equality) and phase1-fixes.test.ts (journal coverage). Both caused by missing source0151_chart_review_ai_manual_fallback.sql for already-applied drizzle0150_chart_review_ai_manual_fallback.sql. Added exact byte-identical COPY only. 0149 qa_promotion_guard mirror0150 already present. No journal, drizzle files, database or migration runner touched.151/151 mirrors now byte-identical. Source folder is not an automatic live migration input; disposable CI intentionally replays into a NEW local test database, never production.
+
+Added vitest.config.ts excludes exactly3 Bun-only files; CI Bun command includes engine_golden with its existing staging gates. Vitest142files:907PASS/14SKIP/0FAIL; Bun6PASS/5SKIP/0FAIL; Python6PASS. Combined919PASS/19SKIP/0FAIL. Golden5 remain skipped: no separately configured staging credentials/target; no live substitution. Preview buildOK09:44:53UTC. Architecture note could not be added to rootAGENTS due existing10240byte budget; no user-authored notes condensed.
+
+## 8 Idle/export proposedSQL
+Full idle-timeout.proposed.sql and owner-mfa.proposed.sql saved here unchanged/unapplied, exact existing-function undo + additive retirement undo included. Server idle15minutes staff/60 practice, absolute12h unchanged; activity server timestamp, signed same session, no expired revival. Paired event-only reporter needed; no backgroundpoll renewal. No complete accepted rollout/backfill.
+
+Owner without two-step, proposed behavior: protected export stops before data/link generation; show “Set up two-step verification to export” with existing setup screen, cancel remains available. Enrolled owner gets authenticator prompt; password-only proof insufficient; then retry export. Normal owner sign-in remains optional-MFA. CURRENT behavior still accepts password step-up on some exports and cachedRecovery/quality lacks uniform gating. Helper alone doesn't enforce all exports; server callers/DTO paths must be paired, as previous security-plan.md describes. Appeals permissions remain staff-only; no owner privilege expansion. Already-visible downloaded data cannot be revoked or browser printing prevented. No authentication settings or exports changed.
