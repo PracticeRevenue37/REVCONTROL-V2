@@ -6359,6 +6359,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_save_feature_flag_reviewed: {
+        Args: {
+          p_allow: string[]
+          p_enabled: boolean
+          p_flag: string
+          p_reason: string
+          p_rollout: number
+        }
+        Returns: undefined
+      }
       admin_save_fix_template: {
         Args: { p_category: string; p_engine: string; p_text: string }
         Returns: undefined
