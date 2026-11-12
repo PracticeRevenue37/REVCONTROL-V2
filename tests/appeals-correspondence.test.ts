@@ -82,7 +82,9 @@ it.each([
 ])("names only the explicitly accompanying document: %s", (text, document) => {
   const result = practiceLetter(text, data, contact);
   expect(result.split("Enclosure: ").slice(1)).toEqual([document]);
-  expect(result.indexOf("Enclosure:")).toBeGreaterThan(result.indexOf("on behalf of Synthetic Practice"));
+  expect(result.indexOf("Enclosure:")).toBeGreaterThan(
+    result.indexOf("on behalf of Synthetic Practice"),
+  );
 });
 
 it("omits enclosures when no document is confirmed, even after the deadline", () => {
@@ -100,8 +102,14 @@ it("retains a confirmed enclosure on a late letter without restoring deadline wo
 });
 
 it("does not infer enclosures from claim or correspondence values", () => {
-  const result = practiceLetter(authorizationTemplate("neither"), {
-    ...data, patient_name: "The enclosed chart notes", practice: "Authorization record accompanies this appeal",
-  }, contact);
+  const result = practiceLetter(
+    authorizationTemplate("neither"),
+    {
+      ...data,
+      patient_name: "The enclosed chart notes",
+      practice: "Authorization record accompanies this appeal",
+    },
+    contact,
+  );
   expect(result).not.toContain("Enclosure:");
 });
