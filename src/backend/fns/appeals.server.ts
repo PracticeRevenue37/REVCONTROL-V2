@@ -1,5 +1,5 @@
-import { GATEWAY_MODEL } from "./_shared/ai-models";
-import { authenticatedSecurity, takeRate } from "./_shared/security.server";
+import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { authenticatedSecurity } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import {
   ambiguousAuthorization,
@@ -8,10 +8,8 @@ import {
   isAuthorizationBasis,
 } from "@/lib/appeals/authorization";
 import {
-  checkWording,
   deadlineSafeLetter,
   fillLetter,
-  LETTER_LABELS,
   TEMPLATES,
   verifyLetter,
   type LetterCategory,
@@ -32,58 +30,6 @@ type Source = LetterData & {
   phi_key_id: string | null;
 };
 
-const SYSTEM = `You improve the wording of a medical claim appeal letter. Rules:
-- Keep every {{PLACEHOLDER}} exactly as written, each at least once. Do not invent new placeholders.
-- Do not write any digits, amounts, dates, codes, names or numbers of any kind. All facts come from the placeholders.
-- Keep it professional, concise and factual. Keep the header block and the signature block.
-- Return only the letter text.`;
-
-/** AI sees the template with placeholders only (never claim or patient data). Returns null when AI is off or fails. */
-async function improveWording(
-  template: string,
-  category: LetterCategory,
-  signal: AbortSignal,
-): Promise<{ text: string | null; note?: string }> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey)
-    return { text: null, note: "AI wording is not configured, so the standard template was used." };
-  const { createAnthropic } = await import("@ai-sdk/anthropic");
-  const { streamText } = await import("ai");
-  let runId: string | undefined;
-  const anthropic = createAnthropic({
-    baseURL: "https://ai.gateway.lovable.dev/v1",
-    apiKey,
-    headers: { "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: async (input, init) => {
-      const h = new Headers(init?.headers);
-      if (runId) h.set("X-Lovable-AIG-Run-ID", runId);
-      const res = await fetch(input, { ...init, headers: h });
-      runId ??= res.headers.get("X-Lovable-AIG-Run-ID") ?? undefined;
-      return res;
-    },
-  });
-  try {
-    const result = streamText({
-      model: anthropic(`anthropic/${GATEWAY_MODEL}`),
-      system: SYSTEM,
-      maxRetries: 0,
-      abortSignal: signal,
-      prompt: `Letter type: ${LETTER_LABELS[category]}\n\n${template}`,
-    });
-    return { text: (await result.text).trim() };
-  } catch (e) {
-    const s = (e as { statusCode?: number })?.statusCode;
-    console.error(JSON.stringify({ fn: "appeals", code: "AI_ERROR", status: s ?? null }));
-    return {
-      text: null,
-      note:
-        s === 402
-          ? "AI credits are used up, so the standard template was used."
-          : "AI wording was unavailable, so the standard template was used.",
-    };
-  }
-}
-
 async function source(
   db: Awaited<ReturnType<typeof authenticatedSecurity>> & object,
   id: string,
@@ -102,7 +48,7 @@ async function source(
   return s;
 }
 
-export async function letterPdf(title: string, body: string): Promise<Uint8Array> {
+export async function letterPdf(_title: string, body: string): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const { default: fontkit } = await import("@pdf-lib/fontkit");
   const { default: regular } = await import("./fonts/baa-regular");
@@ -112,59 +58,49 @@ export async function letterPdf(title: string, body: string): Promise<Uint8Array
   const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const font = await pdf.embedFont(bytes(regular), { subset: true, features: { liga: false } }),
     bold = await pdf.embedFont(bytes(heavy), { subset: true, features: { liga: false } });
-  const clean = (t: string) =>
-    t
-      .replace(/\r\n?/g, "\n")
-      .replace(/\t/g, " ")
-      .split("")
-      .filter((c) => c === "\n" || (c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127))
-      .join("");
-  let page = pdf.addPage([612, 792]);
-  let y = 740;
-  page.drawText(clean(title), { x: 56, y, size: 13, font: bold, color: rgb(0.07, 0.07, 0.07) });
-  y -= 26;
-  const paragraphs = clean(body).split("\n");
-  for (const [index, para] of paragraphs.entries()) {
-    if (para.trim() === "Sincerely,") {
-      const signatureHeight = paragraphs
-        .slice(index)
-        .reduce(
-          (h, row) =>
-            h +
-            (row.trim() ? Math.max(1, Math.ceil(font.widthOfTextAtSize(row, 10.5) / 500)) * 15 : 8),
-          0,
-        );
-      if (signatureHeight <= 680 && y - signatureHeight < 60) {
-        page = pdf.addPage([612, 792]);
-        y = 740;
+  const rows = body.replace(/\r\n?/g, "\n").replace(/\t/g, " ").split("\n");
+  const chars = new Set(font.getCharacterSet());
+  if ([...rows.join("")].some(c => !chars.has(c.codePointAt(0) ?? 0)))
+    throw new Error("APPEAL_PDF_UNSUPPORTED_CHARACTER");
+  const width = 504, size = 10.5, gap = 15, bottom = 76;
+  let page = pdf.addPage([612, 792]), y = 738;
+  const newPage = () => { page = pdf.addPage([612, 792]); y = 738; };
+  const wrap = (row: string, f = font, sz = size) => {
+    const result: string[] = []; let line = "";
+    for (const word of row.split(/ +/)) {
+      if (!word) continue;
+      if (line && f.widthOfTextAtSize(`${line} ${word}`, sz) > width) { result.push(line); line = ""; }
+      // Split exceptionally long unbroken values instead of printing outside the margin.
+      for (const char of [...word]) {
+        const next = line ? line + char : char;
+        if (f.widthOfTextAtSize(next, sz) > width) { result.push(line); line = char; }
+        else line = next;
       }
+      line += " ";
     }
-    const words = para.split(" ");
-    let line = "";
-    const flush = () => {
-      if (y < 60) {
-        page = pdf.addPage([612, 792]);
-        y = 740;
-      }
-      page.drawText(line, { x: 56, y, size: 10.5, font });
-      y -= 15;
-      line = "";
-    };
-    if (!para.trim()) {
-      y -= 8;
-      continue;
+    if (line.trim()) result.push(line.trimEnd());
+    return result;
+  };
+  for (const [i, row] of rows.entries()) {
+    if (!row.trim()) { y -= 6; continue; }
+    const f = i === 0 || row.startsWith("Re:") ? bold : font;
+    const sz = i === 0 ? 14 : size;
+    if (row.trim() === "Sincerely,") {
+      const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
+      if (height <= 662 && y - height < bottom) newPage();
     }
-    for (const w of words) {
-      const next = line ? `${line} ${w}` : w;
-      if (font.widthOfTextAtSize(next, 10.5) > 500) {
-        flush();
-        line = w;
-      } else line = next;
+    for (const line of wrap(row, f, sz)) {
+      if (y < bottom) newPage();
+      page.drawText(line, { x: 54, y, size: sz, font: f, color: rgb(0,0,0) });
+      y -= i === 0 ? 20 : gap;
     }
-    if (line) flush();
   }
-  pdf.setTitle("Appeal letter");
-  pdf.setProducer("REVLENS");
+  const pages = pdf.getPages();
+  pages.forEach((p, i) => {
+    const text = `Page ${i + 1} of ${pages.length}`;
+    p.drawText(text, { x: (612 - font.widthOfTextAtSize(text,7))/2, y: 36, size: 7, font, color: rgb(0,0,0) });
+  });
+  pdf.setTitle("Practice appeal letter");
   return pdf.save();
 }
 
@@ -185,6 +121,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
     appeal_ids?: string[];
     use_ai?: boolean;
     authorization_basis?: unknown;
+    correspondence?: Record<string, unknown>;
   } | null;
 
   if (body?.action === "generate") {
@@ -206,24 +143,9 @@ export async function handleAppeals(request: Request): Promise<Response> {
         ? authorizationTemplate(body.authorization_basis)
         : TEMPLATES[s.letter_category];
     const template = deadlineSafeLetter(documentReferenceSafeLetter(base), s.appeal_deadline);
-    let text = template,
-      ai = false,
-      note: string | undefined;
-    if (body.use_ai && s.letter_category !== "authorization") {
-      if (!(await takeRate(`appeal-ai:${auth.user.id}`, 60, 3600)))
-        return reply({ error: "Please try again later." }, 429);
-      const r = await improveWording(template, s.letter_category, request.signal);
-      note = r.note;
-      if (r.text) {
-        const problem = checkWording(template, r.text);
-        if (problem)
-          note = `${problem} The AI version was rejected and the standard template was used.`;
-        else {
-          text = r.text;
-          ai = true;
-        }
-      }
-    }
+    let text = template;
+    const ai = false;
+    const note = body.use_ai ? "AI wording is unavailable for payer letters; the confirmed standard template was used." : undefined;
     text = deadlineSafeLetter(text, s.appeal_deadline);
     const problems = verifyLetter(text, fillLetter(text, s), s);
     if (problems.length) return reply({ error: `The letter was rejected: ${problems[0]}` }, 422);
@@ -308,10 +230,18 @@ export async function handleAppeals(request: Request): Promise<Response> {
           { error: "A letter no longer matches the claim data. Generate it again." },
           422,
         );
-      files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] = await letterPdf(
-        `Appeal - ${LETTER_LABELS[s.letter_category]}`,
-        filled,
-      );
+      const contact = body.correspondence?.[id];
+      if (!correspondenceValid(contact) || contact.payer !== s.payer)
+        return reply({ error: "Confirm the practice contact details, letter date and address for this payer." }, 400);
+      try {
+        files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] = await letterPdf(
+          "Practice appeal letter", practiceLetter(safeText, s, contact),
+        );
+      } catch (e) {
+        return reply({ error: e instanceof Error && e.message === "APPEAL_PDF_UNSUPPORTED_CHARACTER"
+          ? "A letter character cannot be printed. Check the correspondence details."
+          : "This letter cannot use the business-letter layout. Regenerate it before downloading." }, 422);
+      }
       const logged = await supabaseAdmin.from("audit_log").insert({
         actor_id: auth.user.id,
         org_id: s.org_id,
