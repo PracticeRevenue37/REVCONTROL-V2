@@ -202,7 +202,7 @@ it("keeps business rows out of saved parts and the staging-table insert", async 
   const people = JSON.parse(await saved.text()) as { last_name: string }[];
   expect(people).toHaveLength(1000);
   expect(people.every(row => row.last_name.startsWith("SYNTH"))).toBe(true);
-  const insert = vi.fn(async () => ({ error: null }));
+  const insert = vi.fn(async (_rows: { last_name: string }[]) => ({ error: null }));
   const db = {
     rpc: vi.fn(async (fn: string) => ({ data: fn === "ref_reload_claim" ? {
       id, status: "running", version: "SYNTHETIC", processed_rows: 0,
