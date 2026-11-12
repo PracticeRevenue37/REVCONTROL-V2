@@ -5,6 +5,36 @@ const person = ["SYNTHETIC", "TEST", "", "", "", "", "", "0000000000", "19700101
 const csv = (rows: string[][], header = LEIE_COLUMNS) => [header.join(","), ...rows.map(r => r.join(","))].join("\n");
 
 describe("strict LEIE source validation", () => {
+  it.each(["0", "0000000000"])("normalizes NPI %s to null", value => {
+    const row = [...person]; row[7] = value;
+    expect(leieRows(csv([row])).rows[0]?.npi).toBeNull();
+  });
+  it.each([8, 15, 16])("accepts single zero in optional date field %s", column => {
+    const row = [...person]; row[column] = "0";
+    const result = leieRows(csv([row]));
+    expect(result.rows).toHaveLength(1);
+    if (column === 8) expect(result.rows[0]?.dob).toBeNull();
+    if (column === 15) expect(result.rows[0]?.reinstate_date).toBeNull();
+  });
+  it("accepts blank DOB and real-format CRLF person/business records", () => {
+    const row = [...person]; row[7] = "0"; row[8] = ""; row[15] = "0"; row[16] = "0";
+    const business = [...row]; business[0] = ""; business[3] = "SYNTHETIC BUSINESS";
+    const result = leieRows(csv([row, business]).replaceAll("\n", "\r\n") + "\r\n");
+    expect(result).toMatchObject({ sourceRows: 2, businessRows: 1, rows: [{ npi: null, dob: null, reinstate_date: null }] });
+    expect(result.rows).toHaveLength(1);
+  });
+  it("preserves ten-digit NPI and valid waiver date", () => {
+    const row = [...person]; row[7] = "1234567890"; row[16] = "20260102";
+    expect(leieRows(csv([row])).rows[0]?.npi).toBe("1234567890");
+  });
+  it.each(["0", "00000000", "", "20260230"])("still rejects exclusion date %s", value => {
+    const row = [...person]; row[14] = value;
+    expect(() => leieRows(csv([row]))).toThrow("LEIE_ROW_INVALID");
+  });
+  it.each(["00", "00000000", "123", "12345678901"])("still rejects unsupported NPI %s", value => {
+    const row = [...person]; row[7] = value;
+    expect(() => leieRows(csv([row]))).toThrow("LEIE_ROW_INVALID");
+  });
   it("accepts the exact 18-column OIG header and a valid person", () => {
     expect(leieRows(csv([person]))).toMatchObject({ sourceRows: 1, businessRows: 0, rows: [{ last_name: "SYNTHETIC", dob: "1970-01-01", npi: null }] });
   });
