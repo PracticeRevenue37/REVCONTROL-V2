@@ -195,7 +195,16 @@ export async function handleAppeals(request: Request): Promise<Response> {
       p_text: text,
       p_ai: ai,
     } as never);
-    if (saved.error) return reply({ error: "Could not save the letter." }, 400);
+    if (saved.error)
+      return reply({
+        error: saved.error.code === "P0001" && [
+          "Letter wording may not contain numbers",
+          "Letter text is not valid",
+          "Not allowed",
+        ].includes(saved.error.message)
+          ? saved.error.message
+          : "Could not save the letter.",
+      }, 400);
     return reply({ ok: true, ai, note: note ?? null });
   }
 
