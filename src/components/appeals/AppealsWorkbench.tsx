@@ -20,7 +20,11 @@ import {
   Stat,
 } from "@/components/ui";
 import { FeatureGate } from "@/components/product/FeatureGate";
-import { AUTHORIZATION_OPTIONS, isAuthorizationBasis, type AuthorizationBasis } from "@/lib/appeals/authorization";
+import {
+  AUTHORIZATION_OPTIONS,
+  isAuthorizationBasis,
+  type AuthorizationBasis,
+} from "@/lib/appeals/authorization";
 
 type Row = {
   denial_id: string;
@@ -220,19 +224,41 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         )}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         {authorizationRow && (
-          <Modal open title="Authorization statement" onClose={() => setAuthorizationRow(null)}
-            footer={<><Button variant="secondary" onClick={() => setAuthorizationRow(null)}>Cancel</Button>
-              <Button disabled={!isAuthorizationBasis(authorizationBasis)} onClick={() => {
-                if (!isAuthorizationBasis(authorizationBasis)) return;
-                const row = authorizationRow;
-                setAuthorizationRow(null);
-                generate(row, authorizationBasis);
-              }}>Generate letter</Button></>}>
+          <Modal
+            open
+            title="Authorization statement"
+            onClose={() => setAuthorizationRow(null)}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setAuthorizationRow(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={!isAuthorizationBasis(authorizationBasis)}
+                  onClick={() => {
+                    if (!isAuthorizationBasis(authorizationBasis)) return;
+                    const row = authorizationRow;
+                    setAuthorizationRow(null);
+                    generate(row, authorizationBasis);
+                  }}
+                >
+                  Generate letter
+                </Button>
+              </>
+            }
+          >
             <Field label="Which statement can your practice confirm?">
-              <Select value={authorizationBasis} onChange={e => setAuthorizationBasis(e.target.value)}
-                options={AUTHORIZATION_OPTIONS.map(([value, label]) => [value, label])} />
+              <Select
+                value={authorizationBasis}
+                onChange={(e) => setAuthorizationBasis(e.target.value)}
+                options={AUTHORIZATION_OPTIONS.map(([value, label]) => [value, label])}
+              />
             </Field>
-            <p className="mt-3 text-sm">Choose authorization obtained only if you have the authorization record. Choose urgent service only if urgency is confirmed and a retro-authorization request accompanies the appeal. Otherwise choose Neither confirmed.</p>
+            <p className="mt-3 text-sm">
+              Choose authorization obtained only if you have the authorization record. Choose urgent
+              service only if urgency is confirmed and a retro-authorization request accompanies the
+              appeal. Otherwise choose Neither confirmed.
+            </p>
           </Modal>
         )}
         <Card
@@ -321,7 +347,11 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 <>
                                   {date(r.appeal_deadline)}
                                   <div className="text-xs">
-                                    {r.days_left! < 0 ? <Badge tone="red">Deadline passed</Badge> : `${r.days_left} days left`}
+                                    {r.days_left! < 0 ? (
+                                      <Badge tone="red">Deadline passed</Badge>
+                                    ) : (
+                                      `${r.days_left} days left`
+                                    )}
                                   </div>
                                 </>
                               ) : (
@@ -390,7 +420,12 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 )}
                             </td>
                             <td className="td">
-                              {deadlinePassed(r.appeal_deadline) && <p className="mb-2 text-sm">Deadline passed. Add a good-cause explanation if the payer accepts late appeals.</p>}
+                              {deadlinePassed(r.appeal_deadline) && (
+                                <p className="mb-2 text-sm">
+                                  Deadline passed. Add a good-cause explanation if the payer accepts
+                                  late appeals.
+                                </p>
+                              )}
                               <div className="flex flex-wrap gap-2">
                                 {r.category !== "eligibility" &&
                                   (r.status === "not_started" || r.status === "draft") && (
@@ -565,7 +600,12 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   {date(r.appeal_deadline)}
                   <span className="font-normal">
                     {" "}
-                    · {r.days_left! < 0 ? <Badge tone="red">Deadline passed</Badge> : `${r.days_left} days left`}
+                    ·{" "}
+                    {r.days_left! < 0 ? (
+                      <Badge tone="red">Deadline passed</Badge>
+                    ) : (
+                      `${r.days_left} days left`
+                    )}
                   </span>
                 </>
               ) : (
@@ -593,7 +633,11 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         {r.recovered_amount !== null && ["won", "partly_won", "lost"].includes(r.status) && (
           <div className="mt-2 text-xs">{usdCents(r.recovered_amount)} recovered</div>
         )}
-        {deadlinePassed(r.appeal_deadline) && <p className="mt-3 text-sm">Deadline passed. Add a good-cause explanation if the payer accepts late appeals.</p>}
+        {deadlinePassed(r.appeal_deadline) && (
+          <p className="mt-3 text-sm">
+            Deadline passed. Add a good-cause explanation if the payer accepts late appeals.
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
           {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && (
             <Button

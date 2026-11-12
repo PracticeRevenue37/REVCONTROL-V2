@@ -53,14 +53,24 @@ Denial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}
 To whom it may concern,
 
 `;
-const ON_TIME_SENTENCE = "This appeal is submitted before the appeal deadline of {{APPEAL_DEADLINE}}. ";
-export const deadlinePassed = (deadline: string | null | undefined, today = new Date().toISOString().slice(0, 10)) =>
-  !!deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < today;
+const ON_TIME_SENTENCE =
+  "This appeal is submitted before the appeal deadline of {{APPEAL_DEADLINE}}. ";
+export const deadlinePassed = (
+  deadline: string | null | undefined,
+  today = new Date().toISOString().slice(0, 10),
+) => !!deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < today;
 
-export function deadlineSafeLetter(text: string, deadline: string | null | undefined, today?: string) {
+export function deadlineSafeLetter(
+  text: string,
+  deadline: string | null | undefined,
+  today?: string,
+) {
   if (!deadlinePassed(deadline, today)) return text;
   // Saved/AI-reworded letters may contain a different sentence with the same false claim.
-  return text.replace(/[^.!?\n]*submitted before (?:the )?appeal deadline[^.!?\n]*[.!?]?[ \t]*/gi, "");
+  return text.replace(
+    /[^.!?\n]*submitted before (?:the )?appeal deadline[^.!?\n]*[.!?]?[ \t]*/gi,
+    "",
+  );
 }
 
 const TAIL = `

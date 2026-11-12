@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { authorizationTemplate, ambiguousAuthorization, isAuthorizationBasis } from "@/lib/appeals/authorization";
+import {
+  authorizationTemplate,
+  ambiguousAuthorization,
+  isAuthorizationBasis,
+} from "@/lib/appeals/authorization";
 import { TEMPLATES } from "@/lib/appeals/letters";
 
 it("accepts only the three explicit authorization choices", () => {

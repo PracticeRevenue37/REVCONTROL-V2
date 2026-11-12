@@ -52,7 +52,10 @@ describe("appeal letters", () => {
     }
   });
   it("also strips the claim in an existing saved letter on later download", () => {
-    const saved = TEMPLATES.authorization.replace("This appeal is submitted", "Our appeal is submitted");
+    const saved = TEMPLATES.authorization.replace(
+      "This appeal is submitted",
+      "Our appeal is submitted",
+    );
     const late = deadlineSafeLetter(saved, "2026-11-11", "2026-11-12");
     expect(late).not.toContain("submitted before");
     expect(fillLetter(late, data)).toContain("$180.25");
