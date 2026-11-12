@@ -517,6 +517,17 @@ export function leieFailureCode(error: unknown) {
     ? code
     : "LEIE_RELOAD_FAILED";
 }
+
+export function leieFailureRecord(code: string, error: unknown, status?: number | null) {
+  const safeCode = leieFailureCode(new Error(code));
+  // Preserve control-flow codes exactly; these describe application failures, not HTTP responses.
+  if (["LEIE_LIST_TOO_SMALL", "LEIE_RELOAD_TIMEOUT"].includes(safeCode)) return safeCode;
+  const type = error instanceof Error && ["TypeError", "TimeoutError", "AbortError", "SyntaxError"].includes(error.name)
+    ? error.name.replace(/Error$/, "").toUpperCase() : "ERROR";
+  const http = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
+    ? String(status) : "NA";
+  return `${safeCode}_${type}_HTTP_${http}`;
+}
 const stagePart = (version: string, part: number) =>
   `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
 
@@ -634,8 +645,9 @@ export async function leieStart(
     const known = leieFailureCode(error);
     const code = known === "LEIE_RELOAD_FAILED" ? stage : known;
     logLeieDiagnostics(diagnostics, new Error(code));
+    const failed = await db.rpc("ref_reload_fail", { p_run: id, p_code: leieFailureRecord(code, error, diagnostics.http_status) });
+    if (failed.error) throw new Error("LEIE_FAILURE_RECORD_FAILED");
     await leieCleanup(db, version, total);
-    await db.rpc("ref_reload_fail", { p_run: id, p_code: code });
     throw new Error(code);
   }
 }
@@ -739,8 +751,9 @@ export async function leieAdvance(
   } catch (error) {
     const code = leieFailureCode(error);
     logLeieDiagnostics(diagnostics, new Error(code));
+    const failed = await db.rpc("ref_reload_fail", { p_run: d.id, p_code: leieFailureRecord(code, error, diagnostics.http_status) });
+    if (failed.error) throw new Error("LEIE_FAILURE_RECORD_FAILED");
     await leieCleanup(db, version, total);
-    await db.rpc("ref_reload_fail", { p_run: d.id, p_code: code });
     throw new Error(code);
   }
 }

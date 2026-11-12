@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LEIE_COLUMNS, leieAdvance, leieStart, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
+import { LEIE_COLUMNS, leieAdvance, leieStart, leieFailureRecord, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const csv =
@@ -94,6 +94,7 @@ it("records network failure at download with unknown HTTP and bytes", async () =
   });
   expect(JSON.stringify(records)).not.toContain("PRIVATE");
   expect(f.upload).not.toHaveBeenCalled();
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_TYPE_HTTP_NA" });
 });
 
 it("records upstream non-200 HTML status without reading contents", async () => {
@@ -115,6 +116,33 @@ it("records upstream non-200 HTML status without reading contents", async () => 
     bytes: null,
   });
   expect(JSON.stringify(records)).not.toMatch(/PRIVATE|SECRET/);
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_ERROR_HTTP_503" });
+});
+
+it.each([403, 503])("persists HTTP %s without upstream contents", async status => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("SECRET", { status })));
+  const f = fake();
+  await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: `LEIE_DOWNLOAD_FAILED_ERROR_HTTP_${status}` });
+});
+
+it("persists timeout type and does not retain hostile exception details", async () => {
+  const error = new Error("SECRET token URL patient body");
+  error.name = "TimeoutError";
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(error));
+  const f = fake();
+  await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_TIMEOUT_HTTP_NA" });
+  expect(leieFailureRecord("LEIE_LIST_TOO_SMALL", error, 200)).toBe("LEIE_LIST_TOO_SMALL");
+  expect(leieFailureRecord("LEIE_RELOAD_TIMEOUT", error)).toBe("LEIE_RELOAD_TIMEOUT");
+  expect(leieFailureRecord("HOSTILE", { name: "SECRET" }, 900)).toBe("LEIE_RELOAD_FAILED_ERROR_HTTP_NA");
+  expect(leieFailureRecord("LEIE_FILE_INCOMPLETE", error, 200)).toMatch(/^[A-Z][A-Z0-9_]{1,60}$/);
+});
+
+it("surfaces failed failure-record persistence rather than silently claiming it was saved", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("PRIVATE")));
+  const f = fake("ref_reload_fail");
+  await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_FAILURE_RECORD_FAILED");
 });
 
 it("records body-read failure without inventing received byte count", async () => {

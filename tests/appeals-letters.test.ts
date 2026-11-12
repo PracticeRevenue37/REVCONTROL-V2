@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   checkWording,
+  deadlinePassed,
+  deadlineSafeLetter,
   fillLetter,
   TEMPLATES,
   verifyLetter,
@@ -31,6 +33,29 @@ const data: LetterData = {
 };
 
 describe("appeal letters", () => {
+  it("treats yesterday as late but today, future and absent deadlines as not late", () => {
+    expect(deadlinePassed("2026-11-11", "2026-11-12")).toBe(true);
+    expect(deadlinePassed("2026-11-12", "2026-11-12")).toBe(false);
+    expect(deadlinePassed("2026-11-13", "2026-11-12")).toBe(false);
+    expect(deadlinePassed(null, "2026-11-12")).toBe(false);
+  });
+  it("removes the late claim from every category without changing amounts or valid evidence", () => {
+    for (const template of Object.values(TEMPLATES)) {
+      const late = deadlineSafeLetter(template, "2026-11-11", "2026-11-12");
+      expect(late).not.toContain("submitted before the appeal deadline");
+      const filled = fillLetter(late, data);
+      expect(filled).toContain("$180.25");
+      expect(filled).toContain("$210.50");
+      expect(verifyLetter(late, filled, data)).toEqual([]);
+      expect(deadlineSafeLetter(template, "2026-11-12", "2026-11-12")).toBe(template);
+    }
+  });
+  it("also strips the claim in an existing saved letter on later download", () => {
+    const saved = TEMPLATES.authorization.replace("This appeal is submitted", "Our appeal is submitted");
+    const late = deadlineSafeLetter(saved, "2026-11-11", "2026-11-12");
+    expect(late).not.toContain("submitted before");
+    expect(late).toContain("supporting documents");
+  });
   it("templates contain no digits outside placeholders (one per category)", () => {
     expect(Object.keys(TEMPLATES)).toHaveLength(5);
     for (const t of Object.values(TEMPLATES))
