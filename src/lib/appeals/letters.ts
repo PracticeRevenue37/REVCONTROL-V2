@@ -46,7 +46,8 @@ Claim number: {{CLAIM_NUMBER}}
 Date of service: {{DOS}}
 Procedure: {{CPT}} {{MODIFIERS}} - units {{UNITS}}
 Diagnosis: {{ICD10}}
-Billed: {{CHARGE}}   Denied: {{DENIED_AMOUNT}}
+Billed: {{CHARGE}}
+Denied: {{DENIED_AMOUNT}}
 Denial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}
 
 To whom it may concern,
@@ -64,7 +65,7 @@ export function deadlineSafeLetter(text: string, deadline: string | null | undef
 
 const TAIL = `
 
-We ask that you reprocess this claim and issue payment of {{DENIED_AMOUNT}}. ${ON_TIME_SENTENCE}The supporting documents listed below are enclosed.
+We ask that you reprocess this claim and issue payment of {{DENIED_AMOUNT}}. ${ON_TIME_SENTENCE}
 
 Sincerely,
 
