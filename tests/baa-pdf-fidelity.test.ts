@@ -24,16 +24,20 @@ describe("signed BAA PDF fidelity", () => {
     expect(extracted.slice(start, end)).toBe(layoutOnly(prose));
     // Every literal signature cell is retained; client placeholders are intentionally filled.
     for (const [label, businessAssociate] of BAA_20261110_SIGNATURE_ROWS) {
-      expect(extracted).toContain(layoutOnly(`${label} - Business Associate: ${businessAssociate}`));
+      expect(extracted).toContain(
+        layoutOnly(`${label} - Business Associate: ${businessAssociate}`),
+      );
     }
-    for (const value of Object.values(baaSample.details)) expect(extracted).toContain(layoutOnly(value));
+    for (const value of Object.values(baaSample.details))
+      expect(extracted).toContain(layoutOnly(value));
     expect(text).toContain("§ 160.103");
     expect(text).toContain("— UControl Billing");
     expect(text).toContain("164.514(a)–");
   }, 20_000);
 
   it("refuses unsupported characters instead of deleting or replacing them", async () => {
-    await expect(baaPdf({ ...baaSample, practice: "Synthetic 🧪" }))
-      .rejects.toThrow("BAA_PDF_UNSUPPORTED_CHARACTER");
+    await expect(baaPdf({ ...baaSample, practice: "Synthetic 🧪" })).rejects.toThrow(
+      "BAA_PDF_UNSUPPORTED_CHARACTER",
+    );
   });
 });

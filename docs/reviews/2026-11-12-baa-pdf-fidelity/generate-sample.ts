@@ -10,4 +10,9 @@ const byteLength = bytes.length;
 const { text, totalPages } = await extractText(bytes, { mergePages: true });
 writeFileSync(new URL("synthetic-baa.txt", import.meta.url), text);
 console.log(`Synthetic BAA: ${totalPages} pages, ${byteLength} bytes.`);
-console.log(text.split("\n").filter((line) => line.includes("§ 160.103") || line.includes("— UControl Billing")).join("\n"));
+console.log(
+  text
+    .split("\n")
+    .filter((line) => line.includes("§ 160.103") || line.includes("— UControl Billing"))
+    .join("\n"),
+);

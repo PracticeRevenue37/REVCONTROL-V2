@@ -218,7 +218,10 @@ export async function baaPdf(sig: {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const decodeFont = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const font = await pdf.embedFont(decodeFont(regularFont), { subset: true, features: { liga: false } }),
+  const font = await pdf.embedFont(decodeFont(regularFont), {
+      subset: true,
+      features: { liga: false },
+    }),
     bold = await pdf.embedFont(decodeFont(boldFont), { subset: true, features: { liga: false } });
   const W = 612,
     H = 792,
