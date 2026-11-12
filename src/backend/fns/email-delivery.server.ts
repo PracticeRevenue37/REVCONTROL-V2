@@ -238,9 +238,13 @@ export async function baaPdf(sig: {
     y = H - 142;
   page.drawRectangle({ x: 0, y: H - 106, width: W, height: 106, color: ink });
   const logo = await pdf.embedPng(decodeFont(logoBytes));
-  page.drawImage(logo, { x: M, y: H - 51, width: 170, height: 170 * logo.height / logo.width });
+  page.drawImage(logo, { x: M, y: H - 51, width: 170, height: (170 * logo.height) / logo.width });
   page.drawText("by UControl Billing · Revenue Cycle Management", {
-    x: M, y: H - 75, size: 10, font, color: cream,
+    x: M,
+    y: H - 75,
+    size: 10,
+    font,
+    color: cream,
   });
   const newPage = () => {
     page = pdf.addPage([W, H]);
@@ -326,16 +330,34 @@ export async function baaPdf(sig: {
   for (const [i, p] of pages.entries()) {
     p.drawLine({ start: { x: M, y: 61 }, end: { x: W - M, y: 61 }, thickness: 0.5, color: cream });
     p.drawText("REVLENS by UControl Billing · Revenue Cycle Management", {
-      x: M, y: 49, size: 7, font, color: muted,
+      x: M,
+      y: 49,
+      size: 7,
+      font,
+      color: muted,
     });
     p.drawText("support@ucontrolbilling.com · ucontrolbilling.com", {
-      x: M, y: 37, size: 7, font, color: muted,
+      x: M,
+      y: 37,
+      size: 7,
+      font,
+      color: muted,
     });
     p.drawText(`BAA ${sig.version} · Agreement ID: ${sig.agreementId ?? "Not recorded"}`, {
-      x: M, y: 25, size: 7, font, color: muted,
+      x: M,
+      y: 25,
+      size: 7,
+      font,
+      color: muted,
     });
     const counter = `Page ${i + 1} of ${pages.length}`;
-    p.drawText(counter, { x: W - M - font.widthOfTextAtSize(counter, 7), y: 49, size: 7, font, color: muted });
+    p.drawText(counter, {
+      x: W - M - font.widthOfTextAtSize(counter, 7),
+      y: 49,
+      size: 7,
+      font,
+      color: muted,
+    });
   }
   const bytes = await pdf.save();
   let bin = "";

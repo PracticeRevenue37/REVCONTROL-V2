@@ -15,9 +15,11 @@ describe("signed BAA PDF fidelity", () => {
   it("extracts every canonical prose character in order, including legal punctuation", async () => {
     const bytes = Uint8Array.from(atob(await baaPdf(baaSample)), (c) => c.charCodeAt(0));
     const result = await extractText(bytes, { mergePages: false });
-    const text = result.text.map((page) => page.slice(0, page.indexOf(
-      "REVLENS by UControl Billing · Revenue Cycle Management",
-    ))).join("\n");
+    const text = result.text
+      .map((page) =>
+        page.slice(0, page.indexOf("REVLENS by UControl Billing · Revenue Cycle Management")),
+      )
+      .join("\n");
     const extracted = layoutOnly(text);
     expect(extracted).toContain(layoutOnly(BAA_20261110_TITLE));
     expect(extracted).toContain(layoutOnly(BAA_20261110_DATE));

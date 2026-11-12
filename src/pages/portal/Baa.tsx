@@ -207,159 +207,161 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           <Brand />
           <p>by UControl Billing · Revenue Cycle Management</p>
         </header>
-      <Loadable state={signed}>
-        {() =>
-          current ? (
-            <Card className="baa-email-card">
-              <Alert kind="success" title="Signed">
-                {current.signer_name}
-                {current.signer_title ? `, ${current.signer_title}` : ""} signed version{" "}
-                {current.baa_version} on {dateTime(current.signed_at)}.
-              </Alert>
-              {redirectIn !== null && (
-                <div
-                  className="mt-3 flex flex-wrap items-center gap-3"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <p className="text-sm text-slate-700">
-                    Taking you to the next step in {Math.max(redirectIn, 0)} second
-                    {redirectIn === 1 ? "" : "s"}…
-                  </p>
-                  <Button variant="secondary" onClick={() => setRedirectIn(0)}>
-                    Continue now
-                  </Button>
+        <Loadable state={signed}>
+          {() =>
+            current ? (
+              <Card className="baa-email-card">
+                <Alert kind="success" title="Signed">
+                  {current.signer_name}
+                  {current.signer_title ? `, ${current.signer_title}` : ""} signed version{" "}
+                  {current.baa_version} on {dateTime(current.signed_at)}.
+                </Alert>
+                {redirectIn !== null && (
+                  <div
+                    className="mt-3 flex flex-wrap items-center gap-3"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <p className="text-sm text-slate-700">
+                      Taking you to the next step in {Math.max(redirectIn, 0)} second
+                      {redirectIn === 1 ? "" : "s"}…
+                    </p>
+                    <Button variant="secondary" onClick={() => setRedirectIn(0)}>
+                      Continue now
+                    </Button>
+                  </div>
+                )}
+                <div className="mt-4">
+                  <BaaDocument version={current.baa_version} />
                 </div>
-              )}
-              <div className="mt-4">
-                <BaaDocument version={current.baa_version} />
-              </div>
-              {embedded && canDownload && (
-                <Button variant="secondary" loading={downloading} onClick={download}>
-                  <Download className="h-4 w-4" />
-                  Download signed BAA (PDF)
-                </Button>
-              )}
-            </Card>
-          ) : ctx?.role !== "practice_owner" ? (
-            <Alert kind="info">
-              The practice owner needs to sign the BAA before files can be uploaded.
-            </Alert>
-          ) : (
-            <Card className="baa-email-card">
-              <div
-                data-tour="baa-text"
-                className="baa-agreement-scroll overflow-y-auto"
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);
-                }}
-              >
-                <BaaDocument />
-              </div>
-              {!read && (
-                <p className="mt-2 text-xs text-slate-500">
-                  Scroll to the end of the agreement to sign.
-                </p>
-              )}
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <Field label="Practice legal name" required>
-                  <Input value={entity} onChange={(e) => setEntity(e.target.value)} />
-                </Field>
-                <Field label="NPI or Tax ID" required>
-                  <Input
-                    value={npiTin}
-                    inputMode="numeric"
-                    placeholder="10-digit NPI or 9-digit Tax ID"
-                    onChange={(e) => setNpiTin(e.target.value)}
-                  />
-                </Field>
-                <div className="sm:col-span-2">
-                  <Field label="Practice address" required>
-                    <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+                {embedded && canDownload && (
+                  <Button variant="secondary" loading={downloading} onClick={download}>
+                    <Download className="h-4 w-4" />
+                    Download signed BAA (PDF)
+                  </Button>
+                )}
+              </Card>
+            ) : ctx?.role !== "practice_owner" ? (
+              <Alert kind="info">
+                The practice owner needs to sign the BAA before files can be uploaded.
+              </Alert>
+            ) : (
+              <Card className="baa-email-card">
+                <div
+                  data-tour="baa-text"
+                  className="baa-agreement-scroll overflow-y-auto"
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);
+                  }}
+                >
+                  <BaaDocument />
+                </div>
+                {!read && (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Scroll to the end of the agreement to sign.
+                  </p>
+                )}
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Field label="Practice legal name" required>
+                    <Input value={entity} onChange={(e) => setEntity(e.target.value)} />
+                  </Field>
+                  <Field label="NPI or Tax ID" required>
+                    <Input
+                      value={npiTin}
+                      inputMode="numeric"
+                      placeholder="10-digit NPI or 9-digit Tax ID"
+                      onChange={(e) => setNpiTin(e.target.value)}
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label="Practice address" required>
+                      <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+                    </Field>
+                  </div>
+                  <Field label="Your full name" required>
+                    <Input value={name} onChange={(e) => setName(e.target.value)} />
+                  </Field>
+                  <Field label="Title" required>
+                    <Input
+                      value={title}
+                      placeholder="Practice manager, owner physician..."
+                      onChange={(e) => setTitle(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Account email">
+                    <Input value={email} readOnly aria-readonly="true" />
+                  </Field>
+                  <Field label={`Signature (type /s/ ${name.trim() || "your full name"})`} required>
+                    <Input
+                      value={signature}
+                      placeholder={`/s/ ${name.trim() || "Your Name"}`}
+                      onChange={(e) => setSignature(e.target.value)}
+                    />
                   </Field>
                 </div>
-                <Field label="Your full name" required>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} />
-                </Field>
-                <Field label="Title" required>
-                  <Input
-                    value={title}
-                    placeholder="Practice manager, owner physician..."
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
-                </Field>
-                <Field label="Account email">
-                  <Input value={email} readOnly aria-readonly="true" />
-                </Field>
-                <Field label={`Signature (type /s/ ${name.trim() || "your full name"})`} required>
-                  <Input
-                    value={signature}
-                    placeholder={`/s/ ${name.trim() || "Your Name"}`}
-                    onChange={(e) => setSignature(e.target.value)}
-                  />
-                </Field>
-              </div>
-              <div
-                className="baa-signature-preview mt-4 p-4"
-                aria-live="polite"
-                data-tour="baa-preview"
-              >
-                <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Signature preview
+                <div
+                  className="baa-signature-preview mt-4 p-4"
+                  aria-live="polite"
+                  data-tour="baa-preview"
+                >
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Signature preview
+                  </div>
+                  <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-slate-600">Signer</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {name.trim() || "Not entered yet"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-600">Title</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {title.trim() || "Not entered yet"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-600">Agreement version</dt>
+                      <dd className="font-semibold text-slate-900">{BAA_VERSION}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-600">Signing time</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {dateTime(now.toISOString())}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-slate-600">Status</dt>
+                      <dd className="font-semibold text-slate-900">{missing ?? "Ready to sign"}</dd>
+                    </div>
+                  </dl>
                 </div>
-                <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-slate-600">Signer</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {name.trim() || "Not entered yet"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-600">Title</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {title.trim() || "Not entered yet"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-600">Agreement version</dt>
-                    <dd className="font-semibold text-slate-900">{BAA_VERSION}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-600">Signing time</dt>
-                    <dd className="font-semibold text-slate-900">{dateTime(now.toISOString())}</dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-slate-600">Status</dt>
-                    <dd className="font-semibold text-slate-900">{missing ?? "Ready to sign"}</dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="mt-4" data-tour="baa-agree">
-                <Checkbox
-                  checked={agree}
-                  onChange={(e) => setAgree(e.target.checked)}
-                  label="I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice"
-                />
-              </div>
-              {err && (
-                <div className="mt-3">
-                  <Alert kind="error">{err}</Alert>
+                <div className="mt-4" data-tour="baa-agree">
+                  <Checkbox
+                    checked={agree}
+                    onChange={(e) => setAgree(e.target.checked)}
+                    label="I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice"
+                  />
                 </div>
-              )}
-              <Button
-                className="baa-agree-button mt-4"
-                loading={busy}
-                disabled={!!missing}
-                hint={missing ?? undefined}
-                onClick={sign}
-              >
-                I Agree
-              </Button>
-            </Card>
-          )
-        }
-      </Loadable>
+                {err && (
+                  <div className="mt-3">
+                    <Alert kind="error">{err}</Alert>
+                  </div>
+                )}
+                <Button
+                  className="baa-agree-button mt-4"
+                  loading={busy}
+                  disabled={!!missing}
+                  hint={missing ?? undefined}
+                  onClick={sign}
+                >
+                  I Agree
+                </Button>
+              </Card>
+            )
+          }
+        </Loadable>
         <footer className="baa-email-footer">
           REVLENS by UControl Billing · Revenue Cycle Management ·{" "}
           <a href="mailto:support@ucontrolbilling.com">support@ucontrolbilling.com</a> ·{" "}
