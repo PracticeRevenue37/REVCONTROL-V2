@@ -22,7 +22,7 @@ Review only: no SQL applied, no application code changed, no email sent, no sign
 - Test organizations signed on 2026-09 must re-accept before uploading. Enforcement applies to current-version acceptance, not a UI-only flag; real uploads stay OFF. Do not rerun Summit or generate replacement audit data.
 - Upload warning exactly: “Don't upload psychotherapy notes, substance use disorder (Part 2) records, Social Security numbers or payment card data.”
 - Admin organization page lists each version, UTC date, signer and that agreement’s PDF link; the bracketed-amount warning stays visible.
-- Nov12 rollout: apply migration and publish the new screen/handler as one coordinated maintenance window; the new has_signed_baa requirement is immediate. Fiza publishes, not the agent; real uploads stay OFF. File-insertion inventory must clear the unconditional backstop before SQL application; no broad service-role or TEST bypass.
+- Nov12 rollout: apply migration and publish the new screen/handler as one coordinated maintenance window; the new has_signed_baa requirement is immediate. Fiza publishes, not the agent; real uploads stay OFF. Keep files_baa_current unconditional: no service-role, TEST, synthetic or transaction-marker bypass. Summit remains a normal org; its owner re-accepts after publication and file-inserting synthetic paths stay blocked until then.
 
 ## Implementation file list (after approval)
 | File | Change |
@@ -40,6 +40,9 @@ Review only: no SQL applied, no application code changed, no email sent, no sign
 | Generated types + next numbered migration mirror | Only after approved database application |
 | `tests/baa-download.test.ts` and focused signing/PDF tests | Synthetic acceptance, privacy, email and version tests |
 | `tests/sql/role_isolation_matrix.sql` | Deny new snapshot table/helper access for non-service roles |
+
+## Synthetic fixture setup (after backup authorization)
+Update `tests/sql/financial_preservation.sql`, `tests/sql/upload_replace_atomic_and_appeals_export.sql` and `tools/ci_golden_engine.ts` to provision a valid synthetic 2026-11-10 agreement plus linked details before file insertion. Create both in one transaction, with valid synthetic signer, IP, matching signature, authority and canonical text hash. Test missing agreement, missing details and old-version refusal, including service-role/TEST writers; then complete-current-acceptance success under existing upload restrictions. Never create Summit's acceptance on its owner's behalf. No fixture implementation or executable checks yet.
 
 ## Acceptance checks
 Synthetic organizations only: all incomplete forms blocked; spoofed email/hash/IP refused; current-version and stale-version paths; concurrent duplicate acceptance; acceptance timestamp/account/hash/snapshot recorded; legacy signing cannot bypass new metadata; cross-org access refused; PDF text/table/hash and private path verified; failed email never undoes signing; confirmation never sent without attachment; history unchanged; old version PDF stays old; connector/browser upload bypass attempts denied. Inspect PDF pages visually and test form/admin at 390/1024/1440 and WCAG AA. Run full suite and catalog/grant/no-unrelated-change checks. No audit rerun or publication.

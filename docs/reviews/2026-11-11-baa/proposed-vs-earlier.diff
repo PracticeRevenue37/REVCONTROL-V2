@@ -1,0 +1,53 @@
+--- earlier-pasted-proposed.sql
++++ final-proposed.sql
+@@ -43,17 +43,18 @@
+   p_org uuid, p_actor uuid, p_entity text, p_address text, p_npi_tin text,
+   p_signer text, p_title text, p_email text, p_hash text, p_ip inet, p_agree boolean
+ ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+-DECLARE v_id uuid;
++DECLARE v_id uuid; v_npi_tin text;
+ BEGIN
+   IF auth.role() IS DISTINCT FROM 'service_role' THEN
+     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+   END IF;
++  v_npi_tin := regexp_replace(coalesce(p_npi_tin,''), '[[:space:]-]', '', 'g');
+   IF p_agree IS DISTINCT FROM true OR p_ip IS NULL OR
+      coalesce(length(btrim(p_entity)),0) NOT BETWEEN 1 AND 300 OR
+      coalesce(length(btrim(p_address)),0) NOT BETWEEN 1 AND 1000 OR
+      coalesce(length(btrim(p_signer)),0) NOT BETWEEN 1 AND 300 OR
+      coalesce(length(btrim(p_title)),0) NOT BETWEEN 1 AND 200 OR
+-     coalesce(p_npi_tin,'') !~ '^[0-9]{9,10}$' OR
++     v_npi_tin !~ '^[0-9]{9,10}$' OR
+      coalesce(p_hash,'') !~ '^[a-f0-9]{64}$' OR
+      coalesce(length(p_email),0) NOT BETWEEN 3 AND 320 THEN
+     RAISE EXCEPTION 'BAA_INVALID_ACCEPTANCE' USING ERRCODE = '22023';
+@@ -77,9 +78,10 @@
+   INSERT INTO public.baa_acceptance_details
+     (agreement_id,text_sha256,client_entity_name,client_address,client_npi_tin,
+      client_signature,signer_email,authority_confirmed)
+-  VALUES (v_id,p_hash,btrim(p_entity),btrim(p_address),p_npi_tin,
++  VALUES (v_id,p_hash,btrim(p_entity),btrim(p_address),v_npi_tin,
+           '/s/ ' || btrim(p_signer),p_email,true);
+-  UPDATE public.organizations SET lead_status = 'baa_signed' WHERE id = p_org;
++  UPDATE public.organizations SET lead_status = 'baa_signed'
++    WHERE id = p_org AND (lead_status IS NULL OR btrim(lead_status) IN ('', 'signed_up'));
+   INSERT INTO public.audit_log(actor_id,org_id,action,entity,entity_id,ip)
+   VALUES(p_actor,p_org,'sign_baa','baa_agreements',v_id,p_ip);
+   RETURN v_id;
+@@ -118,4 +120,16 @@
+ 
+ -- Existing email_on_baa remains nonblocking. App email worker must attach
+ -- the immutable PDF for data.agreement_id and defer delivery until stored.
+--- No real-upload switch changes. No historical acceptance updates.+-- No real-upload switch changes. No historical acceptance updates.
++
++-- Coordinated rollout only: retire legacy signing when the new handler goes live.
++CREATE OR REPLACE FUNCTION public.sign_baa(p_signer_name text, p_signer_title text, p_baa_version text)
++RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
++BEGIN
++  RAISE EXCEPTION 'Please sign the current BAA' USING ERRCODE = 'P0001';
++END $$;
++-- Preserve existing owner/grants; no caller can create a legacy acceptance.
++-- No service-role, TEST or synthetic exception: every files insert requires
++-- a current agreement plus its details row. Summit's owner re-accepts after
++-- publication; synthetic fixtures provision both records before file inserts.
++-- HOLD: await Fiza's backup line before application.

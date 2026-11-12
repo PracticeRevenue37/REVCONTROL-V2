@@ -346,3 +346,6 @@
 - [x] Tier 2 review in background queue, progress shown (0130/0131) — not published
 
 - [ ] Re-upload five cases as a GitHub check on every pull request (blocked: needs staging project values)
+
+- [x] BAA Nov12 08:27 review: unconditional files trigger retained; Summit owner re-acceptance and proper synthetic agreement/details setup documented.
+- [ ] BAA implementation/fixture acceptance checks — awaiting Fiza's backup line; no bypass authorized.

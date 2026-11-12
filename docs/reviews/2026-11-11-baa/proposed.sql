@@ -129,4 +129,7 @@ BEGIN
   RAISE EXCEPTION 'Please sign the current BAA' USING ERRCODE = 'P0001';
 END $$;
 -- Preserve existing owner/grants; no caller can create a legacy acceptance.
--- HOLD: files_baa_current requires the insertion-path review before application.
+-- No service-role, TEST or synthetic exception: every files insert requires
+-- a current agreement plus its details row. Summit's owner re-accepts after
+-- publication; synthetic fixtures provision both records before file inserts.
+-- HOLD: await Fiza's backup line before application.
