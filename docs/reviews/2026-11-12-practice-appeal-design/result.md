@@ -1,5 +1,11 @@
 # Practice-owned appeal PDF result — 12 November 2026
 
+## Enclosure follow-up — 16:33 UTC request
+- Shared `practiceLetter` appends `Enclosure:` below the signature only for an explicit document statement in the existing template body, before claim substitution. Covers authorization record, retro-authorization request, chart notes, supporting documentation, clearinghouse acceptance report and requested information. Conditional corrected claims are not asserted. No AI, new facts, amounts or late-behavior changes.
+- Refreshed both existing samples using the actual PDF renderer: on-time 20,315 bytes with Authorization record; late 20,239 bytes without an enclosure (unchanged bytes). Both one-page PDFs rendered and visually inspected; text extraction verifies enclosure placement, absence on late sample, deadline safeguard and page counters.
+- Tests: 46 focused PASS; full Vitest 1058 PASS/14 SKIP/0 FAIL plus Bun 6 PASS/5 SKIP/0 FAIL; total 1064 PASS/19 SKIP/0 FAIL. Changed-code lint clean; preview build OK. PDF inspection first attempted an unavailable Python package; existing PDF utilities completed inspection instead.
+- Files changed: correspondence.ts, appeals-correspondence.test.ts, both sample outputs, root AGENTS.md, roadmap.md and this result. Generator reused unchanged. No database writes, SQL, secrets, email, publication or stored practice PDF replacements. Genuine hosted downloads were not rechecked; matching is bounded to existing explicit template statements, not an arbitrary-prose document parser.
+
 Implemented the approved plan, repository only. No database changes, SQL, publication, email, flag writes, reload, audit run, Review queue/report action or Summit letter replacement.
 
 ## Changes
