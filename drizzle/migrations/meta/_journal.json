@@ -1044,6 +1044,13 @@
       "when": 1794408417845,
       "tag": "0148_restore_tier1_usage_service_access",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1794470715476,
+      "tag": "0149_qa_promotion_guard_v21_certification",
+      "breakpoints": true
     }
   ]
 }

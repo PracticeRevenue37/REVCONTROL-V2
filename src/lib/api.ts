@@ -82,7 +82,13 @@ export async function rpc<T = unknown>(
   if (error)
     throw Object.assign(
       new Error(
-        error.code === "42501"
+        fn === "admin_activate_prompt" && error.code === "P0001" &&
+        [
+          "Regression required: E/M 90% and procedures 95%, complete current fixture",
+          "Create a new prompt version instead of editing",
+        ].includes(error.message)
+          ? error.message
+          : error.code === "42501"
           ? "Please verify your identity again or try again later."
           : "Could not complete this request. Please try again.",
       ),

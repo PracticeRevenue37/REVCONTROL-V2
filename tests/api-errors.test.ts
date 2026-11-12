@@ -116,3 +116,18 @@ it("database failures retain code/stage without serializing private messages", a
     stage: "rpc",
   });
 });
+it("prompt activation retains the fixed certification refusal, reporting codes only", async () => {
+  const message = "Regression required: E/M 90% and procedures 95%, complete current fixture";
+  m.rpc.mockResolvedValue({ error: { code: "P0001", message } });
+  await expect(rpc("admin_activate_prompt", { p_id: "synthetic-v4" })).rejects.toMatchObject({ message, code: "P0001" });
+  await Promise.resolve();
+  expect(JSON.parse(m.fetch.mock.calls[0][1].body)).toEqual({ source: "rpc", fn: "admin_activate_prompt", code: "P0001", stage: "rpc" });
+});
+it("prompt activation never exposes arbitrary database text", async () => {
+  m.rpc.mockResolvedValue({ error: { code: "P0001", message: "synthetic-private" } });
+  await expect(rpc("admin_activate_prompt", { p_id: "synthetic-v4" })).rejects.toThrow("Could not complete this request. Please try again.");
+});
+it("other calls cannot expose even an allowlisted prompt refusal", async () => {
+  m.rpc.mockResolvedValue({ error: { code: "P0001", message: "Create a new prompt version instead of editing" } });
+  await expect(rpc("onboarding_status")).rejects.toThrow("Could not complete this request. Please try again.");
+});
