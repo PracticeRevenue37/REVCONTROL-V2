@@ -1,9 +1,15 @@
-import { BAA_VERSION } from "@/lib/constants";
+import {
+  BAA_20261110_DATE,
+  BAA_20261110_SECTIONS,
+  BAA_20261110_SIGNATURE_ROWS,
+  BAA_20261110_TITLE,
+  BAA_20261110_VERSION,
+} from "@/data/baa/2026-11-10";
 
-/** Business Associate Agreement shown on /app/baa. DRAFT: final text must come from healthcare counsel (PRD 13.5). */
-export const BAA_TITLE = `Business Associate Agreement (version ${BAA_VERSION})`;
+/** Historical 2026-09 draft text: kept only so agreements signed on it render unchanged. */
+const LEGACY_TITLE = "Business Associate Agreement (version 2026-09)";
 
-export const BAA_SECTIONS: [string, string][] = [
+const LEGACY_SECTIONS: [string, string][] = [
   [
     "Draft notice",
     "This is a template for review by healthcare counsel before production use. It is shown so the signing flow can be tested with synthetic data.",
@@ -53,3 +59,22 @@ export const BAA_SECTIONS: [string, string][] = [
     "This Agreement is interpreted to permit compliance with HIPAA. Any ambiguity is resolved in favor of a meaning that complies with HIPAA. Signing electronically has the same effect as a handwritten signature; the signer's name, title, IP address, date and agreement version are recorded.",
   ],
 ];
+
+export type BaaText = {
+  title: string;
+  date: string | null;
+  sections: readonly (readonly [string, string])[];
+  signatureRows: readonly (readonly [string, string, string])[] | null;
+};
+
+/** Text for the version a practice actually signed; any non-current version keeps the old text. */
+export function baaText(version: string): BaaText {
+  return version === BAA_20261110_VERSION
+    ? {
+        title: BAA_20261110_TITLE,
+        date: BAA_20261110_DATE,
+        sections: BAA_20261110_SECTIONS,
+        signatureRows: BAA_20261110_SIGNATURE_ROWS,
+      }
+    : { title: LEGACY_TITLE, date: null, sections: LEGACY_SECTIONS, signatureRows: null };
+}
