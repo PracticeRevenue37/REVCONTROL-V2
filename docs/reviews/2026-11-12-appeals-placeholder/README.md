@@ -11,6 +11,13 @@ Placeholders must start with an uppercase letter, followed by uppercase letters,
 - Combined offline suites with PDF changes: 983 passed, 19 skipped, 0 failed. Changed-code lint: zero errors. Preview compilation: build OK.
 
 ## Code-only refusal display
-The Appeals service now returns exact known `P0001` refusal messages: `Letter wording may not contain numbers`, `Letter text is not valid`, and `Not allowed`. Unknown messages/codes keep the generic fallback. The existing shared Appeals screen already displays returned errors; no screen restyling or business-rule change is needed. Handler tests verify safe refusals, unknown-error masking and no retry; API tests verify reason propagation and code-only logging. Latest verification results are recorded below after execution.
+The Appeals service now returns exact known `P0001` refusal messages: `Letter wording may not contain numbers`, `Letter text is not valid`, and `Not allowed`. Unknown messages/codes keep the generic fallback. The existing shared Appeals screen already displays returned errors; no screen restyling or business-rule change is needed. Handler tests verify safe refusals, unknown-error masking and no retry; API tests verify reason propagation and code-only logging.
+
+### November 12, 14:06 UTC verification
+- Focused tests: 43 passed. Full configured Vitest: 981 passed, 14 skipped; separate Bun files: 6 passed, 5 skipped. Combined: **987 passed, 19 skipped, 0 failed**.
+- Six synthetic browser checks (390/1024/1440, light/dark): exact refusal visible, one intercepted generation request per check, no page errors or overflow. Screenshots inspected. Expected HTTP 400 console resource notices reflect the synthetic refusal. All account/data/service requests were intercepted; no real letter was generated or saved.
+- Preview compilation: build OK (14:05:08 UTC).
+- SQL runtime assertions and genuine authorized-save acceptance remain unverified; blocked database setup was not retried. The SQL is not applied, so publishing the code alone will explain the refusal but will not repair the installed placeholder rule.
+- No database changes, migration changes, flags, email, publication, or real letter writes. No secrets needed. Uploads OFF confirmation supplied by Fiza at 14:04 UTC.
 
 No SQL applied, no actual letter generated/saved, no permissions/flags changed, no publication or email. Applying later requires the standing backup, SQL-go and isolated acceptance process. Existing Appeals letter saving remains broken until the proposal is separately approved and applied.
