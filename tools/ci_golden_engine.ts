@@ -72,13 +72,23 @@ const user = createClient(url, anon, { auth: { persistSession: false } });
 const session = must(await user.auth.signInWithPassword({ email, password }), "sign in").session;
 if (!session) throw new Error("Golden owner session missing");
 const orgId = must(await user.rpc("my_org_id"), "my_org_id") as string;
+const ownerId = session.user.id;
+// Current-version acceptance: agreement + details row through the service-only signing function.
 must(
-  await user.rpc("sign_baa", {
-    p_signer_name: "CI Golden Owner",
-    p_signer_title: "Owner",
-    p_baa_version: "ci",
-  }),
-  "sign BAA",
+  await admin.rpc("baa_accept_v20261110" as never, {
+    p_org: orgId,
+    p_actor: ownerId,
+    p_entity: "Sunny Dermatology (CI TEST)",
+    p_address: "1 Synthetic Way, Testville, NY 10001",
+    p_npi_tin: "12-3456789",
+    p_signer: "CI Golden Owner",
+    p_title: "Owner",
+    p_email: email,
+    p_hash: "91de0aff019b9bca64466509b1c2bbae2a421f3ba0f50af76df6657b5e177bb0",
+    p_ip: "192.0.2.10",
+    p_agree: true,
+  } as never),
+  "accept current BAA",
 );
 
 process.env.SUPABASE_ANON_KEY = anon;
