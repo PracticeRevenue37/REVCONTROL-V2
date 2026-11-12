@@ -25,16 +25,14 @@ beforeEach(async () => {
 function fixture(options: Record<string, unknown> = {}) {
   const updates = vi.fn().mockResolvedValue({ error: null });
   const equal = vi.fn();
-  const download = vi
-    .fn()
-    .mockResolvedValue(
-      options.fileError
-        ? { error: { code: "synthetic" } }
-        : {
-            data: new Blob([Uint8Array.from((options.bytes as Uint8Array) ?? bytes)]),
-            error: null,
-          },
-    );
+  const download = vi.fn().mockResolvedValue(
+    options.fileError
+      ? { error: { code: "synthetic" } }
+      : {
+          data: new Blob([Uint8Array.from((options.bytes as Uint8Array) ?? bytes)]),
+          error: null,
+        },
+  );
   const row = {
     id: 1,
     org_id: org,
