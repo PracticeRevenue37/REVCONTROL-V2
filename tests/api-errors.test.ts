@@ -4,7 +4,7 @@ vi.mock("../src/lib/supabase", () => ({
   supabase: { rpc: m.rpc, auth: { getSession: m.session } },
 }));
 vi.mock("../src/lib/security-client", () => ({ ensureStepUp: vi.fn(), securityRequest: vi.fn() }));
-import { rpc } from "../src/lib/api";
+import { errorText, invoke, rpc } from "../src/lib/api";
 import { ensureStepUp } from "../src/lib/security-client";
 beforeEach(() => {
   vi.clearAllMocks();
@@ -130,4 +130,20 @@ it("prompt activation never exposes arbitrary database text", async () => {
 it("other calls cannot expose even an allowlisted prompt refusal", async () => {
   m.rpc.mockResolvedValue({ error: { code: "P0001", message: "Create a new prompt version instead of editing" } });
   await expect(rpc("onboarding_status")).rejects.toThrow("Could not complete this request. Please try again.");
+});
+
+it("Appeals preserves the fixed refusal through the screen error handler and logs codes only", async () => {
+  const message = "Letter wording may not contain numbers";
+  m.fetch.mockResolvedValueOnce(Response.json({ error: message }, { status: 400 }));
+  let caught: unknown;
+  try {
+    await invoke("appeals", { action: "generate", appeal_id: "synthetic-only" });
+  } catch (error) {
+    caught = error;
+  }
+  expect(errorText(caught)).toBe(message);
+  await Promise.resolve();
+  expect(JSON.parse(m.fetch.mock.calls[1][1].body)).toEqual({
+    source: "service", fn: "appeals", code: "HTTP_400", stage: "response",
+  });
 });

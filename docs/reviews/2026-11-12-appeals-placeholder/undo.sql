@@ -1,4 +1,6 @@
 -- REVIEW ONLY: exact installed definition captured read-only; preserves existing function ACLs.
+-- Undoes the proposed letter-first placeholder expression back to [A-Z_]+.
+-- The original rule again rejects {{ICD10}}; the function body below is unchanged.
 CREATE OR REPLACE FUNCTION public.appeal_save_letter(p_appeal uuid, p_text text, p_ai boolean)
  RETURNS void
  LANGUAGE plpgsql

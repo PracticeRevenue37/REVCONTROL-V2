@@ -33,6 +33,34 @@ it("saves a late generated letter without the false deadline claim", async () =>
   expect(saved?.p_text).toContain("{{DENIED_AMOUNT}}");
 });
 
+it.each(["Letter wording may not contain numbers", "Letter text is not valid", "Not allowed"])(
+  "returns the known save refusal %s without retrying",
+  async message => {
+    const source = f.rpc.getMockImplementation();
+    f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => fn === "appeal_save_letter"
+      ? { error: { code: "P0001", message } }
+      : source?.(fn, ...args));
+    const response = await handleAppeals(request({ action: "generate", appeal_id: id }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: message });
+    expect(f.rpc.mock.calls.filter(([fn]) => fn === "appeal_save_letter")).toHaveLength(1);
+    expect(f.insert).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  { code: "P0001", message: "synthetic-private-detail" },
+  { code: "23514", message: "Letter wording may not contain numbers" },
+])("hides unknown save errors %j", async error => {
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => fn === "appeal_save_letter"
+    ? { error }
+    : source?.(fn, ...args));
+  const response = await handleAppeals(request({ action: "generate", appeal_id: id }));
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error: "Could not save the letter." });
+});
+
 it.each([1, 2])("downloads %s saved late letter(s) without rewriting stored letters", async count => {
   const response = await handleAppeals(request({ action: "download", appeal_ids: Array(count).fill(id) }));
   expect(response.status).toBe(200);
