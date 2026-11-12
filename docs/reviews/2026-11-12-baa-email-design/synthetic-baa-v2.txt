@@ -1,0 +1,295 @@
+by UControl Billing · Revenue Cycle Management
+Business Associate Agreement — UControl Billing Practice
+Analysis Tool
+November 10, 2026
+Practice: Synthetic BAA Fixture — Not a Real Practice
+1. Parties and Recitals
+This Business Associate Agreement ("Agreement") is entered into as of the date the
+Covered Entity accepts it electronically or signs below (the "Effective Date"), between:
+Business Associate: Practice Revenue Management Inc., d/b/a UControl Billing, a New
+York corporation, 37 Grand Boulevard, Brentwood, New York 11717 ("UControl" or
+"Business Associate"); and
+Covered Entity: the healthcare provider, practice, group, or organization identified in the
+signature block or account registration ("Client" or "Covered Entity").
+WHEREAS, UControl operates an online practice revenue and billing analysis tool,
+accessible through ucontrolbilling.com and related landing pages (the "Tool"), which lets
+users upload or enter billing, claims, remittance, and practice performance data to receive
+analytical reports;
+WHEREAS, in providing the Tool, UControl may create, receive, maintain, or transmit
+Protected Health Information on behalf of Client;
+WHEREAS, the parties intend to protect the privacy and security of that information as
+required by the Health Insurance Portability and Accountability Act of 1996 ("HIPAA"), the
+Health Information Technology for Economic and Clinical Health Act ("HITECH"), and their
+implementing regulations at 45 C.F.R. Parts 160 and 164 (together, the "HIPAA Rules");
+NOW, THEREFORE, in consideration of the mutual promises below, the parties agree as
+follows.
+If Client is itself a business associate of another covered entity, Client enters into this
+Agreement in that capacity, UControl acts as Client's subcontractor, and references to
+"Covered Entity" apply to Client accordingly.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 1 of 9
+2. Definitions
+Capitalized terms used but not defined here have the meanings given in the HIPAA Rules,
+including Breach, Data Aggregation, Designated Record Set, Disclosure, Health Care
+Operations, Individual, Minimum Necessary, Required by Law, Secretary, Security
+Incident, Subcontractor, Unsecured Protected Health Information, and Use.
+1. "Protected Health Information" or "PHI" has the meaning in 45 C.F.R. § 160.103,
+limited to information UControl creates, receives, maintains, or transmits on behalf of
+Client through the Tool. It includes Electronic PHI.
+2. "Client Data" means all data Client or its users submit to the Tool, whether or not it
+contains PHI.
+3. "De-identified Data" means information de-identified under 45 C.F.R. § 164.514(a)–
+(b), which is not PHI.
+4. "Analysis Output" means the reports, scores, benchmarks, estimates, and
+recommendations the Tool generates.
+5. "Authorized User" means any individual who accesses the Tool under Client's account
+or on Client's behalf.
+3. Permitted Uses and Disclosures
+UControl may Use and Disclose PHI only as this Agreement permits or as Required by
+Law.
+1. Providing the Tool. To perform the analysis Client requests, generate Analysis Output,
+and operate, secure, support, and troubleshoot the Tool.
+2. Management and administration. For UControl's proper management and
+administration and to carry out its legal responsibilities, as permitted by 45 C.F.R. §
+164.504(e)(4). Any Disclosure for these purposes must be Required by Law, or
+UControl must obtain reasonable written assurance that the recipient will keep the
+PHI confidential and report any known breach of confidentiality.
+3. Data Aggregation. To provide Data Aggregation services relating to Client's Health
+Care Operations.
+4. De-identification. To de-identify PHI under 45 C.F.R. § 164.514. UControl may use De-
+identified Data for any lawful purpose, including improving the Tool, building
+benchmarks, and developing products, and such data is not subject to this
+Agreement.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 2 of 9
+5. Follow-up services. To contact Client about the Analysis Output and UControl's
+billing services, using Client's business contact information only. UControl will not use
+PHI for marketing to Individuals and will not sell PHI.
+6. Minimum Necessary. UControl will limit Uses, Disclosures, and requests for PHI to the
+Minimum Necessary.
+UControl will not Use or Disclose PHI in any way that would violate Subpart E of 45 C.F.R.
+Part 164 if done by Client, except as permitted in items 2 through 4 above.
+4. Obligations of Business Associate
+UControl will:
+1. Safeguards. Use appropriate administrative, physical, and technical safeguards, and
+comply with Subpart C of 45 C.F.R. Part 164 for Electronic PHI, to prevent Use or
+Disclosure not permitted by this Agreement. These include encryption of PHI in
+transit and at rest, role-based access controls, audit logging, and workforce HIPAA
+training.
+2. Reporting. Report to Client any Use or Disclosure not provided for by this Agreement,
+and any Breach of Unsecured PHI, without unreasonable delay and no later than thirty
+(30) calendar days after discovery. The report will include the information required by
+45 C.F.R. § 164.410 to the extent available. Client is responsible for notifying
+Individuals, the Secretary, and the media unless the parties agree otherwise in
+writing.
+3. Security Incidents. Report successful Security Incidents as above. The parties agree
+that this Section serves as notice of unsuccessful attempts (such as pings, port
+scans, blocked log-in attempts, and denial-of-service attempts) that do not result in
+unauthorized access, and no further notice of these is required.
+4. Mitigation. Mitigate, to the extent practicable, any harmful effect known to UControl
+of a Use or Disclosure in violation of this Agreement.
+5. Subcontractors. Ensure that any Subcontractor, including hosting, database, and AI-
+processing vendors, that creates, receives, maintains, or transmits PHI on UControl's
+behalf agrees in writing to restrictions and conditions at least as protective as this
+Agreement, under 45 C.F.R. §§ 164.502(e)(1)(ii) and 164.308(b)(2). UControl will not
+permit any Subcontractor to use PHI to train models for third parties.
+6. Offshore personnel. Permit access to PHI by UControl workforce members located
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 3 of 9
+outside the United States only if they are bound by written confidentiality and HIPAA
+obligations and access PHI through UControl's secured, logged systems.
+7. Access and amendment. To the extent UControl maintains PHI in a Designated
+Record Set, make it available to Client within fifteen (15) business days of a written
+request so Client can meet 45 C.F.R. §§ 164.524 and 164.526. UControl will forward to
+Client any request it receives directly from an Individual.
+8. Accounting. Document Disclosures and provide information to Client within fifteen
+(15) business days of a request so Client can meet 45 C.F.R. § 164.528.
+9. Client's obligations. To the extent UControl carries out Client's obligations under
+Subpart E, comply with the requirements that apply to Client in performing them.
+10. Books and records. Make its internal practices, books, and records relating to PHI
+available to the Secretary for determining compliance with the HIPAA Rules.
+5. Obligations of Covered Entity
+Client represents, warrants, and agrees that:
+1. Authority. Client has all rights, consents, and authorizations required by the HIPAA
+Rules and other law to submit Client Data to the Tool and to permit UControl's Uses
+and Disclosures under this Agreement.
+2. Minimum Necessary. Client will submit only the Minimum Necessary PHI. Where the
+Tool can perform the analysis with summary, aggregate, or de-identified data (such as
+totals by CPT code, payer, or month), Client will use that format instead of patient-
+level PHI.
+3. No prohibited data. Client will not submit psychotherapy notes, substance use
+disorder records subject to 42 C.F.R. Part 2, Social Security numbers, or payment card
+data unless UControl has agreed in writing in advance.
+4. Notice of limitations. Client will promptly notify UControl of any limitation in its
+notice of privacy practices, any change or revocation of an Individual's permission,
+and any agreed restriction under 45 C.F.R. § 164.522, to the extent it affects
+UControl's Use or Disclosure of PHI.
+5. No impermissible requests. Client will not ask UControl to Use or Disclose PHI in any
+manner that would not be permissible under the HIPAA Rules if done by Client.
+6. Accuracy. Client Data is accurate and complete to the best of Client's knowledge.
+UControl may rely on it without independent verification.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 4 of 9
+7. Account security. Client is responsible for its Authorized Users, for keeping log-in
+credentials confidential, and for all activity under its account. Client will notify
+UControl promptly of any suspected unauthorized account access.
+8. Client's systems. Client is responsible for the security of its own devices, networks,
+and transmissions before Client Data reaches the Tool.
+6. Analysis Output, Liability, and Indemnification
+1. Nature of Analysis Output. Analysis Output is informational and is based solely on
+the data Client provides. It is an estimate, not a guarantee of any revenue, collection,
+reimbursement, or savings. It is not legal, coding, compliance, tax, or medical advice.
+Client is solely responsible for its coding, billing, claim submission, and clinical
+decisions, and for any action it takes based on Analysis Output.
+2. Disclaimer. Except as expressly stated in this Agreement, the Tool and Analysis
+Output are provided "as is" and "as available." UControl disclaims all other warranties,
+express or implied, including merchantability, fitness for a particular purpose,
+accuracy, and non-infringement.
+3. Limitation of liability. To the fullest extent permitted by law, neither party is liable to
+the other for any indirect, incidental, special, consequential, exemplary, or punitive
+damages, or for lost profits or lost revenue, arising out of this Agreement or the Tool.
+UControl's total aggregate liability under this Agreement will not exceed the greater
+of (a) the fees Client paid UControl for the Tool in the twelve (12) months before the
+claim, or (b) Five Thousand Dollars ($5,000).
+4. Exceptions. The limits in item 3 do not apply to a party's gross negligence, willful
+misconduct, or fraud. For a Breach caused by UControl's failure to comply with this
+Agreement, UControl's liability for Client's reasonable, documented costs of required
+breach notification and credit monitoring is capped at Twenty-Five Thousand Dollars
+($25,000) and is Client's exclusive monetary remedy for that Breach, except as
+stated in this item.
+5. Indemnification by Client. Client will defend, indemnify, and hold harmless UControl
+and its officers, directors, employees, and agents from third-party claims, penalties,
+and losses arising from (a) Client's breach of Section 5, (b) Client Data submitted
+without required authority or in violation of law, (c) Client's or its Authorized Users'
+acts or omissions, or (d) Client's use of Analysis Output.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 5 of 9
+6. Indemnification by UControl. Subject to items 3 and 4, UControl will defend,
+indemnify, and hold harmless Client from third-party claims and regulatory penalties
+to the extent caused by UControl's material breach of Section 4.
+7. Procedure. The indemnified party will give prompt written notice of a claim, allow the
+indemnifying party to control its defense, and reasonably cooperate. No settlement
+admitting fault of the indemnified party may be made without its written consent.
+8. Insurance. UControl will maintain cyber liability and professional (errors and
+omissions) insurance in amounts it reasonably determines are appropriate for its
+business.
+9. No third-party beneficiaries. Nothing in this Agreement gives any right or remedy to
+any person other than the parties and their permitted successors.
+7. Term and Termination
+1. Term. This Agreement starts on the Effective Date and continues until Client's
+account is closed and all PHI is returned or destroyed under item 4.
+2. Termination for convenience. Either party may terminate this Agreement on thirty
+(30) days' written notice, including by email to the addresses on file.
+3. Termination for cause. If either party knows of a pattern of activity or practice by the
+other that is a material breach of this Agreement, it will give written notice. The
+breaching party has thirty (30) days to cure. If it does not, the non-breaching party
+may terminate immediately. UControl may also suspend Client's access to the Tool at
+once if Client's account is being used in violation of law or this Agreement.
+4. Return or destruction. Within thirty (30) days after termination, UControl will return
+or destroy all PHI it maintains, and will certify destruction on request. If return or
+destruction is not feasible (for example, PHI held in encrypted backups until they
+rotate out), UControl will extend this Agreement's protections to that PHI and limit
+further Use and Disclosure to the purposes that make return or destruction
+infeasible. De-identified Data is not subject to this item.
+5. Survival. Sections 6, 7.4, and 8, and any obligation that by its nature should survive,
+survive termination.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 6 of 9
+8. General Provisions
+1. Electronic acceptance. Client may accept this Agreement by checking an
+acceptance box, clicking "I Agree," or signing electronically when creating an account
+or before uploading data to the Tool. Electronic acceptance has the same effect as a
+handwritten signature under the federal E-SIGN Act and New York's Electronic
+Signatures and Records Act. The individual accepting represents that they are
+authorized to bind Client. UControl will record the date, time, IP address, and account
+of each acceptance.
+2. No PHI before acceptance. Client will not submit PHI to the Tool until this Agreement
+has been accepted. UControl has no obligation under this Agreement for data
+submitted before acceptance, and may delete it.
+3. Regulatory references and amendment. A reference to a section of the HIPAA Rules
+means that section as in effect or amended. The parties will amend this Agreement as
+needed to comply with changes in law. UControl may update this Agreement on thirty
+(30) days' notice to keep it compliant; continued use of the Tool after that period is
+acceptance. Any other amendment must be in writing signed by both parties.
+4. Interpretation. Any ambiguity will be resolved to permit compliance with the HIPAA
+Rules. If this Agreement conflicts with any other agreement between the parties
+regarding PHI, this Agreement controls.
+5. Governing law and venue. This Agreement is governed by the laws of the State of
+New York, without regard to its conflict-of-law rules, except where federal law
+controls. Each party submits to the exclusive jurisdiction of the state and federal
+courts located in Suffolk County, New York.
+6. Independent contractors. The parties are independent contractors. Nothing here
+creates an agency, partnership, or joint venture, and UControl is not Client's agent
+under federal common law of agency.
+7. Notices. Notices to UControl go to: Practice Revenue Management Inc. d/b/a
+UControl Billing, Attn: Privacy Officer, 37 Grand Boulevard, Brentwood, NY 11717,
+Touseef.r@ucontrolbilling.com. Notices to Client go to the address and email in its
+account.
+8. Assignment. Client may not assign this Agreement without UControl's written
+consent. UControl may assign it to an affiliate or successor to its business.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 7 of 9
+9. Severability and waiver. If any provision is unenforceable, the rest remains in effect.
+A failure to enforce a provision is not a waiver.
+10. Entire agreement. This Agreement is the parties' entire agreement on its subject and
+supersedes prior understandings about PHI submitted to the Tool.
+9. Signatures
+UControl has executed this Agreement in advance, as shown below. The Agreement
+becomes binding on both parties, with no further signature from UControl, when Client
+signs or clicks "I Agree" under Section 8.1. The Effective Date is the date and time of
+Client's acceptance, as recorded by UControl's system.
+Signatures
+Field Business Associate Covered Entity
+Entity Practice Revenue Management
+Inc. d/b/a UControl Billing
+Synthetic BAA Fixture — Not a
+Real Practice
+Address 37 Grand Boulevard, Brentwood,
+NY 11717
+1 Synthetic Way, Test City, NY
+00000
+Signature /s/ Touseef Riaz (electronic
+signature)
+/s/ Synthetic Owner
+Name Touseef Riaz Synthetic Owner
+Title Chief Executive Officer Synthetic Owner
+Email Touseef.r@ucontrolbilling.com owner@baa-fixture.invalid
+Date November 10, 2026 2026-11-12 12:37:00 UTC
+NPI / Tax ID
+(Client)
+— 123456789
+IP address
+(Client)
+— 192.0.2.1
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 8 of 9
+Signature record
+Signed by: Synthetic Owner, Synthetic Owner
+BAA version: 2026-11-10
+Signed at (UTC): 2026-11-12 12:37:00
+Signed at (America/New_York): 11/12/2026, 7:37:00 AM
+IP address: 192.0.2.1
+Signed electronically
+This agreement was signed electronically through the REVLENS portal by UControl Billing.
+Agreement ID: 22222222-2222-4222-8222-222222222222
+This document contains no patient information.
+REVLENS by UControl Billing · Revenue Cycle Management
+support@ucontrolbilling.com · ucontrolbilling.com
+BAA 2026-11-10 · Agreement ID: 22222222-2222-4222-8222-222222222222
+Page 9 of 9
