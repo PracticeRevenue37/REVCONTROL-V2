@@ -95,11 +95,9 @@ export default function Report() {
     const visitId = visit.current?.id;
     if (!visitId) return;
     loggedView.current = reportId;
-    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(
-      () => {
-        loggedView.current = null;
-      },
-    );
+    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(() => {
+      loggedView.current = null;
+    });
   }, [state.data?.report?.id, state.error, runId]);
   // Tier 2: after the last QA decision the report is published automatically
   useEffect(() => {

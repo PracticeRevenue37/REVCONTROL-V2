@@ -82,7 +82,9 @@ export function Underpayments({
               <div key={i} className="border-b border-border pb-3">
                 <strong>
                   {l.cpt} ·{" "}
-                  {l.expected === null ? "Not evaluated" : `Expected allowed ${usdCents(l.expected)}`}
+                  {l.expected === null
+                    ? "Not evaluated"
+                    : `Expected allowed ${usdCents(l.expected)}`}
                 </strong>
                 <p className="text-sm">
                   {l.steps

@@ -630,28 +630,45 @@ export function buildRcmReport(
         : [na()],
     ),
   );
-  const und = [...appendix.underpayments].sort(
-    (a, b) => Number(b.variance ?? 0) - Number(a.variance ?? 0),
-  ).slice(0, 25);
+  const und = [...appendix.underpayments]
+    .sort((a, b) => Number(b.variance ?? 0) - Number(a.variance ?? 0))
+    .slice(0, 25);
   chunk(und, 25).forEach((part, i, all) =>
     add(
       "Appendix",
       "APPENDIX",
       `B. Top 25 underpayments, by variance${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
       part.length
-        ? [{ kind: "text", value: "Top 25 by variance. The full list is available in the underpayment CSV download." }, ...table(
-            ["Account / claim", "DOS", "CPT", "Payer", "Paid ($)", "Actual allowed ($)", "Expected allowed ($)", "Variance ($)"],
-            part.map((r) => [
-              r.claim_number ?? "-",
-              r.dos ?? "-",
-              [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
-              r.payer ?? "-",
-              underpaymentMoney(r.paid),
-              underpaymentMoney(r.allowed),
-              underpaymentMoney(r.expected),
-              underpaymentMoney(r.variance),
-            ]),
-          ), { kind: "text", value: UNDERPAYMENT_NOTE }]
+        ? [
+            {
+              kind: "text",
+              value:
+                "Top 25 by variance. The full list is available in the underpayment CSV download.",
+            },
+            ...table(
+              [
+                "Account / claim",
+                "DOS",
+                "CPT",
+                "Payer",
+                "Paid ($)",
+                "Actual allowed ($)",
+                "Expected allowed ($)",
+                "Variance ($)",
+              ],
+              part.map((r) => [
+                r.claim_number ?? "-",
+                r.dos ?? "-",
+                [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
+                r.payer ?? "-",
+                underpaymentMoney(r.paid),
+                underpaymentMoney(r.allowed),
+                underpaymentMoney(r.expected),
+                underpaymentMoney(r.variance),
+              ]),
+            ),
+            { kind: "text", value: UNDERPAYMENT_NOTE },
+          ]
         : [na()],
     ),
   );
