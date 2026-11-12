@@ -230,7 +230,6 @@ export async function baaPdf(sig: {
     size = 10.5,
     lh = 15;
   const ink = rgb(0.067, 0.067, 0.067),
-    paper = rgb(1, 1, 1),
     cream = rgb(0.969, 0.949, 0.91),
     muted = rgb(0.357, 0.4, 0.463);
   const footerTop = 76;
