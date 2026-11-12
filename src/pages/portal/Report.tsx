@@ -6,6 +6,7 @@ import { invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
+import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
 import { BOOKING_URL } from "@/lib/constants";
 import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
@@ -125,7 +126,7 @@ export default function Report() {
       });
       downloadCsv(
         `${kind === "underpayments" ? "underpayment-appeal-list" : "recoverable-denials"}.csv`,
-        rows,
+        kind === "underpayments" ? rows.map(underpaymentCsvRow) : rows,
       );
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));

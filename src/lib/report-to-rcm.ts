@@ -1,4 +1,5 @@
 import { headlineTotal } from "@/lib/headline";
+import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
  * Only numbers already present in the payload are shown; missing sections say "Not enough data to assess".
@@ -639,17 +640,18 @@ export function buildRcmReport(
       `B. Top 25 underpayments, by variance${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
       part.length
         ? [{ kind: "text", value: "Top 25 by variance. The full list is available in the underpayment CSV download." }, ...table(
-            ["Account / claim", "DOS", "CPT", "Payer", "Paid ($)", "Expected ($)", "Variance ($)"],
+            ["Account / claim", "DOS", "CPT", "Payer", "Paid ($)", "Actual allowed ($)", "Expected allowed ($)", "Variance ($)"],
             part.map((r) => [
               r.claim_number ?? "-",
               r.dos ?? "-",
               [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
               r.payer ?? "-",
-              money(r.paid),
-              money(r.expected),
-              money(r.variance),
+              underpaymentMoney(r.paid),
+              underpaymentMoney(r.allowed),
+              underpaymentMoney(r.expected),
+              underpaymentMoney(r.variance),
             ]),
-          )]
+          ), { kind: "text", value: UNDERPAYMENT_NOTE }]
         : [na()],
     ),
   );

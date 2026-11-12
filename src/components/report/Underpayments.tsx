@@ -2,6 +2,7 @@ import type { ReportPayload } from "@/types";
 import { Alert, Button, Table } from "@/components/ui";
 import { num, usd, usdCents } from "@/lib/format";
 import { Section } from "./common";
+import { UNDERPAYMENT_NOTE } from "@/lib/underpayment-presentation";
 
 export function Underpayments({
   p,
@@ -15,7 +16,7 @@ export function Underpayments({
     <div>
       <Section
         title="Underpayments vs contract"
-        subtitle="Expected = contract (or Medicare PFS) × units, with multiple procedure reduction"
+        subtitle="Expected allowed = contract (or Medicare PFS) × units, with applicable contract and multiple-procedure adjustments"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-100 bg-brand-50 p-4">
           <div>
@@ -41,12 +42,13 @@ export function Underpayments({
             { key: "lines", header: "Lines", className: "text-right" },
             {
               key: "usd",
-              header: "Variance in period",
+              header: "Allowed variance in period",
               className: "text-right",
               render: (r) => usdCents(r.usd),
             },
           ]}
         />
+        <p className="mt-3 text-sm text-muted-foreground">{UNDERPAYMENT_NOTE}</p>
       </Section>
       {u.by_cpt.length > 0 && (
         <Section title="By payer and CPT">
@@ -59,7 +61,7 @@ export function Underpayments({
               { key: "lines", header: "Lines", className: "text-right" },
               {
                 key: "usd",
-                header: "Variance",
+                header: "Allowed variance",
                 className: "text-right",
                 render: (r) => usdCents(r.usd),
               },
@@ -80,7 +82,7 @@ export function Underpayments({
               <div key={i} className="border-b border-border pb-3">
                 <strong>
                   {l.cpt} ·{" "}
-                  {l.expected === null ? "Not evaluated" : `Expected ${usdCents(l.expected)}`}
+                  {l.expected === null ? "Not evaluated" : `Expected allowed ${usdCents(l.expected)}`}
                 </strong>
                 <p className="text-sm">
                   {l.steps
