@@ -1,0 +1,106 @@
+[
+  {
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "admin_reverse_exclusion_confirmation",
+    "owner": "postgres",
+    "signature": "admin_reverse_exclusion_confirmation(uuid,text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_reverse_exclusion_confirmation(p_check uuid, p_note text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare c record; v_key text; r record; v_runs uuid[] := '{}'; v_run uuid; v_released uuid[] := '{}';\nbegin\n  perform public.security_require_step_up();\n  perform public.require_admin();\n  if coalesce(trim(p_note), '') = '' then raise exception 'Please record why this confirmed match is being reversed'; end if;\n  select * into c from exclusion_checks where id = p_check;\n  if c is null then raise exception 'Check not found'; end if;\n  if c.review_decision is distinct from 'confirmed' then raise exception 'Only a confirmed match can be reversed'; end if;\n  v_key := public.exclusion_match_key(c.org_id, c.subject_type, c.subject_id, c.source, c.matched_record);\n  for r in\n    update exclusion_checks x set\n        review_history = x.review_history || jsonb_build_array(jsonb_build_object('decision', x.review_decision, 'by', x.reviewed_by, 'at', x.reviewed_at, 'note', x.review_note)),\n        review_decision = 'cleared', review_note = trim(p_note), reviewed_by = auth.uid(), reviewed_at = now(),\n        -- Confirm overwrote result; restore name-only unless the list record's NPI actually matches.\n        result = case when x.matched_record->>'npi' is not null and x.matched_record->>'npi' = x.subject_npi then x.result else 'possible_match' end\n     where x.review_decision = 'confirmed' and public.exclusion_match_key(x.org_id, x.subject_type, x.subject_id, x.source, x.matched_record) = v_key\n    returning x.id, x.run_id, x.org_id, x.subject_type, x.subject_id, x.source, x.subject_name, x.subject_npi, x.matched_record\n  loop\n    insert into audit_log (actor_id, org_id, action, entity, entity_id) values (auth.uid(), r.org_id, 'exclusion_confirmation_reversed', 'exclusion_checks', r.id);\n    if r.matched_record is not null then\n      insert into exclusion_clearances (org_id, subject_type, subject_id, source, person_hash, record_hash, cleared_by, check_id)\n      values (r.org_id, r.subject_type, r.subject_id, r.source, public.exclusion_person_hash(r.subject_name, r.subject_npi), md5(r.matched_record::text), auth.uid(), r.id)\n      on conflict (org_id, subject_type, subject_id, source, person_hash, record_hash) do update set cleared_by = excluded.cleared_by, cleared_at = now(), check_id = excluded.check_id;\n    end if;\n    if not r.run_id = any(v_runs) then v_runs := v_runs || r.run_id; end if;\n  end loop;\n  foreach v_run in array v_runs loop\n    perform public.sync_exclusion_findings(v_run);\n    if v_run <> c.run_id and public.run_hold_reason(v_run) is null then v_released := v_released || v_run; end if;\n  end loop;\n  return jsonb_build_object('run_id', c.run_id, 'still_held', public.run_hold_reason(c.run_id) is not null, 'released_runs', to_jsonb(v_released));\nend $function$\n",
+    "fingerprint": "8be995725681ff1fda8d12b568371d85"
+  },
+  {
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "admin_review_exclusion",
+    "owner": "postgres",
+    "signature": "admin_review_exclusion(uuid,text,text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_review_exclusion(p_check uuid, p_decision text, p_note text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare c record; v_key text; r record; v_runs uuid[] := '{}'; v_run uuid; v_released uuid[] := '{}';\nbegin\n  perform public.require_admin();\n  if p_decision not in ('confirmed','cleared') then raise exception 'Decision must be confirmed or cleared'; end if;\n  if coalesce(trim(p_note), '') = '' then raise exception 'Please record how you verified this (e.g. NPI / DOB checked)'; end if;\n  select * into c from exclusion_checks where id = p_check;\n  if c is null then raise exception 'Check not found'; end if;\n  v_key := public.exclusion_match_key(c.org_id, c.subject_type, c.subject_id, c.source, c.matched_record);\n  for r in\n    update exclusion_checks x set review_decision = p_decision, review_note = trim(p_note), reviewed_by = auth.uid(), reviewed_at = now(),\n           result = case when p_decision = 'confirmed' then 'confirmed_match' else x.result end\n     where x.result <> 'clear' and (x.id = p_check or (x.review_decision is null\n           and public.exclusion_match_key(x.org_id, x.subject_type, x.subject_id, x.source, x.matched_record) = v_key))\n    returning x.id, x.run_id, x.org_id, x.subject_type, x.subject_id, x.source, x.subject_name, x.subject_npi, x.matched_record, x.result\n  loop\n    insert into audit_log (actor_id, org_id, action, entity, entity_id) values (auth.uid(), r.org_id, 'exclusion_' || p_decision, 'exclusion_checks', r.id);\n    if p_decision = 'cleared' and r.result = 'possible_match' and r.matched_record is not null then\n      insert into exclusion_clearances (org_id, subject_type, subject_id, source, person_hash, record_hash, cleared_by, check_id)\n      values (r.org_id, r.subject_type, r.subject_id, r.source, public.exclusion_person_hash(r.subject_name, r.subject_npi), md5(r.matched_record::text), auth.uid(), r.id)\n      on conflict (org_id, subject_type, subject_id, source, person_hash, record_hash) do update set cleared_by = excluded.cleared_by, cleared_at = now(), check_id = excluded.check_id;\n    elsif p_decision = 'confirmed' and r.matched_record is not null then\n      delete from exclusion_clearances where org_id = r.org_id and subject_type = r.subject_type and subject_id = r.subject_id and source = r.source\n        and person_hash = public.exclusion_person_hash(r.subject_name, r.subject_npi) and record_hash = md5(r.matched_record::text);\n    end if;\n    if not r.run_id = any(v_runs) then v_runs := v_runs || r.run_id; end if;\n  end loop;\n  foreach v_run in array v_runs loop\n    perform public.sync_exclusion_findings(v_run);\n    if v_run <> c.run_id and public.run_hold_reason(v_run) is null then v_released := v_released || v_run; end if;\n  end loop;\n  return jsonb_build_object('run_id', c.run_id, 'still_held', public.run_hold_reason(c.run_id) is not null, 'released_runs', to_jsonb(v_released));\nend $function$\n",
+    "fingerprint": "6fae16293c4ec74559e12a65b0da29a6"
+  },
+  {
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "appeal_status_export",
+    "owner": "postgres",
+    "signature": "appeal_status_export(uuid)",
+    "definition": "CREATE OR REPLACE FUNCTION public.appeal_status_export(p_org uuid)\n RETURNS TABLE(claim_ref text, payer text, carc text, category text, letter text, amount numeric, status text, appeal_deadline date, sent_at date, pending_at date, closed_at date, recovered_amount numeric, checklist_done text)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if p_org is null or not public.can_manage_actions(p_org) then raise exception 'Not allowed'; end if;\n  insert into audit_log (actor_id, org_id, action, entity, entity_id) values (auth.uid(), p_org, 'export_appeal_statuses', 'organizations', p_org);\n  return query\n  select case when c.claim_number is null then null else '\u2022\u2022' || right(c.claim_number, 4) end, coalesce(py.name, 'Unknown payer'), d.carc,\n    coalesce(d.category, 'other'),\n    case when d.category = 'eligibility' then null else coalesce(a.letter_category, appeal_letter_category(d.category)) end,\n    coalesce(d.denied_amount, cl.charge), coalesce(a.status, 'not_started'), d.appeal_deadline, a.sent_at, a.pending_at,\n    a.closed_at, a.recovered_amount,\n    case when a.id is null then null else (select count(*) filter (where (e->>'done')::boolean) || ' of ' || count(*) from jsonb_array_elements(a.attachments) e) end\n  from denials d join claim_lines cl on cl.id = d.claim_line_id join claims c on c.id = cl.claim_id\n  left join payers py on py.id = d.payer_id\n  left join appeals a on a.denial_id = d.id\n  where d.org_id = p_org and (a.id is not null or ((appeal_letter_category(d.category) is not null or d.category = 'eligibility')\n        and (d.appeal_deadline is null or d.appeal_deadline >= current_date)))\n  order by d.appeal_deadline nulls last;\nend $function$\n",
+    "fingerprint": "55f4b8cfdc06477161535035c4d799b6"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "bind_upload_content",
+    "owner": "postgres",
+    "signature": "bind_upload_content(uuid,text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.bind_upload_content(p_file uuid, p_hash text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE f public.files; existing uuid;\nBEGIN\n IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'Not allowed' USING ERRCODE='42501'; END IF;\n IF p_hash !~ '^[0-9a-f]{64}$' OR p_hash IS NULL THEN RAISE EXCEPTION 'Invalid content hash'; END IF;\n SELECT * INTO f FROM public.files WHERE id=p_file;\n IF NOT FOUND THEN RAISE EXCEPTION 'File not found'; END IF;\n PERFORM pg_advisory_xact_lock(hashtextextended(f.org_id::text || p_hash,0));\n SELECT id INTO existing FROM public.files WHERE org_id=f.org_id AND id<>p_file AND content_sha256=p_hash AND status IN ('uploaded','quarantined','parsing','parsed','needs_mapping') ORDER BY created_at,id LIMIT 1;\n IF existing IS NOT NULL THEN RETURN existing; END IF;\n UPDATE public.files SET content_sha256=p_hash WHERE id=p_file;\n RETURN p_file;\nEND $function$\n",
+    "fingerprint": "785fa175dfce08064ebedb013509a2b7"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "call_app_job",
+    "owner": "postgres",
+    "signature": "call_app_job(text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.call_app_job(p_job text)\n RETURNS bigint\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select net.http_post(\n    url := 'https://project--51e0241f-fb2f-410b-8ec9-c7580831a3bf.lovable.app/api/public/cron/' || p_job,\n    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',\n      'Bearer ' || (select token from app_private.cron_config where id = 1)),\n    body := '{}'::jsonb,\n    timeout_milliseconds := 60000)\n$function$\n",
+    "fingerprint": "feefe26bb8e992a8e1897b16f203a2a5"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "cron_token_ok",
+    "owner": "postgres",
+    "signature": "cron_token_ok(text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.cron_token_ok(p_token text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select coalesce(p_token = (select token from app_private.cron_config where id = 1), false)\n$function$\n",
+    "fingerprint": "daad3f5b41a5c040ee85ddf391707ab8"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "exclusion_apply_clearance",
+    "owner": "postgres",
+    "signature": "exclusion_apply_clearance()",
+    "definition": "CREATE OR REPLACE FUNCTION public.exclusion_apply_clearance()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE k exclusion_clearances;\nBEGIN\n  IF NEW.result <> 'possible_match' OR NEW.review_decision IS NOT NULL OR NEW.matched_record IS NULL THEN RETURN NEW; END IF;\n  SELECT * INTO k FROM exclusion_clearances\n   WHERE org_id = NEW.org_id AND subject_type = NEW.subject_type AND subject_id = NEW.subject_id AND source = NEW.source\n     AND person_hash = public.exclusion_person_hash(NEW.subject_name, NEW.subject_npi) AND record_hash = md5(NEW.matched_record::text)\n   ORDER BY cleared_at DESC LIMIT 1;\n  IF FOUND THEN\n    NEW.review_decision := 'cleared'; NEW.reviewed_by := k.cleared_by; NEW.reviewed_at := now(); NEW.cleared_from := k.id;\n    NEW.review_note := format('Previously cleared on %s by %s', to_char(k.cleared_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'),\n                              coalesce((SELECT full_name FROM profiles WHERE id = k.cleared_by), 'an admin'));\n  END IF;\n  RETURN NEW;\nEND $function$\n",
+    "fingerprint": "66d60db57aa495a75ce81dbc986c19f8"
+  },
+  {
+    "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "exclusion_match_key",
+    "owner": "postgres",
+    "signature": "exclusion_match_key(uuid,text,uuid,text,jsonb)",
+    "definition": "CREATE OR REPLACE FUNCTION public.exclusion_match_key(p_org uuid, p_type text, p_subject uuid, p_source text, p_rec jsonb)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public'\nAS $function$\n  select concat_ws('|', p_org, p_type, p_subject, p_source, p_rec->>'npi', lower(p_rec->>'last_name'), lower(p_rec->>'first_name'), p_rec->>'excl_date')\n$function$\n",
+    "fingerprint": "c6769bbbe36d60fd8a7f58ca0cd9c39b"
+  },
+  {
+    "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "exclusion_person_hash",
+    "owner": "postgres",
+    "signature": "exclusion_person_hash(text,text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.exclusion_person_hash(p_name text, p_npi text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public'\nAS $function$\n  SELECT md5(concat_ws('|', lower(trim(coalesce(p_name, ''))), trim(coalesce(p_npi, '')))) $function$\n",
+    "fingerprint": "834e0722738345eb6b05840585328962"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "recovery_sync_run",
+    "owner": "postgres",
+    "signature": "recovery_sync_run(uuid)",
+    "definition": "CREATE OR REPLACE FUNCTION public.recovery_sync_run(p_run uuid)\n RETURNS integer\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_org uuid; n int := 0; k int;\nbegin\n  select org_id into v_org from audit_runs where id = p_run;\n  if v_org is null then return 0; end if;\n  if auth.uid() is not null and not public.is_admin() then raise exception 'Not allowed'; end if;\n\n  insert into recovery_ledger (org_id, run_id, finding_id, claim_line_id, source_key, engine, category, kind, title,\n    identified_amount, target_amount, baseline_paid, baseline_check_date)\n  select v_org, p_run, f.id, cl.id, 'denial:' || cl.id, 'denials', coalesce(d.category, 'other'), 'denial',\n    'Denied line ' || cl.cpt,\n    round(e.exp * coalesce((f.evidence->>'overturn_rate')::numeric, 0.5), 2), round(e.exp, 2),\n    coalesce(rm.paid, 0), rm.check_date\n  from findings f\n  cross join lateral jsonb_array_elements_text(coalesce(f.evidence->'line_ids', '[]'::jsonb)) li(id)\n  join claim_lines cl on cl.id = li.id::uuid and cl.org_id = v_org\n  join claims c on c.id = cl.claim_id\n  left join denials d on d.claim_line_id = cl.id\n  left join remits rm on rm.claim_line_id = cl.id\n  cross join lateral (select line_expected_allowed(v_org, c.payer_id, cl.cpt, cl.units, cl.charge) exp) e\n  where f.run_id = p_run and f.engine = 'denials' and f.category = 'recoverable' and coalesce(f.status, 'open') <> 'rejected'\n    and coalesce(e.exp, 0) > 0\n  on conflict (org_id, source_key) do nothing;\n  get diagnostics k = row_count; n := n + k;\n\n  insert into recovery_ledger (org_id, run_id, finding_id, claim_line_id, source_key, engine, category, kind, title,\n    identified_amount, target_amount, baseline_paid, baseline_check_date)\n  select v_org, p_run, f.id, cl.id, 'underpay:' || cl.id, 'underpayment', f.category, 'underpayment',\n    'Underpaid line ' || cl.cpt,\n    round((ld->>'e')::numeric - coalesce(rm.allowed, cl.allowed, 0), 2), round((ld->>'e')::numeric - coalesce(rm.allowed, cl.allowed, 0), 2),\n    coalesce(rm.paid, 0), rm.check_date\n  from findings f\n  cross join lateral jsonb_array_elements(coalesce(f.evidence->'line_detail', '[]'::jsonb)) ld\n  join claim_lines cl on cl.id = (ld->>'id')::uuid and cl.org_id = v_org\n  left join remits rm on rm.claim_line_id = cl.id\n  where f.run_id = p_run and f.engine = 'underpayment' and coalesce(f.status, 'open') <> 'rejected'\n    and (ld->>'e')::numeric - coalesce(rm.allowed, cl.allowed, 0) > 0\n  on conflict (org_id, source_key) do nothing;\n  get diagnostics k = row_count; n := n + k;\n\n  insert into recovery_ledger (org_id, run_id, finding_id, source_key, engine, category, kind, title, identified_amount)\n  select v_org, p_run, f.id, 'finding:' || p_run || ':' || f.engine || ':' || f.category || ':' || md5(f.title),\n    f.engine, f.category, 'other', f.title, round(f.dollar_impact, 2)\n  from findings f\n  where f.run_id = p_run and coalesce(f.dollar_impact, 0) > 0 and coalesce(f.status, 'open') <> 'rejected'\n    and ((f.engine = 'ar' and f.category = 'aged_ar') or (f.engine = 'ncci' and f.category = 'ptp_missing_modifier'))\n  on conflict (org_id, source_key) do nothing;\n  get diagnostics k = row_count; n := n + k;\n  return n;\nend $function$\n",
+    "fingerprint": "a09f01a1d6628d8bd8ddacff16330498"
+  },
+  {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "name": "retention_due",
+    "owner": "postgres",
+    "signature": "retention_due()",
+    "definition": "CREATE OR REPLACE FUNCTION public.retention_due()\n RETURNS SETOF uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n SELECT o.id FROM public.organizations o\n CROSS JOIN LATERAL(SELECT max(f.created_at) AS last_upload FROM public.files f WHERE f.org_id=o.id) f\n CROSS JOIN LATERAL(SELECT max(r.published_at) AS last_release FROM public.reports r WHERE r.org_id=o.id) r\n WHERE NOT coalesce(o.is_internal,false) AND NOT coalesce(o.is_client,false)\n AND NOT coalesce(o.is_test,false) AND o.phi_purged_at IS NULL AND f.last_upload IS NOT NULL\n AND greatest(r.last_release,f.last_upload)<now()-make_interval(days=>public.get_setting('retention.days_after_release',90)::int)\n AND NOT EXISTS(SELECT 1 FROM public.audit_runs a WHERE a.org_id=o.id AND a.status IN ('queued','running','scoring','awaiting_notes','qa_pending'))\n AND NOT EXISTS(SELECT 1 FROM public.files x WHERE x.org_id=o.id AND x.status IN ('parsing','quarantined'))\n$function$\n",
+    "fingerprint": "d531537464150bee27839a6b9d410247"
+  },
+  {
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "security_require_step_up",
+    "owner": "postgres",
+    "signature": "security_require_step_up()",
+    "definition": "CREATE OR REPLACE FUNCTION public.security_require_step_up()\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$ BEGIN\n IF NOT public.security_session_valid() OR NOT EXISTS(SELECT 1 FROM security_session_proofs WHERE session_id=nullif(auth.jwt()->>'session_id','')::uuid AND user_id=auth.uid() AND verified_at>now()-interval '5 minutes') THEN RAISE EXCEPTION 'Please verify your identity again.' USING ERRCODE='42501'; END IF;\nEND $function$\n",
+    "fingerprint": "af84a62fa73d365bd6631ed37320debe"
+  },
+  {
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "name": "security_session_valid",
+    "owner": "postgres",
+    "signature": "security_session_valid()",
+    "definition": "CREATE OR REPLACE FUNCTION public.security_session_valid()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n SELECT EXISTS(SELECT 1 FROM auth.sessions s WHERE s.id=nullif(auth.jwt()->>'session_id','')::uuid AND s.user_id=auth.uid() AND s.created_at>now()-interval '12 hours' AND (s.not_after IS NULL OR s.not_after>now()) AND NOT EXISTS(SELECT 1 FROM security_revoked_sessions r WHERE r.session_id=s.id));\n$function$\n",
+    "fingerprint": "acc9c906f84260e7a6c2483d283be22f"
+  }
+]
