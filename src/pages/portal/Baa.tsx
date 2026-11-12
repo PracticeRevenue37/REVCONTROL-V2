@@ -38,14 +38,20 @@ export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
               <th className="border border-slate-200 p-2" scope="col">
                 <span className="sr-only">Field</span>
               </th>
-              <th className="border border-slate-200 p-2" scope="col">Business Associate</th>
-              <th className="border border-slate-200 p-2" scope="col">Covered Entity</th>
+              <th className="border border-slate-200 p-2" scope="col">
+                Business Associate
+              </th>
+              <th className="border border-slate-200 p-2" scope="col">
+                Covered Entity
+              </th>
             </tr>
           </thead>
           <tbody>
             {doc.signatureRows.map(([label, ba]) => (
               <tr key={label}>
-                <th className="border border-slate-200 p-2" scope="row">{label}</th>
+                <th className="border border-slate-200 p-2" scope="row">
+                  {label}
+                </th>
                 <td className="border border-slate-200 p-2">{ba}</td>
                 <td className="border border-slate-200 p-2">Filled in when you sign</td>
               </tr>
@@ -319,9 +325,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="text-slate-600">Status</dt>
-                    <dd className="font-semibold text-slate-900">
-                      {missing ?? "Ready to sign"}
-                    </dd>
+                    <dd className="font-semibold text-slate-900">{missing ?? "Ready to sign"}</dd>
                   </div>
                 </dl>
               </div>
