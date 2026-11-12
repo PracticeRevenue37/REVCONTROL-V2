@@ -129,8 +129,8 @@ async def main():
                 agreement = page.locator('[data-tour="baa-text"]')
                 await agreement.hover()
                 await page.mouse.wheel(0, 100000)
-                await page.get_by_role('checkbox', name=re.compile('I have authority')).check()
-                await page.get_by_role('button', name='Sign agreement').click()
+                await page.get_by_role('checkbox', name=re.compile('I have read and agree')).check()
+                await page.get_by_role('button', name='I Agree').click()
                 await page.wait_for_url(re.compile('/app/'), timeout=30000)
             await onboarding()
 
