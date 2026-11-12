@@ -11,6 +11,7 @@ Review only: no SQL applied, no application code changed, no email sent, no sign
 - Scrollable agreement followed by practice legal name (prefilled), address, NPI or Tax ID, signer name, title, account email (read-only), and typed `/s/ Name` signature. Keep the existing read-to-end requirement and disable **I Agree** until all required fields, signature and the exact authority checkbox are complete.
 - Checkbox: “I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice”.
 - Authenticated server handler verifies the current live owner/session/organization, validates fields and NPI or Tax ID, pins version/text hash, takes email from the verified account and IP from trusted hosting headers. Never trust browser-supplied email, account, IP, timestamp or hash. Fail safely if reliable IP is unavailable; database supplies UTC time.
+- Nov12 revision: prefill the organization's group NPI; strip spaces/dashes before 9/10-digit validation in handler and SQL. Preserve later lead_status: only NULL/empty/signed_up may become baa_signed. Legacy sign_baa will raise “Please sign the current BAA” after coordinated rollout; capture its exact definition/grants for undo.
 
 ## Storage, email and re-acceptance
 - Use existing `baa_agreements` for version, signer account/name/title, UTC signing time, IP and PDF path. Store new sensitive snapshot fields in a service-only companion table rather than making Tax ID/address visible through existing member SELECT access.
@@ -21,6 +22,7 @@ Review only: no SQL applied, no application code changed, no email sent, no sign
 - Test organizations signed on 2026-09 must re-accept before uploading. Enforcement applies to current-version acceptance, not a UI-only flag; real uploads stay OFF. Do not rerun Summit or generate replacement audit data.
 - Upload warning exactly: “Don't upload psychotherapy notes, substance use disorder (Part 2) records, Social Security numbers or payment card data.”
 - Admin organization page lists each version, UTC date, signer and that agreement’s PDF link; the bracketed-amount warning stays visible.
+- Nov12 rollout: apply migration and publish the new screen/handler as one coordinated maintenance window; the new has_signed_baa requirement is immediate. Fiza publishes, not the agent; real uploads stay OFF. File-insertion inventory must clear the unconditional backstop before SQL application; no broad service-role or TEST bypass.
 
 ## Implementation file list (after approval)
 | File | Change |
@@ -200,3 +202,6 @@ COMMENT ON TABLE public.baa_acceptance_details IS
 
 ## Not yet verified
 Canonical transcription/hash, executable SQL tests, trusted-IP provenance and the synthetic signing/PDF/email flow remain unverified. The SQL uses fixed service-only entrypoints with handler authorization, not anonymous/public signing. No agreement change establishes vendor encryption, insurance or BAA coverage by itself. Final bracketed amounts remain a go-live blocker.
+
+## November 12 review amendment
+The canonical proposal SQL is docs/reviews/2026-11-11-baa/proposed.sql; its Nov12 funnel, normalized-NPI/TIN and legacy-signing amendments supersede the SQL copy above. The undo must include a fresh exact sign_baa capture before application. Eight-page comparison is in canonical-comparison-2026-11-12.md alongside it: legal prose matches; six raw extraction differences are signature-table reading-order only. Canonical application serialization/hash remains unfixed. No implementation or database application authorized until the real backup line.
