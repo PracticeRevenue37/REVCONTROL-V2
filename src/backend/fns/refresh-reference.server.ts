@@ -29,11 +29,12 @@ const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
 const INSERT_CHUNK = 1000;
 
 // ---------- file readers ----------
-function parseDelimited(text: string, delim: string): string[][] {
+function parseDelimited(text: string, delim: string, strict = false): string[][] {
   const rows: string[][] = [];
   let row: string[] = [],
     field = "",
-    q = false;
+    q = false,
+    closed = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) {
@@ -41,21 +42,30 @@ function parseDelimited(text: string, delim: string): string[][] {
         if (text[i + 1] === '"') {
           field += '"';
           i++;
-        } else q = false;
+        } else { q = false; closed = true; }
       } else field += ch;
-    } else if (ch === '"') q = true;
+    } else if (ch === '"') {
+      if (strict && (field !== "" || closed)) throw new Error("LEIE_ROW_INVALID");
+      q = true;
+    }
     else if (ch === delim) {
       row.push(field);
       field = "";
+      closed = false;
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i++;
       row.push(field);
       rows.push(row);
       row = [];
       field = "";
-    } else field += ch;
+      closed = false;
+    } else {
+      if (strict && closed) throw new Error("LEIE_ROW_INVALID");
+      field += ch;
+    }
   }
-  if (field !== "" || row.length) {
+  if (strict && q) throw new Error("LEIE_ROW_INVALID");
+  if (field !== "" || row.length || closed) {
     row.push(field);
     rows.push(row);
   }
@@ -289,24 +299,54 @@ const DEFS: Record<string, Def> = {
   },
 };
 
-function leieRows(text: string) {
-  const rows = parseDelimited(text.replace(/^\uFEFF/, ""), ",");
-  const h = rows[0].map((c) => c.trim().toUpperCase());
+export const LEIE_COLUMNS = [
+  "LASTNAME", "FIRSTNAME", "MIDNAME", "BUSNAME", "GENERAL", "SPECIALTY", "UPIN", "NPI",
+  "DOB", "ADDRESS", "CITY", "STATE", "ZIP", "EXCLTYPE", "EXCLDATE", "REINDATE", "WAIVERDATE", "WVRSTATE",
+];
+
+export function leieRows(text: string) {
+  const rows = parseDelimited(text.replace(/^\uFEFF/, ""), ",", true);
+  const h = rows[0];
+  if (!h || h.length !== LEIE_COLUMNS.length || h.some((c, i) => c !== LEIE_COLUMNS[i]))
+    throw new Error("LEIE_HEADER_INVALID");
   const at = (r: string[], k: string) => (r[h.indexOf(k)] ?? "").trim();
-  return rows
-    .slice(1)
-    .filter((r) => at(r, "LASTNAME"))
-    .map((r) => ({
+  const date = (value: string) => {
+    if (!value || value === "00000000") return null;
+    if (!/^\d{8}$/.test(value)) throw new Error("LEIE_ROW_INVALID");
+    const result = ymd(value);
+    if (!result) throw new Error("LEIE_ROW_INVALID");
+    const parsed = new Date(`${result}T00:00:00Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== result)
+      throw new Error("LEIE_ROW_INVALID");
+    return result;
+  };
+  let businessRows = 0;
+  const people = [];
+  for (const r of rows.slice(1)) {
+    if (r.length !== h.length || (!at(r, "LASTNAME") && !at(r, "BUSNAME")))
+      throw new Error("LEIE_ROW_INVALID");
+    const npi = at(r, "NPI");
+    if ((npi && !/^\d{10}$/.test(npi)) || !at(r, "EXCLTYPE"))
+      throw new Error("LEIE_ROW_INVALID");
+    const dob = date(at(r, "DOB"));
+    const exclDate = date(at(r, "EXCLDATE"));
+    const reinstateDate = date(at(r, "REINDATE"));
+    date(at(r, "WAIVERDATE"));
+    if (!exclDate) throw new Error("LEIE_ROW_INVALID");
+    if (!at(r, "LASTNAME")) { businessRows++; continue; }
+    people.push({
       last_name: at(r, "LASTNAME"),
       first_name: at(r, "FIRSTNAME"),
       mid_name: at(r, "MIDNAME") || null,
       npi: /^0+$/.test(at(r, "NPI")) ? null : at(r, "NPI") || null,
-      dob: ymd(at(r, "DOB")),
+      dob,
       excl_type: at(r, "EXCLTYPE") || null,
-      excl_date: ymd(at(r, "EXCLDATE")),
-      reinstate_date: ymd(at(r, "REINDATE")),
+      excl_date: exclDate,
+      reinstate_date: reinstateDate,
       state: at(r, "STATE") || null,
-    }));
+    });
+  }
+  return { rows: people, businessRows, sourceRows: rows.length - 1 };
 }
 
 // ---------- load with version swap ----------
@@ -410,6 +450,8 @@ type LeieDiagnostics = {
   row_count?: number | null;
   processed_rows?: number | null;
   activated_rows?: number | null;
+  business_rows?: number | null;
+  source_rows?: number | null;
 };
 
 /** Explicit allowlist: never spread upstream data or log an exception/body/path. */
@@ -448,6 +490,8 @@ export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
       row_count: count(d.row_count),
       processed_rows: count(d.processed_rows),
       activated_rows: count(d.activated_rows),
+      business_rows: count(d.business_rows),
+      source_rows: count(d.source_rows),
       error_code: error === undefined ? null : leieFailureCode(error),
     }),
   );
@@ -459,6 +503,8 @@ export function leieFailureCode(error: unknown) {
     "LEIE_DOWNLOAD_FAILED",
     "LEIE_BODY_FAILED",
     "LEIE_PARSE_FAILED",
+    "LEIE_HEADER_INVALID",
+    "LEIE_ROW_INVALID",
     "LEIE_FILE_INCOMPLETE",
     "LEIE_STAGE_FAILED",
     "LEIE_PROGRESS_FAILED",
@@ -552,7 +598,10 @@ export async function leieStart(
     stage = "LEIE_PARSE_FAILED";
     diagnostics.stage = "parse";
     logLeieDiagnostics(diagnostics);
-    const rows = leieRows(text);
+    const parsed = leieRows(text);
+    const rows = parsed.rows;
+    diagnostics.business_rows = parsed.businessRows;
+    diagnostics.source_rows = parsed.sourceRows;
     diagnostics.row_count = rows.length;
     logLeieDiagnostics(diagnostics);
     if (rows.length < 1000) throw new Error("LEIE_FILE_INCOMPLETE");
@@ -580,7 +629,7 @@ export async function leieStart(
     });
     if (staged.error) throw new Error("LEIE_PROGRESS_FAILED");
     logLeieDiagnostics(diagnostics);
-    return { status: "staged", version, total };
+    return { status: "staged", version, total, business_rows: parsed.businessRows, source_rows: parsed.sourceRows };
   } catch (error) {
     const known = leieFailureCode(error);
     const code = known === "LEIE_RELOAD_FAILED" ? stage : known;

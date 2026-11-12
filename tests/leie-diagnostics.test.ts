@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { leieAdvance, leieStart, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
+import { LEIE_COLUMNS, leieAdvance, leieStart, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const csv =
-  "LASTNAME,FIRSTNAME\n" + Array.from({ length: 1000 }, (_, i) => `SYNTH${i},TEST`).join("\n");
+  LEIE_COLUMNS.join(",") + "\n" + Array.from({ length: 1000 }, (_, i) =>
+    [`SYNTH${i}`, "TEST", "", "", "", "", "", "0000000000", "", "", "", "", "", "1128a1", "20200115", "", "", ""].join(",")
+  ).join("\n");
 let records: Record<string, unknown>[];
 beforeEach(() => {
   records = [];
@@ -72,6 +74,8 @@ it("emits only fixed fields, sanitized MIME and numeric counters", () => {
       "row_count",
       "processed_rows",
       "activated_rows",
+      "business_rows",
+      "source_rows",
       "error_code",
     ].sort(),
   );
@@ -143,7 +147,7 @@ it("records HTML masquerading as CSV at parse without staging", async () => {
 });
 
 it("records incomplete CSV count and keeps active data unchanged", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("LASTNAME,FIRSTNAME\nSYNTH,TEST")));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv.split("\n").slice(0, 2).join("\n"))));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_FILE_INCOMPLETE");
   expect(records.at(-1)).toMatchObject({
