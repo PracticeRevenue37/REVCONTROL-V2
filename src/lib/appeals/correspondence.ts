@@ -49,6 +49,17 @@ export function practiceLetter(text: string, d: LetterData, c: Correspondence): 
   const start = text.indexOf("To whom it may concern,");
   const end = text.lastIndexOf("Sincerely,");
   if (start < 0 || end <= start) throw new Error("APPEAL_LETTER_LAYOUT_INVALID");
+  const body = text.slice(start, end).trim();
+  const enclosures = [
+    ["authorization record accompanies this appeal", "Authorization record"],
+    ["retro-authorization request accompanies this appeal", "Retro-authorization request"],
+    ["The enclosed chart notes", "Chart notes"],
+    ["The enclosed documentation", "Supporting documentation"],
+    ["The enclosed clearinghouse acceptance report", "Clearinghouse acceptance report"],
+    ["The requested information is now enclosed", "Requested information"],
+  ]
+    .filter(([statement]) => body.toLowerCase().includes(statement.toLowerCase()))
+    .map(([, document]) => `Enclosure: ${document}`);
   const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nProcedure: {{CPT}} {{MODIFIERS}} — units {{UNITS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}`;
-  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\nTo: ${d.payer}\nAppeals Department\n${c.payer_address.trim()}\n\nRe: Request for reconsideration\n${fillLetter(details, d)}\n\n${fillLetter(text.slice(start, end).trim(), d)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}\nNPI: ${d.provider_npi || "Not on file"}\non behalf of ${d.practice}`;
+  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\nTo: ${d.payer}\nAppeals Department\n${c.payer_address.trim()}\n\nRe: Request for reconsideration\n${fillLetter(details, d)}\n\n${fillLetter(body, d)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}\nNPI: ${d.provider_npi || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
 }
