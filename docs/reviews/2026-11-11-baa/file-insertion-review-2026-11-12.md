@@ -11,13 +11,15 @@ Repository inventory plus live function-name/definition confirmation for registe
 | ZIP children | parse-file.server.ts:1764 | Yes; add precheck/cleanup because child object is stored before row insertion |
 | Tier2 chart/bulk notes | tier2.server.ts:189 | Yes; service-role insertion is not a BAA exemption |
 | Disabled Summit builder | summit-demo.server.ts returns410 | No reachable insert |
-| Surviving synthetic Summit completion | admin_finish_summit_demo (live function confirmed) | Blanket trigger WOULD block its synthetic 835 provenance insert; narrow safe exception still required |
+| Surviving synthetic Summit completion | admin_finish_summit_demo (live function confirmed) | Blocked until Summit owner re-accepts after publication; normal org, no exception |
 | Admin reference reload | refresh-reference.server.ts dynamic writes to reference tables | Not a files insert; unaffected |
 | Admin staging seed/reset | staging-data.server.ts | No file insert; cleanup only, unaffected |
-| Direct synthetic fixtures | financial_preservation.sql; upload_replace_atomic_and_appeals_export.sql | Blanket trigger blocks; provision current synthetic acceptance or narrow provenance mechanism |
+| Direct synthetic fixtures | financial_preservation.sql; upload_replace_atomic_and_appeals_export.sql | Provision a proper current-version agreement plus linked details in fixture setup; no bypass |
 | Golden CI registration | ci_golden_engine.ts signs old ci version | Must update synthetic acceptance setup; never exempt genuine upload path |
 
 ## Safe revision before implementation
-Do not exempt service_role, is_test, filename, or browser-supplied intake_purpose: these also carry practice PHI or are spoofable. Keep the universal BAA backstop on practice-content paths. For the one proven non-PHI production-database path, use a trigger-validated, transaction-bound marker set only inside the existing authenticated/MFA-gated exact-Test synthetic completion function; revalidate designated org, active batch, and exact synthetic row relationships. Preserve its synthetic data and all engine/math code. This adds narrowly scoped guard/completion plumbing and needs a full reviewed SQL diff before application; current unconditional trigger proposal remains HELD.
+Do not exempt service_role, is_test, filename, intake_purpose or transaction markers. Fiza rejected the synthetic exception on Nov12 at 08:27 UTC. Keep the trigger unchanged and unconditional; leave admin_finish_summit_demo unchanged. Summit stays a normal org, and its owner re-accepts through the new screen after publication. Until then file-inserting synthetic paths are deliberately blocked.
+
+After the backup line authorizes implementation, synthetic fixtures must provision a proper current-version agreement plus linked details row in their setup before inserting files. Both records must satisfy the deferred completeness guard in the same transaction. No live Summit acceptance is to be created by tests. Fixture changes and executable acceptance checks await authorization.
 
 Completed accepted agreements, old PDFs, report/audit math and real-upload OFF remain unchanged. Coordinate current-version helper and legacy-signing retirement with new UI/handler publication; there is a short deliberate re-acceptance block between migration application and Fiza publication. Never claim literal atomicity across database and app deployment.
