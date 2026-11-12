@@ -6,6 +6,7 @@ import { invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
+import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
 import { BOOKING_URL } from "@/lib/constants";
 import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
@@ -94,11 +95,9 @@ export default function Report() {
     const visitId = visit.current?.id;
     if (!visitId) return;
     loggedView.current = reportId;
-    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(
-      () => {
-        loggedView.current = null;
-      },
-    );
+    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(() => {
+      loggedView.current = null;
+    });
   }, [state.data?.report?.id, state.error, runId]);
   // Tier 2: after the last QA decision the report is published automatically
   useEffect(() => {
@@ -125,7 +124,7 @@ export default function Report() {
       });
       downloadCsv(
         `${kind === "underpayments" ? "underpayment-appeal-list" : "recoverable-denials"}.csv`,
-        rows,
+        kind === "underpayments" ? rows.map(underpaymentCsvRow) : rows,
       );
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
