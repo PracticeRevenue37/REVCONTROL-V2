@@ -1065,6 +1065,13 @@
       "when": 1794483590467,
       "tag": "0151_baa_20261110_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1794483689032,
+      "tag": "0152_leie_activate_count_guard",
+      "breakpoints": true
     }
   ]
 }
