@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { pdfHash } from "../src/backend/fns/baa-pdf.server";
 const fixtures = {
   auth: vi.fn(),
   pdf: vi.fn(),
@@ -8,6 +10,9 @@ const fixtures = {
   log: vi.fn(),
   rpc: vi.fn(),
   getUser: vi.fn(),
+  download: vi.fn(),
+  snapshot: vi.fn(),
+  snapshotRead: vi.fn(),
 };
 vi.mock("../src/backend/fns/_shared/security.server", () => ({
   authenticatedSecurity: fixtures.auth,
@@ -17,9 +22,26 @@ vi.mock("../src/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     storage: {
       getBucket: fixtures.getBucket,
-      from: () => ({ upload: fixtures.upload, createSignedUrl: fixtures.sign }),
+      from: () => ({
+        upload: fixtures.upload,
+        download: fixtures.download,
+        createSignedUrl: fixtures.sign,
+      }),
     },
-    from: () => ({ insert: fixtures.log }),
+    from: () => {
+      const chain = {
+        insert: fixtures.log,
+        update: (v: unknown) => {
+          fixtures.snapshot(v);
+          return chain;
+        },
+        eq: () => chain,
+        is: () => chain,
+        select: () => chain,
+        maybeSingle: async () => fixtures.snapshotRead(),
+      };
+      return chain;
+    },
     rpc: fixtures.rpc,
     auth: { admin: { getUserById: fixtures.getUser } },
   },
@@ -36,7 +58,9 @@ const request = (extra: Record<string, unknown> = {}) =>
     method: "POST",
     body: JSON.stringify({ agreement_id: agreementId, ...extra }),
   });
-beforeEach(() => {
+let pdfBytes: Uint8Array;
+let hash: string;
+beforeEach(async () => {
   vi.clearAllMocks();
   stepUp.mockResolvedValue({ error: null });
   lookup.mockImplementation((table: string) =>
@@ -77,7 +101,18 @@ beforeEach(() => {
     user: { id: "synthetic-owner" },
     ctx: { org_id: orgId, role: "practice_owner" },
   });
-  fixtures.pdf.mockResolvedValue(btoa("%PDF-synthetic"));
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  pdfBytes = await pdf.save();
+  hash = await pdfHash(pdfBytes);
+  let binary = "";
+  for (const b of pdfBytes) binary += String.fromCharCode(b);
+  fixtures.pdf.mockResolvedValue(btoa(binary));
+  fixtures.snapshotRead.mockResolvedValue({
+    data: { agreement_id: agreementId, pdf_sha256: hash },
+    error: null,
+  });
+  fixtures.download.mockResolvedValue({ data: new Blob([Uint8Array.from(pdfBytes)]), error: null });
   fixtures.getBucket.mockResolvedValue({ data: { public: false }, error: null });
   fixtures.upload.mockResolvedValue({ error: null });
   fixtures.log.mockResolvedValue({ error: null });
@@ -151,11 +186,12 @@ describe("signed BAA portal download", () => {
     expect(fixtures.upload).toHaveBeenCalledWith(
       `${orgId}/baa/${agreementId}.pdf`,
       expect.any(Uint8Array),
-      { contentType: "application/pdf", upsert: true },
+      { contentType: "application/pdf", upsert: false },
     );
-    expect(fixtures.rpc).toHaveBeenCalledWith(
-      "baa_record_pdf", { p_agreement: agreementId, p_path: `${orgId}/baa/${agreementId}.pdf` },
-    );
+    expect(fixtures.rpc).toHaveBeenCalledWith("baa_record_pdf", {
+      p_agreement: agreementId,
+      p_path: `${orgId}/baa/${agreementId}.pdf`,
+    });
     expect(fixtures.log).not.toHaveBeenCalled();
     expect(fixtures.rpc).not.toHaveBeenCalledWith("queue_email", expect.anything());
     expect(fixtures.sign).not.toHaveBeenCalled();
@@ -164,6 +200,53 @@ describe("signed BAA portal download", () => {
     fixtures.getUser.mockResolvedValue({ data: { user: { email: "Owner@Example.test" } } });
     await handleBaaDownload(request({ action: "store" }));
     expect(fixtures.rpc).not.toHaveBeenCalledWith("queue_email", expect.anything());
+  });
+  it("records the exact uploaded bytes hash", async () => {
+    expect((await handleBaaDownload(request({ action: "store" }))).status).toBe(200);
+    expect(fixtures.snapshot).toHaveBeenCalledWith({ pdf_sha256: hash });
+    expect(fixtures.upload.mock.calls[0]?.[1]).toEqual(pdfBytes);
+  });
+  it("does not report success if hash recording fails", async () => {
+    fixtures.snapshotRead.mockResolvedValue({ data: null, error: { code: "synthetic" } });
+    expect((await handleBaaDownload(request({ action: "store" }))).status).toBe(503);
+    expect(fixtures.rpc).not.toHaveBeenCalledWith("baa_record_pdf", expect.anything());
+    expect(fixtures.sign).not.toHaveBeenCalled();
+  });
+  it("reuses an existing verified PDF without rendering or overwriting", async () => {
+    lookup.mockImplementation((table: string) =>
+      table === "baa_agreements"
+        ? {
+            data: {
+              id: agreementId,
+              org_id: orgId,
+              signed_at: "2026-11-12",
+              pdf_path: `${orgId}/baa/${agreementId}.pdf`,
+            },
+          }
+        : { data: { name: "Synthetic" } },
+    );
+    expect((await handleBaaDownload(request())).status).toBe(200);
+    expect(fixtures.pdf).not.toHaveBeenCalled();
+    expect(fixtures.upload).not.toHaveBeenCalled();
+    expect(fixtures.snapshot).not.toHaveBeenCalled();
+  });
+  it("refuses existing PDF hash mismatches without replacing the stored file", async () => {
+    lookup.mockImplementation((table: string) =>
+      table === "baa_agreements"
+        ? {
+            data: {
+              id: agreementId,
+              org_id: orgId,
+              signed_at: "2026-11-12",
+              pdf_path: `${orgId}/baa/${agreementId}.pdf`,
+            },
+          }
+        : { data: { name: "Synthetic" } },
+    );
+    fixtures.snapshotRead.mockResolvedValue({ data: { pdf_sha256: "0".repeat(64) } });
+    expect((await handleBaaDownload(request())).status).toBe(503);
+    expect(fixtures.sign).not.toHaveBeenCalled();
+    expect(fixtures.upload).not.toHaveBeenCalled();
   });
   it("lists each BAA recipient once", () => {
     expect(baaRecipients("a@x.test", "A@x.test ")).toEqual(["a@x.test"]);

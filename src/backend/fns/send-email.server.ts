@@ -52,8 +52,11 @@ async function baaAttachment(
   orgId: string | null | undefined,
   agreementId?: unknown,
 ) {
-  if (!orgId || typeof agreementId !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agreementId))
+  if (
+    !orgId ||
+    typeof agreementId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agreementId)
+  )
     throw new BaaPdfError("BAA_AGREEMENT_MISSING");
   const { data: a, error } = await db
     .from("baa_agreements")
@@ -62,8 +65,7 @@ async function baaAttachment(
     .eq("id", agreementId)
     .maybeSingle();
   if (error) throw new BaaPdfError("BAA_PDF_READ_FAILED");
-  if (!a || a.id !== agreementId || !a.signed_at)
-    throw new BaaPdfError("BAA_AGREEMENT_MISSING");
+  if (!a || a.id !== agreementId || !a.signed_at) throw new BaaPdfError("BAA_AGREEMENT_MISSING");
   if (!a.pdf_path) throw new BaaPdfError("BAA_PDF_LOAD_FAILED");
   const bytes = await storedBaaPdf(db, orgId, agreementId, a.pdf_path);
   let binary = "";
@@ -118,17 +120,26 @@ export async function processOutbox(db: SupabaseClient) {
     let attachments;
     if (row.template === "baa_signed") {
       try {
-        attachments = await baaAttachment(db, row.org_id, (row.data as { agreement_id?: unknown } | null)?.agreement_id);
+        attachments = await baaAttachment(
+          db,
+          row.org_id,
+          (row.data as { agreement_id?: unknown } | null)?.agreement_id,
+        );
       } catch (error) {
         const code = error instanceof BaaPdfError ? error.message : "BAA_PDF_READ_FAILED";
-        const failed = await db.from("email_outbox")
-          .update({ status: "failed", attempts: row.attempts + 1, error: code }).eq("id", row.id);
+        const failed = await db
+          .from("email_outbox")
+          .update({ status: "failed", attempts: row.attempts + 1, error: code })
+          .eq("id", row.id);
         log(row.id, row.template, failed.error ? "BAA_FAILURE_RECORD_FAILED" : code);
         try {
           const { sendAlert } = await import("./_shared/alerts.server");
-          const alerted = await sendAlert(db, "email_delivery_low",
+          const alerted = await sendAlert(
+            db,
+            "email_delivery_low",
             `BAA email ${row.id} was not sent: ${code}. Verify the stored signed PDF before retrying.`,
-            `baa-pdf:${row.id}`);
+            `baa-pdf:${row.id}`,
+          );
           if (alerted === "failed") log(row.id, row.template, "BAA_ALERT_FAILED");
         } catch {
           log(row.id, row.template, "BAA_ALERT_FAILED");

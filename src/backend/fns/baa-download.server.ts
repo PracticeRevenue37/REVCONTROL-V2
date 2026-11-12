@@ -64,38 +64,41 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   const path = `${orgId}/baa/${agreement.id}.pdf`;
   const storage = supabaseAdmin.storage.from("uploads");
   try {
-  if (agreement.pdf_path) {
-    await storedBaaPdf(supabaseAdmin, orgId, agreement.id, agreement.pdf_path);
-  } else {
-  const base64 = await baaPdf({
-    details: await acceptanceDetails(supabaseAdmin, agreement.id, agreement.baa_version),
-    practice: org.name,
-    signer: agreement.signer_name,
-    title: agreement.signer_title,
-    version: agreement.baa_version,
-    signedAt: agreement.signed_at,
-    ip: agreement.signed_ip ? String(agreement.signed_ip) : null,
-    agreementId: agreement.id,
-    timezone: (org as { timezone?: string | null }).timezone ?? null,
-  });
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const hash = await pdfHash(bytes);
-  const uploaded = await storage.upload(path, bytes, {
-    contentType: "application/pdf",
-    upsert: false,
-  });
-  if (uploaded.error) return reply({ error: "Download unavailable." }, 503);
-  const snapshot = await supabaseAdmin.from("baa_acceptance_details")
-    .update({ pdf_sha256: hash }).eq("agreement_id", agreement.id)
-    .is("pdf_sha256", null).select("agreement_id").maybeSingle();
-  if (snapshot.error || !snapshot.data)
-    return reply({ error: "Download unavailable." }, 503);
-  const recorded = await supabaseAdmin.rpc("baa_record_pdf", {
-    p_agreement: agreement.id,
-    p_path: path,
-  });
-  if (recorded.error) return reply({ error: "Download unavailable." }, 503);
-  }
+    if (agreement.pdf_path) {
+      await storedBaaPdf(supabaseAdmin, orgId, agreement.id, agreement.pdf_path);
+    } else {
+      const base64 = await baaPdf({
+        details: await acceptanceDetails(supabaseAdmin, agreement.id, agreement.baa_version),
+        practice: org.name,
+        signer: agreement.signer_name,
+        title: agreement.signer_title,
+        version: agreement.baa_version,
+        signedAt: agreement.signed_at,
+        ip: agreement.signed_ip ? String(agreement.signed_ip) : null,
+        agreementId: agreement.id,
+        timezone: (org as { timezone?: string | null }).timezone ?? null,
+      });
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const hash = await pdfHash(bytes);
+      const uploaded = await storage.upload(path, bytes, {
+        contentType: "application/pdf",
+        upsert: false,
+      });
+      if (uploaded.error) return reply({ error: "Download unavailable." }, 503);
+      const snapshot = await supabaseAdmin
+        .from("baa_acceptance_details")
+        .update({ pdf_sha256: hash })
+        .eq("agreement_id", agreement.id)
+        .is("pdf_sha256", null)
+        .select("agreement_id")
+        .maybeSingle();
+      if (snapshot.error || !snapshot.data) return reply({ error: "Download unavailable." }, 503);
+      const recorded = await supabaseAdmin.rpc("baa_record_pdf", {
+        p_agreement: agreement.id,
+        p_path: path,
+      });
+      if (recorded.error) return reply({ error: "Download unavailable." }, 503);
+    }
   } catch {
     return reply({ error: "Download unavailable." }, 503);
   }
@@ -127,7 +130,11 @@ const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim().length >= 1 && v.trim().length <= max ? v.trim() : null;
 
 /** Service-only snapshot for the signed version; null for older versions. */
-export async function acceptanceDetails(admin: SupabaseClient, agreementId: string, version: string) {
+export async function acceptanceDetails(
+  admin: SupabaseClient,
+  agreementId: string,
+  version: string,
+) {
   if (version !== BAA_20261110_VERSION) return null;
   const { data } = await admin
     .from("baa_acceptance_details" as never)
@@ -176,19 +183,22 @@ async function acceptCurrentBaa(
   const email = auth.user.email;
   if (!email) return reply({ error: "Your account has no email address." }, 400);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.rpc("baa_accept_v20261110" as never, {
-    p_org: auth.ctx.org_id,
-    p_actor: auth.user.id,
-    p_entity: entity,
-    p_address: address,
-    p_npi_tin: npiTin,
-    p_signer: signer,
-    p_title: title,
-    p_email: email,
-    p_hash: BAA_20261110_TEXT_SHA256,
-    p_ip: ip,
-    p_agree: true,
-  } as never);
+  const { data, error } = await supabaseAdmin.rpc(
+    "baa_accept_v20261110" as never,
+    {
+      p_org: auth.ctx.org_id,
+      p_actor: auth.user.id,
+      p_entity: entity,
+      p_address: address,
+      p_npi_tin: npiTin,
+      p_signer: signer,
+      p_title: title,
+      p_email: email,
+      p_hash: BAA_20261110_TEXT_SHA256,
+      p_ip: ip,
+      p_agree: true,
+    } as never,
+  );
   if (error) {
     if (error.message?.includes("BAA_ALREADY_ACCEPTED"))
       return reply({ error: "This BAA version is already signed." }, 409);
