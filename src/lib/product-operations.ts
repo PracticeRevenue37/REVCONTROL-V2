@@ -5,6 +5,7 @@ export const PRODUCT_FLAGS = [
   "feedback",
   "billing",
   "ai_connection_test",
+  "chart_review_ai",
   "quick_wins",
   "recovery_autopilot",
   "overturn_rate_suggestions",
@@ -13,7 +14,7 @@ export const PRODUCT_FLAGS = [
   "admin_failed_signins",
   "call_requests",
 ] as const;
-export const productFlagDefaultOn = (_name: string) => false;
+export const productFlagDefaultOn = (name: string) => name === "chart_review_ai";
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];
 export type FeatureFlag = {
   flag: string;

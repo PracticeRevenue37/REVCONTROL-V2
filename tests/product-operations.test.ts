@@ -29,4 +29,10 @@ describe("organization feature flags", () => {
     for (const name of ["billing", "quick_wins", "recovery_autopilot", "overturn_rate_suggestions"])
       expect(productFlagDefaultOn(name)).toBe(false);
   });
+  it("chart review missing-row defaults are ON with full rollout and no allow-list", () => {
+    const name = "chart_review_ai";
+    const missing = { flag: name, enabled: productFlagDefaultOn(name), rollout_percent: productFlagDefaultOn(name) ? 100 : 0, organization_allow_list: [] };
+    expect(missing).toEqual({ flag: "chart_review_ai", enabled: true, rollout_percent: 100, organization_allow_list: [] });
+    expect(flagMatches({ ...missing, enabled: false }, "practice-one", 0)).toBe(false);
+  });
 });
