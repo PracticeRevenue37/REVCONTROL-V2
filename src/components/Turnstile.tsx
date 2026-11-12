@@ -100,7 +100,7 @@ export function Turnstile({
         id.current = window.turnstile.render(ref.current, {
           sitekey: TURNSTILE_SITE_KEY,
           size: "flexible",
-          retry: "never",
+          retry: "auto",
           callback: (t: string) => {
             if (!gone) {
               clearTimeout(retryTimer);
