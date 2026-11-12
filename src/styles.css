@@ -6277,10 +6277,10 @@ html.dark .auth-shell {
   background: var(--baa-paper);
   scrollbar-gutter: stable;
 }
-.baa-signing input:not([type="checkbox"]) {
+.baa-signing input.input:not([type="checkbox"]):not([type="radio"]) {
   background: var(--baa-paper) !important;
   color: var(--baa-ink) !important;
-  border-color: var(--baa-line) !important;
+  border: 1px solid var(--baa-line) !important;
   border-radius: 8px !important;
   font-size: 16px;
   min-height: 46px;
@@ -6338,4 +6338,5 @@ html.dark .auth-shell {
   .baa-email-header, .baa-email-footer { padding: 20px; }
   .baa-signing .baa-email-card > .ui-card-body { padding: 16px; }
   .baa-agreement-scroll { height: 380px; padding: 14px; }
+  .baa-email-footer { padding-right: 64px; }
 }
