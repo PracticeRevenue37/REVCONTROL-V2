@@ -10,6 +10,7 @@ import {
 
 describe("approved BAA canonical integrity", () => {
   it("matches the pinned UTF-8 canonical fingerprint", () => {
+    expect(BAA_20261110_TEXT_SHA256).toBe("91de0aff019b9bca64466509b1c2bbae2a421f3ba0f50af76df6657b5e177bb0");
     expect(createHash("sha256").update(BAA_20261110_TEXT).digest("hex"))
       .toBe(BAA_20261110_TEXT_SHA256);
     expect(BAA_20261110_TEXT).toBe(readFileSync(

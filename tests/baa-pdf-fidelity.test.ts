@@ -14,7 +14,10 @@ const layoutOnly = (text: string) => text.replace(/\s/g, "");
 describe("signed BAA PDF fidelity", () => {
   it("extracts every canonical prose character in order, including legal punctuation", async () => {
     const bytes = Uint8Array.from(atob(await baaPdf(baaSample)), (c) => c.charCodeAt(0));
-    const { text } = await extractText(bytes, { mergePages: true });
+    const result = await extractText(bytes, { mergePages: false });
+    const text = result.text.map((page) => page.replace(
+      /REVLENS by UControl Billing · Revenue Cycle Management[\s\S]*?Agreement ID: [^\n]+/g, "",
+    )).join("\n");
     const extracted = layoutOnly(text);
     expect(extracted).toContain(layoutOnly(BAA_20261110_TITLE));
     expect(extracted).toContain(layoutOnly(BAA_20261110_DATE));
@@ -40,4 +43,15 @@ describe("signed BAA PDF fidelity", () => {
       "BAA_PDF_UNSUPPORTED_CHARACTER",
     );
   });
+
+  it("retains the version and agreement identity on every PDF page", async () => {
+    const bytes = Uint8Array.from(atob(await baaPdf(baaSample)), (c) => c.charCodeAt(0));
+    const { text, totalPages } = await extractText(bytes, { mergePages: false });
+    expect(totalPages).toBeGreaterThan(1);
+    for (const [index, page] of text.entries()) {
+      expect(page).toContain(`Page ${index + 1} of ${totalPages}`);
+      expect(page).toContain(`BAA ${baaSample.version}`);
+      expect(page).toContain(`Agreement ID: ${baaSample.agreementId}`);
+    }
+  }, 20_000);
 });

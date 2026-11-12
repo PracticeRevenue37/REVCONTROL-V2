@@ -9,6 +9,7 @@ import { BAA_VERSION } from "@/lib/constants";
 import { dateTime } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import { normalizeBaaSignature } from "@/lib/baa-signature";
+import { Brand } from "@/components/layout/Brand";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
 type Signed = {
@@ -22,12 +23,12 @@ type Signed = {
 export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
   const doc = baaText(version);
   return (
-    <div className="space-y-4 text-sm leading-relaxed text-slate-700">
+    <div className="baa-document space-y-4 leading-relaxed">
       <h2 className="text-lg">{doc.title}</h2>
       {doc.date && <p>{doc.date}</p>}
       {doc.sections.map(([h, t]) => (
         <div key={h}>
-          <div className="font-semibold text-slate-900">{h}</div>
+          <div className="baa-section-heading font-semibold">{h}</div>
           <p className="whitespace-pre-line">{t}</p>
         </div>
       ))}
@@ -184,7 +185,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     }
   };
   return (
-    <div>
+    <div className="baa-signing">
       {!embedded && (
         <PageHeader
           title="Business Associate Agreement"
@@ -201,10 +202,15 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         />
       )}
       {err && current && <Alert kind="error">{err}</Alert>}
+      <div className="baa-email-frame">
+        <header className="baa-email-header">
+          <Brand />
+          <p>by UControl Billing · Revenue Cycle Management</p>
+        </header>
       <Loadable state={signed}>
         {() =>
           current ? (
-            <Card>
+            <Card className="baa-email-card">
               <Alert kind="success" title="Signed">
                 {current.signer_name}
                 {current.signer_title ? `, ${current.signer_title}` : ""} signed version{" "}
@@ -240,10 +246,10 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
               The practice owner needs to sign the BAA before files can be uploaded.
             </Alert>
           ) : (
-            <Card>
+            <Card className="baa-email-card">
               <div
                 data-tour="baa-text"
-                className="h-80 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-4"
+                className="baa-agreement-scroll overflow-y-auto"
                 onScroll={(e) => {
                   const el = e.currentTarget;
                   if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);
@@ -295,7 +301,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 </Field>
               </div>
               <div
-                className="mt-4 rounded-md border border-slate-200 p-4"
+                className="baa-signature-preview mt-4 p-4"
                 aria-live="polite"
                 data-tour="baa-preview"
               >
@@ -342,7 +348,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 </div>
               )}
               <Button
-                className="mt-4"
+                className="baa-agree-button mt-4"
                 loading={busy}
                 disabled={!!missing}
                 hint={missing ?? undefined}
@@ -354,6 +360,12 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           )
         }
       </Loadable>
+        <footer className="baa-email-footer">
+          REVLENS by UControl Billing · Revenue Cycle Management ·{" "}
+          <a href="mailto:support@ucontrolbilling.com">support@ucontrolbilling.com</a> ·{" "}
+          <a href="https://ucontrolbilling.com">ucontrolbilling.com</a>
+        </footer>
+      </div>
     </div>
   );
 }

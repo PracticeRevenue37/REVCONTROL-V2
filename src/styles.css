@@ -6204,3 +6204,138 @@ html.dark .auth-shell {
   outline-offset: 2px;
   transition: outline-color 0.3s;
 }
+
+/* BAA correspondence stays light and print-readable, independent of the portal theme. */
+.baa-signing {
+  --baa-ink: oklch(0.178 0 0);
+  --baa-paper: oklch(1 0 0);
+  --baa-cream: oklch(0.962 0.014 85);
+  --baa-muted: oklch(0.508 0.03 260);
+  --baa-line: oklch(0.905 0.019 85);
+  --baa-accent: oklch(0.683 0.183 45);
+  --baa-header-muted: oklch(0.87 0.015 85);
+  background: var(--baa-cream);
+  color: var(--baa-ink);
+  padding: 24px;
+  border-radius: 12px;
+  font-family: Outfit, "Segoe UI", Arial, sans-serif;
+}
+.baa-email-frame {
+  max-width: 960px;
+  margin: 0 auto;
+  border: 1px solid var(--baa-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--baa-paper);
+}
+.baa-email-header {
+  background: var(--baa-ink);
+  padding: 24px 32px;
+}
+.baa-email-header img {
+  height: 32px;
+  max-width: 160px;
+  filter: brightness(0) invert(1);
+}
+.baa-email-header p {
+  color: var(--baa-header-muted);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.baa-signing .baa-email-card.ui-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+}
+.baa-signing .baa-email-card > .ui-card-body {
+  padding: 32px;
+}
+.baa-document {
+  color: var(--baa-ink);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.baa-section-heading {
+  color: var(--baa-ink);
+  margin-bottom: 6px;
+}
+.baa-document table {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.baa-document th,
+.baa-document td {
+  border-color: var(--baa-line);
+}
+.baa-agreement-scroll {
+  height: 420px;
+  padding: 20px;
+  border: 1px solid var(--baa-line);
+  border-radius: 8px;
+  background: var(--baa-paper);
+  scrollbar-gutter: stable;
+}
+.baa-signing input:not([type="checkbox"]) {
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+  border-color: var(--baa-line);
+  border-radius: 8px;
+  font-size: 16px;
+  min-height: 46px;
+}
+.baa-signing input:focus-visible,
+.baa-signing button:focus-visible,
+.baa-signing a:focus-visible {
+  outline: 2px solid var(--baa-ink);
+  outline-offset: 3px;
+}
+.baa-signing .baa-email-header a:focus-visible {
+  outline-color: var(--baa-paper);
+}
+.baa-signature-preview {
+  border: 1px solid var(--baa-line);
+  border-radius: 8px;
+  background: var(--baa-cream);
+}
+.baa-signing :is(.text-slate-500, .text-slate-600, .text-slate-700, .text-ink-muted),
+.baa-signing .disabled-hint {
+  color: var(--baa-muted);
+}
+.baa-signing :is(.text-slate-900, h1, h2, label) {
+  color: var(--baa-ink);
+}
+.baa-signing .baa-agree-button {
+  --ui-action: var(--baa-ink);
+  --ui-action-hover: var(--baa-ink);
+  --ui-on-action: var(--baa-paper);
+  --control-on-icon: var(--baa-paper);
+  --flow-orange: var(--baa-ink);
+  background: var(--baa-ink);
+  color: var(--baa-paper);
+  border: 0;
+  border-bottom: 3px solid var(--baa-accent);
+  border-radius: 999px;
+  padding: 13px 28px;
+  font-size: 16px;
+  min-width: 140px;
+}
+.baa-email-footer {
+  background: var(--baa-cream);
+  color: var(--baa-muted);
+  padding: 20px 32px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.baa-email-footer a {
+  color: inherit;
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .baa-signing { padding: 12px; }
+  .baa-email-header, .baa-email-footer { padding: 20px; }
+  .baa-signing .baa-email-card > .ui-card-body { padding: 16px; }
+  .baa-agreement-scroll { height: 380px; padding: 14px; }
+}
