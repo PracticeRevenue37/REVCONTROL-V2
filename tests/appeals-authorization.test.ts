@@ -27,7 +27,9 @@ it("neither basis makes neither unsupported fact claim", () => {
   expect(text).not.toContain("service was urgent");
 });
 it("identifies legacy combined facts without rejecting any confirmed basis", () => {
-  expect(ambiguousAuthorization(TEMPLATES.authorization)).toBe(true);
+  expect(
+    ambiguousAuthorization("Authorization was obtained before service or the service was urgent."),
+  ).toBe(true);
   for (const basis of ["obtained", "urgent", "neither"] as const)
     expect(ambiguousAuthorization(authorizationTemplate(basis))).toBe(false);
 });

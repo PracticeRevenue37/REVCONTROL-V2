@@ -20,6 +20,13 @@ import { handleAppeals } from "@/backend/fns/appeals.server";
 import { letterPdf } from "@/backend/fns/appeals.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
+const contact = {
+  practice_address: "123 Fictional Way\nTestville, NY 10001",
+  practice_phone: "212-555-0100",
+  payer_address: "456 Example Avenue\nAlbany, NY 12201",
+  payer: "Synthetic payer",
+  letter_date: "2026-11-12",
+};
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
@@ -107,7 +114,9 @@ it("blocks download of a legacy mixed authorization letter before writing a down
           data: {
             ...result.data,
             letter_category: "authorization",
-            letter_text: TEMPLATES.authorization,
+            letter_text:
+              TEMPLATES.authorization +
+              " Authorization was obtained before service or the service was urgent.",
           },
         }
       : result;
@@ -170,7 +179,11 @@ it.each([1, 2])(
   async (count) => {
     vi.useRealTimers();
     const response = await handleAppeals(
-      request({ action: "download", appeal_ids: Array(count).fill(id) }),
+      request({
+        action: "download",
+        appeal_ids: Array(count).fill(id),
+        correspondence: { [id]: contact },
+      }),
     );
     expect(response.status).toBe(200);
     const result = await response.json();
@@ -188,3 +201,93 @@ it.each([1, 2])(
     expect(f.insert).toHaveBeenCalledTimes(count);
   },
 );
+
+it("never invokes AI for any payer letter, even when requested", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
+  const response = await handleAppeals(
+    request({ action: "generate", appeal_id: id, use_ai: true }),
+  );
+  expect(response.status).toBe(200);
+  expect((await response.json()).ai).toBe(false);
+  expect(fetchSpy).not.toHaveBeenCalled();
+  fetchSpy.mockRestore();
+});
+
+it.each([undefined, { ...contact, payer: "Other payer" }, { ...contact, practice_phone: "" }])(
+  "rejects missing, wrong-payer or incomplete correspondence before a PDF event",
+  async (value) => {
+    const response = await handleAppeals(
+      request({ action: "download", appeal_ids: [id], correspondence: { [id]: value } }),
+    );
+    expect(response.status).toBe(400);
+    expect(f.insert).not.toHaveBeenCalled();
+  },
+);
+
+it("uses different confirmed payer addresses for separate ZIP letters", async () => {
+  vi.useRealTimers();
+  const other = "22222222-2222-4222-8222-222222222222";
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source" && (args[0] as { p_appeal: string }).p_appeal === other
+      ? { ...result, data: { ...result.data, payer: "Other payer" } }
+      : result;
+  });
+  const response = await handleAppeals(
+    request({
+      action: "download",
+      appeal_ids: [id, other],
+      correspondence: {
+        [id]: contact,
+        [other]: { ...contact, payer: "Other payer", payer_address: "789 Separate Road" },
+      },
+    }),
+  );
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  const bytes = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
+  const files = Object.values((await import("fflate")).unzipSync(bytes));
+  const texts = await Promise.all(
+    files.map(async (file) =>
+      String((await (await import("unpdf")).extractText(file, { mergePages: true })).text),
+    ),
+  );
+  expect(texts[0]).toContain("456 Example Avenue");
+  expect(texts[0]).not.toContain("789 Separate Road");
+  expect(texts[1]).toContain("789 Separate Road");
+  expect(texts[1]).not.toContain("456 Example Avenue");
+});
+
+it("rejects unsupported glyphs instead of replacing them", async () => {
+  vi.useRealTimers();
+  await expect(letterPdf("ignored", "Practice\nUnsupported 🧬")).rejects.toThrow(
+    "APPEAL_PDF_UNSUPPORTED_CHARACTER",
+  );
+});
+
+it("keeps a multipage signature together and prints truthful counters", async () => {
+  vi.useRealTimers();
+  const bytes = await letterPdf(
+    "ignored",
+    "Practice\n" +
+      "A".repeat(1100) +
+      "\n\n" +
+      "Evidence § confirmed — record retained – payer review.\n".repeat(85) +
+      "\nSincerely,\n\nDr Example\nNPI: 2222222222\non behalf of Practice",
+  );
+  const pdf = await (await import("unpdf")).getDocumentProxy(bytes);
+  expect(pdf.numPages).toBeGreaterThan(1);
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const content = await (await pdf.getPage(i)).getTextContent();
+    const text = content.items
+      .filter((item) => "str" in item)
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ");
+    expect(text).toContain(`Page ${i} of ${pdf.numPages}`);
+    if (text.includes("Sincerely,")) {
+      expect(text).toContain("Dr Example");
+      expect(text).toContain("on behalf of Practice");
+    }
+  }
+});

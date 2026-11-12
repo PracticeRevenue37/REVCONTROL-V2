@@ -1,0 +1,73 @@
+import { expect, it } from "vitest";
+import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { authorizationTemplate } from "@/lib/appeals/authorization";
+import { deadlineSafeLetter } from "@/lib/appeals/letters";
+
+const contact = {
+  practice_address: "123 Fictional Way\nTestville, NY 10001",
+  practice_phone: "212-555-0100",
+  payer_address: "456 Example Avenue\nAlbany, NY 12201",
+  payer: "Synthetic Medicare",
+  letter_date: "2026-11-12",
+};
+const data = {
+  practice: "Synthetic Practice",
+  payer: "Synthetic Medicare",
+  cpt: "11102",
+  group_npi: "1234567893",
+  provider: "Dr Example",
+  provider_npi: "2222222222",
+  patient_name: "Alex Synthetic",
+  patient_account: "TEST-0099",
+  claim_number: "TEST-1135",
+  dos: "2026-10-01",
+  charge: 210.5,
+  denied_amount: 180.25,
+  icd10: "L82.1",
+};
+
+it("accepts explicit correspondence without saving invented fields into the source", () => {
+  expect(correspondenceValid(contact)).toBe(true);
+  const original = JSON.stringify(data);
+  const result = practiceLetter(authorizationTemplate("neither"), data, contact);
+  expect(result).toContain("123 Fictional Way");
+  expect(result).toContain("456 Example Avenue");
+  expect(result).toContain("TEST-1135");
+  expect(result).toContain("$210.50");
+  expect(result).toContain("$180.25");
+  expect(JSON.stringify(data)).toBe(original);
+});
+it.each([
+  { practice_address: "" },
+  { payer_address: "" },
+  { practice_address: "A".repeat(601) },
+  { payer_address: "a\nb\nc\nd\ne\nf\ng" },
+  { practice_phone: "short" },
+  { practice_phone: "1234567\nmalicious" },
+  { payer_address: "{{PATIENT_NAME}}" },
+  { letter_date: "2026-02-30" },
+  { letter_date: "2026-13-01" },
+  { letter_date: "not a date" },
+  { payer: "Synthetic\nPayer" },
+])("rejects invalid correspondence %j", (invalid) =>
+  expect(correspondenceValid({ ...contact, ...invalid })).toBe(false),
+);
+it("late letter date cannot restore the before-deadline assertion", () => {
+  const text = deadlineSafeLetter(authorizationTemplate("obtained"), "2026-11-10", "2026-11-12");
+  const result = practiceLetter(
+    text,
+    { ...data, appeal_deadline: "2026-11-10" },
+    { ...contact, letter_date: "2026-11-01" },
+  );
+  expect(result).not.toContain("submitted before the appeal deadline");
+});
+it("on-time letters retain the existing deadline assertion", () => {
+  const text = deadlineSafeLetter(authorizationTemplate("obtained"), "2026-11-14", "2026-11-12");
+  const result = practiceLetter(text, { ...data, appeal_deadline: "2026-11-14" }, contact);
+  expect(result).toContain("submitted before the appeal deadline of 11/14/2026");
+});
+it("refuses unstructured historical prose instead of dropping it silently", () => {
+  expect(() => practiceLetter("Legacy unstructured text", data, contact)).toThrow(
+    "APPEAL_LETTER_LAYOUT_INVALID",
+  );
+});

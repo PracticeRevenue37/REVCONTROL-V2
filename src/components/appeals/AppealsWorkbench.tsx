@@ -6,6 +6,8 @@ import { date, pct, usdCents } from "@/lib/format";
 import { deadlinePassed, LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
+import { CorrespondenceModal } from "./CorrespondenceModal";
+import type { Correspondence } from "@/lib/appeals/correspondence";
 import {
   Alert,
   Badge,
@@ -102,7 +104,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("open");
   const [open, setOpen] = useState<Row | null>(null);
-  const [useAi, setUseAi] = useState(true);
+  const [downloadIds, setDownloadIds] = useState<string[] | null>(null);
   const [writeOff, setWriteOff] = useState<Row | null>(null);
   const [authorizationRow, setAuthorizationRow] = useState<Row | null>(null);
   const [authorizationBasis, setAuthorizationBasis] = useState("");
@@ -137,17 +139,20 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       const res = await invoke<{ ai: boolean; note: string | null }>("appeals", {
         action: "generate",
         appeal_id: id,
-        use_ai: useAi,
+        use_ai: false,
         ...(basis ? { authorization_basis: basis } : {}),
       });
       return `Letter ready and checked against the claim data${res.ai ? " (wording improved by AI)" : ""}.${res.note ? ` ${res.note}` : ""}`;
     });
   };
-  const downloadLetters = (ids: string[]) =>
+  const downloadLetters = (ids: string[]) => setDownloadIds(ids);
+  const confirmDownload = (ids: string[], correspondence: Record<string, Correspondence>) =>
     run("download", async () => {
+      setDownloadIds(null);
       const f = await invoke<{ filename: string; mime: string; base64: string }>("appeals", {
         action: "download",
         appeal_ids: ids,
+        correspondence,
       });
       download(f.filename, f.mime, f.base64);
       return ids.length > 1 ? `${ids.length} letters downloaded as one ZIP.` : "Letter downloaded.";
@@ -223,6 +228,16 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           <p className="text-sm">Past deadline: {usdCents(pastDeadline)}, not counted</p>
         )}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+        {downloadIds && (
+          <CorrespondenceModal
+            letters={downloadIds.flatMap((id) => {
+              const row = rows.find((r) => r.appeal_id === id);
+              return row ? [{ id, payer: row.payer }] : [];
+            })}
+            onClose={() => setDownloadIds(null)}
+            onDownload={(details) => confirmDownload(downloadIds, details)}
+          />
+        )}
         {authorizationRow && (
           <Modal
             open
@@ -293,9 +308,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         >
           <div className="mb-3">
             <Checkbox
-              label="Let AI improve the wording (AI never sees claim or patient data; numbers always come from your data)"
-              checked={useAi}
-              onChange={(e) => setUseAi(e.target.checked)}
+              label="AI wording unavailable for payer letters — confirmed standard templates only"
+              checked={false}
+              disabled
             />
           </div>
           {shown.length === 0 ? (

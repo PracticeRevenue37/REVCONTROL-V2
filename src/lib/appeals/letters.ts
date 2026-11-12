@@ -41,7 +41,8 @@ Group NPI: {{GROUP_NPI}}
 
 To: {{PAYER}} - Appeals Department
 Re: Request for reconsideration
-Patient: {{PATIENT_NAME}} (account {{PATIENT_ACCOUNT}})
+Patient: {{PATIENT_NAME}}
+Account: {{PATIENT_ACCOUNT}}
 Claim number: {{CLAIM_NUMBER}}
 Date of service: {{DOS}}
 Procedure: {{CPT}} {{MODIFIERS}} - units {{UNITS}}
@@ -79,7 +80,8 @@ We ask that you reprocess this claim and issue payment of {{DENIED_AMOUNT}}. ${O
 
 Sincerely,
 
-{{PROVIDER}}, NPI {{PROVIDER_NPI}}
+{{PROVIDER}}
+NPI: {{PROVIDER_NPI}}
 on behalf of {{PRACTICE}}`;
 
 export const TEMPLATES: Record<LetterCategory, string> = {
@@ -101,7 +103,7 @@ export const TEMPLATES: Record<LetterCategory, string> = {
     TAIL,
   authorization:
     HEAD +
-    `We are writing to appeal the denial of this service for lack of prior authorization. The enclosed records show that authorization was obtained before the date of service, or that the service was urgent and a retro-authorization request is enclosed. We ask that the claim be reprocessed with this authorization on file.` +
+    `We are writing to appeal the denial of this service for lack of prior authorization. We request reconsideration of the authorization denial. Please advise what authorization information is required to review this claim.` +
     TAIL,
 };
 
