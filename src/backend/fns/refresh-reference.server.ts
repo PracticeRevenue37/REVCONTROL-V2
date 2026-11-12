@@ -29,6 +29,14 @@ const LEIE_URL = "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv";
 const INSERT_CHUNK = 1000;
 
 // ---------- file readers ----------
+const LEIE_REASONS = ["QUOTE", "COLUMNS", "NAME", "NPI", "REQUIRED", "DATE"] as const;
+type LeieReason = (typeof LEIE_REASONS)[number];
+class LeieRowError extends Error {
+  constructor(readonly row: number, readonly field: number, readonly reason: LeieReason,
+    readonly counts?: { sourceRows: number; personRows: number; businessRows: number }) {
+    super("LEIE_ROW_INVALID");
+  }
+}
 function parseDelimited(text: string, delim: string, strict = false): string[][] {
   const rows: string[][] = [];
   let row: string[] = [],
@@ -45,7 +53,7 @@ function parseDelimited(text: string, delim: string, strict = false): string[][]
         } else { q = false; closed = true; }
       } else field += ch;
     } else if (ch === '"') {
-      if (strict && (field !== "" || closed)) throw new Error("LEIE_ROW_INVALID");
+      if (strict && (field !== "" || closed)) throw new LeieRowError(rows.length + 1, row.length + 1, "QUOTE");
       q = true;
     }
     else if (ch === delim) {
@@ -60,11 +68,11 @@ function parseDelimited(text: string, delim: string, strict = false): string[][]
       field = "";
       closed = false;
     } else {
-      if (strict && closed) throw new Error("LEIE_ROW_INVALID");
+      if (strict && closed) throw new LeieRowError(rows.length + 1, row.length + 1, "QUOTE");
       field += ch;
     }
   }
-  if (strict && q) throw new Error("LEIE_ROW_INVALID");
+  if (strict && q) throw new LeieRowError(rows.length + 1, row.length + 1, "QUOTE");
   if (field !== "" || row.length || closed) {
     row.push(field);
     rows.push(row);
@@ -310,29 +318,35 @@ export function leieRows(text: string) {
   if (!h || h.length !== LEIE_COLUMNS.length || h.some((c, i) => c !== LEIE_COLUMNS[i]))
     throw new Error("LEIE_HEADER_INVALID");
   const at = (r: string[], k: string) => (r[h.indexOf(k)] ?? "").trim();
-  const date = (value: string) => {
-    if (!value || value === "00000000") return null;
-    if (!/^\d{8}$/.test(value)) throw new Error("LEIE_ROW_INVALID");
-    const result = ymd(value);
-    if (!result) throw new Error("LEIE_ROW_INVALID");
-    const parsed = new Date(`${result}T00:00:00Z`);
-    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== result)
-      throw new Error("LEIE_ROW_INVALID");
-    return result;
-  };
   let businessRows = 0;
   const people = [];
-  for (const r of rows.slice(1)) {
-    if (r.length !== h.length || (!at(r, "LASTNAME") && !at(r, "BUSNAME")))
-      throw new Error("LEIE_ROW_INVALID");
+  for (const [index, r] of rows.slice(1).entries()) {
+    const fail = (field: number, reason: LeieReason): never => {
+      throw new LeieRowError(index + 2, field, reason, {
+        sourceRows: rows.length - 1, personRows: people.length, businessRows,
+      });
+    };
+    const date = (key: string) => {
+      const value = at(r, key), field = h.indexOf(key) + 1;
+      if (!value || value === "00000000" || (key !== "EXCLDATE" && value === "0")) return null;
+      if (!/^\d{8}$/.test(value)) return fail(field, "DATE");
+      const result = ymd(value);
+      if (!result) return fail(field, "DATE");
+      const parsed = new Date(`${result}T00:00:00Z`);
+      if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== result)
+        return fail(field, "DATE");
+      return result;
+    };
+    if (r.length !== h.length) fail(0, "COLUMNS");
+    if (!at(r, "LASTNAME") && !at(r, "BUSNAME")) fail(1, "NAME");
     const npi = at(r, "NPI");
-    if ((npi && !/^\d{10}$/.test(npi)) || !at(r, "EXCLTYPE"))
-      throw new Error("LEIE_ROW_INVALID");
-    const dob = date(at(r, "DOB"));
-    const exclDate = date(at(r, "EXCLDATE"));
-    const reinstateDate = date(at(r, "REINDATE"));
-    date(at(r, "WAIVERDATE"));
-    if (!exclDate) throw new Error("LEIE_ROW_INVALID");
+    if (npi && npi !== "0" && !/^\d{10}$/.test(npi)) fail(8, "NPI");
+    if (!at(r, "EXCLTYPE")) fail(14, "REQUIRED");
+    const dob = date("DOB");
+    const exclDate = date("EXCLDATE");
+    const reinstateDate = date("REINDATE");
+    date("WAIVERDATE");
+    if (!exclDate) fail(15, "REQUIRED");
     if (!at(r, "LASTNAME")) { businessRows++; continue; }
     people.push({
       last_name: at(r, "LASTNAME"),
@@ -492,6 +506,10 @@ export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
       activated_rows: count(d.activated_rows),
       business_rows: count(d.business_rows),
       source_rows: count(d.source_rows),
+      invalid_row: error instanceof LeieRowError ? count(error.row) : null,
+      invalid_field: error instanceof LeieRowError
+        ? (error.field === 0 ? "COLUMN_COUNT" : LEIE_COLUMNS[error.field - 1] ?? "COLUMN_COUNT") : null,
+      invalid_reason: error instanceof LeieRowError ? error.reason : null,
       error_code: error === undefined ? null : leieFailureCode(error),
     }),
   );
@@ -526,7 +544,10 @@ export function leieFailureRecord(code: string, error: unknown, status?: number 
     ? error.name.replace(/Error$/, "").toUpperCase() : "ERROR";
   const http = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
     ? String(status) : "NA";
-  return `${safeCode}_${type}_HTTP_${http}`;
+  const detail = error instanceof LeieRowError && Number.isSafeInteger(error.row) && error.row > 0 && error.row <= 999999999
+    && Number.isInteger(error.field) && error.field >= 0 && error.field <= 18 && LEIE_REASONS.includes(error.reason)
+    ? `_R${error.row}_F${error.field}_${error.reason}` : "";
+  return `${safeCode}_${type}_HTTP_${http}${detail}`;
 }
 const stagePart = (version: string, part: number) =>
   `_staging/leie-${version.replace(/[^A-Za-z0-9-]/g, "_")}-${part}.json`;
@@ -644,7 +665,12 @@ export async function leieStart(
   } catch (error) {
     const known = leieFailureCode(error);
     const code = known === "LEIE_RELOAD_FAILED" ? stage : known;
-    logLeieDiagnostics(diagnostics, new Error(code));
+    if (error instanceof LeieRowError && error.counts) {
+      diagnostics.source_rows = error.counts.sourceRows;
+      diagnostics.row_count = error.counts.personRows;
+      diagnostics.business_rows = error.counts.businessRows;
+    }
+    logLeieDiagnostics(diagnostics, error instanceof LeieRowError ? error : new Error(code));
     const failed = await db.rpc("ref_reload_fail", { p_run: id, p_code: leieFailureRecord(code, error, diagnostics.http_status) });
     if (failed.error) throw new Error("LEIE_FAILURE_RECORD_FAILED");
     await leieCleanup(db, version, total);
