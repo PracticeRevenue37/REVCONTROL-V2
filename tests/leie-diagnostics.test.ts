@@ -103,7 +103,7 @@ it.each([
   [8, "20260230", "DOB", "DATE"],
   [15, "invalid", "REINDATE", "DATE"],
   [16, "invalid", "WAIVERDATE", "DATE"],
-  [14, "0", "EXCLDATE", "REQUIRED"],
+  [14, "0", "EXCLDATE", "DATE"],
   [13, "", "EXCLTYPE", "REQUIRED"],
 ] as const)("persists row and field for invalid column %s without raw values", async (column, value, field, reason) => {
   const lines = csv.split("\n");
