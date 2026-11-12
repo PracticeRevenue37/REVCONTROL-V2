@@ -122,6 +122,28 @@ beforeEach(async () => {
   });
 });
 describe("signed BAA portal download", () => {
+  it.each(["/s/ Synthetic Owner", "/s/Synthetic Owner", "/S/sYnThEtIc OwNeR"])(
+    "accepts %s and sends the signer-name spelling to standard-form database storage",
+    async (signature) => {
+      fixtures.auth.mockResolvedValue({
+        db: {}, user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
+        ctx: { org_id: orgId, role: "practice_owner" },
+      });
+      const req = request({ action: "accept", entity: "Synthetic Practice", address: "1 Synthetic Way",
+        signer_name: "Synthetic Owner", signer_title: "Owner", npi_tin: "123456789", signature, agree: true });
+      req.headers.set("cf-connecting-ip", "192.0.2.1");
+      expect((await handleBaaDownload(req)).status).toBe(200);
+      expect(fixtures.rpc).toHaveBeenCalledWith("baa_accept_v20261110", expect.objectContaining({
+        p_signer: "Synthetic Owner",
+      }));
+    },
+  );
+  it("rejects signing under a different name before any acceptance write", async () => {
+    const res = await handleBaaDownload(request({ action: "accept", entity: "Synthetic", address: "1 Test Way",
+      signer_name: "Synthetic Owner", signer_title: "Owner", npi_tin: "123456789", signature: "/s/ Another", agree: true }));
+    expect(res.status).toBe(400);
+    expect(fixtures.rpc).not.toHaveBeenCalled();
+  });
   it("requires a valid login before any storage access", async () => {
     fixtures.auth.mockResolvedValue(null);
     expect((await handleBaaDownload(request())).status).toBe(401);
