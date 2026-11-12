@@ -1,0 +1,15 @@
+--- live appeal_workbench
++++ proposed appeal_workbench
+@@ -39,10 +39,10 @@
+     where d.org_id = p_org and (a.id is not null or ((appeal_letter_category(d.category) is not null or d.category = 'eligibility')
+           and (d.appeal_deadline is null or d.appeal_deadline >= current_date))))
+   select b.id, b.aid, coalesce(b.ast, 'not_started'), b.lc, b.pn, b.dc, b.dr, b.cat, b.amt, b.ex,
+-    case when b.cat = 'timely_filing' then null else round(b.ex * coalesce(b.gr, v_over), 2) end,
++    case when b.cat = 'timely_filing' or b.dl < current_date then null else round(b.ex * coalesce(b.gr, v_over), 2) end,
+     coalesce(b.gr, v_over), coalesce(b.gc, 0), b.dl, (b.dl - current_date)::int,
+     case when b.cn is null then null else '••' || right(b.cn, 4) end, b.cp, b.hl and b.cat <> 'eligibility', b.la, b.sent_at, b.pending_at, b.closed_at,
+     b.recovered_amount, b.att, b.updated_at,
+-    case when b.cat = 'timely_filing' then null else round(b.ex * v_over, 2) end, v_over
++    case when b.cat = 'timely_filing' or b.dl < current_date then null else round(b.ex * v_over, 2) end, v_over
+   from base b order by b.dl nulls last, b.amt desc;
+ end $function$
