@@ -11,16 +11,20 @@ export type Correspondence = {
 export function correspondenceValid(v: unknown): v is Correspondence {
   if (!v || typeof v !== "object") return false;
   const d = v as Partial<Correspondence>;
-  const controls = (s: string, multiline = false) => [...s].some(c => {
-    const code = c.charCodeAt(0);
-    return code === 127 || (code < 32 && !(multiline && (code === 9 || code === 10 || code === 13)));
-  });
+  const controls = (s: string, multiline = false) =>
+    [...s].some((c) => {
+      const code = c.charCodeAt(0);
+      return (
+        code === 127 || (code < 32 && !(multiline && (code === 9 || code === 10 || code === 13)))
+      );
+    });
   const address = (s: unknown) =>
     typeof s === "string" &&
     s.trim().length > 0 &&
     s.length <= 600 &&
     s.split(/\r?\n/).length <= 6 &&
-    !controls(s, true) && !/[{}]/.test(s);
+    !controls(s, true) &&
+    !/[{}]/.test(s);
   return (
     address(d.practice_address) &&
     address(d.payer_address) &&
@@ -31,7 +35,8 @@ export function correspondenceValid(v: unknown): v is Correspondence {
     typeof d.payer === "string" &&
     d.payer.trim().length > 0 &&
     d.payer.length <= 300 &&
-    !controls(d.payer) && !/[{}]/.test(d.payer) &&
+    !controls(d.payer) &&
+    !/[{}]/.test(d.payer) &&
     typeof d.letter_date === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(d.letter_date) &&
     Number.isFinite(Date.parse(d.letter_date)) &&
