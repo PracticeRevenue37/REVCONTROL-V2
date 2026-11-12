@@ -1,4 +1,5 @@
 # Latest release request
+- [ ] Nov12 guard/message approval HELD by latest instruction until new backup line: capture exact qa_promotion_guard undo; change only fixture hash/scorer; allowlist real activation refusal; verify safe no-active chart-review fallback read-only and propose only if absent. Do not activate/publish.
 - [x] Nov11 14:46 exact service SELECT/INSERT/UPDATE restored (drizzle0148/source0149), catalog confirmed service-only/noDELETE; original writer restored, three fixture stubs/all assertions unchanged. Full871PASS/19SKIP/0FAIL,buildOK. No audit/providercall/publish. Regression PAUSED109v1;BAA review pending.
 - [ ] NewBAA2026-11-10 review prepared: full plan/file list/SQL+data-preservingundo in .lovable/plan.md and docs/reviews/2026-11-11-baa. SourcePDF hash recorded; canonical transcription/hash pending full-page comparison. Approval needed before implementation/SQL; amounts unconfirmed/no publish/uploadsOFF.
 - [ ] Task12 PAUSED by Fiza Nov11 14:41 at109v1/0v2; diagnosis delivered. Do not resume/change scorer/evidence/prompt without approval; erased evidence quotes unavailable.
