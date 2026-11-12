@@ -117,7 +117,7 @@ export const TOURS: Record<string, Tour> = {
         body: "Tick this box to confirm you have read and agree.",
         tour: "baa-agree",
       },
-      { title: "Sign", body: "Click to sign. Uploads unlock right after.", text: "Sign agreement" },
+      { title: "Sign", body: "Click to sign. Uploads unlock right after.", text: "I Agree" },
     ],
   },
   upload: {

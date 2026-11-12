@@ -1,6 +1,8 @@
 import { authenticatedSecurity } from "./_shared/security.server";
 import { baaPdf } from "./email-delivery.server";
 import { OPEN_LINK_SECONDS } from "@/lib/file-security";
+import { BAA_20261110_TEXT_SHA256, BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -21,6 +23,7 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   if (!isAdmin && (role !== "practice_owner" || !auth.ctx.org_id))
     return reply({ error: "Access removed" }, 403);
   const body = await request.json().catch(() => null);
+  if (body?.action === "accept") return acceptCurrentBaa(request, auth, isAdmin, body);
   const action = body?.action === "store" ? "store" : "download";
   if (action === "store" && isAdmin) return reply({ error: "Not allowed." }, 403);
   const orgId: string = isAdmin ? body?.org_id : auth.ctx.org_id;
@@ -58,6 +61,7 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   if (bucket.error || !bucket.data || bucket.data.public !== false)
     return reply({ error: "Download unavailable." }, 503);
   const base64 = await baaPdf({
+    details: await acceptanceDetails(supabaseAdmin, agreement.id, agreement.baa_version),
     practice: org.name,
     signer: agreement.signer_name,
     title: agreement.signer_title,
@@ -96,6 +100,88 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
   if (signed.error || !signed.data?.signedUrl)
     return reply({ error: "Download unavailable." }, 503);
   return reply({ url: signed.data.signedUrl, expires_in: OPEN_LINK_SECONDS });
+}
+
+/** Strips spaces/dashes; NPI is 10 digits, Tax ID 9 ("12-3456789" is accepted). */
+export function normalizeNpiTin(v: unknown): string | null {
+  const d = typeof v === "string" ? v.replace(/[\s-]/g, "") : "";
+  return /^[0-9]{9,10}$/.test(d) ? d : null;
+}
+
+const text = (v: unknown, max: number) =>
+  typeof v === "string" && v.trim().length >= 1 && v.trim().length <= max ? v.trim() : null;
+
+/** Service-only snapshot for the signed version; null for older versions. */
+export async function acceptanceDetails(admin: SupabaseClient, agreementId: string, version: string) {
+  if (version !== BAA_20261110_VERSION) return null;
+  const { data } = await admin
+    .from("baa_acceptance_details" as never)
+    .select("client_entity_name,client_address,client_npi_tin,client_signature,signer_email")
+    .eq("agreement_id", agreementId)
+    .maybeSingle();
+  const d = data as Record<string, string> | null;
+  return d
+    ? {
+        entity: d.client_entity_name,
+        address: d.client_address,
+        npiTin: d.client_npi_tin,
+        signature: d.client_signature,
+        email: d.signer_email,
+      }
+    : null;
+}
+
+/**
+ * Accept the current BAA. Email comes from the verified account, IP from the hosting header,
+ * version/hash are pinned here and time is set by the database; browser values are never trusted.
+ */
+async function acceptCurrentBaa(
+  request: Request,
+  auth: NonNullable<Awaited<ReturnType<typeof authenticatedSecurity>>>,
+  isAdmin: boolean,
+  body: Record<string, unknown>,
+) {
+  if (isAdmin || auth.ctx.role !== "practice_owner" || !auth.ctx.org_id)
+    return reply({ error: "Only the practice owner can sign the BAA." }, 403);
+  const entity = text(body.entity, 300);
+  const address = text(body.address, 1000);
+  const signer = text(body.signer_name, 300);
+  const title = text(body.signer_title, 200);
+  const npiTin = normalizeNpiTin(body.npi_tin);
+  const signature = typeof body.signature === "string" ? body.signature.trim() : "";
+  if (!entity || !address || !signer || !title)
+    return reply({ error: "Please complete every field." }, 400);
+  if (!npiTin) return reply({ error: "Enter a 10-digit NPI or a 9-digit Tax ID." }, 400);
+  if (signature !== `/s/ ${signer}`)
+    return reply({ error: `Type your signature exactly as /s/ ${signer}` }, 400);
+  if (body.agree !== true) return reply({ error: "Tick the box to agree." }, 400);
+  const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+  if (!/^[0-9a-f.:]{3,45}$/i.test(ip))
+    return reply({ error: "Signing is unavailable right now. Please try again." }, 503);
+  const email = auth.user.email;
+  if (!email) return reply({ error: "Your account has no email address." }, 400);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("baa_accept_v20261110" as never, {
+    p_org: auth.ctx.org_id,
+    p_actor: auth.user.id,
+    p_entity: entity,
+    p_address: address,
+    p_npi_tin: npiTin,
+    p_signer: signer,
+    p_title: title,
+    p_email: email,
+    p_hash: BAA_20261110_TEXT_SHA256,
+    p_ip: ip,
+    p_agree: true,
+  } as never);
+  if (error) {
+    if (error.message?.includes("BAA_ALREADY_ACCEPTED"))
+      return reply({ error: "This BAA version is already signed." }, 409);
+    if (error.message?.includes("BAA_INVALID_ACCEPTANCE"))
+      return reply({ error: "Please check the details and try again." }, 400);
+    return reply({ error: "Could not sign the BAA. Please try again." }, 403);
+  }
+  return reply({ agreement_id: data as unknown as string });
 }
 
 /** Unique BAA email recipients: signer and practice owner, once each (case-insensitive). */

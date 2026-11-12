@@ -660,6 +660,50 @@ export type Database = {
           },
         ]
       }
+      baa_acceptance_details: {
+        Row: {
+          agreement_id: string
+          authority_confirmed: boolean
+          client_address: string
+          client_entity_name: string
+          client_npi_tin: string
+          client_signature: string
+          pdf_sha256: string | null
+          signer_email: string
+          text_sha256: string
+        }
+        Insert: {
+          agreement_id: string
+          authority_confirmed: boolean
+          client_address: string
+          client_entity_name: string
+          client_npi_tin: string
+          client_signature: string
+          pdf_sha256?: string | null
+          signer_email: string
+          text_sha256: string
+        }
+        Update: {
+          agreement_id?: string
+          authority_confirmed?: boolean
+          client_address?: string
+          client_entity_name?: string
+          client_npi_tin?: string
+          client_signature?: string
+          pdf_sha256?: string | null
+          signer_email?: string
+          text_sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "baa_acceptance_details_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: true
+            referencedRelation: "baa_agreements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       baa_agreements: {
         Row: {
           baa_version: string
@@ -6604,6 +6648,22 @@ export type Database = {
       }
       audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
       audit_wake_worker: { Args: never; Returns: boolean }
+      baa_accept_v20261110: {
+        Args: {
+          p_actor: string
+          p_address: string
+          p_agree: boolean
+          p_email: string
+          p_entity: string
+          p_hash: string
+          p_ip: unknown
+          p_npi_tin: string
+          p_org: string
+          p_signer: string
+          p_title: string
+        }
+        Returns: string
+      }
       baa_record_pdf: {
         Args: { p_agreement: string; p_path: string }
         Returns: undefined

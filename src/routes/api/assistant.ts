@@ -14,7 +14,7 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const PAGES = `Pages you may link to (use markdown links like [Upload center](/app/upload); only these pages and buttons exist):
 - [Dashboard](/app) — overview, "Upload reports" button
 - [Setup](/app/onboarding) — practice profile, locations, providers and payers; final step has the "Run my audit" button
-- [Sign BAA](/app/baa) — Business Associate Agreement, "Sign agreement" button (owner only; uploads are blocked until signed)
+- [Sign BAA](/app/baa) — Business Associate Agreement, "I Agree" button (owner only; uploads are blocked until signed)
 - [Upload center](/app/upload) — upload each report; "Retry" on failed files; files needing mapping open a column-mapping screen
 - [Workflow questions](/app/questionnaire) — 10 questions, "Save answers" button
 - [Audits and reports](/app/audits) — past audits; open a report to see "Download PDF", "Book a review call" and "Get the full documentation audit"

@@ -2,7 +2,7 @@
 // EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail"
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
+import { baaText } from "@/data/baa";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 
@@ -209,7 +209,16 @@ export async function baaPdf(sig: {
   ip?: string | null;
   agreementId?: string;
   timezone?: string | null;
+  /** 2026-11-10 acceptance snapshot that fills the Covered Entity signature column. */
+  details?: {
+    entity: string;
+    address: string;
+    npiTin: string;
+    signature: string;
+    email: string;
+  } | null;
 }): Promise<string> {
+  const text = baaText(sig.version);
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica),
     bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -240,11 +249,34 @@ export async function baaPdf(sig: {
     if (cur) line(cur, f);
     y -= 6;
   };
-  line(ascii(BAA_TITLE), bold, 14);
+  line(ascii(text.title), bold, 14);
+  if (text.date) para(text.date);
   para(`Practice: ${sig.practice}`);
-  for (const [h, body] of BAA_SECTIONS) {
+  for (const [h, body] of text.sections) {
     para(h, bold);
-    para(body);
+    for (const p of body.split("\n")) para(p);
+  }
+  if (text.signatureRows) {
+    const at = new Date(sig.signedAt);
+    const fill: Record<string, string> = {
+      "{{client_entity_name}}": sig.details?.entity ?? "",
+      "{{client_address}}": sig.details?.address ?? "",
+      "{{client_signature}}": sig.details?.signature ?? "",
+      "{{signer_name}}": sig.signer,
+      "{{signer_title}}": sig.title ?? "",
+      "{{signer_email}}": sig.details?.email ?? "",
+      "{{acceptance_datetime}}": isNaN(+at)
+        ? sig.signedAt
+        : `${at.toISOString().replace("T", " ").slice(0, 19)} UTC`,
+      "{{client_npi_tin}}": sig.details?.npiTin ?? "",
+      "{{acceptance_ip}}": sig.ip ?? "",
+    };
+    y -= 6;
+    para("Signatures", bold);
+    for (const [label, ba, ce] of text.signatureRows) {
+      para(`${label} - Business Associate: ${ba}`);
+      para(`${label} - Covered Entity: ${fill[ce] ?? ce}`);
+    }
   }
   y -= 10;
   para("Signature record", bold);

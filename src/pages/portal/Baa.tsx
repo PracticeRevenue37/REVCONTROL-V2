@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
+import { downloadProtected, errorText, invoke } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
 import { dateTime } from "@/lib/format";
-import { BAA_SECTIONS, BAA_TITLE } from "@/data/baa";
+import { baaText } from "@/data/baa";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
 type Signed = {
@@ -18,16 +18,40 @@ type Signed = {
   signed_at: string;
 };
 
-export function BaaDocument() {
+export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
+  const doc = baaText(version);
   return (
     <div className="space-y-4 text-sm leading-relaxed text-slate-700">
-      <h2 className="text-lg">{BAA_TITLE}</h2>
-      {BAA_SECTIONS.map(([h, t]) => (
+      <h2 className="text-lg">{doc.title}</h2>
+      {doc.date && <p>{doc.date}</p>}
+      {doc.sections.map(([h, t]) => (
         <div key={h}>
           <div className="font-semibold text-slate-900">{h}</div>
-          <p>{t}</p>
+          <p className="whitespace-pre-line">{t}</p>
         </div>
       ))}
+      {doc.signatureRows && (
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr>
+              <th className="border border-slate-200 p-2" scope="col">
+                <span className="sr-only">Field</span>
+              </th>
+              <th className="border border-slate-200 p-2" scope="col">Business Associate</th>
+              <th className="border border-slate-200 p-2" scope="col">Covered Entity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {doc.signatureRows.map(([label, ba]) => (
+              <tr key={label}>
+                <th className="border border-slate-200 p-2" scope="row">{label}</th>
+                <td className="border border-slate-200 p-2">{ba}</td>
+                <td className="border border-slate-200 p-2">Filled in when you sign</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
@@ -46,6 +70,27 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     if (error) throw error;
     return data as Signed[];
   }, [ctx?.org_id]);
+  const org = useAsync(async () => {
+    if (!ctx?.org_id) return null;
+    const { data } = await supabase
+      .from("organizations")
+      .select("name,group_npi")
+      .eq("id", ctx.org_id)
+      .maybeSingle();
+    return data as { name: string | null; group_npi: string | null } | null;
+  }, [ctx?.org_id]);
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
+  }, []);
+  const [entity, setEntity] = useState("");
+  const [address, setAddress] = useState("");
+  const [npiTin, setNpiTin] = useState("");
+  const [signature, setSignature] = useState("");
+  useEffect(() => {
+    if (org.data?.name) setEntity((v) => v || org.data!.name!);
+    if (org.data?.group_npi) setNpiTin((v) => v || org.data!.group_npi!);
+  }, [org.data]);
   const [name, setName] = useState(ctx?.full_name ?? "");
   const [title, setTitle] = useState("");
   const [agree, setAgree] = useState(false);
@@ -72,11 +117,17 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     setBusy(true);
     setErr(null);
     try {
-      const agreementId = await rpc<string>("sign_baa", {
-        p_signer_name: name,
-        p_signer_title: title,
-        p_baa_version: BAA_VERSION,
+      const res = await invoke<{ agreement_id: string }>("baa-download", {
+        action: "accept",
+        entity,
+        address,
+        npi_tin: npiTin,
+        signer_name: name,
+        signer_title: title,
+        signature,
+        agree,
       });
+      const agreementId = res?.agreement_id;
       // Save the signed PDF in the practice's private folder and queue the signer's email copy.
       if (agreementId)
         await invoke("baa-download", { action: "store", agreement_id: agreementId }).catch(
@@ -91,6 +142,20 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     }
   };
   const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
+  const npiDigits = npiTin.replace(/[\s-]/g, "");
+  const missing = !read
+    ? "Read the agreement to the end"
+    : !entity.trim() || !address.trim()
+      ? "Enter the practice name and address"
+      : !/^[0-9]{9,10}$/.test(npiDigits)
+        ? "Enter a 10-digit NPI or 9-digit Tax ID"
+        : !name.trim() || !title.trim()
+          ? "Enter your name and title"
+          : signature.trim() !== `/s/ ${name.trim()}`
+            ? `Type your signature as /s/ ${name.trim()}`
+            : !agree
+              ? "Tick the agreement box"
+              : null;
   const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
   const [downloading, setDownloading] = useState(false);
   const download = async () => {
@@ -152,7 +217,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 </div>
               )}
               <div className="mt-4">
-                <BaaDocument />
+                <BaaDocument version={current.baa_version} />
               </div>
               {embedded && canDownload && (
                 <Button variant="secondary" loading={downloading} onClick={download}>
@@ -183,6 +248,22 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 </p>
               )}
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field label="Practice legal name" required>
+                  <Input value={entity} onChange={(e) => setEntity(e.target.value)} />
+                </Field>
+                <Field label="NPI or Tax ID" required>
+                  <Input
+                    value={npiTin}
+                    inputMode="numeric"
+                    placeholder="10-digit NPI or 9-digit Tax ID"
+                    onChange={(e) => setNpiTin(e.target.value)}
+                  />
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label="Practice address" required>
+                    <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+                  </Field>
+                </div>
                 <Field label="Your full name" required>
                   <Input value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
@@ -191,6 +272,16 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                     value={title}
                     placeholder="Practice manager, owner physician..."
                     onChange={(e) => setTitle(e.target.value)}
+                  />
+                </Field>
+                <Field label="Account email">
+                  <Input value={email} readOnly aria-readonly="true" />
+                </Field>
+                <Field label={`Signature (type /s/ ${name.trim() || "your full name"})`} required>
+                  <Input
+                    value={signature}
+                    placeholder={`/s/ ${name.trim() || "Your Name"}`}
+                    onChange={(e) => setSignature(e.target.value)}
                   />
                 </Field>
               </div>
@@ -226,13 +317,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   <div className="sm:col-span-2">
                     <dt className="text-slate-600">Status</dt>
                     <dd className="font-semibold text-slate-900">
-                      {!read
-                        ? "Read the agreement to the end"
-                        : !name.trim() || !title.trim()
-                          ? "Enter your name and title"
-                          : !agree
-                            ? "Tick the agreement box"
-                            : "Ready to sign"}
+                      {missing ?? "Ready to sign"}
                     </dd>
                   </div>
                 </dl>
@@ -241,7 +326,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 <Checkbox
                   checked={agree}
                   onChange={(e) => setAgree(e.target.checked)}
-                  label="I have authority to sign for the practice and I agree to this Business Associate Agreement. Typing my name is my electronic signature."
+                  label="I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice"
                 />
               </div>
               {err && (
@@ -252,19 +337,11 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
               <Button
                 className="mt-4"
                 loading={busy}
-                disabled={!agree || !read || !name.trim() || !title.trim()}
-                hint={
-                  !read
-                    ? "Read the agreement to the end"
-                    : !name.trim()
-                      ? "Enter your full name"
-                      : !title.trim()
-                        ? "Enter your job title"
-                        : "Tick the box to agree"
-                }
+                disabled={!!missing}
+                hint={missing ?? undefined}
                 onClick={sign}
               >
-                Sign agreement
+                I Agree
               </Button>
             </Card>
           )

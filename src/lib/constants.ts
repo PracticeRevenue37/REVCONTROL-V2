@@ -1,4 +1,4 @@
-export const BAA_VERSION = "2026-09";
+export const BAA_VERSION = "2026-11-10";
 export const BRAND_NAME = "REVLENS";
 export const COMPANY_NAME = "UControl Billing";
 export const BRAND_TAGLINE = "Revenue Cycle Management";
