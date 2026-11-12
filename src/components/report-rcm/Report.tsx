@@ -8,11 +8,12 @@ import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
 import { ensureStepUp } from "@/lib/security-client";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
+import { reportWording } from "@/lib/report-wording";
 
 function Rich({ text = "" }: { text?: string }) {
   return (
     <>
-      {text
+      {reportWording(text)
         .split(/(\*\*[^*]+\*\*)/g)
         .map((part, index) =>
           part.startsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part,
@@ -60,7 +61,7 @@ function TableBlock({
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th scope="col" key={i}>
+              <th scope="col" key={i} className={h === "Verdict" ? "rcm-verdict-cell" : undefined}>
                 {h}
               </th>
             ))}
@@ -97,6 +98,7 @@ function TableBlock({
   );
 }
 function Block({ b }: { b: RcmBlock }) {
+  b = { ...b, value: b.value === undefined ? undefined : reportWording(b.value), detail: b.detail === undefined ? undefined : reportWording(b.detail), extra: b.extra?.map(reportWording) };
   if (b.kind === "columns" || b.kind === "row") return null;
   if (b.kind === "text")
     return (
@@ -104,7 +106,7 @@ function Block({ b }: { b: RcmBlock }) {
         <Rich text={b.value} />
       </p>
     );
-  if (b.kind === "heading") return <h3 className="rcm-subhead">{b.value}</h3>;
+  if (b.kind === "heading") return <h3 className="rcm-subhead">{reportWording(b.value ?? "")}</h3>;
   if (b.kind === "stat")
     return (
       <div className={`rcm-stat ${b.tone ?? "navy"}`}>
@@ -135,7 +137,7 @@ function Block({ b }: { b: RcmBlock }) {
       <div className="rcm-finding">
         <span className="rcm-number">{b.number}</span>
         <div>
-          {b.kind === "finding" && <h3 className="rcm-subhead">{b.value}</h3>}
+          {b.kind === "finding" && <h3 className="rcm-subhead">{reportWording(b.value ?? "")}</h3>}
           <p>
             <Rich text={b.detail ?? (b.kind === "ordered" ? b.value : "")} />
           </p>
@@ -189,7 +191,7 @@ function Block({ b }: { b: RcmBlock }) {
         <div className="rcm-score-box">
           <strong>{b.value}</strong>
           <span>{b.detail}</span>
-          <b>{b.extra?.[0]}</b>
+          <b>{b.extra?.[0]?.replace(/GRADE\s+([A-F])/g, "GRADE\u00a0$1")}</b>
         </div>
         <div>
           <p>{b.extra?.[1]}</p>
