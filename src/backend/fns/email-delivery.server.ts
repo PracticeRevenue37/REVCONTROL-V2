@@ -238,19 +238,19 @@ export async function baaPdf(sig: {
     page.drawText(t, { x: M, y, size: s, font: f });
     y -= s === size ? lh : s + 6;
   };
-  const para = (t: string, f = font) => {
+  const para = (t: string, f = font, s = size) => {
     let cur = "";
     for (const w of t.split(/\s+/)) {
       const next = cur ? `${cur} ${w}` : w;
-      if (f.widthOfTextAtSize(next, size) > W - 2 * M) {
-        line(cur, f);
+      if (f.widthOfTextAtSize(next, s) > W - 2 * M) {
+        line(cur, f, s);
         cur = w;
       } else cur = next;
     }
-    if (cur) line(cur, f);
+    if (cur) line(cur, f, s);
     y -= 6;
   };
-  para(text.title, bold);
+  para(text.title, bold, 14);
   if (text.date) para(text.date);
   para(`Practice: ${sig.practice}`);
   for (const [h, body] of text.sections) {
@@ -280,6 +280,10 @@ export async function baaPdf(sig: {
     }
   }
   y -= 10;
+  if (y < M + 3 * lh) {
+    page = pdf.addPage([W, H]);
+    y = H - M;
+  }
   para("Signature record", bold);
   para(`Signed by: ${sig.signer}${sig.title ? `, ${sig.title}` : ""}`);
   para(`BAA version: ${sig.version}`);
