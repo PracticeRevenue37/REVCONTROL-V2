@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
 import { authorizationTemplate } from "@/lib/appeals/authorization";
-import { deadlineSafeLetter } from "@/lib/appeals/letters";
+import { deadlineSafeLetter, TEMPLATES } from "@/lib/appeals/letters";
 
 const contact = {
   practice_address: "123 Fictional Way\nTestville, NY 10001",
@@ -70,4 +70,38 @@ it("refuses unstructured historical prose instead of dropping it silently", () =
   expect(() => practiceLetter("Legacy unstructured text", data, contact)).toThrow(
     "APPEAL_LETTER_LAYOUT_INVALID",
   );
+});
+
+it.each([
+  [authorizationTemplate("obtained"), "Authorization record"],
+  [authorizationTemplate("urgent"), "Retro-authorization request"],
+  [TEMPLATES.medical_necessity, "Chart notes"],
+  [TEMPLATES.bundling_modifier, "Supporting documentation"],
+  [TEMPLATES.timely_filing, "Clearinghouse acceptance report"],
+  [TEMPLATES.missing_info, "Requested information"],
+])("names only the explicitly accompanying document: %s", (text, document) => {
+  const result = practiceLetter(text, data, contact);
+  expect(result.split("Enclosure: ").slice(1)).toEqual([document]);
+  expect(result.indexOf("Enclosure:")).toBeGreaterThan(result.indexOf("on behalf of Synthetic Practice"));
+});
+
+it("omits enclosures when no document is confirmed, even after the deadline", () => {
+  const text = deadlineSafeLetter(authorizationTemplate("neither"), "2026-11-10", "2026-11-12");
+  const result = practiceLetter(text, data, contact);
+  expect(result).not.toContain("Enclosure:");
+  expect(result).not.toContain("submitted before the appeal deadline");
+});
+
+it("retains a confirmed enclosure on a late letter without restoring deadline wording", () => {
+  const text = deadlineSafeLetter(authorizationTemplate("obtained"), "2026-11-10", "2026-11-12");
+  const result = practiceLetter(text, data, contact);
+  expect(result).toContain("Enclosure: Authorization record");
+  expect(result).not.toContain("submitted before the appeal deadline");
+});
+
+it("does not infer enclosures from claim or correspondence values", () => {
+  const result = practiceLetter(authorizationTemplate("neither"), {
+    ...data, patient_name: "The enclosed chart notes", practice: "Authorization record accompanies this appeal",
+  }, contact);
+  expect(result).not.toContain("Enclosure:");
 });
