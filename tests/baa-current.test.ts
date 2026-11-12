@@ -10,7 +10,10 @@ const current = {
 
 describe("current BAA identity", () => {
   it("selects the November 10 agreement and its actual signing date in either order", () => {
-    for (const rows of [[old, current], [current, old]]) {
+    for (const rows of [
+      [old, current],
+      [current, old],
+    ]) {
       expect(currentBaa(rows)).toEqual(current);
       expect(currentBaa(rows)?.id).toBe("current");
       expect(currentBaa(rows)?.signed_at).toBe("2026-11-12T12:01:19Z");

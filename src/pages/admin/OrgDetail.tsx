@@ -405,25 +405,33 @@ export default function OrgDetail() {
               )}
             </Card>
             <Card title="BAA" className="lg:col-span-1">
-              {x.baa.filter((b) => b.version === BAA_VERSION).map((b) => (
-                <p key={b.version} className="text-sm">
-                  Signed version {b.version} by {b.signer}
-                  {b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from{" "}
-                  {b.ip ?? "unknown IP"}
-                </p>
-              ))}
+              {x.baa
+                .filter((b) => b.version === BAA_VERSION)
+                .map((b) => (
+                  <p key={b.version} className="text-sm">
+                    Signed version {b.version} by {b.signer}
+                    {b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from{" "}
+                    {b.ip ?? "unknown IP"}
+                  </p>
+                ))}
               {!x.baa.some((b) => b.version === BAA_VERSION) && (
-                <p className="text-sm text-slate-500">Current version {BAA_VERSION} not signed yet.</p>
+                <p className="text-sm text-slate-500">
+                  Current version {BAA_VERSION} not signed yet.
+                </p>
               )}
               {x.baa.some((b) => b.version !== BAA_VERSION) && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-semibold">Previous agreements</summary>
-                  {x.baa.filter((b) => b.version !== BAA_VERSION).map((b) => (
-                    <p key={`${b.version}-${b.signed_at}`} className="mt-2 text-sm">
-                      Version {b.version} signed by {b.signer} on {dateTime(b.signed_at)}.
-                      Historical acceptance only.
-                    </p>
-                  ))}
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    Previous agreements
+                  </summary>
+                  {x.baa
+                    .filter((b) => b.version !== BAA_VERSION)
+                    .map((b) => (
+                      <p key={`${b.version}-${b.signed_at}`} className="mt-2 text-sm">
+                        Version {b.version} signed by {b.signer} on {dateTime(b.signed_at)}.
+                        Historical acceptance only.
+                      </p>
+                    ))}
                 </details>
               )}
               {admin && x.baa.some((b) => b.version === BAA_VERSION) && (
