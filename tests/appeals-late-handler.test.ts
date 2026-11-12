@@ -9,6 +9,7 @@ vi.mock("@/backend/fns/_shared/security.server", () => ({
 vi.mock("@/backend/fns/_shared/phi-keys.server", () => ({ decryptWithKey: async () => "Synthetic" }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => ({ insert: f.insert }) } }));
 import { handleAppeals } from "@/backend/fns/appeals.server";
+import { letterPdf } from "@/backend/fns/appeals.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
@@ -31,6 +32,49 @@ it("saves a late generated letter without the false deadline claim", async () =>
   const saved = f.rpc.mock.calls.find(([fn]) => fn === "appeal_save_letter")?.[1];
   expect(saved?.p_text).not.toContain("submitted before the appeal deadline");
   expect(saved?.p_text).toContain("{{DENIED_AMOUNT}}");
+});
+
+it.each([undefined, "both"])("refuses missing/invalid authorization choice %s before saving", async basis => {
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source" ? { ...result, data: { ...result.data, letter_category: "authorization" } } : result;
+  });
+  expect((await handleAppeals(request({ action: "generate", appeal_id: id, authorization_basis: basis, use_ai: true }))).status).toBe(400);
+  expect(f.rpc.mock.calls.some(([fn]) => fn === "appeal_save_letter")).toBe(false);
+});
+
+it.each(["obtained", "urgent", "neither"])("saves deterministic authorization basis %s even with AI selected", async basis => {
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source" ? { ...result, data: { ...result.data, letter_category: "authorization" } } : result;
+  });
+  const response = await handleAppeals(request({ action: "generate", appeal_id: id, authorization_basis: basis, use_ai: true }));
+  expect(response.status).toBe(200);
+  expect((await response.json()).ai).toBe(false);
+  expect(f.rpc.mock.calls.find(([fn]) => fn === "appeal_save_letter")?.[1].p_ai).toBe(false);
+});
+
+it("blocks download of a legacy mixed authorization letter before writing a download event", async () => {
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source" ? { ...result, data: { ...result.data, letter_category: "authorization", letter_text: TEMPLATES.authorization } } : result;
+  });
+  expect((await handleAppeals(request({ action: "download", appeal_ids: [id] }))).status).toBe(422);
+  expect(f.insert).not.toHaveBeenCalled();
+});
+
+it("PDF retains Unicode and separates CRLF fields into distinct text positions", async () => {
+  const bytes = await letterPdf("Synthetic", "Practice\r\nGroup NPI: 1234567893\r\n\r\nTo: Test Payer\r\n\r\n§ Evidence — confirmed\r\n\r\nSincerely,\r\nDr Test\r\non behalf of Practice");
+  const proxy = await (await import("unpdf")).getDocumentProxy(bytes);
+  const page = await proxy.getPage(1);
+  const content = await page.getTextContent();
+  const items = content.items.filter((item): item is typeof item & { str: string; transform: number[] } => "str" in item);
+  expect(items.find(i => i.str === "Practice")?.transform[5]).toBeGreaterThan(items.find(i => i.str.startsWith("Group NPI"))?.transform[5] ?? 0);
+  expect(items.some(i => i.str === "§ Evidence — confirmed")).toBe(true);
+  expect(items.find(i => i.str === "Dr Test")?.transform[5]).toBeGreaterThan(items.find(i => i.str === "on behalf of Practice")?.transform[5] ?? 0);
 });
 
 it.each(["Letter wording may not contain numbers", "Letter text is not valid", "Not allowed"])(
