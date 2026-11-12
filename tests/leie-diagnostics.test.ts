@@ -1,10 +1,38 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LEIE_COLUMNS, leieRows, leieAdvance, leieStart, leieFailureRecord, logLeieDiagnostics } from "@/backend/fns/refresh-reference.server";
+import {
+  LEIE_COLUMNS,
+  leieRows,
+  leieAdvance,
+  leieStart,
+  leieFailureRecord,
+  logLeieDiagnostics,
+} from "@/backend/fns/refresh-reference.server";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const csv =
-  LEIE_COLUMNS.join(",") + "\n" + Array.from({ length: 1000 }, (_, i) =>
-    [`SYNTH${i}`, "TEST", "", "", "", "", "", "0000000000", "", "", "", "", "", "1128a1", "20200115", "", "", ""].join(",")
+  LEIE_COLUMNS.join(",") +
+  "\n" +
+  Array.from({ length: 1000 }, (_, i) =>
+    [
+      `SYNTH${i}`,
+      "TEST",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "0000000000",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "1128a1",
+      "20200115",
+      "",
+      "",
+      "",
+    ].join(","),
   ).join("\n");
 let records: Record<string, unknown>[];
 beforeEach(() => {
@@ -77,7 +105,9 @@ it("emits only fixed fields, sanitized MIME and numeric counters", () => {
       "business_rows",
       "source_rows",
       "error_code",
-      "invalid_row", "invalid_field", "invalid_reason",
+      "invalid_row",
+      "invalid_field",
+      "invalid_reason",
     ].sort(),
   );
   expect(JSON.stringify(records)).not.toContain("SECRET");
@@ -95,7 +125,10 @@ it("records network failure at download with unknown HTTP and bytes", async () =
   });
   expect(JSON.stringify(records)).not.toContain("PRIVATE");
   expect(f.upload).not.toHaveBeenCalled();
-  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_TYPE_HTTP_NA" });
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", {
+    p_run: id,
+    p_code: "LEIE_DOWNLOAD_FAILED_TYPE_HTTP_NA",
+  });
 });
 
 it.each([
@@ -105,38 +138,67 @@ it.each([
   [16, "invalid", "WAIVERDATE", "DATE"],
   [14, "0", "EXCLDATE", "DATE"],
   [13, "", "EXCLTYPE", "REQUIRED"],
-] as const)("persists row and field for invalid column %s without raw values", async (column, value, field, reason) => {
-  const lines = csv.split("\n");
-  const row = lines[2].split(","); row[column] = value; lines[2] = row.join(",");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(lines.join("\r\n"))));
-  const f = fake();
-  await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_ROW_INVALID");
-  expect(records.at(-1)).toMatchObject({ invalid_row: 3, invalid_field: field, invalid_reason: reason,
-    source_rows: 1000, row_count: 1, business_rows: 0 });
-  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id,
-    p_code: `LEIE_ROW_INVALID_ERROR_HTTP_200_R3_F${column + 1}_${reason}` });
-  expect(f.upload).not.toHaveBeenCalled();
-  expect(f.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
-});
+] as const)(
+  "persists row and field for invalid column %s without raw values",
+  async (column, value, field, reason) => {
+    const lines = csv.split("\n");
+    const row = lines[2].split(",");
+    row[column] = value;
+    lines[2] = row.join(",");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(lines.join("\r\n"))));
+    const f = fake();
+    await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_ROW_INVALID");
+    expect(records.at(-1)).toMatchObject({
+      invalid_row: 3,
+      invalid_field: field,
+      invalid_reason: reason,
+      source_rows: 1000,
+      row_count: 1,
+      business_rows: 0,
+    });
+    expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", {
+      p_run: id,
+      p_code: `LEIE_ROW_INVALID_ERROR_HTTP_200_R3_F${column + 1}_${reason}`,
+    });
+    expect(f.upload).not.toHaveBeenCalled();
+    expect(f.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
+  },
+);
 
 it.each([
-  ['SYNTH"ETIC', "QUOTE"], ['"SYNTHETIC"junk', "QUOTE"], ['"unterminated', "QUOTE"],
+  ['SYNTH"ETIC', "QUOTE"],
+  ['"SYNTHETIC"junk', "QUOTE"],
+  ['"unterminated', "QUOTE"],
 ] as const)("records broken quoting position for %s", (value, reason) => {
-  const row = csv.split("\n")[1].split(","); row[0] = value;
-  try { leieRows(LEIE_COLUMNS.join(",") + "\r\n" + row.join(",")); throw new Error("Expected refusal"); }
-  catch (error) {
+  const row = csv.split("\n")[1].split(",");
+  row[0] = value;
+  try {
+    leieRows(LEIE_COLUMNS.join(",") + "\r\n" + row.join(","));
+    throw new Error("Expected refusal");
+  } catch (error) {
     logLeieDiagnostics({ stage: "parse", reload_id: id }, error);
-    expect(records.at(-1)).toMatchObject({ invalid_row: 2, invalid_field: "LASTNAME", invalid_reason: reason });
-    expect(leieFailureRecord("LEIE_ROW_INVALID", error, 200)).toBe("LEIE_ROW_INVALID_ERROR_HTTP_200_R2_F1_QUOTE");
+    expect(records.at(-1)).toMatchObject({
+      invalid_row: 2,
+      invalid_field: "LASTNAME",
+      invalid_reason: reason,
+    });
+    expect(leieFailureRecord("LEIE_ROW_INVALID", error, 200)).toBe(
+      "LEIE_ROW_INVALID_ERROR_HTTP_200_R2_F1_QUOTE",
+    );
     expect(JSON.stringify(records)).not.toContain("SYNTH");
   }
 });
 
 it("records wrong field count with F0 and stays within the installed failure limit", () => {
-  const row = csv.split("\n")[1].split(","); row.pop();
-  try { leieRows(LEIE_COLUMNS.join(",") + "\n" + row.join(",")); throw new Error("Expected refusal"); }
-  catch (error) {
-    expect(leieFailureRecord("LEIE_ROW_INVALID", error, 200)).toBe("LEIE_ROW_INVALID_ERROR_HTTP_200_R2_F0_COLUMNS");
+  const row = csv.split("\n")[1].split(",");
+  row.pop();
+  try {
+    leieRows(LEIE_COLUMNS.join(",") + "\n" + row.join(","));
+    throw new Error("Expected refusal");
+  } catch (error) {
+    expect(leieFailureRecord("LEIE_ROW_INVALID", error, 200)).toBe(
+      "LEIE_ROW_INVALID_ERROR_HTTP_200_R2_F0_COLUMNS",
+    );
     expect(leieFailureRecord("LEIE_ROW_INVALID", error, 200)).toMatch(/^[A-Z][A-Z0-9_]{1,60}$/);
   }
 });
@@ -160,14 +222,20 @@ it("records upstream non-200 HTML status without reading contents", async () => 
     bytes: null,
   });
   expect(JSON.stringify(records)).not.toMatch(/PRIVATE|SECRET/);
-  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_ERROR_HTTP_503" });
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", {
+    p_run: id,
+    p_code: "LEIE_DOWNLOAD_FAILED_ERROR_HTTP_503",
+  });
 });
 
-it.each([403, 503])("persists HTTP %s without upstream contents", async status => {
+it.each([403, 503])("persists HTTP %s without upstream contents", async (status) => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("SECRET", { status })));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
-  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: `LEIE_DOWNLOAD_FAILED_ERROR_HTTP_${status}` });
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", {
+    p_run: id,
+    p_code: `LEIE_DOWNLOAD_FAILED_ERROR_HTTP_${status}`,
+  });
 });
 
 it("persists timeout type and does not retain hostile exception details", async () => {
@@ -176,10 +244,15 @@ it("persists timeout type and does not retain hostile exception details", async 
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(error));
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_DOWNLOAD_FAILED");
-  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_DOWNLOAD_FAILED_TIMEOUT_HTTP_NA" });
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", {
+    p_run: id,
+    p_code: "LEIE_DOWNLOAD_FAILED_TIMEOUT_HTTP_NA",
+  });
   expect(leieFailureRecord("LEIE_LIST_TOO_SMALL", error, 200)).toBe("LEIE_LIST_TOO_SMALL");
   expect(leieFailureRecord("LEIE_RELOAD_TIMEOUT", error)).toBe("LEIE_RELOAD_TIMEOUT");
-  expect(leieFailureRecord("HOSTILE", { name: "SECRET" }, 900)).toBe("LEIE_RELOAD_FAILED_ERROR_HTTP_NA");
+  expect(leieFailureRecord("HOSTILE", { name: "SECRET" }, 900)).toBe(
+    "LEIE_RELOAD_FAILED_ERROR_HTTP_NA",
+  );
   expect(leieFailureRecord("LEIE_FILE_INCOMPLETE", error, 200)).toMatch(/^[A-Z][A-Z0-9_]{1,60}$/);
 });
 
@@ -219,7 +292,10 @@ it("records HTML masquerading as CSV at parse without staging", async () => {
 });
 
 it("records incomplete CSV count and keeps active data unchanged", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv.split("\n").slice(0, 2).join("\n"))));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(csv.split("\n").slice(0, 2).join("\n"))),
+  );
   const f = fake();
   await expect(leieStart(f.db as never)).rejects.toThrow("LEIE_FILE_INCOMPLETE");
   expect(records.at(-1)).toMatchObject({
@@ -263,23 +339,56 @@ it("records successful staging without implying activation", async () => {
 });
 
 it("keeps business rows out of saved parts and the staging-table insert", async () => {
-  const business = ["", "", "", "SYNTHETIC BUSINESS", "", "", "", "0000000000", "00000000", "", "", "", "", "1128a1", "20200115", "00000000", "00000000", ""].join(",");
+  const business = [
+    "",
+    "",
+    "",
+    "SYNTHETIC BUSINESS",
+    "",
+    "",
+    "",
+    "0000000000",
+    "00000000",
+    "",
+    "",
+    "",
+    "",
+    "1128a1",
+    "20200115",
+    "00000000",
+    "00000000",
+    "",
+  ].join(",");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv + "\n" + business)));
   const f = fake();
-  expect(await leieStart(f.db as never)).toMatchObject({ total: 1000, business_rows: 1, source_rows: 1001 });
+  expect(await leieStart(f.db as never)).toMatchObject({
+    total: 1000,
+    business_rows: 1,
+    source_rows: 1001,
+  });
   const call = f.upload.mock.calls[0] as unknown as [string, Blob];
   const saved = call?.[1];
   expect(saved).toBeInstanceOf(Blob);
   if (!saved) throw new Error("Missing synthetic saved part");
   const people = JSON.parse(await saved.text()) as { last_name: string }[];
   expect(people).toHaveLength(1000);
-  expect(people.every(row => row.last_name.startsWith("SYNTH"))).toBe(true);
+  expect(people.every((row) => row.last_name.startsWith("SYNTH"))).toBe(true);
   const insert = vi.fn(async (_rows: { last_name: string }[]) => ({ error: null }));
   const db = {
-    rpc: vi.fn(async (fn: string) => ({ data: fn === "ref_reload_claim" ? {
-      id, status: "running", version: "SYNTHETIC", processed_rows: 0,
-      source_total: 1000, started_at: new Date().toISOString(),
-    } : null, error: null })),
+    rpc: vi.fn(async (fn: string) => ({
+      data:
+        fn === "ref_reload_claim"
+          ? {
+              id,
+              status: "running",
+              version: "SYNTHETIC",
+              processed_rows: 0,
+              source_total: 1000,
+              started_at: new Date().toISOString(),
+            }
+          : null,
+      error: null,
+    })),
     from: vi.fn((table: string) => {
       expect(table).toBe("ref_leie_staging");
       return { delete: () => ({ eq: async () => ({ error: null }) }), insert };
@@ -289,7 +398,7 @@ it("keeps business rows out of saved parts and the staging-table insert", async 
   expect(await leieAdvance(db as never)).toMatchObject({ done: false, rows: 1000 });
   const written = insert.mock.calls[0]?.[0] as unknown as { last_name: string }[];
   expect(written).toHaveLength(1000);
-  expect(written.every(row => row.last_name.startsWith("SYNTH"))).toBe(true);
+  expect(written.every((row) => row.last_name.startsWith("SYNTH"))).toBe(true);
   expect(db.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
 });
 
