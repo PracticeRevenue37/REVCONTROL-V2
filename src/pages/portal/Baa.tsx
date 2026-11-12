@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { downloadProtected, errorText, invoke } from "@/lib/api";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
 import { dateTime } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import { normalizeBaaSignature } from "@/lib/baa-signature";
+import { currentBaa } from "@/lib/baa-current";
 import { Brand } from "@/components/layout/Brand";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
@@ -76,8 +77,21 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
       .eq("org_id", ctx.org_id)
       .order("signed_at");
     if (error) throw error;
-    return data as Signed[];
+    const accepted = await rpc<boolean>("has_signed_baa");
+    return { agreements: data as Signed[], accepted };
   }, [ctx?.org_id]);
+  const reloadSigned = signed.reload;
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") void reloadSigned(true);
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [reloadSigned]);
   const org = useAsync(async () => {
     if (!ctx?.org_id) return null;
     const { data } = await supabase
@@ -151,7 +165,12 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
       setBusy(false);
     }
   };
-  const current = signed.data?.find((s) => s.baa_version === BAA_VERSION);
+  const agreements = signed.data && !Array.isArray(signed.data) ? signed.data.agreements : [];
+  const current =
+    signed.data && !Array.isArray(signed.data) && signed.data.accepted
+      ? currentBaa(agreements)
+      : undefined;
+  const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
   const npiDigits = npiTin.replace(/[\s-]/g, "");
   const missing = !read
     ? "Read the agreement to the end"
@@ -211,10 +230,10 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           {() =>
             current ? (
               <Card className="baa-email-card">
-                <Alert kind="success" title="Signed">
+                <Alert kind="success" title={`Signed version ${current.baa_version}`}>
                   {current.signer_name}
-                  {current.signer_title ? `, ${current.signer_title}` : ""} signed version{" "}
-                  {current.baa_version} on {dateTime(current.signed_at)}.
+                  {current.signer_title ? `, ${current.signer_title}` : ""} signed on{" "}
+                  {dateTime(current.signed_at)}.
                 </Alert>
                 {redirectIn !== null && (
                   <div
@@ -232,7 +251,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   </div>
                 )}
                 <div className="mt-4">
-                  <BaaDocument version={current.baa_version} />
+                  <BaaDocument />
                 </div>
                 {embedded && canDownload && (
                   <Button variant="secondary" loading={downloading} onClick={download}>
@@ -362,6 +381,17 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
             )
           }
         </Loadable>
+        {history.length > 0 && (
+          <details className="baa-email-card p-4">
+            <summary className="cursor-pointer font-semibold">Previous agreements</summary>
+            {history.map((agreement) => (
+              <p key={agreement.id} className="mt-2 text-sm">
+                Version {agreement.baa_version} signed by {agreement.signer_name} on{" "}
+                {dateTime(agreement.signed_at)}. Historical acceptance only.
+              </p>
+            ))}
+          </details>
+        )}
         <footer className="baa-email-footer">
           REVLENS by UControl Billing · Revenue Cycle Management ·{" "}
           <a href="mailto:support@ucontrolbilling.com">support@ucontrolbilling.com</a> ·{" "}

@@ -12,6 +12,9 @@ import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { securityRequest } from "@/lib/security-client";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
+import { BAA_VERSION } from "@/lib/constants";
+import { currentBaa } from "@/lib/baa-current";
 import { AlertCentre } from "@/components/monitoring/Trends";
 import {
   ENGINE_LABEL,
@@ -135,7 +138,20 @@ export default function OrgDetail() {
     setBaaBusy(true);
     setMsg(null);
     try {
-      await downloadProtected("baa-download", { org_id: orgId }, "Signed-BAA.pdf");
+      if (!admin || !orgId) return;
+      const { data, error } = await supabase
+        .from("baa_agreements")
+        .select("id,baa_version,signed_at")
+        .eq("org_id", orgId)
+        .eq("baa_version", BAA_VERSION);
+      if (error) throw error;
+      const agreement = currentBaa(data ?? []);
+      if (!agreement) throw new Error("Current agreement unavailable");
+      await downloadProtected(
+        "baa-download",
+        { org_id: orgId, agreement_id: agreement.id },
+        "Signed-BAA.pdf",
+      );
     } catch {
       setMsg({
         kind: "error",
@@ -389,15 +405,28 @@ export default function OrgDetail() {
               )}
             </Card>
             <Card title="BAA" className="lg:col-span-1">
-              {x.baa.map((b) => (
+              {x.baa.filter((b) => b.version === BAA_VERSION).map((b) => (
                 <p key={b.version} className="text-sm">
-                  Version {b.version} signed by {b.signer}
+                  Signed version {b.version} by {b.signer}
                   {b.title ? `, ${b.title}` : ""} on {dateTime(b.signed_at)} from{" "}
                   {b.ip ?? "unknown IP"}
                 </p>
               ))}
-              {x.baa.length === 0 && <p className="text-sm text-slate-500">Not signed yet.</p>}
-              {admin && x.baa.length > 0 && (
+              {!x.baa.some((b) => b.version === BAA_VERSION) && (
+                <p className="text-sm text-slate-500">Current version {BAA_VERSION} not signed yet.</p>
+              )}
+              {x.baa.some((b) => b.version !== BAA_VERSION) && (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-semibold">Previous agreements</summary>
+                  {x.baa.filter((b) => b.version !== BAA_VERSION).map((b) => (
+                    <p key={`${b.version}-${b.signed_at}`} className="mt-2 text-sm">
+                      Version {b.version} signed by {b.signer} on {dateTime(b.signed_at)}.
+                      Historical acceptance only.
+                    </p>
+                  ))}
+                </details>
+              )}
+              {admin && x.baa.some((b) => b.version === BAA_VERSION) && (
                 <Button
                   className="mt-3"
                   variant="secondary"
