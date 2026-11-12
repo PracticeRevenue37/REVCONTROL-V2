@@ -130,7 +130,7 @@ export async function processOutbox(db: SupabaseClient) {
     let attachments;
     if (row.template === "baa_signed") {
       try {
-        attachments = await baaAttachment(db, row.org_id);
+        attachments = await baaAttachment(db, row.org_id, (row.data as { agreement_id?: unknown } | null)?.agreement_id);
       } catch {
         log(row.id, row.template, "BAA_PDF_FAILED");
       }
