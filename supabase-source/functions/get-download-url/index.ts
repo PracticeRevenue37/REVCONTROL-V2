@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
   });
   const signed = await db.storage
     .from("uploads")
-    .createSignedUrl(file.storage_path, 600, { download: file.original_name ?? true });
+    .createSignedUrl(file.storage_path, 60, { download: file.original_name ?? true });
   if (signed.error) return json({ error: "Could not create the download link" }, 500);
   await db.from("audit_log").insert({
     actor_id: u.user.id,
@@ -53,5 +53,5 @@ Deno.serve(async (req) => {
     entity: "files",
     entity_id: file.id,
   });
-  return json({ url: signed.data.signedUrl, expires_in: 600 });
+  return json({ url: signed.data.signedUrl, expires_in: 60 });
 });
