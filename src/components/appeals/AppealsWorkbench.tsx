@@ -4,7 +4,7 @@ import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usdCents } from "@/lib/format";
 import { deadlinePassed, LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
-import { appealTotals } from "@/lib/appeals/totals";
+import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
 import {
   Alert,
@@ -113,8 +113,14 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       setBusy(null);
     }
   };
-  const generate = (r: Row) =>
-    run(`gen:${r.denial_id}`, async () => {
+  const generate = (r: Row) => {
+    if (
+      r.days_left !== null &&
+      r.days_left < 0 &&
+      !window.confirm("The filing deadline has passed. The payer may reject this appeal. Continue?")
+    )
+      return;
+    return run(`gen:${r.denial_id}`, async () => {
       const id = r.appeal_id ?? (await rpc<string>("appeal_start", { p_denial: r.denial_id }));
       const res = await invoke<{ ai: boolean; note: string | null }>("appeals", {
         action: "generate",
@@ -123,6 +129,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       });
       return `Letter ready and checked against the claim data${res.ai ? " (wording improved by AI)" : ""}.${res.note ? ` ${res.note}` : ""}`;
     });
+  };
   const downloadLetters = (ids: string[]) =>
     run("download", async () => {
       const f = await invoke<{ filename: string; mime: string; base64: string }>("appeals", {
@@ -171,6 +178,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
     const openRows = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
     const { standard: estimate, learned } = appealTotals(openRows);
+    const pastDeadline = pastDeadlineTotal(openRows);
     const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
     const letterIds = shown
       .filter((r) => r.appeal_id && r.has_letter && selected.has(r.appeal_id))
@@ -198,6 +206,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           />
           <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
         </div>
+        {pastDeadline > 0 && (
+          <p className="text-sm">Past deadline: {usdCents(pastDeadline)}, not counted</p>
+        )}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <Card
           title="Recoverable denials"
@@ -285,7 +296,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 <>
                                   {date(r.appeal_deadline)}
                                   <div className="text-xs">
-                                    {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}
+                                    {r.days_left! < 0 ? <Badge tone="red">Deadline passed</Badge> : `${r.days_left} days left`}
                                   </div>
                                 </>
                               ) : (
@@ -529,7 +540,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   {date(r.appeal_deadline)}
                   <span className="font-normal">
                     {" "}
-                    · {r.days_left! < 0 ? "Passed" : `${r.days_left} days left`}
+                    · {r.days_left! < 0 ? <Badge tone="red">Deadline passed</Badge> : `${r.days_left} days left`}
                   </span>
                 </>
               ) : (
