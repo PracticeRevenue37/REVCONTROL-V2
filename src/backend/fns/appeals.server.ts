@@ -116,7 +116,9 @@ export async function letterPdf(title: string, body: string): Promise<Uint8Array
     t
       .replace(/\r\n?/g, "\n")
       .replace(/\t/g, " ")
-      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+      .split("")
+      .filter((c) => c === "\n" || (c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127))
+      .join("");
   let page = pdf.addPage([612, 792]);
   let y = 740;
   page.drawText(clean(title), { x: 56, y, size: 13, font: bold, color: rgb(0.07, 0.07, 0.07) });
