@@ -14,7 +14,7 @@ export function terminalReloadEvents(rows: ReferenceReloadOutcome[]) {
       ok: row.status !== "failed",
       ...(!row.error_code
         ? {}
-        : { code: /^LEIE_[A-Z_]+$/.test(row.error_code) ? row.error_code : "OPERATION_FAILED" }),
+        : { code: /^LEIE_[A-Z_]+(?:_HTTP_(?:[1-5][0-9]{2}|NA))?$/.test(row.error_code) && row.error_code.length <= 61 ? row.error_code : "OPERATION_FAILED" }),
     }))
     .sort((a, b) => b.at.localeCompare(a.at));
 }
