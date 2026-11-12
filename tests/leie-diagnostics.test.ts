@@ -190,6 +190,37 @@ it("records successful staging without implying activation", async () => {
   });
 });
 
+it("keeps business rows out of saved parts and the staging-table insert", async () => {
+  const business = ["", "", "", "SYNTHETIC BUSINESS", "", "", "", "0000000000", "00000000", "", "", "", "", "1128a1", "20200115", "00000000", "00000000", ""].join(",");
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(csv + "\n" + business)));
+  const f = fake();
+  expect(await leieStart(f.db as never)).toMatchObject({ total: 1000, business_rows: 1, source_rows: 1001 });
+  const call = f.upload.mock.calls[0] as unknown as [string, Blob];
+  const saved = call?.[1];
+  expect(saved).toBeInstanceOf(Blob);
+  if (!saved) throw new Error("Missing synthetic saved part");
+  const people = JSON.parse(await saved.text()) as { last_name: string }[];
+  expect(people).toHaveLength(1000);
+  expect(people.every(row => row.last_name.startsWith("SYNTH"))).toBe(true);
+  const insert = vi.fn(async () => ({ error: null }));
+  const db = {
+    rpc: vi.fn(async (fn: string) => ({ data: fn === "ref_reload_claim" ? {
+      id, status: "running", version: "SYNTHETIC", processed_rows: 0,
+      source_total: 1000, started_at: new Date().toISOString(),
+    } : null, error: null })),
+    from: vi.fn((table: string) => {
+      expect(table).toBe("ref_leie_staging");
+      return { delete: () => ({ eq: async () => ({ error: null }) }), insert };
+    }),
+    storage: { from: () => ({ download: async () => ({ data: saved, error: null }) }) },
+  };
+  expect(await leieAdvance(db as never)).toMatchObject({ done: false, rows: 1000 });
+  const written = insert.mock.calls[0]?.[0] as unknown as { last_name: string }[];
+  expect(written).toHaveLength(1000);
+  expect(written.every(row => row.last_name.startsWith("SYNTH"))).toBe(true);
+  expect(db.rpc).not.toHaveBeenCalledWith("leie_activate", expect.anything());
+});
+
 it("records activation only after all rows have been processed", async () => {
   const f = fake(undefined, {
     id,
