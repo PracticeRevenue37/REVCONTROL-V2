@@ -1,13 +1,13 @@
 # BAA version 2026-11-10 — approval review
 
 ## Status and boundaries
-Review only: no SQL applied, no application code changed, no email sent, no signing or upload test run, nothing published. Real uploads confirmed OFF. The new source is not counsel-final for go-live while the bracketed amounts remain unconfirmed. Keep the draft warning outside the agreement text.
+Approved text preparation only: inactive canonical module added; no SQL applied, active signing/version unchanged, no email sent, no signing or upload run, nothing published. Real uploads confirmed OFF. Fiza confirmed the lawyer-approved PDF and final liability amounts on November 12; only their square brackets are removed.
 
 ## Agreement and signing
 - Preserve sections 1–9 word for word in `src/data/baa/2026-11-10.ts`; retain the old 2026-09 text for historical downloads. Exclude the byline and repeating page furniture, not legal text.
-- Use one canonical text serialization and SHA-256 for web and PDF. Finalize and compare the transcription with all eight PDF pages before approving its canonical hash. Review extraction is not yet that final serialization.
+- Use one canonical text serialization and SHA-256 for web and PDF. All eight pages independently compared; canonical hash is `91de0aff019b9bca64466509b1c2bbae2a421f3ba0f50af76df6657b5e177bb0`. Serialization is documented in the inactive module and result report.
 - Source PDF SHA-256: `5a92c0bc7d5d33e024a3bd9fe06e82f0d284837473497f901a09d441550266f0`.
-- Preserve the complete brackets: `[Five Thousand Dollars ($5,000)]` and `[Twenty-Five Thousand Dollars ($25,000)]`. Admin warning: amounts awaiting Touseef confirmation. Do not shorten them to just dollar amounts.
+- Final approved amounts: `Five Thousand Dollars ($5,000)` and `Twenty-Five Thousand Dollars ($25,000)`. Remove only their enclosing square brackets; do not shorten or change any other word/name. No unconfirmed-amount warning in the new version.
 - Scrollable agreement followed by practice legal name (prefilled), address, NPI or Tax ID, signer name, title, account email (read-only), and typed `/s/ Name` signature. Keep the existing read-to-end requirement and disable **I Agree** until all required fields, signature and the exact authority checkbox are complete.
 - Checkbox: “I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice”.
 - Authenticated server handler verifies the current live owner/session/organization, validates fields and NPI or Tax ID, pins version/text hash, takes email from the verified account and IP from trusted hosting headers. Never trust browser-supplied email, account, IP, timestamp or hash. Fail safely if reliable IP is unavailable; database supplies UTC time.
@@ -204,7 +204,7 @@ COMMENT ON TABLE public.baa_acceptance_details IS
 -- DROP TABLE public.baa_acceptance_details;```
 
 ## Not yet verified
-Canonical transcription/hash, executable SQL tests, trusted-IP provenance and the synthetic signing/PDF/email flow remain unverified. The SQL uses fixed service-only entrypoints with handler authorization, not anonymous/public signing. No agreement change establishes vendor encryption, insurance or BAA coverage by itself. Final bracketed amounts remain a go-live blocker.
+Executable SQL tests, trusted-IP provenance and the synthetic signing/PDF/email flow remain unverified. Canonical transcription/hash is verified offline. The SQL uses fixed service-only entrypoints with handler authorization, not anonymous/public signing. No agreement change establishes vendor encryption, insurance or BAA coverage by itself. Paired migration/screen rollout awaits the backup line.
 
 ## November 12 review amendment
-The canonical proposal SQL is docs/reviews/2026-11-11-baa/proposed.sql; its Nov12 funnel, normalized-NPI/TIN and legacy-signing amendments supersede the SQL copy above. The undo must include a fresh exact sign_baa capture before application. Eight-page comparison is in canonical-comparison-2026-11-12.md alongside it: legal prose matches; six raw extraction differences are signature-table reading-order only. Canonical application serialization/hash remains unfixed. No implementation or database application authorized until the real backup line.
+The canonical proposal SQL is docs/reviews/2026-11-11-baa/proposed.sql; its Nov12 funnel, normalized-NPI/TIN and legacy-signing amendments supersede the SQL copy above. The undo must include a fresh exact sign_baa capture before application. Eight-page comparison is in canonical-comparison-2026-11-12.md alongside it: legal prose matches except the four approved bracket removals; signature-table cells are preserved. Canonical module is prepared but not wired into signing or downloads. No database application until the backup line.
