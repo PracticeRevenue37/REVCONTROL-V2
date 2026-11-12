@@ -48,13 +48,19 @@ describe("signed BAA PDF fidelity", () => {
   it.each([
     ["2026-11-12T12:37:00Z", "11/12/2026, 7:37:00 AM"],
     ["2026-07-12T12:37:00Z", "7/12/2026, 8:37:00 AM"],
-  ])("shows one UTC and one daylight-saving-aware New York record for %s", async (signedAt, local) => {
-    const bytes = Uint8Array.from(atob(await baaPdf({ ...baaSample, signedAt })), (c) => c.charCodeAt(0));
-    const { text } = await extractText(bytes, { mergePages: true });
-    expect(text.match(/Signed at \(UTC\):/g)).toHaveLength(1);
-    expect(text.match(/Signed at \(America\/New_York\):/g)).toHaveLength(1);
-    expect(text).toContain(`Signed at (America/New_York): ${local}`);
-  }, 20_000);
+  ])(
+    "shows one UTC and one daylight-saving-aware New York record for %s",
+    async (signedAt, local) => {
+      const bytes = Uint8Array.from(atob(await baaPdf({ ...baaSample, signedAt })), (c) =>
+        c.charCodeAt(0),
+      );
+      const { text } = await extractText(bytes, { mergePages: true });
+      expect(text.match(/Signed at \(UTC\):/g)).toHaveLength(1);
+      expect(text.match(/Signed at \(America\/New_York\):/g)).toHaveLength(1);
+      expect(text).toContain(`Signed at (America/New_York): ${local}`);
+    },
+    20_000,
+  );
 
   it("retains the version and agreement identity on every PDF page", async () => {
     const bytes = Uint8Array.from(atob(await baaPdf(baaSample)), (c) => c.charCodeAt(0));

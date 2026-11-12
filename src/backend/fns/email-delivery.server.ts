@@ -323,11 +323,23 @@ export async function baaPdf(sig: {
       let x = M;
       for (const [i, cell] of cells.entries()) {
         const width = widths[i] ?? 96;
-        page.drawRectangle({ x, y: y - height, width, height, borderWidth: 0.5,
-          borderColor: muted, ...(header ? { color: cream } : {}) });
+        page.drawRectangle({
+          x,
+          y: y - height,
+          width,
+          height,
+          borderWidth: 0.5,
+          borderColor: muted,
+          ...(header ? { color: cream } : {}),
+        });
         for (const [n, value] of cell.entries())
-          page.drawText(value, { x: x + 8, y: y - 8 - size - n * lh, size,
-            font: header ? bold : font, color: ink });
+          page.drawText(value, {
+            x: x + 8,
+            y: y - 8 - size - n * lh,
+            size,
+            font: header ? bold : font,
+            color: ink,
+          });
         x += width;
       }
       y -= height;
@@ -336,7 +348,8 @@ export async function baaPdf(sig: {
     drawRow(headers, true);
     for (const [label, ba, ce] of text.signatureRows) {
       const values = [label, ba, fill[ce] ?? ce];
-      const height = Math.max(...values.map((value, i) => cellLines(value, widths[i] ?? 96).length)) * lh + 16;
+      const height =
+        Math.max(...values.map((value, i) => cellLines(value, widths[i] ?? 96).length)) * lh + 16;
       if (y - height < footerTop) {
         newPage();
         drawRow(headers, true);
@@ -354,7 +367,9 @@ export async function baaPdf(sig: {
     `Signed at (UTC): ${isNaN(+at) ? sig.signedAt : at.toISOString().replace("T", " ").slice(0, 19)}`,
   );
   if (!isNaN(+at))
-    para(`Signed at (America/New_York): ${at.toLocaleString("en-US", { timeZone: "America/New_York" })}`);
+    para(
+      `Signed at (America/New_York): ${at.toLocaleString("en-US", { timeZone: "America/New_York" })}`,
+    );
   if (sig.ip) para(`IP address: ${sig.ip}`);
   y -= 6;
   para("Signed electronically", bold);

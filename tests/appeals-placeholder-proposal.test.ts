@@ -12,10 +12,16 @@ describe("unapplied Appeals placeholder proposal", () => {
     const functionBody = (text: string) => text.slice(text.indexOf("CREATE OR REPLACE FUNCTION"));
     expect(functionBody(proposed)).toBe(functionBody(undo).replace("[A-Z_]+", "[A-Z0-9_]+"));
   });
-  it.each(["{{ICD10}}", "{{CPT2_CODE}}", "Diagnosis {{ICD10}} and {{CPT}}"])("accepts valid digit-containing placeholder %s", (text) => {
-    expect(rejects(text)).toBe(false);
-  });
-  it.each(["Procedure 99213", "{{ICD10}} plus 25", "{{icd10}}", "{ICD10}", "{{ICD-10}}"])("rejects digits outside valid placeholders in %s", (text) => {
-    expect(rejects(text)).toBe(true);
-  });
+  it.each(["{{ICD10}}", "{{CPT2_CODE}}", "Diagnosis {{ICD10}} and {{CPT}}"])(
+    "accepts valid digit-containing placeholder %s",
+    (text) => {
+      expect(rejects(text)).toBe(false);
+    },
+  );
+  it.each(["Procedure 99213", "{{ICD10}} plus 25", "{{icd10}}", "{ICD10}", "{{ICD-10}}"])(
+    "rejects digits outside valid placeholders in %s",
+    (text) => {
+      expect(rejects(text)).toBe(true);
+    },
+  );
 });
