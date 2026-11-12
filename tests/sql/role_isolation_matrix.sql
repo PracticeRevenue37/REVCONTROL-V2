@@ -218,7 +218,7 @@ end $$;
 create temporary table iso_hidden(persona text, tbl text, why text, primary key (persona, tbl));
 insert into iso_hidden select p, t, 'server-only table (no read rule)' from
  unnest(array['owner_A','member_A','coder_assigned','admin']) p,
- unnest(array['report_view_receipts','ai_summary_calls','assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
+ unnest(array['report_view_receipts','baa_acceptance_details','ai_summary_calls','assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
    'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
    'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
    'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates',
