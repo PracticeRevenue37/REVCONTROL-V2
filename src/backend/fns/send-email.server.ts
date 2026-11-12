@@ -46,15 +46,22 @@ export function render(
 }
 
 /** Signed BAA PDF for the confirmation email (user-requested proof copy). Contains no patient data. */
-async function baaAttachment(db: SupabaseClient, orgId: string | null | undefined) {
+async function baaAttachment(
+  db: SupabaseClient,
+  orgId: string | null | undefined,
+  agreementId?: unknown,
+) {
   if (!orgId) return undefined;
-  const { data: a } = await db
+  let q = db
     .from("baa_agreements")
     .select("id,baa_version,signer_name,signer_title,signed_ip,signed_at")
-    .eq("org_id", orgId)
-    .order("signed_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .eq("org_id", orgId);
+  // The queued agreement, so a re-acceptance never attaches an older version.
+  q =
+    typeof agreementId === "string"
+      ? q.eq("id", agreementId)
+      : q.order("signed_at", { ascending: false }).limit(1);
+  const { data: a } = await q.maybeSingle();
   if (!a) return undefined;
   const { data: org } = await db
     .from("organizations")
@@ -62,7 +69,9 @@ async function baaAttachment(db: SupabaseClient, orgId: string | null | undefine
     .eq("id", orgId)
     .maybeSingle();
   const { baaPdf } = await import("./email-delivery.server");
+  const { acceptanceDetails } = await import("./baa-download.server");
   const content = await baaPdf({
+    details: await acceptanceDetails(db, a.id, a.baa_version),
     practice: org?.name ?? "Practice",
     signer: a.signer_name,
     title: a.signer_title,
