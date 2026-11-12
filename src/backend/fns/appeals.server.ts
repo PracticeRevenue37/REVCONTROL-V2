@@ -1,6 +1,7 @@
 import { GATEWAY_MODEL } from "./_shared/ai-models";
 import { authenticatedSecurity, takeRate } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
+import { ambiguousAuthorization, authorizationTemplate, documentReferenceSafeLetter, isAuthorizationBasis } from "@/lib/appeals/authorization";
 import {
   checkWording,
   deadlineSafeLetter,
@@ -97,21 +98,31 @@ async function source(
 }
 
 export async function letterPdf(title: string, body: string): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { PDFDocument, rgb } = await import("pdf-lib");
+  const { default: fontkit } = await import("@pdf-lib/fontkit");
+  const { default: regular } = await import("./fonts/baa-regular");
+  const { default: heavy } = await import("./fonts/baa-bold");
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica),
-    bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  pdf.registerFontkit(fontkit);
+  const bytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const font = await pdf.embedFont(bytes(regular), { subset: true, features: { liga: false } }),
+    bold = await pdf.embedFont(bytes(heavy), { subset: true, features: { liga: false } });
   const clean = (t: string) =>
-    t
-      .replace(/[–—]/g, "-")
-      .replace(/[‘’]/g, "'")
-      .replace(/[“”]/g, '"')
-      .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+    t.replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
   let page = pdf.addPage([612, 792]);
   let y = 740;
   page.drawText(clean(title), { x: 56, y, size: 13, font: bold, color: rgb(0.07, 0.07, 0.07) });
   y -= 26;
-  for (const para of clean(body).split("\n")) {
+  const paragraphs = clean(body).split("\n");
+  for (const [index, para] of paragraphs.entries()) {
+    if (para.trim() === "Sincerely,") {
+      const signatureHeight = paragraphs.slice(index).reduce((h, row) =>
+        h + (row.trim() ? Math.max(1, Math.ceil(font.widthOfTextAtSize(row, 10.5) / 500)) * 15 : 8), 0);
+      if (signatureHeight <= 680 && y - signatureHeight < 60) {
+        page = pdf.addPage([612, 792]);
+        y = 740;
+      }
+    }
     const words = para.split(" ");
     let line = "";
     const flush = () => {
@@ -157,6 +168,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
     appeal_id?: string;
     appeal_ids?: string[];
     use_ai?: boolean;
+    authorization_basis?: unknown;
   } | null;
 
   if (body?.action === "generate") {
@@ -168,11 +180,15 @@ export async function handleAppeals(request: Request): Promise<Response> {
     } catch {
       return reply({ error: "Not allowed." }, 403);
     }
-    const template = deadlineSafeLetter(TEMPLATES[s.letter_category], s.appeal_deadline);
+    if (s.letter_category === "authorization" && !isAuthorizationBasis(body.authorization_basis))
+      return reply({ error: "Choose the authorization statement that applies before generating the letter." }, 400);
+    const base = s.letter_category === "authorization" && isAuthorizationBasis(body.authorization_basis)
+      ? authorizationTemplate(body.authorization_basis) : TEMPLATES[s.letter_category];
+    const template = deadlineSafeLetter(documentReferenceSafeLetter(base), s.appeal_deadline);
     let text = template,
       ai = false,
       note: string | undefined;
-    if (body.use_ai) {
+    if (body.use_ai && s.letter_category !== "authorization") {
       if (!(await takeRate(`appeal-ai:${auth.user.id}`, 60, 3600)))
         return reply({ error: "Please try again later." }, 429);
       const r = await improveWording(template, s.letter_category, request.signal);
@@ -248,7 +264,9 @@ export async function handleAppeals(request: Request): Promise<Response> {
         return reply({ error: "Not allowed." }, 403);
       }
       if (!s.letter_text) return reply({ error: "Generate every selected letter first." }, 400);
-      const safeText = deadlineSafeLetter(s.letter_text, s.appeal_deadline);
+      if (s.letter_category === "authorization" && ambiguousAuthorization(s.letter_text))
+        return reply({ error: "Regenerate this authorization letter and choose the statement that applies before downloading." }, 422);
+      const safeText = deadlineSafeLetter(documentReferenceSafeLetter(s.letter_text), s.appeal_deadline);
       const filled = fillLetter(safeText, s);
       if (verifyLetter(safeText, filled, s).length)
         return reply(
