@@ -98,6 +98,7 @@ function TableBlock({
   );
 }
 function Block({ b }: { b: RcmBlock }) {
+  b = { ...b, value: b.value === undefined ? undefined : reportWording(b.value), detail: b.detail === undefined ? undefined : reportWording(b.detail), extra: b.extra?.map(reportWording) };
   if (b.kind === "columns" || b.kind === "row") return null;
   if (b.kind === "text")
     return (
