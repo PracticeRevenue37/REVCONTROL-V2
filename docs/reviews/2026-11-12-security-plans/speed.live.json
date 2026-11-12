@@ -1,0 +1,692 @@
+[
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "action_items",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ai_reviews",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ar_snapshots",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "audit_log",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "audit_runs",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "baa_agreements",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "chart_notes",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "claim_lines",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "claims",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "column_mappings",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "locality_reference_read",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "contract_medicare_rates",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "conversion_events",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "cpt_frequency",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "crm_sync_log",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "deletion_requests",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "denials",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "education_sessions",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "email_outbox",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "engine_job_attempts",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "engine_jobs",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "enterprise_clients_read",
+    "qual": "(security_session_valid() AND (is_member(org_id) OR enterprise_member(group_id) OR enterprise_member(partner_id)))",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "enterprise_clients",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "exclusion_checks",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "flags_admin_read",
+    "qual": "(security_session_valid() AND is_admin() AND internal_aal_ok())",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "feature_flags",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "fee_schedules",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "files",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "findings",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "fix_templates",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "help_articles",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "invitations",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "locations",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "npi_lookups",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "org_assignments",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "organization_sso_read",
+    "qual": "(security_session_valid() AND is_member(org_id))",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "organization_sso",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "organizations",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "partner_brand_read",
+    "qual": "(enterprise_member(account_id) OR (EXISTS ( SELECT 1\n   FROM enterprise_clients c\n  WHERE ((c.partner_id = partner_brands.account_id) AND is_member(c.org_id) AND security_session_valid()))))",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "partner_brands",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "payers",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "regression_admin_read",
+    "qual": "(is_admin() AND security_session_valid())",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "prompt_regressions",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "prompt_versions",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "provider_locations",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "provider_scores",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "providers",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "qa_session_read",
+    "qual": "(security_session_valid() AND is_internal_reviewer() AND is_member(org_id) AND ((coder_id = auth.uid()) OR is_admin()))",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "qa_review_sessions",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "qa_reviews",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "questionnaire_questions",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "questionnaire_responses",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_carc_rarc",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_datasets",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_em_benchmarks",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_hcpcs",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_icd10",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_lcd_codes",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_leie",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_mpfs",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_ncci_mue",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "ref_ncci_ptp",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "SELECT",
+    "permissive": "PERMISSIVE",
+    "policyname": "releases_signed_in_read",
+    "qual": "(security_session_valid() AND feature_enabled('release_notes'::text, ( SELECT profiles.org_id\n   FROM profiles\n  WHERE (profiles.id = auth.uid()))))",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "release_notes",
+    "with_check": null
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "remits",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "reports",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "sample_encounters",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "security_events",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "security_login_state",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "security_rate_buckets",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "security_revoked_sessions",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "security_session_proofs",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "specialty_rules",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "staff_roster",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "support_messages",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "support_tickets",
+    "with_check": "security_session_valid()"
+  },
+  {
+    "cmd": "ALL",
+    "permissive": "RESTRICTIVE",
+    "policyname": "security_session_max",
+    "qual": "security_session_valid()",
+    "roles": "{authenticated}",
+    "schemaname": "public",
+    "tablename": "system_connection_requests",
+    "with_check": "security_session_valid()"
+  }
+]
