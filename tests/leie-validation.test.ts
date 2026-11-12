@@ -8,7 +8,7 @@ describe("strict LEIE source validation", () => {
   it("accepts the exact 18-column OIG header and a valid person", () => {
     expect(leieRows(csv([person]))).toMatchObject({ sourceRows: 1, businessRows: 0, rows: [{ last_name: "SYNTHETIC", dob: "1970-01-01", npi: null }] });
   });
-  it.each([LEIE_COLUMNS.slice(1), [...LEIE_COLUMNS, "EXTRA"], [...LEIE_COLUMNS].reverse(), LEIE_COLUMNS.map(c => c.toLowerCase()), LEIE_COLUMNS.map(c => ` ${c}`)])("refuses any non-exact header", (header) => {
+  it.each([LEIE_COLUMNS.slice(1), [...LEIE_COLUMNS, "EXTRA"], [...LEIE_COLUMNS].reverse(), LEIE_COLUMNS.map(c => c.toLowerCase()), LEIE_COLUMNS.map(c => ` ${c}`)].map(header => [header]))("refuses any non-exact header", (header) => {
     expect(() => leieRows(csv([person], header))).toThrow("LEIE_HEADER_INVALID");
   });
   it("counts BUSNAME with no LASTNAME separately without discarding people", () => {
