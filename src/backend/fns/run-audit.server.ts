@@ -371,18 +371,13 @@ async function callClaude(
   promptVersion: number,
   runId?: string,
 ) {
-  const { AI_DATA_POLICY, narrativeOutputSchema, untrustedAiData } =
+  const { narrativeToolRequest, narrativeToolResult, untrustedAiData } =
     await import("@/lib/ai-output");
   const { claudeFetch } = await import("./_shared/claude-retry.server");
   const { summaryUsageFetch } = await import("./_shared/summary-usage.server");
   const { guardDisclosure } = await import("./_shared/disclosure.server");
   await guardDisclosure(`${system}\n${JSON.stringify(summary)}`, "ai");
-  const body = {
-    model,
-    max_tokens: 900,
-    system: `${system}\n\n${AI_DATA_POLICY}`,
-    messages: [{ role: "user", content: untrustedAiData(summary) }],
-  };
+  const body = narrativeToolRequest(model, system, untrustedAiData(summary));
   const res = await claudeFetch(
     summaryUsageFetch(db, fetch, model, promptVersion, runId),
     `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
@@ -398,12 +393,7 @@ async function callClaude(
     signal,
   );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
-  const data = await res.json();
-  const text = (data.content ?? [])
-    .filter((c: { type: string }) => c.type === "text")
-    .map((c: { text: string }) => c.text)
-    .join("");
-  return narrativeOutputSchema.parse(JSON.parse(text.trim()));
+  return narrativeToolResult(await res.json());
 }
 
 // The report shows the headline rounded to whole dollars; the summary must use that exact figure.
@@ -475,7 +465,7 @@ export async function narrate(
       } catch (e) {
         const code = aiFailureCode(e);
         attempts.push({ ok: false, error: code });
-        if (signal.aborted || code !== "SCHEMA_INVALID") break;
+        if (signal.aborted || !(code === "SCHEMA_INVALID" || code.startsWith("SUMMARY_"))) break;
       }
     }
   }

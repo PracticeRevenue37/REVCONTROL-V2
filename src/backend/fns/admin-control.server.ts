@@ -614,6 +614,10 @@ export async function handleAdminControl(req: Request) {
     "DEPENDENCY_UNAVAILABLE",
     "INTERNAL",
     "OPERATION_FAILED",
+    "SUMMARY_TRUNCATED",
+    "SUMMARY_EXTRA_TEXT",
+    "SUMMARY_FIELDS_INVALID",
+    "SUMMARY_NO_TOOL",
   ]);
   const events = <T extends EventSource>(
     data: T[] | null,
