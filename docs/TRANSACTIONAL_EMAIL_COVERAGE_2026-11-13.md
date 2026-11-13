@@ -38,6 +38,6 @@ SQL to run: **none**. New secrets: **none**. This reuses and restricts an alread
 
 ## Verification
 - Focused synthetic tests initially: **73 passed, 1 skipped**; added one outbox-failure test subsequently (final counts below).
-- Full offline suite initially: **1,157 passed, 14 skipped**, 167 files; final rerun recorded below.
+- Final full offline suite: **1,158 passed, 14 skipped**, 167 files. All 26 new synthetic tests passed; preview build OK.
 - Synthetic localhost admin: 7 requested choices × 390/1024/1440 widths; HTML and plain-text readback, no sending requests, no overflow or runtime errors. Screenshots inspected at 390 and 1440. Hosted authentication not certified; all account/data traffic intercepted with synthetic fixtures.
 - Homepage and protected admin settings content routes have app-specific metadata; no new route was added. Existing redirect/layout-only routes were inspected and left unchanged.
