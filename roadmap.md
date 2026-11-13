@@ -1,9 +1,9 @@
 # Requested code-only changes
 
 ## Six synthetic chart retries and publication marker — 13 November 14:59 UTC
-- [ ] Reset exactly six existing TIMEOUT visits with attempt history preserved; observe scheduled execution and stop this request on another timeout.
+- [ ] Reset exactly six existing TIMEOUT visits with attempt history preserved; blocked on go after the displayed SQL, per standing database procedure. Observe scheduled execution and stop this request on another timeout.
 - [x] Add a fixed PHI-free one-visit worker marker; no publication or retry-rule changes.
-- [ ] Run focused retry tests and report observed results and any outstanding scheduled work.
+- [x] Run focused retry tests: 12 passed; preview build OK. Hosted results wait for the approved reset.
 
 ## Black-box UI on /app — 13 November 14:38 UTC
 - [x] Reproduced action text matching its fill in both themes; approved smallest shared link-colour fix.
