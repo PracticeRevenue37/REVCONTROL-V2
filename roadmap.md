@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Separate test-project suite (waiting for plan approval)
+- [ ] Prepare staging-only six-role patient-table/admin-function tests with explicit expected permissions and fail-closed coverage.
+- [ ] Prepare synthetic PRD journeys A/B/C including publication, QA second sign-off, agreement-rate readback, test-only email and no CRM.
+- [ ] Prepare 20-concurrent audit submission, streaming 100,000-line/1 GB split-file generator and real-parser timing records.
+- [ ] Add offline safeguard tests and run instructions; no live access, schema changes or publication.
+
 ## WCAG accessibility audit (waiting for plan approval)
 - [ ] Audit every requested public/portal page at 390 and 1440 px with axe, populated synthetic portal fixtures, keyboard/focus and 200% zoom checks.
 - [ ] Fix presentation-only accessibility findings without changing content rules, authentication, audit math or database state.
