@@ -22,7 +22,7 @@ export function Table<T>({
 }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-slate-500">{empty}</p>;
   return (
-    <div className="ui-table-scroll overflow-x-auto">
+    <div className="ui-table-scroll overflow-x-auto" tabIndex={0} role="region" aria-label="Data table">
       <table className="ui-table min-w-full">
         <thead className="bg-slate-50">
           <tr>

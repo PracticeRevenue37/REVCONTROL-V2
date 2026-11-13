@@ -269,6 +269,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         <div className="mb-3 max-w-xs">
           <label className="label">Report type</label>
           <Select
+            aria-label="Report type"
             value={type}
             onChange={(e) => setType(e.target.value)}
             options={UPLOAD_TYPES.map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])}
@@ -527,7 +528,7 @@ function ExportHelp() {
     <Card title="How to export your reports" subtitle={`Step-by-step guide for ${sys}`}>
       <div className="mb-3 max-w-xs">
         <label className="label">Your billing system</label>
-        <Select value={sys} onChange={(e) => setPick(e.target.value)} options={PM_SYSTEMS} />
+        <Select aria-label="Your billing system" value={sys} onChange={(e) => setPick(e.target.value)} options={PM_SYSTEMS} />
       </div>
       <Loadable state={help}>
         {() => (

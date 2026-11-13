@@ -1,5 +1,5 @@
 import type React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Select as RSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import type {
@@ -22,13 +22,18 @@ export function Field({
   children: ReactNode;
   required?: boolean;
 }) {
+  const labelId = useId();
   return (
     <label className="block">
-      <span className="label">
+      <span className="label" id={labelId}>
         {label}
         {required && <span className="text-foreground"> *</span>}
       </span>
-      {children}
+      {React.Children.map(children, (child) =>
+        React.isValidElement<Record<string, unknown>>(child) && child.type === Select
+          ? React.cloneElement(child, { "aria-labelledby": labelId })
+          : child,
+      )}
       {hint && !error && <span className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
       {error && (
         <span className="ui-error mt-1 block text-sm" role="alert">
@@ -110,6 +115,9 @@ export function Select({
       <SelectTrigger
         id={id}
         aria-label={p["aria-label"]}
+        aria-labelledby={p["aria-labelledby"]}
+        aria-describedby={p["aria-describedby"]}
+        aria-invalid={p["aria-invalid"]}
         className={`ui-select-trigger ${className}`}
       >
         <SelectValue placeholder={placeholder ?? "Select…"} />
