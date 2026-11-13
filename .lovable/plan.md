@@ -1,46 +1,33 @@
-# Booking team email and server report PDF
+# Booking email and server report PDF
 
-## Read-only findings
+## Read-only result
+- Real uploads are OFF; nothing applied, sent or published.
+- No native Book a call form/handler exists yet. Current report buttons use a configured external calendar or show “not configured”. Validation helpers, 12 historical tests, default-OFF switch and proposed SQL exist.
+- Live `call_requests` and `call_request_submit` are absent: **no email is sent now**. Fiza confirmed the proposed team inbox **revlensucontrolbilling@gmail.com**. Sender/provider remains unchanged; inbox delivery unverified.
+- Old SQL below queues **two** emails, retains unused CRM fields and has no booking-specific templates in code. It must NOT be applied unchanged. Its undo does not cancel pending mail or explicitly revoke column privileges; conflict retries need stronger identity checks.
+- Separate staging targets are absent. No database/inbox test can be certified; live is not a test substitute.
 
-- Real uploads are OFF. No settings, SQL, emails, reports or publication were changed.
-- **Book a call is not implemented as a native form yet.** Current report buttons open an external calendar if configured, otherwise show an unavailable-calendar message. Only validation helpers, 12 historical unit tests, an OFF switch entry and proposed SQL exist.
-- The live `call_requests` table and `call_request_submit` function are absent. **It sends to nobody now.** The proposed team recipient is **revlensucontrolbilling@gmail.com**, now confirmed by Fiza; this does not change the owned-domain sender.
-- The old proposal queues TWO emails (team and applicant), includes unused CRM columns, and lacks the requested email templates. Applying it now could produce generic emails with missing contact details. It must not be applied unchanged.
-- Its undo retains request/history rows, but does not stop queued mail and may leave column-level update privileges. The submission-key conflict fallback also needs identity verification.
-- Separate staging database/API targets are absent. Database integration tests and inbox delivery cannot be certified here; live is not a test substitute.
+## Booking code plan — wait for go
+1. Build the native form at existing report booking entry points, reusing controls/Turnstile and current business contact/scheduling fields. No calendar vendor, CRM, applicant email or unrelated homepage change. Omit free-text message input/storage; reject unexpected fields and obvious identifiers in contact fields. A typed business contact name cannot be mechanically guaranteed not to be a patient name.
+2. Validate server/client, origin, CAPTCHA, identity and practice; preserve default-OFF switch and existing three-request/email/UTC-day limit. Atomically store one request, queue one deduplicated team email and append the fixed-code hash-chain event. Provider idempotency determines the remaining exactly-once delivery limit.
+3. Reuse branded layout/current delivery with a narrow booking-only contact projection. No patient/claim/report/free text/amounts. Screen confirmation appears only after durable intake: “Thanks — we've received your call request. Our team will confirm your preferred time.” Queued is not inbox-delivered; failures stay visible/retryable.
+4. Reuse restricted Admin support request visibility without widening existing access. Keep switches OFF; do not publish.
 
-## 1. Booking implementation after code go
+**Files:** call-request validation/shared form, report entry points, registered server intake, shared email templates/dispatch, tests and SQL review/undo; role matrix for new objects.
+**Tests:** contact/privacy validation; no applicant/CRM calls; CAPTCHA/origin/OFF refusal; spoofing; UTC rate boundaries; concurrent/retry identity conflicts and single email job; admin-only reads; failure/confirmation states; data-preserving undo privileges; synthetic 390/1024/1440 screens. Actual persistence/inbox readback waits for isolated staging and allowlisted inbox.
+**SQL:** after code go, prepare replacement complete SQL and undo: remove CRM/applicant/free-message paths, correct idempotency and stop queued sends/revoke exact privileges on undo. Application requires backup → “backup done” → replacement SQL review → separate “SQL go”, plus isolated tests. Old SQL below is evidence only.
 
-**Scope:** native Book a call form at existing report entry points; no new calendar vendor, CRM calls, applicant email or unrelated homepage changes.
+## Server report PDF plan — wait for go
+**Existing approach works:** use current server `pdf-lib`, fontkit and bundled BAA/appeal fonts. No new vendor/host. It draws PDF, not React/CSS: content/scorecard/tables can match, but line breaks and physical pagination may differ. No alternative provider is proposed.
+1. Accept report/run/version identifiers only, never browser figures/branding/appendices. Verify existing session, step-up, tenant, publication/withdrawal/correction and plan gates. Load the exact displayed authorized version; reject stale requests, never silently substitute. Preserve current historical-export prohibition.
+2. Reuse shared report model/`buildRcmReport`, with a section inventory to avoid today's print mapper dropping meaningful web sections. Render all static headings, numbers, scorecard and appendices with measured wrapping, repeated table headers, continuation pages, page numbers and Unicode §/dashes. Unsupported glyphs fail clearly. Interactive editing/filter controls are not PDF content.
+3. Preserve server Free trimming (never retrieve restricted appendices), paid/PHI access, masking, Tier 1 eligibility, all Appendix A rows and Appendix B's recorded-variance ordering/top 25 and existing note. Do not recalculate money.
+4. Generate on demand without retaining PDF files. Log authorized release with report/version IDs before returning bytes; audit failure blocks release. Logging proves release, not that the browser saved it.
 
-- Reuse current fields and shared form/Turnstile controls: business contact name, practice, work email, phone, preferred day/time window/time zone and fixed topic. Omit free-message entry/storage from the revised proposal so no chart text is collected. Reject unexpected fields and obvious patient identifiers in contact fields; a human business contact name cannot be mechanically proved not to be a patient name.
-- Validate client/server, same-origin and Turnstile; resolve signed-in identity/practice on the server. Keep the existing default-OFF switch and three accepted requests per normalized email per UTC day.
-- Atomically store one request, create exactly one deduplicated team-email job, and append a fixed-code hash-chain event. Retry and concurrent submission tests must not create extra jobs. Reuse the existing branded email layout/delivery and preserve staging recipient allowlists. Do not promise exactly-once inbox delivery beyond the provider's supported idempotency guarantees.
-- Email only validated business-contact/scheduling fields. No message, report, patient, claim, amounts or CRM payload. Add a narrowly scoped template projection, not a blanket expansion of all transactional templates.
-- Show the existing confirmation only after durable intake succeeds: “Thanks — we've received your call request. Our team will confirm your preferred time.” Saving/queuing is not proof of inbox delivery; errors remain visible and retryable.
-- Reuse restricted Admin support access for stored requests; no broader access to existing support data. Keep switch OFF; no publication.
+**Version-consistency blocker / SQL:** installed appendix RPC has step-up/PHI checks but no explicit Free/publication gate; it reads current findings/claim rows, not published snapshots. Therefore full published-version appendix fidelity is NOT currently guaranteed. Review a version-bound snapshot/export bundle with complete SQL/undo before any database approval; preserve engine math/SQL and existing RLS. Never attach live rows to an older version or invent missing snapshots. Renderer code may proceed independently, but full production PDF acceptance waits on this foundation.
 
-**Files:** `src/lib/call-requests.ts`, shared call form, existing report entry points, registered server intake, `src/lib/email-templates.ts`, `src/backend/fns/send-email.server.ts`, focused tests, SQL review/undo and role-isolation matrix. Do not change unrelated CRM features.
-
-**Tests:** contact validation/PHI projection, no applicant or CRM dispatch, OFF/CAPTCHA/origin rejection, identity spoofing, confirmation/error handling, third/fourth daily request, UTC reset, concurrent keys/identity conflicts, one outbox job, admin-only access, delivery failure and undo privileges. Offline tests plus synthetic 390/1024/1440 screens first; actual persisted intake/email evidence requires the isolated test project and allowlisted inbox.
-
-**SQL approval:** after code go, prepare a replacement complete SQL and undo for review (no CRM fields, no applicant email, corrected retry identity checks and data-preserving stop/cancel/revoke undo). Before application: Fiza takes backup and confirms “backup done”, reviews replacement SQL and separately says “SQL go”; isolated checks must pass. The old SQL below is inspection evidence, NOT the approved forward migration.
-
-## 2. Server report PDF after PDF code go
-
-**Feasibility:** use existing `pdf-lib`, fontkit and bundled BAA/appeal fonts on the current server. No new vendor/host and no browser screenshot service. These tools draw a PDF directly: they can reproduce content, tables, scorecard and branding, but do not render React/CSS. Line breaks and physical pagination may differ. Screen interactions are excluded; every static report section must be inventoried so reusing today's print mapper does not silently omit web content.
-
-- Accept only run/report/version identifiers. Authenticate and enforce existing verified session, fresh step-up, tenant, publication, correction/withdrawal and plan rules before loading data. Never accept browser numbers, appendix rows, plan flags or branding.
-- Load the exact authorized version shown on the web; never silently substitute a newer version. Preserve the existing prohibition on historical export until separately approved.
-- Reuse `buildRcmReport` and stored RCM models where applicable, with a static-section coverage test. Server drawing renderer adds measured wrapping, repeated table headings, continuation pages, scorecard, page numbers and bundled fonts supporting § and dashes. Unsupported glyphs fail clearly; no punctuation substitutions.
-- Preserve Free trimming from the authorized server read and do not load restricted appendices for Free. Preserve paid/PHI access, masking, Tier 1 appendix eligibility, all Appendix A rows and Appendix B sorted by recorded variance, top 25, with its existing note. No recalculated money.
-- Generate on demand without storing a PDF. Log authorized successful release with report/version identifiers before returning bytes; audit failure blocks release. Do not claim the browser saving a file can be verified by server logging.
-
-**Blocking data-consistency issue:** the installed appendix RPC has step-up/PHI checks but reads current findings/claim rows, not immutable published-version rows; it also lacks explicit Free/publication gates. Therefore it cannot prove that old appendices match a published report. Do not silently attach live rows or reconstruct missing old snapshots. Review a version-bound snapshot/export bundle and its full SQL/undo before database approval; keep engine SQL/math and existing RLS unchanged. Until this is resolved, a full production PDF cannot be certified to meet the requested version guarantee.
-
-**Sample:** after approval, use a specifically identified, eligible Summit published report, not the separate fictional hearing sample or unreleased run. Read-only inspection found published Summit run `a23b2346`, version 7 (4 Nov, headline $22,403.40), but that is not proof it is the latest eligible run. Select the eligible target through the same authorization flow; label the sample synthetic and inspect every generated page plus extracted text. If version-bound appendix evidence is absent, stop rather than invent it.
-
-**Files/tests:** new registered server PDF handler and renderer; existing report download controls and shared report model; synthetic renderer/handler tests and report-section parity tests. Assert exact saved figures and headings, scorecard, Free detail exclusion, tenant/step-up/withdrawal/stale-version refusals, appendix version binding, top-25 selection/note, Unicode, wrapping/page counts, MIME/filename and fail-closed logging. Visually inspect all sample pages; test actual download/readback only in the permitted synthetic environment. No new paid service or hosting cost; current server usage increases, measured before acceptance.
+**Sample/tests after approval:** identify an eligible Summit published version through the same authorization flow, not the fictional hearing sample or held run. Read-only inspection found Nov 4 run a23b2346 version 7 ($22,403.40), not proof it is the latest eligible run. Provide labeled synthetic Summit sample only with correct version-bound appendix evidence; otherwise stop that part. Inspect every PDF page and extracted text. Tests cover exact saved figures/headings/scorecard, all blocks, Free exclusion, tenant/step-up/stale/withdrawn refusals, appendix binding/top-25/note, Unicode, overflow/page numbering, MIME/filename and fail-closed logging. No PDF/sample/test execution yet.
+**Files:** registered server PDF handler/renderer, existing download controls/shared model, focused tests; reviewed SQL/undo if required. No new service fee; measure existing server usage before acceptance.
 
 ## Current pending SQL — UNAPPLIED, obsolete for Sir's new decision
 
