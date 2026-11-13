@@ -3,7 +3,7 @@
 ## Offline-only GitHub Actions — 13 November 15:41 UTC
 - [x] Add all-push/PR offline Vitest, Bun, Python and type-check workflow; pin installed runners and block test network access.
 - [x] Make database/staging CI and migrations manual-only, preserving their acceptance checks.
-- [ ] Run full offline suites and workflow safety tests; report counts and GitHub result locations. GitHub execution/branch protection are not available locally.
+- [x] Full offline suites: 1,188 Vitest + 6 Bun + 13 Python passed; 19 skipped, 0 failed. Workflow YAML and frozen install verified. GitHub execution/branch protection are not available locally.
 
 ## Six synthetic chart retries and publication marker — 13 November 14:59 UTC
 - [ ] Reset exactly six existing TIMEOUT visits with attempt history preserved; blocked on go after the displayed SQL, per standing database procedure. Observe scheduled execution and stop this request on another timeout.

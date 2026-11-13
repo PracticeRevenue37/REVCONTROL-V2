@@ -10,6 +10,8 @@
 
 ## Manual integration gates (previously automatic)
 
+Local verification for the offline workflow: **1,188 Vitest + 6 Bun + 13 Python = 1,207 passed, 19 skipped, 0 failed**. Includes five workflow safety tests; YAML syntax and frozen-lockfile install pass. Local network-namespace isolation and the GitHub-hosted type-check/run remain unverified; the workflow enforces isolation on GitHub's Ubuntu runner. No database tests, AI calls or publishing performed.
+
 - Manual CI: frozen install, typecheck, changed-source lint, full unit suites, then disposable database migrations/RLS/isolation/audiology/golden checks.
 - SQL checks require exit zero AND their success marker where defined. Per-file output is retained in `database-results`; failure halts golden execution. CLI startup failure is not claimed to be a proven migration defect.
 - The real RLS suite is rerun with a deliberately permissive **local-only** organizations SELECT policy, inside its rollback transaction. Success requires the specific cross-practice assertion to reject it; unrelated SQL errors do not count as proof.
