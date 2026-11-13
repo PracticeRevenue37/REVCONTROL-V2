@@ -9,3 +9,5 @@ Backup reverified: private database_export_13_11_26/rcm-audit_261113.backup, 19,
 All 69 session policies retained identical fingerprint fe43fec4c468b2330081e5aa613b1acb and SELECT wrappers. No undo required. Both migration mirrors match applied files byte-for-byte. Existing role-isolation matrix already includes both service-only tables. Activity reporter tests: 4 passed. Genuine hosted session expiry and the next scheduled monitoring return have not been exercised. Existing old sessions use original creation time and may need to sign in again.
 
 No publication, token rotation, AI calls, chart-review resets or audit-math changes.
+
+Offline full suite: 1,174 passed, 1 failed, 14 skipped. Failure is the unrelated upload-reminder exact two-day boundary test (fixture takes Date.now after the handler captures its clock). Isolated rerun: 17/17 passed; no test or email code changed. This does not fail the requested database postchecks; migrations retained. Build OK. Hosted session-expiry and disposable SQL role-matrix execution remain unverified.
