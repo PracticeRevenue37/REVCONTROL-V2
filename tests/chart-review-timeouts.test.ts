@@ -83,6 +83,17 @@ afterEach(() => {
 });
 
 describe("chart visit timeout budget and durable retries", () => {
+  it("a marked worker tick claims only one visit", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const { db, rpc } = fakeDb();
+      await reviewTick(db);
+      expect(rpc.mock.calls.filter(([fn]) => fn === "claim_next_chart_visit")).toHaveLength(1);
+      expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ worker: "chart-review", visit_limit: 1, ai_timeout_ms: 30_000 });
+    } finally {
+      log.mockRestore();
+    }
+  });
   it("three persisted timeouts never cause a fourth AI attempt", async () => {
     const { db, rpc, reviews } = fakeDb(3);
     await reviewEncounter(db, "visit", prompt);
