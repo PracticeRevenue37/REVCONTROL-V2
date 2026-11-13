@@ -12,16 +12,32 @@ const fakeDb = (fail: "error" | "throw" | "lookup-error" | "lookup-throw" | null
       let pattern = "";
       const query = {
         select: () => query,
-        like: (_column: string, value: string) => { pattern = value; return query; },
-        gte: (_column: string, value: string) => { start = value; return query; },
-        lt: (_column: string, value: string) => { end = value; return query; },
+        like: (_column: string, value: string) => {
+          pattern = value;
+          return query;
+        },
+        gte: (_column: string, value: string) => {
+          start = value;
+          return query;
+        },
+        lt: (_column: string, value: string) => {
+          end = value;
+          return query;
+        },
         limit: async () => {
           if (failure === "lookup-throw") throw new Error("private lookup error");
           bounds.push({ start, end });
           expect(pattern).toBe("retention\\_dry\\_run:%");
           return {
             error: failure === "lookup-error" ? { message: "private lookup error" } : null,
-            data: rows.filter(row => String(row.action).startsWith("retention_dry_run:") && String(row.at) >= start && String(row.at) < end).slice(0, 1),
+            data: rows
+              .filter(
+                (row) =>
+                  String(row.action).startsWith("retention_dry_run:") &&
+                  String(row.at) >= start &&
+                  String(row.at) < end,
+              )
+              .slice(0, 1),
           };
         },
         insert: async (row: Record<string, unknown>) => {
@@ -34,7 +50,14 @@ const fakeDb = (fail: "error" | "throw" | "lookup-error" | "lookup-throw" | null
       return query;
     },
   };
-  return { db: db as never, rows, bounds, recover: () => { failure = null; } };
+  return {
+    db: db as never,
+    rows,
+    bounds,
+    recover: () => {
+      failure = null;
+    },
+  };
 };
 
 describe("retention dry-run line", () => {
@@ -59,7 +82,10 @@ describe("retention dry-run line", () => {
     vi.setSystemTime(new Date("2026-11-13T23:17:00Z"));
     expect(await logRetentionDryRun(db, 5)).toBe("already_logged");
     expect(rows).toHaveLength(1);
-    expect(bounds[1]).toEqual({ start: "2026-11-13T00:00:00.000Z", end: "2026-11-14T00:00:00.000Z" });
+    expect(bounds[1]).toEqual({
+      start: "2026-11-13T00:00:00.000Z",
+      end: "2026-11-14T00:00:00.000Z",
+    });
   });
   it("starts a new day at UTC midnight, not Karachi midnight", async () => {
     vi.useFakeTimers();
@@ -73,17 +99,23 @@ describe("retention dry-run line", () => {
     expect(rows).toHaveLength(2);
     expect(rows[1].action).toBe('retention_dry_run:{"due":4,"held":4,"purged":0}');
   });
-  it.each(["lookup-error", "lookup-throw"] as const)("does not insert if %s prevents checking today", async failure => {
-    const { db, rows } = fakeDb(failure);
-    expect(await logRetentionDryRun(db, 0)).toBe("RETENTION_DRY_RUN_LOG_FAILED");
-    expect(rows).toHaveLength(0);
-  });
-  it.each(["error", "throw", "lookup-error", "lookup-throw"] as const)("allows a later attempt after %s", async failure => {
-    const { db, rows, recover } = fakeDb(failure);
-    expect(await logRetentionDryRun(db, 2)).toBe("RETENTION_DRY_RUN_LOG_FAILED");
-    recover();
-    expect(await logRetentionDryRun(db, 2)).toBe("ok");
-    expect(await logRetentionDryRun(db, 2)).toBe("already_logged");
-    expect(rows).toHaveLength(1);
-  });
+  it.each(["lookup-error", "lookup-throw"] as const)(
+    "does not insert if %s prevents checking today",
+    async (failure) => {
+      const { db, rows } = fakeDb(failure);
+      expect(await logRetentionDryRun(db, 0)).toBe("RETENTION_DRY_RUN_LOG_FAILED");
+      expect(rows).toHaveLength(0);
+    },
+  );
+  it.each(["error", "throw", "lookup-error", "lookup-throw"] as const)(
+    "allows a later attempt after %s",
+    async (failure) => {
+      const { db, rows, recover } = fakeDb(failure);
+      expect(await logRetentionDryRun(db, 2)).toBe("RETENTION_DRY_RUN_LOG_FAILED");
+      recover();
+      expect(await logRetentionDryRun(db, 2)).toBe("ok");
+      expect(await logRetentionDryRun(db, 2)).toBe("already_logged");
+      expect(rows).toHaveLength(1);
+    },
+  );
 });
