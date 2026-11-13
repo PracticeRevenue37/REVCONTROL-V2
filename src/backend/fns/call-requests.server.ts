@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { callSubmissionSchema, validateCallRequest, CALL_CONFIRMATION } from "@/lib/call-requests";
 import { verifyTurnstile } from "@/lib/turnstile.server";
 import { authenticatedSecurity, requestIp } from "./_shared/security.server";
@@ -26,7 +27,8 @@ export function getHandler() {
     if (!(await verifyTurnstile(input.captcha, requestIp(req))))
       return json({ error: "Please complete the security check again." }, 403);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.rpc("call_request_submit", {
+    const db: SupabaseClient = supabaseAdmin;
+    const { data, error } = await db.rpc("call_request_submit", {
       p: { ...input.contact, submission_key: input.submission_key },
       p_org: auth?.ctx.org_id ?? null,
       p_user: auth?.user.id ?? null,

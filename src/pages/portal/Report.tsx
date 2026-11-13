@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
 import { CallRequestForm } from "@/components/support/CallRequestForm";
+import { downloadServerReport } from "@/lib/report-pdf-download";
 import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
@@ -115,7 +116,14 @@ export default function Report() {
       : null;
   })();
   const pdf = useRcmPdf(runId, engPayload);
-  const print = pdf.download;
+  const print = async () => {
+    const report = state.data?.report;
+    if (!report || !runId) return;
+    setBusy(true); setErr(null);
+    try { await downloadServerReport({ report_id: report.id, run_id: runId, version: report.version }); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Could not prepare the PDF."); }
+    finally { setBusy(false); }
+  };
   const appeal = async (kind: "underpayments" | "denials") => {
     try {
       const rows = await rpc<Record<string, unknown>[]>("report_appeal_list", {
