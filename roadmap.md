@@ -1,5 +1,9 @@
 # Requested code-only changes
 
+## Black-box UI on /app — 13 November 14:38 UTC
+- [ ] Inspect uploaded screenshot and current dashboard styling; propose the smallest presentation-only fix and wait for go.
+- [ ] Apply approved fix and verify populated desktop/mobile appearance; no business logic changes.
+
 ## OIG refresh — read-only, 13 November 14:01 UTC
 - [x] Read-only check at 14:02:40 UTC: no new reload since 13:45 or activation audit; old active version remains 80,583 distinct people. New-click source/business/delta/time unavailable; no refresh/retry invoked.
 
