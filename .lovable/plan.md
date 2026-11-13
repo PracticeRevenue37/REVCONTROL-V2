@@ -1,10 +1,10 @@
 # Booking email and server report PDF
 
 ## Read-only findings
-- Real uploads OFF. No native booking form or intake handler yet; current buttons open a configured calendar or show “not configured”. Only validation, 12 historical tests, OFF switch and SQL proposal exist.
-- Live call_requests table/intake function absent: **no email sends now**. Confirmed team recipient: **revlensucontrolbilling@gmail.com**; no sender/provider change.
-- Old proposal below queues TWO emails and retains CRM fields. Booking templates are missing, so applying it now could send generic incomplete mail. Undo leaves pending email jobs and needs explicit column-privilege revocation; conflict retries need identity checks.
-- Isolated staging targets absent. No database/inbox tests run; live is not a substitute.
+- Uploads OFF. No native form/handler: calendar buttons or unavailable notice only; validation, 12 historical tests, OFF switch and SQL exist.
+- Live table/function absent: **no emails now**. Confirmed team inbox: **revlensucontrolbilling@gmail.com**; sender unchanged/unverified.
+- Old SQL queues two emails, retains CRM fields, lacks templates. Do not apply unchanged. Undo leaves queued mail/column privileges; retry identity check incomplete.
+- Staging targets absent; no live test substitute. No sends/publication.
 
 ## Booking — code after go
 - Build native form at existing report entry points with current business-contact/scheduling fields and Turnstile. No CRM/calendar vendor/applicant email/homepage changes; omit free-message input/storage. Server validation, origin/CAPTCHA, verified identity/practice, OFF switch and existing three requests/email/UTC-day limit.
