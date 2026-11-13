@@ -4991,7 +4991,7 @@ html.dark .public-shell > footer {
   --auth-line: #e6e6e6;
   --auth-accent: #ff5a1f;
   --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   padding: 24px;
   background: var(--auth-bg);
@@ -6271,12 +6271,12 @@ html.dark .auth-shell {
   padding: 32px;
 }
 .baa-document {
-  color: var(--baa-ink);
+  color: var(--control-ink);
   font-size: 16px;
   line-height: 1.65;
 }
 .baa-section-heading {
-  color: var(--baa-ink);
+  color: inherit;
   margin-bottom: 6px;
 }
 .baa-document table {
@@ -6294,6 +6294,14 @@ html.dark .auth-shell {
   border-radius: 8px;
   background: var(--baa-paper);
   scrollbar-gutter: stable;
+}
+.baa-signing .baa-document {
+  color: var(--baa-ink);
+}
+@media screen {
+  .workspace-shell .rcm-report {
+    --control-on-icon: var(--landing-on-action);
+  }
 }
 .baa-signing input.input:not([type="checkbox"]):not([type="radio"]) {
   background: var(--baa-paper) !important;
