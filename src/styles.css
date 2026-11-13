@@ -1400,7 +1400,7 @@ html.dark .landing-closing h2 {
   html.dark .bg-brand-800 .text-white {
     color: #fff;
   }
-  html.dark a:not([class*="text-"]):not(.rcm-report a) {
+  html.dark a:not([class*="text-"]):not(.rcm-report a):not(.auth-shell a):not(.revlens-home a) {
     color: #a0ddeb;
   }
   html.dark a.bg-brand-700,
@@ -5245,6 +5245,12 @@ html.dark .auth-shell .auth-form-inner p {
 }
 html.dark .auth-shell .auth-form-inner a {
   color: var(--landing-cta);
+}
+html.dark .auth-shell .auth-form-inner .ui-ghost {
+  color: var(--auth-muted);
+}
+html.dark .revlens-home .uh-cream :is(h1, h2, h3, a:not(.ui-control)) {
+  color: var(--uh-ink);
 }
 html.dark .auth-shell .auth-form-inner .label {
   color: var(--auth-ink);
