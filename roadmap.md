@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Chart-review correction (awaiting plan approval)
+- [ ] Limit each worker tick to one visit with a bounded AI timeout and up to three persisted timeout attempts.
+- [ ] Refresh sample progress and show reviewed/failed/pending counts.
+- [ ] Test queue budgets, retry exhaustion and synthetic screen refresh; report existing failures without retrying them.
+
 Approved code-only work completed; no database changes or publication.
 
 - [x] Documentation-audit status: actual reviewed-visit progress, no engine count or seconds estimate.
