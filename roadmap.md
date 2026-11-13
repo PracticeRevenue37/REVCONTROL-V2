@@ -23,6 +23,8 @@
 - [x] Record migration numbers, mirrors and checks; no publishing, token rotation, Review queue or held-report changes. See docs/reviews/2026-11-13-leie-monitoring/APPLY_RESULT.md.
 
 ## Booking email (approved code; SQL/delivery blocked)
+- [ ] Prepare signed-in-only/no-booking-Turnstile change and provider-independent once-only delivery tests; waiting for code plan approval and delivery-guarantee decision.
+- [x] Rechecked repeated SQL application request: 0164 already applied; do not apply it twice. Summit flag still OFF; guarded activation requires fresh authenticator proof.
 - [x] Reviewed absent live form foundation and old SQL/undo; confirmed team inbox; plan approved.
 - [x] Native report form, safe team-only template, confirmation, admin list, atomic-claim dispatch and synthetic tests prepared; no CRM/applicant message.
 - [x] Applied revised signed-in SQL as 0164; direct table/column/function ACLs and SELECT-wrapped restrictive policy pass; migration mirror byte-identical; 20 offline booking tests passed.
