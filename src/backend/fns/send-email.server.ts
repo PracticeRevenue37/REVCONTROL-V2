@@ -160,14 +160,21 @@ export async function processOutbox(db: SupabaseClient) {
     }
     if (row.template === "call_request_team") {
       const claimed = await db.rpc("call_request_email_claim", { p_id: row.id });
-      if (claimed.error || claimed.data !== true) { out.failed++; continue; }
+      if (claimed.error || claimed.data !== true) {
+        out.failed++;
+        continue;
+      }
     }
     let mail: ReturnType<typeof render>;
     try {
       mail = render(row, brand?.custom_domain ? `https://${brand.custom_domain}` : base, brand);
     } catch {
-      await db.from("email_outbox").update({ status: "failed", attempts: row.attempts + 1, error: "EMAIL_FIELDS_INVALID" }).eq("id", row.id);
-      out.failed++; continue;
+      await db
+        .from("email_outbox")
+        .update({ status: "failed", attempts: row.attempts + 1, error: "EMAIL_FIELDS_INVALID" })
+        .eq("id", row.id);
+      out.failed++;
+      continue;
     }
     const { subject, html, text } = mail;
     let attachments;
@@ -206,7 +213,9 @@ export async function processOutbox(db: SupabaseClient) {
       subject,
       html,
       text,
-      ...(row.template === "call_request_team" ? { idempotencyKey: row.dedupe_key ?? `call-team:${row.id}` } : {}),
+      ...(row.template === "call_request_team"
+        ? { idempotencyKey: row.dedupe_key ?? `call-team:${row.id}` }
+        : {}),
       ...(attachments ? { attachments } : {}),
     });
 

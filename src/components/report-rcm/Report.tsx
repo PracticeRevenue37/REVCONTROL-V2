@@ -80,7 +80,12 @@ function TableBlock({
               }
             >
               {row.map((cell, j) => (
-                <td key={j} className={j === 0 ? "rcm-first-cell" : headers[j] === "Verdict" ? "rcm-verdict-cell" : ""}>
+                <td
+                  key={j}
+                  className={
+                    j === 0 ? "rcm-first-cell" : headers[j] === "Verdict" ? "rcm-verdict-cell" : ""
+                  }
+                >
                   {j === 0 ? (
                     <strong>{cell}</strong>
                   ) : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? (
@@ -98,7 +103,12 @@ function TableBlock({
   );
 }
 function Block({ b, onBook }: { b: RcmBlock; onBook?: () => void }) {
-  b = { ...b, value: b.value === undefined ? undefined : reportWording(b.value), detail: b.detail === undefined ? undefined : reportWording(b.detail), extra: b.extra?.map(reportWording) };
+  b = {
+    ...b,
+    value: b.value === undefined ? undefined : reportWording(b.value),
+    detail: b.detail === undefined ? undefined : reportWording(b.detail),
+    extra: b.extra?.map(reportWording),
+  };
   if (b.kind === "columns" || b.kind === "row") return null;
   if (b.kind === "text")
     return (
@@ -285,10 +295,16 @@ function Block({ b, onBook }: { b: RcmBlock; onBook?: () => void }) {
           )}
           <a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a>
           <a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>
-          {onBook ? <Button className="no-print" onClick={onBook}>Book the review call</Button> : BOOKING_URL && (
-            <a className="rcm-book no-print" href={BOOKING_URL}>
+          {onBook ? (
+            <Button className="no-print" onClick={onBook}>
               Book the review call
-            </a>
+            </Button>
+          ) : (
+            BOOKING_URL && (
+              <a className="rcm-book no-print" href={BOOKING_URL}>
+                Book the review call
+              </a>
+            )
           )}
         </div>
       </div>

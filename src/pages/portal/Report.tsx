@@ -116,15 +116,24 @@ export default function Report() {
       : null;
   })();
   const pdf = useRcmPdf(runId, engPayload);
-  const pdfFlag = useAsync(() => rpc<boolean>("feature_enabled", { p_flag: "server_report_pdf", p_org: ctx?.org_id ?? null }), [ctx?.org_id]);
+  const pdfFlag = useAsync(
+    () =>
+      rpc<boolean>("feature_enabled", { p_flag: "server_report_pdf", p_org: ctx?.org_id ?? null }),
+    [ctx?.org_id],
+  );
   const print = async () => {
     if (pdfFlag.data !== true) return pdf.download();
     const report = state.data?.report;
     if (!report || !runId) return;
-    setBusy(true); setErr(null);
-    try { await downloadServerReport({ report_id: report.id, run_id: runId, version: report.version }); }
-    catch (e) { setErr(e instanceof Error ? e.message : "Could not prepare the PDF."); }
-    finally { setBusy(false); }
+    setBusy(true);
+    setErr(null);
+    try {
+      await downloadServerReport({ report_id: report.id, run_id: runId, version: report.version });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not prepare the PDF.");
+    } finally {
+      setBusy(false);
+    }
   };
   const appeal = async (kind: "underpayments" | "denials") => {
     try {
@@ -221,9 +230,18 @@ export default function Report() {
             </div>
           ) : report.template === "rcm_ar_audit" ||
             (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
-            <><RcmReport report={report.payload as RcmAuditReport} partner={brand.data} onBook={() => setBook(true)} onDownload={pdfFlag.data === true ? print : undefined} />
+            <>
+              <RcmReport
+                report={report.payload as RcmAuditReport}
+                partner={brand.data}
+                onBook={() => setBook(true)}
+                onDownload={pdfFlag.data === true ? print : undefined}
+              />
               {err && <Alert kind="error">{err}</Alert>}
-              <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide><CallRequestForm /></Modal></>
+              <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide>
+                <CallRequestForm />
+              </Modal>
+            </>
           ) : !((payload: Partial<ReportPayload>) =>
               payload.meta &&
               payload.headline &&

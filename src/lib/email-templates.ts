@@ -135,11 +135,33 @@ export function renderEmail(
   });
   switch (template) {
     case "call_request_team": {
-      const fields = ["name", "practice", "email", "phone", "day", "start", "end", "timezone", "topic"];
-      const parsed = callRequestSchema.parse(Object.fromEntries(fields.map((key) => [key, d[key]])));
+      const fields = [
+        "name",
+        "practice",
+        "email",
+        "phone",
+        "day",
+        "start",
+        "end",
+        "timezone",
+        "topic",
+      ];
+      const parsed = callRequestSchema.parse(
+        Object.fromEntries(fields.map((key) => [key, d[key]])),
+      );
       const c = callContactDetails(parsed);
       return mk("New Book a call request", "New call request", [
-        { kind: "list", items: [`Business contact: ${c.name}`, `Practice: ${c.practice}`, `Work email: ${c.email}`, `Phone: ${c.phone}`, `Preferred: ${c.day}, ${c.start}–${c.end} (${c.timezone})`, `Topic: ${c.topic}`] },
+        {
+          kind: "list",
+          items: [
+            `Business contact: ${c.name}`,
+            `Practice: ${c.practice}`,
+            `Work email: ${c.email}`,
+            `Phone: ${c.phone}`,
+            `Preferred: ${c.day}, ${c.start}–${c.end} (${c.timezone})`,
+            `Topic: ${c.topic}`,
+          ],
+        },
         { kind: "button", label: "Open call requests", href: u("/admin/support") },
       ]);
     }

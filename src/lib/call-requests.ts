@@ -76,11 +76,13 @@ export function callContactDetails(v: CallRequestInput) {
   };
 }
 
-export const callSubmissionSchema = z.object({
-  contact: callRequestSchema,
-  submission_key: z.string().uuid(),
-  captcha: z.string().min(1).max(4096),
-}).strict();
+export const callSubmissionSchema = z
+  .object({
+    contact: callRequestSchema,
+    submission_key: z.string().uuid(),
+    captcha: z.string().min(1).max(4096),
+  })
+  .strict();
 
 export function callAdminLink(base: string, requestId: string, orgId: string | null) {
   z.string().uuid().parse(requestId);

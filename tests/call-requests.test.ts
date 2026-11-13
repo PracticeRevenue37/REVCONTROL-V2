@@ -23,7 +23,9 @@ describe("call request rules", () => {
       expect(callRequestSchema.safeParse({ ...input, [key]: "" }).success).toBe(false);
   });
   it("rejects free messages", () =>
-    expect(callRequestSchema.safeParse({ ...input, message: "Private chart text" }).success).toBe(false));
+    expect(callRequestSchema.safeParse({ ...input, message: "Private chart text" }).success).toBe(
+      false,
+    ));
   it("normalizes email", () =>
     expect(callRequestSchema.parse(input).email).toBe("team@example.invalid"));
   it("rejects invalid calendar days", () =>
@@ -44,7 +46,17 @@ describe("call request rules", () => {
   it("never forwards the message", () => {
     const v = callRequestSchema.parse(input);
     expect(callContactDetails(v)).not.toHaveProperty("message");
-    expect(Object.keys(callContactDetails(v))).toEqual(["name", "practice", "email", "phone", "day", "start", "end", "timezone", "topic"]);
+    expect(Object.keys(callContactDetails(v))).toEqual([
+      "name",
+      "practice",
+      "email",
+      "phone",
+      "day",
+      "start",
+      "end",
+      "timezone",
+      "topic",
+    ]);
   });
   it("links a guest request to support, never to a guessed practice", () =>
     expect(
