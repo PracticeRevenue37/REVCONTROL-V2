@@ -1,0 +1,59 @@
+name: Offline tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Full offline test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUN_STAGING_TESTS: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: bun install --frozen-lockfile
+      # A fresh network namespace has no network interfaces/routes or database services.
+      - name: Vitest (network disabled)
+        run: sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bunx --no-install vitest run
+      - name: Bun suites (network disabled)
+        if: ${{ !cancelled() }}
+        run: sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bun test tests/parsers.test.ts tests/no-client-run-audit.test.ts tests/engine_golden.test.ts
+      - name: Offline Python checks (network disabled)
+        if: ${{ !cancelled() }}
+        run: |
+          sudo unshare --net -- env PATH="$PATH" python3 -m unittest discover -s tests -p '*_test.py'
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - run: bun install --frozen-lockfile
+      - name: Type check (network disabled)
+        run: sudo unshare --net -- env PATH="$PATH" bunx --no-install tsgo --noEmit

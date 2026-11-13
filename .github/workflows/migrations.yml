@@ -1,14 +1,12 @@
 # Applies supabase-source/migrations (in filename order) with `supabase db push`.
-#   push to main      -> staging ONLY
+#   manual dispatch -> staging ONLY
 # There is deliberately no production job: the live database is migrated by Lovable and must never
-# receive `supabase db push`. The fresh-database check on pull requests lives in ci.yml.
+# receive `supabase db push`. The manual fresh-database check lives in ci.yml.
 # Repository secrets (names only): SUPABASE_ACCESS_TOKEN, STAGING_PROJECT_REF, STAGING_DB_PASSWORD
 name: Database migrations
 
 on:
-  push:
-    branches: [main]
-    paths: ["supabase-source/migrations/**", ".github/workflows/migrations.yml"]
+  workflow_dispatch:
 
 concurrency:
   group: migrations-staging

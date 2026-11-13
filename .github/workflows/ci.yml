@@ -1,17 +1,22 @@
-# Pull-request safety net (PRD 16.3): no change may silently break security or the audit math.
+# Manual integration safety net (PRD 16.3); automatic CI is offline-tests.yml.
 # Secrets used (names only, set them in GitHub > Settings > Secrets):
 #   STAGING_APP_URL, STAGING_SUPABASE_URL, STAGING_PUBLISHABLE_KEY, STAGING_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY
 # Production is never targeted: staging steps refuse the production app and backend.
 name: CI
 
 on:
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Base branch to compare for lint and AI change detection
+        required: true
+        default: main
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: manual-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,8 +33,12 @@ jobs:
       - name: Typecheck
         run: bunx tsgo --noEmit
       - name: Lint (files changed in this pull request)
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
         run: |
-          files=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.ts' '*.tsx' | grep -v 'routeTree.gen' || true)
+          git check-ref-format "refs/heads/$BASE_REF"
+          git rev-parse --verify "origin/$BASE_REF"
+          files=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- '*.ts' '*.tsx' | grep -v 'routeTree.gen' || true)
           if [ -n "$files" ]; then bunx eslint $files; else echo "No changed source files."; fi
       - name: Unit tests (parsers, insights, report builder and the rest)
         run: |
@@ -83,15 +92,19 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - id: f
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
         run: |
-          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          git check-ref-format "refs/heads/$BASE_REF"
+          git rev-parse --verify "origin/$BASE_REF"
+          files=$(git diff --name-only "origin/$BASE_REF...HEAD")
           if echo "$files" | grep -Eq 'chart-review|prompt|ai[-_]models|ai_regression|ai-regression'; then echo "prompt=true" >> "$GITHUB_OUTPUT"; else echo "prompt=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$files" | grep -Eq 'prompt|migrations/'; then echo "candidate=true" >> "$GITHUB_OUTPUT"; else echo "candidate=false" >> "$GITHUB_OUTPUT"; fi
 
   ai-regression:
     name: Chart-review AI regression (staging)
     needs: [changes, checks, database]
-    if: needs.changes.outputs.prompt == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.changes.outputs.prompt == 'true'
     environment: staging
     runs-on: ubuntu-latest
     steps:
@@ -112,7 +125,6 @@ jobs:
   e2e:
     name: End-to-end journeys (staging)
     needs: [checks, database]
-    if: github.event.pull_request.head.repo.full_name == github.repository
     environment: staging
     runs-on: ubuntu-latest
     steps:
@@ -166,6 +178,10 @@ jobs:
             const body = `<!-- revlens-ci -->\n### REVLENS CI: ${failed ? "FAILED" : "passed"}\n| Check | Result |\n|---|---|\n${rows.join("\n")}\n\n` +
               `Details: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await core.summary.addRaw(body).write();
+            if (!context.issue.number) {
+              if (failed) core.setFailed("One or more CI checks failed.");
+              return;
+            }
             try {
               const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
               const mine = comments.find((c) => c.user?.type === "Bot" && c.body?.includes("<!-- revlens-ci -->"));

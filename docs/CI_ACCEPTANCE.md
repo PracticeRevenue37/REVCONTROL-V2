@@ -1,8 +1,18 @@
 # PRD 16.3 — CI acceptance
 
-## Implemented gates
+## Automatic offline checks — 13 November 2026
 
-- Every PR: frozen install, typecheck, changed-source lint, full unit suites, then disposable database migrations/RLS/isolation/audiology/golden checks.
+- `.github/workflows/offline-tests.yml` (**Offline tests**) runs on every push and pull request, on all branches. View results under GitHub **Actions → Offline tests**, or a pull request's **Checks** tab.
+- Frozen Bun install includes pinned Vitest and TypeScript native-preview runners. Separate jobs run the full Vitest/Bun suites (plus offline Python checks) and `tsgo --noEmit`; test/type-check commands execute in a fresh network namespace with no network access or database services. No repository secrets are referenced and checkout credentials are not persisted. Package installation still needs public registry access before test isolation.
+- Database-dependent tests stay skipped, never counted as passes. An offline green result is not proof of RLS, golden engine, hosted journeys, email delivery or AI acceptance.
+- Existing `ci.yml` and `migrations.yml` are now **workflow_dispatch only**. Their database/staging checks are preserved for deliberate manual runs; dependency security automation is unchanged. Manual CI takes a base branch for its diff and writes its summary in Actions without requiring a pull request.
+- GitHub execution and branch-protection settings are not locally verified. If **Post pass/fail summary** is currently required, it no longer runs automatically: select **Full offline test suite** and **Type check** as automatic required checks, while retaining separately reviewed integration acceptance before release.
+
+## Manual integration gates (previously automatic)
+
+Local verification for the offline workflow: **1,188 Vitest + 6 Bun + 13 Python = 1,207 passed, 19 skipped, 0 failed**. Includes five workflow safety tests; YAML syntax and frozen-lockfile install pass. Local network-namespace isolation and the GitHub-hosted type-check/run remain unverified; the workflow enforces isolation on GitHub's Ubuntu runner. No database tests, AI calls or publishing performed.
+
+- Manual CI: frozen install, typecheck, changed-source lint, full unit suites, then disposable database migrations/RLS/isolation/audiology/golden checks.
 - SQL checks require exit zero AND their success marker where defined. Per-file output is retained in `database-results`; failure halts golden execution. CLI startup failure is not claimed to be a proven migration defect.
 - The real RLS suite is rerun with a deliberately permissive **local-only** organizations SELECT policy, inside its rollback transaction. Success requires the specific cross-practice assertion to reject it; unrelated SQL errors do not count as proof.
 - Nov9 correction: the old comparator had30 checks, not31. Approved preview comparator now enumerates **45 numeric fixture figures**,3 date/scope checks and a headline invariant (49 total); each numeric figure has a changed-value rejection test. Fixture adds only `as_of=2026-09-15`, preserving all existing dollars/periods. Engine observations/provider counts are required; missing fields fail. SQL date must match as_of before user/upload/audit creation. Docker clock injection is not implemented/verified; CI will fail closed with GOLDEN_CLOCK_BLOCKED until the disposable database clock is provisioned. No golden engine pass is claimed.
