@@ -3,7 +3,6 @@ import { useAuth } from "@/lib/auth";
 import { invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { CALL_CONFIRMATION, CALL_TOPICS, validateCallRequest } from "@/lib/call-requests";
-import { Turnstile } from "@/components/Turnstile";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 
 export function CallRequestForm() {
@@ -23,8 +22,6 @@ export function CallRequestForm() {
     timezone: "America/New_York",
     topic: "free audit review",
   });
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [reset, setReset] = useState(0);
   const [key, setKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,14 +31,13 @@ export function CallRequestForm() {
     setError(null);
     try {
       const value = validateCallRequest(contact);
-      if (!captcha) throw new Error("Please complete the security check.");
+      if (!session) throw new Error("Please sign in to request a call.");
       const submissionKey = key ?? crypto.randomUUID();
       setKey(submissionKey);
       setBusy(true);
       const result = await invoke<{ ok: boolean }>("call-requests", {
         contact: value,
         submission_key: submissionKey,
-        captcha,
       });
       if (!result.ok) throw new Error("We couldn't save your request. Please try again.");
       setDone(true);
@@ -53,10 +49,9 @@ export function CallRequestForm() {
       );
     } finally {
       setBusy(false);
-      setCaptcha(null);
-      setReset((n) => n + 1);
     }
   };
+  if (!session) return <Alert kind="info">Please sign in to request a call.</Alert>;
   if (done)
     return (
       <div role="status">
@@ -121,12 +116,10 @@ export function CallRequestForm() {
           }}
         />
       </Field>
-      <Turnstile onToken={setCaptcha} resetKey={reset} />
       {error && <Alert kind="error">{error}</Alert>}
       <Button
         type="submit"
-        disabled={busy || !captcha}
-        hint={!captcha ? "Complete the security check" : undefined}
+        disabled={busy}
       >
         {busy ? "Sending…" : "Request a call"}
       </Button>

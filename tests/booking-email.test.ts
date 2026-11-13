@@ -40,14 +40,13 @@ describe("booking delivery", () => {
         "https://example.test",
       ),
     ).toThrow());
-  it("requires a bounded CAPTCHA and UUID key with no caller identity fields", () => {
+  it("accepts a UUID key without CAPTCHA and refuses caller identity fields", () => {
     const value = {
       contact,
-      captcha: "synthetic-token",
       submission_key: "00000000-0000-4000-8000-000000000001",
     };
     expect(callSubmissionSchema.safeParse(value).success).toBe(true);
     expect(callSubmissionSchema.safeParse({ ...value, org_id: "spoof" }).success).toBe(false);
-    expect(callSubmissionSchema.safeParse({ ...value, captcha: "" }).success).toBe(false);
+    expect(callSubmissionSchema.safeParse({ ...value, submission_key: "invalid" }).success).toBe(false);
   });
 });

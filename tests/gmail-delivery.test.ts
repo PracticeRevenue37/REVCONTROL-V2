@@ -79,4 +79,17 @@ describe("Gmail professional email delivery", () => {
     );
     expect(await deliver(message)).toEqual({ ok: false, code: "PROVIDER_REJECTED_403" });
   });
+  it.each(["gmail", "postmark", "resend"])("booking uses configured %s provider with its existing key", async (provider) => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("EMAIL_PROVIDER", provider);
+    for (const key of ["GOOGLE_MAIL_API_KEY", "POSTMARK_SERVER_TOKEN", "RESEND_API_KEY", "LOVABLE_API_KEY"])
+      vi.stubEnv(key, "synthetic");
+    const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await deliver({ ...message, idempotencyKey: "call-team:synthetic" })).toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const headers = fetch.mock.calls[0]?.[1].headers;
+    if (provider === "resend") expect(headers["Idempotency-Key"]).toBe("call-team:synthetic");
+    else expect(headers["Idempotency-Key"]).toBeUndefined();
+  });
 });

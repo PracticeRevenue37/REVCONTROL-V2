@@ -1,10 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), captcha: vi.fn(), submit: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), submit: vi.fn() }));
 vi.mock("@/backend/fns/_shared/security.server", () => ({
   authenticatedSecurity: mocks.auth,
-  requestIp: () => "unknown",
 }));
-vi.mock("@/lib/turnstile.server", () => ({ verifyTurnstile: mocks.captcha }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.submit } }));
 import { getHandler } from "@/backend/fns/call-requests.server";
 const contact = {
@@ -20,13 +18,11 @@ const contact = {
 };
 const body = {
   contact,
-  captcha: "synthetic-token",
   submission_key: "00000000-0000-4000-8000-000000000001",
 };
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ ctx: { org_id: "verified-org" }, user: { id: "verified-user" } });
-  mocks.captcha.mockResolvedValue(true);
   mocks.submit.mockResolvedValue({ data: "saved-request", error: null });
 });
 const request = (value = body, origin = "https://example.test") =>
@@ -55,9 +51,11 @@ it("rejects cross-origin submission before storage", async () => {
   expect((await getHandler()(request(body, "https://other.test"))).status).toBe(403);
   expect(mocks.submit).not.toHaveBeenCalled();
 });
-it("rejects failed CAPTCHA before storage", async () => {
-  mocks.captcha.mockResolvedValue(false);
-  expect((await getHandler()(request())).status).toBe(403);
+it.each([false, true])("refuses an unverified session (authorization header: %s)", async (header) => {
+  mocks.auth.mockResolvedValue(null);
+  const req = request();
+  if (header) req.headers.set("authorization", "Bearer invalid-synthetic");
+  expect((await getHandler()(req)).status).toBe(401);
   expect(mocks.submit).not.toHaveBeenCalled();
 });
 it("refuses unexpected patient data", async () => {

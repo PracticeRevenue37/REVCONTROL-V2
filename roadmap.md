@@ -23,13 +23,13 @@
 - [x] Record migration numbers, mirrors and checks; no publishing, token rotation, Review queue or held-report changes. See docs/reviews/2026-11-13-leie-monitoring/APPLY_RESULT.md.
 
 ## Booking email (approved code; SQL/delivery blocked)
-- [ ] Prepare signed-in-only/no-booking-Turnstile change and provider-independent once-only delivery tests; waiting for code plan approval and delivery-guarantee decision.
+- [x] Approved signed-in-only/no-booking-Turnstile changes and shared-provider delivery; uncertain sends retry as selected, Gmail/Postmark delivered duplicates remain possible.
 - [x] Rechecked repeated SQL application request: 0164 already applied; do not apply it twice. Summit flag still OFF; guarded activation requires fresh authenticator proof.
 - [x] Reviewed absent live form foundation and old SQL/undo; confirmed team inbox; plan approved.
 - [x] Native report form, safe team-only template, confirmation, admin list, atomic-claim dispatch and synthetic tests prepared; no CRM/applicant message.
 - [x] Applied revised signed-in SQL as 0164; direct table/column/function ACLs and SELECT-wrapped restrictive policy pass; migration mirror byte-identical; 20 offline booking tests passed.
 - [ ] Enable Summit-only call_requests (enabled, 0% rollout, Summit allow-list); existing reviewed admin action rejected 42501, blocked on fresh authenticator proof. No direct flag-table bypass.
-- [ ] Verify persisted intake/concurrent rates/delivery in isolated staging; booking code still requires Turnstile. Provider idempotency requires Resend; no configuration changed.
+- [ ] Verify persisted intake/concurrent rates/delivery in isolated staging; unpublished booking code removes Turnstile and the Resend-only gate. No configuration changed.
 - [ ] Complete 390/1024/1440 UI verification; synthetic session fixture loops in account loading, no real session bypass.
 
 ## Server-side report PDF (approved foundation; snapshots blocked)
