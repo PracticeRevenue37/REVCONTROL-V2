@@ -14,11 +14,11 @@
 - Prepare replacement full SQL/undo after code go: no CRM/applicant/message; corrected retry identity and pending-mail/privilege undo. Apply only after backup confirmation, SQL review, separate SQL go and isolated tests. Old SQL is evidence only.
 
 ## Server report PDF — code after go
-- Existing server pdf-lib/fontkit/bundled BAA/appeal fonts work without another vendor/host. They draw PDF rather than React/CSS: static content can match, but pagination/line breaks differ. No alternative provider proposed.
+- Existing server pdf-lib/fontkit/bundled BAA/appeal fonts work without another vendor/host. Static content can match; line breaks/pagination differ. No alternative provider proposed.
 - Accept identifiers only; verify session/step-up/tenant/plan and publication/correction/withdrawal. Load exact displayed authorized version, never browser numbers/appendices/branding or silent latest substitution. Preserve historical-export prohibition.
 - Shared report model/buildRcmReport plus static-section coverage: headings/figures/scorecard/appendices, wrapping/repeated table headers/continuations/page numbers/§/dashes. Unsupported glyphs fail. Preserve server Free trimming, paid/PHI/masking/Tier1 gates, all Appendix A and recorded-variance top25 Appendix B with note. No recalculation. On demand, no retention; log report/version release before returning bytes, fail closed on audit error.
 - **SQL blocker:** installed appendix RPC checks step-up/PHI but reads current claim/findings, not published snapshots; no explicit Free/publication gates. Version-bound snapshot/export-bundle SQL/undo needs separate review/backup/go/isolated tests. Do not alter engine/math/existing RLS or invent historical snapshots. Renderer may proceed, full production acceptance waits.
-- Sample after go: eligible authorized Summit version, not fictional hearing/held report. Found Nov4 a23b2346 v7 ($22,403.40), not proven latest eligible. Missing snapshot evidence blocks full sample. Inspect every PDF page/text. Test exact saved figures/sections/scorecard, Free exclusion, auth/tenant/step-up/stale/withdrawal, appendix binding/top25/note, Unicode/overflow/page numbering, MIME/download/audit failure.
+- Sample after go: eligible authorized Summit version, not fictional hearing/held report. Found Nov4 a23b2346 v7 ($22,403.40), not proven latest eligible. Missing snapshots block full sample; inspect every page/text. Test exact saved figures/sections/scorecard, Free exclusion, auth/tenant/step-up/stale/withdrawal, appendix binding/top25/note, Unicode/overflow/page numbering, MIME/download/audit failure.
 - Files: registered PDF handler/renderer, existing download controls/model/tests and reviewed SQL. Measure existing server usage; no new vendor.
 
 ## Current pending SQL — UNAPPLIED, obsolete for Sir's new decision
@@ -102,4 +102,4 @@ REVOKE SELECT, UPDATE ON public.call_requests FROM authenticated;
 COMMENT ON TABLE public.call_requests IS 'DEPRECATED: call request intake rolled back; rows retained for audit history';```
 
 ## Approval boundary
-Code awaits go. SQL separately needs backup, reviewed replacement SQL, go and isolated tests. No app code/tests/PDF/sends/SQL/publication performed.
+Code awaits go. SQL separately needs backup, reviewed replacement SQL, go and isolated tests. Nothing executed or published.
