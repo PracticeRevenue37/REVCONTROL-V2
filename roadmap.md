@@ -1,9 +1,9 @@
 # Requested code-only changes
 
-## Vendor upload help (waiting for plan approval)
-- [ ] Draft ModMed, Nextech and athenahealth export help for remittance, claims, A/R aging and optional denials with source/review caveats.
-- [ ] Place matching draft help beside checklist items and reuse Connect my system; preserve upload/readiness rules.
-- [ ] Check synthetic desktop/mobile rendering and save screenshots; no publication.
+## Vendor upload help (approved, completed)
+- [x] Draft three vendors × four export sections with sources/review caveats and Draft, pending review labels.
+- [x] Match guides to checklist rows, share billing-system selector and reuse Connect my system; preserve readiness rules.
+- [x] Four focused tests passed; nine synthetic system/width states and three dialog openings checked; screenshots captured, no publication. Vendor menu validation remains pending external review (docs/UPLOAD_HELP_REVIEW.md).
 
 ## Separate test-project suite (approved preparation)
 - [x] Prepare guarded six-role table/admin-function harness and strict missing-coverage checks.
