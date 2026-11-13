@@ -6273,6 +6273,18 @@ html.dark .auth-shell {
   background: var(--baa-paper);
   color: var(--baa-ink);
 }
+html.dark .workspace-shell .baa-signing .baa-email-card.ui-card,
+html.dark .workspace-shell .baa-signing .baa-agreement-scroll {
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+}
+html.dark .workspace-shell .baa-signing .mt-1 {
+  color: var(--baa-muted);
+}
+html.dark .workspace-shell .baa-signing .ui-secondary {
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+}
 .baa-signing .baa-email-card > .ui-card-body {
   padding: 32px;
 }
