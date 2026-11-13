@@ -22,10 +22,10 @@ This is renderer/handler foundation, not a complete certified report exporter. C
 
 ## Verification
 
-- Full offline Vitest suite: 1,175 passed, 14 skipped, zero failed (171 files), before final formatting-only edits; rerun recorded separately below.
+- Final full offline Vitest suite after formatting: 1,175 passed, 14 skipped, zero failed (171 files; 13:02 UTC).
 - Focused initial suites: 40 passed; new handler suites 11 passed; renderer suite 3 passed including text extraction for $861.02, §/dashes, 7/10, 1/1 and masked account.
 - Focused lint: passed for new form/handlers/renderer/download helper/tests.
-- Harness build: OK after type fixes.
+- Harness build: OK after type fixes, latest 13:02:11 UTC.
 - Browser visual check NOT PASSED: initial preview client cache had no bundle; supervised cache restart recovered it. Synthetic account fixture then loops in loading (/app), preventing form screenshots/submission. No production account or permissions bypass used. 390/1024/1440, screen confirmation and actual download UI remain unverified.
 - Database matrix, daily/concurrency/undo probes, inbox receipt and full Summit PDF acceptance NOT RUN: isolated staging absent, SQL not authorized, version-bound snapshots absent.
 
