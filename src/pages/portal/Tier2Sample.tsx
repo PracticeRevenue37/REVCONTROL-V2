@@ -66,7 +66,9 @@ export default function Tier2Sample() {
   const status = state.data?.run_status;
   useInterval(() => state.reload(true), 4000, status === "running" || status === "awaiting_notes");
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === "visible") void state.reload(true); };
+    const refresh = () => {
+      if (document.visibilityState === "visible") void state.reload(true);
+    };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -160,27 +162,31 @@ export default function Tier2Sample() {
         subtitle="We picked encounters at random, balanced by payer and visit type. Upload the chart note for each one."
         actions={
           <>
-          <Button variant="secondary" onClick={() => state.reload(true)} aria-label="Refresh chart review progress">
-            <RefreshCw className="h-4 w-4" /> Refresh
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              downloadCsv(
-                "tier2-encounter-list.csv",
-                (state.data?.encounters ?? []).map((e) => ({
-                  date_of_service: e.dos,
-                  patient_account: e.account,
-                  provider: e.provider,
-                  codes: e.codes,
-                  note_status: e.note_status,
-                })),
-              )
-            }
-          >
-            <Download className="h-4 w-4" />
-            Download list (CSV)
-          </Button>
+            <Button
+              variant="secondary"
+              onClick={() => state.reload(true)}
+              aria-label="Refresh chart review progress"
+            >
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  "tier2-encounter-list.csv",
+                  (state.data?.encounters ?? []).map((e) => ({
+                    date_of_service: e.dos,
+                    patient_account: e.account,
+                    provider: e.provider,
+                    codes: e.codes,
+                    note_status: e.note_status,
+                  })),
+                )
+              }
+            >
+              <Download className="h-4 w-4" />
+              Download list (CSV)
+            </Button>
           </>
         }
       />
@@ -191,7 +197,12 @@ export default function Tier2Sample() {
           const progress = documentationProgress(encounters);
           return (
             <div className="space-y-6">
-              {!editable && <p role="status">{progress.accepted} reviewed, {progress.failed} failed, {progress.total - progress.reviewed} pending</p>}
+              {!editable && (
+                <p role="status">
+                  {progress.accepted} reviewed, {progress.failed} failed,{" "}
+                  {progress.total - progress.reviewed} pending
+                </p>
+              )}
               {run_status === "running" && (
                 <Alert
                   kind="info"

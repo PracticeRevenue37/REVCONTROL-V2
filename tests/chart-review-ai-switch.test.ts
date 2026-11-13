@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 (globalThis as unknown as { Deno: unknown }).Deno = {
-  env: { get: (k: string) => ({ CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY: "test" })[k as "ANTHROPIC_API_KEY"] },
+  env: {
+    get: (k: string) =>
+      ({ CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY: "test" })[k as "ANTHROPIC_API_KEY"],
+  },
   serve: () => {},
 };
 let reviewTick: typeof import("../src/backend/fns/chart-review.server").reviewTick;
@@ -18,7 +21,11 @@ function fakeDb(pending: number, flag: { enabled: boolean } | null) {
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       Object.assign(chain, {
-        select: () => chain, eq: () => chain, like: () => chain, order: () => chain, update: () => chain,
+        select: () => chain,
+        eq: () => chain,
+        like: () => chain,
+        order: () => chain,
+        update: () => chain,
         limit: async () => ({ data: [] }),
         contains: async () => ({ count: 0, error: null }),
         maybeSingle: async () => ({ data: table === "feature_flags" ? flag : null }),
@@ -51,7 +58,11 @@ describe("chart_review_ai off switch", () => {
     expect(preflight).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(reviews).toHaveLength(1);
-    expect(reviews.every((r) => r.valid === false && (r.result as { error: string }).error === "AI_DISABLED")).toBe(true);
+    expect(
+      reviews.every(
+        (r) => r.valid === false && (r.result as { error: string }).error === "AI_DISABLED",
+      ),
+    ).toBe(true);
     expect(rpcs.filter((x) => x === "create_chart_findings")).toHaveLength(1);
     fetchSpy.mockRestore();
   });
