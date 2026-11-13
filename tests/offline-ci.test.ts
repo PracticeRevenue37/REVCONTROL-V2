@@ -13,7 +13,7 @@ it("runs on every push and pull request without branch or path filters", () => {
 it("runs the full Vitest suite and every existing Bun suite without network access", () => {
   expect(workflow).toContain('sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bunx --no-install vitest run');
   expect(workflow).not.toContain("--exclude");
-  const bunSuites = readdirSync("tests").filter((file) => file.endsWith(".test.ts") && readFileSync(`tests/${file}`, "utf8").includes('from "bun:test"'));
+  const bunSuites = readdirSync("tests").filter((file) => file.endsWith(".test.ts") && /^import .* from ["']bun:test["'];/m.test(readFileSync(`tests/${file}`, "utf8")));
   expect(bunSuites.length).toBe(3);
   for (const file of bunSuites) expect(workflow).toContain(`tests/${file}`);
   expect(workflow).toContain('sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bun test');
