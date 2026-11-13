@@ -220,6 +220,7 @@ export function DashboardWorkspace({
               {accountMenu}
             </div>
           </header>
+          <a className="a11y-skip-link" href="#workspace-main">Skip to main content</a>
           <div className="workspace-content">
             <main
               id="workspace-main"

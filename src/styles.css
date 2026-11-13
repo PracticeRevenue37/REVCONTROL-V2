@@ -23,6 +23,24 @@ html[data-partner-brand] .practice-shell {
   --color-primary-foreground: var(--control-on-icon);
 }
 
+.a11y-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 12px 16px;
+  color: var(--control-ink);
+  background: var(--control-card);
+  border: 2px solid var(--control-ink);
+  transform: translateY(-200%);
+}
+.a11y-skip-link:focus {
+  transform: none;
+}
+:is(a, button, input, textarea, select, [tabindex]) {
+  scroll-margin-block: 110px;
+}
+
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
   --landing-surface: oklch(1 0 0);
@@ -800,7 +818,7 @@ html.dark .landing-closing h2 {
 
 .admin-shell {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--dash-canvas);
   color: var(--dash-ink);
 }
