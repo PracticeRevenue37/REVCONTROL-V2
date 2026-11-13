@@ -12,7 +12,7 @@ DO $$ DECLARE r text; t text; f regprocedure; BEGIN
  FOREACH t IN ARRAY ARRAY['monitoring_dispatch_months','security_session_activity'] LOOP
   IF to_regclass('public.'||t) IS NOT NULL THEN
    IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('public.'||t)) THEN RAISE EXCEPTION 'WORKER_HISTORY_RLS_REQUIRED'; END IF;
-   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   FOREACH r IN ARRAY ARRAY['anon','authenticated','sandbox_exec'] LOOP
     IF has_table_privilege(r,'public.'||t,'SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'WORKER_HISTORY_BROWSER_ACCESS'; END IF;
    END LOOP;
   END IF;
