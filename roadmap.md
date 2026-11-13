@@ -6,7 +6,8 @@
 - [x] Full offline suites: 1,188 Vitest + 6 Bun + 13 Python passed; 19 skipped, 0 failed. Workflow YAML and frozen install verified. GitHub execution/branch protection are not available locally.
 
 ## Six synthetic chart retries and publication marker — 13 November 14:59 UTC
-- [ ] Reset exactly six existing TIMEOUT visits with attempt history preserved; blocked on go after the displayed SQL, per standing database procedure. Observe scheduled execution and stop this request on another timeout.
+- [x] Save guarded reset/undo proposals in docs/reviews/2026-11-13-tier2-retry; no SQL executed. Live claim accepts retained TIMEOUT history; six guards verified read-only.
+- [ ] Execute only after separate go and a controlled first-visit gate: six pending visits otherwise run automatically; undo refuses after any claim/result. Published marker and exact deployment time remain unverified.
 - [x] Add a fixed PHI-free one-visit worker marker; no publication or retry-rule changes.
 - [x] Run focused retry tests: 12 passed; preview build OK. Hosted results wait for the approved reset.
 
