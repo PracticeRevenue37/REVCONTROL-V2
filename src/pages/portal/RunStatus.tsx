@@ -11,6 +11,7 @@ import type { DataQuality } from "@/lib/data-quality";
 import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
 import { checkOverdue } from "@/lib/run-progress";
 import { partialLabel } from "@/lib/run-partial";
+import { documentationProgress } from "@/lib/documentation-progress";
 
 const STALL_MS = 3 * 60 * 1000;
 
@@ -28,15 +29,16 @@ const PARALLEL = 5; // the audit worker runs up to 5 jobs at once
 export default function RunStatus() {
   const { runId } = useParams();
   const state = useAsync(async () => {
+    if (!runId) throw new Error("Audit not found");
     const [r, j, f] = await Promise.all([
-      supabase.from("audit_runs").select("*").eq("id", runId!).single(),
+      supabase.from("audit_runs").select("*").eq("id", runId).single(),
       supabase
         .from("audit_job_runs")
         .select("engine,status,started_at,finished_at,duration_ms,attempts")
-        .eq("run_id", runId!)
+        .eq("run_id", runId)
         .eq("kind", "engine")
         .order("engine"),
-      supabase.rpc("run_opportunity_totals", { p_run: runId! }),
+      supabase.rpc("run_opportunity_totals", { p_run: runId }),
     ]).then(([r, j, f]) => [r, j, f] as const);
     if (r.error) throw r.error;
     let jobs = (j.data ?? []) as Job[];
@@ -45,13 +47,20 @@ export default function RunStatus() {
       const old = await supabase
         .from("engine_jobs")
         .select("engine,status,started_at,finished_at")
-        .eq("run_id", runId!)
+        .eq("run_id", runId)
         .order("engine");
       jobs = (old.data ?? []) as Job[];
+    }
+    let visits: { review_status: string }[] = [];
+    if (r.data.tier === 2) {
+      const sample = await supabase.from("sample_encounters").select("review_status").eq("run_id", runId);
+      if (sample.error) throw sample.error;
+      visits = sample.data ?? [];
     }
     return {
       run: r.data as AuditRun,
       jobs,
+      progress: documentationProgress(visits),
       findings: ((f as { data: unknown }).data ?? []) as {
         engine: string;
         dollar_impact: number | null;
@@ -120,9 +129,15 @@ export default function RunStatus() {
         subtitle={run ? (stalled ? "Waiting to start" : RUN_STATUS_LABEL[run.status]) : undefined}
       />
       <Loadable state={state}>
-        {({ run, jobs, findings }) => (
+        {({ run, jobs, findings, progress }) => (
           <div className="space-y-6">
-            <OpportunityCard jobs={jobs} findings={findings} />
+            {run.tier === 2 ? (
+              <div className="space-y-2" aria-live="polite">
+                <h2 className="text-xl font-semibold">{progress.reviewed} of {progress.total} visits reviewed</h2>
+                {progress.failed > 0 && <p>{progress.failed} AI {progress.failed === 1 ? "review unavailable" : "reviews unavailable"}; coder review required.</p>}
+                <LinkButton to={`/app/audits/${run.id}/sample`} variant="secondary">Open the sample</LinkButton>
+              </div>
+            ) : <OpportunityCard jobs={jobs} findings={findings} />}
             {partialLabel(run.status, jobs) && (
               <p className="text-sm font-medium">{partialLabel(run.status, jobs)}</p>
             )}
@@ -182,7 +197,7 @@ export default function RunStatus() {
                 report is ready.
               </Alert>
             )}
-            {busy && !stalled && !overdue && (
+            {run.tier !== 2 && busy && !stalled && !overdue && (
               <p className="text-sm text-slate-500">
                 About {eta} seconds remaining. You can leave this page; we'll email you when it's
                 ready.
@@ -191,10 +206,10 @@ export default function RunStatus() {
             {(run as { data_quality?: DataQuality | null } | null)?.data_quality && (
               <DataQualityBox
                 dq={(run as unknown as { data_quality: DataQuality }).data_quality}
-                orgId={run!.org_id}
+                orgId={run.org_id}
               />
             )}
-            <Card title="Checks">
+            {run.tier !== 2 && <Card title="Checks">
               <ul className="divide-y divide-slate-100">
                 {jobs.map((j) => (
                   <li
@@ -243,7 +258,7 @@ export default function RunStatus() {
                   </li>
                 )}
               </ul>
-            </Card>
+            </Card>}
           </div>
         )}
       </Loadable>

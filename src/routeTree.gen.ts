@@ -89,7 +89,6 @@ import { Route as AppAuditsIndexRouteImport } from './routes/app.audits.index'
 import { Route as AdminAuditsRunIdReportRouteImport } from './routes/admin.audits.$runId.report'
 import { Route as ApiPublicCronJobRouteImport } from './routes/api/public/cron/$job'
 import { Route as ApiPublicFnNameRouteImport } from './routes/api/public/fn/$name'
-import { Route as ApiPublicJobsMonitoringMonthlyRouteImport } from './routes/api/public/jobs/monitoring-monthly'
 import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$runId.report'
@@ -499,12 +498,6 @@ const ApiPublicFnNameRoute = ApiPublicFnNameRouteImport.update({
   path: '/api/public/fn/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicJobsMonitoringMonthlyRoute =
-  ApiPublicJobsMonitoringMonthlyRouteImport.update({
-    id: '/api/public/jobs/monitoring-monthly',
-    path: '/api/public/jobs/monitoring-monthly',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicV1SplatRoute = ApiPublicV1SplatRouteImport.update({
   id: '/api/public/v1/$',
   path: '/api/public/v1/$',
@@ -616,7 +609,6 @@ export interface FileRoutesByFullPath {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
-  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -701,7 +693,6 @@ export interface FileRoutesByTo {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
-  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -791,7 +782,6 @@ export interface FileRoutesById {
   '/admin/audits/$runId/report': typeof AdminAuditsRunIdReportRoute
   '/api/public/cron/$job': typeof ApiPublicCronJobRoute
   '/api/public/fn/$name': typeof ApiPublicFnNameRoute
-  '/api/public/jobs/monitoring-monthly': typeof ApiPublicJobsMonitoringMonthlyRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/app/audits/$runId/report': typeof AppAuditsRunIdReportRoute
@@ -881,7 +871,6 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
-    | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
     | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
@@ -966,7 +955,6 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
-    | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
     | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
@@ -1055,7 +1043,6 @@ export interface FileRouteTypes {
     | '/admin/audits/$runId/report'
     | '/api/public/cron/$job'
     | '/api/public/fn/$name'
-    | '/api/public/jobs/monitoring-monthly'
     | '/api/public/v1/$'
     | '/api/public/v1/openapi'
     | '/app/audits/$runId/report'
@@ -1082,7 +1069,6 @@ export interface RootRouteChildren {
   ApiPublicTurnstileConfigRoute: typeof ApiPublicTurnstileConfigRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
-  ApiPublicJobsMonitoringMonthlyRoute: typeof ApiPublicJobsMonitoringMonthlyRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
 }
@@ -1649,13 +1635,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFnNameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/jobs/monitoring-monthly': {
-      id: '/api/public/jobs/monitoring-monthly'
-      path: '/api/public/jobs/monitoring-monthly'
-      fullPath: '/api/public/jobs/monitoring-monthly'
-      preLoaderRoute: typeof ApiPublicJobsMonitoringMonthlyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/v1/$': {
       id: '/api/public/v1/$'
       path: '/api/public/v1/$'
@@ -1897,7 +1876,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTurnstileConfigRoute: ApiPublicTurnstileConfigRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
-  ApiPublicJobsMonitoringMonthlyRoute: ApiPublicJobsMonitoringMonthlyRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
 }

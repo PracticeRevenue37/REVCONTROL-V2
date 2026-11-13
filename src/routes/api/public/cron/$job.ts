@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dispatchMonitoring } from "@/lib/monitoring-dispatch";
 
 // Called by the database scheduler (pg_cron + pg_net). The caller must send the
 // scheduler token kept in the database vault; it is checked by cron_token_ok().
@@ -84,7 +85,7 @@ async function leieAdvanceStep(db: any) {
   }
 }
 
-async function handle(request: Request, job: string) {
+export async function handle(request: Request, job: string) {
   const steps = JOBS[job];
   if (!steps) return Response.json({ code: "NOT_FOUND" }, { status: 404 });
   const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -134,8 +135,14 @@ async function handle(request: Request, job: string) {
     });
   }
 
+  const monitoringStarted = Date.now();
+  const monitoring = job === "hourly" ? await dispatchMonitoring(() => db.rpc("monitoring_dispatch_due")) : undefined;
+  if (monitoring) {
+    console.log(JSON.stringify({ cron: "hourly", monitoring }));
+    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/monitoring", duration_ms: Date.now() - monitoringStarted, result: monitoring.status });
+  }
   console.log(JSON.stringify({ cron: job, results }));
-  const allOk = Object.values(results).every((status) => status < 400);
+  const allOk = Object.values(results).every((status) => status < 400) && monitoring?.status !== "failed";
   if (job === "hourly") {
     const started = Date.now();
     const { runAlertChecks } = await import("@/backend/fns/_shared/alerts.server");
@@ -162,7 +169,7 @@ async function handle(request: Request, job: string) {
     await (
       await import("@/backend/fns/_shared/ops-events.server")
     ).recordOp("cron_hourly", allOk, allOk ? undefined : "STEP_FAILED");
-  return Response.json({ job, results });
+  return Response.json({ job, results, ...(monitoring ? { monitoring } : {}) });
 }
 
 export const Route = createFileRoute("/api/public/cron/$job")({
