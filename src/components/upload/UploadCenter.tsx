@@ -16,6 +16,8 @@ import {
   UPLOAD_TYPES,
 } from "@/lib/constants";
 import { PM_GUIDES } from "@/data/pmGuides";
+import { DRAFT_SYSTEMS } from "@/data/uploadHelp";
+import { DraftExportHelp } from "./DraftExportHelp";
 import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import type { FileRow } from "@/types";
 import {
@@ -72,6 +74,14 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [err, setErr] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [connect, setConnect] = useState(false);
+  const [helpSystem, setHelpSystem] = useState<string | null>(null);
+  const practiceSystem = useAsync(async () => {
+    if (!ctx?.org_id) return null;
+    const { data, error } = await supabase.from("organizations").select("pm_system").eq("id", ctx.org_id).single();
+    if (error) throw error;
+    return data?.pm_system as string | null;
+  }, [ctx?.org_id]);
+  const selectedSystem = helpSystem ?? practiceSystem.data ?? "Other";
   const [addProvider, setAddProvider] = useState<{
     npi: string;
     name: string;
@@ -223,6 +233,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         title="Upload checklist"
         subtitle="Items 1-3 are required for the Tier 1 audit; the rest unlock more findings."
       >
+        <div className="mb-3 max-w-sm">
+          <label className="label" htmlFor="checklist-billing-system">Your billing system</label>
+          <Select id="checklist-billing-system" value={selectedSystem} onChange={(e) => setHelpSystem(e.target.value)} options={PM_SYSTEMS} />
+        </div>
         <Loadable state={checklist}>
           {(items) => (
             <ol className="divide-y divide-slate-100">
@@ -233,7 +247,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                   ) : (
                     <Circle className="mt-0.5 h-5 w-5 flex-none text-slate-300" />
                   )}
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <div className="font-medium">
                       {n + 1}. {i.label}{" "}
                       {i.required ? (
@@ -245,6 +259,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <div className="text-xs text-slate-500">
                       {i.period} · unlocks {i.unlocks}
                     </div>
+                    <DraftExportHelp system={selectedSystem} types={i.types} onConnect={() => setConnect(true)} />
                   </div>
                 </li>
               ))}
@@ -255,7 +270,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
 
       <DataQualityPanel key={(files.data ?? []).map((f) => `${f.id}:${f.status}`).join(",")} />
 
-      {!compact && <ExportHelp />}
+      {!compact && !(DRAFT_SYSTEMS as readonly string[]).includes(selectedSystem) && <ExportHelp system={selectedSystem} />}
 
       <Card
         title="Upload files"
@@ -508,28 +523,24 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   );
 }
 
-function ExportHelp() {
+function ExportHelp({ system }: { system: string }) {
   const { ctx } = useAuth();
   const help = useAsync(async () => {
+    if (!ctx?.org_id) return { pm: null, rows: [] };
     const { data: org } = await supabase
       .from("organizations")
       .select("pm_system")
-      .eq("id", ctx!.org_id)
+      .eq("id", ctx.org_id)
       .single();
     const { data } = await supabase.from("help_articles").select("pm_system,report_type,markdown");
     const rows = (data ?? []) as { pm_system: string; report_type: string; markdown: string }[];
     return { pm: org?.pm_system as string | null, rows };
   }, [ctx?.org_id]);
-  const [pick, setPick] = useState<string | null>(null);
-  const sys = pick ?? (help.data?.pm && PM_GUIDES[help.data.pm] ? help.data.pm : "Other");
+  const sys = PM_GUIDES[system] ? system : "Other";
   const guide = PM_GUIDES[sys];
   const custom = (help.data?.rows ?? []).filter((r) => r.pm_system === sys);
   return (
     <Card title="How to export your reports" subtitle={`Step-by-step guide for ${sys}`}>
-      <div className="mb-3 max-w-xs">
-        <label className="label">Your billing system</label>
-        <Select aria-label="Your billing system" value={sys} onChange={(e) => setPick(e.target.value)} options={PM_SYSTEMS} />
-      </div>
       <Loadable state={help}>
         {() => (
           <div className="grid gap-3 md:grid-cols-2">
