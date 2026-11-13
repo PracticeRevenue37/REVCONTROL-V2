@@ -319,6 +319,7 @@ export function chartCallBudget(deadline: number) {
 
 /** Background worker step: one visit only, oldest request first, for up to ~40 s. */
 export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
+  console.log(JSON.stringify({ worker: "chart-review", version: "2026-11-13-one-visit-v1", phase: "tick", visit_limit: 1, ai_timeout_ms: 30_000 }));
   const end = Date.now() + budgetMs;
   const { data: id, error: claimError } = await db.rpc("claim_next_chart_visit");
   if (claimError) throw new Error("REVIEW_CLAIM_FAILED");
