@@ -1,8 +1,8 @@
 # Requested code-only changes
 
 ## Black-box UI on /app — 13 November 14:38 UTC
-- [ ] Inspect uploaded screenshot and current dashboard styling; propose the smallest presentation-only fix and wait for go.
-- [ ] Apply approved fix and verify populated desktop/mobile appearance; no business logic changes.
+- [x] Reproduced action text matching its fill in both themes; approved smallest shared link-colour fix.
+- [x] Excluded styled action links from prose-link colours; six synthetic width/theme checks, focus and keyboard settings navigation pass. No business logic, SQL or publication changes.
 
 ## OIG refresh — read-only, 13 November 14:01 UTC
 - [x] Read-only check at 14:02:40 UTC: no new reload since 13:45 or activation audit; old active version remains 80,583 distinct people. New-click source/business/delta/time unavailable; no refresh/retry invoked.
