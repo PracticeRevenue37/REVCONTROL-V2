@@ -60,3 +60,24 @@ BEGIN
 END $$;
 CREATE TRIGGER call_requests_status_audit BEFORE UPDATE OF status ON public.call_requests FOR EACH ROW EXECUTE FUNCTION public.call_request_status_audit();
 REVOKE ALL ON FUNCTION public.call_request_status_audit() FROM PUBLIC, anon, authenticated;
+
+-- Additive server-only lease for booking email dispatch. No changes to existing email table policies.
+CREATE TABLE public.call_request_email_leases (
+ outbox_id bigint PRIMARY KEY REFERENCES public.email_outbox(id) ON DELETE RESTRICT,
+ claimed_at timestamptz NOT NULL
+);
+GRANT ALL ON public.call_request_email_leases TO service_role;
+ALTER TABLE public.call_request_email_leases ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.call_request_email_claim(p_id bigint) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE v bigint;
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM email_outbox WHERE id=p_id AND template='call_request_team' AND status IN ('pending','failed') AND attempts<3) THEN RETURN false; END IF;
+ INSERT INTO call_request_email_leases(outbox_id,claimed_at) VALUES(p_id,now())
+ ON CONFLICT(outbox_id) DO UPDATE SET claimed_at=excluded.claimed_at
+ WHERE call_request_email_leases.claimed_at < now()-interval '10 minutes'
+ RETURNING outbox_id INTO v;
+ RETURN v IS NOT NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.call_request_email_claim(bigint) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.call_request_email_claim(bigint) TO service_role;

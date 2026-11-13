@@ -6,3 +6,4 @@ REVOKE SELECT ON public.call_requests FROM authenticated;
 REVOKE UPDATE (status, updated_at) ON public.call_requests FROM authenticated;
 COMMENT ON TABLE public.call_requests IS 'DEPRECATED: booking intake stopped; history retained';
 -- Already in-flight/sent emails cannot be recalled. Disable flag and stop worker before undo.
+REVOKE EXECUTE ON FUNCTION public.call_request_email_claim(bigint) FROM service_role;
