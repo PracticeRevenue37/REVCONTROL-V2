@@ -45,6 +45,7 @@ function fakeDb(prior = 0, failure = "") {
         order: () => q,
         limit: async () => ({ data: [] }),
         maybeSingle: async () => ({ data: { enabled: false } }),
+        then: (resolve: (r: { error: null; count: number }) => unknown) => resolve({ error: null, count: 0 }),
         contains: async () => ({
           count:
             prior +
@@ -68,7 +69,6 @@ function fakeDb(prior = 0, failure = "") {
                 : { id: "review" },
           error: table === "ai_reviews" && failure === "save" ? {} : null,
         }),
-        then: (resolve: (r: { error: null }) => unknown) => resolve({ error: null }),
       };
       return q;
     },
@@ -119,5 +119,15 @@ describe("chart visit timeout budget and durable retries", () => {
     await expect(reviewTick(db)).rejects.toThrow("CHART_REVIEW_FAILED");
     expect(updates).toContainEqual({ ai_claimed_at: null });
     expect(rpc.mock.calls.filter(([fn]) => fn === "create_chart_findings")).toHaveLength(0);
+  });
+  it("a successful later attempt saves the accepted result and finalizes once", async () => {
+    const output = { encounter_id: "visit", em_review: null, procedure_review: [], diagnosis_review: [], modifier_review: [], documentation_gaps: [], overall_variance: "match", needs_human_attention: false };
+    vi.mocked(localFetch).mockResolvedValue(Response.json({ content: [{ type: "tool_use", name: "submit_chart_review", input: output }], usage: { input_tokens: 10, output_tokens: 10 } }));
+    const { db, reviews, rpc, updates } = fakeDb(2);
+    await reviewEncounter(db, "visit", prompt, Date.now() + 40_000);
+    expect(localFetch).toHaveBeenCalledTimes(1);
+    expect(reviews[0].valid).toBe(true);
+    expect(rpc.mock.calls.filter(([fn]) => fn === "create_chart_findings")).toHaveLength(1);
+    expect(updates).toHaveLength(0);
   });
 });
