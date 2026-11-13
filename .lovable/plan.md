@@ -14,7 +14,7 @@ No database changes, AI calls, retries, report release or publication. Real uplo
    - Update every appeal count display using the shared formatting path, without changing deadline calculations.
 
 3. **Letter contact details**
-   - Prefill the editable practice address and phone from existing practice-profile fields.
+   - The practice profile has no dedicated mailing address or practice phone fields. Use Fiza's selected existing-contact suggestions: choose a practice location for the address and confirm the account-profile phone before treating it as the practice phone. Both remain editable; never silently choose among multiple locations or mislabel a personal phone as verified practice contact.
    - Reuse existing contact persistence if available. Otherwise remember entered payer mailing addresses in this browser, keyed by practice and exact payer identity, with validation and safe handling when browser storage is unavailable.
    - With no database changes, new browser storage will not synchronize between devices or accounts. Do not store chart, claim or patient details.
    - Avoid adding the payer name or “Appeals Department” again when those lines already appear in the entered address. Preserve template prose and exact-payer validation in letter downloads.
