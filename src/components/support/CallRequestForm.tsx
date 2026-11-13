@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth";
-import { invoke } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
 import { CALL_CONFIRMATION, CALL_TOPICS, validateCallRequest } from "@/lib/call-requests";
 import { Turnstile } from "@/components/Turnstile";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 
 export function CallRequestForm() {
   const { ctx, session } = useAuth();
+  const flag = useAsync(() => rpc<boolean>("feature_enabled", { p_flag: "call_requests", p_org: ctx?.org_id ?? null }), [ctx?.org_id]);
   const [contact, setContact] = useState({
     name: ctx?.full_name ?? "", practice: "", email: session?.user.email ?? "", phone: "",
     day: "", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "free audit review",
@@ -17,7 +19,7 @@ export function CallRequestForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault(); setError(null);
     try {
       const value = validateCallRequest(contact);
@@ -32,6 +34,7 @@ export function CallRequestForm() {
     } finally { setBusy(false); setCaptcha(null); setReset((n) => n + 1); }
   };
   if (done) return <div role="status"><Alert kind="success">{CALL_CONFIRMATION}</Alert></div>;
+  if (flag.data !== true) return <Alert kind="info">{flag.loading ? "Checking call availability…" : "Call requests are not open yet. Please contact our team."}</Alert>;
   return <form onSubmit={submit} className="space-y-4">
     <p className="text-sm text-muted-foreground">Please don't include any patient information.</p>
     <div className="grid gap-4 sm:grid-cols-2">

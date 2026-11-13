@@ -6,6 +6,7 @@ import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
 import { looksLikePatientDetails, PATIENT_DETAILS_WARNING } from "@/lib/phi-hint";
 import { Alert, Badge, Button, Card, Field, Input, Loadable, Textarea } from "@/components/ui";
+import { CallRequestsInbox } from "./CallRequestsInbox";
 
 type Ticket = {
   id: string;
@@ -91,6 +92,7 @@ export function SupportDesk({ staff }: { staff: boolean }) {
   ] as const;
   return (
     <div className="space-y-6">
+      {staff && ctx?.role === "admin" && <CallRequestsInbox />}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {TILES.map(([key, label, Icon, cls]) => (
           <button

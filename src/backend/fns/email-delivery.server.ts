@@ -30,6 +30,7 @@ export type Outgoing = {
   html: string;
   text?: string;
   attachments?: Attachment[];
+  idempotencyKey?: string;
 };
 export type SendResult = { ok: true } | { ok: false; code: string };
 
@@ -121,6 +122,8 @@ export function gmailRaw(m: Outgoing, from: string, reply: string): string {
 
 /** Sends one email. Never returns provider body text (it may echo addresses) — only a fixed code. */
 export async function deliver(m: Outgoing): Promise<SendResult> {
+  // Booking retries require provider-level idempotency; never silently use a non-idempotent provider.
+  if (m.idempotencyKey && emailProvider() !== "resend") return { ok: false, code: "EMAIL_IDEMPOTENCY_UNAVAILABLE" };
   const from = fromAddress();
   if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to))
     return { ok: false, code: "STAGING_SUPPRESSED" };
@@ -170,6 +173,7 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
         headers: {
           Authorization: `Bearer ${env("LOVABLE_API_KEY")}`,
           "X-Connection-Api-Key": env("RESEND_API_KEY") ?? "",
+          ...(m.idempotencyKey ? { "Idempotency-Key": m.idempotencyKey } : {}),
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

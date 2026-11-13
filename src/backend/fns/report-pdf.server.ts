@@ -16,6 +16,8 @@ export function getHandler() {
     if (!parsed.success) return json({ error: "Invalid report request" }, 400);
     const step = await auth.db.rpc("security_require_step_up");
     if (step.error) return json({ error: "Please verify your identity again." }, 403);
+    const flag = await auth.db.rpc("feature_enabled", { p_flag: "server_report_pdf", p_org: auth.ctx.org_id ?? null });
+    if (flag.error || flag.data !== true) return json({ error: "Server PDF is not enabled yet." }, 503);
     // Installation must supply one authorized, immutable version-bound bundle; never fall back to live appendix rows.
     const bundle = await auth.db.rpc("report_pdf_bundle", { p_report: parsed.data.report_id, p_run: parsed.data.run_id, p_version: parsed.data.version });
     if (bundle.error || !bundle.data) return json({ error: "Server PDF is awaiting the reviewed report snapshot setup.", code: "PDF_SNAPSHOT_UNAVAILABLE" }, 503);
