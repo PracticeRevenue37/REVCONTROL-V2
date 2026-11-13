@@ -32,7 +32,10 @@ No database changes, AI calls, retries, report release or publication. Real uplo
 
 6. **Laterality review document**
    - Save a sourced dermatology candidate list and review checklist in `docs`, using official MPFS bilateral indicators where available.
+   - Current MPFS imports retain the multiple-procedure indicator, not the bilateral-surgery indicator. Do not confuse these fields or invent code-level bilateral values. Mark unverified values and use date-matched official CMS sources for the proposal.
+   - Start the review queue with nail/digit candidates 11730, 11732, 11750, 11755 and 11765, plus eyelid candidates 67810 and 67840, each explicitly unapproved pending code/payer-specific evidence.
    - Separate bilateral-payment eligibility from a true RT/LT or other anatomic-modifier requirement. Flag missing indicator data and code/payer/date-specific review needs rather than inventing requirements.
+   - Document that the existing generic check accepts any listed anatomic modifier; it cannot enforce the correct modifier for a particular CPT. The proposal does not change that locked engine behavior.
    - No engine changes, settings changes or activation of the laterality check.
 
 ## Technical scope
