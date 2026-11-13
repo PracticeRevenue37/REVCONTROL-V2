@@ -206,7 +206,10 @@ export async function reviewEncounter(
   if (attempts.error || attempts.count === null || attempts.count === undefined)
     throw new Error("REVIEW_HISTORY_FAILED");
   if (aiOn && attempts.count >= 3) {
-    const exhausted = await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null });
+    const exhausted = await db.rpc("create_chart_findings", {
+      p_encounter: encounterId,
+      p_review: null,
+    });
     if (exhausted.error) throw new Error("REVIEW_FINALIZE_FAILED");
     return;
   }
