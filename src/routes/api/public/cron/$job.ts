@@ -135,10 +135,11 @@ export async function handle(request: Request, job: string) {
     });
   }
 
+  const monitoringStarted = Date.now();
   const monitoring = job === "hourly" ? await dispatchMonitoring(() => db.rpc("monitoring_dispatch_due")) : undefined;
   if (monitoring) {
     console.log(JSON.stringify({ cron: "hourly", monitoring }));
-    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/monitoring", result: monitoring.status });
+    obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/monitoring", duration_ms: Date.now() - monitoringStarted, result: monitoring.status });
   }
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400) && monitoring?.status !== "failed";

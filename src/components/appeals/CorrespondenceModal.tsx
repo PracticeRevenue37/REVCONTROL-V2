@@ -6,10 +6,12 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 
 export function CorrespondenceModal({
+  orgId,
   letters,
   onClose,
   onDownload,
 }: {
+  orgId: string;
   letters: { id: string; payer: string }[];
   onClose: () => void;
   onDownload: (details: Record<string, Correspondence>) => void;
@@ -24,14 +26,14 @@ export function CorrespondenceModal({
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [payers, setPayers] = useState<Record<string, string>>({});
   useEffect(() => {
-    if (!ctx?.org_id || !ctx.user_id) return;
+    if (!orgId || !ctx?.user_id) return;
     let active = true;
     try {
-      const saved = loadPayerAddresses(window.localStorage, ctx.user_id, ctx.org_id);
+      const saved = loadPayerAddresses(window.localStorage, ctx.user_id, orgId);
       if (!touched.current.payers) setPayers(saved);
     } catch { /* Browser storage is optional. */ }
     Promise.all([
-      supabase.from("locations").select("id,name,address1,city,state,zip").eq("org_id", ctx.org_id).order("name"),
+      supabase.from("locations").select("id,name,address1,city,state,zip").eq("org_id", orgId).order("name"),
       supabase.from("profiles").select("phone").eq("id", ctx.user_id).maybeSingle(),
     ]).then(([places, profile]) => {
       if (!active) return;
@@ -43,7 +45,7 @@ export function CorrespondenceModal({
       if (typeof suggested === "string" && !touched.current.phone) setPhone(suggested);
     }).catch(() => { if (active) setNotice("Contact suggestions could not be loaded. Enter the details below."); });
     return () => { active = false; };
-  }, [ctx?.org_id, ctx?.user_id, session?.user.id]);
+  }, [orgId, ctx?.user_id, session?.user.id]);
   const names = [...new Set(letters.map((l) => l.payer))];
   const details = Object.fromEntries(
     letters.map((l) => [
@@ -73,9 +75,9 @@ export function CorrespondenceModal({
             hint={!valid ? "Complete the addresses, phone and letter date" : undefined}
             onClick={() => {
               if (!valid) return;
-              if (ctx?.org_id && ctx.user_id) {
+              if (orgId && ctx?.user_id) {
                 let saved = false;
-                try { saved = savePayerAddresses(window.localStorage, ctx.user_id, ctx.org_id, payers); } catch { /* Download still works. */ }
+                try { saved = savePayerAddresses(window.localStorage, ctx.user_id, orgId, payers); } catch { /* Download still works. */ }
                 if (!saved) {
                   setNotice("Payer addresses could not be remembered in this browser. Download again to continue without saving.");
                   if (notice !== "Payer addresses could not be remembered in this browser. Download again to continue without saving.") return;
@@ -92,13 +94,10 @@ export function CorrespondenceModal({
       <div className="space-y-3">
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {locations.length > 1 && <Field label="Practice location">
-          <Select defaultValue="" onChange={(e) => {
+          <Select defaultValue="" placeholder="Choose a mailing location" options={locations.map((l) => [l.id, l.name || l.address1 || "Practice location"] as [string, string])} onChange={(e) => {
             const place = locations.find((l) => l.id === e.target.value);
             if (place) { touched.current.address = true; setAddress(locationMailingAddress(place)); }
-          }}>
-            <option value="">Choose a mailing location</option>
-            {locations.map((l) => <option key={l.id} value={l.id}>{l.name || l.address1 || "Practice location"}</option>)}
-          </Select>
+          }} />
         </Field>}
         <Field label="Practice mailing address" required>
           <Textarea
@@ -121,7 +120,7 @@ export function CorrespondenceModal({
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
-        <label className="flex items-center gap-2 text-sm"><Checkbox checked={phoneConfirmed} onChange={(e) => setPhoneConfirmed(e.target.checked)} />This is the practice phone number.</label>
+        <Checkbox label="This is the practice phone number." checked={phoneConfirmed} onChange={(e) => setPhoneConfirmed(e.target.checked)} />
         {names.map((name) => (
           <Field key={name} label={`${name} mailing address`} required>
             <Textarea

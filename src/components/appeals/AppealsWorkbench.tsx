@@ -230,6 +230,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         {downloadIds && (
           <CorrespondenceModal
+            orgId={orgId}
             letters={downloadIds.flatMap((id) => {
               const row = rows.find((r) => r.appeal_id === id);
               return row ? [{ id, payer: row.payer }] : [];
