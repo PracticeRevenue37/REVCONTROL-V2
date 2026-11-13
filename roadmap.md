@@ -7,9 +7,9 @@
 - [x] Verify private export metadata and real uploads OFF.
 - [x] Apply and verify exact LEIE count-query replacement (0157); grants unchanged, active list unchanged.
 - [x] Apply monthly dispatcher (0158) and November record; strict grants failed on platform-added sandbox_exec SELECT/INSERT; reviewed undo applied (0159), November record removed, dispatcher disabled.
-- [ ] Apply approved monitoring retry with sandbox_exec revoked; verify owner/service-only access, RLS and November record.
-- [ ] Remove managed monitoring-monthly job 6 after monitoring passes and verify absence.
-- [ ] Recapture session function and apply approved idle SQL with sandbox_exec revoked; verify grants, RLS and unchanged policy expressions.
+- [x] Monitoring retry 0160 applied with sandbox_exec revoked; direct ACL/RLS/November checks pass, strict effective-access check fails on platform-wide roles. Undo 0161 applied and November record removed; dispatcher disabled.
+- [ ] Remove managed monitoring-monthly job 6; blocked by ordered-stop rule after effective-access failure. Job 6 verified unchanged.
+- [ ] Apply approved idle SQL; blocked by ordered-stop rule. Current session definition recaptured unchanged (acc9c906f84260e7a6c2483d283be22f).
 - [x] Record migration numbers, mirrors and checks; no publishing, token rotation, Review queue or held-report changes. See docs/reviews/2026-11-13-leie-monitoring/APPLY_RESULT.md.
 
 ## Booking email (approved code; SQL/delivery blocked)
