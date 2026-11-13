@@ -17,18 +17,21 @@ CREATE TABLE public.call_requests (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+REVOKE ALL ON TABLE public.call_requests FROM PUBLIC, anon, authenticated, sandbox_exec;
 GRANT SELECT, UPDATE (status, updated_at) ON public.call_requests TO authenticated;
 GRANT ALL ON public.call_requests TO service_role;
 ALTER TABLE public.call_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY call_requests_admin_read ON public.call_requests FOR SELECT TO authenticated USING (public.is_admin());
 CREATE POLICY call_requests_admin_status ON public.call_requests FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY security_session_max ON public.call_requests AS RESTRICTIVE FOR ALL TO authenticated USING (public.security_session_valid()) WITH CHECK (public.security_session_valid());
+CREATE POLICY security_session_max ON public.call_requests AS RESTRICTIVE FOR ALL TO authenticated USING ((select public.security_session_valid())) WITH CHECK ((select public.security_session_valid()));
 
 -- Server-only atomic intake: flag + 3/email/UTC-day + row + one team outbox + hash-chained audit entry.
 CREATE FUNCTION public.call_request_submit(p jsonb, p_org uuid, p_user uuid, p_base text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE r call_requests; d jsonb;
 BEGIN
+  -- The service-only caller must verify the session before supplying p_user.
+  IF p_user IS NULL THEN RAISE EXCEPTION 'SIGN_IN_REQUIRED' USING errcode='P0401'; END IF;
   IF NOT public.feature_enabled('call_requests', p_org) THEN RAISE EXCEPTION 'FEATURE_OFF' USING errcode='P0403'; END IF;
   PERFORM pg_advisory_xact_lock(hashtext('call-key:' || (p->>'submission_key')));
   PERFORM pg_advisory_xact_lock(hashtext('call-request:' || lower(p->>'email') || ':' || (now() AT TIME ZONE 'UTC')::date));
@@ -47,7 +50,7 @@ BEGIN
   INSERT INTO audit_log(actor_id,org_id,action,entity,entity_id) VALUES(p_user,p_org,'call_request_created','call_requests',r.id);
   RETURN r.id;
 END $$;
-REVOKE ALL ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) FROM PUBLIC, anon, authenticated, sandbox_exec;
 GRANT EXECUTE ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) TO service_role;
 
 CREATE FUNCTION public.call_request_status_audit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
@@ -59,13 +62,14 @@ BEGIN
   RETURN NEW;
 END $$;
 CREATE TRIGGER call_requests_status_audit BEFORE UPDATE OF status ON public.call_requests FOR EACH ROW EXECUTE FUNCTION public.call_request_status_audit();
-REVOKE ALL ON FUNCTION public.call_request_status_audit() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.call_request_status_audit() FROM PUBLIC, anon, authenticated, sandbox_exec;
 
 -- Additive server-only lease for booking email dispatch. No changes to existing email table policies.
 CREATE TABLE public.call_request_email_leases (
  outbox_id bigint PRIMARY KEY REFERENCES public.email_outbox(id) ON DELETE RESTRICT,
  claimed_at timestamptz NOT NULL
 );
+REVOKE ALL ON TABLE public.call_request_email_leases FROM PUBLIC, anon, authenticated, sandbox_exec;
 GRANT ALL ON public.call_request_email_leases TO service_role;
 ALTER TABLE public.call_request_email_leases ENABLE ROW LEVEL SECURITY;
 CREATE FUNCTION public.call_request_email_claim(p_id bigint) RETURNS boolean
@@ -79,5 +83,5 @@ BEGIN
  RETURNING outbox_id INTO v;
  RETURN v IS NOT NULL;
 END $$;
-REVOKE ALL ON FUNCTION public.call_request_email_claim(bigint) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.call_request_email_claim(bigint) FROM PUBLIC,anon,authenticated,sandbox_exec;
 GRANT EXECUTE ON FUNCTION public.call_request_email_claim(bigint) TO service_role;
