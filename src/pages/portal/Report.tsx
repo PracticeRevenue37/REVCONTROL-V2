@@ -116,7 +116,9 @@ export default function Report() {
       : null;
   })();
   const pdf = useRcmPdf(runId, engPayload);
+  const pdfFlag = useAsync(() => rpc<boolean>("feature_enabled", { p_flag: "server_report_pdf", p_org: ctx?.org_id ?? null }), [ctx?.org_id]);
   const print = async () => {
+    if (pdfFlag.data !== true) return pdf.download();
     const report = state.data?.report;
     if (!report || !runId) return;
     setBusy(true); setErr(null);
@@ -219,7 +221,9 @@ export default function Report() {
             </div>
           ) : report.template === "rcm_ar_audit" ||
             (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
-            <RcmReport report={report.payload as RcmAuditReport} partner={brand.data} />
+            <><RcmReport report={report.payload as RcmAuditReport} partner={brand.data} onBook={() => setBook(true)} onDownload={pdfFlag.data === true ? print : undefined} />
+              {err && <Alert kind="error">{err}</Alert>}
+              <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide><CallRequestForm /></Modal></>
           ) : !((payload: Partial<ReportPayload>) =>
               payload.meta &&
               payload.headline &&
@@ -250,7 +254,7 @@ export default function Report() {
                       <Button
                         variant="secondary"
                         onClick={print}
-                        loading={pdf.busy}
+                        loading={busy || pdf.busy}
                         disabled={historical}
                         hint="PDF is only for the current report version"
                       >

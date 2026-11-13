@@ -97,7 +97,7 @@ function TableBlock({
     </div>
   );
 }
-function Block({ b }: { b: RcmBlock }) {
+function Block({ b, onBook }: { b: RcmBlock; onBook?: () => void }) {
   b = { ...b, value: b.value === undefined ? undefined : reportWording(b.value), detail: b.detail === undefined ? undefined : reportWording(b.detail), extra: b.extra?.map(reportWording) };
   if (b.kind === "columns" || b.kind === "row") return null;
   if (b.kind === "text")
@@ -285,7 +285,7 @@ function Block({ b }: { b: RcmBlock }) {
           )}
           <a href={`mailto:${b.extra?.[1]}`}>{b.extra?.[1]}</a>
           <a href={`https://${b.extra?.[2]}`}>{b.extra?.[2]}</a>
-          {BOOKING_URL && (
+          {onBook ? <Button className="no-print" onClick={onBook}>Book the review call</Button> : BOOKING_URL && (
             <a className="rcm-book no-print" href={BOOKING_URL}>
               Book the review call
             </a>
@@ -308,6 +308,7 @@ function Page({
   category,
   mask,
   brand,
+  onBook,
 }: {
   report: RcmAuditReport;
   page: RcmAuditReport["pages"][number];
@@ -315,6 +316,7 @@ function Page({
   category: string;
   mask: boolean;
   brand?: PartnerBrand | null;
+  onBook?: () => void;
 }) {
   const isApx = page.nav === "Appendix";
   const firstApx = report.pages.findIndex((p) => p.nav === "Appendix") + 1;
@@ -337,7 +339,7 @@ function Page({
           />
         );
       }
-      return <Block key={index} b={b} />;
+      return <Block key={index} b={b} onBook={onBook} />;
     });
   return (
     <article
@@ -414,10 +416,14 @@ export function RcmReport({
   report,
   sample = false,
   partner,
+  onDownload,
+  onBook,
 }: {
   report: RcmAuditReport;
   sample?: boolean;
   partner?: PartnerBrand | null;
+  onDownload?: () => Promise<void>;
+  onBook?: () => void;
 }) {
   const brand = sample ? null : validatedBrand(partner);
   const [section, setSection] = useState("2");
@@ -525,7 +531,7 @@ export function RcmReport({
             <Printer size={16} />
             Print
           </Button>
-          <Button aria-label="Download PDF" title="Download PDF" onClick={print}>
+          <Button aria-label="Download PDF" title="Download PDF" onClick={onDownload ?? print}>
             <Download size={16} />
             Download PDF
           </Button>

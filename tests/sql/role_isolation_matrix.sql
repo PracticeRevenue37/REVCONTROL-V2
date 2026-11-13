@@ -7,6 +7,17 @@
 begin;
 set local search_path = public, extensions;
 
+-- Pending booking intake/dispatch is server-only even when visitors can open the form.
+DO $$ DECLARE r text; f regprocedure; BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+  f:=to_regprocedure('public.call_request_submit(jsonb,uuid,uuid,text)');
+  IF f IS NOT NULL AND has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'CALL_INTAKE_BROWSER_EXECUTE'; END IF;
+  f:=to_regprocedure('public.call_request_email_claim(bigint)');
+  IF f IS NOT NULL AND has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'CALL_EMAIL_BROWSER_EXECUTE'; END IF;
+  IF to_regclass('public.call_request_email_leases') IS NOT NULL AND has_table_privilege(r,'public.call_request_email_leases','SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'CALL_LEASE_BROWSER_ACCESS'; END IF;
+ END LOOP;
+END $$;
+
 -- Proposed consumed upload-opening proofs must never be accessible to browser roles.
 DO $$ DECLARE r text; BEGIN
  IF to_regclass('public.admin_upload_open_proofs') IS NOT NULL THEN
@@ -221,7 +232,7 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
  unnest(array['report_view_receipts','baa_acceptance_details','ai_summary_calls','assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
    'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
    'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
-   'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates',
+   'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates','call_request_email_leases',
    'ref_leie','ref_mpfs','ref_ncci_mue','ref_ncci_ptp','ref_carc_rarc','ref_em_benchmarks','ref_hcpcs','ref_icd10','ref_lcd_codes']) t;
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','call_requests','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
