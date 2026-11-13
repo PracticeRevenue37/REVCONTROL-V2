@@ -6,7 +6,7 @@ import {
   type EventRow,
 } from "@/lib/admin/control-center";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
-import { aiConnectionMessage } from "@/lib/ai-connection";
+import { aiConnectionMessage, aiSummaryTestMessage } from "@/lib/ai-connection";
 import {
   recordedAiMetrics,
   recordedAuditCosts,
@@ -175,10 +175,14 @@ export async function handleAdminControl(req: Request) {
     if (logged.error) return response({ error: "Audit log unavailable; action cancelled" }, 503);
     try {
       if (body.action === "ai_test") {
-        const { aiPreflight } = await import("./chart-review.server");
+        const { aiPreflight, aiSummaryProbe } = await import("./chart-review.server");
         const { activePrompt } = await import("./_shared/ai-models");
         const prompt = await activePrompt(privileged, "narrative");
         const result = await aiPreflight(fetch, prompt?.model ?? null);
+        // Summary format check only after the ping passes, so a bad key costs one call, not two.
+        const summary = result.ok
+          ? await aiSummaryProbe(fetch, prompt?.model ?? null, prompt?.body)
+          : null;
         // Not an ops/preflight-success event: this cannot clear review back-off or health gates.
         const written = await privileged.from("audit_log").insert({
           actor_id: user.user.id,
@@ -190,7 +194,24 @@ export async function handleAdminControl(req: Request) {
             { error: "Test finished but result logging failed. Check the audit log." },
             503,
           );
-        return response({ ...result, message: aiConnectionMessage(result.code) });
+        if (summary) {
+          // Separate prefix: never counted as a narrative outcome or health signal.
+          const sw = await privileged.from("audit_log").insert({
+            actor_id: user.user.id,
+            action: `admin_ai_summary_test:${summary.code}`,
+            entity: "admin_control",
+          });
+          if (sw.error)
+            return response(
+              { error: "Test finished but result logging failed. Check the audit log." },
+              503,
+            );
+        }
+        return response({
+          ...result,
+          message: aiConnectionMessage(result.code),
+          summary: summary && { ...summary, message: aiSummaryTestMessage(summary.code) },
+        });
       }
       if (body.action === "integrity") {
         const checked = await privileged.rpc("verify_audit_integrity");
