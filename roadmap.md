@@ -1,10 +1,12 @@
 # Requested code-only changes
 
-## Separate test-project suite (waiting for plan approval)
-- [ ] Prepare staging-only six-role patient-table/admin-function tests with explicit expected permissions and fail-closed coverage.
-- [ ] Prepare synthetic PRD journeys A/B/C including publication, QA second sign-off, agreement-rate readback, test-only email and no CRM.
-- [ ] Prepare 20-concurrent audit submission, streaming 100,000-line/1 GB split-file generator and real-parser timing records.
-- [ ] Add offline safeguard tests and run instructions; no live access, schema changes or publication.
+## Separate test-project suite (approved preparation)
+- [x] Prepare guarded six-role table/admin-function harness and strict missing-coverage checks.
+- [x] Prepare synthetic PRD A/B/C UI scripts with persisted QA/report readback and outbound evidence requirements.
+- [x] Prepare 20-concurrent submission, streaming 100,000-line/1 GB generator and real-parser timing script.
+- [x] Verify 22 focused offline tests and 3 Python syntax checks; save docs/TEST_PROJECT_RUNBOOK.md. No live access, schema changes or publication.
+- [ ] Complete exhaustive valid per-table/admin-function fixture recipes and changed-value probes; blocked on the isolated staging catalog/fixture setup (legacy generic matrix cannot certify all positives).
+- [ ] Run hosted role/journey/load acceptance and validate selectors, evidence and cleanup; blocked on the separate test copy, genuine accounts, current BAA/QA fixtures, mail/CRM observer and scoped cleanup.
 
 ## WCAG accessibility audit (waiting for plan approval)
 - [ ] Audit every requested public/portal page at 390 and 1440 px with axe, populated synthetic portal fixtures, keyboard/focus and 200% zoom checks.

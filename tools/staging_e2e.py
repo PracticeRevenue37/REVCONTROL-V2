@@ -22,6 +22,8 @@ SERVICE = os.environ.get('STAGING_SERVICE_ROLE_KEY', '')
 RESULTS = []
 
 def guard():
+    from staging_suite_guard import require_staging
+    require_staging()
     if not (APP and BACKEND and SERVICE):
         print('E2E BLOCKED: isolated staging secrets are required; no fallback.'); sys.exit(1)
     if not target_allowed(APP, BACKEND, os.environ.get('STAGING_APP_BACKEND_URL', ''), os.environ.get('STAGING_IS_DISPOSABLE', '')):

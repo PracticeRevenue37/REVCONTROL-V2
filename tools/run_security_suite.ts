@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
 import { writeFileSync, readFileSync } from "node:fs";
-import { assertTestTarget, assertTestApp } from "./test-target";
+import { assertStaging, assertTestTarget, assertTestApp } from "./test-target";
+
+assertStaging();
 
 type Result = { test: string; result: "PASS" | "FAIL" | "BLOCKED"; detail: string };
 const results: Result[] = [];
