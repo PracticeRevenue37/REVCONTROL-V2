@@ -83,6 +83,13 @@ afterEach(() => {
 });
 
 describe("chart visit timeout budget and durable retries", () => {
+  it("three persisted timeouts never cause a fourth AI attempt", async () => {
+    const { db, rpc, reviews } = fakeDb(3);
+    await reviewEncounter(db, "visit", prompt);
+    expect(localFetch).not.toHaveBeenCalled();
+    expect(reviews).toHaveLength(0);
+    expect(rpc.mock.calls.filter(([fn]) => fn === "create_chart_findings")).toHaveLength(1);
+  });
   it("caps AI at 30 seconds with five seconds reserved for saving", () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
