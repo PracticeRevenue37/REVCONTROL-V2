@@ -1,4 +1,5 @@
 import { TestBadge } from "@/components/ui/TestBadge";
+import { partialLabel } from "@/lib/run-partial";
 import { FREE_FEATURES, PLAN_LABEL, planOf, type Plan } from "@/lib/plans";
 import { canRemoveSummitDemo } from "@/lib/summit-demo";
 import { canCancelTier2 } from "@/lib/exclusions";
@@ -471,6 +472,9 @@ export default function OrgDetail() {
                       >
                         {RUN_STATUS_LABEL[r.status]}
                       </Badge>
+                      {partialLabel(r.status, r.engines) && (
+                        <span className="ml-2 text-sm">{partialLabel(r.status, r.engines)}</span>
+                      )}
                       {r.headline_usd ? (
                         <strong className="ml-2 text-emerald-700">{usd(r.headline_usd)}</strong>
                       ) : null}
