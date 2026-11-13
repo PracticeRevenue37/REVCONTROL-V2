@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Vendor upload help (waiting for plan approval)
+- [ ] Draft ModMed, Nextech and athenahealth export help for remittance, claims, A/R aging and optional denials with source/review caveats.
+- [ ] Place matching draft help beside checklist items and reuse Connect my system; preserve upload/readiness rules.
+- [ ] Check synthetic desktop/mobile rendering and save screenshots; no publication.
+
 ## Separate test-project suite (approved preparation)
 - [x] Prepare guarded six-role table/admin-function harness and strict missing-coverage checks.
 - [x] Prepare synthetic PRD A/B/C UI scripts with persisted QA/report readback and outbound evidence requirements.
