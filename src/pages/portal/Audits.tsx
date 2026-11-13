@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { hasFailedCheck } from "@/lib/product-operations";
+import { partialLabel } from "@/lib/run-partial";
 import { RotateCw } from "lucide-react";
 import { useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
@@ -45,12 +46,13 @@ export default function Audits() {
     if (!ids.length) return [];
     const { data, error } = await supabase
       .from("engine_jobs")
-      .select("run_id,status")
+      .select("run_id,engine,status")
       .in("run_id", ids);
     if (error) throw new Error("Check outcomes unavailable.");
-    return (data ?? []).filter((j) => hasFailedCheck([j])).map((j) => j.run_id);
+    return data ?? [];
   }, [runs.data]);
-  const partial = (r: AuditRun) => failures.data?.includes(r.id) === true;
+  const runJobs = (r: AuditRun) => (failures.data ?? []).filter((j) => j.run_id === r.id);
+  const partial = (r: AuditRun) => hasFailedCheck(runJobs(r));
   const restart = async (r: AuditRun) => {
     setBusyId(r.id);
     try {
@@ -121,7 +123,7 @@ export default function Audits() {
                         }
                       >
                         {partial(r)
-                          ? "Partial – a check failed"
+                          ? (partialLabel(r.status, runJobs(r)) ?? "Partial – a check failed")
                           : isStalled(r)
                             ? "Not started"
                             : (RUN_STATUS_LABEL[r.status] ?? r.status)}

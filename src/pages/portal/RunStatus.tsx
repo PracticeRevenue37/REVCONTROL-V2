@@ -10,6 +10,7 @@ import { DataQualityBox } from "@/components/quality/DataQuality";
 import type { DataQuality } from "@/lib/data-quality";
 import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
 import { checkOverdue } from "@/lib/run-progress";
+import { partialLabel } from "@/lib/run-partial";
 
 const STALL_MS = 3 * 60 * 1000;
 
@@ -122,6 +123,9 @@ export default function RunStatus() {
         {({ run, jobs, findings }) => (
           <div className="space-y-6">
             <OpportunityCard jobs={jobs} findings={findings} />
+            {partialLabel(run.status, jobs) && (
+              <p className="text-sm font-medium">{partialLabel(run.status, jobs)}</p>
+            )}
             {run.status === "draft" && run.tier === 1 && (
               <Alert kind="info" title="Your audit is being reviewed by our team">
                 We'll email you shortly.
