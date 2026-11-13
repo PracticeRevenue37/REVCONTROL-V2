@@ -4936,7 +4936,7 @@ html.uh-zoomed .uh-burger {
   color: oklch(0.95 0.008 75) !important;
 }
 .public-shell > header .ui-primary {
-  background: oklch(0.62 0.2 40) !important;
+  background: var(--landing-cta) !important;
   color: oklch(1 0 0) !important;
 }
 .public-shell > header img {
@@ -4955,7 +4955,7 @@ html.dark .public-shell > footer {
   color: oklch(1 0 0) !important;
 }
 .public-shell > footer .ui-primary {
-  background: oklch(0.62 0.2 40) !important;
+  background: var(--landing-cta) !important;
   color: oklch(1 0 0) !important;
 }
 .public-shell > header .theme-selector,
@@ -5141,7 +5141,7 @@ html.dark .public-shell > footer {
   font-size: 13px;
 }
 .auth-form-inner a {
-  color: var(--auth-accent);
+  color: var(--landing-cta);
 }
 .auth-form-inner .label {
   color: var(--auth-ink);
@@ -5226,7 +5226,7 @@ html.dark .auth-shell .auth-form-inner p {
   font-size: 13px;
 }
 html.dark .auth-shell .auth-form-inner a {
-  color: var(--auth-accent);
+  color: var(--landing-cta);
 }
 html.dark .auth-shell .auth-form-inner .label {
   color: var(--auth-ink);
