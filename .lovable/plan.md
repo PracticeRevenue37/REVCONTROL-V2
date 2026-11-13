@@ -7,12 +7,11 @@
 - Isolated staging targets absent. No database/inbox tests run; live is not a substitute.
 
 ## Booking — code after go
-- Native form at existing report booking entry points using current controls/Turnstile and business contact/day/window/timezone/topic fields. No CRM, calendar vendor, applicant email or unrelated homepage change. Omit free-message input/storage; reject unexpected fields/obvious patient identifiers. A business contact name cannot mechanically be guaranteed not to be a patient name.
-- Server/client validation, origin/CAPTCHA and server-resolved identity/practice; existing OFF switch and three requests/email/UTC-day limit. Atomic request + one deduplicated team-email job + fixed hash-chain event. Exactly-once inbox delivery remains limited by provider idempotency.
-- Shared branded email layout/current delivery, booking-only safe contact projection; no message/report/claims/amounts. After durable intake show: “Thanks — we've received your call request. Our team will confirm your preferred time.” Queueing is not delivery; retain visible retryable failures. Restricted Admin support visibility; no widened existing access.
-- Files: validation/shared form, report entry points, registered intake, email templates/dispatch, tests and SQL review/undo/role matrix.
-- Tests: validation/privacy, no CRM/applicant, OFF/CAPTCHA/origin/spoofing refusals, UTC rate/concurrent retry identity/single job, admin access, confirmation/failures/undo, synthetic 390/1024/1440. Real persistence/email evidence waits for isolated staging/allowlisted inbox.
-- After code go prepare replacement complete SQL/undo removing CRM/applicant/message, correcting retry checks and cancelling pending jobs/revoking exact privileges on undo. Apply only after backup confirmation, full replacement SQL review, separate SQL go and isolated tests. Old SQL is evidence, not approved execution.
+- Build native form at existing report entry points with current business-contact/scheduling fields and Turnstile. No CRM/calendar vendor/applicant email/homepage changes; omit free-message input/storage. Server validation, origin/CAPTCHA, verified identity/practice, OFF switch and existing three requests/email/UTC-day limit.
+- Atomically store request, one deduplicated team-email job and fixed hash-chain event. Shared branded template, narrow validated business contact projection; no patient/report/claim/amount/free text. Contact names cannot mechanically be guaranteed not to be patient names. Provider idempotency limits exactly-once inbox guarantees.
+- Confirm on screen only after durable intake: “Thanks — we've received your call request. Our team will confirm your preferred time.” Queueing is not delivery; retain retryable errors and restricted Admin support visibility.
+- Files: form/validation, report entry points, registered intake, email templates/dispatch, tests and SQL/undo/role matrix. Test privacy/no CRM/applicant, CAPTCHA/OFF/spoofing, UTC rates/concurrent identity retries/single job, admin access/errors/confirmation/undo and 390/1024/1440 screens.
+- Prepare replacement full SQL/undo after code go: no CRM/applicant/message; corrected retry identity and pending-mail/privilege undo. Apply only after backup confirmation, SQL review, separate SQL go and isolated tests. Old SQL below is evidence only.
 
 ## Server report PDF — code after go
 - Existing server pdf-lib/fontkit/bundled BAA/appeal fonts are suitable: no new vendor/host. They draw PDF, not React/CSS; content/scorecard/tables can match, but physical pagination/line breaks may differ. No alternative provider proposed.
@@ -104,5 +103,4 @@ REVOKE SELECT, UPDATE ON public.call_requests FROM authenticated;
 COMMENT ON TABLE public.call_requests IS 'DEPRECATED: call request intake rolled back; rows retained for audit history';```
 
 ## Approval boundary
-
-Approve booking code, PDF code, or both explicitly. SQL application is a separate later approval after backup and isolated tests. No app code, new tests, PDF sample, sends, schema writes or publishing were performed in this review; only planning/standing-decision records were updated.
+Code awaits go. SQL separately needs backup, reviewed replacement SQL, go and isolated tests. No app code/tests/PDF/sends/SQL/publication performed.
