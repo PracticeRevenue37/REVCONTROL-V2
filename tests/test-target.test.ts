@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { assertTestTarget, assertTestApp } from "../tools/test-target";
 const separate = {
+  APP_ENV: "staging",
   TEST_SUPABASE_URL: "https://synthetic-test-only.supabase.co",
   TEST_SUPABASE_SERVICE_KEY: "test-sentinel",
   TEST_PROJECT_IS_DISPOSABLE: "1",
 };
 describe("separate test-project safety", () => {
+  it("refuses every non-staging environment before target resolution", () => {
+    for (const APP_ENV of [undefined, "", "development", "production", "Staging"])
+      expect(() => assertTestTarget({ ...separate, APP_ENV })).toThrow("APP_ENV");
+  });
   it("never falls back to production credentials", () =>
     expect(() =>
       assertTestTarget({

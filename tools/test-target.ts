@@ -1,5 +1,6 @@
 /** Standalone test tooling only. Never import into the application. */
 export function assertTestTarget(env: Record<string, string | undefined> = process.env) {
+  assertStaging(env);
   const url = env.TEST_SUPABASE_URL;
   const key = env.TEST_SUPABASE_SERVICE_KEY;
   if (!url || !key)
@@ -24,6 +25,10 @@ export function assertTestTarget(env: Record<string, string | undefined> = proce
   if (env.TEST_PROJECT_IS_DISPOSABLE !== "1")
     throw new Error("BLOCKED: Explicit disposable test-project confirmation is required.");
   return { url: target.origin, key };
+}
+
+export function assertStaging(env: Record<string, string | undefined> = process.env) {
+  if (env.APP_ENV !== "staging") throw new Error("BLOCKED: APP_ENV must be exactly staging.");
 }
 
 export function assertTestApp(env: Record<string, string | undefined> = process.env) {
