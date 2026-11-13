@@ -75,6 +75,10 @@ async function run(f: ReturnType<typeof fixture>) {
   }
 }
 describe("transactional eligibility at dispatch", () => {
+  it("reports an outbox read failure rather than claiming an empty successful dispatch", async () => {
+    await expect(run(fixture("report_ready", { rowError: true }))).rejects.toThrow("EMAIL_OUTBOX_READ_FAILED");
+    expect(provider.deliver).not.toHaveBeenCalled();
+  });
   it("holds welcome without consuming an attempt until confirmation", async () => {
     const f = fixture("welcome");
     await run(f);

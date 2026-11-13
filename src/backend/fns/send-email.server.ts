@@ -79,7 +79,7 @@ async function baaAttachment(
 
 export async function processOutbox(db: SupabaseClient) {
   const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
-  const { data: rows } = await db
+  const { data: rows, error: outboxError } = await db
     .from("email_outbox")
     .select("id,to_email,template,data,attempts,dedupe_key,org_id")
     .in("status", ["pending", "failed"])
@@ -87,6 +87,7 @@ export async function processOutbox(db: SupabaseClient) {
     .or(`send_after.is.null,send_after.lte.${new Date().toISOString()}`)
     .order("id")
     .limit(50);
+  if (outboxError) throw new Error("EMAIL_OUTBOX_READ_FAILED");
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.
