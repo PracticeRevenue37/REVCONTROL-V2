@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { startActivityReporter } from "@/lib/activity-reporter";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { clearThreads } from "./assistant-threads";
@@ -129,6 +130,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [queryClient],
   );
+
+  // Server idle check: report genuine input only (silent until the database function exists).
+  useEffect(() => {
+    if (!session) return;
+    return startActivityReporter({
+      rpc: () => supabase.rpc("security_note_activity" as never),
+      onSignInAgain: (m) => void signOut(m),
+    });
+  }, [session, signOut]);
 
   // idle timeout
   useEffect(() => {

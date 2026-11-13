@@ -213,6 +213,23 @@ export async function resumeRuns(db: SupabaseClient) {
   return out;
 }
 
+/** One PHI-free daily proof line; purging stays held, so purged is always 0. */
+export async function logRetentionDryRun(db: SupabaseClient, due: number) {
+  const counts = { due, held: due, purged: 0 };
+  try {
+    const { error } = await db.from("audit_log").insert({
+      org_id: "00000000-0000-0000-0000-000000000001",
+      actor_id: null,
+      action: "retention_dry_run:" + JSON.stringify(counts),
+      entity: "retention",
+      entity_id: null,
+    });
+    return error ? "RETENTION_DRY_RUN_LOG_FAILED" : "ok";
+  } catch {
+    return "RETENTION_DRY_RUN_LOG_FAILED";
+  }
+}
+
 export async function purge(db: SupabaseClient, orgId: string, reason: string) {
   // shortcut: financial/PHI preservation needs approved SQL and isolated acceptance before resuming purges.
   const logged = await db.from("audit_log").insert({
@@ -354,6 +371,7 @@ async function hourly(db: SupabaseClient) {
   for (const id of (dueOrgs ?? []) as string[]) await purge(db, id, "retention");
   res.retention_purged = 0;
   res.retention_held = (dueOrgs ?? []).length;
+  res.retention_dry_run = await logRetentionDryRun(db, (dueOrgs ?? []).length);
   res.deletions = await processDeletions(db);
   await call("send-email", {});
   return res;
