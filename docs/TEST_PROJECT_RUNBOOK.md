@@ -135,3 +135,12 @@ python3 -m unittest discover -s tests -p staging_suite_guard_test.py
 ```
 
 Full hosted A/B/C, RLS, load and 1 GB generation: **NOT RUN**. Missing independent staging setup, reviewed exhaustive fixture manifest, session/BAA/QA recipes, mail observer and scoped cleanup are blockers, not passes. No SQL migration or new secret in this project is required; test SQL statements are prepared for the separate disposable backend only. Obtain separate approval before any missing schema changes.
+
+### Preparation verification (13 November 2026)
+
+- Focused offline tests: **22 passed, 0 failed** (15 TypeScript + 7 Python).
+- Python syntax checks: **3 passed**. Local preview compilation signal: **build OK**.
+- Full existing test suite: **not run**; no overall suite count claimed.
+- No hosted backend/app call, audit start, AI call, email, CRM call, migration, feature-switch change or publication performed.
+- Files: shared target guard and its tests; `tools/{staging_suite_guard.py,test-project-rls.py,test-project-journeys.py,load-test-rules.ts,load_test.ts,synthetic-load-data.ts,benchmark-claim-parser.ts,playwright_journeys.py,staging_e2e.py,run_security_suite.ts,AGENTS.md}`; `tests/{staging-load-data.test.ts,staging_suite_guard_test.py}`; this runbook and roadmap. Existing application code, policies and engine SQL were not edited.
+- Exhaustive permission fixtures remain incomplete, not certified. The strict runner blocks rather than using missing/invalid positive controls as a pass. A/B/C selectors, staged publication and load behavior remain unverified until isolated execution.
