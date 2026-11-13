@@ -1,5 +1,9 @@
 # Requested code-only changes
 
+## Eight admin alerts (blocked before implementation)
+- [ ] Unify email and Control Center alerts with per-issue UTC-day deduplication; waiting for reviewed SQL approval and isolated database tests.
+- [ ] Replace overlapping emitters, add eight-condition/concurrency/privacy tests and verify both delivery paths; waiting for the SQL foundation.
+
 ## Chart-review correction (approved, completed)
 - [x] Limit each worker tick to one visit with a bounded AI timeout and up to three persisted timeout attempts.
 - [x] Refresh sample progress and show reviewed/failed/pending counts.
