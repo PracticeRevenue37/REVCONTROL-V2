@@ -36,7 +36,8 @@ def validate_manifest(manifest, inventory):
                     or not isinstance(test.get('sql'), str) or not test['sql'].strip().lower().startswith('select ')
                     or set(test.get('expected', {})) != set(PERSONAS)
                     or any(v not in ('allow', 'deny') for v in test['expected'].values())
-                    or not test.get('postcondition_sql') or not test.get('denial_sqlstates')):
+                    or not test.get('postcondition_sql') or not test.get('denial_sqlstates')
+                    or ('P0001' in test['denial_sqlstates'] and not test.get('denial_messages'))):
                 raise ValueError('BLOCKED: reviewed signatures, SELECT calls and expectations required')
     tables = manifest.get('tables', {})
     if not tables:
@@ -77,9 +78,10 @@ CREATE TEMP TABLE reviewed_table(tbl text, persona text, action text, expected t
             if not all(re.fullmatch(r'[A-Z0-9]{5}', s) for s in states):
                 raise ValueError('BLOCKED: reviewed denial SQLSTATE list required')
             denied = ','.join("'error " + s + "'" for s in states)
+            messages = "ARRAY[" + ','.join("'" + m.replace("'","''") + "'" for m in test.get('denial_messages', [])) + "]::text[]"
             sql.append(f"""DO $$ DECLARE p text; r text; e text; BEGIN
  FOREACH p IN ARRAY ARRAY['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'] LOOP
-  r := pg_temp.iso_admin_checked(p, '{statement}', '{postcondition}');
+  r := pg_temp.iso_admin_checked(p, '{statement}', '{postcondition}', {messages});
   e := CASE {cases} ELSE 'deny' END;
   INSERT INTO iso_results VALUES(p,'admin-fn:{signature}','execute',r,e,
    CASE WHEN e='allow' AND r='ok:true' THEN 'pass'
@@ -142,9 +144,14 @@ def main():
     fixture = manifest.get('fixture_sql', '')
     if not isinstance(fixture, str) or not fixture.strip():
         raise ValueError('BLOCKED: current synthetic session/BAA/QA proofs required')
+    # Prohibit psql includes/commands and transaction escapes in operator-supplied SQL.
+    if re.search(r'(?im)^\s*\\|\b(commit|rollback|create\s+policy|alter\s+policy)\b', fixture):
+        raise ValueError('BLOCKED: fixture may not escape rollback or change policies')
+    if source.count('-- Probe helper:') != 1:
+        raise ValueError('BLOCKED: fixture boundary changed')
     source = source.replace('-- Probe helper:', fixture + '\n-- Probe helper:', 1)
     checked_helper = """
-CREATE FUNCTION pg_temp.iso_admin_checked(persona text, statement text, postcondition text)
+CREATE FUNCTION pg_temp.iso_admin_checked(persona text, statement text, postcondition text, denial_messages text[])
  RETURNS text LANGUAGE plpgsql AS $$ DECLARE u record; ok boolean; BEGIN
  SELECT * INTO u FROM iso_p WHERE label=persona;
  BEGIN
@@ -159,6 +166,7 @@ CREATE FUNCTION pg_temp.iso_admin_checked(persona text, statement text, postcond
   RAISE EXCEPTION USING errcode='P0999',message=CASE WHEN ok IS TRUE THEN 'true' ELSE 'false' END;
  EXCEPTION WHEN OTHERS THEN
   IF sqlstate='P0999' THEN RETURN 'ok:'||sqlerrm; END IF;
+  IF sqlstate='P0001' AND NOT (sqlerrm=ANY(denial_messages)) THEN RETURN 'unexpected business refusal'; END IF;
   RETURN 'error '||sqlstate;
  END;
 END $$;

@@ -205,7 +205,7 @@ async def main():
                 await expect(mapping).to_be_visible(timeout=120000)
                 await mapping.click()
                 await page.get_by_label('Report type',exact=True).select_option('charge_detail')
-                fields = ['claim_number','line_no','patient_account','patient_name','dos','rendering_npi','provider_name','payer','pos','cpt','modifiers','units','icd10','charge','created']
+                fields = ['claim_number','line_no','patient_account','patient_name','dos','rendering_npi','provider_name','payer','pos','cpt','modifiers','units','icd10','charge','claim_created']
                 for i,field in enumerate(fields):
                     control = page.get_by_label(f'Map column {i+1}: Synthetic column {i+1}',exact=True)
                     if await control.locator(f'option[value="{field}"]').count():
