@@ -7,7 +7,7 @@ import { deadlinePassed, LETTER_LABELS, type LetterCategory } from "@/lib/appeal
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
 import { CorrespondenceModal } from "./CorrespondenceModal";
-import type { Correspondence } from "@/lib/appeals/correspondence";
+import { appealDaysLeft, type Correspondence } from "@/lib/appeals/correspondence";
 import {
   Alert,
   Badge,
@@ -362,10 +362,10 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 <>
                                   {date(r.appeal_deadline)}
                                   <div className="text-xs">
-                                    {r.days_left! < 0 ? (
+                                    {r.days_left !== null && r.days_left < 0 ? (
                                       <Badge tone="red">Deadline passed</Badge>
                                     ) : (
-                                      `${r.days_left} days left`
+                                      appealDaysLeft(r.days_left)
                                     )}
                                   </div>
                                 </>
@@ -616,10 +616,10 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                   <span className="font-normal">
                     {" "}
                     ·{" "}
-                    {r.days_left! < 0 ? (
+                    {r.days_left !== null && r.days_left < 0 ? (
                       <Badge tone="red">Deadline passed</Badge>
                     ) : (
-                      `${r.days_left} days left`
+                      appealDaysLeft(r.days_left)
                     )}
                   </span>
                 </>
