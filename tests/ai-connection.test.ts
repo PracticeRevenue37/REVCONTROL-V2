@@ -161,7 +161,11 @@ describe("report summary synthetic regression", () => {
         new Response(
           JSON.stringify({
             content: [
-              { type: "text", text: JSON.stringify({ paragraphs: ["$999,999"], next_steps: [] }) },
+              {
+                type: "tool_use",
+                name: "submit_report_summary",
+                input: { paragraphs: ["$999,999"], next_steps: [] },
+              },
             ],
           }),
         ),
