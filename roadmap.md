@@ -1,5 +1,8 @@
 # Requested code-only changes
 
+## OIG refresh — read-only, 13 November 14:01 UTC
+- [x] Read-only check at 14:02:40 UTC: no new reload since 13:45 or activation audit; old active version remains 80,583 distinct people. New-click source/business/delta/time unavailable; no refresh/retry invoked.
+
 ## Approved database sequence — 13 November 2026
 - [x] Verify private export metadata and real uploads OFF.
 - [x] Apply and verify exact LEIE count-query replacement (0157); grants unchanged, active list unchanged.
