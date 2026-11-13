@@ -1,0 +1,105 @@
+# Booking email and server report PDF
+
+## Read-only findings
+- Uploads OFF. No native form/handler: calendar buttons or unavailable notice only; validation, 12 historical tests, OFF switch and SQL exist.
+- Live table/function absent: **no emails now**. Confirmed team inbox: **revlensucontrolbilling@gmail.com**; sender unchanged/unverified.
+- Old SQL queues two emails, retains CRM fields, lacks templates. Do not apply unchanged. Undo leaves queued mail/column privileges; retry identity check incomplete.
+- Staging targets absent; no live test substitute. No sends/publication.
+
+## Booking — code after go
+- Build native form at existing report entry points with current business-contact/scheduling fields and Turnstile. No CRM/calendar vendor/applicant email/homepage changes; omit free-message input/storage. Server validation, origin/CAPTCHA, verified identity/practice, OFF switch and existing three requests/email/UTC-day limit.
+- Atomically store request, one deduplicated team-email job and fixed hash-chain event. Shared branded template, narrow validated business contact projection; no patient/report/claim/amount/free text. Provider idempotency limits exactly-once delivery; contact names cannot prove absence of PHI.
+- Confirm on screen only after durable intake: “Thanks — we've received your call request. Our team will confirm your preferred time.” Queueing is not delivery; retain retryable errors and restricted Admin support visibility.
+- Files: form/validation, report entry points, registered intake, email templates/dispatch, tests and SQL/undo/role matrix. Test privacy/no CRM/applicant, CAPTCHA/OFF/spoofing, UTC rates/concurrent identity retries/single job, admin access/errors/confirmation/undo and 390/1024/1440 screens.
+- Prepare replacement full SQL/undo after code go: no CRM/applicant/message; corrected retry identity and pending-mail/privilege undo. Apply only after backup confirmation, SQL review, separate SQL go and isolated tests. Old SQL is evidence only.
+
+## Server report PDF — code after go
+- Existing server pdf-lib/fontkit/bundled BAA/appeal fonts work without another vendor/host. Static content can match; line breaks/pagination differ. No alternative provider proposed.
+- Accept identifiers only; verify session/step-up/tenant/plan and publication/correction/withdrawal. Load exact displayed authorized version, never browser numbers/appendices/branding or silent latest substitution. Preserve historical-export prohibition.
+- Shared report model/buildRcmReport plus static-section coverage: headings/figures/scorecard/appendices, wrapping/repeated table headers/continuations/page numbers/§/dashes. Unsupported glyphs fail. Preserve server Free trimming, paid/PHI/masking/Tier1 gates, all Appendix A and recorded-variance top25 Appendix B with note. No recalculation. On demand, no retention; log report/version release before returning bytes, fail closed on audit error.
+- **SQL blocker:** installed appendix RPC checks step-up/PHI but reads current claim/findings, not published snapshots; no explicit Free/publication gates. Version-bound snapshot/export-bundle SQL/undo needs separate review/backup/go/isolated tests. Do not alter engine/math/existing RLS or invent historical snapshots. Renderer may proceed, full production acceptance waits.
+- Sample after go: eligible authorized Summit version, not fictional hearing/held report. Found Nov4 a23b2346 v7 ($22,403.40), not proven latest eligible. Missing snapshots block full sample; inspect every page/text. Test exact saved figures/sections/scorecard, Free exclusion, auth/tenant/step-up/stale/withdrawal, appendix binding/top25/note, Unicode/overflow/page numbering, MIME/download/audit failure.
+- Files: registered PDF handler/renderer, existing download controls/model/tests and reviewed SQL. Measure existing server usage; no new vendor.
+
+## Current pending SQL — UNAPPLIED, obsolete for Sir's new decision
+
+```sql
+-- UNAPPLIED. Needs Fiza's separate "SQL go". Feature remains OFF: no call_requests flag row is created.
+CREATE TABLE public.call_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid REFERENCES public.organizations(id) ON DELETE SET NULL,
+  user_id uuid,
+  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+  practice_name text NOT NULL CHECK (length(practice_name) BETWEEN 1 AND 200),
+  email text NOT NULL CHECK (email = lower(email) AND length(email) <= 254),
+  phone text NOT NULL CHECK (length(phone) BETWEEN 7 AND 30),
+  preferred_day date NOT NULL,
+  window_start time NOT NULL,
+  window_end time NOT NULL CHECK (window_end > window_start),
+  timezone text NOT NULL CHECK (length(timezone) BETWEEN 1 AND 100),
+  topic text NOT NULL CHECK (topic IN ('free audit review','pricing','billing services','other')),
+  message text NOT NULL DEFAULT '' CHECK (length(message) <= 500),
+  status text NOT NULL DEFAULT 'New' CHECK (status IN ('New','Contacted','Done')),
+  submission_key text NOT NULL UNIQUE CHECK (length(submission_key) BETWEEN 16 AND 100),
+  crm_status text NOT NULL DEFAULT 'pending' CHECK (crm_status IN ('pending','sent','failed','skipped_test','skipped_nonproduction','not_configured')),
+  crm_record_id text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+GRANT SELECT, UPDATE (status, updated_at) ON public.call_requests TO authenticated;
+GRANT ALL ON public.call_requests TO service_role;
+ALTER TABLE public.call_requests ENABLE ROW LEVEL SECURITY;
+CREATE POLICY call_requests_admin_read ON public.call_requests FOR SELECT TO authenticated USING (public.is_admin());
+CREATE POLICY call_requests_admin_status ON public.call_requests FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY security_session_max ON public.call_requests AS RESTRICTIVE FOR ALL TO authenticated USING (public.security_session_valid()) WITH CHECK (public.security_session_valid());
+
+-- Server-only atomic intake: flag + 3/email/UTC-day + row + team/applicant outbox + hash-chained audit entry.
+CREATE FUNCTION public.call_request_submit(p jsonb, p_org uuid, p_user uuid, p_base text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE r call_requests; d jsonb;
+BEGIN
+  IF NOT public.feature_enabled('call_requests', p_org) THEN RAISE EXCEPTION 'FEATURE_OFF' USING errcode='P0403'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('call-request:' || lower(p->>'email') || ':' || (now() AT TIME ZONE 'UTC')::date));
+  SELECT * INTO r FROM call_requests WHERE submission_key=p->>'submission_key';
+  IF FOUND THEN
+    IF r.email IS DISTINCT FROM lower(p->>'email') OR r.org_id IS DISTINCT FROM p_org OR r.user_id IS DISTINCT FROM p_user THEN RAISE EXCEPTION 'INVALID_RETRY'; END IF;
+    RETURN r.id;
+  END IF;
+  IF (SELECT count(*) FROM call_requests WHERE email=lower(p->>'email') AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') >= 3 THEN RAISE EXCEPTION 'RATE_LIMIT' USING errcode='P0429'; END IF;
+  INSERT INTO call_requests(org_id,user_id,name,practice_name,email,phone,preferred_day,window_start,window_end,timezone,topic,message,submission_key)
+  VALUES(p_org,p_user,p->>'name',p->>'practice',lower(p->>'email'),p->>'phone',(p->>'day')::date,(p->>'start')::time,(p->>'end')::time,p->>'timezone',p->>'topic',coalesce(p->>'message',''),p->>'submission_key')
+  ON CONFLICT(submission_key) DO NOTHING RETURNING * INTO r;
+  IF r.id IS NULL THEN SELECT * INTO r FROM call_requests WHERE submission_key=p->>'submission_key'; RETURN r.id; END IF;
+  d := jsonb_build_object('request_id',r.id,'name',r.name,'practice',r.practice_name,'email',r.email,'phone',r.phone,'day',r.preferred_day,'start',to_char(r.window_start,'HH24:MI'),'end',to_char(r.window_end,'HH24:MI'),'timezone',r.timezone,'topic',r.topic,'admin_url',CASE WHEN p_org IS NULL THEN p_base||'/admin/support?call='||r.id ELSE p_base||'/admin/orgs/'||p_org END);
+  INSERT INTO email_outbox(org_id,to_email,template,data,dedupe_key,status) VALUES
+    (p_org,'revlensucontrolbilling@gmail.com','call_request_team',d,'call-team:'||r.id,'pending'),
+    (p_org,r.email,'call_request_confirmation',d - 'admin_url' - 'phone','call-confirm:'||r.id,'pending');
+  INSERT INTO audit_log(actor_id,org_id,action,entity,entity_id) VALUES(p_user,p_org,'call_request_created','call_requests',r.id);
+  RETURN r.id;
+END $$;
+REVOKE ALL ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) TO service_role;
+
+CREATE FUNCTION public.call_request_status_audit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    NEW.updated_at := now();
+    INSERT INTO audit_log(actor_id,org_id,action,entity,entity_id) VALUES(auth.uid(),NEW.org_id,'call_request_'||lower(NEW.status),'call_requests',NEW.id);
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER call_requests_status_audit BEFORE UPDATE OF status ON public.call_requests FOR EACH ROW EXECUTE FUNCTION public.call_request_status_audit();
+REVOKE ALL ON FUNCTION public.call_request_status_audit() FROM PUBLIC, anon, authenticated;```
+
+## Current undo — UNAPPLIED, incomplete for queued delivery/column privileges
+
+```sql
+-- Undo for CALL_REQUESTS_PROPOSED_2026-11-10.sql. Stops intake and preserves request rows/outbound history.
+-- Sent emails or CRM records cannot be recalled by database rollback.
+REVOKE EXECUTE ON FUNCTION public.call_request_submit(jsonb,uuid,uuid,text) FROM service_role;
+DROP TRIGGER call_requests_status_audit ON public.call_requests;
+REVOKE SELECT, UPDATE ON public.call_requests FROM authenticated;
+COMMENT ON TABLE public.call_requests IS 'DEPRECATED: call request intake rolled back; rows retained for audit history';```
+
+## Approval boundary
+Code awaits go. SQL separately needs backup, reviewed replacement SQL, go and isolated tests. Nothing executed or published.
