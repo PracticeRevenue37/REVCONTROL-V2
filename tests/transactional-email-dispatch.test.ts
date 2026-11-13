@@ -18,6 +18,7 @@ function fixture(
     count?: number | null;
     fileError?: boolean;
     rowError?: boolean;
+    claimed?: boolean;
   } = {},
 ) {
   const update = vi.fn(async () => ({ error: null }));
@@ -27,12 +28,12 @@ function fixture(
     org_id: "synthetic-org",
     template,
     attempts: 0,
-    data: {},
+    data: template === "call_request_team" ? { name: "Synthetic Caller", practice: "Synthetic Practice", email: "caller@example.test", phone: "+1 202 555 0123", day: "2099-12-01", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "pricing" } : {},
     to_email: "synthetic@example.test",
-    dedupe_key: "welcome:11111111-1111-4111-8111-111111111111",
+    dedupe_key: template === "call_request_team" ? "call-team:synthetic" : "welcome:11111111-1111-4111-8111-111111111111",
   };
   const db = {
-    rpc: async () => ({ data: null }),
+    rpc: async () => ({ data: options.claimed ?? null }),
     auth: {
       admin: {
         getUserById: vi.fn(async () => ({
@@ -75,6 +76,22 @@ async function run(f: ReturnType<typeof fixture>) {
   }
 }
 describe("transactional eligibility at dispatch", () => {
+  it("booking passes its stable outbox key to the shared delivery path", async () => {
+    expect((await run(fixture("call_request_team", { claimed: true }))).sent).toBe(1);
+    expect(provider.deliver).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "call-team:synthetic" }));
+  });
+  it("booking does not send without its atomic lease", async () => {
+    await run(fixture("call_request_team", { claimed: false }));
+    expect(provider.deliver).not.toHaveBeenCalled();
+  });
+  it("uncertain booking delivery remains retryable with the same outbox key", async () => {
+    provider.deliver.mockResolvedValueOnce({ ok: false, code: "PROVIDER_UNAVAILABLE" });
+    const f = fixture("call_request_team", { claimed: true });
+    expect((await run(f)).failed).toBe(1);
+    expect(f.update).toHaveBeenCalledWith({ status: "failed", attempts: 1, error: "PROVIDER_UNAVAILABLE" });
+    expect((await run(f)).sent).toBe(1);
+    expect(provider.deliver.mock.calls.map(([mail]) => mail.idempotencyKey)).toEqual(["call-team:synthetic", "call-team:synthetic"]);
+  });
   it("reports an outbox read failure rather than claiming an empty successful dispatch", async () => {
     await expect(run(fixture("report_ready", { rowError: true }))).rejects.toThrow(
       "EMAIL_OUTBOX_READ_FAILED",
