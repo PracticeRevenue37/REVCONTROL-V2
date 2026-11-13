@@ -5616,6 +5616,24 @@ export type Database = {
         }
         Relationships: []
       }
+      security_session_activity: {
+        Row: {
+          last_active_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          last_active_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          last_active_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       security_session_proofs: {
         Row: {
           session_id: string
@@ -7446,6 +7464,7 @@ export type Database = {
         Returns: Json
       }
       security_login_wait: { Args: { p_failures: number }; Returns: number }
+      security_note_activity: { Args: never; Returns: undefined }
       security_require_step_up: { Args: never; Returns: undefined }
       security_revoke_all_sessions: { Args: never; Returns: undefined }
       security_revoke_other_sessions: { Args: never; Returns: undefined }
