@@ -5252,6 +5252,9 @@ html.dark .auth-shell .auth-form-inner .ui-ghost {
 html.dark .revlens-home .uh-cream :is(h1, h2, h3, a:not(.ui-control)) {
   color: var(--uh-ink);
 }
+html.dark .revlens-home .uh-cream .ui-card h2 {
+  color: var(--control-ink);
+}
 html.dark .auth-shell .auth-form-inner .label {
   color: var(--auth-ink);
   font-size: 13px;

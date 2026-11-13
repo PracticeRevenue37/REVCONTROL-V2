@@ -29,14 +29,18 @@ export function Field({
         {label}
         {required && <span className="text-foreground"> *</span>}
       </span>
-      {React.Children.map(children, (child) =>
-        React.isValidElement<Record<string, unknown>>(child) && child.type === Select
-          ? React.cloneElement(child, { "aria-labelledby": labelId })
-          : child,
-      )}
-      {hint && !error && <span className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
+      {React.Children.map(children, (child) => {
+        if (!React.isValidElement<Record<string, unknown>>(child)) return child;
+        if (![Select, Input, Textarea, PasswordInput].includes(child.type as typeof Select)) return child;
+        return React.cloneElement(child, {
+          ...(child.type === Select ? { "aria-labelledby": labelId } : {}),
+          "aria-invalid": error ? true : child.props["aria-invalid"],
+          "aria-describedby": error || hint ? `${labelId}-detail` : child.props["aria-describedby"],
+        });
+      })}
+      {hint && !error && <span id={`${labelId}-detail`} className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
       {error && (
-        <span className="ui-error mt-1 block text-sm" role="alert">
+        <span id={`${labelId}-detail`} className="ui-error mt-1 block text-sm" role="alert">
           {error}
         </span>
       )}
