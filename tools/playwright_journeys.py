@@ -12,6 +12,8 @@ ARTIFACTS = Path('/tmp/browser/test-project-e2e')
 AXE = ROOT / 'node_modules/axe-core/axe.min.js'
 
 def preflight():
+    from staging_suite_guard import require_staging
+    require_staging()
     if os.environ.get('TEST_TARGET_GUARD_PASSED') != '1':
         raise RuntimeError('Use the guarded runner')
     app = os.environ['TEST_APP_URL'].rstrip('/')
