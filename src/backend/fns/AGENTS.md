@@ -1,4 +1,6 @@
 # Backend functions rules
+- Booking intake uses a single transactional request/team-email job with CAPTCHA and verified identity; booking mail requires an atomic claim and provider idempotency. Why: retries must not create CRM/applicant messages or duplicate sends.
+- Report PDFs draw with existing bundled Unicode fonts and require an authorized version-bound export bundle, never live appendix fallback. Why: same-host generation must preserve publication/privacy evidence.
 - Transactional dispatch holds welcome until verified email confirmation and rechecks uploads before reminders; reminder milestones use stable existing outbox dedupe keys and fail closed on read errors. Why: queued mail must not send before eligibility or after a user uploads.
 - Chart worker ticks claim one visit; persisted TIMEOUT reviews count toward three visit attempts, released for later ticks until terminal fallback, with a chart-only 30-second cap and five-second saving reserve. Why: visits must not inherit another visit's spent budget and timeout retries must survive invocations without changing summary transport.
 - Retention proof uses the existing audit-log UTC-day lookup before insertion, returning a fixed failure code on lookup/write failure; purges remain held. Why: hourly maintenance must not repeat daily proof, and failed proof must remain retryable without new schema.

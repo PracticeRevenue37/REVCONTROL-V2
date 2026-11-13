@@ -16,17 +16,14 @@ const input = {
   end: "10:00",
   timezone: "Asia/Karachi",
   topic: "pricing",
-  message: "",
 };
 describe("call request rules", () => {
   it("requires each contact and scheduling field", () => {
     for (const key of ["name", "practice", "email", "phone", "day", "start", "end", "timezone"])
       expect(callRequestSchema.safeParse({ ...input, [key]: "" }).success).toBe(false);
   });
-  it("accepts 500 message characters", () =>
-    expect(callRequestSchema.safeParse({ ...input, message: "x".repeat(500) }).success).toBe(true));
-  it("rejects 501 message characters", () =>
-    expect(callRequestSchema.safeParse({ ...input, message: "x".repeat(501) }).success).toBe(
+  it("rejects free messages", () =>
+    expect(callRequestSchema.safeParse({ ...input, message: "Private chart text" }).success).toBe(
       false,
     ));
   it("normalizes email", () =>
@@ -41,15 +38,25 @@ describe("call request rules", () => {
     expect(() => validateCallRequest(input, new Date("2026-11-12T10:00:00Z"))).toThrow());
   it("rejects obvious patient identifiers", () =>
     expect(
-      callRequestSchema.safeParse({ ...input, message: "Patient name: Jane Doe DOB 01/01/1980" })
+      callRequestSchema.safeParse({ ...input, name: "Patient name: Jane Doe DOB 01/01/1980" })
         .success,
     ).toBe(false));
   it("rejects spoofed organization fields", () =>
     expect(callRequestSchema.safeParse({ ...input, org_id: "spoof" }).success).toBe(false));
   it("never forwards the message", () => {
-    const v = callRequestSchema.parse({ ...input, message: "Private admin-only message" });
+    const v = callRequestSchema.parse(input);
     expect(callContactDetails(v)).not.toHaveProperty("message");
-    expect(JSON.stringify(callContactDetails(v))).not.toContain(v.message);
+    expect(Object.keys(callContactDetails(v))).toEqual([
+      "name",
+      "practice",
+      "email",
+      "phone",
+      "day",
+      "start",
+      "end",
+      "timezone",
+      "topic",
+    ]);
   });
   it("links a guest request to support, never to a guessed practice", () =>
     expect(

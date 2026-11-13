@@ -1,0 +1,79 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const m = vi.hoisted(() => ({ auth: vi.fn(), rpc: vi.fn(), render: vi.fn() }));
+vi.mock("@/backend/fns/_shared/security.server", () => ({ authenticatedSecurity: m.auth }));
+vi.mock("@/backend/fns/report-pdf-renderer.server", () => ({ renderReportPdf: m.render }));
+import { getHandler } from "@/backend/fns/report-pdf.server";
+const ids = {
+  report_id: "00000000-0000-4000-8000-000000000001",
+  run_id: "00000000-0000-4000-8000-000000000002",
+  version: 7,
+};
+const req = (data: unknown = ids) =>
+  new Request("https://example.test/api/public/fn/report-pdf", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.auth.mockResolvedValue({ db: { rpc: m.rpc }, ctx: { org_id: "verified-org" } });
+  m.rpc.mockImplementation(async (name: string) => ({
+    data:
+      name === "feature_enabled"
+        ? true
+        : name === "report_pdf_bundle"
+          ? { report_id: ids.report_id, version: 7, report: { template: "rcm_ar_audit" } }
+          : null,
+    error: null,
+  }));
+  m.render.mockResolvedValue(new TextEncoder().encode("%PDF-synthetic"));
+});
+it("requires a verified session", async () => {
+  m.auth.mockResolvedValue(null);
+  expect((await getHandler()(req())).status).toBe(401);
+  expect(m.render).not.toHaveBeenCalled();
+});
+it("rejects browser figures", async () => {
+  expect((await getHandler()(req({ ...ids, headline: 123 }))).status).toBe(400);
+  expect(m.render).not.toHaveBeenCalled();
+});
+it("requires exactly the requested immutable version", async () => {
+  m.rpc.mockImplementation(async (name: string) => ({
+    data:
+      name === "feature_enabled"
+        ? true
+        : name === "report_pdf_bundle"
+          ? { report_id: ids.report_id, version: 8, report: { template: "rcm_ar_audit" } }
+          : null,
+  }));
+  expect((await getHandler()(req())).status).toBe(409);
+  expect(m.render).not.toHaveBeenCalled();
+});
+it("never falls back to current appendices when the bundle is missing", async () => {
+  m.rpc.mockImplementation(async (name: string) => ({
+    data: name === "feature_enabled" ? true : null,
+    error: name === "report_pdf_bundle" ? {} : null,
+  }));
+  expect((await getHandler()(req())).status).toBe(503);
+  expect(m.render).not.toHaveBeenCalled();
+  expect(m.rpc.mock.calls.some(([name]) => name === "report_appeal_list")).toBe(false);
+});
+it("logs exact report release before returning PDF bytes", async () => {
+  const r = await getHandler()(req());
+  expect(r.headers.get("Content-Type")).toBe("application/pdf");
+  expect(m.rpc).toHaveBeenCalledWith(
+    "log_event",
+    expect.objectContaining({ p_entity: "reports", p_entity_id: ids.report_id }),
+  );
+});
+it("blocks PDF release on log failure", async () => {
+  m.rpc.mockImplementation(async (name: string) => ({
+    data:
+      name === "feature_enabled"
+        ? true
+        : name === "report_pdf_bundle"
+          ? { report_id: ids.report_id, version: 7, report: { template: "rcm_ar_audit" } }
+          : null,
+    error: name === "log_event" ? {} : null,
+  }));
+  expect((await getHandler()(req())).status).toBe(503);
+});

@@ -1,15 +1,17 @@
 # Requested code-only changes
 
-## Booking email (read-only review, then approval)
-- [ ] Review current form, pending SQL/undo and team recipient; preserve booking without Zoho/CRM.
-- [ ] Present code/test plan and wait for go; SQL additionally requires backup confirmation and isolated test evidence.
-- [ ] After approval, send one business-contact-only team email per submission and show confirmation; add synthetic tests, do not publish.
+## Booking email (approved code; SQL/delivery blocked)
+- [x] Reviewed absent live form foundation and old SQL/undo; confirmed team inbox; plan approved.
+- [x] Native report form, safe team-only template, confirmation, admin list, atomic-claim dispatch and synthetic tests prepared; no CRM/applicant message.
+- [ ] Apply replacement SQL/undo and verify persisted intake/concurrent rates/delivery; blocked on backup, separate SQL go and isolated staging. Current provider must support booking idempotency (Resend only); no configuration changed.
+- [ ] Complete 390/1024/1440 UI verification; synthetic session fixture loops in account loading, no real session bypass.
 
-## Server-side report PDF (plan first)
-- [ ] Review existing BAA/appeal server PDF approach and published report authorization, trimming and appendices.
-- [ ] Present plan using the existing host/library; explain reproduction limitations before proposing alternatives; wait for go.
-- [ ] After approval, generate on demand from server-loaded published version, log downloads, preserve Free/appendix rules and top-25 Appendix B note.
-- [ ] Verify numbers/headings/scorecard/appendices, Unicode punctuation and page numbers; provide Summit synthetic sample and tests without publishing.
+## Server-side report PDF (approved foundation; snapshots blocked)
+- [x] Existing host/fonts/PDF drawing feasibility reviewed; plan approved, no alternative vendor.
+- [x] On-demand registered handler, identifier-only input, fail-closed version-bundle dependency/logging, renderer and OFF switch prepared; old Print stays while OFF.
+- [x] Offline synthetic PDF text tests verify recorded values, Unicode, score and page numbers; handler tests verify request identity/version/logging refusals.
+- [ ] Complete version-bound snapshot/export bundle SQL/undo and role/Free/publication tests; blocked on reviewed snapshot design and isolated database. Do not read live appendix fallback.
+- [ ] Full web-section/branding/layout parity and full Summit PDF sample; blocked on immutable appendix evidence and eligible published-version selection. No sample was fabricated.
 
 ## Transactional email coverage (approved code completed)
 - [x] Six families exist; installed triggers and selection transaction reviewed read-only, privacy and timing code corrected.

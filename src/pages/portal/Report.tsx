@@ -7,7 +7,8 @@ import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
-import { BOOKING_URL } from "@/lib/constants";
+import { CallRequestForm } from "@/components/support/CallRequestForm";
+import { downloadServerReport } from "@/lib/report-pdf-download";
 import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
@@ -32,7 +33,7 @@ type ReportRow = {
 
 export default function Report() {
   const { runId } = useParams();
-  const { ctx, session } = useAuth();
+  const { ctx } = useAuth();
   const nav = useNavigate();
   const [selectedVersion, setSelectedVersion] = useState("");
   const loggedView = useRef<string | null>(null);
@@ -115,7 +116,25 @@ export default function Report() {
       : null;
   })();
   const pdf = useRcmPdf(runId, engPayload);
-  const print = pdf.download;
+  const pdfFlag = useAsync(
+    () =>
+      rpc<boolean>("feature_enabled", { p_flag: "server_report_pdf", p_org: ctx?.org_id ?? null }),
+    [ctx?.org_id],
+  );
+  const print = async () => {
+    if (pdfFlag.data !== true) return pdf.download();
+    const report = state.data?.report;
+    if (!report || !runId) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await downloadServerReport({ report_id: report.id, run_id: runId, version: report.version });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not prepare the PDF.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const appeal = async (kind: "underpayments" | "denials") => {
     try {
       const rows = await rpc<Record<string, unknown>[]>("report_appeal_list", {
@@ -152,9 +171,6 @@ export default function Report() {
       setBusy(false);
     }
   };
-  const bookingSrc = BOOKING_URL
-    ? `${BOOKING_URL}${BOOKING_URL.includes("?") ? "&" : "?"}name=${encodeURIComponent(ctx?.full_name ?? "")}&email=${encodeURIComponent(session?.user.email ?? "")}`
-    : "";
 
   if (state.error === "Report not found")
     return (
@@ -214,7 +230,18 @@ export default function Report() {
             </div>
           ) : report.template === "rcm_ar_audit" ||
             (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
-            <RcmReport report={report.payload as RcmAuditReport} partner={brand.data} />
+            <>
+              <RcmReport
+                report={report.payload as RcmAuditReport}
+                partner={brand.data}
+                onBook={() => setBook(true)}
+                onDownload={pdfFlag.data === true ? print : undefined}
+              />
+              {err && <Alert kind="error">{err}</Alert>}
+              <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide>
+                <CallRequestForm />
+              </Modal>
+            </>
           ) : !((payload: Partial<ReportPayload>) =>
               payload.meta &&
               payload.headline &&
@@ -245,7 +272,7 @@ export default function Report() {
                       <Button
                         variant="secondary"
                         onClick={print}
-                        loading={pdf.busy}
+                        loading={busy || pdf.busy}
                         disabled={historical}
                         hint="PDF is only for the current report version"
                       >
@@ -324,18 +351,7 @@ export default function Report() {
                   }
                 />
                 <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide>
-                  {bookingSrc ? (
-                    <iframe
-                      title="Booking"
-                      src={bookingSrc}
-                      className="h-[640px] w-full rounded-md border border-slate-200"
-                    />
-                  ) : (
-                    <Alert kind="info">
-                      The booking calendar is not configured yet (VITE_BOOKING_URL). Please email us
-                      and we'll set up a time.
-                    </Alert>
-                  )}
+                  <CallRequestForm />
                 </Modal>
               </div>
             </div>

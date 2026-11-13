@@ -34,6 +34,7 @@ export function render(
 ): { subject: string; html: string; text: string } {
   // Only whitelisted, non-PHI fields reach the templates.
   const d = t.data ?? {};
+  if (t.template === "call_request_team") return renderEmail(t.template, d, base, brand);
   const pick = {
     practice: d.practice,
     role: d.role,
@@ -157,11 +158,25 @@ export async function processOutbox(db: SupabaseClient) {
       }
       brand = validatedBrand(resolved.data);
     }
-    const { subject, html, text } = render(
-      row,
-      brand?.custom_domain ? `https://${brand.custom_domain}` : base,
-      brand,
-    );
+    if (row.template === "call_request_team") {
+      const claimed = await db.rpc("call_request_email_claim", { p_id: row.id });
+      if (claimed.error || claimed.data !== true) {
+        out.failed++;
+        continue;
+      }
+    }
+    let mail: ReturnType<typeof render>;
+    try {
+      mail = render(row, brand?.custom_domain ? `https://${brand.custom_domain}` : base, brand);
+    } catch {
+      await db
+        .from("email_outbox")
+        .update({ status: "failed", attempts: row.attempts + 1, error: "EMAIL_FIELDS_INVALID" })
+        .eq("id", row.id);
+      out.failed++;
+      continue;
+    }
+    const { subject, html, text } = mail;
     let attachments;
     if (row.template === "baa_signed") {
       try {
@@ -198,6 +213,9 @@ export async function processOutbox(db: SupabaseClient) {
       subject,
       html,
       text,
+      ...(row.template === "call_request_team"
+        ? { idempotencyKey: row.dedupe_key ?? `call-team:${row.id}` }
+        : {}),
       ...(attachments ? { attachments } : {}),
     });
 
