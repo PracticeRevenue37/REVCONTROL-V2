@@ -10,6 +10,7 @@ import tempfile
 from staging_suite_guard import database_target, require_staging
 
 ROOT = Path(__file__).resolve().parent.parent
+PERSONAS = ('owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon')
 
 
 def admin_inventory():
@@ -33,12 +34,22 @@ def validate_manifest(manifest, inventory):
         for test in tests:
             if (not isinstance(test.get('signature'), str) or not test['signature'].startswith(name + '(')
                     or not isinstance(test.get('sql'), str) or not test['sql'].strip().lower().startswith('select ')
-                    or test.get('admin_expect') not in ('allow', 'deny')):
+                    or set(test.get('expected', {})) != set(PERSONAS)
+                    or any(v not in ('allow', 'deny') for v in test['expected'].values())):
                 raise ValueError('BLOCKED: reviewed signatures, SELECT calls and expectations required')
+    tables = manifest.get('tables', {})
+    if not tables:
+        raise ValueError('BLOCKED: explicit table/action expectations required')
+    for name, expectations in tables.items():
+        if not re.fullmatch(r'[a-z][a-z0-9_]*', name) or set(expectations) != set(PERSONAS):
+            raise ValueError('BLOCKED: all personas required for every table')
+        for actions in expectations.values():
+            if set(actions) != {'select','insert','update','delete'} or any(v not in ('allow','deny') for v in actions.values()):
+                raise ValueError('BLOCKED: every table action needs a reviewed expectation')
     return calls
 
 
-def extra_sql(calls):
+def extra_sql(calls, tables):
     sql = ["""
 -- The backend staging marker is checked again inside the same transaction before probes.
 DO $$ BEGIN
@@ -46,25 +57,37 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'STAGING_MARKER_REQUIRED'; END IF;
 END $$;
 CREATE TEMP TABLE tested_admin(signature text primary key);
+CREATE TEMP TABLE reviewed_table(tbl text, persona text, action text, expected text, PRIMARY KEY(tbl,persona,action));
 """]
+    for table, expectations in tables.items():
+        for persona, actions in expectations.items():
+            for action, expected in actions.items():
+                sql.append(f"INSERT INTO reviewed_table VALUES('{table}','{persona}','{action}','{expected}');")
     for name, tests in calls.items():
         for test in tests:
             signature = test['signature'].replace("'", "''")
             statement = test['sql'].replace("'", "''")
             # Positive admin call and all five unauthorized roles use identical valid arguments.
             sql.append(f"INSERT INTO tested_admin VALUES ('{signature}');")
+            cases = ' '.join(f"WHEN p='{p}' THEN '{test['expected'][p]}'" for p in PERSONAS)
             sql.append(f"""DO $$ DECLARE p text; r text; e text; BEGIN
  FOREACH p IN ARRAY ARRAY['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'] LOOP
   r := pg_temp.iso_value(p, '{statement}');
-  e := CASE WHEN p='admin' AND '{test['admin_expect']}'='allow' THEN 'allowed' ELSE 'none' END;
+  e := CASE {cases} ELSE 'deny' END;
   INSERT INTO iso_results VALUES(p,'admin-fn:{signature}','execute',r,e,
-   CASE WHEN e='allowed' AND r LIKE 'ok:%' THEN 'pass'
-        WHEN e='none' AND r='error 42501' THEN 'pass'
+   CASE WHEN e='allow' AND r LIKE 'ok:%' THEN 'pass'
+        WHEN e='deny' AND r='error 42501' THEN 'pass'
         ELSE 'FAIL' END);
  END LOOP;
 END $$;""")
     sql.append("""
 DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_tables t WHERE t.schemaname='public'
+  AND NOT EXISTS (SELECT 1 FROM reviewed_table r WHERE r.tbl=t.tablename))
+ THEN RAISE EXCEPTION 'TABLE_EXPECTATION_COVERAGE_MISSING'; END IF;
+ IF EXISTS (SELECT 1 FROM reviewed_table t WHERE NOT EXISTS
+  (SELECT 1 FROM iso_results r WHERE r.object=t.tbl AND r.persona=t.persona AND r.action=t.action))
+ THEN RAISE EXCEPTION 'TABLE_PROBE_COVERAGE_MISSING'; END IF;
  IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.proname LIKE 'admin\\_%' ESCAPE '\\'
    AND NOT EXISTS (SELECT 1 FROM tested_admin t WHERE to_regprocedure('public.'||t.signature)=p.oid))
@@ -72,6 +95,15 @@ DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM tested_admin t WHERE to_regprocedure('public.'||t.signature) IS NULL)
  THEN RAISE EXCEPTION 'ADMIN_FIXTURE_SIGNATURE_STALE'; END IF;
 END $$;
+-- Re-evaluate every declared table from explicit rules. Errors other than 42501 cannot prove denial.
+UPDATE iso_results r SET expected=t.expected, verdict=CASE
+ WHEN t.expected='allow' AND r.result ~ '^[1-9][0-9]*$' THEN 'pass'
+ WHEN t.expected='deny' AND r.result IN ('0','error 42501') THEN 'pass'
+ ELSE 'FAIL' END
+ FROM reviewed_table t WHERE r.object=t.tbl AND r.persona=t.persona AND r.action=t.action;
+-- Legacy specialized probes remain useful, but blocked positives and unrelated errors must fail.
+UPDATE iso_results SET verdict='FAIL' WHERE verdict LIKE 'info%' OR verdict='SKIP'
+ OR (result LIKE 'error %' AND result<>'error 42501');
 """)
     return '\n'.join(sql)
 
@@ -103,9 +135,16 @@ def main():
     if not isinstance(fixture, str) or not fixture.strip():
         raise ValueError('BLOCKED: current synthetic session/BAA/QA proofs required')
     source = source.replace('-- Probe helper:', fixture + '\n-- Probe helper:', 1)
-    source = source.replace(marker, extra_sql(calls) + '\n' + marker, 1)
-    # Never export raw SQL errors or outputs: iso results contain only names, counters and fixed codes.
-    source = source.replace("'not seeded: ' || sqlstate", "'not seeded: ' || sqlstate")
+    source = source.replace(marker, extra_sql(calls, manifest['tables']) + '\n' + marker, 1)
+    # Verify marker before any matrix seed write, not at the end of the transaction.
+    safety = """DO $$ BEGIN
+ IF NOT coalesce((SELECT value='true'::jsonb FROM public.engine_settings WHERE key='env.is_staging'),false)
+ THEN RAISE EXCEPTION 'STAGING_MARKER_REQUIRED'; END IF;
+ IF coalesce((SELECT value='true'::jsonb FROM public.engine_settings WHERE key='uploads.accept_real'),true)
+ THEN RAISE EXCEPTION 'REAL_UPLOADS_MUST_BE_OFF'; END IF;
+ IF EXISTS (SELECT 1 FROM cron.job WHERE active) THEN RAISE EXCEPTION 'SCHEDULES_MUST_BE_STOPPED'; END IF;
+END $$;"""
+    source = source.replace('begin;', 'begin;\n' + safety, 1)
     with tempfile.TemporaryDirectory(prefix='staging-rls-') as directory:
         path = Path(directory) / 'matrix.sql'
         path.write_text(source)
@@ -116,6 +155,9 @@ def main():
     records = []
     for row in csv.reader(io.StringIO(result.stdout)):
         if len(row) == 6 and row[0] in ('owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon','setup'):
+            # Some legacy RPC observations contain JSON; retain only classification, never payloads.
+            observed = row[3] if re.fullmatch(r'\d+|error [A-Z0-9]{5}',row[3]) else 'returned' if row[3].startswith('ok:') else 'blocked'
+            row[3] = observed
             records.append(dict(zip(('persona','object','action','observed','expected','verdict'), row)))
     passed = result.returncode == 0 and bool(records) and all(r['verdict'] == 'pass' for r in records)
     Path(args.output).write_text(json.dumps({'status': 'PASS' if passed else 'BLOCKED_OR_FAIL',
