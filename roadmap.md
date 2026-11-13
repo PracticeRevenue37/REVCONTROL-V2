@@ -25,7 +25,9 @@
 ## Booking email (approved code; SQL/delivery blocked)
 - [x] Reviewed absent live form foundation and old SQL/undo; confirmed team inbox; plan approved.
 - [x] Native report form, safe team-only template, confirmation, admin list, atomic-claim dispatch and synthetic tests prepared; no CRM/applicant message.
-- [ ] Apply replacement SQL/undo and verify persisted intake/concurrent rates/delivery; blocked on backup, separate SQL go and isolated staging. Current provider must support booking idempotency (Resend only); no configuration changed.
+- [x] Applied revised signed-in SQL as 0164; direct table/column/function ACLs and SELECT-wrapped restrictive policy pass; migration mirror byte-identical; 20 offline booking tests passed.
+- [ ] Enable Summit-only call_requests (enabled, 0% rollout, Summit allow-list); existing reviewed admin action rejected 42501, blocked on fresh authenticator proof. No direct flag-table bypass.
+- [ ] Verify persisted intake/concurrent rates/delivery in isolated staging; booking code still requires Turnstile. Provider idempotency requires Resend; no configuration changed.
 - [ ] Complete 390/1024/1440 UI verification; synthetic session fixture loops in account loading, no real session bypass.
 
 ## Server-side report PDF (approved foundation; snapshots blocked)

@@ -755,6 +755,94 @@ export type Database = {
           },
         ]
       }
+      call_request_email_leases: {
+        Row: {
+          claimed_at: string
+          outbox_id: number
+        }
+        Insert: {
+          claimed_at: string
+          outbox_id: number
+        }
+        Update: {
+          claimed_at?: string
+          outbox_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_request_email_leases_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: true
+            referencedRelation: "email_outbox"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      call_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          org_id: string | null
+          phone: string
+          practice_name: string
+          preferred_day: string
+          status: string
+          submission_key: string
+          timezone: string
+          topic: string
+          updated_at: string
+          user_id: string | null
+          window_end: string
+          window_start: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          org_id?: string | null
+          phone: string
+          practice_name: string
+          preferred_day: string
+          status?: string
+          submission_key: string
+          timezone: string
+          topic: string
+          updated_at?: string
+          user_id?: string | null
+          window_end: string
+          window_start: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          org_id?: string | null
+          phone?: string
+          practice_name?: string
+          preferred_day?: string
+          status?: string
+          submission_key?: string
+          timezone?: string
+          topic?: string
+          updated_at?: string
+          user_id?: string | null
+          window_end?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chart_notes: {
         Row: {
           char_count: number | null
@@ -6712,6 +6800,11 @@ export type Database = {
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
       call_app_job: { Args: { p_job: string }; Returns: number }
+      call_request_email_claim: { Args: { p_id: number }; Returns: boolean }
+      call_request_submit: {
+        Args: { p: Json; p_base: string; p_org: string; p_user: string }
+        Returns: string
+      }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
       check_repeat_free_audit: {
