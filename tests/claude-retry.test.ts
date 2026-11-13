@@ -105,6 +105,7 @@ describe("Claude reliability", () => {
         const chain = {
           select: () => chain,
           eq: () => chain,
+          contains: async () => ({ count: 0, error: null }),
           insert: (value: unknown) => {
             saved.push(value);
             return chain;

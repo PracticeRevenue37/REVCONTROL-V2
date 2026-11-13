@@ -1,4 +1,5 @@
 # Backend functions rules
+- Chart worker ticks claim one visit; persisted TIMEOUT reviews count toward three visit attempts, released for later ticks until terminal fallback, with a chart-only 30-second cap and five-second saving reserve. Why: visits must not inherit another visit's spent budget and timeout retries must survive invocations without changing summary transport.
 - Retention proof uses the existing audit-log UTC-day lookup before insertion, returning a fixed failure code on lookup/write failure; purges remain held. Why: hourly maintenance must not repeat daily proof, and failed proof must remain retryable without new schema.
 - Payer appeal letters use deterministic templates and validated authorization choices; PDF envelopes use verified claim data and confirmed payer-bound contacts, with browser-local payer-address reuse isolated by account and selected practice. Why: AI must not invent facts, contacts must not cross payers/practices, and printed letters belong to the practice.
 

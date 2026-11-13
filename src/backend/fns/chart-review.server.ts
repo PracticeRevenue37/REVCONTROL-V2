@@ -27,7 +27,7 @@ export { getHandler };
 //
 //   { action: "review", run_id, retry_failed? }  one Claude call per sampled encounter
 //        (temperature 0, JSON only, schema-validated, retried once; failures go to the
-//        coder queue as "AI unavailable"). Concurrency 5. Runs in the background.
+//        coder queue as "AI unavailable"). One visit per background step.
 //   { action: "get_note", encounter_id }         full note text for the coder QA screen
 //        (assigned coder / admin only; every view is written to audit_log)
 //
@@ -151,6 +151,7 @@ async function callClaude(
       body: JSON.stringify(body),
     },
     signal,
+    false, // Chart timeouts retry in a later worker tick, not inside this deadline.
   );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const data = await res.json();
@@ -160,7 +161,10 @@ async function callClaude(
 
 // review_context labels no-E/M claims "established"; the shared rule overrides it with "unknown".
 export function withPatientStatus<T extends { facts: unknown; billed_lines: unknown }>(ctx: T): T {
-  return { ...ctx, facts: { ...(ctx.facts as object), patient_status: patientStatus(ctx.billed_lines) } };
+  return {
+    ...ctx,
+    facts: { ...(ctx.facts as object), patient_status: patientStatus(ctx.billed_lines) },
+  };
 }
 
 export function buildUserMessage(
@@ -193,6 +197,22 @@ export async function reviewEncounter(
     await db.rpc("create_chart_findings", { p_encounter: encounterId, p_review: null });
     return;
   }
+  const attempts = await db
+    .from("ai_reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("sample_encounter_id", encounterId)
+    .eq("valid", false)
+    .contains("result", { error: "TIMEOUT" });
+  if (attempts.error || attempts.count === null || attempts.count === undefined)
+    throw new Error("REVIEW_HISTORY_FAILED");
+  if (aiOn && attempts.count >= 3) {
+    const exhausted = await db.rpc("create_chart_findings", {
+      p_encounter: encounterId,
+      p_review: null,
+    });
+    if (exhausted.error) throw new Error("REVIEW_FINALIZE_FAILED");
+    return;
+  }
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   const model = prompt?.model;
   const { data: noteRow } = await db
@@ -209,7 +229,7 @@ export async function reviewEncounter(
     lastError = "";
   if (!aiOn) lastError = "AI_DISABLED";
   else if (apiKey && prompt && model && note) {
-    const signal = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+    const signal = AbortSignal.timeout(chartCallBudget(deadline));
     try {
       result = await chartOutputWithRepair(async (repair) => {
         const user = buildUserMessage(withPatientStatus(ctx), note);
@@ -277,16 +297,31 @@ export async function reviewEncounter(
   const { recordOp } = await import("./_shared/ops-events.server");
   // switched off by an admin is not an AI outage; don't count it toward the 1-hour failure rule
   if (aiOn) await recordOp("ai_chart_review", valid, valid ? undefined : lastError);
-  await db.rpc("create_chart_findings", {
+  if (lastError === "TIMEOUT" && (attempts.count ?? 0) + 1 < 3) {
+    const released = await db
+      .from("sample_encounters")
+      .update({ ai_claimed_at: null })
+      .eq("id", encounterId);
+    if (released.error) throw new Error("REVIEW_RELEASE_FAILED");
+    return;
+  }
+  const finished = await db.rpc("create_chart_findings", {
     p_encounter: encounterId,
     p_review: ins.data?.id ?? null,
   });
+  if (finished.error) throw new Error("REVIEW_FINALIZE_FAILED");
 }
 
-/** Background worker step: reviews visits one at a time (oldest request first) for up to ~40 s. */
+/** Keep five seconds for result persistence within the worker's deadline. */
+export function chartCallBudget(deadline: number) {
+  return Math.max(1, Math.min(30_000, deadline - Date.now() - 5_000));
+}
+
+/** Background worker step: one visit only, oldest request first, for up to ~40 s. */
 export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
   const end = Date.now() + budgetMs;
-  let { data: id } = await db.rpc("claim_next_chart_visit");
+  const { data: id, error: claimError } = await db.rpc("claim_next_chart_visit");
+  if (claimError) throw new Error("REVIEW_CLAIM_FAILED");
   if (!id) {
     await db.rpc("finish_chart_review_runs");
     return { reviewed: 0 };
@@ -294,55 +329,49 @@ export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, prefligh
   const aiOn = await chartReviewAiOn(db);
   let prompt: Awaited<ReturnType<typeof activePrompt>> = null;
   if (aiOn) {
-  // circuit breaker: back off 1/5/15/60 min while the AI check keeps failing; touch no visit
-  const release = () => db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id);
-  const { data: recent } = await db
-    .from("audit_log")
-    .select("action,at")
-    .like("action", "tier2_tick_preflight_%")
-    .order("at", { ascending: false })
-    .limit(10);
-  const fails = consecutiveFails((recent ?? []) as { action: string }[]);
-  if (
-    fails &&
-    Date.now() <
-      new Date((recent as { at: string }[])[0].at).getTime() + backoffMinutes(fails) * 60_000
-  ) {
-    await release();
-    return { reviewed: 0, paused: "BACKOFF" };
-  }
-  prompt = await activePrompt(db, "chart_review");
-  const pf = await preflight(fetch, prompt?.model ?? null);
-  await db.from("audit_log").insert({
-    action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
-    entity: "ops",
-  });
-  if (!pf.ok) {
-    await release();
-    if (fails === 0)
-      await sendAlert(
-        db,
-        "tier2_review_paused",
-        `Chart review paused — AI unavailable (${pf.code}). Waiting reviews resume automatically once the AI check passes.`,
-        "tier2_review_paused",
-      );
-    return { reviewed: 0, paused: pf.code };
-  }
-  }
-  let reviewed = 0;
-  while (id) {
-    try {
-      await reviewEncounter(db, id as string, prompt ?? null, end, aiOn);
-    } catch {
-      console.error("CHART_REVIEW_FAILED");
-      await db.rpc("create_chart_findings", { p_encounter: id, p_review: null });
+    // circuit breaker: back off 1/5/15/60 min while the AI check keeps failing; touch no visit
+    const release = () => db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id);
+    const { data: recent } = await db
+      .from("audit_log")
+      .select("action,at")
+      .like("action", "tier2_tick_preflight_%")
+      .order("at", { ascending: false })
+      .limit(10);
+    const fails = consecutiveFails((recent ?? []) as { action: string }[]);
+    if (
+      fails &&
+      Date.now() <
+        new Date((recent as { at: string }[])[0].at).getTime() + backoffMinutes(fails) * 60_000
+    ) {
+      await release();
+      return { reviewed: 0, paused: "BACKOFF" };
     }
-    reviewed++;
-    if (Date.now() >= end) break;
-    ({ data: id } = await db.rpc("claim_next_chart_visit"));
+    prompt = await activePrompt(db, "chart_review");
+    const pf = await preflight(fetch, prompt?.model ?? null);
+    await db.from("audit_log").insert({
+      action: pf.ok ? "tier2_tick_preflight_ok" : `tier2_tick_preflight_failed:${pf.code}`,
+      entity: "ops",
+    });
+    if (!pf.ok) {
+      await release();
+      if (fails === 0)
+        await sendAlert(
+          db,
+          "tier2_review_paused",
+          `Chart review paused — AI unavailable (${pf.code}). Waiting reviews resume automatically once the AI check passes.`,
+          "tier2_review_paused",
+        );
+      return { reviewed: 0, paused: pf.code };
+    }
+  }
+  try {
+    await reviewEncounter(db, id as string, prompt ?? null, end, aiOn);
+  } catch {
+    await db.from("sample_encounters").update({ ai_claimed_at: null }).eq("id", id);
+    throw new Error("CHART_REVIEW_FAILED");
   }
   await db.rpc("finish_chart_review_runs");
-  return { reviewed };
+  return { reviewed: 1 };
 }
 
 /** Admin off switch (feature flag chart_review_ai). No flag row = ON, same as start_chart_review. */
@@ -524,21 +553,21 @@ async function handler(req: Request): Promise<Response> {
     const { data: admin } = await userDb.rpc("is_admin");
     if (!owner && !admin) return json({ error: "Audit not found" }, 404);
     if (await chartReviewAiOn(db)) {
-    const prompt = await activePrompt(db, "chart_review");
-    const pf = await aiPreflight(fetch, prompt?.model ?? null);
-    // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
-    await db.from("audit_log").insert({
-      actor_id: user.id,
-      org_id: run.org_id,
-      action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
-      entity: "audit_runs",
-      entity_id: run.id,
-    });
-    if (!pf.ok)
-      return json(
-        { error: "AI review is unavailable right now — your notes are saved.", code: pf.code },
-        503,
-      );
+      const prompt = await activePrompt(db, "chart_review");
+      const pf = await aiPreflight(fetch, prompt?.model ?? null);
+      // fixed code only; preflight failures use their own action so they don't trip the 1-hour rule
+      await db.from("audit_log").insert({
+        actor_id: user.id,
+        org_id: run.org_id,
+        action: pf.ok ? "tier2_ai_preflight_ok" : `tier2_ai_preflight_failed:${pf.code}`,
+        entity: "audit_runs",
+        entity_id: run.id,
+      });
+      if (!pf.ok)
+        return json(
+          { error: "AI review is unavailable right now — your notes are saved.", code: pf.code },
+          503,
+        );
     }
     const { error } = await userDb.rpc("start_chart_review", { p_run: run.id });
     if (error) return json({ error: error.message }, 409);
