@@ -127,7 +127,11 @@ export default function Prompts() {
   const [testOpen, setTestOpen] = useState(false),
     [code, setCode] = useState(""),
     [testing, setTesting] = useState(false);
-  const [connection, setConnection] = useState<{ ok: boolean; message: string } | null>(null);
+  const [connection, setConnection] = useState<{
+    ok: boolean;
+    message: string;
+    summary?: { ok: boolean; message: string } | null;
+  } | null>(null);
   const testConnection = async () => {
     if (!/^\d{6}$/.test(code) || testing) return;
     setTesting(true);
@@ -143,12 +147,18 @@ export default function Prompts() {
         },
         body: JSON.stringify({ action: "ai_test", code }),
       });
-      const answer = (await result.json()) as { ok?: boolean; message?: string; error?: string };
+      const answer = (await result.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+        summary?: { ok: boolean; message: string } | null;
+      };
       if (!result.ok)
         throw new Error(answer.error ?? "Connection test unavailable. Please try again.");
       setConnection({
         ok: answer.ok === true,
         message: answer.message ?? "Connection test unavailable.",
+        summary: answer.summary ?? null,
       });
       setTestOpen(false);
     } catch (e) {
@@ -201,6 +211,13 @@ export default function Prompts() {
       {connection && (
         <div role="status" className="mb-5">
           <Alert kind={connection.ok ? "info" : "error"}>{connection.message}</Alert>
+          {connection.summary && (
+            <div className="mt-2">
+              <Alert kind={connection.summary.ok ? "info" : "error"}>
+                {connection.summary.message}
+              </Alert>
+            </div>
+          )}
         </div>
       )}
       {err && <Alert kind="error">{err}</Alert>}
