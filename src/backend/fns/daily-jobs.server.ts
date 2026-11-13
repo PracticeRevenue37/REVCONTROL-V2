@@ -272,6 +272,38 @@ async function processDeletions(db: SupabaseClient) {
   return { completed: 0, held: (reqs ?? []).length };
 }
 
+export async function queueUploadReminders(db: SupabaseClient) {
+  const now = Date.now();
+  const orgs = await db
+    .from("organizations")
+    .select("id,created_at")
+    .eq("is_internal", false)
+    .lte("created_at", new Date(now - 2 * 864e5).toISOString());
+  if (orgs.error || !orgs.data) throw new Error("REMINDER_ORGS_READ_FAILED");
+  let reminders = 0;
+  for (const o of orgs.data) {
+    const files = await db
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", o.id);
+    if (files.error || files.count == null) throw new Error("REMINDER_FILES_READ_FAILED");
+    if (files.count > 0) continue;
+    const age = now - Date.parse(o.created_at);
+    if (!Number.isFinite(age) || age < 2 * 864e5) continue;
+    // Catch up only the current milestone after downtime; never send both reminders together.
+    const day = age >= 5 * 864e5 ? 5 : 2;
+    const queued = await db.rpc("queue_email", {
+      p_org: o.id,
+      p_template: "reminder_upload",
+      p_data: { path: "/app/upload" },
+      p_dedupe: `reminder:${o.id}:${day}`,
+    });
+    if (queued.error) throw new Error("REMINDER_QUEUE_FAILED");
+    reminders++;
+  }
+  return reminders;
+}
+
 async function hourly(db: SupabaseClient) {
   const res: Record<string, unknown> = {};
   // Drafts have no report-release date: expire after the configured retention period from receipt.
@@ -282,32 +314,7 @@ async function hourly(db: SupabaseClient) {
   }
   res.scrub_retention_purged = 0;
   res.scrub_retention_held = (scrubDue.data ?? []).length;
-  // upload reminders: signed up, no upload after 2 and 5 days
-  const { data: orgs } = await db
-    .from("organizations")
-    .select("id,created_at")
-    .eq("is_internal", false)
-    .lt("created_at", ago(2 * 1440));
-  let reminders = 0;
-  for (const o of orgs ?? []) {
-    const { count } = await db
-      .from("files")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", o.id);
-    if ((count ?? 0) > 0) continue;
-    const days = (Date.now() - Date.parse(o.created_at)) / 864e5;
-    for (const d of [2, 5])
-      if (days >= d && days < d + 3) {
-        await db.rpc("queue_email", {
-          p_org: o.id,
-          p_template: "reminder_upload",
-          p_data: { path: "/app/upload" },
-          p_dedupe: `reminder:${o.id}:${d}`,
-        });
-        reminders++;
-      }
-  }
-  res.reminders = reminders;
+  res.reminders = await queueUploadReminders(db);
 
   // 90-day re-audit reminders (PRD 19.2)
   const { data: due } = await db

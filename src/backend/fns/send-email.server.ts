@@ -42,6 +42,9 @@ export function render(
     file_label: d.file_label,
     title: d.title,
     message: d.message,
+    count: d.count,
+    total: d.total,
+    follow_up: d.follow_up,
   };
   return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base, brand);
 }
@@ -76,7 +79,7 @@ async function baaAttachment(
 
 export async function processOutbox(db: SupabaseClient) {
   const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
-  const { data: rows } = await db
+  const { data: rows, error: outboxError } = await db
     .from("email_outbox")
     .select("id,to_email,template,data,attempts,dedupe_key,org_id")
     .in("status", ["pending", "failed"])
@@ -84,6 +87,7 @@ export async function processOutbox(db: SupabaseClient) {
     .or(`send_after.is.null,send_after.lte.${new Date().toISOString()}`)
     .order("id")
     .limit(50);
+  if (outboxError) throw new Error("EMAIL_OUTBOX_READ_FAILED");
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.
@@ -93,6 +97,47 @@ export async function processOutbox(db: SupabaseClient) {
     dedupe_key?: string | null;
     org_id?: string | null;
   })[]) {
+    if (row.template === "welcome") {
+      const userId = row.dedupe_key?.match(/^welcome:([0-9a-f-]{36})$/i)?.[1];
+      if (!userId) {
+        log(row.id, row.template, "WELCOME_ID_MISSING");
+        out.failed++;
+        continue;
+      }
+      const user = await db.auth.admin.getUserById(userId);
+      if (user.error || !user.data.user) {
+        log(row.id, row.template, "WELCOME_CONFIRMATION_READ_FAILED");
+        out.failed++;
+        continue;
+      }
+      // Keep the queued welcome retryable until email confirmation; never send it early.
+      if (!user.data.user.email_confirmed_at) continue;
+    }
+    if (row.template === "reminder_upload") {
+      if (!row.org_id) {
+        log(row.id, row.template, "REMINDER_ORG_MISSING");
+        out.failed++;
+        continue;
+      }
+      const files = await db
+        .from("files")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", row.org_id);
+      if (files.error || files.count == null) {
+        log(row.id, row.template, "REMINDER_FILES_READ_FAILED");
+        out.failed++;
+        continue;
+      }
+      if (files.count > 0) {
+        const skipped = await db
+          .from("email_outbox")
+          .update({ status: "skipped", error: "REMINDER_UPLOAD_RECEIVED" })
+          .eq("id", row.id);
+        if (skipped.error) out.failed++;
+        else out.skipped++;
+        continue;
+      }
+    }
     if (!providerConfigured()) {
       await db
         .from("email_outbox")

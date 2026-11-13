@@ -1,35 +1,28 @@
 import { useMemo, useState } from "react";
 import { EMAIL_TEMPLATES, SAMPLE_DATA, renderEmail } from "@/lib/email-templates";
-import { Alert, Button, Card, Field, Select } from "@/components/ui";
-import { invoke } from "@/lib/api";
+import { Card, Field, Select } from "@/components/ui";
+
+const requested = [
+  ["welcome", "Welcome"],
+  ["baa_signed", "Signed BAA copy"],
+  ["upload_problem", "Upload problem"],
+  ["report_ready", "Report ready"],
+  ["sample_ready", "Tier 2 chart note list"],
+  ["reminder_2", "Upload reminder — 2 days"],
+  ["reminder_5", "Upload reminder — 5 days"],
+] as [string, string][];
 
 /** Renders every app email with sample (fictional) data — the same HTML the server sends. */
 export function EmailPreview() {
   const [t, setT] = useState<string>(EMAIL_TEMPLATES[0]);
   const [mode, setMode] = useState<"html" | "text">("html");
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(
-    null,
-  );
-  const sendTest = async () => {
-    setSending(true);
-    setNotice(null);
-    try {
-      const r = await invoke<{ to: string }>("email-test", { template: t });
-      setNotice({ kind: "success", text: `Test email sent to ${r.to}.` });
-    } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      setNotice(
-        m === "Sending domain not verified yet"
-          ? { kind: "info", text: "Sending domain not verified yet" }
-          : { kind: "error", text: m || "The test email could not be sent." },
-      );
-    } finally {
-      setSending(false);
-    }
-  };
   const mail = useMemo(
-    () => renderEmail(t, SAMPLE_DATA, typeof window === "undefined" ? "" : window.location.origin),
+    () =>
+      renderEmail(
+        t.startsWith("reminder_") ? "reminder_upload" : t,
+        SAMPLE_DATA,
+        "https://example.test",
+      ),
     [t],
   );
   return (
@@ -39,7 +32,12 @@ export function EmailPreview() {
           <Select
             value={t}
             onChange={(e) => setT(e.target.value)}
-            options={EMAIL_TEMPLATES.map((k) => [k, k.replace(/_/g, " ")] as [string, string])}
+            options={[
+              ...requested,
+              ...EMAIL_TEMPLATES.filter(
+                (k) => !requested.some(([id]) => id === k) && k !== "reminder_upload",
+              ).map((k) => [k, k.replace(/_/g, " ")] as [string, string]),
+            ]}
           />
         </Field>
         <Field label="Version">
@@ -61,22 +59,17 @@ export function EmailPreview() {
           title="Email preview"
           srcDoc={mail.html}
           sandbox=""
-          className="mt-3 h-[640px] w-full rounded-xl border"
+          className="mt-3 h-[640px] w-full rounded-lg border"
         />
       ) : (
-        <pre className="mt-3 whitespace-pre-wrap rounded-xl border p-4 text-sm">{mail.text}</pre>
+        <pre className="mt-3 whitespace-pre-wrap break-words rounded-lg border p-4 text-sm">
+          {mail.text}
+        </pre>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" loading={sending} onClick={sendTest}>
-          Send test email to me
-        </Button>
-        <span className="text-sm">Sample data is fictional.</span>
-      </div>
-      {notice && (
-        <div className="mt-3">
-          <Alert kind={notice.kind}>{notice.text}</Alert>
-        </div>
-      )}
+      <p className="mt-3 text-sm">
+        Fictional example · No email sent{t === "baa_signed" ? " · Signed PDF not loaded" : ""}
+        {t === "reminder_2" || t === "reminder_5" ? " · Both reminders use the same email" : ""}
+      </p>
     </Card>
   );
 }

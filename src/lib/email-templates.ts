@@ -105,6 +105,27 @@ export function renderEmail(
   base: string,
   partner?: PartnerBrand | null,
 ): RenderedEmail {
+  // Transactional bodies accept only bounded workflow values, never uploaded or account text.
+  if (
+    [
+      "welcome",
+      "baa_signed",
+      "upload_problem",
+      "report_ready",
+      "tier2_report_ready",
+      "sample_ready",
+      "reminder_upload",
+    ].includes(template)
+  ) {
+    const count = Number(d.count),
+      total = Number(d.total);
+    d = {
+      status: d.status === "needs_mapping" ? "needs_mapping" : "failed",
+      ...(Number.isSafeInteger(count) && count > 0 ? { count: String(count) } : {}),
+      ...(Number.isSafeInteger(total) && total > 0 ? { total: String(total) } : {}),
+      ...(d.follow_up === "true" || String(d.follow_up) === "true" ? { follow_up: "true" } : {}),
+    };
+  }
   const u = (p: string) => `${base}${p}`;
   const practice = d.practice ?? "your practice";
   const mk = (subject: string, title: string, blocks: Block[]) => ({
