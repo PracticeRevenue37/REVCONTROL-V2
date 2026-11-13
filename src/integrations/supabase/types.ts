@@ -2937,6 +2937,24 @@ export type Database = {
           },
         ]
       }
+      monitoring_dispatch_months: {
+        Row: {
+          completed_at: string
+          dispatch_month: string
+          runs_enqueued: number
+        }
+        Insert: {
+          completed_at?: string
+          dispatch_month: string
+          runs_enqueued: number
+        }
+        Update: {
+          completed_at?: string
+          dispatch_month?: string
+          runs_enqueued?: number
+        }
+        Relationships: []
+      }
       monitoring_no_data: {
         Row: {
           created_at: string
@@ -6971,6 +6989,7 @@ export type Database = {
         Args: { p_month: string; p_org: string }
         Returns: number
       }
+      monitoring_dispatch_due: { Args: never; Returns: Json }
       monitoring_metric_label: { Args: { p_metric: string }; Returns: string }
       monitoring_month_published: {
         Args: { p_month: string; p_org: string }

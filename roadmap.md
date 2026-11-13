@@ -2,11 +2,12 @@
 
 ## Approved database sequence — 13 November 2026
 - [x] Verify private export metadata and real uploads OFF.
-- [ ] Apply and verify exact LEIE count-query replacement; undo and stop on failure.
-- [ ] Apply and verify monthly dispatcher and November record; undo and stop on failure.
-- [ ] Remove managed monitoring-monthly job 6 and verify absence.
-- [ ] Recapture session function, apply reviewed idle tables/functions, verify grants/RLS/unchanged policy calls.
-- [ ] Record migration numbers, mirrors and checks; no publishing, token rotation, Review queue or held-report changes.
+- [x] Apply and verify exact LEIE count-query replacement (0157); grants unchanged, active list unchanged.
+- [x] Apply monthly dispatcher (0158) and November record; strict grants failed on platform-added sandbox_exec SELECT/INSERT; reviewed undo applied (0159), November record removed, dispatcher disabled.
+- [ ] Retry item 2 only after separately approved sandbox_exec grant correction; ordered stop blocks subsequent items.
+- [ ] Remove managed monitoring-monthly job 6 and verify absence; blocked by item 2 failure, job remains active.
+- [ ] Recapture session function at application and apply reviewed idle SQL; blocked by item 2 failure, current function unchanged.
+- [x] Record migration numbers, mirrors and checks; no publishing, token rotation, Review queue or held-report changes. See docs/reviews/2026-11-13-leie-monitoring/APPLY_RESULT.md.
 
 ## Booking email (approved code; SQL/delivery blocked)
 - [x] Reviewed absent live form foundation and old SQL/undo; confirmed team inbox; plan approved.
