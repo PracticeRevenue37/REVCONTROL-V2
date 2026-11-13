@@ -7,6 +7,32 @@
 begin;
 set local search_path = public, extensions;
 
+-- Monthly dispatch and activity history are worker-only; activity RPC is authenticated-only.
+DO $$ DECLARE r text; t text; f regprocedure; BEGIN
+ FOREACH t IN ARRAY ARRAY['monitoring_dispatch_months','security_session_activity'] LOOP
+  IF to_regclass('public.'||t) IS NOT NULL THEN
+   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('public.'||t)) THEN RAISE EXCEPTION 'WORKER_HISTORY_RLS_REQUIRED'; END IF;
+   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF has_table_privilege(r,'public.'||t,'SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'WORKER_HISTORY_BROWSER_ACCESS'; END IF;
+   END LOOP;
+  END IF;
+ END LOOP;
+ f:=to_regprocedure('public.monitoring_dispatch_due()');
+ IF f IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'MONITORING_BROWSER_EXECUTE'; END IF;
+  END LOOP;
+  IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN RAISE EXCEPTION 'MONITORING_SERVER_EXECUTE_REQUIRED'; END IF;
+ END IF;
+ f:=to_regprocedure('public.security_note_activity()');
+ IF f IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','service_role'] LOOP
+   IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'ACTIVITY_WRONG_ROLE_EXECUTE'; END IF;
+  END LOOP;
+  IF NOT has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'ACTIVITY_AUTH_EXECUTE_REQUIRED'; END IF;
+ END IF;
+END $$;
+
 -- Pending booking intake/dispatch is server-only even when visitors can open the form.
 DO $$ DECLARE r text; f regprocedure; BEGIN
  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
@@ -232,7 +258,7 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
  unnest(array['report_view_receipts','baa_acceptance_details','ai_summary_calls','assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
    'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
    'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
-   'security_session_proofs','signup_attempts','staff_mfa_state','overturn_rates','call_request_email_leases',
+   'security_session_proofs','security_session_activity','monitoring_dispatch_months','signup_attempts','staff_mfa_state','overturn_rates','call_request_email_leases',
    'ref_leie','ref_mpfs','ref_ncci_mue','ref_ncci_ptp','ref_carc_rarc','ref_em_benchmarks','ref_hcpcs','ref_icd10','ref_lcd_codes']) t;
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
  unnest(array['audit_log','call_requests','conversion_events','email_outbox','engine_settings','exclusion_clearances','prompt_versions','prompt_regressions',
