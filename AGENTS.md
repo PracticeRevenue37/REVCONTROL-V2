@@ -61,4 +61,3 @@
 - Missing audit queue entries are recovered through enqueue_audit_run by both scheduler wake and admin retry, after 15 minutes and under a shared lock; demo queue chains stop after scoring for admin review. Why: waiting status alone cannot execute, and demo jobs must never auto-publish or trigger outbound services.
 - Read docs/PROJECT_RECORD.md (project brain: decisions, house rules, open items) before every task. Why: Fiza's standing record.
 - tests/sql/role_isolation_matrix.sql (CI) probes every table, bucket and listed RPC per role; extend it for new tables/RPCs. Why: leaks must fail before merge.
-- The idle activity reporter (src/lib/activity-reporter.ts) counts only trusted click/tap/key/typing/back-forward, throttles to one call a minute across tabs, and signs out only on the exact 'Please sign in again.' refusal. Why: no background keep-alive, and it must stay silent until security_note_activity exists.
