@@ -6,6 +6,7 @@ const f = vi.hoisted(() => ({
   aal: "aal2",
   logOk: true,
   probe: vi.fn(),
+  summary: vi.fn(),
   insert: vi.fn(),
   fetch: vi.fn(),
 }));
@@ -37,7 +38,7 @@ vi.mock("@supabase/supabase-js", () => ({
     from: () => ({ insert: f.insert }),
   }),
 }));
-vi.mock("../src/backend/fns/chart-review.server", () => ({ aiPreflight: f.probe }));
+vi.mock("../src/backend/fns/chart-review.server", () => ({ aiPreflight: f.probe, aiSummaryProbe: f.summary }));
 vi.mock("../src/backend/fns/_shared/ai-models", () => ({
   activePrompt: async () => ({ model: "claude-sonnet-5-5" }),
 }));
@@ -57,6 +58,7 @@ beforeEach(() => {
   f.flag = false;
   f.aal = "aal2";
   f.probe.mockReset().mockResolvedValue({ ok: true, code: "OK" });
+  f.summary.mockReset().mockResolvedValue({ ok: false, code: "SUMMARY_NO_TOOL" });
   f.insert.mockReset().mockResolvedValue({ error: null });
   f.fetch
     .mockReset()
@@ -122,6 +124,21 @@ describe("admin Claude probe safeguards", () => {
         action: "admin_ai_connection_test:OK",
         entity: "admin_control",
       },
+      {
+        actor_id: "synthetic-admin",
+        action: "admin_ai_summary_test:SUMMARY_NO_TOOL",
+        entity: "admin_control",
+      },
     ]);
+  });
+  it("shows the summary result code and skips the summary call when the ping fails", async () => {
+    f.flag = true;
+    const body = await (await handleAdminControl(request())).json();
+    expect(body.summary).toMatchObject({ ok: false, code: "SUMMARY_NO_TOOL" });
+    expect(body.summary.message).toContain("SUMMARY_NO_TOOL");
+    f.probe.mockResolvedValue({ ok: false, code: "HTTP_401" });
+    const failed = await (await handleAdminControl(request())).json();
+    expect(failed.summary).toBeNull();
+    expect(f.summary).toHaveBeenCalledTimes(1);
   });
 });

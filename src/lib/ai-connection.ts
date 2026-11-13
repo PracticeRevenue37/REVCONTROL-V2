@@ -21,6 +21,18 @@ export function aiConnectionMessage(code: string): string {
     "Anthropic could not complete the test. Check its service status before testing again."
   );
 }
+/** Summary format test: result code is always shown so admins can match it to report failures. */
+export function aiSummaryTestMessage(code: string): string {
+  const messages: Record<string, string> = {
+    OK: "Claude returned a valid summary in the required format.",
+    SUMMARY_TRUNCATED: "The summary reply was cut off before it finished.",
+    SUMMARY_EXTRA_TEXT: "Claude answered in plain text instead of the required format.",
+    SUMMARY_FIELDS_INVALID: "The summary reply was missing fields or had the wrong shape.",
+    SUMMARY_NO_TOOL: "Claude did not return the required summary format.",
+    SCHEMA_INVALID: "The summary reply could not be read.",
+  };
+  return `Summary test: ${code} — ${messages[code] ?? aiConnectionMessage(code)}`;
+}
 /** Connection checks prove connectivity, not chart-review accuracy. */
 export function aiOutcome(row: { action: string; at: string | null }) {
   if (!row.at || !Number.isFinite(Date.parse(row.at))) return null;

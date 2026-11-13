@@ -15,6 +15,8 @@ import {
   chartToolText,
   chartOutputWithRepair,
   untrustedAiData,
+  narrativeToolRequest,
+  narrativeToolResult,
 } from "@/lib/ai-output";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -394,6 +396,47 @@ export async function aiPreflight(
       ok: false,
       code: e instanceof Error && /timeout|abort/i.test(e.name + e.message) ? "TIMEOUT" : "NETWORK",
     };
+  }
+}
+
+/** Made-up figures only (no patient data); exercises the real summary structured-reply request once. */
+export const SUMMARY_PROBE_DATA = {
+  synthetic_test: true,
+  headline_opportunity: "$1,000",
+  denials: { count: 4, amount: "$600" },
+  underpayments: { count: 2, amount: "$400" },
+};
+/** One call, no retry, no usage row, nothing written to any report; returns a fixed code only. */
+export async function aiSummaryProbe(
+  fetchFn: typeof fetch = fetch,
+  model: string | null = null,
+  system = "Write a two-sentence test summary using only the numbers given.",
+): Promise<{ ok: boolean; code: string }> {
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return { ok: false, code: "NO_KEY" };
+  if (!model) return { ok: false, code: "NO_ACTIVE_PROMPT" };
+  try {
+    const res = await fetchFn(
+      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+      {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(
+          narrativeToolRequest(model, system, untrustedAiData(SUMMARY_PROBE_DATA)),
+        ),
+      },
+    );
+    if (!res.ok) return { ok: false, code: `HTTP_${res.status}` };
+    narrativeToolResult(await res.json());
+    return { ok: true, code: "OK" };
+  } catch (e) {
+    const code = aiFailureCode(e);
+    return { ok: false, code: code === "DEPENDENCY_UNAVAILABLE" ? "NETWORK" : code };
   }
 }
 
