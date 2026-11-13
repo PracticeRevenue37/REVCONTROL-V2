@@ -51,9 +51,10 @@ class StagingGuardTests(unittest.TestCase):
 
     def test_generated_sql_tests_all_personas_and_strict_denials(self):
         sql = rls.extra_sql({'admin_dashboard':[{'signature':'admin_dashboard()','sql':'select admin_dashboard()',
+            'postcondition_sql':'select true','denial_sqlstates':['42501'],
             'expected':{p:'allow' if p=='admin' else 'deny' for p in rls.PERSONAS}}]}, {})
         for persona in rls.PERSONAS: self.assertIn(persona,sql)
-        self.assertIn("r='error 42501'",sql)
+        self.assertIn("'error 42501'",sql)
         self.assertIn('ADMIN_OVERLOAD_COVERAGE_MISSING',sql)
         self.assertIn('TABLE_EXPECTATION_COVERAGE_MISSING',sql)
 

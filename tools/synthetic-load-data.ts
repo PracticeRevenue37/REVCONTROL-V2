@@ -6,7 +6,7 @@ import { assertStaging } from "./test-target";
 export const LOAD_LINES = 100_000;
 export const SET_BYTES = 1_000_000_000;
 export const PART_BYTES = 50_000_000;
-export const LOAD_HEADER = "Claim Number,Line Number,Patient Account,Date of Service,Rendering NPI,Payer,CPT,Charge,Units,ICD10\r\n";
+export const LOAD_HEADER = "Claim Number,Line Number,Patient Account,DOS,Rendering NPI,Payer,CPT,Charge,Units,Dx Codes\r\n";
 export const loadRow = (i: number) => `SYNLOAD${String(i).padStart(12, "0")},1,SYNACCT${String(i).padStart(12, "0")},2026-09-15,1245319599,Synthetic Load Payer,99213,100.00,1,L70.0\r\n`;
 
 export type Part = { file: string; bytes: number; lines: number; sha256: string };

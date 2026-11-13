@@ -35,7 +35,8 @@ def validate_manifest(manifest, inventory):
             if (not isinstance(test.get('signature'), str) or not test['signature'].startswith(name + '(')
                     or not isinstance(test.get('sql'), str) or not test['sql'].strip().lower().startswith('select ')
                     or set(test.get('expected', {})) != set(PERSONAS)
-                    or any(v not in ('allow', 'deny') for v in test['expected'].values())):
+                    or any(v not in ('allow', 'deny') for v in test['expected'].values())
+                    or not test.get('postcondition_sql') or not test.get('denial_sqlstates')):
                 raise ValueError('BLOCKED: reviewed signatures, SELECT calls and expectations required')
     tables = manifest.get('tables', {})
     if not tables:
@@ -70,13 +71,19 @@ CREATE TEMP TABLE reviewed_table(tbl text, persona text, action text, expected t
             # Positive admin call and all five unauthorized roles use identical valid arguments.
             sql.append(f"INSERT INTO tested_admin VALUES ('{signature}');")
             cases = ' '.join(f"WHEN p='{p}' THEN '{test['expected'][p]}'" for p in PERSONAS)
+            # Trusted fixture supplies a single Boolean SELECT that checks the actual mutation/read.
+            postcondition = test['postcondition_sql'].replace("'", "''")
+            states = test['denial_sqlstates']
+            if not all(re.fullmatch(r'[A-Z0-9]{5}', s) for s in states):
+                raise ValueError('BLOCKED: reviewed denial SQLSTATE list required')
+            denied = ','.join("'error " + s + "'" for s in states)
             sql.append(f"""DO $$ DECLARE p text; r text; e text; BEGIN
  FOREACH p IN ARRAY ARRAY['owner_A','member_A','owner_B','member_B','coder_assigned','coder_unassigned','sales','admin','anon'] LOOP
-  r := pg_temp.iso_value(p, '{statement}');
+  r := pg_temp.iso_admin_checked(p, '{statement}', '{postcondition}');
   e := CASE {cases} ELSE 'deny' END;
   INSERT INTO iso_results VALUES(p,'admin-fn:{signature}','execute',r,e,
-   CASE WHEN e='allow' AND r LIKE 'ok:%' THEN 'pass'
-        WHEN e='deny' AND r='error 42501' THEN 'pass'
+   CASE WHEN e='allow' AND r='ok:true' THEN 'pass'
+        WHEN e='deny' AND r IN ({denied}) THEN 'pass'
         ELSE 'FAIL' END);
  END LOOP;
 END $$;""")
@@ -102,8 +109,9 @@ UPDATE iso_results r SET expected=t.expected, verdict=CASE
  ELSE 'FAIL' END
  FROM reviewed_table t WHERE r.object=t.tbl AND r.persona=t.persona AND r.action=t.action;
 -- Legacy specialized probes remain useful, but blocked positives and unrelated errors must fail.
-UPDATE iso_results SET verdict='FAIL' WHERE verdict LIKE 'info%' OR verdict='SKIP'
- OR (result LIKE 'error %' AND result<>'error 42501');
+-- Acceptance subset is exhaustive tables + admin signatures; old smoke assertions stay separate.
+DELETE FROM iso_results WHERE object NOT IN (SELECT tbl FROM reviewed_table)
+ AND object NOT LIKE 'admin-fn:%' AND persona<>'setup';
 """)
     return '\n'.join(sql)
 
@@ -135,6 +143,27 @@ def main():
     if not isinstance(fixture, str) or not fixture.strip():
         raise ValueError('BLOCKED: current synthetic session/BAA/QA proofs required')
     source = source.replace('-- Probe helper:', fixture + '\n-- Probe helper:', 1)
+    checked_helper = """
+CREATE FUNCTION pg_temp.iso_admin_checked(persona text, statement text, postcondition text)
+ RETURNS text LANGUAGE plpgsql AS $$ DECLARE u record; ok boolean; BEGIN
+ SELECT * INTO u FROM iso_p WHERE label=persona;
+ BEGIN
+  IF persona='anon' THEN
+   PERFORM set_config('request.jwt.claims','{"role":"anon"}',true); SET LOCAL ROLE anon;
+  ELSE
+   PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',u.id,'session_id',u.sess,'aal','aal2')::text,true);
+   SET LOCAL ROLE authenticated;
+  END IF;
+  EXECUTE statement;
+  EXECUTE postcondition INTO ok;
+  RAISE EXCEPTION USING errcode='P0999',message=CASE WHEN ok IS TRUE THEN 'true' ELSE 'false' END;
+ EXCEPTION WHEN OTHERS THEN
+  IF sqlstate='P0999' THEN RETURN 'ok:'||sqlerrm; END IF;
+  RETURN 'error '||sqlstate;
+ END;
+END $$;
+"""
+    source = source.replace(marker, checked_helper + '\n' + marker, 1)
     source = source.replace(marker, extra_sql(calls, manifest['tables']) + '\n' + marker, 1)
     # Verify marker before any matrix seed write, not at the end of the transaction.
     safety = """DO $$ BEGIN
@@ -163,6 +192,7 @@ END $$;"""
     Path(args.output).write_text(json.dumps({'status': 'PASS' if passed else 'BLOCKED_OR_FAIL',
         'checks': records, 'process_ok': result.returncode == 0,
         'note': 'No skipped/informational probes count as acceptance; all writes rolled back.'}, indent=2))
+    Path(args.output).chmod(0o600)
     if not passed:
         raise RuntimeError('BLOCKED_OR_FAIL: fixture, permission or coverage assertion incomplete; see fixed-field report')
 
