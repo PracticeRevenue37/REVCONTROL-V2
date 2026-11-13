@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## WCAG accessibility audit (waiting for plan approval)
+- [ ] Audit every requested public/portal page at 390 and 1440 px with axe, populated synthetic portal fixtures, keyboard/focus and 200% zoom checks.
+- [ ] Fix presentation-only accessibility findings without changing content rules, authentication, audit math or database state.
+- [ ] Rerun checks and save a per-page pass/remaining-items report in docs, distinguishing automated/synthetic checks from manual screen-reader and real-session verification.
+
 ## Eight admin alerts (blocked before implementation)
 - [ ] Unify email and Control Center alerts with per-issue UTC-day deduplication; waiting for reviewed SQL approval and isolated database tests.
 - [ ] Replace overlapping emitters, add eight-condition/concurrency/privacy tests and verify both delivery paths; waiting for the SQL foundation.
