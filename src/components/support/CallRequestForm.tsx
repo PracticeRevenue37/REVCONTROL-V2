@@ -10,7 +10,7 @@ export function CallRequestForm() {
   const { ctx, session } = useAuth();
   const flag = useAsync(() => rpc<boolean>("feature_enabled", { p_flag: "call_requests", p_org: ctx?.org_id ?? null }), [ctx?.org_id]);
   const [contact, setContact] = useState({
-    name: ctx?.full_name ?? "", practice: "", email: session?.user.email ?? "", phone: "",
+    name: ctx?.full_name ?? "", practice: ctx?.org_name ?? "", email: session?.user.email ?? "", phone: "",
     day: "", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "free audit review",
   });
   const [captcha, setCaptcha] = useState<string | null>(null);

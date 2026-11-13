@@ -600,6 +600,7 @@ export function RcmReport({
               category={category}
               mask={mask}
               brand={brand}
+              onBook={onBook}
             />
           ))}
         </div>

@@ -1,0 +1,1 @@
+- Booking uses the shared form at report entry points and a separate admin-only request list; free text is not collected. Why: contact-only emails must not capture chart content or change the existing help-desk permissions.
