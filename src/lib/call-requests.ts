@@ -12,6 +12,7 @@ const short = (max: number) =>
     .trim()
     .min(1)
     .max(max)
+    .refine((s) => !looksLikePatientDetails(s), "Please remove patient information")
     .refine((s) => !/[\r\n]/.test(s) && !s.includes(String.fromCharCode(0)), "Invalid characters");
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const callRequestSchema = z
@@ -41,11 +42,6 @@ export const callRequestSchema = z
       }
     }, "Choose a valid time zone"),
     topic: z.enum(CALL_TOPICS),
-    message: z
-      .string()
-      .trim()
-      .max(500)
-      .refine((s) => !looksLikePatientDetails(s), "Please remove patient information"),
   })
   .strict()
   .refine((v) => v.start < v.end, { message: "End time must be after start time", path: ["end"] });
@@ -65,7 +61,7 @@ export function validateCallRequest(input: unknown, now = new Date()): CallReque
   return v;
 }
 
-// Explicit projection: free text never enters email or CRM payloads.
+// Only validated business contact fields enter the booking email.
 export function callContactDetails(v: CallRequestInput) {
   return {
     name: v.name,
@@ -79,6 +75,12 @@ export function callContactDetails(v: CallRequestInput) {
     topic: v.topic,
   };
 }
+
+export const callSubmissionSchema = z.object({
+  contact: callRequestSchema,
+  submission_key: z.string().uuid(),
+  captcha: z.string().min(1).max(4096),
+}).strict();
 
 export function callAdminLink(base: string, requestId: string, orgId: string | null) {
   z.string().uuid().parse(requestId);

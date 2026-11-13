@@ -7,7 +7,7 @@ import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
-import { BOOKING_URL } from "@/lib/constants";
+import { CallRequestForm } from "@/components/support/CallRequestForm";
 import { date } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
@@ -152,9 +152,6 @@ export default function Report() {
       setBusy(false);
     }
   };
-  const bookingSrc = BOOKING_URL
-    ? `${BOOKING_URL}${BOOKING_URL.includes("?") ? "&" : "?"}name=${encodeURIComponent(ctx?.full_name ?? "")}&email=${encodeURIComponent(session?.user.email ?? "")}`
-    : "";
 
   if (state.error === "Report not found")
     return (
@@ -324,18 +321,7 @@ export default function Report() {
                   }
                 />
                 <Modal open={book} onClose={() => setBook(false)} title="Book a review call" wide>
-                  {bookingSrc ? (
-                    <iframe
-                      title="Booking"
-                      src={bookingSrc}
-                      className="h-[640px] w-full rounded-md border border-slate-200"
-                    />
-                  ) : (
-                    <Alert kind="info">
-                      The booking calendar is not configured yet (VITE_BOOKING_URL). Please email us
-                      and we'll set up a time.
-                    </Alert>
-                  )}
+                  <CallRequestForm />
                 </Modal>
               </div>
             </div>

@@ -34,6 +34,7 @@ export function render(
 ): { subject: string; html: string; text: string } {
   // Only whitelisted, non-PHI fields reach the templates.
   const d = t.data ?? {};
+  if (t.template === "call_request_team") return renderEmail(t.template, d, base, brand);
   const pick = {
     practice: d.practice,
     role: d.role,

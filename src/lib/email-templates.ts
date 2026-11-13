@@ -4,6 +4,7 @@
 export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
+import { callRequestSchema, callContactDetails } from "./call-requests";
 
 const COLORS = {
   ink: "#111111",
@@ -133,6 +134,15 @@ export function renderEmail(
     ...layout(title, blocks, partner),
   });
   switch (template) {
+    case "call_request_team": {
+      const fields = ["name", "practice", "email", "phone", "day", "start", "end", "timezone", "topic"];
+      const parsed = callRequestSchema.parse(Object.fromEntries(fields.map((key) => [key, d[key]])));
+      const c = callContactDetails(parsed);
+      return mk("New Book a call request", "New call request", [
+        { kind: "list", items: [`Business contact: ${c.name}`, `Practice: ${c.practice}`, `Work email: ${c.email}`, `Phone: ${c.phone}`, `Preferred: ${c.day}, ${c.start}–${c.end} (${c.timezone})`, `Topic: ${c.topic}`] },
+        { kind: "button", label: "Open call requests", href: u("/admin/support") },
+      ]);
+    }
     case "welcome":
       return mk(
         "Welcome to REVLENS – your account is ready",
@@ -403,6 +413,7 @@ export function renderEmail(
 }
 
 export const EMAIL_TEMPLATES = [
+  "call_request_team",
   "welcome",
   "baa_signed",
   "upload_problem",
