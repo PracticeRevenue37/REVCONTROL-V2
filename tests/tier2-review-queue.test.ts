@@ -49,11 +49,11 @@ function fakeDb(pending: number) {
 }
 
 describe("Tier 2 background review queue", () => {
-  it("reviews visits one at a time until none are left", async () => {
+  it("reviews exactly one visit per worker tick even with time left", async () => {
     const { db, rpcs } = fakeDb(3);
     const r = await reviewTick(db, 10_000, async () => ({ ok: true, code: "OK" }));
-    expect(r.reviewed).toBe(3);
-    expect(rpcs.filter((x) => x === "claim_next_chart_visit")).toHaveLength(4);
+    expect(r.reviewed).toBe(1);
+    expect(rpcs.filter((x) => x === "claim_next_chart_visit")).toHaveLength(1);
     expect(rpcs.at(-1)).toBe("finish_chart_review_runs");
   });
   it("touches no visit while the AI preflight fails", async () => {

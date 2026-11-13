@@ -6,6 +6,7 @@ export async function claudeFetch(
   url: string,
   init: RequestInit,
   signal: AbortSignal,
+  retryTimeout = true,
 ) {
   for (let attempt = 0; attempt < 3; attempt++) {
     signal.throwIfAborted();
@@ -31,6 +32,7 @@ export async function claudeFetch(
     } catch (error) {
       const code = aiFailureCode(error);
       if (
+        (code === "TIMEOUT" && !retryTimeout) ||
         signal.aborted ||
         attempt === 2 ||
         !["TIMEOUT", "DEPENDENCY_UNAVAILABLE"].includes(code) ||

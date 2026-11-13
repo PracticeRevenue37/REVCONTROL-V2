@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
 import { readUploadArchive } from "@/lib/upload-archive";
-import { Download, FileArchive, UploadCloud } from "lucide-react";
+import { Download, FileArchive, RefreshCw, UploadCloud } from "lucide-react";
+import { documentationProgress } from "@/lib/documentation-progress";
 import { supabase } from "@/lib/supabase";
 import { errorText, invoke, rpc, safeFileName } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
@@ -63,7 +64,16 @@ export default function Tier2Sample() {
           ? "health snapshot unavailable"
           : "health check not answered";
   const status = state.data?.run_status;
-  useInterval(() => state.reload(true), 4000, status === "running");
+  useInterval(() => state.reload(true), 4000, status === "running" || status === "awaiting_notes");
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") void state.reload(true); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [state.reload]);
 
   const put = async (name: string, data: Blob) => {
     if (!ctx?.org_id || !runId) throw new Error("Sign in again before uploading notes.");
@@ -149,6 +159,10 @@ export default function Tier2Sample() {
         title="Documentation audit: chart notes"
         subtitle="We picked encounters at random, balanced by payer and visit type. Upload the chart note for each one."
         actions={
+          <>
+          <Button variant="secondary" onClick={() => state.reload(true)} aria-label="Refresh chart review progress">
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
           <Button
             variant="secondary"
             onClick={() =>
@@ -167,18 +181,21 @@ export default function Tier2Sample() {
             <Download className="h-4 w-4" />
             Download list (CSV)
           </Button>
+          </>
         }
       />
       <Loadable state={state}>
         {({ run_status, encounters }) => {
           const waiting = encounters.filter((e) => e.note_status === "awaiting").length;
           const editable = run_status === "awaiting_notes";
+          const progress = documentationProgress(encounters);
           return (
             <div className="space-y-6">
+              {!editable && <p role="status">{progress.accepted} reviewed, {progress.failed} failed, {progress.total - progress.reviewed} pending</p>}
               {run_status === "running" && (
                 <Alert
                   kind="info"
-                  title={`Chart review in progress — ${(state.data?.encounters ?? []).filter((e) => e.review_status !== "pending").length} of ${(state.data?.encounters ?? []).length} reviewed`}
+                  title={`Chart review in progress — ${progress.reviewed} of ${progress.total} processed`}
                 >
                   Visits are reviewed one at a time in the background; you can leave this page. The
                   AI review runs first, then a certified coder verifies every finding. We'll email
