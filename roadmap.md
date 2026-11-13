@@ -1,5 +1,16 @@
 # Requested code-only changes
 
+## Booking email (read-only review, then approval)
+- [ ] Review current form, pending SQL/undo and team recipient; preserve booking without Zoho/CRM.
+- [ ] Present code/test plan and wait for go; SQL additionally requires backup confirmation and isolated test evidence.
+- [ ] After approval, send one business-contact-only team email per submission and show confirmation; add synthetic tests, do not publish.
+
+## Server-side report PDF (plan first)
+- [ ] Review existing BAA/appeal server PDF approach and published report authorization, trimming and appendices.
+- [ ] Present plan using the existing host/library; explain reproduction limitations before proposing alternatives; wait for go.
+- [ ] After approval, generate on demand from server-loaded published version, log downloads, preserve Free/appendix rules and top-25 Appendix B note.
+- [ ] Verify numbers/headings/scorecard/appendices, Unicode punctuation and page numbers; provide Summit synthetic sample and tests without publishing.
+
 ## Transactional email coverage (approved code completed)
 - [x] Six families exist; installed triggers and selection transaction reviewed read-only, privacy and timing code corrected.
 - [x] Reuse Admin settings > Email preview as a no-send screen with fictional examples, including 2/5-day reminders.
