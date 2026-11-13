@@ -61,10 +61,11 @@ for (const account of accounts) {
   if (auth.error || !auth.data.session) throw new Error("BLOCKED: owner sign-in failed");
   const org = await backend.from("organizations").select("id,is_test").eq("id", account.org_id).single();
   const context = await db.rpc("my_context");
+  const validSession = await db.rpc("security_session_valid");
   const readiness = await db.rpc("onboarding_status");
   const ready = readiness.data as Record<string, boolean> | null;
   if (org.error || org.data?.is_test !== true || context.error || context.data?.org_id !== account.org_id
-      || context.data?.role !== "practice_owner" || readiness.error
+      || context.data?.role !== "practice_owner" || validSession.error || validSession.data !== true || readiness.error
       || !ready?.profile || !ready?.providers || !ready?.baa || !ready?.upload)
     throw new Error("BLOCKED: prepared synthetic test owner readiness required");
   prepared.push({ db, account, token: auth.data.session.access_token });

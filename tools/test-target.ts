@@ -11,7 +11,7 @@ export function assertTestTarget(env: Record<string, string | undefined> = proce
   if (
     target.protocol !== "https:" ||
     !target.hostname.endsWith(".supabase.co") ||
-    target.pathname !== "/"
+    target.pathname !== "/" || target.username || target.password || target.search || target.hash
   )
     throw new Error("BLOCKED: Expected a separate hosted test project.");
   const forbidden = ["mcqibmwriatitztyacyd", "51e0241f-fb2f-410b-8ec9-c7580831a3bf"];
@@ -42,6 +42,8 @@ export function assertTestApp(env: Record<string, string | undefined> = process.
       "BLOCKED: An isolated app explicitly configured for the test backend is required.",
     );
   const app = new URL(env.TEST_APP_URL);
+  if (app.username || app.password || app.search || app.hash || app.pathname !== "/")
+    throw new Error("BLOCKED: Test app must be a clean origin.");
   if (
     app.protocol !== "https:" &&
     !(app.protocol === "http:" && ["localhost", "127.0.0.1"].includes(app.hostname))

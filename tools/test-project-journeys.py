@@ -73,7 +73,8 @@ async def main():
     if booking.scheme != 'https' or booking.hostname != urlparse(app).hostname:
         raise ValueError('BLOCKED: booking must be a test-only same-origin destination')
     results = []
-    state = {'synthetic_generator': config['synthetic_generator'], 'run_tag': config['run_tag'], 'run_ids': []}
+    state = {'synthetic_generator': config['synthetic_generator'], 'run_tag': config['run_tag'], 'run_ids': [],
+             'created_owner_email': config['new_owner']['email']}
     started_at = time.time()
 
     async def network(route):
@@ -157,7 +158,7 @@ async def main():
                 await asyncio.sleep(1)
             message = json.loads(inbox.read_text())
             link = message['verification_url']
-            if message['to'] != owner['email'] or urlparse(link).netloc not in (urlparse(app).netloc,urlparse(backend).netloc):
+            if message['to'] != owner['email'] or urlparse(link).scheme != 'https' or urlparse(link).netloc not in (urlparse(app).netloc,urlparse(backend).netloc):
                 raise AssertionError('VERIFICATION_TARGET_MISMATCH')
             await page.goto(link)
             await login(page, owner)
