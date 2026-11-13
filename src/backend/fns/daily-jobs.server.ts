@@ -217,12 +217,27 @@ export async function resumeRuns(db: SupabaseClient) {
 export async function logRetentionDryRun(db: SupabaseClient, due: number) {
   const counts = { due, held: due, purged: 0 };
   try {
+    const now = new Date();
+    const start = new Date(now);
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + 86_400_000);
+    // shortcut: sequential hourly jobs only; atomic cross-worker dedupe needs approved SQL.
+    const existing = await db
+      .from("audit_log")
+      .select("id")
+      .like("action", "retention\\_dry\\_run:%")
+      .gte("at", start.toISOString())
+      .lt("at", end.toISOString())
+      .limit(1);
+    if (existing.error) return "RETENTION_DRY_RUN_LOG_FAILED";
+    if (existing.data?.length) return "already_logged";
     const { error } = await db.from("audit_log").insert({
       org_id: "00000000-0000-0000-0000-000000000001",
       actor_id: null,
       action: "retention_dry_run:" + JSON.stringify(counts),
       entity: "retention",
       entity_id: null,
+      at: now.toISOString(),
     });
     return error ? "RETENTION_DRY_RUN_LOG_FAILED" : "ok";
   } catch {
