@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Transactional email coverage (waiting for plan approval)
+- [ ] Verify six email families, trigger timing and patient-data exclusion; distinguish source evidence from actual delivery.
+- [ ] Repair code-only gaps and reuse Admin settings > Email preview as a no-send screen with fictional examples.
+- [ ] Run offline privacy/timing tests and synthetic admin preview checks; document SQL-only gaps without applying changes or publishing.
+
 ## Vendor upload help (approved, completed)
 - [x] Draft three vendors × four export sections with sources/review caveats and Draft, pending review labels.
 - [x] Match guides to checklist rows, share billing-system selector and reuse Connect my system; preserve readiness rules.
