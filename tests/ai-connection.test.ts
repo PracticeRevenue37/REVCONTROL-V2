@@ -91,11 +91,12 @@ describe("report summary synthetic regression", () => {
         JSON.stringify({
           content: [
             {
-              type: "text",
-              text: JSON.stringify({
+              type: "tool_use",
+              name: "submit_report_summary",
+              input: {
                 paragraphs: ["Revenue opportunity is $861."],
                 next_steps: [],
-              }),
+              },
             },
           ],
         }),
@@ -117,11 +118,12 @@ describe("report summary synthetic regression", () => {
           JSON.stringify({
             content: [
               {
-                type: "text",
-                text: JSON.stringify({
+                type: "tool_use",
+                name: "submit_report_summary",
+                input: {
                   paragraphs: ["Revenue opportunity is $999,999."],
                   next_steps: [],
-                }),
+                },
               },
             ],
           }),
