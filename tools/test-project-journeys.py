@@ -1,6 +1,7 @@
 """PRD section 5 A/B/C. Real staged UI; no live fallback or fabricated success."""
 import asyncio
 import base64
+import csv
 import hashlib
 import hmac
 import json
@@ -35,7 +36,7 @@ def validate_config(config):
             raise ValueError('BLOCKED: synthetic account missing')
         if name != 'new_owner' and not actor.get('totp_secret'):
             raise ValueError('BLOCKED: genuine enrolled staff authenticator required')
-    for field in ('storage_key','email_inbox_dir','cleanup_script','outbound_evidence_file','booking_url','qa_fixture_file'):
+    for field in ('run_tag','storage_key','email_inbox_dir','cleanup_script','outbound_evidence_file','booking_url','qa_fixture_file'):
         if not config.get(field):
             raise ValueError('BLOCKED: isolation or QA fixture prerequisite missing')
     allowed = config.get('email_allowlist', [])
@@ -116,7 +117,6 @@ async def main():
         await expect(page.get_by_role('main')).to_be_visible()
 
     async def finding_decision(page, finding, decision, reason=None):
-        card = page.locator('[data-tour="qa-findings"]').locator('..').locator('div').filter(has=page.get_by_role('button', name=finding['title'], exact=True))
         # Use the nearest actual repeated finding, not an index guessed from AI order.
         title = page.get_by_role('button', name=finding['title'], exact=True)
         await title.click()
@@ -188,6 +188,14 @@ async def main():
                 raise AssertionError('CURRENT_BAA_MISSING')
             with tempfile.TemporaryDirectory(prefix='staging-journey-') as directory:
                 subprocess.run(['python3',str(ROOT/'tools/generate_synthetic_data.py'),directory],check=True,stdout=subprocess.DEVNULL)
+                # Change only header labels in a copy to force real mapping; billing rows stay generated.
+                charge_path = Path(directory)/'charge_detail.csv'
+                with charge_path.open(newline='') as stream:
+                    charge_rows = list(csv.reader(stream))
+                original_headers = charge_rows[0]
+                charge_rows[0] = [f'Synthetic column {i+1}' for i in range(len(original_headers))]
+                with charge_path.open('w',newline='') as stream:
+                    csv.writer(stream).writerows(charge_rows)
                 await page.goto(app + '/app/upload')
                 for filename in ('remittance_835.txt','charge_detail.csv','ar_aging.csv'):
                     await page.locator('input[type=file]').first.set_input_files(str(Path(directory)/filename))
@@ -196,8 +204,12 @@ async def main():
                 mapping = page.get_by_role('link',name=re.compile('Map|Confirm columns')).first
                 await expect(mapping).to_be_visible(timeout=120000)
                 await mapping.click()
-                for item in config['mapping']:
-                    await page.get_by_label(item['label'],exact=True).select_option(item['field'])
+                await page.get_by_label('Report type',exact=True).select_option('charge_detail')
+                fields = ['claim_number','line_no','patient_account','patient_name','dos','rendering_npi','provider_name','payer','pos','cpt','modifiers','units','icd10','charge','created']
+                for i,field in enumerate(fields):
+                    control = page.get_by_label(f'Map column {i+1}: Synthetic column {i+1}',exact=True)
+                    if await control.locator(f'option[value="{field}"]').count():
+                        await control.select_option(field)
                 await action(page,'/rpc/save_column_mapping',lambda:page.get_by_role('button',name='Save mapping and read the file',exact=True).click())
                 await page.goto(app + '/app/onboarding?step=questionnaire')
                 for name in await page.locator('input[type=radio]').evaluate_all('els=>Array.from(new Set(els.map(e=>e.name)))'):
@@ -235,11 +247,12 @@ async def main():
                 sample = await action(page,'/fn/tier2',lambda:page.get_by_role('button',name='Refresh chart review progress',exact=True).click())
                 if len(sample['encounters']) != 20:
                     raise AssertionError('SAMPLE_NOT_20')
-                await page.locator('input[type=file]').last.set_input_files(str(Path(directory)/'chart_notes.zip'))
+                await page.locator('input[type=file][multiple]').set_input_files(str(Path(directory)/'chart_notes.zip'))
                 # Explicitly mark one note unavailable to exercise this alternative.
-                unavailable = page.get_by_role('checkbox',name=re.compile('unavailable',re.I)).first
+                unavailable = page.get_by_role('button',name='Not available',exact=True).first
                 await expect(unavailable).to_be_visible()
-                await unavailable.check()
+                await action(page,'/rpc/mark_note_unavailable',lambda:unavailable.click())
+                await expect(page.get_by_role('button',name='Start chart review',exact=True)).to_be_enabled(timeout=120000)
                 await action(page,'/fn/chart-review',lambda:page.get_by_role('button',name='Start chart review',exact=True).click())
                 deadline = time.monotonic() + 3600
                 while time.monotonic() < deadline:
@@ -265,7 +278,7 @@ async def main():
                     finding = qa[decision]
                     await cp.goto(app + '/admin/qa/' + finding['encounter_id'])
                     await expect(cp.locator('[data-tour="qa-findings"]')).to_be_visible()
-                    await expect(cp.locator('mark').first).to_be_visible()
+                    await expect(cp.locator('[data-tour="qa-note"] mark').first).to_be_visible()
                     await finding_decision(cp,finding,decision,None if decision=='accept' else 'Synthetic '+decision+' reason')
                 second = qa['second_signoff']
                 await cp.goto(app + '/admin/qa/' + second['encounter_id'])
@@ -285,6 +298,10 @@ async def main():
                     raise AssertionError('SELF_SIGNOFF_CHANGED_HISTORY')
                 await ap.goto(app + '/admin/qa/' + second['encounter_id'])
                 await finding_decision(ap,second,'accept')
+                signed = await user_rpc(ap,'qa_encounter',{'p_encounter':second['encounter_id']})
+                signed_finding = next(f for f in signed['findings'] if f['id']==second['id'])
+                if not any(q['second'] for q in signed_finding['decisions']) or signed_finding['evidence'].get('second_review_pending'):
+                    raise AssertionError('ADMIN_SECOND_SIGNOFF_NOT_PERSISTED')
                 stats = await user_rpc(ap,'qa_agreement_stats')
                 # First-review accept/(all first reviews), rounded to one decimal; second signoff excluded.
                 coder_name = config['coder']['name']
@@ -307,7 +324,7 @@ async def main():
                 await page.goto(app + f'/app/audits/{tier2}/report')
                 await expect(page.get_by_role('button',name='Download PDF',exact=True)).to_be_visible(timeout=1800000)
                 final = await user_rpc(ap,'report_for_viewer',{'p_run':tier2})
-                if not final.get('published_at') or not final.get('payload'):
+                if not final.get('published_at') or not final.get('payload') or not final['payload'].get('tier2'):
                     raise AssertionError('TIER2_NOT_PUBLISHED')
                 for encounter in sample['encounters']:
                     detail = await user_rpc(ap,'qa_encounter',{'p_encounter':encounter['encounter_id']})
