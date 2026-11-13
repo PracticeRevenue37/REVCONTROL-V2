@@ -8,10 +8,10 @@
 
 ## Booking — code after go
 - Build native form at existing report entry points with current business-contact/scheduling fields and Turnstile. No CRM/calendar vendor/applicant email/homepage changes; omit free-message input/storage. Server validation, origin/CAPTCHA, verified identity/practice, OFF switch and existing three requests/email/UTC-day limit.
-- Atomically store request, one deduplicated team-email job and fixed hash-chain event. Shared branded template, narrow validated business contact projection; no patient/report/claim/amount/free text. Contact names cannot mechanically be guaranteed not to be patient names. Provider idempotency limits exactly-once inbox guarantees.
+- Atomically store request, one deduplicated team-email job and fixed hash-chain event. Shared branded template, narrow validated business contact projection; no patient/report/claim/amount/free text. Provider idempotency limits exactly-once delivery; contact names cannot prove absence of PHI.
 - Confirm on screen only after durable intake: “Thanks — we've received your call request. Our team will confirm your preferred time.” Queueing is not delivery; retain retryable errors and restricted Admin support visibility.
 - Files: form/validation, report entry points, registered intake, email templates/dispatch, tests and SQL/undo/role matrix. Test privacy/no CRM/applicant, CAPTCHA/OFF/spoofing, UTC rates/concurrent identity retries/single job, admin access/errors/confirmation/undo and 390/1024/1440 screens.
-- Prepare replacement full SQL/undo after code go: no CRM/applicant/message; corrected retry identity and pending-mail/privilege undo. Apply only after backup confirmation, SQL review, separate SQL go and isolated tests. Old SQL below is evidence only.
+- Prepare replacement full SQL/undo after code go: no CRM/applicant/message; corrected retry identity and pending-mail/privilege undo. Apply only after backup confirmation, SQL review, separate SQL go and isolated tests. Old SQL is evidence only.
 
 ## Server report PDF — code after go
 - Existing server pdf-lib/fontkit/bundled BAA/appeal fonts work without another vendor/host. They draw PDF rather than React/CSS: static content can match, but pagination/line breaks differ. No alternative provider proposed.
@@ -19,7 +19,7 @@
 - Shared report model/buildRcmReport plus static-section coverage: headings/figures/scorecard/appendices, wrapping/repeated table headers/continuations/page numbers/§/dashes. Unsupported glyphs fail. Preserve server Free trimming, paid/PHI/masking/Tier1 gates, all Appendix A and recorded-variance top25 Appendix B with note. No recalculation. On demand, no retention; log report/version release before returning bytes, fail closed on audit error.
 - **SQL blocker:** installed appendix RPC checks step-up/PHI but reads current claim/findings, not published snapshots; no explicit Free/publication gates. Version-bound snapshot/export-bundle SQL/undo needs separate review/backup/go/isolated tests. Do not alter engine/math/existing RLS or invent historical snapshots. Renderer may proceed, full production acceptance waits.
 - Sample after go: eligible authorized Summit version, not fictional hearing/held report. Found Nov4 a23b2346 v7 ($22,403.40), not proven latest eligible. Missing snapshot evidence blocks full sample. Inspect every PDF page/text. Test exact saved figures/sections/scorecard, Free exclusion, auth/tenant/step-up/stale/withdrawal, appendix binding/top25/note, Unicode/overflow/page numbering, MIME/download/audit failure.
-- Files: registered PDF handler/renderer, existing download controls/model/tests and reviewed SQL. No new service fee; measure current server usage. No PDF or tests generated yet.
+- Files: registered PDF handler/renderer, existing download controls/model/tests and reviewed SQL. Measure existing server usage; no new vendor.
 
 ## Current pending SQL — UNAPPLIED, obsolete for Sir's new decision
 
