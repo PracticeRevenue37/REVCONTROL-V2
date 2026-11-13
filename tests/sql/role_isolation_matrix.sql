@@ -35,13 +35,26 @@ END $$;
 
 -- Pending booking intake/dispatch is server-only even when visitors can open the form.
 DO $$ DECLARE r text; f regprocedure; BEGIN
- FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','sandbox_exec'] LOOP
   f:=to_regprocedure('public.call_request_submit(jsonb,uuid,uuid,text)');
   IF f IS NOT NULL AND has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'CALL_INTAKE_BROWSER_EXECUTE'; END IF;
   f:=to_regprocedure('public.call_request_email_claim(bigint)');
   IF f IS NOT NULL AND has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'CALL_EMAIL_BROWSER_EXECUTE'; END IF;
   IF to_regclass('public.call_request_email_leases') IS NOT NULL AND has_table_privilege(r,'public.call_request_email_leases','SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'CALL_LEASE_BROWSER_ACCESS'; END IF;
  END LOOP;
+ IF to_regclass('public.call_requests') IS NOT NULL THEN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.call_requests'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.call_request_email_leases'::regclass)
+  THEN RAISE EXCEPTION 'CALL_TABLE_RLS_REQUIRED'; END IF;
+  IF EXISTS (SELECT 1 FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a
+    WHERE c.oid IN ('public.call_requests'::regclass,'public.call_request_email_leases'::regclass)
+      AND (a.grantee=0 OR pg_get_userbyid(a.grantee) IN ('anon','sandbox_exec')))
+  THEN RAISE EXCEPTION 'CALL_UNWANTED_DIRECT_GRANT'; END IF;
+  IF has_table_privilege('authenticated','public.call_requests','INSERT,UPDATE,DELETE')
+     OR NOT has_column_privilege('authenticated','public.call_requests','status','UPDATE')
+     OR NOT has_column_privilege('authenticated','public.call_requests','updated_at','UPDATE')
+  THEN RAISE EXCEPTION 'CALL_ADMIN_COLUMN_GRANTS'; END IF;
+ END IF;
 END $$;
 
 -- Proposed consumed upload-opening proofs must never be accessible to browser roles.
