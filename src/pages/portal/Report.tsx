@@ -32,7 +32,7 @@ type ReportRow = {
 
 export default function Report() {
   const { runId } = useParams();
-  const { ctx, session } = useAuth();
+  const { ctx } = useAuth();
   const nav = useNavigate();
   const [selectedVersion, setSelectedVersion] = useState("");
   const loggedView = useRef<string | null>(null);

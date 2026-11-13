@@ -20,7 +20,7 @@ export function EmailPreview() {
     () =>
       renderEmail(
         t.startsWith("reminder_") ? "reminder_upload" : t,
-        SAMPLE_DATA,
+        t === "call_request_team" ? { name: "Synthetic Caller", practice: "Synthetic Practice", email: "caller@example.test", phone: "+1 202 555 0123", day: "2026-12-01", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "pricing" } : SAMPLE_DATA,
         "https://example.test",
       ),
     [t],
