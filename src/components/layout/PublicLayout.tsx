@@ -62,6 +62,7 @@ export function PublicLayout() {
     <div
       className={`public-shell flex min-h-dvh flex-col ${loc.pathname === "/" ? "landing-shell" : ""}`}
     >
+      <a className="a11y-skip-link" href="#public-main">Skip to main content</a>
       {!bare && (
         <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur no-print">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:flex md:justify-between">
@@ -114,7 +115,7 @@ export function PublicLayout() {
           <Brand />
         </div>
       )}
-      <main className="flex-1">
+      <main id="public-main" tabIndex={-1} className="flex-1">
         {auth ? (
           <AuthShell bannerOpen={banner}>
             <Outlet />

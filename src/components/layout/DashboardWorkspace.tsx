@@ -222,6 +222,8 @@ export function DashboardWorkspace({
           </header>
           <div className="workspace-content">
             <main
+              id="workspace-main"
+              tabIndex={-1}
               className={`workspace-main audit-dashboard ${area === "staff" ? "admin-main admin-dashboard" : ""}`}
             >
               <motion.div
