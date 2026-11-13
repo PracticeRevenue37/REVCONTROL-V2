@@ -184,7 +184,7 @@
   :is(html, html.dark) .workspace-shell .workspace-topnav-link[aria-current="page"] {
     color: var(--workspace-surface);
   }
-  :is(html, html.dark) .workspace-shell a {
+  :is(html, html.dark) .workspace-shell a:not(.rcm-report a) {
     color: var(--workspace-ink);
   }
   :is(html, html.dark) .workspace-shell .ui-primary {

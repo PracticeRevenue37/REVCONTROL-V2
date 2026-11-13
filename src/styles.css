@@ -23,6 +23,24 @@ html[data-partner-brand] .practice-shell {
   --color-primary-foreground: var(--control-on-icon);
 }
 
+.a11y-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 12px 16px;
+  color: var(--control-ink);
+  background: var(--control-card);
+  border: 2px solid var(--control-ink);
+  transform: translateY(-200%);
+}
+.a11y-skip-link:focus {
+  transform: none;
+}
+:is(a, button, input, textarea, select, [tabindex]) {
+  scroll-margin-block: 110px;
+}
+
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
   --landing-surface: oklch(1 0 0);
@@ -800,7 +818,7 @@ html.dark .landing-closing h2 {
 
 .admin-shell {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--dash-canvas);
   color: var(--dash-ink);
 }
@@ -1382,7 +1400,7 @@ html.dark .landing-closing h2 {
   html.dark .bg-brand-800 .text-white {
     color: #fff;
   }
-  html.dark a:not([class*="text-"]):not(.rcm-report a) {
+  html.dark a:not([class*="text-"]):not(.rcm-report a):not(.auth-shell a):not(.revlens-home a) {
     color: #a0ddeb;
   }
   html.dark a.bg-brand-700,
@@ -4936,7 +4954,7 @@ html.uh-zoomed .uh-burger {
   color: oklch(0.95 0.008 75) !important;
 }
 .public-shell > header .ui-primary {
-  background: oklch(0.62 0.2 40) !important;
+  background: var(--landing-cta) !important;
   color: oklch(1 0 0) !important;
 }
 .public-shell > header img {
@@ -4955,7 +4973,7 @@ html.dark .public-shell > footer {
   color: oklch(1 0 0) !important;
 }
 .public-shell > footer .ui-primary {
-  background: oklch(0.62 0.2 40) !important;
+  background: var(--landing-cta) !important;
   color: oklch(1 0 0) !important;
 }
 .public-shell > header .theme-selector,
@@ -4973,7 +4991,7 @@ html.dark .public-shell > footer {
   --auth-line: #e6e6e6;
   --auth-accent: #ff5a1f;
   --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   padding: 24px;
   background: var(--auth-bg);
@@ -5141,7 +5159,7 @@ html.dark .public-shell > footer {
   font-size: 13px;
 }
 .auth-form-inner a {
-  color: var(--auth-accent);
+  color: var(--landing-cta);
 }
 .auth-form-inner .label {
   color: var(--auth-ink);
@@ -5226,7 +5244,16 @@ html.dark .auth-shell .auth-form-inner p {
   font-size: 13px;
 }
 html.dark .auth-shell .auth-form-inner a {
-  color: var(--auth-accent);
+  color: var(--landing-cta);
+}
+html.dark .auth-shell .auth-form-inner .ui-ghost {
+  color: var(--auth-muted);
+}
+html.dark .revlens-home .uh-cream :is(h1, h2, h3, a:not(.ui-control)) {
+  color: var(--uh-ink);
+}
+html.dark .revlens-home .uh-cream .ui-card h2 {
+  color: var(--control-ink);
 }
 html.dark .auth-shell .auth-form-inner .label {
   color: var(--auth-ink);
@@ -6249,16 +6276,28 @@ html.dark .auth-shell {
   background: var(--baa-paper);
   color: var(--baa-ink);
 }
+html.dark .workspace-shell .baa-signing .baa-email-card.ui-card,
+html.dark .workspace-shell .baa-signing .baa-agreement-scroll {
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+}
+html.dark .workspace-shell .baa-signing .mt-1 {
+  color: var(--baa-muted);
+}
+html.dark .workspace-shell .baa-signing .ui-secondary {
+  background: var(--baa-paper);
+  color: var(--baa-ink);
+}
 .baa-signing .baa-email-card > .ui-card-body {
   padding: 32px;
 }
 .baa-document {
-  color: var(--baa-ink);
+  color: var(--control-ink);
   font-size: 16px;
   line-height: 1.65;
 }
 .baa-section-heading {
-  color: var(--baa-ink);
+  color: inherit;
   margin-bottom: 6px;
 }
 .baa-document table {
@@ -6276,6 +6315,14 @@ html.dark .auth-shell {
   border-radius: 8px;
   background: var(--baa-paper);
   scrollbar-gutter: stable;
+}
+.baa-signing .baa-document {
+  color: var(--baa-ink);
+}
+@media screen {
+  .workspace-shell .rcm-report {
+    --control-on-icon: var(--landing-on-action);
+  }
 }
 .baa-signing input.input:not([type="checkbox"]):not([type="radio"]) {
   background: var(--baa-paper) !important;

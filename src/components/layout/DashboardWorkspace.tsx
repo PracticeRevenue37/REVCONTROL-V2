@@ -193,6 +193,7 @@ export function DashboardWorkspace({
         <div
           className={`workspace-shell ${area === "practice" ? "practice-shell dashboard-shell" : `admin-shell ${ctx?.role === "admin" ? "control-admin-shell" : ""}`}`}
         >
+          <a className="a11y-skip-link" href="#workspace-main">Skip to main content</a>
           <header className="workspace-header no-print" data-scrolled={scrolled}>
             <div className="workspace-brand">
               <Button
@@ -222,6 +223,8 @@ export function DashboardWorkspace({
           </header>
           <div className="workspace-content">
             <main
+              id="workspace-main"
+              tabIndex={-1}
               className={`workspace-main audit-dashboard ${area === "staff" ? "admin-main admin-dashboard" : ""}`}
             >
               <motion.div

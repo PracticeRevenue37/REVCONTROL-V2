@@ -67,6 +67,7 @@ export function PayersEditor({ onChange }: { onChange?: () => void }) {
                 render: (r) =>
                   owner ? (
                     <Select
+                      aria-label={`Payer type for ${r.name}`}
                       value={r.payer_type ?? "other"}
                       onChange={(e) =>
                         update(r.id, { payer_type: e.target.value, confirmed: true })
@@ -110,7 +111,8 @@ export function PayersEditor({ onChange }: { onChange?: () => void }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Select
+        <Select
+          aria-label="New payer type"
             className="max-w-[200px]"
             value={type}
             onChange={(e) => setType(e.target.value)}

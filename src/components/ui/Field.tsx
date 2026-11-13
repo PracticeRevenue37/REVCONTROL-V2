@@ -1,5 +1,5 @@
-import type React from "react";
-import { useState } from "react";
+import * as React from "react";
+import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Select as RSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import type {
@@ -22,16 +22,25 @@ export function Field({
   children: ReactNode;
   required?: boolean;
 }) {
+  const labelId = useId();
   return (
     <label className="block">
-      <span className="label">
+      <span className="label" id={labelId}>
         {label}
         {required && <span className="text-foreground"> *</span>}
       </span>
-      {children}
-      {hint && !error && <span className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
+      {React.Children.map(children, (child) => {
+        if (!React.isValidElement<Record<string, unknown>>(child)) return child;
+        if (![Select, Input, Textarea, PasswordInput].includes(child.type as typeof Select)) return child;
+        return React.cloneElement(child, {
+          ...(child.type === Select ? { "aria-labelledby": labelId } : {}),
+          "aria-invalid": error ? true : child.props["aria-invalid"],
+          "aria-describedby": error || hint ? `${labelId}-detail` : child.props["aria-describedby"],
+        });
+      })}
+      {hint && !error && <span id={`${labelId}-detail`} className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
       {error && (
-        <span className="ui-error mt-1 block text-sm" role="alert">
+        <span id={`${labelId}-detail`} className="ui-error mt-1 block text-sm" role="alert">
           {error}
         </span>
       )}
@@ -110,6 +119,9 @@ export function Select({
       <SelectTrigger
         id={id}
         aria-label={p["aria-label"]}
+        aria-labelledby={p["aria-labelledby"]}
+        aria-describedby={p["aria-describedby"]}
+        aria-invalid={p["aria-invalid"]}
         className={`ui-select-trigger ${className}`}
       >
         <SelectValue placeholder={placeholder ?? "Select…"} />
