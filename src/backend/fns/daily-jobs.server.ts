@@ -274,11 +274,18 @@ async function processDeletions(db: SupabaseClient) {
 
 export async function queueUploadReminders(db: SupabaseClient) {
   const now = Date.now();
-  const orgs = await db.from("organizations").select("id,created_at").eq("is_internal", false).lte("created_at", new Date(now - 2 * 864e5).toISOString());
+  const orgs = await db
+    .from("organizations")
+    .select("id,created_at")
+    .eq("is_internal", false)
+    .lte("created_at", new Date(now - 2 * 864e5).toISOString());
   if (orgs.error || !orgs.data) throw new Error("REMINDER_ORGS_READ_FAILED");
   let reminders = 0;
   for (const o of orgs.data) {
-    const files = await db.from("files").select("id", { count: "exact", head: true }).eq("org_id", o.id);
+    const files = await db
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", o.id);
     if (files.error || files.count == null) throw new Error("REMINDER_FILES_READ_FAILED");
     if (files.count > 0) continue;
     const age = now - Date.parse(o.created_at);

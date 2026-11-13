@@ -118,14 +118,20 @@ export async function processOutbox(db: SupabaseClient) {
         out.failed++;
         continue;
       }
-      const files = await db.from("files").select("id", { count: "exact", head: true }).eq("org_id", row.org_id);
+      const files = await db
+        .from("files")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", row.org_id);
       if (files.error || files.count == null) {
         log(row.id, row.template, "REMINDER_FILES_READ_FAILED");
         out.failed++;
         continue;
       }
       if (files.count > 0) {
-        const skipped = await db.from("email_outbox").update({ status: "skipped", error: "REMINDER_UPLOAD_RECEIVED" }).eq("id", row.id);
+        const skipped = await db
+          .from("email_outbox")
+          .update({ status: "skipped", error: "REMINDER_UPLOAD_RECEIVED" })
+          .eq("id", row.id);
         if (skipped.error) out.failed++;
         else out.skipped++;
         continue;

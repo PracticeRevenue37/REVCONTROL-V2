@@ -3,9 +3,12 @@ import { EMAIL_TEMPLATES, SAMPLE_DATA, renderEmail } from "@/lib/email-templates
 import { Card, Field, Select } from "@/components/ui";
 
 const requested = [
-  ["welcome", "Welcome"], ["baa_signed", "Signed BAA copy"],
-  ["upload_problem", "Upload problem"], ["report_ready", "Report ready"],
-  ["sample_ready", "Tier 2 chart note list"], ["reminder_2", "Upload reminder — 2 days"],
+  ["welcome", "Welcome"],
+  ["baa_signed", "Signed BAA copy"],
+  ["upload_problem", "Upload problem"],
+  ["report_ready", "Report ready"],
+  ["sample_ready", "Tier 2 chart note list"],
+  ["reminder_2", "Upload reminder — 2 days"],
   ["reminder_5", "Upload reminder — 5 days"],
 ] as [string, string][];
 
@@ -14,7 +17,12 @@ export function EmailPreview() {
   const [t, setT] = useState<string>(EMAIL_TEMPLATES[0]);
   const [mode, setMode] = useState<"html" | "text">("html");
   const mail = useMemo(
-    () => renderEmail(t.startsWith("reminder_") ? "reminder_upload" : t, SAMPLE_DATA, "https://example.test"),
+    () =>
+      renderEmail(
+        t.startsWith("reminder_") ? "reminder_upload" : t,
+        SAMPLE_DATA,
+        "https://example.test",
+      ),
     [t],
   );
   return (
@@ -24,7 +32,12 @@ export function EmailPreview() {
           <Select
             value={t}
             onChange={(e) => setT(e.target.value)}
-            options={[...requested, ...EMAIL_TEMPLATES.filter((k) => !requested.some(([id]) => id === k) && k !== "reminder_upload").map((k) => [k, k.replace(/_/g, " ")] as [string, string])]}
+            options={[
+              ...requested,
+              ...EMAIL_TEMPLATES.filter(
+                (k) => !requested.some(([id]) => id === k) && k !== "reminder_upload",
+              ).map((k) => [k, k.replace(/_/g, " ")] as [string, string]),
+            ]}
           />
         </Field>
         <Field label="Version">
@@ -49,9 +62,14 @@ export function EmailPreview() {
           className="mt-3 h-[640px] w-full rounded-lg border"
         />
       ) : (
-        <pre className="mt-3 whitespace-pre-wrap break-words rounded-lg border p-4 text-sm">{mail.text}</pre>
+        <pre className="mt-3 whitespace-pre-wrap break-words rounded-lg border p-4 text-sm">
+          {mail.text}
+        </pre>
       )}
-      <p className="mt-3 text-sm">Fictional example · No email sent{t === "baa_signed" ? " · Signed PDF not loaded" : ""}{t === "reminder_2" || t === "reminder_5" ? " · Both reminders use the same email" : ""}</p>
+      <p className="mt-3 text-sm">
+        Fictional example · No email sent{t === "baa_signed" ? " · Signed PDF not loaded" : ""}
+        {t === "reminder_2" || t === "reminder_5" ? " · Both reminders use the same email" : ""}
+      </p>
     </Card>
   );
 }
