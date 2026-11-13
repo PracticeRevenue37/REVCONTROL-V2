@@ -1,11 +1,13 @@
 # Requested code-only changes
 
-Awaiting Fiza's plan approval; no database changes or publication.
+Approved code-only work completed; no database changes or publication.
 
-- [ ] Documentation-audit status: actual reviewed-visit progress, no engine count or seconds estimate.
-- [ ] Appeals: singular/plural day counts wherever displayed.
-- [ ] Letter contacts: practice-profile prefill, editable fields, practice/payer-scoped address reuse, no repeated payer heading.
-- [ ] Verify existing synthetic summary connection test and result codes; preserve safeguards.
-- [ ] Hourly monitoring dispatch with safe not-installed result; retire legacy jobs routes in code only.
-- [ ] Save sourced dermatology laterality candidates for coding-lead review; keep check disabled.
-- [ ] Run focused tests and synthetic UI checks; report unverified live integrations and schedule dependency.
+- [x] Documentation-audit status: actual reviewed-visit progress, no engine count or seconds estimate.
+- [x] Appeals: singular/plural day counts wherever displayed.
+- [x] Letter contacts: selected existing contact suggestions, editable fields, account/practice/payer-scoped browser reuse, no repeated payer heading.
+- [x] Verify existing synthetic summary connection test and result codes; preserve safeguards.
+- [x] Hourly monitoring dispatch with safe not-installed result; retire legacy jobs routes in code only.
+- [x] Save sourced dermatology laterality candidates for coding-lead review; keep check disabled.
+- [x] Run safe local tests and synthetic UI checks; report unverified live integrations and schedule dependency.
+
+Deployment prerequisite (not authorized here): install reviewed monitoring dispatch SQL and retire the active old monthly schedule before publishing the route deletion.
