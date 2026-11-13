@@ -80,7 +80,6 @@ export const callSubmissionSchema = z
   .object({
     contact: callRequestSchema,
     submission_key: z.string().uuid(),
-    captcha: z.string().min(1).max(4096),
   })
   .strict();
 

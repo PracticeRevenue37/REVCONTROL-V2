@@ -1,8 +1,7 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callSubmissionSchema, validateCallRequest, CALL_CONFIRMATION } from "@/lib/call-requests";
-import { verifyTurnstile } from "@/lib/turnstile.server";
-import { authenticatedSecurity, requestIp } from "./_shared/security.server";
+import { authenticatedSecurity } from "./_shared/security.server";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, {
@@ -15,6 +14,8 @@ export function getHandler() {
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
     if (req.headers.get("origin") !== new URL(req.url).origin)
       return json({ error: "Please submit from the booking form." }, 403);
+    const auth = await authenticatedSecurity(req);
+    if (!auth) return json({ error: "Please sign in again." }, 401);
     const text = await req.text();
     if (text.length > 12000) return json({ error: "Request too large" }, 413);
     let input: z.infer<typeof callSubmissionSchema>;
@@ -24,17 +25,12 @@ export function getHandler() {
     } catch {
       return json({ error: "Check your business contact details and preferred time." }, 400);
     }
-    const auth = await authenticatedSecurity(req);
-    if (req.headers.has("authorization") && !auth)
-      return json({ error: "Please sign in again." }, 401);
-    if (!(await verifyTurnstile(input.captcha, requestIp(req))))
-      return json({ error: "Please complete the security check again." }, 403);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db: SupabaseClient = supabaseAdmin;
     const { data, error } = await db.rpc("call_request_submit", {
       p: { ...input.contact, submission_key: input.submission_key },
-      p_org: auth?.ctx.org_id ?? null,
-      p_user: auth?.user.id ?? null,
+      p_org: auth.ctx.org_id ?? null,
+      p_user: auth.user.id,
       p_base: new URL(req.url).origin,
     });
     if (error || !data) {
