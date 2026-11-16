@@ -83,17 +83,17 @@ try {
         const response = await claudeFetch(tracked, "https://api.anthropic.com/v1/messages", {
           method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body,
         }, AbortSignal.timeout(120000));
-        const output = chartToolText(responseSchema.parse(await response.json()).content);
+        const outputText = chartToolText(responseSchema.parse(await response.json()).content);
         if (version === 5) {
-          const candidate = chartV5OutputSchema.parse(JSON.parse(output));
+          const candidate = chartV5OutputSchema.parse(JSON.parse(outputText));
           rawFlags = candidate.documentation_gaps;
           flags = eligibleDocumentationFlags(candidate.documentation_gaps, candidate, note,
             (c.billed as { cpt: string }[]).map((line) => line.cpt));
           return JSON.stringify({ ...candidate, documentation_gaps: flags.map((flag) => (flag as { detail: string }).detail) });
         }
-        const legacy = JSON.parse(output);
+        const legacy = JSON.parse(outputText);
         rawFlags = flags = Array.isArray(legacy.documentation_gaps) ? legacy.documentation_gaps : [];
-        return output;
+        return outputText;
       }, encounter);
     } catch (error) { failure = aiFailureCode(error); }
     const evidence: string[] = [];
