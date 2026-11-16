@@ -42,3 +42,23 @@ Before/after read-only checks identical:
 Targeted regressions: 35 passed, zero failed. Full offline Vitest suite: 1,200 passed, 14 skipped, zero failed across 173 files. Preview diagnostics: build OK. Tests cover strict replies/truncation/invalid fields, output allowance, numeric rejection, headline omission, labelled fallback and failed-operation attribution.
 
 No SQL, migration, settings, stored reports, ledger changes, QA, activation or publication. Existing secure direct-provider credential used; no new secret needed. Provider usage is chargeable and not reversible. GitHub, separate database integration, other-language suites and published execution were not run. The one successful dry run is not a reliability certification; malformed or oversized replies must still fall back.
+
+## Cross-app follow-up sweep
+Rule: accept Claude summaries only after strict schema, number and exact-headline checks; generation failure uses a clearly marked deterministic template, not a claimed AI success. Existing stored reports and permissions remain untouched.
+
+Read these consumers/flows now:
+- `run-audit.server.ts`: manual publish/rebuild (`buildAndSave`) and queued generation (`buildNarrative`) both call the shared checked `narrate`; follow the rule for future generations. Publication itself was not invoked.
+- `audit-worker.server.ts`: `_narrative` stores the checked result; `_publish` consumes that result. Already stored job results are not rewritten.
+- Installed `build_report_payload` and `audit_job_finish`: build deterministic data and chain jobs respectively; neither parses/generates Claude prose. No SQL changed or invoked.
+- Admin Control Center `admin-control.server.ts` → `aiSummaryProbe`: found schema-only acceptance without numeric/headline checks. Fixed the probe to reuse the same instructions, normalization and checks; added two regressions for invented numbers and missing total. Connection-only `aiPreflight` remains unchanged. Fixed-code explanatory text now includes NUMBER_CHECK_FAILED. No additional provider call was made.
+- Practice/admin report screen `pages/portal/Report.tsx` → `ReportView.tsx` → `Summary.tsx`: renders stored paragraphs and marks non-Claude output “AI summary unavailable”; no generation bypass.
+- Print copy `RcmPrintCopy.tsx` → `buildRcmReport` in `report-to-rcm.ts`: retains stored narrative text and the same non-AI warning. Native RCM report screen and `report-pdf-renderer.server.ts` draw the supplied blocks without making AI calls.
+- `report-pdf.server.ts`: uses version-bound bundle; missing bundle refuses rather than regenerating narrative. Hosted bundle integration remains unavailable/unverified.
+- Installed `report_for_viewer` / `report_free_view`: publication/permission/plan projections of saved payloads. Free projection omits narrative under current plan rules; left unchanged.
+- `enterprise-api.server.ts` / installed `enterprise_report_summary` / `enterprise-pdf.ts`: numeric published aggregate DTOs only, not Claude narratives. Left figures and access unchanged.
+- `send-email.server.ts`, shared email templates and `crm-sync.server.ts`: do not transport report narrative or invoke summary generation. Left unchanged.
+- `demoHearingReport.ts`: supplied fictional report, not a generation flow. Left example data unchanged.
+
+Follow-up changes: only the admin probe and its fixed-code message/tests, in addition to the approved summary repair. No report-page markup/styling was changed; rendering consumers were checked by source, not by signed-in browser. All hosted admin/report/print flows remain unverified.
+
+Final focused summary suite: 37 passed, zero failed. Including isolated email timing suite: 54 passed, zero failed. Initial full suite passed 1,200/14 skipped; after the two additional probe tests the final full run reported 1,201 passed, 14 skipped, **one unrelated failure**: `transactional-email-timing.test.ts`, exact 2-day upload reminder boundary. It passes isolated; its fixture uses unfrozen Date.now at the threshold. Not changed because email timing is outside this request. An intermediate probe-declaration mistake was corrected; all summary regressions then passed. Latest preview diagnostics build OK. Do not claim the final full suite is green.
