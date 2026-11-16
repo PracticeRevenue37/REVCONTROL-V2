@@ -2,18 +2,16 @@
 
 **Planning only.** Full safety inventory/checklist saved in `docs/test-copy/PLAN.md`. No remix, code, database, secret, schedule or setting has been changed. Main real uploads were read OFF.
 
-## Checklist — in the new copy only
+## Checklist — copy only
 
-1. **disable schedules** before opening the app, adding secrets, signing up, seeding or publishing. List all copy jobs and pause by verified **copy-local IDs**; verify zero active jobs, no running calls and empty pending HTTP/queue work. A pause does not cancel an in-flight call. If isolation fails, STOP database work; never use live as fallback.
-2. Verify browser/server/auth/storage/runner all point to the same **new backend**, not Main. Confirm no application records, auth users, storage objects or queued messages. Keep copy unpublished/private; do not reconnect production Git, domain, mail or Zoho. Turn optional history/Files copying OFF to avoid old attachments/backups.
-3. Contain outbound calls before first use. Copied SQL `call_app_job` contains a fixed original-app URL. Pausing cron alone cannot stop immediate/manual wakes. Prepare separately approved copy-only caller neutralization/rebinding with undo and tests; no enqueue until it targets only the copy. Browser blocking is not server/SQL network isolation. Use a network-disabled disposable SQL database if Cloud cannot provide that boundary.
-4. Set server/browser staging environment and copy-only base URLs; unset APP_ENV means production. Verify auth redirects/banner. Keep `uploads.accept_real=false`, use existing TEST-practice upload eligibility. Configure copy-only staging marker after SQL approval.
-5. Refill only fresh test salts/encryption and copy-generated bindings. Keep mail/CRM/analytics/webhooks disconnected; verify a captured **Auth** inbox before signup. App email allowlist does not control Auth mail.
-6. Review missing bootstrap records: schema-only remix omits settings, rules/references, plan limits, prompt rows, BAA versions and private key/cron rows. Prepare explicit source/synthetic/public-reference bootstrap, never live data/export. No wholesale migration replay onto copied schema.
-7. Before copy database changes: copy backup, confirmation, full SQL/undo, then separate go. This plan authorizes no execution, ledger/RLS correction, capacity upgrade or AI charge.
-8. Generate synthetic files in a fresh private run folder; create fresh TEST practices A/B, ledger, Upload Lab, retention and 20 distinct load practices plus internal TEST staff. Genuine accounts, normal verification, MFA and current BAA; no Summit IDs/data.
-9. Supply exhaustive permission fixtures, independent outbound evidence and run-scoped cleanup. Run ledger baseline/fix/undo, all-role RLS, genuine E2E, local and hosted 100,000-line timings, 20-practice load, retention boundaries/holds. Keep schedules OFF; drive only verified copy-local workers. Any required scheduler needs separate approval.
-10. Stop on failures; no blind retry of enqueued work. Save counts/timings/hash evidence without secrets/PHI. Cleanup only this run, verify no leftovers; leave schedules/outbound OFF.
+1. **disable schedules**; verify copy IDs, zero active/pending/in-flight work. Never pause Main.
+2. Verify new backend/empty data; isolation failure: STOP, no live fallback.
+3. Isolate fixed live SQL caller/manual wakes and all outbound services before use.
+4. Configure staging/URLs/auth, fresh secrets and captured inbox; real uploads OFF.
+5. Copy backup + full bootstrap/fix SQL/undo + separate go; no live data or bulk schema replay.
+6. Generate synthetic files; fresh TEST practices/all-role accounts, valid MFA/BAA/permission fixtures.
+7. Ledger/RLS/E2E/100k/load/retention, copy workers only; independent observer/scoped cleanup.
+8. Stop failures; capture evidence and verify cleanup. Full detailed checklist in saved plan.
 
 ## 1. Remix behavior — official documentation
 
@@ -57,13 +55,7 @@ Non-cron workers: pgmq `audit_jobs`/prepare→engines→scoring→narrative→pu
 
 ## 3. Other live/outbound risks
 
-- Live base URL in environment templates and sitemap/robots; backend clients must be re-paired. Original IDs in test **deny lists** are safeguards, not outbound destinations.
-- Booking SQL **0164 hardcodes real team Gmail recipient**. Empty providers/allowlist suppress delivery; genuine booking-mail E2E needs separately approved test-recipient/sink arrangement. Support mailto/company site links can contact real people.
-- Gmail/Resend gateway/Postmark, hosted Auth sender, OAuth/SSO, Zoho gateway; keep unlinked. Signup/invites and publication/hooks can queue/send without cron.
-- Managed Guide AI may already work with a regenerated key; direct Anthropic handles Tier 2/summary. No AI calls without approval/budget.
-- Turnstile contacts Cloudflare; preview/dev test keys do not automatically apply to published staging hostname.
-- Sentry/Slack/GTM/Meta/GA4: unset and deny outbound. NPPES/PECOS/OIG/CMS reads need no private key; SAM uses one. Synthetic cache/reference fixtures or explicit official-read approval required.
-- Clearinghouse/FHIR pending stubs and copy connector-drop storage; no real source credentials/subscriber URLs. Shared CDN assets/fonts are outbound reads too, not live database access.
+Original URLs remain in SQL/environment/SEO. Booking SQL 0164 hardcodes real team Gmail. Isolate Auth/app mail, CRM/SSO, AI, CAPTCHA, telemetry/ads and keyless public-registry/CDN reads. Full file-level inventory and containment instructions are in the saved plan.
 
 ## 4. Secret/config names only
 
