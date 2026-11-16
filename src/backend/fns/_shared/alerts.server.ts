@@ -153,10 +153,14 @@ export async function sendAlert(
 
 /** Shared hourly reconciliation; no legacy queue_email path may bypass the type slot. */
 export async function runAdminAlertChecks(db: SupabaseClient) {
+  const current = await db.rpc("admin_alert_counts");
+  if (current.error) return { ok: false, results: {} as Record<string, string> };
   const { data, error } = await db.rpc("admin_alerts_for_job");
   if (error) return { ok: false, results: {} as Record<string, string> };
   const results: Record<string, string> = {};
-  for (const row of (data ?? []) as { kind: string; count?: number }[]) {
+  const replaced = new Set(["failed_run", "failed_audit_run", "reference_refresh", "reference_reload_failed", "reference_overdue", "crm_failures", "crm_sync_failed", "exclusion_review", "new_exclusion_match", "qa_backlog", "qa_overdue", "tier2_worker_inactive"]);
+  const rows = [...(current.data ?? []), ...(data ?? []).filter((row: {kind: string}) => !replaced.has(row.kind))] as { kind: string; count?: number }[];
+  for (const row of rows) {
     const kind = alertKind(row.kind);
     if (kind) results[kind] = await sendAlert(db, kind, "", kind, row.count ?? 1);
   }

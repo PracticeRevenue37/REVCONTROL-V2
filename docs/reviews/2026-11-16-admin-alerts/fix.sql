@@ -4,8 +4,8 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 DO $$ BEGIN
 IF (SELECT value FROM public.engine_settings WHERE key='uploads.accept_real') IS DISTINCT FROM 'false'::jsonb THEN RAISE EXCEPTION 'REAL_UPLOADS_NOT_OFF'; END IF;
-IF md5(pg_get_functiondef('public.admin_alerts_for_job()'::regprocedure)) <> '261b623ed7ac87700d50c3669e28b79d' THEN RAISE EXCEPTION 'ALERT_FOUNDATION_DRIFT'; END IF;
-IF md5(pg_get_functiondef('public.audit_alert_engine_problem(uuid,text,boolean)'::regprocedure)) <> '8d5a496afaf2d00c08e512ecf471f71f' THEN RAISE EXCEPTION 'ALERT_FOUNDATION_DRIFT'; END IF;
+IF md5(pg_get_functiondef('public.admin_alerts_for_job()'::regprocedure)) <> 'cc2839afef94f540eb27f3d2819f0322' THEN RAISE EXCEPTION 'ALERT_FOUNDATION_DRIFT'; END IF;
+IF md5(pg_get_functiondef('public.audit_alert_engine_problem(uuid,text,boolean)'::regprocedure)) <> '02dda5e409c950ebb8cae1cdbc0d0c21' THEN RAISE EXCEPTION 'ALERT_FOUNDATION_DRIFT'; END IF;
 END $$;
 ALTER TABLE public.sample_encounters ADD COLUMN alert_qa_entered_at timestamptz;
 ALTER TABLE public.sample_encounters ADD COLUMN alert_pending_entered_at timestamptz;
@@ -48,7 +48,8 @@ CREATE FUNCTION public.admin_alert_counts() RETURNS jsonb LANGUAGE sql STABLE SE
  UNION ALL SELECT 'reference_overdue',count(*),min(loaded_at) FROM public.ref_due_status() WHERE dataset IN ('leie','sam','mpfs') AND state='overdue' HAVING count(*)>0
  UNION ALL SELECT 'crm_sync_failed',count(*),max(coalesce(last_attempt_at,at)) FROM crm_sync_log WHERE status='failed' AND org_id IN (SELECT id FROM enabled_orgs) HAVING count(*)>0
  UNION ALL SELECT 'new_exclusion_match',count(*),max(e.checked_at) FROM exclusion_checks e JOIN feature_flags flag ON flag.flag='admin_alerts_extended' AND flag.enabled
- WHERE e.org_id IN (SELECT id FROM enabled_orgs) AND e.result='possible_match' AND e.review_decision IS NULL AND e.checked_at>=flag.updated_at HAVING count(*)>0
+ WHERE e.org_id IN (SELECT id FROM enabled_orgs) AND e.result='possible_match' AND e.review_decision IS NULL
+ AND e.checked_at>=flag.updated_at AND e.checked_at>coalesce((SELECT last_sent_at FROM ops_alert_state WHERE kind='admin-hourly:new_exclusion_match'),'-infinity'::timestamptz) HAVING count(*)>0
  UNION ALL SELECT 'qa_overdue',count(*),min(e.alert_qa_entered_at) FROM sample_encounters e JOIN audit_runs r ON r.id=e.run_id
  WHERE r.tier=2 AND r.status IN ('running','qa_pending') AND e.review_status IN ('ai_done','ai_failed') AND e.qa_completed_at IS NULL
  AND e.org_id IN (SELECT id FROM enabled_orgs) AND public.alert_weekday_seconds(e.alert_qa_entered_at,now())>172800 HAVING count(*)>0

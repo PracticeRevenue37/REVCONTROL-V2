@@ -97,7 +97,7 @@ describe("admin alert grouping", () => {
   });
   it("extended alerts default OFF", () => expect(productFlagDefaultOn("admin_alerts_extended")).toBe(false));
   it("one CRM failure qualifies and uses the shared publisher", async () => {
-    const rpc = vi.fn(async (name: string) => name === "admin_alerts_for_job" ? {data:[{kind:"crm_sync_failed",count:1}]} : {data:true});
+    const rpc = vi.fn(async (name: string) => name === "admin_alert_counts" ? {data:[{kind:"crm_sync_failed",count:1}]} : name === "admin_alerts_for_job" ? {data:[]} : {data:true});
     await runAdminAlertChecks({rpc} as never);
     expect(rpc).toHaveBeenCalledWith("publish_admin_alert", {p_kind:"crm_sync_failed",p_count:1});
     expect(rpc).not.toHaveBeenCalledWith("queue_email", expect.anything());
