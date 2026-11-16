@@ -93,11 +93,11 @@
 - [ ] Complete exhaustive valid per-table/admin-function fixture recipes and changed-value probes; blocked on the isolated staging catalog/fixture setup (legacy generic matrix cannot certify all positives).
 - [ ] Run hosted role/journey/load acceptance and validate selectors, evidence and cleanup; blocked on the separate test copy, genuine accounts, current BAA/QA fixtures, mail/CRM observer and scoped cleanup.
 
-## WCAG accessibility audit (waiting for plan approval)
+## WCAG accessibility audit — approved preview fixes
 - [x] Initial public axe checks and source audit completed; confirmed Signup link/Pricing scroll issues and portal label/semantics findings. Saved per-page initial inventory in docs/reviews/2026-11-16-wcag/INITIAL_REVIEW.md; no code fixes yet.
 - [ ] Audit every requested public/portal page at 390 and 1440 px with axe, populated synthetic portal fixtures, keyboard/focus and 200% zoom checks.
-- [ ] Fix presentation-only accessibility findings without changing content rules, authentication, audit math or database state.
-- [ ] Rerun checks and save a per-page pass/remaining-items report in docs, distinguishing automated/synthetic checks from manual screen-reader and real-session verification.
+- [x] Fix confirmed labels, shared selector semantics, scroll focus, link distinction, heading order and badge/BAA contrast without database changes.
+- [x] Save per-page Fixed/Left results in docs/reviews/2026-11-16-wcag/RESULT.md; 16 focused tests pass, 36 final targeted portal and 12 public rechecks have no axe violations. Full populated keyboard/zoom/theme coverage blocked by missing fixture contracts; broad expanded scan timed out. No publication.
 
 ## Eight admin alerts (blocked before implementation)
 - [ ] Unify email and Control Center alerts with per-issue UTC-day deduplication; waiting for reviewed SQL approval and isolated database tests.

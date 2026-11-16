@@ -254,7 +254,7 @@ export default function RunStatus() {
                 {jobs.length === 0 && (
                   <li className="py-2 text-sm text-slate-500">
                     This audit has no engine checks (documentation audit).{" "}
-                    <Link to={`/app/audits/${run.id}/sample`}>Open the sample</Link>
+                    <Link className="underline" to={`/app/audits/${run.id}/sample`}>Open the sample</Link>
                   </li>
                 )}
               </ul>

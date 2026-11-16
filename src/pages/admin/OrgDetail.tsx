@@ -868,6 +868,8 @@ export default function OrgDetail() {
             </p>
             <Textarea
               rows={3}
+              aria-label="Change note"
+              required
               placeholder="Change note (required)"
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
