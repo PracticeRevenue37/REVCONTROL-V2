@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Controlled Tier 2 wakes — 16 November 14:40 UTC
+- [x] Apply approved six-visit reset; audit entry 5234. No backup export required for this synthetic-only reset by explicit approval.
+- [x] Six manual wakes 794–799, one at a time; each marker matched and each retry succeeded in 8.258–17.714 seconds. No undo or QA.
+- [x] Save unapplied wake-condition fix and exact captured undo in docs/reviews/2026-11-16-tier2-wake.
+- [x] All six done; run qa_pending. Compare latest 20 results; retain original six TIMEOUT rows and classification caveats.
+
 ## Offline-only GitHub Actions — 13 November 15:41 UTC
 - [x] Add all-push/PR offline Vitest, Bun, Python and type-check workflow; pin installed runners and block test network access.
 - [x] Make database/staging CI and migrations manual-only, preserving their acceptance checks.
@@ -7,7 +13,7 @@
 
 ## Six synthetic chart retries and publication marker — 13 November 14:59 UTC
 - [x] Save guarded reset/undo proposals in docs/reviews/2026-11-13-tier2-retry; no SQL executed. Live claim accepts retained TIMEOUT history; six guards verified read-only.
-- [ ] Execute only after separate go and a controlled first-visit gate: six pending visits otherwise run automatically; undo refuses after any claim/result. Published marker and exact deployment time remain unverified.
+- [x] Reset applied 16 November 14:36:44 UTC by explicit go; first-visit gate waived. Original reviews retained; undo not run.
 - [x] Add a fixed PHI-free one-visit worker marker; no publication or retry-rule changes.
 - [x] Run focused retry tests: 12 passed; preview build OK. Hosted results wait for the approved reset.
 
