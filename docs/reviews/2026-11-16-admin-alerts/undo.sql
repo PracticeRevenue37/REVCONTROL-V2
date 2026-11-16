@@ -1,6 +1,9 @@
 -- PROPOSAL ONLY: restore exact captured functions, retain timestamps/claim/email/audit evidence.
 BEGIN;
 SET LOCAL lock_timeout='5s';
+DO $$ BEGIN
+ IF obj_description('public.publish_admin_alert(text,integer)'::regprocedure,'pg_proc') IS DISTINCT FROM 'admin-alerts-2026-11-16-review-v1' THEN RAISE EXCEPTION 'ALERT_UNDO_VERSION_MISMATCH'; END IF;
+END $$;
 CREATE OR REPLACE FUNCTION public.admin_alerts_for_job()
  RETURNS jsonb
  LANGUAGE sql

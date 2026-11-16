@@ -13,6 +13,7 @@ ALTER TABLE public.sample_encounters ADD COLUMN alert_worker_activity_at timesta
 CREATE FUNCTION public.note_alert_queue_times() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
 BEGIN
  IF TG_OP='INSERT' THEN
+  NEW.alert_pending_entered_at:=NULL; NEW.alert_qa_entered_at:=NULL; NEW.alert_worker_activity_at:=NULL;
   IF NEW.review_status='pending' THEN NEW.alert_pending_entered_at:=statement_timestamp(); END IF;
   IF NEW.review_status IN ('ai_done','ai_failed') THEN NEW.alert_qa_entered_at:=statement_timestamp(); END IF;
  ELSE
@@ -44,7 +45,8 @@ GRANT EXECUTE ON FUNCTION public.alert_weekday_seconds(timestamptz,timestamptz) 
 CREATE FUNCTION public.admin_alert_counts() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  WITH enabled_orgs AS (SELECT id FROM organizations WHERE public.feature_enabled('admin_alerts_extended',id)), a AS (
  SELECT 'failed_audit_run' kind,count(*) n,min(finished_at) at FROM audit_runs WHERE status='failed' HAVING count(*)>0
- UNION ALL SELECT 'reference_reload_failed',count(*),max(started_at) FROM ref_datasets WHERE dataset IN ('leie','sam','mpfs') AND status='failed' HAVING count(*)>0
+ UNION ALL SELECT 'reference_reload_failed',count(*),max(d.started_at) FROM ref_datasets d WHERE d.dataset IN ('leie','sam','mpfs') AND
+ (d.status='failed' OR EXISTS(SELECT 1 FROM ref_reload_runs rr WHERE rr.dataset=d.dataset AND rr.status='failed' AND rr.started_at>coalesce(d.loaded_at,'-infinity'::timestamptz))) HAVING count(*)>0
  UNION ALL SELECT 'reference_overdue',count(*),min(loaded_at) FROM public.ref_due_status() WHERE dataset IN ('leie','sam','mpfs') AND state='overdue' HAVING count(*)>0
  UNION ALL SELECT 'crm_sync_failed',count(*),max(coalesce(last_attempt_at,at)) FROM crm_sync_log WHERE status='failed' AND org_id IN (SELECT id FROM enabled_orgs) HAVING count(*)>0
  UNION ALL SELECT 'new_exclusion_match',count(*),max(e.checked_at) FROM exclusion_checks e JOIN feature_flags flag ON flag.flag='admin_alerts_extended' AND flag.enabled
@@ -104,6 +106,7 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.publish_admin_alert(text,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_admin_alert(text,integer) TO service_role;
+COMMENT ON FUNCTION public.publish_admin_alert(text,integer) IS 'admin-alerts-2026-11-16-review-v1';
 CREATE OR REPLACE FUNCTION public.audit_alert_engine_problem(p_run uuid,p_engine text,p_final boolean) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
  IF p_final AND EXISTS(SELECT 1 FROM audit_runs WHERE id=p_run AND status='failed') THEN PERFORM public.publish_admin_alert('failed_audit_run',1); END IF;
