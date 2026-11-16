@@ -119,27 +119,6 @@ const TITLES: Record<AlertKind, string> = {
   staff_mfa_removal_blocked: "Staff MFA removal blocked",
   ai_model_retiring: "AI model needs replacement",
 };
-const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: "/admin",
-  queue_stale: "/admin",
-  email_delivery_low: "/admin/settings",
-  failed_logins_account: "/admin/security",
-  reference_overdue: "/admin/reference",
-  ai_errors: "/admin",
-  audit_chain_broken: "/admin/audit-log",
-  sam_key_failed: "/admin/reference",
-  reference_reload_failed: "/admin/reference",
-  email_daily_limit_near: "/admin/settings",
-  tier2_review_paused: "/admin",
-  crm_sync_failed: "/admin",
-  new_exclusion_match: "/admin/exclusions",
-  qa_overdue: "/admin/qa",
-  tier2_worker_inactive: "/admin",
-  deletion_request: "/admin",
-  staff_mfa_removal_blocked: "/admin/security",
-  ai_model_retiring: "/admin/settings",
-};
-
 export function alertKind(value: string): AlertKind | null {
   const aliases: Record<string, AlertKind> = {
     failed_run: "failed_audit_run", reference_refresh: "reference_reload_failed",
