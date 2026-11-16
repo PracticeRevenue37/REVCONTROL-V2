@@ -108,4 +108,10 @@ describe("admin alert grouping", () => {
     expect(alertKind("qa_backlog")).toBe("qa_overdue");
     expect(alertKind("unsafe_unknown")).toBeNull();
   });
+  it("refuses hourly delivery when the reviewed detector is not installed", async () => {
+    const rpc = vi.fn(async () => ({error: {code:"PGRST202"}}));
+    expect(await runAdminAlertChecks({rpc} as never)).toEqual({ok:false,results:{}});
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("admin_alert_counts");
+  });
 });
