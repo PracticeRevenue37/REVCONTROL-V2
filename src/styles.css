@@ -6287,7 +6287,7 @@ html.dark .workspace-shell .baa-signing .mt-1 {
 html.dark .workspace-shell .baa-signing :is(.text-slate-500, .text-slate-600, .text-slate-700, .label) {
   color: var(--baa-muted);
 }
-html.dark .workspace-shell .baa-signing :is(.text-slate-900, h1, h2) {
+html.dark .workspace-shell .baa-signing :is(.text-slate-900, h1, h2, label span, footer a) {
   color: var(--baa-ink);
 }
 html.dark .workspace-shell .baa-signing .ui-secondary {
