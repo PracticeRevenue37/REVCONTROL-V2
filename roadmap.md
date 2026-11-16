@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Admin alerts — PRD 18.3, 16 November
+- [ ] Review and approve six-condition extension, global per-type hourly cap, internal-only fixed wording and exact SQL/undo.
+- [ ] Consolidate existing senders, add reliable future QA/pending entry timestamps and default-OFF gate; retain unrelated alerts and settled records.
+- [ ] Run offline per-rule/privacy tests and isolated SQL/concurrency/role checks; no application without backup and separate SQL go, no publication.
+
 ## AI report summary repair — preview only
 - [x] Raise summary output allowance to 2,000; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
 - [x] 35 targeted regressions and 1,200 offline tests passed (14 skipped); one no-save TEST dry run passed schema/numbers/headline in 9.984s, 1,307 output tokens.
