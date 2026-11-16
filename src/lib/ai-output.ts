@@ -89,7 +89,7 @@ export const CHART_JSON_INSTRUCTIONS =
   JSON.stringify(z.toJSONSchema(chartOutputSchema));
 
 // Anthropic strict schemas omit bounds unsupported by constrained decoding; local validation retains them.
-function toolSchema(value: unknown): unknown {
+export function toolSchema(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toolSchema);
   if (value && typeof value === "object")
     return Object.fromEntries(
