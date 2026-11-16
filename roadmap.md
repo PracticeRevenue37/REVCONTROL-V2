@@ -2,9 +2,9 @@
 
 ## Controlled Tier 2 wakes — 16 November 14:40 UTC
 - [x] Apply approved six-visit reset; audit entry 5234. No backup export required for this synthetic-only reset by explicit approval.
-- [ ] Wake one visit at a time; verify marker, result and duration before each next wake. Stop on TIMEOUT or missing marker; no undo or QA.
+- [x] Six manual wakes 794–799, one at a time; each marker matched and each retry succeeded in 8.258–17.714 seconds. No undo or QA.
 - [x] Save unapplied wake-condition fix and exact captured undo in docs/reviews/2026-11-16-tier2-wake.
-- [ ] Report final status and compare all 20 against the retained expected answers after completion.
+- [x] All six done; run qa_pending. Compare latest 20 results; retain original six TIMEOUT rows and classification caveats.
 
 ## Offline-only GitHub Actions — 13 November 15:41 UTC
 - [x] Add all-push/PR offline Vitest, Bun, Python and type-check workflow; pin installed runners and block test network access.
