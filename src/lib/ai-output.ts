@@ -173,7 +173,7 @@ export class SummaryRejected extends Error {
 export function narrativeToolRequest(model: string, system: string, user: string) {
   return {
     model,
-    max_tokens: 900,
+    max_tokens: 2000,
     system: `${system}\n\n${AI_DATA_POLICY}\nUse the ${SUMMARY_TOOL} tool for the complete summary. Do not answer in prose.`,
     messages: [{ role: "user", content: user }],
     tools: [

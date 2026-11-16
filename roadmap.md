@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## AI report summary repair — preview only
+- [ ] Raise summary output allowance; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
+- [ ] Run targeted synthetic regressions and one no-save direct Claude dry run on the latest TEST report; report summary and number result.
+- [ ] Document retained failure evidence, limitations and no database/ledger/publication changes.
+
 ## Chart review v5 — preview-only candidate
 - [ ] Build separate typed documentation-flag candidate and tests; keep v4 active and unchanged.
 - [ ] Sequentially re-certify 204 E/M cases and 133 procedure lines with no v4-correct regressions; retain every case difference.
