@@ -7,7 +7,7 @@ export function Segmented<K extends string>({
   active,
   onChange,
   label,
-  role = "tablist",
+  role = "group",
   className = "",
 }: {
   tabs: [K, ReactNode][];
@@ -31,6 +31,19 @@ export function Segmented<K extends string>({
               ? { role: "tab", "aria-selected": on }
               : { "aria-pressed": on })}
             data-active={on || undefined}
+            tabIndex={on ? 0 : -1}
+            onKeyDown={(event) => {
+              const index = tabs.findIndex(([key]) => key === k);
+              const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                : event.key === "ArrowRight" ? (index + 1) % tabs.length
+                : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length : null;
+              if (next === null) return;
+              event.preventDefault();
+              const target = tabs[next];
+              if (!target) return;
+              onChange(target[0]);
+              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+            }}
             onClick={() => onChange(k)}
             className="ui-segment"
           >
@@ -69,6 +82,8 @@ export function Tabs<K extends string>({
         tabs={tabs}
         active={active}
         onChange={onChange}
+        label="Sections"
+        role="group"
         className={wrap ? "flex-wrap" : "ui-segmented-nowrap"}
       />
     </div>
