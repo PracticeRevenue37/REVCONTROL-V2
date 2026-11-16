@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Chart review v5 — preview-only candidate
+- [ ] Build separate typed documentation-flag candidate and tests; keep v4 active and unchanged.
+- [ ] Sequentially re-certify 204 E/M cases and 133 procedure lines with no v4-correct regressions; retain every case difference.
+- [ ] Measure v4/v5 flags per note, rerunning v4 only because the original results omitted flags.
+- [ ] Report all gates; no activation, database write or publication.
+
 ## Controlled Tier 2 wakes — 16 November 14:40 UTC
 - [x] Apply approved six-visit reset; audit entry 5234. No backup export required for this synthetic-only reset by explicit approval.
 - [x] Six manual wakes 794–799, one at a time; each marker matched and each retry succeeded in 8.258–17.714 seconds. No undo or QA.
