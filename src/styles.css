@@ -6290,6 +6290,9 @@ html.dark .workspace-shell .baa-signing :is(.text-slate-500, .text-slate-600, .t
 html.dark .workspace-shell .baa-signing :is(.text-slate-900, h1, h2, label span, footer a) {
   color: var(--baa-ink);
 }
+html.dark .workspace-shell .baa-signing .baa-email-footer a {
+  color: var(--baa-ink) !important;
+}
 html.dark .workspace-shell .baa-signing .ui-secondary {
   background: var(--baa-paper);
   color: var(--baa-ink);
