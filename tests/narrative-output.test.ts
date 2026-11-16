@@ -21,6 +21,7 @@ const codeOf = (data: unknown) => {
 describe("report summary structured reply", () => {
   it("requests one strict named tool, auto for Sonnet 5.5 and forced otherwise", () => {
     const a = narrativeToolRequest("claude-sonnet-5-5", "sys", "data");
+    expect(a.max_tokens).toBe(2000);
     expect(a.tools).toHaveLength(1);
     expect(a.tools[0]).toMatchObject({ name: SUMMARY_TOOL, strict: true });
     expect(a.tool_choice).toEqual({ type: "auto" });

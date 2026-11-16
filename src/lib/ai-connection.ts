@@ -30,6 +30,7 @@ export function aiSummaryTestMessage(code: string): string {
     SUMMARY_FIELDS_INVALID: "The summary reply was missing fields or had the wrong shape.",
     SUMMARY_NO_TOOL: "Claude did not return the required summary format.",
     SCHEMA_INVALID: "The summary reply could not be read.",
+    NUMBER_CHECK_FAILED: "The summary used an unsupported number or omitted the required total.",
   };
   return `Summary test: ${code} — ${messages[code] ?? aiConnectionMessage(code)}`;
 }

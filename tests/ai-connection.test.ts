@@ -111,7 +111,8 @@ describe("report summary synthetic regression", () => {
     expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).model).toBe("obsolete-model");
     expect(mocks.disclosure).toHaveBeenCalled();
   });
-  it("rejects invented dollars without silently substituting a template", async () => {
+  it("rejects invented dollars and uses a labelled template without changing dollars", async () => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
     mocks.fetch.mockImplementation(
       async () =>
         new Response(
@@ -130,19 +131,21 @@ describe("report summary synthetic regression", () => {
         ),
     );
     const result = await narrate(db() as never, payload);
-    expect(result.source).toBe("unavailable");
-    expect(result.paragraphs).toEqual([]);
+    expect(result.source).toBe("template");
+    expect(result.paragraphs.join(" ")).toContain("$861");
+    expect(result.paragraphs.join(" ")).not.toContain("$999,999");
+    expect(result.number_check.every((attempt) => !attempt.ok)).toBe(true);
     expect(payload.headline.usd).toBe(861.02);
     expect(checkNumbers("$999,999", { headline_usd: 861.02 }).ok).toBe(false);
   });
-  it("reports unavailable on rejected credentials without exposing errors", async () => {
+  it("uses a labelled template on rejected credentials without exposing errors", async () => {
     vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
     mocks.fetch.mockImplementation(
       async () => new Response("synthetic-private-provider-body", { status: 401 }),
     );
     const runId = "00000000-0000-4000-8000-000000000001";
     const result = await narrate(db() as never, payload, runId);
-    expect(result.source).toBe("unavailable");
+    expect(result.source).toBe("template");
     expect(result.next_steps).toEqual([]);
     expect(mocks.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(JSON.stringify(result)).not.toContain("synthetic-private-provider-body");
@@ -176,8 +179,32 @@ describe("report summary synthetic regression", () => {
       kpis: [],
       denials: { by_payer: [] },
     } as never;
-    expect((await narrate(db() as never, payload)).source).toBe("unavailable");
+    expect((await narrate(db() as never, payload)).source).toBe("template");
     expect(mocks.op).toHaveBeenCalledTimes(1);
     expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED", undefined);
+  });
+  it("rejects a missing headline even when every stated number is allowed", async () => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
+    mocks.fetch.mockImplementation(async () => new Response(JSON.stringify({
+      content: [{ type: "tool_use", name: "submit_report_summary",
+        input: { paragraphs: ["Review balances over 90 days."], next_steps: [] } }],
+    })));
+    const result = await narrate(db() as never, payload);
+    expect(result.source).toBe("template");
+    expect(result.number_check).toEqual([
+      { ok: false, bad: ["headline_missing"] }, { ok: false, bad: ["headline_missing"] },
+    ]);
+  });
+  it.each([
+    ["SUMMARY_TRUNCATED", { stop_reason: "max_tokens", content: [] }],
+    ["SUMMARY_FIELDS_INVALID", { content: [{ type: "tool_use", name: "submit_report_summary", input: { paragraphs: [] } }] }],
+  ])("falls back after two %s replies, never accepts invalid output", async (code, reply) => {
+    vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
+    mocks.fetch.mockImplementation(async () => new Response(JSON.stringify(reply)));
+    const result = await narrate(db() as never, payload);
+    expect(result.source).toBe("template");
+    expect(result.number_check).toEqual([{ ok: false, error: code }, { ok: false, error: code }]);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, code, undefined);
   });
 });

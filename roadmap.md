@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## AI report summary repair — preview only
+- [x] Raise summary output allowance to 2,000; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
+- [x] 35 targeted regressions and 1,200 offline tests passed (14 skipped); one no-save TEST dry run passed schema/numbers/headline in 9.984s, 1,307 output tokens.
+- [x] Saved docs/reviews/2026-11-16-ai-summary/RESULT.md; report/ledger hashes and usage count unchanged. Historical reply bodies absent, so exact broken field remains unverified. No publication.
+- [x] Cross-app source sweep: aligned admin probe with numbers/headline validation; 37 focused summary tests pass. Final full suite 1,201 pass/14 skip/1 unrelated exact-two-day email-timing failure (isolated 17 pass); no additional AI call or publication.
+
 ## Chart review v5 — preview-only candidate
 - [ ] Build separate typed documentation-flag candidate and tests; keep v4 active and unchanged.
 - [ ] Sequentially re-certify 204 E/M cases and 133 procedure lines with no v4-correct regressions; retain every case difference.

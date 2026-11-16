@@ -403,13 +403,23 @@ const PIN_RULE = (display: string) =>
   `Round every dollar amount to the nearest whole dollar (for example $4,492, never $4,491.54). ` +
   `Use only numbers that appear in the data you are given; never add, subtract, combine, or estimate numbers, and never state counts or percentages that are not in the data.`;
 
-function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
+export function pinHeadline(ai: { paragraphs: string[]; next_steps: string[] }, headline: number) {
   const display = usd(headline);
   const cents =
     "$" + headline.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fix = (t: string) => t.split(cents).join(display);
   const out = { paragraphs: ai.paragraphs.map(fix), next_steps: ai.next_steps.map(fix) };
   return { ...out, pinned: (out.paragraphs[0] ?? "").includes(display) };
+}
+
+/** Shared by live generation and the no-save TEST runner; number rules must not diverge. */
+export function narrativeInstructions(system: string, summary: Summary) {
+  const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
+    .map((n) => Math.round(n * 100) / 100)
+    .sort((a, b) => a - b)
+    .join(", ");
+  return system + PIN_RULE(usd(Number(summary.headline_usd ?? 0))) +
+    `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;
 }
 
 export async function narrate(
@@ -428,16 +438,11 @@ export async function narrate(
   const attempts: { ok: boolean; bad?: string[]; error?: string }[] = [];
   if (apiKey && prompt && model) {
     const signal = AbortSignal.timeout(60000);
-    const allowedList = [...new Set([...collectNumbers(summary), ...SAFE_NUMBERS])]
-      .map((n) => Math.round(n * 100) / 100)
-      .sort((a, b) => a - b)
-      .join(", ");
-    const allowedRule = `\n\nThe only numbers you may write are these (whole-dollar rounding of dollar amounts is fine): ${allowedList}.`;
     for (let i = 0; i < 2; i++) {
       // first try + one retry
       try {
         const raw = await callClaude(
-          (prompt?.body ?? FALLBACK_PROMPT) + PIN_RULE(usd(headline)) + allowedRule,
+          narrativeInstructions(prompt?.body ?? FALLBACK_PROMPT, summary),
           summary,
           apiKey,
           model,
@@ -477,9 +482,8 @@ export async function narrate(
     runId,
   );
   return {
-    paragraphs: [],
-    next_steps: [],
-    source: "unavailable",
+    ...templateNarrative(summary),
+    source: "template",
     model: model ?? null,
     prompt_id: prompt?.id ?? null,
     prompt_version: prompt?.version ?? null,

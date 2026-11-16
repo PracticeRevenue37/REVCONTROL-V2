@@ -446,6 +446,8 @@ export async function aiSummaryProbe(
   if (!apiKey) return { ok: false, code: "NO_KEY" };
   if (!model) return { ok: false, code: "NO_ACTIVE_PROMPT" };
   try {
+    const { narrativeInstructions, pinHeadline, checkNumbers } = await import("./run-audit.server");
+    const summary = { ...SUMMARY_PROBE_DATA, headline_usd: 1000 };
     const res = await fetchFn(
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
@@ -457,12 +459,14 @@ export async function aiSummaryProbe(
           "content-type": "application/json",
         },
         body: JSON.stringify(
-          narrativeToolRequest(model, system, untrustedAiData(SUMMARY_PROBE_DATA)),
+          narrativeToolRequest(model, narrativeInstructions(system, summary), untrustedAiData(summary)),
         ),
       },
     );
     if (!res.ok) return { ok: false, code: `HTTP_${res.status}` };
-    narrativeToolResult(await res.json());
+    const ai = pinHeadline(narrativeToolResult(await res.json()), 1000);
+    if (!ai.pinned || !checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary).ok)
+      return { ok: false, code: "NUMBER_CHECK_FAILED" };
     return { ok: true, code: "OK" };
   } catch (e) {
     const code = aiFailureCode(e);

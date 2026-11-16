@@ -19,6 +19,10 @@ const tool = (input: unknown) => ({ content: [{ type: "tool_use", name: SUMMARY_
 describe("admin summary format test", () => {
   it("OK on a valid tool reply", async () =>
     expect(await run(reply(tool({ paragraphs: ["Opportunity is $1,000."], next_steps: ["a"] })))).toEqual({ ok: true, code: "OK" }));
+  it("rejects invented numbers in an otherwise valid summary", async () =>
+    expect(await run(reply(tool({ paragraphs: ["Opportunity is $1,000; unpaid balances are $999,999."], next_steps: [] })))).toEqual({ ok: false, code: "NUMBER_CHECK_FAILED" }));
+  it("rejects a missing headline even with allowed numbers", async () =>
+    expect(await run(reply(tool({ paragraphs: ["Review $600 in denials."], next_steps: [] })))).toEqual({ ok: false, code: "NUMBER_CHECK_FAILED" }));
   it("SUMMARY_TRUNCATED", async () =>
     expect((await run(reply({ stop_reason: "max_tokens", content: [] }))).code).toBe("SUMMARY_TRUNCATED"));
   it("SUMMARY_EXTRA_TEXT", async () =>
