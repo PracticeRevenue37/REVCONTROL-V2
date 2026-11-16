@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Appendix snapshots — proposal only, 16 November
+- [x] Read-only inspect publication triggers, appendix projections and version/PHI/plan guards; uploads OFF.
+- [x] Save full unapplied SQL, evidence-preserving undo and code plan in docs/reviews/2026-11-16-appendix-snapshot; no application edits.
+- [ ] Implementation, SQL application and synthetic acceptance await separate approval and disposable TEST database; retention and 100,000-row publication latency must pass before activation.
+
 ## Admin alerts — PRD 18.3, 16 November
 - [x] Plan approved; prepared docs/reviews/2026-11-16-admin-alerts/fix.sql and exact-function undo.sql; no application.
 - [x] Preview shared hourly publisher wiring, consolidation and default-OFF switch; future timestamps/detectors proposed only. Retained unrelated alerts/settled records.
