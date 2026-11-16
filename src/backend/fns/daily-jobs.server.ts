@@ -365,26 +365,8 @@ async function hourly(db: SupabaseClient) {
     );
   else res.overturn_suggestions = overturn.data ?? 0;
 
-  // admin alerts (PRD 18.3): one email per alert kind per day to every admin
-  const { data: alerts } = await db.rpc("admin_alerts_for_job");
-  const { data: admins } = await db.rpc("admin_emails");
-  const day = new Date().toISOString().slice(0, 10);
-  for (const a of (alerts ?? []) as { kind: string; message: string }[]) {
-    for (const email of (admins ?? []) as string[]) {
-      await db.rpc("queue_email", {
-        p_org: "00000000-0000-0000-0000-000000000001",
-        p_template: "admin_alert",
-        p_data: {
-          title: a.kind.replace(/_/g, " "),
-          message: a.message,
-          path: a.kind.startsWith("reference_") ? "/admin/reference" : "/admin",
-        },
-        p_dedupe: `alert:${a.kind}:${day}:${email}`,
-        p_to: email,
-      });
-    }
-  }
-  res.alerts = (alerts ?? []).length;
+  // Every hourly alert shares the atomic internal-only per-type publisher.
+  res.alerts = await (await import("./_shared/alerts.server")).runAdminAlertChecks(db);
 
   // daily audit-log hash-chain verification (PRD 13.2)
   res.audit_chain = await (await import("./_shared/alerts.server")).verifyAuditChainDaily(db);
