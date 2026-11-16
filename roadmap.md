@@ -3,7 +3,7 @@
 ## Admin alerts — PRD 18.3, 16 November
 - [x] Plan approved; prepared docs/reviews/2026-11-16-admin-alerts/fix.sql and exact-function undo.sql; no application.
 - [x] Preview shared hourly publisher wiring, consolidation and default-OFF switch; future timestamps/detectors proposed only. Retained unrelated alerts/settled records.
-- [x] 67 focused and 1,226 full offline tests pass (14 skip); final follow-up checks recorded in README.
+- [x] 68 final focused tests pass; earlier full offline run 1,226 pass/14 skip. Missing-detector refusal verified; final checks recorded in README.
 - [ ] Isolated SQL/detector/concurrency/rollback/role and persisted outbox/feed acceptance: blocked by absent disposable staging pair/TEST_DB_URL and Docker. Backup + separate SQL go still required; do not publish missing-RPC preview.
 
 ## AI report summary repair — preview only
