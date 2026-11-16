@@ -81,6 +81,7 @@ export default function QaQueue() {
               <>
                 <div className="ui-filter-row">
                   <Select
+                    aria-label="Filter by practice"
                     className="max-w-xs"
                     value={org}
                     onChange={(e) => setOrg(e.target.value)}

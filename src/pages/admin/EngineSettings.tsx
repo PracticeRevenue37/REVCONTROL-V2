@@ -301,6 +301,7 @@ function Settings() {
                 className: "min-w-[160px]",
                 render: (r) => (
                   <Input
+                    aria-label={`Value for ${r.key}`}
                     className="max-w-[240px] font-mono"
                     value={vals[r.key] ?? JSON.stringify(r.value)}
                     onChange={(e) => setVals({ ...vals, [r.key]: e.target.value })}

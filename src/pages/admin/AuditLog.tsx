@@ -83,6 +83,7 @@ export default function AuditLog() {
       <Card>
         <div className="mb-4 grid gap-2 sm:grid-cols-4">
           <Select
+            aria-label="Filter by organization"
             value={f.org}
             onChange={(e) => {
               setPage(0);
@@ -92,6 +93,7 @@ export default function AuditLog() {
             options={(orgs.data ?? []).map((o) => [o.id, orgOptionLabel(o)] as [string, string])}
           />
           <Input
+            aria-label="Action contains"
             placeholder="Action contains..."
             value={f.action}
             onChange={(e) => {
@@ -101,6 +103,7 @@ export default function AuditLog() {
           />
           <Input
             type="date"
+            aria-label="From date"
             value={f.from}
             onChange={(e) => {
               setPage(0);
@@ -109,6 +112,7 @@ export default function AuditLog() {
           />
           <Input
             type="date"
+            aria-label="To date"
             value={f.to}
             onChange={(e) => {
               setPage(0);

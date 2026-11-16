@@ -132,7 +132,7 @@ export default function Pricing() {
         ))}
       </div>
       <h2 className="mt-12 text-2xl">Compare plans</h2>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200" role="region" aria-label="Plan comparison" tabIndex={0}>
         <table className="w-full min-w-[560px] text-sm">
           <caption className="sr-only">Features and limits by plan</caption>
           <thead>

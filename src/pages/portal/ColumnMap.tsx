@@ -90,7 +90,7 @@ export default function ColumnMap() {
                       </Alert>
                     </div>
                   )}
-                  <div className="overflow-x-auto" data-tour="map-fields">
+                  <div className="overflow-x-auto" data-tour="map-fields" role="region" aria-label="Column mapping" tabIndex={0}>
                     <table className="min-w-full text-sm">
                       <thead>
                         <tr className="bg-slate-50">

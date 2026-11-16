@@ -35,7 +35,7 @@ export function Field({
         return React.cloneElement(child, {
           ...(child.type === Select ? { "aria-labelledby": labelId } : {}),
           "aria-invalid": error ? true : child.props["aria-invalid"],
-          "aria-describedby": error || hint ? `${labelId}-detail` : child.props["aria-describedby"],
+          "aria-describedby": [child.props["aria-describedby"], error || hint ? `${labelId}-detail` : null].filter(Boolean).join(" ") || undefined,
         });
       })}
       {hint && !error && <span id={`${labelId}-detail`} className="mt-1 block text-sm text-muted-foreground">{hint}</span>}

@@ -164,7 +164,7 @@ export default function Dashboard() {
               </LinkButton>
             </div>
             <div className="reference-inner">
-              <h3>Opportunity areas</h3>
+              <h2 className="text-base">Opportunity areas</h2>
               {buckets.length ? (
                 buckets.map(([key, value]) => (
                   <div className="reference-bucket" key={key}>
