@@ -94,6 +94,7 @@
 - [ ] Run hosted role/journey/load acceptance and validate selectors, evidence and cleanup; blocked on the separate test copy, genuine accounts, current BAA/QA fixtures, mail/CRM observer and scoped cleanup.
 
 ## WCAG accessibility audit (waiting for plan approval)
+- [x] Initial public axe checks and source audit completed; confirmed Signup link/Pricing scroll issues and portal label/semantics findings. Saved per-page initial inventory in docs/reviews/2026-11-16-wcag/INITIAL_REVIEW.md; no code fixes yet.
 - [ ] Audit every requested public/portal page at 390 and 1440 px with axe, populated synthetic portal fixtures, keyboard/focus and 200% zoom checks.
 - [ ] Fix presentation-only accessibility findings without changing content rules, authentication, audit math or database state.
 - [ ] Rerun checks and save a per-page pass/remaining-items report in docs, distinguishing automated/synthetic checks from manual screen-reader and real-session verification.
