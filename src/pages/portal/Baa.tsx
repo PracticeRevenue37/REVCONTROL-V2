@@ -266,6 +266,9 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 <div
                   data-tour="baa-text"
                   className="baa-agreement-scroll overflow-y-auto"
+                  role="region"
+                  aria-label="Business associate agreement"
+                  tabIndex={0}
                   onScroll={(e) => {
                     const el = e.currentTarget;
                     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);

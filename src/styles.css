@@ -6284,6 +6284,12 @@ html.dark .workspace-shell .baa-signing .baa-agreement-scroll {
 html.dark .workspace-shell .baa-signing .mt-1 {
   color: var(--baa-muted);
 }
+html.dark .workspace-shell .baa-signing :is(.text-slate-500, .text-slate-600, .text-slate-700, .label) {
+  color: var(--baa-muted);
+}
+html.dark .workspace-shell .baa-signing :is(.text-slate-900, h1, h2) {
+  color: var(--baa-ink);
+}
 html.dark .workspace-shell .baa-signing .ui-secondary {
   background: var(--baa-paper);
   color: var(--baa-ink);
