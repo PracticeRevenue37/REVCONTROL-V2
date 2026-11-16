@@ -1,9 +1,9 @@
 # Requested code-only changes
 
 ## AI report summary repair — preview only
-- [ ] Raise summary output allowance; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
-- [ ] Run targeted synthetic regressions and one no-save direct Claude dry run on the latest TEST report; report summary and number result.
-- [ ] Document retained failure evidence, limitations and no database/ledger/publication changes.
+- [x] Raise summary output allowance to 2,000; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
+- [x] 35 targeted regressions and 1,200 offline tests passed (14 skipped); one no-save TEST dry run passed schema/numbers/headline in 9.984s, 1,307 output tokens.
+- [x] Saved docs/reviews/2026-11-16-ai-summary/RESULT.md; report/ledger hashes and usage count unchanged. Historical reply bodies absent, so exact broken field remains unverified. No publication.
 
 ## Chart review v5 — preview-only candidate
 - [ ] Build separate typed documentation-flag candidate and tests; keep v4 active and unchanged.
