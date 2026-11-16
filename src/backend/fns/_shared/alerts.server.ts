@@ -177,8 +177,14 @@ export async function runAlertChecks(db: SupabaseClient) {
   const s = await snapshot(db);
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
-  for (const a of evaluateAlerts(s))
+  const reconciled = await runAdminAlertChecks(db);
+  if (!reconciled.ok) return reconciled;
+  Object.assign(results, reconciled.results);
+  for (const a of evaluateAlerts(s)) {
+    // Failed jobs are not necessarily failed runs; these two types use the real detector.
+    if (a.kind === "failed_audit_run" || a.kind === "reference_overdue") continue;
     results[a.kind] = await sendAlert(db, a.kind, a.message, a.kind);
+  }
   // SAM.gov keys expire; this uses the same rolling hourly publisher.
   const { data: sam } = await db
     .from("ref_datasets")

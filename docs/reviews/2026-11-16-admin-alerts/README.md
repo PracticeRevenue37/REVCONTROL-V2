@@ -1,0 +1,26 @@
+# Admin alerts — prepared, NOT installed
+
+Approved preview preparation only. No SQL, schedule, flag, recipient, email, report, ledger, audit-engine or RLS change was executed. Real uploads were OFF. Do not publish this preview before the reviewed database foundation is installed and accepted: shared senders require `publish_admin_alert`; hourly checks require `admin_alert_counts`. Missing functions return failed/not-ready rather than bypassing the cap with legacy delivery.
+
+## Prepared
+- `fix.sql`: three future-only queue/activity timestamps and status-transition trigger; UTC weekday duration; seven count-only detector types; atomic rolling 60-minute publisher with active internal-admin recipients; consolidated final engine-failure emitter and hourly detector. Existing claim function, reference deadlines and permissions remain unchanged. Exact live definition hashes guard the proposal.
+- `undo.sql`: restores the two exact captured live functions and disables new timestamp trigger/publisher/detector, retaining columns, claim, outbox and hash-chain evidence. Revert the corresponding preview sender changes together with SQL undo. It does not delete queued/sent emails or re-enable/disable any switch.
+- Preview: shared alert sender ignores all caller prose/issue keys, delegates transactionally, optional Slack sends fixed type/count only after successful claim. Hourly legacy direct enqueue removed; health path uses the real run/reference detectors. Product switch `admin_alerts_extended` is available but missing/disabled remains OFF; no switch row was created or activated.
+- Existing reference worker/manual/cron failure callers and Tier 2 pause/BAA failure callers inherit the shared cap. New CRM/exclusion/QA/inactivity detectors require the switch for the affected organization. Failed/overdue references use separate type slots.
+
+## Interpretation and safety
+- Failed runs repeat at most hourly while unresolved; retrying engines do not count as failed runs. CRM triggers on even one failed row and stops after resolved status. Reference failures use dataset/attempt outcomes; deadlines reuse installed `ref_due_status`, including the live SAM two-day deadline, not a new schedule or policy.
+- New possible matches: only uncleared `possible_match`, after the enabled switch row's update time and later than last alert claim. Existing backlog, confirmed/cleared matches omitted. Changing flag rollout/allow-list updates the cutoff; no old-backlog replay is intended.
+- QA uses future actual entry to `ai_done`/`ai_failed`, excludes completed QA and weekends, strictly more than 172,800 UTC weekday seconds. Existing unknown entry times stay unknown, not inferred from run creation.
+- Inactivity uses oldest known pending entry plus latest durable visit claim/completion for that running Tier 2 request, at least 30 minutes; it reports only, never wakes/retries. Existing pending entries with unknown entry time are not assigned invented ages. A tick that claims/completes no visit is not progress.
+- Shared publisher queues one message per distinct active internal administrator, not one total recipient. Rolling global type cap spans practices, issue keys and midnight. Claim, outbox writes and audit log commit together; no recipients or enqueue errors prevent a successful result. Existing uncertain provider retries can still deliver duplicates; inbox exactly-once is not promised.
+- Existing unrelated alert conditions retained. Daily hash-chain verification remains daily and independent from hourly mail.
+
+## Verification and blocker
+67 focused offline tests passed, zero failed (grouping/privacy, existing observability, BAA and Tier 2 queue regression files). Full offline run: 1,226 passed, 14 skipped, zero failed across 173 files. Subsequent health-path adjustment must be checked again before completion. Preview build OK at last check.
+
+`tests/sql/admin_alerts_hourly.sql` provides concrete weekday/cap/recipient/message assertions and explicitly requires each synthetic detector fixture; it is NOT a claim of complete isolated acceptance. `tests/sql/role_isolation_matrix.sql` now probes new worker-only RPC grants. No SQL tests ran: separate disposable staging target and TEST_DB_URL are absent; Docker is absent; existing staging guard refused before network I/O. All database work stopped after that check. No live database was substituted.
+
+Still required before application: a separate TEST copy with approved fixtures for all seven types and every status/boundary case; real concurrent SQL callers; atomic enqueue-error rollback; trigger timestamp integrity; complete per-role matrix; persisted outbox/admin feed readback; backup confirmation and a separate SQL go. The guarded undo is not a substitute for those tests. No provider delivery or signed-in browser acceptance was run. The SQL proposals have not been parsed/executed by PostgreSQL and remain review drafts.
+
+The existing hourly job runs 24 times daily; no new job. Detection may be up to one hour after a threshold; existing immediate failures can be sooner. No new secret needed. Application code and SQL must be deployed together after acceptance; publishing now would leave alerts unable to use the missing RPCs.

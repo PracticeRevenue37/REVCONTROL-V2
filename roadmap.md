@@ -1,9 +1,10 @@
 # Requested code-only changes
 
 ## Admin alerts — PRD 18.3, 16 November
-- [ ] Review and approve six-condition extension, global per-type hourly cap, internal-only fixed wording and exact SQL/undo.
-- [ ] Consolidate existing senders, add reliable future QA/pending entry timestamps and default-OFF gate; retain unrelated alerts and settled records.
-- [ ] Run offline per-rule/privacy tests and isolated SQL/concurrency/role checks; no application without backup and separate SQL go, no publication.
+- [x] Plan approved; prepared docs/reviews/2026-11-16-admin-alerts/fix.sql and exact-function undo.sql; no application.
+- [x] Preview shared hourly publisher wiring, consolidation and default-OFF switch; future timestamps/detectors proposed only. Retained unrelated alerts/settled records.
+- [x] 67 focused and 1,226 full offline tests pass (14 skip); final follow-up checks recorded in README.
+- [ ] Isolated SQL/detector/concurrency/rollback/role and persisted outbox/feed acceptance: blocked by absent disposable staging pair/TEST_DB_URL and Docker. Backup + separate SQL go still required; do not publish missing-RPC preview.
 
 ## AI report summary repair — preview only
 - [x] Raise summary output allowance to 2,000; preserve strict schema and number/headline checks; restore explicitly labelled template fallback.
