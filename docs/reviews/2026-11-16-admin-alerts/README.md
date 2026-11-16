@@ -17,7 +17,7 @@ Approved preview preparation only. No SQL, schedule, flag, recipient, email, rep
 - Existing unrelated alert conditions retained. Daily hash-chain verification remains daily and independent from hourly mail.
 
 ## Verification and blocker
-67 focused offline tests passed, zero failed (grouping/privacy, existing observability, BAA and Tier 2 queue regression files). Full offline run: 1,226 passed, 14 skipped, zero failed across 173 files. Subsequent health-path adjustment must be checked again before completion. Preview build OK at last check.
+67 focused offline tests passed, zero failed (grouping/privacy, existing observability, BAA and Tier 2 queue regression files), including a repeat after the final health-path adjustment. Full offline run before that small adjustment: 1,226 passed, 14 skipped, zero failed across 173 files. Preview build OK at 15:49:12 UTC.
 
 `tests/sql/admin_alerts_hourly.sql` provides concrete weekday/cap/recipient/message assertions and explicitly requires each synthetic detector fixture; it is NOT a claim of complete isolated acceptance. `tests/sql/role_isolation_matrix.sql` now probes new worker-only RPC grants. No SQL tests ran: separate disposable staging target and TEST_DB_URL are absent; Docker is absent; existing staging guard refused before network I/O. All database work stopped after that check. No live database was substituted.
 
