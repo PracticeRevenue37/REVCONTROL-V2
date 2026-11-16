@@ -403,8 +403,6 @@ export async function aiPreflight(
   if (!apiKey) return { ok: false, code: "NO_KEY" };
   if (!model) return { ok: false, code: "NO_ACTIVE_PROMPT" };
   try {
-    const { narrativeInstructions, pinHeadline, checkNumbers } = await import("./run-audit.server");
-    const summary = { ...SUMMARY_PROBE_DATA, headline_usd: 1000 };
     const res = await fetchFn(
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
@@ -448,6 +446,8 @@ export async function aiSummaryProbe(
   if (!apiKey) return { ok: false, code: "NO_KEY" };
   if (!model) return { ok: false, code: "NO_ACTIVE_PROMPT" };
   try {
+    const { narrativeInstructions, pinHeadline, checkNumbers } = await import("./run-audit.server");
+    const summary = { ...SUMMARY_PROBE_DATA, headline_usd: 1000 };
     const res = await fetchFn(
       `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
       {
