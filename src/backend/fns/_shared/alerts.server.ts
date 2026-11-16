@@ -1,5 +1,5 @@
 // Admin alerts (PRD 18.3): email to every admin, plus Slack when SLACK_WEBHOOK_URL is set.
-// At most one alert per type per day (sendAlert). Messages carry counts only — never PHI.
+// One global rolling hourly slot per type; SQL claims, queues and logs atomically.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 
@@ -15,6 +15,13 @@ export const ALERT_KINDS = [
   "reference_reload_failed",
   "email_daily_limit_near",
   "tier2_review_paused",
+  "crm_sync_failed",
+  "new_exclusion_match",
+  "qa_overdue",
+  "tier2_worker_inactive",
+  "deletion_request",
+  "staff_mfa_removal_blocked",
+  "ai_model_retiring",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
@@ -104,63 +111,60 @@ const TITLES: Record<AlertKind, string> = {
   reference_reload_failed: "Exclusion list reload failed",
   email_daily_limit_near: "Email sending near daily limit",
   tier2_review_paused: "Chart review paused — AI unavailable",
+  crm_sync_failed: "CRM synchronization failed",
+  new_exclusion_match: "New possible exclusion matches",
+  qa_overdue: "Chart review QA overdue",
+  tier2_worker_inactive: "Chart review worker inactive",
+  deletion_request: "Deletion requests awaiting review",
+  staff_mfa_removal_blocked: "Staff MFA removal blocked",
+  ai_model_retiring: "AI model needs replacement",
 };
-const PATHS: Record<AlertKind, string> = {
-  failed_audit_run: "/admin",
-  queue_stale: "/admin",
-  email_delivery_low: "/admin/settings",
-  failed_logins_account: "/admin/security",
-  reference_overdue: "/admin/reference",
-  ai_errors: "/admin",
-  audit_chain_broken: "/admin/audit-log",
-  sam_key_failed: "/admin/reference",
-  reference_reload_failed: "/admin/reference",
-  email_daily_limit_near: "/admin/settings",
-  tier2_review_paused: "/admin",
-};
+export function alertKind(value: string): AlertKind | null {
+  const aliases: Record<string, AlertKind> = {
+    failed_run: "failed_audit_run", reference_refresh: "reference_reload_failed",
+    crm_failures: "crm_sync_failed", exclusion_review: "new_exclusion_match", qa_backlog: "qa_overdue",
+  };
+  return aliases[value] ?? ALERT_KINDS.find((kind) => kind === value) ?? null;
+}
 
-// Repeats of the same alert are grouped: at most one per kind (claim key) per UTC day.
+// Caller prose and issue keys deliberately never reach the publisher or Slack.
 export async function sendAlert(
   db: SupabaseClient,
   kind: AlertKind,
-  message: string,
-  key: string,
+  _message: string,
+  _key: string,
+  count = 1,
 ): Promise<"sent" | "throttled" | "failed"> {
-  const day = new Date().toISOString().slice(0, 10);
-  const claimKey = key.endsWith(day) ? key : `${key}:${day}`;
-  const { data: seen } = await db
-    .from("ops_alert_state")
-    .select("kind")
-    .eq("kind", claimKey)
-    .maybeSingle();
-  if (seen) return "throttled";
-  const { data: claimed, error } = await db.rpc("claim_ops_alert", {
-    p_kind: claimKey,
-    p_detail: message,
-  });
+  if (!Number.isSafeInteger(count) || count < 1) return "failed";
+  const { data: claimed, error } = await db.rpc("publish_admin_alert", { p_kind: kind, p_count: count });
   if (error) return "failed";
   if (claimed !== true) return "throttled";
-  const { data: admins } = await db.rpc("admin_emails");
-  for (const email of (admins ?? []) as string[]) {
-    await db.rpc("queue_email", {
-      p_org: "00000000-0000-0000-0000-000000000001",
-      p_template: "admin_alert",
-      p_data: { title: TITLES[kind], message, path: PATHS[kind] },
-      p_dedupe: `ops-alert:${claimKey}:${email}`,
-      p_to: email,
-    });
-  }
   const hook = process.env["SLACK_WEBHOOK_URL"];
   if (hook && /^https:\/\/hooks\.slack\.com\//.test(hook)) {
     const prefix = isProductionEnv(serverAppEnv()) ? "" : `[${serverAppEnv().toUpperCase()}] `;
     await fetch(hook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: `${prefix}REVLENS alert — ${TITLES[kind]}: ${message}` }),
+      body: JSON.stringify({ text: `${prefix}REVLENS alert — ${TITLES[kind]}: ${count} item(s).` }),
     }).catch(() => null);
   }
-  await db.from("audit_log").insert({ action: `ops:alert:${kind}`, entity: "ops" });
   return "sent";
+}
+
+/** Shared hourly reconciliation; no legacy queue_email path may bypass the type slot. */
+export async function runAdminAlertChecks(db: SupabaseClient) {
+  const current = await db.rpc("admin_alert_counts");
+  if (current.error) return { ok: false, results: {} as Record<string, string> };
+  const { data, error } = await db.rpc("admin_alerts_for_job");
+  if (error) return { ok: false, results: {} as Record<string, string> };
+  const results: Record<string, string> = {};
+  const replaced = new Set(["failed_run", "failed_audit_run", "reference_refresh", "reference_reload_failed", "reference_overdue", "crm_failures", "crm_sync_failed", "exclusion_review", "new_exclusion_match", "qa_backlog", "qa_overdue", "tier2_worker_inactive"]);
+  const rows = [...(current.data ?? []), ...(data ?? []).filter((row: {kind: string}) => !replaced.has(row.kind))] as { kind: string; count?: number }[];
+  for (const row of rows) {
+    const kind = alertKind(row.kind);
+    if (kind) results[kind] = await sendAlert(db, kind, "", kind, row.count ?? 1);
+  }
+  return { ok: true, results };
 }
 
 export async function snapshot(db: SupabaseClient): Promise<HealthSnapshot | null> {
@@ -173,9 +177,15 @@ export async function runAlertChecks(db: SupabaseClient) {
   const s = await snapshot(db);
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
-  for (const a of evaluateAlerts(s))
+  const reconciled = await runAdminAlertChecks(db);
+  if (!reconciled.ok) return reconciled;
+  Object.assign(results, reconciled.results);
+  for (const a of evaluateAlerts(s)) {
+    // Failed jobs are not necessarily failed runs; these two types use the real detector.
+    if (a.kind === "failed_audit_run" || a.kind === "reference_overdue") continue;
     results[a.kind] = await sendAlert(db, a.kind, a.message, a.kind);
-  // SAM.gov keys expire: alert (at most once a day) when the daily reload reports the key missing or rejected.
+  }
+  // SAM.gov keys expire; this uses the same rolling hourly publisher.
   const { data: sam } = await db
     .from("ref_datasets")
     .select("error")
