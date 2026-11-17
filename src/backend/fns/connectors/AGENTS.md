@@ -1,0 +1,3 @@
+# Data connector rules
+
+- Data connectors (src/backend/fns/connectors*.server.ts, connections/sync_runs/connection_files SQL): every source implements test/listNewFiles/fetch, and fetched files are copied into uploads, registered by register_connector_file (same BAA, uploads-open, size and type gates as upload, dedupe by remote path+version) and parsed by the unchanged processFile. The SFTP drop is the private connector-drop bucket (<org_id>/inbox/) with no client storage policies; credentials are server secrets referenced by connections.secret_ref, which signed-in users cannot select. Why: automatic feeds must pass the same checks as uploads and never expose credentials.
