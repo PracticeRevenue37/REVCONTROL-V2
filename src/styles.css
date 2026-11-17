@@ -2527,10 +2527,10 @@ html.dark .audit-guide {
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-peach: var(--color-accent-100);
+  --orb-peach: var(--uh-peach);
   --orb-core: var(--control-orange);
   --orb-deep: var(--landing-cta-hover);
-  --orb-ember: var(--color-brand-500);
+  --orb-ember: var(--flow-orange);
   position: relative;
   display: flex;
   align-items: center;
@@ -2620,8 +2620,8 @@ html.dark .audit-guide {
   align-items: flex-start;
   gap: 6px;
   background: var(--color-white);
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
+  color: var(--control-dark-icon);
+  border: 1px solid var(--control-line);
   border-radius: 8px;
   padding: 10px 8px 10px 14px;
   box-shadow: var(--landing-shadow);
@@ -2634,8 +2634,8 @@ html.dark .audit-guide {
   width: 10px;
   height: 10px;
   background: var(--color-white);
-  border-right: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  border-right: 1px solid var(--control-line);
+  border-bottom: 1px solid var(--control-line);
   transform: rotate(45deg);
 }
 .guide-launcher-bubble p {
@@ -2651,7 +2651,7 @@ html.dark .audit-guide {
   border-radius: 50%;
   padding: 0;
   min-height: 24px;
-  color: var(--color-ink-muted);
+  color: var(--control-dark-icon);
   font-size: 16px;
   line-height: 1;
 }
@@ -2661,8 +2661,8 @@ html.dark .audit-guide {
   outline-offset: 1px;
 }
 @media (max-width: 639px) {
-  .workspace-shell:has(~ .guide-launcher .guide-launcher-bubble) {
-    padding-bottom: 160px;
+  :is(html, html.dark) .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) .workspace-shell {
+    padding-bottom: 160px !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
