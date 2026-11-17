@@ -73,7 +73,7 @@ import {
   updateThread,
   type Thread,
 } from "@/lib/assistant-threads";
-import robot from "@/assets/audit-guide-robot.png";
+import { AuditGuideOrb } from "@/components/layout/AuditGuideLauncher";
 
 export const Route = createFileRoute("/app/assistant/$threadId")({
   head: () => ({
@@ -320,13 +320,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
     >
       <header className="guide-header flex items-center justify-between gap-3 border-b px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <img
-            src={robot}
-            alt=""
-            width={1024}
-            height={1024}
-            className="guide-header-robot h-12 w-12 shrink-0 object-contain"
-          />
+          <AuditGuideOrb className="guide-header-orb" />
           <div>
             <h1 className="!text-xl">Audit Guide</h1>
             <p className="guide-muted text-sm">Your billing audit companion</p>
@@ -346,13 +340,9 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
         <ConversationContent className="gap-6 p-5 sm:p-7">
           {messages.length === 0 && (
             <div className="guide-welcome mx-auto w-full max-w-xl text-center">
-              <img
-                src={robot}
-                alt="Friendly Audit Guide robot waving hello"
-                width={1024}
-                height={1024}
-                className="guide-welcome-robot mx-auto h-40 w-40 object-contain"
-              />
+              <div className="guide-welcome-orb mx-auto grid h-40 w-40 place-items-center">
+                <AuditGuideOrb className="guide-orb-large" />
+              </div>
               <p className="guide-muted mb-2 text-sm">A little guidance. A clearer next step.</p>
               <h2 className="!text-2xl">Hello! How can I help today?</h2>
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -376,13 +366,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
             <Message key={m.id} from={m.role} className="guide-message !max-w-full">
               {m.role === "assistant" && (
                 <div className="guide-muted flex items-center gap-2 text-xs font-medium">
-                  <img
-                    src={robot}
-                    alt=""
-                    width={1024}
-                    height={1024}
-                    className="h-7 w-7 object-contain"
-                  />
+                  <AuditGuideOrb className="guide-message-orb" />
                   Audit Guide
                 </div>
               )}

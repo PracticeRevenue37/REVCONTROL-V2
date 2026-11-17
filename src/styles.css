@@ -2326,7 +2326,23 @@ html.dark {
   --chat-error-ink: oklch(0.8 0.08 25);
 }
 .audit-guide {
+  --chat-surface: var(--control-card);
+  --chat-ink: var(--control-ink);
+  --chat-muted: var(--control-muted);
+  --chat-soft: var(--control-orange-soft);
+  --chat-line: var(--color-line);
+  --chat-action: var(--color-brand-900);
+  --chat-on-action: var(--workspace-on-accent, var(--color-white));
+  --chat-error-surface: var(--ui-warning-soft);
+  --chat-error-ink: var(--control-bad);
+  --chat-shadow: var(--control-shadow);
+  --chat-canvas: var(--color-brand-50);
+  --chat-input: var(--workspace-panel, var(--control-card));
   color: var(--chat-ink);
+}
+html.dark .audit-guide {
+  --chat-line: var(--control-line);
+  --chat-canvas: var(--control-bg);
 }
 .audit-guide h1,
 .audit-guide h2 {
@@ -2346,15 +2362,15 @@ html.dark {
   color: var(--chat-on-action);
 }
 .guide-thread {
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .guide-thread:hover,
 .guide-thread-active {
-  background: var(--chat-soft);
+  background: var(--workspace-soft, var(--chat-soft));
 }
 .guide-thread-active a {
-  color: var(--chat-ink);
-  font-weight: 500;
+  color: var(--control-orange-ink);
+  font-weight: 600;
 }
 .guide-thread .guide-icon {
   color: var(--chat-muted);
@@ -2362,27 +2378,22 @@ html.dark {
 .guide-chat {
   height: calc(100dvh - 132px);
   min-height: 600px;
-  background: var(--chat-surface);
+  background: var(--chat-canvas);
   border-color: var(--chat-line);
   box-shadow: var(--chat-shadow);
 }
 .guide-header {
-  background: var(--chat-soft);
+  background: var(--chat-surface);
   border-color: var(--chat-line);
 }
-.guide-header-robot {
-  object-position: center 18%;
-}
-.guide-tour {
-  color: var(--chat-ink);
+.audit-guide .guide-tour.ui-control {
+  color: var(--chat-muted);
+  background: transparent;
 }
 .guide-welcome {
   padding-block: 20px;
 }
-.guide-welcome-robot {
-  animation: guide-arrive 450ms ease-out;
-}
-.guide-suggestion {
+.audit-guide .guide-suggestion.ui-control {
   background: var(--chat-surface);
   color: var(--chat-ink);
   border-color: var(--chat-line);
@@ -2391,10 +2402,7 @@ html.dark {
 }
 .guide-suggestion-icon {
   background: var(--chat-soft);
-  color: var(--chat-action);
-}
-html.dark .guide-suggestion-icon {
-  color: var(--chat-ink);
+  color: var(--control-orange-ink);
 }
 .guide-message {
   font-size: 16px;
@@ -2406,7 +2414,10 @@ html.dark .guide-suggestion-icon {
   font-size: 16px;
 }
 .guide-message .guide-assistant-message {
-  background: transparent;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-line);
+  border-radius: 8px;
+  padding: 12px 16px;
   color: var(--chat-ink);
   width: 100%;
   font-size: 16px;
@@ -2427,13 +2438,12 @@ html.dark .guide-suggestion-icon {
   background: var(--chat-surface);
   border-color: var(--chat-line);
 }
-.guide-composer [data-slot="input-group"] {
-  background: var(--chat-surface);
+.audit-guide .guide-composer [data-slot="input-group"] {
+  background: var(--chat-input);
   border-color: var(--chat-line);
   border-radius: 8px;
 }
-.guide-composer textarea,
-html.dark .guide-composer textarea {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-composer textarea {
   color: var(--chat-ink);
   background: transparent;
   border: 0;
@@ -2443,13 +2453,37 @@ html.dark .guide-composer textarea {
 .guide-composer textarea::placeholder {
   color: var(--chat-muted);
 }
-.guide-send {
+.audit-guide .guide-send,
+.audit-guide .guide-new.ui-control {
   background: var(--chat-action);
   color: var(--chat-on-action);
   border-radius: 6px;
 }
-.guide-send:hover {
+.audit-guide .guide-send:hover,
+.audit-guide .guide-new.ui-control:hover {
   background: var(--chat-action);
+}
+.audit-guide .guide-send:disabled {
+  background: var(--chat-muted);
+  color: var(--chat-on-action);
+  opacity: 0.5;
+}
+.audit-guide .guide-tour.ui-control:hover,
+.audit-guide .guide-suggestion.ui-control:hover,
+.audit-guide .guide-icon:hover {
+  background: var(--chat-soft);
+  color: var(--control-orange-ink);
+}
+.audit-guide svg:not(.guide-send svg):not(.guide-new svg) {
+  color: var(--control-orange-ink);
+}
+.audit-guide :is(a, button, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--control-orange-ink);
+  outline-offset: 3px;
+}
+.audit-guide .guide-composer [data-slot="input-group"]:focus-within {
+  border-color: var(--control-orange-ink);
+  box-shadow: none;
 }
 .guide-icon {
   width: 44px;
@@ -2490,10 +2524,10 @@ html.dark .guide-composer textarea {
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-peach: var(--color-accent-100, #f9e0cf);
-  --orb-core: var(--color-accent-500, #c8622a);
-  --orb-deep: var(--color-accent-700, #924214);
-  --orb-ember: #e0531c;
+  --orb-peach: var(--color-accent-100);
+  --orb-core: var(--color-accent-500);
+  --orb-deep: var(--color-accent-700);
+  --orb-ember: var(--color-brand-500);
   position: relative;
   display: flex;
   align-items: center;
@@ -2504,14 +2538,14 @@ html.dark .guide-composer textarea {
   padding-bottom: 8px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.85) 0 6%, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--color-white) 85%, transparent) 0 6%, transparent 22%),
     radial-gradient(circle at 32% 28%, var(--orb-peach) 0%, transparent 45%),
     radial-gradient(circle at 50% 108%, var(--orb-ember) 0%, transparent 48%),
     radial-gradient(circle at 50% 50%, var(--orb-core) 0%, var(--orb-deep) 100%);
   box-shadow:
-    inset 0 -4px 10px rgb(60 20 0 / 0.35),
-    inset 0 2px 6px rgb(255 255 255 / 0.35),
-    0 0 0 1px rgb(255 255 255 / 0.35),
+    inset 0 -4px 10px color-mix(in srgb, var(--color-brand-900) 35%, transparent),
+    inset 0 2px 6px color-mix(in srgb, var(--color-white) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--color-white) 35%, transparent),
     0 10px 22px -4px color-mix(in srgb, var(--orb-ember) 55%, transparent);
   transition: transform 200ms ease, box-shadow 200ms ease;
   animation: guide-orb-float 4s ease-in-out infinite;
@@ -2520,19 +2554,47 @@ html.dark .guide-composer textarea {
   width: 6px;
   height: 15px;
   border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 0 6px rgb(255 255 255 / 0.6);
+  background: var(--color-white);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-white) 60%, transparent);
   transform-origin: center;
   animation: guide-orb-blink 5.5s ease-in-out infinite;
 }
 .guide-launcher-button:hover .guide-orb {
   transform: scale(1.05);
   box-shadow:
-    inset 0 -4px 10px rgb(60 20 0 / 0.35),
-    inset 0 2px 6px rgb(255 255 255 / 0.35),
-    0 0 0 1px rgb(255 255 255 / 0.45),
+    inset 0 -4px 10px color-mix(in srgb, var(--color-brand-900) 35%, transparent),
+    inset 0 2px 6px color-mix(in srgb, var(--color-white) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--color-white) 45%, transparent),
     0 12px 30px 0 color-mix(in srgb, var(--orb-ember) 75%, transparent);
   animation-play-state: paused;
+}
+.guide-header-orb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  animation: none;
+}
+.guide-message-orb {
+  width: 28px;
+  height: 28px;
+  gap: 4px;
+  padding-bottom: 4px;
+  flex-shrink: 0;
+  animation: none;
+}
+.guide-message-orb .guide-orb-eye {
+  width: 3px;
+  height: 8px;
+}
+.guide-orb-large {
+  width: 112px;
+  height: 112px;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+.guide-orb-large .guide-orb-eye {
+  width: 11px;
+  height: 28px;
 }
 @keyframes guide-orb-float {
   0%, 100% { translate: 0 0; }
@@ -2634,7 +2696,7 @@ html.dark .guide-composer textarea {
   .guide-welcome {
     padding-block: 0;
   }
-  .guide-welcome-robot {
+  .guide-welcome-orb {
     height: 120px;
     width: 120px;
   }
