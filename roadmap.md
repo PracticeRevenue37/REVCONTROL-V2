@@ -1,8 +1,8 @@
 # Requested code-only changes
 
 ## V5 rerun follow-up — 17 November 12:08 UTC
-- [ ] Inspect saved rerun results; report table, every v4/v5 difference and all three gates.
-- [ ] Only if every gate passes, propose separate save-version-5 and activation SQL with separate undo; otherwise stop. No activation or publication.
+- [x] Saved v5b rerun complete: E/M 204/204, procedures 132/133; CLM501216 regression fails third gate. Report all six coding differences.
+- [x] Stopped on failed gate; no save-version-5 or activation SQL, no activation or publication.
 
 ## Audit Guide portal restyle — 17 November 11:40 UTC
 - [x] Approved visual-only plan; preserved layout, text and behaviour, no SQL or publication.
