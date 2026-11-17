@@ -2393,7 +2393,8 @@ html.dark .audit-guide {
 .guide-welcome {
   padding-block: 20px;
 }
-:is(html, html.dark) .workspace-shell .audit-guide .guide-suggestion.ui-control {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-suggestion.ui-control,
+:is(html, html.dark) .workspace-shell .audit-guide .guide-suggestion.flow-button {
   background: var(--chat-surface);
   color: var(--chat-ink);
   border-color: var(--chat-line);
@@ -2455,17 +2456,17 @@ html.dark .audit-guide {
 .guide-composer textarea::placeholder {
   color: var(--chat-muted);
 }
-.audit-guide .guide-send,
+:is(html, html.dark) .workspace-shell .audit-guide .guide-send,
 :is(html, html.dark) .workspace-shell .audit-guide .guide-new.ui-control {
   background: var(--chat-action);
   color: var(--chat-on-action);
   border-radius: 6px;
 }
-.audit-guide .guide-send:hover,
+:is(html, html.dark) .workspace-shell .audit-guide .guide-send:hover,
 :is(html, html.dark) .workspace-shell .audit-guide .guide-new.ui-control:hover {
   background: var(--chat-action);
 }
-.audit-guide .guide-send:disabled {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-send:disabled {
   background: var(--chat-muted);
   color: var(--chat-on-action);
   opacity: 0.5;
