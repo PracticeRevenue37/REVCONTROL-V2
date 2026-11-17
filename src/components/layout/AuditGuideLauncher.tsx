@@ -1,35 +1,46 @@
-import { useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
-import robotImg from "@/assets/launcher-reference-robot.png";
+
+const SEEN_KEY = "revlens.guide-greeting-seen";
 
 export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
-  const greetingId = useId();
-  const [dismissed, setDismissed] = useState(false);
+  const [greeting, setGreeting] = useState(false);
+
+  // Once per browser session, ~6 seconds; read storage after hydration.
+  useEffect(() => {
+    if (sessionStorage.getItem(SEEN_KEY)) return;
+    sessionStorage.setItem(SEEN_KEY, "1");
+    setGreeting(true);
+    const timer = window.setTimeout(() => setGreeting(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
-    <div
-      className="guide-launcher no-print"
-      data-dismissed={dismissed}
-      onPointerEnter={() => setDismissed(false)}
-      onFocus={() => setDismissed(false)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setDismissed(true);
-      }}
-    >
-      <div className="guide-launcher-greeting" id={greetingId} role="tooltip">
-        <div className="guide-launcher-bubble">
-          <span className="guide-launcher-name">Audit Guide</span>
-          <p>Hello! How can I help with your audit today?</p>
-        </div>
-        <img src={robotImg} alt="" aria-hidden="true" className="guide-launcher-robot" />
+    <div className="guide-launcher no-print">
+      <div className="guide-launcher-greeting" role="status" aria-live="polite">
+        {greeting && (
+          <div className="guide-launcher-bubble">
+            <p>Hi! Need help with your audit?</p>
+            <button
+              type="button"
+              className="guide-launcher-close"
+              aria-label="Dismiss greeting"
+              onClick={() => setGreeting(false)}
+            >
+              ×
+            </button>
+          </div>
+        )}
       </div>
       <Button
         type="button"
         variant="ghost"
         data-tour="help-button"
-        onClick={onOpen}
+        onClick={() => {
+          setGreeting(false);
+          onOpen();
+        }}
         aria-label="Open chat assistant"
-        aria-describedby={greetingId}
         className="guide-launcher-button"
       >
         <span className="guide-orb" aria-hidden="true">

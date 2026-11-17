@@ -2486,15 +2486,14 @@ html.dark .guide-composer textarea {
   background: transparent;
 }
 .guide-launcher-button.ui-control:focus-visible {
-  outline: 3px solid #4f3df5;
+  outline: 3px solid var(--color-accent-700);
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-lavender: #c9c2ff;
-  --orb-core: #4f3df5;
-  --orb-deep: #3a2bd8;
-  --orb-cyan: #7dd3fc;
-  --orb-glow: rgb(96 165 250 / 0.45);
+  --orb-peach: var(--color-accent-100);
+  --orb-core: var(--color-accent-500);
+  --orb-deep: var(--color-accent-700);
+  --orb-ember: var(--color-accent-600);
   position: relative;
   display: flex;
   align-items: center;
@@ -2506,14 +2505,14 @@ html.dark .guide-composer textarea {
   border-radius: 50%;
   background:
     radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.85) 0 6%, rgb(255 255 255 / 0) 22%),
-    radial-gradient(circle at 32% 28%, var(--orb-lavender) 0%, rgb(201 194 255 / 0) 45%),
-    radial-gradient(circle at 50% 108%, var(--orb-cyan) 0%, rgb(125 211 252 / 0) 48%),
+    radial-gradient(circle at 32% 28%, var(--orb-peach) 0%, transparent 45%),
+    radial-gradient(circle at 50% 108%, var(--orb-ember) 0%, transparent 48%),
     radial-gradient(circle at 50% 50%, var(--orb-core) 0%, var(--orb-deep) 100%);
   box-shadow:
-    inset 0 -4px 10px rgb(20 10 90 / 0.35),
+    inset 0 -4px 10px rgb(60 20 0 / 0.35),
     inset 0 2px 6px rgb(255 255 255 / 0.35),
     0 0 0 1px rgb(255 255 255 / 0.35),
-    0 10px 22px -4px var(--orb-glow);
+    0 10px 22px -4px color-mix(in srgb, var(--orb-ember) 55%, transparent);
   transition: transform 200ms ease, box-shadow 200ms ease;
   animation: guide-orb-float 4s ease-in-out infinite;
 }
@@ -2526,13 +2525,13 @@ html.dark .guide-composer textarea {
   transform-origin: center;
   animation: guide-orb-blink 5.5s ease-in-out infinite;
 }
-.guide-launcher:hover .guide-orb {
+.guide-launcher-button:hover .guide-orb {
   transform: scale(1.05);
   box-shadow:
-    inset 0 -4px 10px rgb(20 10 90 / 0.35),
+    inset 0 -4px 10px rgb(60 20 0 / 0.35),
     inset 0 2px 6px rgb(255 255 255 / 0.35),
     0 0 0 1px rgb(255 255 255 / 0.45),
-    0 12px 30px 0 rgb(96 165 250 / 0.7);
+    0 12px 30px 0 color-mix(in srgb, var(--orb-ember) 75%, transparent);
   animation-play-state: paused;
 }
 @keyframes guide-orb-float {
@@ -2545,102 +2544,71 @@ html.dark .guide-composer textarea {
 }
 .guide-launcher-greeting {
   position: absolute;
-  bottom: 100%;
-  right: 0;
-  width: min(320px, calc(100vw - 32px));
-  padding-bottom: 12px;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(12px) scale(0.96);
-  transform-origin: bottom right;
-  transition:
-    opacity 220ms ease,
-    transform 220ms ease,
-    visibility 220ms;
-  pointer-events: none;
-}
-.guide-launcher:hover .guide-launcher-greeting,
-.guide-launcher:focus-within .guide-launcher-greeting {
-  visibility: visible;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-.guide-launcher[data-dismissed="true"] .guide-launcher-greeting {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
+  bottom: calc(100% + 10px);
+  right: 4px;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 96px));
 }
 .guide-launcher-bubble {
   position: relative;
-  background: var(--chat-surface);
-  color: var(--chat-ink);
-  border: 2px solid var(--chat-line);
-  border-radius: 24px 24px 24px 6px;
-  padding: 18px 22px;
-  box-shadow: var(--chat-shadow);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #fff;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 10px 8px 10px 14px;
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.25);
+  animation: guide-arrive 220ms ease-out;
 }
 .guide-launcher-bubble::after {
   content: "";
   position: absolute;
-  bottom: -9px;
-  left: 42px;
-  width: 16px;
-  height: 16px;
-  background: var(--chat-surface);
-  border-right: 2px solid var(--chat-line);
-  border-bottom: 2px solid var(--chat-line);
+  bottom: -6px;
+  right: 22px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border-right: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
   transform: rotate(45deg);
-}
-.guide-launcher-name {
-  display: block;
-  color: var(--chat-muted);
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 6px;
 }
 .guide-launcher-bubble p {
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
 }
-.guide-launcher-robot {
-  display: block;
-  width: 148px;
-  height: 148px;
-  object-fit: contain;
-  margin: 8px 0 -12px 8px;
-  transform-origin: bottom center;
+.guide-launcher-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--color-ink-muted);
+  font-size: 16px;
+  line-height: 1;
 }
-.guide-launcher:hover .guide-launcher-robot {
-  animation: guide-hello 700ms ease-out;
+.guide-launcher-close:hover { background: var(--color-accent-50); }
+.guide-launcher-close:focus-visible {
+  outline: 2px solid var(--color-accent-700);
+  outline-offset: 1px;
 }
-@keyframes guide-hello {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  30% {
-    transform: rotate(-6deg);
-  }
-  65% {
-    transform: rotate(4deg);
-  }
+@media (max-width: 639px) {
+  /* Sit beside the orb, not over content above it. */
+  .guide-launcher-greeting { bottom: 8px; right: calc(100% + 8px); }
+  .guide-launcher-bubble::after { bottom: auto; top: 50%; right: -6px; margin-top: -5px; transform: rotate(-45deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .guide-launcher-greeting,
+  .guide-launcher-bubble,
   .guide-orb,
   .guide-orb-eye {
     transition: none;
     transform: none;
     animation: none;
   }
-  .guide-launcher:hover .guide-orb {
+  .guide-launcher-button:hover .guide-orb {
     transform: none;
-  }
-  .guide-launcher:hover .guide-launcher-robot {
-    animation: none;
   }
 }
 @keyframes guide-arrive {
