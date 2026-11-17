@@ -455,7 +455,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
             </p>
           )}
         </ConversationContent>
-        <ConversationScrollButton className="guide-scroll !h-11 !w-11" />
+        <ConversationScrollButton aria-label="Scroll to latest message" className="guide-scroll !h-11 !w-11" />
       </Conversation>
       <div className="guide-composer-wrap border-t p-4 sm:px-6">
         <PromptInput
