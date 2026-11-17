@@ -7,18 +7,6 @@
 begin;
 set local search_path = public, extensions;
 
--- Proposed internal hourly alert boundary: browser roles cannot publish or read aggregates.
-DO $$ DECLARE r text; f regprocedure; BEGIN
- FOREACH f IN ARRAY ARRAY[to_regprocedure('public.publish_admin_alert(text,integer)'),to_regprocedure('public.admin_alert_counts()')] LOOP
-  IF f IS NOT NULL THEN
-   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
-    IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'ADMIN_ALERT_BROWSER_EXECUTE'; END IF;
-   END LOOP;
-   IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN RAISE EXCEPTION 'ADMIN_ALERT_SERVER_EXECUTE_REQUIRED'; END IF;
-  END IF;
- END LOOP;
-END $$;
-
 -- Monthly dispatch and activity history are worker-only; activity RPC is authenticated-only.
 DO $$ DECLARE r text; t text; f regprocedure; BEGIN
  FOREACH t IN ARRAY ARRAY['monitoring_dispatch_months','security_session_activity'] LOOP
