@@ -32,19 +32,22 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
-REVOKE ALL ON FUNCTION public.note_alert_queue_times() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.note_alert_queue_times() FROM PUBLIC,anon,authenticated,sandbox_exec;
+-- Trigger-only function: no caller needs EXECUTE.
 CREATE TRIGGER sample_alert_queue_times BEFORE INSERT OR UPDATE ON public.sample_encounters FOR EACH ROW EXECUTE FUNCTION public.note_alert_queue_times();
 CREATE FUNCTION public.alert_weekday_seconds(p_from timestamptz,p_to timestamptz) RETURNS numeric LANGUAGE sql IMMUTABLE SET search_path=public AS $$
  SELECT coalesce(sum(greatest(extract(epoch FROM least(p_to,(d+interval '1 day') AT TIME ZONE 'UTC')-greatest(p_from,d AT TIME ZONE 'UTC')),0)),0)
  FROM generate_series(date_trunc('day',p_from AT TIME ZONE 'UTC'),date_trunc('day',p_to AT TIME ZONE 'UTC'),interval '1 day') d
  WHERE extract(isodow FROM d)<6 AND p_to>=p_from
 $$;
-REVOKE ALL ON FUNCTION public.alert_weekday_seconds(timestamptz,timestamptz) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.alert_weekday_seconds(timestamptz,timestamptz) FROM PUBLIC,anon,authenticated,sandbox_exec;
 GRANT EXECUTE ON FUNCTION public.alert_weekday_seconds(timestamptz,timestamptz) TO service_role;
 -- Missing flag stays OFF; the existing reviewed Product control may create it later.
 CREATE FUNCTION public.admin_alert_counts() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  WITH enabled_orgs AS (SELECT id FROM organizations WHERE public.feature_enabled('admin_alerts_extended',id)), a AS (
- SELECT 'failed_audit_run' kind,count(*) n,min(finished_at) at FROM audit_runs WHERE status='failed' HAVING count(*)>0
+ SELECT 'failed_audit_run' kind,count(*) n,min(r.finished_at) at FROM audit_runs r JOIN feature_flags flag ON flag.flag='admin_alerts_extended' AND flag.enabled
+ WHERE r.status='failed' AND r.org_id IN (SELECT id FROM enabled_orgs) AND r.finished_at>=flag.updated_at
+ AND r.finished_at>coalesce((SELECT last_sent_at FROM ops_alert_state WHERE kind='admin-hourly:failed_audit_run'),'-infinity'::timestamptz) HAVING count(*)>0
  UNION ALL SELECT 'reference_reload_failed',count(*),max(d.started_at) FROM ref_datasets d WHERE d.dataset IN ('leie','sam','mpfs') AND
  (d.status='failed' OR EXISTS(SELECT 1 FROM ref_reload_runs rr WHERE rr.dataset=d.dataset AND rr.status='failed' AND rr.started_at>coalesce(d.loaded_at,'-infinity'::timestamptz))) HAVING count(*)>0
  UNION ALL SELECT 'reference_overdue',count(*),min(loaded_at) FROM public.ref_due_status() WHERE dataset IN ('leie','sam','mpfs') AND state='overdue' HAVING count(*)>0
@@ -62,7 +65,7 @@ CREATE FUNCTION public.admin_alert_counts() RETURNS jsonb LANGUAGE sql STABLE SE
  ) x WHERE x.last_activity<=now()-interval '30 minutes' HAVING count(*)>0
  ) SELECT coalesce(jsonb_agg(jsonb_build_object('kind',kind,'count',n,'message',n||' item(s) require internal administrator review.','at',at)),'[]'::jsonb) FROM a
 $$;
-REVOKE ALL ON FUNCTION public.admin_alert_counts() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.admin_alert_counts() FROM PUBLIC,anon,authenticated,sandbox_exec;
 GRANT EXECUTE ON FUNCTION public.admin_alert_counts() TO service_role;
 CREATE FUNCTION public.publish_admin_alert(p_kind text,p_count integer DEFAULT 1) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_claim boolean; v_email text; v_n integer:=0; v_slot text; v_title text; v_key text:='admin-hourly:'||p_kind;
@@ -88,7 +91,7 @@ BEGIN
  WHEN 'staff_mfa_removal_blocked' THEN 'Staff MFA removal blocked'
  WHEN 'ai_model_retiring' THEN 'AI model needs replacement' END;
  IF v_title IS NULL THEN RAISE EXCEPTION 'UNSUPPORTED_ALERT_KIND'; END IF;
- IF p_kind IN ('crm_sync_failed','new_exclusion_match','qa_overdue','tier2_worker_inactive') AND NOT EXISTS
+ IF p_kind IN ('failed_audit_run','crm_sync_failed','new_exclusion_match','qa_overdue','tier2_worker_inactive') AND NOT EXISTS
   (SELECT 1 FROM organizations WHERE public.feature_enabled('admin_alerts_extended',id)) THEN RETURN false; END IF;
  IF NOT EXISTS(SELECT 1 FROM profiles p JOIN auth.users u ON u.id=p.id WHERE p.role='admin' AND p.org_id='00000000-0000-0000-0000-000000000001'
   AND p.deactivated_at IS NULL AND u.email IS NOT NULL AND (u.banned_until IS NULL OR u.banned_until<=now())) THEN RAISE EXCEPTION 'NO_INTERNAL_ADMIN_RECIPIENT'; END IF;
@@ -104,12 +107,15 @@ BEGIN
  INSERT INTO audit_log(action,entity) VALUES('ops:alert:'||p_kind,'ops');
  RETURN true;
 END $$;
-REVOKE ALL ON FUNCTION public.publish_admin_alert(text,integer) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.publish_admin_alert(text,integer) FROM PUBLIC,anon,authenticated,sandbox_exec;
 GRANT EXECUTE ON FUNCTION public.publish_admin_alert(text,integer) TO service_role;
 COMMENT ON FUNCTION public.publish_admin_alert(text,integer) IS 'admin-alerts-2026-11-16-review-v1';
 CREATE OR REPLACE FUNCTION public.audit_alert_engine_problem(p_run uuid,p_engine text,p_final boolean) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
- IF p_final AND EXISTS(SELECT 1 FROM audit_runs WHERE id=p_run AND status='failed') THEN PERFORM public.publish_admin_alert('failed_audit_run',1); END IF;
+ -- Behind the off switch: only runs of enabled practices that fail after the switch was turned on.
+ IF p_final AND EXISTS(SELECT 1 FROM audit_runs r JOIN feature_flags flag ON flag.flag='admin_alerts_extended' AND flag.enabled
+  WHERE r.id=p_run AND r.status='failed' AND public.feature_enabled('admin_alerts_extended',r.org_id)
+  AND coalesce(r.finished_at,now())>=flag.updated_at) THEN PERFORM public.publish_admin_alert('failed_audit_run',1); END IF;
 EXCEPTION WHEN OTHERS THEN NULL;
 END $$;
 CREATE OR REPLACE FUNCTION public.admin_alerts_for_job()
@@ -133,4 +139,5 @@ AS $function$
       from public.ai_model_retirements() m where m.retire_on <= current_date + 30
   ) a
 $function$;
+-- Replaced existing functions keep their current grants (postgres, service_role only).
 COMMIT;

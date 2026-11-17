@@ -65,7 +65,7 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN NULL;   -- an alert problem must never block the queue
 END $function$;
 DROP TRIGGER sample_alert_queue_times ON public.sample_encounters;
-REVOKE ALL ON FUNCTION public.publish_admin_alert(text,integer),public.admin_alert_counts() FROM service_role;
+REVOKE ALL ON FUNCTION public.publish_admin_alert(text,integer),public.admin_alert_counts(),public.alert_weekday_seconds(timestamptz,timestamptz) FROM service_role;
 COMMENT ON COLUMN public.sample_encounters.alert_qa_entered_at IS 'Inactive alert evidence retained after undo';
 COMMENT ON COLUMN public.sample_encounters.alert_pending_entered_at IS 'Inactive alert evidence retained after undo';
 COMMENT ON COLUMN public.sample_encounters.alert_worker_activity_at IS 'Inactive alert evidence retained after undo';

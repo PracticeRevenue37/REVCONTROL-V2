@@ -1,6 +1,7 @@
 -- PROPOSAL ONLY. Not applied. Requires separate SQL approval.
 -- Preserve maintenance, existing wake conditions, destination and permissions.
 -- Pending Tier 2 work is eligible only when no recent visit holds the claim lease.
+-- CREATE OR REPLACE keeps the current grants (postgres, service_role only); no new function.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 CREATE OR REPLACE FUNCTION public.audit_wake_worker()
