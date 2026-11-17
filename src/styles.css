@@ -2527,7 +2527,7 @@ html.dark .audit-guide {
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-peach: var(--uh-peach);
+  --orb-peach: color-mix(in srgb, var(--control-orange) 25%, var(--color-white));
   --orb-core: var(--control-orange);
   --orb-deep: var(--landing-cta-hover);
   --orb-ember: var(--flow-orange);
