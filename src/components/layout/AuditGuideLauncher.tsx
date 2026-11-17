@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 
 const SEEN_KEY = "revlens.guide-greeting-seen";
@@ -14,10 +14,12 @@ export function AuditGuideOrb({ className = "" }: { className?: string }) {
 
 export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
   const [greeting, setGreeting] = useState(false);
+  const firstGreeting = useRef(false);
 
   // Once per browser session, ~6 seconds; read storage after hydration.
   useEffect(() => {
-    if (sessionStorage.getItem(SEEN_KEY)) return;
+    if (sessionStorage.getItem(SEEN_KEY) && !firstGreeting.current) return;
+    firstGreeting.current = true;
     sessionStorage.setItem(SEEN_KEY, "1");
     setGreeting(true);
     const timer = window.setTimeout(() => setGreeting(false), 6000);
