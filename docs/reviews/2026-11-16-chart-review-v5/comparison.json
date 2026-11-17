@@ -1,0 +1,85 @@
+{
+ "metrics": {
+  "complete": true,
+  "em": {
+   "correct": 204,
+   "total": 204,
+   "percent": 100
+  },
+  "procedures": {
+   "correct": 129,
+   "total": 133,
+   "percent": 96.99248120300751
+  },
+  "flags_per_note": {
+   "v4": 4.495098039215686,
+   "v5": 0.45098039215686275
+  },
+  "regressions": [
+   "CLM500429:procedure 2"
+  ],
+  "gates": {
+   "em": true,
+   "procedures": true,
+   "no_regressions": false
+  }
+ },
+ "diffs": [
+  {
+   "case": "CLM500261",
+   "em_v4": null,
+   "em_v5": null,
+   "em_ok_v4": true,
+   "em_ok_v5": true,
+   "proc_v4": "17000x1,17003x1",
+   "proc_v5": "17000x1,17003x0",
+   "proc_ok_v4": 1,
+   "proc_ok_v5": 2,
+   "n": 2,
+   "flags_v4": 3,
+   "flags_v5": 1
+  },
+  {
+   "case": "CLM500359",
+   "em_v4": null,
+   "em_v5": "99212",
+   "em_ok_v4": false,
+   "em_ok_v5": true,
+   "proc_v4": "17000x1",
+   "proc_v5": "17000x1",
+   "proc_ok_v4": 1,
+   "proc_ok_v5": 1,
+   "n": 1,
+   "flags_v4": 4,
+   "flags_v5": 1
+  },
+  {
+   "case": "CLM500378",
+   "em_v4": null,
+   "em_v5": null,
+   "em_ok_v4": true,
+   "em_ok_v5": true,
+   "proc_v4": "17000x1,nonex0",
+   "proc_v5": "17000x1,17003x1",
+   "proc_ok_v4": 1,
+   "proc_ok_v5": 1,
+   "n": 2,
+   "flags_v4": 3,
+   "flags_v5": 1
+  },
+  {
+   "case": "CLM500429",
+   "em_v4": "99213",
+   "em_v5": "99213",
+   "em_ok_v4": true,
+   "em_ok_v5": true,
+   "proc_v4": "17000x1,17003x0",
+   "proc_v5": "17000x1,17003x1",
+   "proc_ok_v4": 2,
+   "proc_ok_v5": 1,
+   "n": 2,
+   "flags_v4": 4,
+   "flags_v5": 1
+  }
+ ]
+}
