@@ -2555,8 +2555,8 @@ html.dark .guide-composer textarea {
   align-items: flex-start;
   gap: 6px;
   background: #fff;
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
+  color: #24211f;
+  border: 1px solid #e2d9ce;
   border-radius: 14px;
   padding: 10px 8px 10px 14px;
   box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.25);
@@ -2570,8 +2570,8 @@ html.dark .guide-composer textarea {
   width: 10px;
   height: 10px;
   background: #fff;
-  border-right: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  border-right: 1px solid #e2d9ce;
+  border-bottom: 1px solid #e2d9ce;
   transform: rotate(45deg);
 }
 .guide-launcher-bubble p {
@@ -2585,7 +2585,7 @@ html.dark .guide-composer textarea {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  color: var(--color-ink-muted);
+  color: #5e5852;
   font-size: 16px;
   line-height: 1;
 }
