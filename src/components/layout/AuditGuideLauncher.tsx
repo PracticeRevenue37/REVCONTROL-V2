@@ -28,11 +28,14 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
         variant="ghost"
         data-tour="help-button"
         onClick={onOpen}
-        aria-label="Audit Guide (help)"
+        aria-label="Open chat assistant"
         aria-describedby={greetingId}
         className="guide-launcher-button"
       >
-        <img src={robotImg} alt="" aria-hidden="true" className="guide-launcher-icon" />
+        <span className="guide-orb" aria-hidden="true">
+          <span className="guide-orb-eye" />
+          <span className="guide-orb-eye" />
+        </span>
       </Button>
     </div>
   );

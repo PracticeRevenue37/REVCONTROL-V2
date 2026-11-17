@@ -2485,12 +2485,63 @@ html.dark .guide-composer textarea {
   border-radius: 50%;
   background: transparent;
 }
-.guide-launcher-icon {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  filter: drop-shadow(var(--chat-shadow));
-  transition: transform 200ms ease;
+.guide-launcher-button.ui-control:focus-visible {
+  outline: 3px solid #4f3df5;
+  outline-offset: 3px;
+}
+.guide-orb {
+  --orb-lavender: #c9c2ff;
+  --orb-core: #4f3df5;
+  --orb-deep: #3a2bd8;
+  --orb-cyan: #7dd3fc;
+  --orb-glow: rgb(96 165 250 / 0.45);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 56px;
+  height: 56px;
+  padding-bottom: 8px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.85) 0 6%, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 32% 28%, var(--orb-lavender) 0%, rgb(201 194 255 / 0) 45%),
+    radial-gradient(circle at 50% 108%, var(--orb-cyan) 0%, rgb(125 211 252 / 0) 48%),
+    radial-gradient(circle at 50% 50%, var(--orb-core) 0%, var(--orb-deep) 100%);
+  box-shadow:
+    inset 0 -4px 10px rgb(20 10 90 / 0.35),
+    inset 0 2px 6px rgb(255 255 255 / 0.35),
+    0 0 0 1px rgb(255 255 255 / 0.35),
+    0 10px 22px -4px var(--orb-glow);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+  animation: guide-orb-float 4s ease-in-out infinite;
+}
+.guide-orb-eye {
+  width: 6px;
+  height: 15px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.6);
+  transform-origin: center;
+  animation: guide-orb-blink 5.5s ease-in-out infinite;
+}
+.guide-launcher:hover .guide-orb {
+  transform: scale(1.05);
+  box-shadow:
+    inset 0 -4px 10px rgb(20 10 90 / 0.35),
+    inset 0 2px 6px rgb(255 255 255 / 0.35),
+    0 0 0 1px rgb(255 255 255 / 0.45),
+    0 12px 30px 0 rgb(96 165 250 / 0.7);
+  animation-play-state: paused;
+}
+@keyframes guide-orb-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+@keyframes guide-orb-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
 }
 .guide-launcher-greeting {
   position: absolute;
@@ -2519,9 +2570,6 @@ html.dark .guide-composer textarea {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-}
-.guide-launcher:hover .guide-launcher-icon {
-  transform: translateY(-3px);
 }
 .guide-launcher-bubble {
   position: relative;
@@ -2582,8 +2630,13 @@ html.dark .guide-composer textarea {
 }
 @media (prefers-reduced-motion: reduce) {
   .guide-launcher-greeting,
-  .guide-launcher-icon {
+  .guide-orb,
+  .guide-orb-eye {
     transition: none;
+    transform: none;
+    animation: none;
+  }
+  .guide-launcher:hover .guide-orb {
     transform: none;
   }
   .guide-launcher:hover .guide-launcher-robot {

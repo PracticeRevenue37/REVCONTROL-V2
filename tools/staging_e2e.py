@@ -173,7 +173,7 @@ async def main():
 
             @step('Audit Guide answers "What is my next step?"')
             async def guide():
-                await page.get_by_role('button', name='Audit Guide (help)').click()
+                await page.get_by_role('button', name='Open chat assistant').click()
                 box = page.get_by_role('textbox').last
                 await box.fill('What is my next step?')
                 await page.get_by_role('button', name='Submit').last.click()
