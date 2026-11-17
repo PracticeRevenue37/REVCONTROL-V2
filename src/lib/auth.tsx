@@ -11,7 +11,12 @@ import { startActivityReporter } from "@/lib/activity-reporter";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { clearThreads } from "./assistant-threads";
-import { sessionExpired } from "./security-policy";
+import {
+  AUTO_SIGN_OUT_SCOPE,
+  sessionCheckStep,
+  sessionExpired,
+  type SignOutScope,
+} from "./security-policy";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Modal } from "@/components/ui/Modal";
@@ -119,11 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadCtx]);
 
   const signOut = useCallback(
-    async (reason?: string) => {
+    async (reason?: string, scope: SignOutScope = "global") => {
       await queryClient.cancelQueries();
       queryClient.clear();
       clearThreads();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope });
       setCtx(null);
       setSession(null);
       if (reason) sessionStorage.setItem("signout_reason", reason);
@@ -136,11 +141,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     return startActivityReporter({
       rpc: () => supabase.rpc("security_note_activity" as never),
-      onSignInAgain: (m) => void signOut(m),
+      onSignInAgain: (m) => void signOut(m, AUTO_SIGN_OUT_SCOPE),
     });
   }, [session, signOut]);
 
   // idle timeout
+  const checkErrors = useRef(0);
   useEffect(() => {
     if (!session) return;
     const bump = () => {
@@ -150,20 +156,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
     const id = setInterval(() => {
       if (startedAt.current !== null && sessionExpired(startedAt.current, Date.now())) {
-        void signOut("Your 12-hour session has ended. Please sign in again.");
+        void signOut("Your 12-hour session has ended. Please sign in again.", AUTO_SIGN_OUT_SCOPE);
         return;
       }
       const limit = isInternal(ctx?.role) ? IDLE_MS.internal : IDLE_MS.client;
       const idle = Date.now() - lastActive.current;
       if (idle > limit) {
         setWarn(false);
-        void signOut("You were signed out after a period of inactivity.");
+        void signOut("You were signed out after a period of inactivity.", AUTO_SIGN_OUT_SCOPE);
         return;
       }
       setWarn(idle > limit - WARN_MS);
       if (idle > limit - WARN_MS) return;
       void supabase.rpc("security_session_valid").then(({ data, error }) => {
-        if (error || !data) void signOut("This session has ended. Please sign in again.");
+        const step = sessionCheckStep(checkErrors.current, { error: !!error, valid: !!data });
+        checkErrors.current = step.errors;
+        if (step.signOut)
+          void signOut("This session has ended. Please sign in again.", AUTO_SIGN_OUT_SCOPE);
       });
     }, 15_000);
     return () => {
