@@ -119,4 +119,4 @@ Approved code-only work completed; no database changes or publication.
 - [x] Run safe local tests and synthetic UI checks; report unverified live integrations and schedule dependency.
 
 Deployment prerequisite (not authorized here): install reviewed monitoring dispatch SQL and retire the active old monthly schedule before publishing the route deletion.
-- [ ] Chart review v5: finish certification from checkpoint (54 E/M left, 133 procedure lines, fresh v4 flag baseline); report vs gates; v4 stays active, no publish.
+- [x] Chart review v5: finish certification (done 17 Nov: E/M 100%, proc 97.0%, 1 regression CLM500429 -> gate FAIL) from checkpoint (54 E/M left, 133 procedure lines, fresh v4 flag baseline); report vs gates; v4 stays active, no publish.
