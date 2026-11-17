@@ -2486,8 +2486,9 @@ html.dark .guide-composer textarea {
   background: transparent;
 }
 .guide-launcher-button.ui-control:focus-visible {
-  outline: 3px solid var(--orb-ring);
-  outline-offset: 4px;
+  outline: 3px solid #4f3df5;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px #fff;
 }
 .guide-orb {
   --orb-lavender: #c9c2ff;
@@ -2495,7 +2496,6 @@ html.dark .guide-composer textarea {
   --orb-deep: #3a2bd8;
   --orb-cyan: #7dd3fc;
   --orb-glow: rgb(96 165 250 / 0.45);
-  --orb-ring: #4f3df5;
   position: relative;
   display: flex;
   align-items: center;
