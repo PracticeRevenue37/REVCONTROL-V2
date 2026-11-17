@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Sign-out flow sweep — 17 November
+- [x] Read all automatic/manual browser sign-outs, guards, server security checks and five live security function definitions; preserve permissions and idle limits.
+- [x] Correct account-load/refresh first-error sign-out with four-error retry; reset periodic errors when account changes. Synthetic load/poll recovery, four-error local sign-out and manual global sign-out checked.
+- [x] Full suite 1,205 passed, 14 skipped. SQL record remains proposal-only; genuine multi-device idle testing unavailable.
+
 ## V5 rerun follow-up — 17 November 12:08 UTC
 - [x] Saved v5b rerun complete: E/M 204/204, procedures 132/133; CLM501216 regression fails third gate. Report all six coding differences.
 - [x] Stopped on failed gate; no save-version-5 or activation SQL, no activation or publication.
