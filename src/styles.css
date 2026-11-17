@@ -2330,13 +2330,13 @@ html.dark {
   --chat-ink: var(--control-ink);
   --chat-muted: var(--control-muted);
   --chat-soft: var(--control-orange-soft);
-  --chat-line: var(--color-line);
+  --chat-line: var(--landing-rule);
   --chat-action: var(--control-dark-icon);
   --chat-on-action: var(--workspace-on-accent, var(--color-white));
   --chat-error-surface: var(--ui-warning-soft);
   --chat-error-ink: var(--control-bad);
   --chat-shadow: var(--control-shadow);
-  --chat-canvas: var(--color-brand-50);
+  --chat-canvas: var(--landing-soft);
   --chat-input: var(--workspace-panel, var(--control-card));
   color: var(--chat-ink);
 }
@@ -2375,14 +2375,14 @@ html.dark .audit-guide {
 .guide-thread .guide-icon {
   color: var(--chat-muted);
 }
-.guide-chat {
+.audit-guide .guide-chat {
   height: calc(100dvh - 132px);
   min-height: 600px;
   background: var(--chat-canvas);
   border-color: var(--chat-line);
   box-shadow: var(--chat-shadow);
 }
-.guide-header {
+.audit-guide .guide-header {
   background: var(--chat-surface);
   border-color: var(--chat-line);
 }
@@ -2393,11 +2393,13 @@ html.dark .audit-guide {
 .guide-welcome {
   padding-block: 20px;
 }
-.audit-guide .guide-suggestion.ui-control {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-suggestion.ui-control {
   background: var(--chat-surface);
   color: var(--chat-ink);
   border-color: var(--chat-line);
   box-shadow: none;
+  border: 1px solid var(--chat-line);
+  border-radius: 8px;
   min-height: 74px;
 }
 .guide-suggestion-icon {
@@ -2454,13 +2456,13 @@ html.dark .audit-guide {
   color: var(--chat-muted);
 }
 .audit-guide .guide-send,
-.audit-guide .guide-new.ui-control {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-new.ui-control {
   background: var(--chat-action);
   color: var(--chat-on-action);
   border-radius: 6px;
 }
 .audit-guide .guide-send:hover,
-.audit-guide .guide-new.ui-control:hover {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-new.ui-control:hover {
   background: var(--chat-action);
 }
 .audit-guide .guide-send:disabled {
@@ -2524,10 +2526,10 @@ html.dark .audit-guide {
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-peach: var(--color-accent-100);
-  --orb-core: var(--color-accent-500);
-  --orb-deep: var(--color-accent-700);
-  --orb-ember: var(--color-brand-500);
+  --orb-peach: var(--landing-tint);
+  --orb-core: var(--control-orange);
+  --orb-deep: var(--landing-cta-hover);
+  --orb-ember: var(--workspace-accent, var(--control-orange));
   position: relative;
   display: flex;
   align-items: center;
