@@ -30,14 +30,15 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
         {greeting && (
           <div className="guide-launcher-bubble">
             <p>Hi! Need help with your audit?</p>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               className="guide-launcher-close"
               aria-label="Dismiss greeting"
               onClick={() => setGreeting(false)}
             >
               ×
-            </button>
+            </Button>
           </div>
         )}
       </div>
