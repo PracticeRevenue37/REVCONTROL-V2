@@ -2523,14 +2523,14 @@ html.dark .audit-guide {
   background: transparent;
 }
 .guide-launcher-button.ui-control:focus-visible {
-  outline: 3px solid var(--color-accent-700, #924214);
+  outline: 3px solid var(--control-orange-ink);
   outline-offset: 3px;
 }
 .guide-orb {
-  --orb-peach: var(--landing-tint);
+  --orb-peach: color-mix(in srgb, var(--control-orange) 25%, var(--color-white));
   --orb-core: var(--control-orange);
   --orb-deep: var(--landing-cta-hover);
-  --orb-ember: var(--workspace-accent, var(--control-orange));
+  --orb-ember: var(--flow-orange);
   position: relative;
   display: flex;
   align-items: center;
@@ -2619,13 +2619,12 @@ html.dark .audit-guide {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  background: #fff;
-  color: #24211f;
-  border: 1px solid #e2d9ce;
-  border-radius: 14px;
+  background: var(--color-white);
+  color: var(--control-dark-icon);
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
   padding: 10px 8px 10px 14px;
-  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.25);
-  animation: guide-arrive 220ms ease-out;
+  box-shadow: var(--landing-shadow);
 }
 .guide-launcher-bubble::after {
   content: "";
@@ -2634,9 +2633,9 @@ html.dark .audit-guide {
   right: 22px;
   width: 10px;
   height: 10px;
-  background: #fff;
-  border-right: 1px solid #e2d9ce;
-  border-bottom: 1px solid #e2d9ce;
+  background: var(--color-white);
+  border-right: 1px solid var(--control-line);
+  border-bottom: 1px solid var(--control-line);
   transform: rotate(45deg);
 }
 .guide-launcher-bubble p {
@@ -2645,24 +2644,31 @@ html.dark .audit-guide {
   font-weight: 600;
   line-height: 1.4;
 }
-.guide-launcher-close {
+.guide-launcher-close.ui-control {
   flex: none;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  color: #5e5852;
+  padding: 0;
+  min-height: 24px;
+  color: var(--control-dark-icon);
   font-size: 16px;
   line-height: 1;
 }
-.guide-launcher-close:hover { background: var(--color-accent-50, #fdf3ec); }
+.guide-launcher-close:hover { background: var(--control-orange-soft); }
 .guide-launcher-close:focus-visible {
-  outline: 2px solid var(--color-accent-700, #924214);
+  outline: 2px solid var(--control-orange-ink);
   outline-offset: 1px;
 }
 @media (max-width: 639px) {
-  /* Sit beside the orb, not over content above it. */
-  .guide-launcher-greeting { bottom: 8px; right: calc(100% + 8px); max-width: calc(100vw - 104px); }
-  .guide-launcher-bubble::after { bottom: auto; top: 50%; right: -6px; margin-top: -5px; transform: rotate(-45deg); }
+  :is(html, html.dark) .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) {
+    height: calc(100dvh - 160px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :is(html, html.dark) .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) .workspace-shell {
+    padding-bottom: 160px !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .guide-launcher-bubble,
@@ -2674,16 +2680,6 @@ html.dark .audit-guide {
   }
   .guide-launcher-button:hover .guide-orb {
     transform: none;
-  }
-}
-@keyframes guide-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 @media (max-width: 1023px) {

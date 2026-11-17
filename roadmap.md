@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Launcher look — 17 November 12:17 UTC
+- [x] Shared orange glass orb and white card greeting use existing tokens; no robot assets remain. Chat opening unchanged.
+- [x] Greeting close, once-per-session and six-second expiry verified; mobile reserves a temporary scrollable content area above bubble. Desktop/mobile light/dark/system axe clean; reduced motion checked.
+- [x] Full suite 1,205 passed/14 skipped; no database changes or publication. Signed-in browser checks used synthetic data.
+
 ## Sign-out flow sweep — 17 November
 - [x] Read all automatic/manual browser sign-outs, guards, server security checks and five live security function definitions; preserve permissions and idle limits.
 - [x] Correct account-load/refresh first-error sign-out with four-error retry; reset periodic errors when account changes. Synthetic load/poll recovery, four-error local sign-out and manual global sign-out checked.
