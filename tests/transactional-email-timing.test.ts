@@ -42,6 +42,9 @@ describe("upload reminders at 2 and 5 days", () => {
     [5 * day - 1, 2],
     [5 * day, 5],
   ])("age %s uses milestone %s", async (age, milestone) => {
+    // Fixture and reminder code each read the clock; freeze it so boundary ages stay exact.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
     const f = fixture(age);
     await queueUploadReminders(f.db);
     if (milestone == null) expect(f.rpc).not.toHaveBeenCalled();
