@@ -2682,16 +2682,6 @@ html.dark .audit-guide {
     transform: none;
   }
 }
-@keyframes guide-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 @media (max-width: 1023px) {
   .guide-history {
     padding: 0;
