@@ -22,7 +22,7 @@
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
 - Published ReportPayload drives charts (charges/payments never stacked); DashboardWorkspace + screen-only workspace-theme.css give edge-to-edge styling and sticky nav; :has scopes root backgrounds. Why: truthful series, unchanged print.
 - Homepage styling uses landing-scoped CSS roles; its hero preview takes figures from the fictional report payload via sample-hero-preview. Why: must not change other pages, and figures must match the sample.
-- Audit Guide UI (AI Elements primitives, isolated launcher with robot asset) uses chat-scoped tokens; the AI endpoint stays unchanged. Why: presentation changes must not alter assistant or navigation behaviour.
+- Audit Guide uses AI Elements, scoped portal tokens and shared AuditGuideOrb CSS; AI endpoint unchanged. Why: one identity preserves chat/navigation behaviour without restyling other pages.
 - The removed admin funnel stays removed. Why: requested scope.
 - Admin Control Center costs use completed measured run cohorts, configured prices and active coder time; narrative transport usage is reserved and recorded server-side without content; historical usage stays unknown. Preserve isolated CSS, admin/MFA gates and fresh-code actions. Why: no invented costs or widened access.
 - Practice-to-staff help requests live in support_tickets/support_messages with RLS (practice users see own org; admin only sees all) and a shared SupportDesk component. Why: one help desk for both portals, no AI chat content stored.

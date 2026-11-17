@@ -30,5 +30,5 @@ function AssistantHome() {
       (creating ??= createThread().id);
     navigate({ to: "/app/assistant/$threadId", params: { threadId: id }, replace: true });
   }, [navigate]);
-  return <p className="text-slate-500">Opening your chats…</p>;
+  return <p className="text-muted-foreground">Opening your chats…</p>;
 }

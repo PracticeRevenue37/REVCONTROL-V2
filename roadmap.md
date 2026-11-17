@@ -1,9 +1,9 @@
 # Requested code-only changes
 
 ## Audit Guide portal restyle — 17 November 11:40 UTC
-- [ ] Approval for visual-only plan; preserve layout, text and behaviour, no SQL or publication.
-- [ ] Apply portal tokens to full chat/panel and replace unused robot assets with brand orb.
-- [ ] Verify synthetic desktop/mobile chat states, accessibility and offline tests; report real-session limitations.
+- [x] Approved visual-only plan; preserved layout, text and behaviour, no SQL or publication.
+- [x] Applied scoped portal tokens and shared brand orb; removed unused robot asset. Orb opens existing full chat, no separate panel exists.
+- [x] Synthetic full-chat welcome/messages at 390/1024/1440 in light/dark: no horizontal overflow or axe A/AA violations. Offline suite 1,205 passed/14 skipped; genuine sessions and AI sending not tested.
 
 ## Appendix snapshots — proposal only, 16 November
 - [x] Read-only inspect publication triggers, appendix projections and version/PHI/plan guards; uploads OFF.

@@ -3,6 +3,15 @@ import { Button } from "@/components/ui";
 
 const SEEN_KEY = "revlens.guide-greeting-seen";
 
+export function AuditGuideOrb({ className = "" }: { className?: string }) {
+  return (
+    <span className={`guide-orb ${className}`} aria-hidden="true">
+      <span className="guide-orb-eye" />
+      <span className="guide-orb-eye" />
+    </span>
+  );
+}
+
 export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
   const [greeting, setGreeting] = useState(false);
 
@@ -43,10 +52,7 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
         aria-label="Open chat assistant"
         className="guide-launcher-button"
       >
-        <span className="guide-orb" aria-hidden="true">
-          <span className="guide-orb-eye" />
-          <span className="guide-orb-eye" />
-        </span>
+        <AuditGuideOrb />
       </Button>
     </div>
   );
