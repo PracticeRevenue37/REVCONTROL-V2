@@ -19496,6 +19496,2975 @@
       "usage_complete": true,
       "duration_ms": 9267,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 175,
+      "case_id": "CLM501016",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.92,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.6
+          }
+        ],
+        "documentation_gaps": [
+          "The two self-limited problems are not named, and the site, diagnosis and status of each are not documented.",
+          "The hydrocortisone cream is mentioned only in the risk statement, with no indication, site or instructions.",
+          "The HPI and exam are generic and do not tie to a specific diagnosis.",
+          "L98.9 is an unspecified code, and the note does not document a condition that supports a more specific code.",
+          "The note does not clearly show that the E/M problems are separate from the actinic keratosis that was treated."
+        ],
+        "raw_documentation_gaps": [
+          "The two self-limited problems are not named, and the site, diagnosis and status of each are not documented.",
+          "The hydrocortisone cream is mentioned only in the risk statement, with no indication, site or instructions.",
+          "The HPI and exam are generic and do not tie to a specific diagnosis.",
+          "L98.9 is an unspecified code, and the note does not document a condition that supports a more specific code.",
+          "The note does not clearly show that the E/M problems are separate from the actinic keratosis that was treated."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3480,
+      "output_tokens": 1752,
+      "usage_complete": true,
+      "duration_ms": 12073,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 176,
+      "case_id": "CLM501022",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L98.9 (unspecified disorder of skin) is non-specific and does not match the documented psoriasis. L40.9 is suggested. A more specific psoriasis code would need a documented type, such as vulgaris.",
+          "The HPI is generic and gives no onset, duration, severity or body surface area for the psoriasis flare.",
+          "The note says 'metabolic panel' without saying whether it was a basic or a comprehensive panel.",
+          "The note does not say whether the 'prior biopsy' pathology report was reviewed for the first time at this visit."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L98.9 (unspecified disorder of skin) is non-specific and does not match the documented psoriasis. L40.9 is suggested. A more specific psoriasis code would need a documented type, such as vulgaris.",
+          "The HPI is generic and gives no onset, duration, severity or body surface area for the psoriasis flare.",
+          "The note says 'metabolic panel' without saying whether it was a basic or a comprehensive panel.",
+          "The note does not say whether the 'prior biopsy' pathology report was reviewed for the first time at this visit."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1473,
+      "usage_complete": true,
+      "duration_ms": 9356,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 177,
+      "case_id": "CLM501038",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented. The note documents a psoriasis flare, which would be coded in L40.-.",
+          "Psoriasis type is not specified (e.g. vulgaris/plaque), so L40.9 is the default unless the provider documents the type.",
+          "The note does not state who ordered the prior biopsy or its date, and does not name the metabolic panel (basic or comprehensive).",
+          "HPI and exam are generic, with no specific findings such as lesion description, BSA, or severity.",
+          "No time is documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented. The note documents a psoriasis flare, which would be coded in L40.-.",
+          "Psoriasis type is not specified (e.g. vulgaris/plaque), so L40.9 is the default unless the provider documents the type.",
+          "The note does not state who ordered the prior biopsy or its date, and does not name the metabolic panel (basic or comprehensive).",
+          "HPI and exam are generic, with no specific findings such as lesion description, BSA, or severity.",
+          "No time is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1539,
+      "usage_complete": true,
+      "duration_ms": 11304,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 178,
+      "case_id": "CLM501065",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.85
+          }
+        ],
+        "documentation_gaps": [
+          "Billed E/M diagnosis L57.0 (actinic keratosis) is not documented; the note documents psoriasis (L40.-).",
+          "Psoriasis type is not specified (e.g., plaque/vulgaris), so L40.9 is the default.",
+          "No clinical indication or description of the forearm lesion is documented, and no pathology result is available for it. D48.5 (uncertain behavior) requires pathologic confirmation, so D49.2 or a sign/symptom code applies until the result is known.",
+          "HPI and exam are generic and non-specific.",
+          "Note does not state whether the prior pathology report was ordered by this practice or is truly external."
+        ],
+        "raw_documentation_gaps": [
+          "Billed E/M diagnosis L57.0 (actinic keratosis) is not documented; the note documents psoriasis (L40.-).",
+          "Psoriasis type is not specified (e.g., plaque/vulgaris), so L40.9 is the default.",
+          "No clinical indication or description of the forearm lesion is documented, and no pathology result is available for it. D48.5 (uncertain behavior) requires pathologic confirmation, so D49.2 or a sign/symptom code applies until the result is known.",
+          "HPI and exam are generic and non-specific.",
+          "Note does not state whether the prior pathology report was ordered by this practice or is truly external."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3579,
+      "output_tokens": 2166,
+      "usage_complete": true,
+      "duration_ms": 14988,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 179,
+      "case_id": "CLM501077",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal/none",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.6,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.55
+          }
+        ],
+        "documentation_gaps": [
+          "The two self-limited problems are not named, and no diagnoses, locations, or exam findings are documented for them.",
+          "L98.9 is unspecified and is not tied to any documented condition.",
+          "No clinical description or indication is documented for the biopsied lesion.",
+          "D48.5 (uncertain behavior) is not supported before pathology results. D49.2 would be more appropriate unless the pathology result is documented.",
+          "The HPI and exam are generic and do not show the separately identifiable E/M work."
+        ],
+        "raw_documentation_gaps": [
+          "The two self-limited problems are not named, and no diagnoses, locations, or exam findings are documented for them.",
+          "L98.9 is unspecified and is not tied to any documented condition.",
+          "No clinical description or indication is documented for the biopsied lesion.",
+          "D48.5 (uncertain behavior) is not supported before pathology results. D49.2 would be more appropriate unless the pathology result is documented.",
+          "The HPI and exam are generic and do not show the separately identifiable E/M work."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3515,
+      "output_tokens": 1767,
+      "usage_complete": true,
+      "duration_ms": 11002,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 180,
+      "case_id": "CLM501101",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Psoriasis type (e.g., plaque/vulgaris) is not specified, so L40.9 is the most specific code the note supports.",
+          "Billed diagnosis L98.9 (unspecified skin disorder) does not match the documented psoriasis flare.",
+          "The note does not say who ordered the prior biopsy or whether the pathology report came from outside the practice. This affects whether the review counts toward data.",
+          "HPI and exam are generic and give no lesion detail or severity (e.g., BSA)."
+        ],
+        "raw_documentation_gaps": [
+          "Psoriasis type (e.g., plaque/vulgaris) is not specified, so L40.9 is the most specific code the note supports.",
+          "Billed diagnosis L98.9 (unspecified skin disorder) does not match the documented psoriasis flare.",
+          "The note does not say who ordered the prior biopsy or whether the pathology report came from outside the practice. This affects whether the review counts toward data.",
+          "HPI and exam are generic and give no lesion detail or severity (e.g., BSA)."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1480,
+      "usage_complete": true,
+      "duration_ms": 9628,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 181,
+      "case_id": "CLM501103",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported."
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.82,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.93,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "",
+            "confidence": 0.7,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.85
+          }
+        ],
+        "documentation_gaps": [
+          "Number and locations of additional actinic keratoses treated under 17003 are not documented (billed 5 units).",
+          "No documentation of a nevus (D22.5) or any evaluation of one; the E/M diagnosis does not match the documented psoriasis.",
+          "Psoriasis type is not specified (e.g., vulgaris/plaque), so L40.9 is the highest supported specificity.",
+          "HPI and exam are generic and non-specific (focused skin exam of 'affected areas'), with no lesion details or body-surface-area involvement.",
+          "Results of the ordered CBC/CMP and the pathology findings are not described."
+        ],
+        "raw_documentation_gaps": [
+          "Number and locations of additional actinic keratoses treated under 17003 are not documented (billed 5 units).",
+          "No documentation of a nevus (D22.5) or any evaluation of one; the E/M diagnosis does not match the documented psoriasis.",
+          "Psoriasis type is not specified (e.g., vulgaris/plaque), so L40.9 is the highest supported specificity.",
+          "HPI and exam are generic and non-specific (focused skin exam of 'affected areas'), with no lesion details or body-surface-area involvement.",
+          "Results of the ordered CBC/CMP and the pathology findings are not described."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported.",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3624,
+      "output_tokens": 2598,
+      "usage_complete": true,
+      "duration_ms": 17334,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 182,
+      "case_id": "CLM501108",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented; the note documents a psoriasis flare, which would be coded in the L40 category (L40.0 only if psoriasis vulgaris/plaque type is documented, otherwise L40.9).",
+          "Psoriasis type, severity and body surface area are not documented.",
+          "The note does not give the results of the external pathology report or its clinical relevance.",
+          "The HPI is nonspecific and does not describe onset, duration or prior treatment.",
+          "No total time is documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented; the note documents a psoriasis flare, which would be coded in the L40 category (L40.0 only if psoriasis vulgaris/plaque type is documented, otherwise L40.9).",
+          "Psoriasis type, severity and body surface area are not documented.",
+          "The note does not give the results of the external pathology report or its clinical relevance.",
+          "The HPI is nonspecific and does not describe onset, duration or prior treatment.",
+          "No total time is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1601,
+      "usage_complete": true,
+      "duration_ms": 11046,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 183,
+      "case_id": "CLM501114",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.92,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "The billed E/M diagnosis L30.9 (dermatitis, unspecified) does not match the documented psoriasis. Psoriasis type is not specified (for example vulgaris or plaque).",
+          "The metabolic panel is not specified as basic or comprehensive.",
+          "The HPI and exam are minimal and non-specific, but they do not affect MDM-based coding.",
+          "No total time is documented."
+        ],
+        "raw_documentation_gaps": [
+          "The billed E/M diagnosis L30.9 (dermatitis, unspecified) does not match the documented psoriasis. Psoriasis type is not specified (for example vulgaris or plaque).",
+          "The metabolic panel is not specified as basic or comprehensive.",
+          "The HPI and exam are minimal and non-specific, but they do not affect MDM-based coding.",
+          "No total time is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3544,
+      "output_tokens": 2140,
+      "usage_complete": true,
+      "duration_ms": 15831,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 184,
+      "case_id": "CLM501120",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed L98.9 (unspecified skin disorder) is less specific than the documented psoriasis. Psoriasis type (e.g., vulgaris/plaque) is not documented, so L40.9 is suggested.",
+          "The note does not state the source of the external pathology report or the ordering provider. This makes the data credit ambiguous, though it does not change the MDM level.",
+          "The HPI and exam are generic. They do not document lesion extent, body surface area, or severity."
+        ],
+        "raw_documentation_gaps": [
+          "Billed L98.9 (unspecified skin disorder) is less specific than the documented psoriasis. Psoriasis type (e.g., vulgaris/plaque) is not documented, so L40.9 is suggested.",
+          "The note does not state the source of the external pathology report or the ordering provider. This makes the data credit ambiguous, though it does not change the MDM level.",
+          "The HPI and exam are generic. They do not document lesion extent, body surface area, or severity."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1419,
+      "usage_complete": true,
+      "duration_ms": 9195,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 185,
+      "case_id": "CLM501121",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L98.9 (unspecified skin disorder) is not documented. The note documents a psoriasis flare, which would be coded L40.-.",
+          "Psoriasis type, such as plaque (L40.0), is not specified, so L40.9 is the default.",
+          "The HPI is generic: 'The patient reports the concerns below; history reviewed with the patient today.' It has no details on onset, duration, severity, or prior treatment.",
+          "The exam is non-specific: 'Focused skin examination of the affected areas.' It does not describe lesions or body surface area involved.",
+          "The CBC with metabolic panel is not specified as a basic or comprehensive panel. The ordered panel is ambiguous for data counting.",
+          "The note does not state whether the external pathology report was ordered or reviewed by a different physician or group."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L98.9 (unspecified skin disorder) is not documented. The note documents a psoriasis flare, which would be coded L40.-.",
+          "Psoriasis type, such as plaque (L40.0), is not specified, so L40.9 is the default.",
+          "The HPI is generic: 'The patient reports the concerns below; history reviewed with the patient today.' It has no details on onset, duration, severity, or prior treatment.",
+          "The exam is non-specific: 'Focused skin examination of the affected areas.' It does not describe lesions or body surface area involved.",
+          "The CBC with metabolic panel is not specified as a basic or comprehensive panel. The ordered panel is ambiguous for data counting.",
+          "The note does not state whether the external pathology report was ordered or reviewed by a different physician or group."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1861,
+      "usage_complete": true,
+      "duration_ms": 11777,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 186,
+      "case_id": "CLM501161",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L30.9 (dermatitis, unspecified) does not match the documented psoriasis; the type of psoriasis (e.g., vulgaris L40.0) is not specified.",
+          "The HPI is generic and does not describe the psoriasis flare's duration, severity, or prior treatments.",
+          "The note does not state the source or date of the 'external' pathology report. The prior biopsy site and the diagnosis it showed are not documented.",
+          "No total time is documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L30.9 (dermatitis, unspecified) does not match the documented psoriasis; the type of psoriasis (e.g., vulgaris L40.0) is not specified.",
+          "The HPI is generic and does not describe the psoriasis flare's duration, severity, or prior treatments.",
+          "The note does not state the source or date of the 'external' pathology report. The prior biopsy site and the diagnosis it showed are not documented.",
+          "No total time is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1375,
+      "usage_complete": true,
+      "duration_ms": 8648,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 187,
+      "case_id": "CLM501168",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Psoriasis type (e.g., vulgaris/plaque) is not documented, so L40.0 is not clearly supported.",
+          "The CBC and metabolic panel are described as one combined order, and the specific components are not itemized.",
+          "HPI and exam are minimal and do not describe lesion extent or severity, though this does not affect MDM-based level selection.",
+          "The note does not clarify who ordered the prior biopsy. The pathology review counts as external only if another provider ordered it."
+        ],
+        "raw_documentation_gaps": [
+          "Psoriasis type (e.g., vulgaris/plaque) is not documented, so L40.0 is not clearly supported.",
+          "The CBC and metabolic panel are described as one combined order, and the specific components are not itemized.",
+          "HPI and exam are minimal and do not describe lesion extent or severity, though this does not affect MDM-based level selection.",
+          "The note does not clarify who ordered the prior biopsy. The pathology review counts as external only if another provider ordered it."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1353,
+      "usage_complete": true,
+      "duration_ms": 9755,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 188,
+      "case_id": "CLM501206",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "The note does not name any diagnosis, so acne vulgaris (L70.0) is not documented anywhere in it.",
+          "The two self-limited problems are not identified by name or site.",
+          "The HPI and exam are non-specific, with no lesion description or location.",
+          "The 'Two self-limited problems' statement is generic and does not link the OTC hydrocortisone cream to a specific condition."
+        ],
+        "raw_documentation_gaps": [
+          "The note does not name any diagnosis, so acne vulgaris (L70.0) is not documented anywhere in it.",
+          "The two self-limited problems are not identified by name or site.",
+          "The HPI and exam are non-specific, with no lesion description or location.",
+          "The 'Two self-limited problems' statement is generic and does not link the OTC hydrocortisone cream to a specific condition."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1109,
+      "usage_complete": true,
+      "duration_ms": 7846,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 189,
+      "case_id": "CLM501216",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported."
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "",
+            "confidence": 0.6,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.85
+          }
+        ],
+        "documentation_gaps": [
+          "Number and locations of the additional actinic keratoses treated (17003) are not documented, so the 2 billed units cannot be verified.",
+          "The E/M diagnosis billed (L82.1, seborrheic keratosis) does not match the documented psoriasis. The psoriasis type (e.g., vulgaris) is not specified.",
+          "Modifier 25 is missing on the E/M line.",
+          "The HPI and exam are generic and do not describe psoriasis severity or the body surface area involved.",
+          "Total time is not documented."
+        ],
+        "raw_documentation_gaps": [
+          "Number and locations of the additional actinic keratoses treated (17003) are not documented, so the 2 billed units cannot be verified.",
+          "The E/M diagnosis billed (L82.1, seborrheic keratosis) does not match the documented psoriasis. The psoriasis type (e.g., vulgaris) is not specified.",
+          "Modifier 25 is missing on the E/M line.",
+          "The HPI and exam are generic and do not describe psoriasis severity or the body surface area involved.",
+          "Total time is not documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 2,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported.",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": true
+          }
+        ],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3622,
+      "output_tokens": 2385,
+      "usage_complete": true,
+      "duration_ms": 15585,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 190,
+      "case_id": "CLM501226",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis D22.5 (melanocytic nevi of trunk) is not documented anywhere in the note. The only problem addressed is psoriasis on the elbows and knees.",
+          "Psoriasis type is not specified (for example vulgaris, L40.0), so L40.9 is the default. Provider clarification is needed.",
+          "The HPI is generic and gives no onset, duration, severity or body surface area.",
+          "The note gives no indication or diagnosis linked to the CBC and metabolic panel orders.",
+          "The prior biopsy site and result are not described, so it is unclear which condition the pathology report relates to.",
+          "Total time is not documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis D22.5 (melanocytic nevi of trunk) is not documented anywhere in the note. The only problem addressed is psoriasis on the elbows and knees.",
+          "Psoriasis type is not specified (for example vulgaris, L40.0), so L40.9 is the default. Provider clarification is needed.",
+          "The HPI is generic and gives no onset, duration, severity or body surface area.",
+          "The note gives no indication or diagnosis linked to the CBC and metabolic panel orders.",
+          "The prior biopsy site and result are not described, so it is unclear which condition the pathology report relates to.",
+          "Total time is not documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1665,
+      "usage_complete": true,
+      "duration_ms": 11933,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 191,
+      "case_id": "CLM501250",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.75,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "Dermatitis unspecified (L30.9) does not match the documented psoriasis; the E/M diagnosis should be psoriasis (L40.9, or a more specific L40 code if the type is documented).",
+          "Wart diagnosis B07.9 is unspecified; common warts are documented, which maps to B07.8.",
+          "The exact number of warts treated is not documented, only 'up to 14 lesions'.",
+          "HPI is generic and gives no psoriasis-specific history, such as duration or prior treatments.",
+          "The exam is not site-specific, and the note records no procedure consent or details of cryotherapy technique and freeze cycles.",
+          "The specific labs ordered ('CBC with metabolic panel') are not clearly specified."
+        ],
+        "raw_documentation_gaps": [
+          "Dermatitis unspecified (L30.9) does not match the documented psoriasis; the E/M diagnosis should be psoriasis (L40.9, or a more specific L40 code if the type is documented).",
+          "Wart diagnosis B07.9 is unspecified; common warts are documented, which maps to B07.8.",
+          "The exact number of warts treated is not documented, only 'up to 14 lesions'.",
+          "HPI is generic and gives no psoriasis-specific history, such as duration or prior treatments.",
+          "The exam is not site-specific, and the note records no procedure consent or details of cryotherapy technique and freeze cycles.",
+          "The specific labs ordered ('CBC with metabolic panel') are not clearly specified."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17110",
+            "supported_cpt": "17110",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17110",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3542,
+      "output_tokens": 2240,
+      "usage_complete": true,
+      "duration_ms": 14552,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 192,
+      "case_id": "CLM501277",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported."
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "",
+            "confidence": 0.7,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "Number and location of additional actinic keratoses treated with 17003 are not documented, so 4 units cannot be verified.",
+          "The E/M is billed with unspecified skin disorder L98.9, but the note documents psoriasis (suggest L40.9, or L40.0 if plaque type is documented). Psoriasis type is not specified.",
+          "The HPI and exam are nonspecific (generic wording).",
+          "The CBC and metabolic panel results are not documented, and neither is the pathology result reviewed."
+        ],
+        "raw_documentation_gaps": [
+          "Number and location of additional actinic keratoses treated with 17003 are not documented, so 4 units cannot be verified.",
+          "The E/M is billed with unspecified skin disorder L98.9, but the note documents psoriasis (suggest L40.9, or L40.0 if plaque type is documented). Psoriasis type is not specified.",
+          "The HPI and exam are nonspecific (generic wording).",
+          "The CBC and metabolic panel results are not documented, and neither is the pathology result reviewed."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 4,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported.",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3624,
+      "output_tokens": 2447,
+      "usage_complete": true,
+      "duration_ms": 16323,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 193,
+      "case_id": "CLM501297",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99203",
+          "supported_code": "99203",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99203",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99203",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "No specific diagnosis or lesion is documented, so billed L82.1 (seborrheic keratosis) is not supported by the note.",
+          "The two self-limited problems are not named, and no site, duration or severity is given.",
+          "The exam is only 'Focused skin examination of the affected areas', with no findings recorded.",
+          "The note cites a 'prior visit note' and describes a 'follow-up', which conflicts with the new-patient status given in the facts. Verify that status.",
+          "OTC hydrocortisone is documented without a linked diagnosis."
+        ],
+        "raw_documentation_gaps": [
+          "No specific diagnosis or lesion is documented, so billed L82.1 (seborrheic keratosis) is not supported by the note.",
+          "The two self-limited problems are not named, and no site, duration or severity is given.",
+          "The exam is only 'Focused skin examination of the affected areas', with no findings recorded.",
+          "The note cites a 'prior visit note' and describes a 'follow-up', which conflicts with the new-patient status given in the facts. Verify that status.",
+          "OTC hydrocortisone is documented without a linked diagnosis."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1326,
+      "usage_complete": true,
+      "duration_ms": 9327,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 194,
+      "case_id": "CLM501299",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "extensive",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L30.9 (dermatitis, unspecified) does not match the documented widespread plaque psoriasis (L40.0).",
+          "HPI and exam are minimal and generic (\"Focused skin examination of the affected areas.\").",
+          "The discussion with the rheumatologist has no date, content or outcome documented.",
+          "The specific TB test and hepatitis panel ordered are not itemized, and the outside records and their sources are not named.",
+          "No total time is documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L30.9 (dermatitis, unspecified) does not match the documented widespread plaque psoriasis (L40.0).",
+          "HPI and exam are minimal and generic (\"Focused skin examination of the affected areas.\").",
+          "The discussion with the rheumatologist has no date, content or outcome documented.",
+          "The specific TB test and hepatitis panel ordered are not itemized, and the outside records and their sources are not named.",
+          "No total time is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3447,
+      "output_tokens": 1615,
+      "usage_complete": true,
+      "duration_ms": 11138,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 195,
+      "case_id": "CLM501302",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented condition, which is psoriasis.",
+          "Psoriasis type is not specified (for example plaque/vulgaris), so L40.9 is suggested rather than L40.0.",
+          "The metabolic panel type (basic vs comprehensive) is not specified.",
+          "The HPI and exam are nonspecific; no lesion description, extent or BSA is documented."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented condition, which is psoriasis.",
+          "Psoriasis type is not specified (for example plaque/vulgaris), so L40.9 is suggested rather than L40.0.",
+          "The metabolic panel type (basic vs comprehensive) is not specified.",
+          "The HPI and exam are nonspecific; no lesion description, extent or BSA is documented."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1468,
+      "usage_complete": true,
+      "duration_ms": 9925,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 196,
+      "case_id": "CLM501309",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99215",
+          "documented_mdm": "high",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "high",
+              "evidence": ""
+            },
+            "data": {
+              "level": "extensive",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "high",
+              "evidence": ""
+            },
+            "overall": "high"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99215",
+          "variance": "match",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented. The note documents plaque psoriasis, which maps to L40.0.",
+          "Chief complaint and HPI are generic: 'Chief complaint: follow-up of skin concerns.' No specific history of the psoriasis course or prior treatments failed is documented.",
+          "The outside dermatology records reviewed are not identified, and the findings of the review are not documented.",
+          "The TB and hepatitis panel results, the baseline lab plan and the toxicity monitoring schedule for methotrexate are not documented.",
+          "The content of the discussion with the rheumatologist is not documented.",
+          "The plan reads only 'Return in 3 months or sooner if needed.' It does not describe the methotrexate dose or the monitoring interval."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L82.1 (other seborrheic keratosis) is not documented. The note documents plaque psoriasis, which maps to L40.0.",
+          "Chief complaint and HPI are generic: 'Chief complaint: follow-up of skin concerns.' No specific history of the psoriasis course or prior treatments failed is documented.",
+          "The outside dermatology records reviewed are not identified, and the findings of the review are not documented.",
+          "The TB and hepatitis panel results, the baseline lab plan and the toxicity monitoring schedule for methotrexate are not documented.",
+          "The content of the discussion with the rheumatologist is not documented.",
+          "The plan reads only 'Return in 3 months or sooner if needed.' It does not describe the methotrexate dose or the monitoring interval."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3447,
+      "output_tokens": 1803,
+      "usage_complete": true,
+      "duration_ms": 11314,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 197,
+      "case_id": "CLM501324",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis D22.5 (melanocytic nevi of trunk) is not documented anywhere in the note; the documented problem is a psoriasis flare, so the diagnosis does not match the visit.",
+          "Psoriasis type is not specified (e.g., vulgaris/plaque), so only unspecified L40.9 can be assigned.",
+          "The pathology result and the prior biopsy site and diagnosis are not described.",
+          "The 'metabolic panel' is not specified as basic or comprehensive.",
+          "The HPI and exam are generic and give no lesion detail, BSA, or severity."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis D22.5 (melanocytic nevi of trunk) is not documented anywhere in the note; the documented problem is a psoriasis flare, so the diagnosis does not match the visit.",
+          "Psoriasis type is not specified (e.g., vulgaris/plaque), so only unspecified L40.9 can be assigned.",
+          "The pathology result and the prior biopsy site and diagnosis are not described.",
+          "The 'metabolic panel' is not specified as basic or comprehensive.",
+          "The HPI and exam are generic and give no lesion detail, BSA, or severity."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1613,
+      "usage_complete": true,
+      "duration_ms": 10141,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 198,
+      "case_id": "CLM501340",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.65,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.92,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.7
+          }
+        ],
+        "documentation_gaps": [
+          "The two self-limited problems are not named, and no diagnosis, location or description is given for the conditions managed at the E/M.",
+          "L98.9 is an unspecified skin disorder code and is not supported by a documented specific condition.",
+          "The condition treated with OTC hydrocortisone is not identified, and the HPI and exam are templated with no clinical detail.",
+          "The data reviewed is a prior note from the same practice, so it does not count as external data."
+        ],
+        "raw_documentation_gaps": [
+          "The two self-limited problems are not named, and no diagnosis, location or description is given for the conditions managed at the E/M.",
+          "L98.9 is an unspecified skin disorder code and is not supported by a documented specific condition.",
+          "The condition treated with OTC hydrocortisone is not identified, and the HPI and exam are templated with no clinical detail.",
+          "The data reviewed is a prior note from the same practice, so it does not count as external data."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3480,
+      "output_tokens": 1788,
+      "usage_complete": true,
+      "duration_ms": 12080,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 199,
+      "case_id": "CLM501346",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported."
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          },
+          {
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": 0,
+            "variance": "unsupported",
+            "evidence": "",
+            "confidence": 0.8,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "Number and location of additional actinic keratoses treated under 17003 are not documented, so the 5 billed units cannot be verified.",
+          "Billed E/M diagnosis L98.9 is nonspecific and does not match the documented psoriasis; the psoriasis type is not specified (vulgaris vs unspecified).",
+          "The note does not state who ordered the prior biopsy or whether the pathology report is truly external."
+        ],
+        "raw_documentation_gaps": [
+          "Number and location of additional actinic keratoses treated under 17003 are not documented, so the 5 billed units cannot be verified.",
+          "Billed E/M diagnosis L98.9 is nonspecific and does not match the documented psoriasis; the psoriasis type is not specified (vulgaris vs unspecified).",
+          "The note does not state who ordered the prior biopsy or whether the pathology report is truly external."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "17000",
+            "supported_cpt": "17000",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "17000",
+            "returned_units": 1,
+            "correct": true
+          },
+          {
+            "line": 3,
+            "billed_cpt": "17003",
+            "supported_cpt": "17003",
+            "units_billed": 5,
+            "units_supported": null,
+            "variance": "unsupported",
+            "note": "The note says each lesion was counted but never states the number, so the billed units are not supported.",
+            "returned_cpt": "17003",
+            "returned_units": 0,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3624,
+      "output_tokens": 2360,
+      "usage_complete": true,
+      "duration_ms": 15409,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 200,
+      "case_id": "CLM501350",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "modifier_25": {
+          "billed": true,
+          "supported": true
+        },
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match"
+          }
+        ]
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.8,
+          "rationale": ""
+        },
+        "procedures": [
+          {
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "evidence": "",
+            "confidence": 0.9,
+            "rationale": ""
+          }
+        ],
+        "modifiers": [
+          {
+            "cpt": "99213",
+            "modifier": "25",
+            "supported": true,
+            "reason": "",
+            "evidence": "",
+            "confidence": 0.88
+          }
+        ],
+        "documentation_gaps": [
+          "No pathology result or clinical diagnosis for the forearm lesion is documented, so D48.5 (uncertain behavior) is not supported before pathology; D49.2 or a symptom/lesion-based code fits the documentation.",
+          "Psoriasis type is not specified (vulgaris/plaque not documented), so L40.0 is not clearly supported.",
+          "The indication for the biopsy and the lesion description are absent.",
+          "HPI and exam are non-specific. They do not affect MDM-based leveling.",
+          "The metabolic panel is not specified as basic or comprehensive."
+        ],
+        "raw_documentation_gaps": [
+          "No pathology result or clinical diagnosis for the forearm lesion is documented, so D48.5 (uncertain behavior) is not supported before pathology; D49.2 or a symptom/lesion-based code fits the documentation.",
+          "Psoriasis type is not specified (vulgaris/plaque not documented), so L40.0 is not clearly supported.",
+          "The indication for the biopsy and the lesion description are absent.",
+          "HPI and exam are non-specific. They do not affect MDM-based leveling.",
+          "The metabolic panel is not specified as basic or comprehensive."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [
+          {
+            "line": 2,
+            "billed_cpt": "11102",
+            "supported_cpt": "11102",
+            "units_billed": 1,
+            "units_supported": 1,
+            "variance": "match",
+            "returned_cpt": "11102",
+            "returned_units": 1,
+            "correct": true
+          }
+        ],
+        "modifier_correct": true,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3579,
+      "output_tokens": 2263,
+      "usage_complete": true,
+      "duration_ms": 15243,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 201,
+      "case_id": "CLM501417",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "No diagnosis codes were linked to the billed E/M line, so medical necessity is not supported on the claim.",
+          "The psoriasis type (for example plaque/vulgaris) is not documented, so only unspecified psoriasis (L40.9) can be suggested.",
+          "The note does not state who ordered the prior biopsy, which affects whether the pathology review counts as data. The note calls it external, and the code is supported without it.",
+          "The HPI and exam are generic. They do not give the severity, extent or body surface area."
+        ],
+        "raw_documentation_gaps": [
+          "No diagnosis codes were linked to the billed E/M line, so medical necessity is not supported on the claim.",
+          "The psoriasis type (for example plaque/vulgaris) is not documented, so only unspecified psoriasis (L40.9) can be suggested.",
+          "The note does not state who ordered the prior biopsy, which affects whether the pathology review counts as data. The note calls it external, and the code is supported without it.",
+          "The HPI and exam are generic. They do not give the severity, extent or body surface area."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3416,
+      "output_tokens": 1706,
+      "usage_complete": true,
+      "duration_ms": 11843,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 202,
+      "case_id": "CLM501418",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": true,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "undercode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "undercode",
+          "confidence": 0.88,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "No ICD-10 diagnosis codes were linked to billed line 1 (dx list is empty).",
+          "Psoriasis type is not specified (e.g., vulgaris, plaque), so L40.9 is suggested; L40.0 would need documentation of type.",
+          "Note lacks detail on lesion extent, severity, or body surface area. Exam and HPI are generic.",
+          "The pathology report is described only as 'the prior biopsy' with no date or result; the specific tests reviewed are not detailed."
+        ],
+        "raw_documentation_gaps": [
+          "No ICD-10 diagnosis codes were linked to billed line 1 (dx list is empty).",
+          "Psoriasis type is not specified (e.g., vulgaris, plaque), so L40.9 is suggested; L40.0 would need documentation of type.",
+          "Note lacks detail on lesion extent, severity, or body surface area. Exam and HPI are generic.",
+          "The pathology report is described only as 'the prior biopsy' with no date or result; the specific tests reviewed are not detailed."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": true,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3416,
+      "output_tokens": 1552,
+      "usage_complete": true,
+      "duration_ms": 10936,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 203,
+      "case_id": "CLM501420",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "No ICD-10-CM diagnosis codes are billed on line 1, so medical necessity is not linked to the visit.",
+          "The two self-limited problems are not named or described. The note only says: Problems addressed: Two self-limited problems.",
+          "The note does not identify the body sites or the specific skin conditions. It says: Exam: Focused skin examination of the affected areas.",
+          "The note does not say which problem the hydrocortisone was for. It says: Risk and management: Low risk: over-the-counter hydrocortisone cream."
+        ],
+        "raw_documentation_gaps": [
+          "No ICD-10-CM diagnosis codes are billed on line 1, so medical necessity is not linked to the visit.",
+          "The two self-limited problems are not named or described. The note only says: Problems addressed: Two self-limited problems.",
+          "The note does not identify the body sites or the specific skin conditions. It says: Exam: Focused skin examination of the affected areas.",
+          "The note does not say which problem the hydrocortisone was for. It says: Risk and management: Low risk: over-the-counter hydrocortisone cream."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3352,
+      "output_tokens": 683,
+      "usage_complete": true,
+      "duration_ms": 5513,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -20727,11 +23696,207 @@
     {
       "version": 4,
       "index": 175,
-      "status": "started",
-      "input_tokens": null,
-      "output_tokens": null
+      "status": "received",
+      "input_tokens": 3480,
+      "output_tokens": 1752
+    },
+    {
+      "version": 4,
+      "index": 176,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1473
+    },
+    {
+      "version": 4,
+      "index": 177,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1539
+    },
+    {
+      "version": 4,
+      "index": 178,
+      "status": "received",
+      "input_tokens": 3579,
+      "output_tokens": 2166
+    },
+    {
+      "version": 4,
+      "index": 179,
+      "status": "received",
+      "input_tokens": 3515,
+      "output_tokens": 1767
+    },
+    {
+      "version": 4,
+      "index": 180,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1480
+    },
+    {
+      "version": 4,
+      "index": 181,
+      "status": "received",
+      "input_tokens": 3624,
+      "output_tokens": 2598
+    },
+    {
+      "version": 4,
+      "index": 182,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1601
+    },
+    {
+      "version": 4,
+      "index": 183,
+      "status": "received",
+      "input_tokens": 3544,
+      "output_tokens": 2140
+    },
+    {
+      "version": 4,
+      "index": 184,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1419
+    },
+    {
+      "version": 4,
+      "index": 185,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1861
+    },
+    {
+      "version": 4,
+      "index": 186,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1375
+    },
+    {
+      "version": 4,
+      "index": 187,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1353
+    },
+    {
+      "version": 4,
+      "index": 188,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1109
+    },
+    {
+      "version": 4,
+      "index": 189,
+      "status": "received",
+      "input_tokens": 3622,
+      "output_tokens": 2385
+    },
+    {
+      "version": 4,
+      "index": 190,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1665
+    },
+    {
+      "version": 4,
+      "index": 191,
+      "status": "received",
+      "input_tokens": 3542,
+      "output_tokens": 2240
+    },
+    {
+      "version": 4,
+      "index": 192,
+      "status": "received",
+      "input_tokens": 3624,
+      "output_tokens": 2447
+    },
+    {
+      "version": 4,
+      "index": 193,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1326
+    },
+    {
+      "version": 4,
+      "index": 194,
+      "status": "received",
+      "input_tokens": 3447,
+      "output_tokens": 1615
+    },
+    {
+      "version": 4,
+      "index": 195,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1468
+    },
+    {
+      "version": 4,
+      "index": 196,
+      "status": "received",
+      "input_tokens": 3447,
+      "output_tokens": 1803
+    },
+    {
+      "version": 4,
+      "index": 197,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1613
+    },
+    {
+      "version": 4,
+      "index": 198,
+      "status": "received",
+      "input_tokens": 3480,
+      "output_tokens": 1788
+    },
+    {
+      "version": 4,
+      "index": 199,
+      "status": "received",
+      "input_tokens": 3624,
+      "output_tokens": 2360
+    },
+    {
+      "version": 4,
+      "index": 200,
+      "status": "received",
+      "input_tokens": 3579,
+      "output_tokens": 2263
+    },
+    {
+      "version": 4,
+      "index": 201,
+      "status": "received",
+      "input_tokens": 3416,
+      "output_tokens": 1706
+    },
+    {
+      "version": 4,
+      "index": 202,
+      "status": "received",
+      "input_tokens": 3416,
+      "output_tokens": 1552
+    },
+    {
+      "version": 4,
+      "index": 203,
+      "status": "received",
+      "input_tokens": 3352,
+      "output_tokens": 683
     }
   ],
   "summaries": [],
-  "status": "INCOMPLETE"
+  "status": "COMPLETE"
 }
