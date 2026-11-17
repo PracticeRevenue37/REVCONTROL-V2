@@ -2661,8 +2661,9 @@ html.dark .audit-guide {
   outline-offset: 1px;
 }
 @media (max-width: 639px) {
-  .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) {
+  :is(html, html.dark) .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) {
     height: calc(100dvh - 160px);
+    min-height: 0;
     overflow-y: auto;
   }
   :is(html, html.dark) .workspace-stage:has(~ .guide-launcher .guide-launcher-bubble) .workspace-shell {
