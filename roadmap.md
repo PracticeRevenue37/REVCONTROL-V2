@@ -1,5 +1,9 @@
 # Requested code-only changes
 
+## V5 rerun follow-up — 17 November 12:08 UTC
+- [ ] Inspect saved rerun results; report table, every v4/v5 difference and all three gates.
+- [ ] Only if every gate passes, propose separate save-version-5 and activation SQL with separate undo; otherwise stop. No activation or publication.
+
 ## Audit Guide portal restyle — 17 November 11:40 UTC
 - [x] Approved visual-only plan; preserved layout, text and behaviour, no SQL or publication.
 - [x] Applied scoped portal tokens and shared brand orb; removed unused robot asset. Orb opens existing full chat, no separate panel exists.
