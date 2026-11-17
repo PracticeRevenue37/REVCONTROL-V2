@@ -4,8 +4,8 @@ Synthetic set `docs/tier2_regression_set_v2.json` with answer key `tier2_regress
 
 | | v4 (fresh) | v5 | Gate |
 |---|---|---|---|
-| E/M | — | 204/204 (100%) | >=90% PASS |
-| Procedures | — | 129/133 (97.0%) | >=95% PASS |
+| E/M | 203/204 (99.5%) | 204/204 (100%) | >=90% PASS |
+| Procedures | 129/133 (97.0%) | 129/133 (97.0%) | >=95% PASS |
 | Flags per note | 4.50 | 0.45 | — |
 | Nothing v4 got right turns wrong | | 1 regression: CLM500429 procedure 2 | FAIL |
 
