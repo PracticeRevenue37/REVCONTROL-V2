@@ -2488,7 +2488,6 @@ html.dark .guide-composer textarea {
 .guide-launcher-button.ui-control:focus-visible {
   outline: 3px solid #4f3df5;
   outline-offset: 3px;
-  box-shadow: 0 0 0 9px #fff;
 }
 .guide-orb {
   --orb-lavender: #c9c2ff;
