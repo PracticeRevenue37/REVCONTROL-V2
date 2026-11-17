@@ -7356,6 +7356,13 @@
       "status": "received",
       "input_tokens": 3392,
       "output_tokens": 1001
+    },
+    {
+      "version": 4,
+      "index": 60,
+      "status": "started",
+      "input_tokens": null,
+      "output_tokens": null
     }
   ],
   "summaries": [],
