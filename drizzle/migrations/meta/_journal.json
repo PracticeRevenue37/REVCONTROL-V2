@@ -1156,6 +1156,13 @@
       "when": 1794582340513,
       "tag": "0164_call_requests_signed_in",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1794907804519,
+      "tag": "0165_tier2_wake_pending_visits",
+      "breakpoints": true
     }
   ]
 }
