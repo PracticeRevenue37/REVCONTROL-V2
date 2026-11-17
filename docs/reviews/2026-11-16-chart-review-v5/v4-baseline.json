@@ -13949,6 +13949,168 @@
       "usage_complete": true,
       "duration_ms": 6517,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 120,
+      "case_id": "CLM500574",
+      "expected": {
+        "overcoded_em": false,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99213",
+          "supported_code": "99213",
+          "documented_mdm": "low",
+          "variance": "match"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99213",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "low",
+              "evidence": ""
+            },
+            "data": {
+              "level": "minimal",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "low",
+              "evidence": ""
+            },
+            "overall": "low"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99213",
+          "variance": "match",
+          "confidence": 0.7,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "No specific diagnosis is documented. L30.9 (dermatitis, unspecified) is not stated anywhere in the note.",
+          "The two self-limited problems are not named, and no body sites or clinical findings are given.",
+          "The exam is described only generically as a focused skin examination of the affected areas.",
+          "The HPI does not describe the concerns, so the note does not show what was treated with hydrocortisone."
+        ],
+        "raw_documentation_gaps": [
+          "No specific diagnosis is documented. L30.9 (dermatitis, unspecified) is not stated anywhere in the note.",
+          "The two self-limited problems are not named, and no body sites or clinical findings are given.",
+          "The exam is described only generically as a focused skin examination of the affected areas.",
+          "The HPI does not describe the concerns, so the note does not show what was treated with hydrocortisone."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": false,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3357,
+      "output_tokens": 1034,
+      "usage_complete": true,
+      "duration_ms": 8716,
+      "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 121,
+      "case_id": "CLM500575",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.88,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented psoriasis; the note does not mention acne.",
+          "Psoriasis type (e.g., vulgaris/plaque) is not specified, so L40.9 is suggested rather than L40.0.",
+          "No total time is documented.",
+          "HPI and exam are nonspecific, with no lesion description or body surface area.",
+          "It is unclear whether the pathology report review is separately countable, since the biopsy was from a prior encounter and the note does not say who ordered it."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented psoriasis; the note does not mention acne.",
+          "Psoriasis type (e.g., vulgaris/plaque) is not specified, so L40.9 is suggested rather than L40.0.",
+          "No total time is documented.",
+          "HPI and exam are nonspecific, with no lesion description or body surface area.",
+          "It is unclear whether the pathology report review is separately countable, since the biopsy was from a prior encounter and the note does not say who ordered it."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1470,
+      "usage_complete": true,
+      "duration_ms": 10786,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -14795,6 +14957,20 @@
     {
       "version": 4,
       "index": 120,
+      "status": "received",
+      "input_tokens": 3357,
+      "output_tokens": 1034
+    },
+    {
+      "version": 4,
+      "index": 121,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1470
+    },
+    {
+      "version": 4,
+      "index": 122,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
