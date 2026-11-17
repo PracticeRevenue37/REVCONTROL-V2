@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as ZzLauncherCheckRouteImport } from './routes/zz-launcher-check'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAcceptInviteRouteImport } from './routes/_public.accept-invite'
 import { Route as PublicApiDocsRouteImport } from './routes/_public.api-docs'
@@ -108,6 +109,11 @@ const AdminRoute = AdminRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZzLauncherCheckRoute = ZzLauncherCheckRouteImport.update({
+  id: '/zz-launcher-check',
+  path: '/zz-launcher-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
@@ -533,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
+  '/zz-launcher-check': typeof ZzLauncherCheckRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
@@ -617,6 +624,7 @@ export interface FileRoutesByFullPath {
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
 }
 export interface FileRoutesByTo {
+  '/zz-launcher-check': typeof ZzLauncherCheckRoute
   '/accept-invite': typeof PublicAcceptInviteRoute
   '/api-docs': typeof PublicApiDocsRoute
   '/free-audit': typeof PublicFreeAuditRoute
@@ -705,6 +713,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
+  '/zz-launcher-check': typeof ZzLauncherCheckRoute
   '/_public/accept-invite': typeof PublicAcceptInviteRoute
   '/_public/api-docs': typeof PublicApiDocsRoute
   '/_public/free-audit': typeof PublicFreeAuditRoute
@@ -795,6 +804,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/app'
+    | '/zz-launcher-check'
     | '/accept-invite'
     | '/api-docs'
     | '/free-audit'
@@ -879,6 +889,7 @@ export interface FileRouteTypes {
     | '/app/upload/$fileId/map'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/zz-launcher-check'
     | '/accept-invite'
     | '/api-docs'
     | '/free-audit'
@@ -966,6 +977,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/admin'
     | '/app'
+    | '/zz-launcher-check'
     | '/_public/accept-invite'
     | '/_public/api-docs'
     | '/_public/free-audit'
@@ -1055,6 +1067,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  ZzLauncherCheckRoute: typeof ZzLauncherCheckRoute
   ApiAssistantRoute: typeof ApiAssistantRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
@@ -1094,6 +1107,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zz-launcher-check': {
+      id: '/zz-launcher-check'
+      path: '/zz-launcher-check'
+      fullPath: '/zz-launcher-check'
+      preLoaderRoute: typeof ZzLauncherCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public/': {
@@ -1862,6 +1882,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  ZzLauncherCheckRoute: ZzLauncherCheckRoute,
   ApiAssistantRoute: ApiAssistantRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
