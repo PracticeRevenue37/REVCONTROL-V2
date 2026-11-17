@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Audit Guide portal restyle — 17 November 11:40 UTC
+- [ ] Approval for visual-only plan; preserve layout, text and behaviour, no SQL or publication.
+- [ ] Apply portal tokens to full chat/panel and replace unused robot assets with brand orb.
+- [ ] Verify synthetic desktop/mobile chat states, accessibility and offline tests; report real-session limitations.
+
 ## Appendix snapshots — proposal only, 16 November
 - [x] Read-only inspect publication triggers, appendix projections and version/PHI/plan guards; uploads OFF.
 - [x] Save full unapplied SQL, evidence-preserving undo and code plan in docs/reviews/2026-11-16-appendix-snapshot; no application edits.
