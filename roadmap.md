@@ -120,3 +120,6 @@ Approved code-only work completed; no database changes or publication.
 
 Deployment prerequisite (not authorized here): install reviewed monitoring dispatch SQL and retire the active old monthly schedule before publishing the route deletion.
 - [x] Chart review v5: finish certification (done 17 Nov: E/M 100%, proc 97.0%, 1 regression CLM500429 -> gate FAIL) from checkpoint (54 E/M left, 133 procedure lines, fresh v4 flag baseline); report vs gates; v4 stays active, no publish.
+
+- [x] Sign-out fix: 4-error retry, local scope for automatic sign-outs, 3 tests, full suite
+- [x] Propose (not apply) sign-out record SQL + undo

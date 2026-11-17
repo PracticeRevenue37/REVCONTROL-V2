@@ -33,3 +33,16 @@ export function waitMessage(seconds: number): string {
 }
 export const LOCKED_MESSAGE =
   'Too many attempts. Sign-in is locked for your security. Use "Forgot password?" or "Email me a sign-in link", or contact support.';
+/** Errors in a row before a failed session check counts as ended (~1 minute at 15s polling). */
+export const SESSION_CHECK_MAX_ERRORS = 4;
+/** One session-validity poll: a brief error retries; only a real "no" or repeated errors sign out. */
+export function sessionCheckStep(errors: number, result: { error: boolean; valid: boolean }) {
+  if (result.error) {
+    const next = errors + 1;
+    return { errors: next, signOut: next >= SESSION_CHECK_MAX_ERRORS };
+  }
+  return { errors: 0, signOut: !result.valid };
+}
+/** Automatic sign-outs end only this browser's session; the Sign out button ends all of them. */
+export type SignOutScope = "global" | "local";
+export const AUTO_SIGN_OUT_SCOPE: SignOutScope = "local";
