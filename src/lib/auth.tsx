@@ -87,9 +87,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         startedAt.current = null;
         return;
       }
-      const { data: sessions, error: sessionError } = await supabase.rpc(
-        "security_active_sessions",
-      );
+      let sessionResult = await supabase.rpc("security_active_sessions");
+      let errors = 0;
+      while (sessionResult.error) {
+        const step = sessionCheckStep(errors, { error: true, valid: false });
+        errors = step.errors;
+        if (step.signOut) break;
+        await new Promise((resolve) => setTimeout(resolve, 15_000));
+        sessionResult = await supabase.rpc("security_active_sessions");
+      }
+      const { data: sessions, error: sessionError } = sessionResult;
       const current = (sessions as { current_session: boolean; started_at: string }[] | null)?.find(
         (row) => row.current_session,
       );
@@ -147,6 +154,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // idle timeout
   const checkErrors = useRef(0);
+  useEffect(() => {
+    checkErrors.current = 0;
+  }, [session?.user.id]);
   useEffect(() => {
     if (!session) return;
     const bump = () => {
