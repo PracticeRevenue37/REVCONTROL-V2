@@ -2331,7 +2331,7 @@ html.dark {
   --chat-muted: var(--control-muted);
   --chat-soft: var(--control-orange-soft);
   --chat-line: var(--color-line);
-  --chat-action: var(--color-brand-900);
+  --chat-action: var(--control-dark-icon);
   --chat-on-action: var(--workspace-on-accent, var(--color-white));
   --chat-error-surface: var(--ui-warning-soft);
   --chat-error-ink: var(--control-bad);
@@ -2368,7 +2368,7 @@ html.dark .audit-guide {
 .guide-thread-active {
   background: var(--workspace-soft, var(--chat-soft));
 }
-.guide-thread-active a {
+:is(html, html.dark) .workspace-shell .audit-guide .guide-thread-active a {
   color: var(--control-orange-ink);
   font-weight: 600;
 }
@@ -2407,13 +2407,13 @@ html.dark .audit-guide {
 .guide-message {
   font-size: 16px;
 }
-.guide-message .guide-user-message {
-  background: var(--chat-action);
+:is(html, html.dark) .workspace-shell .audit-guide .guide-message .guide-user-message {
+  background: var(--control-dark-icon);
   color: var(--chat-on-action);
   max-width: 85%;
   font-size: 16px;
 }
-.guide-message .guide-assistant-message {
+.audit-guide .guide-message .guide-assistant-message {
   background: var(--chat-surface);
   border: 1px solid var(--chat-line);
   border-radius: 8px;
