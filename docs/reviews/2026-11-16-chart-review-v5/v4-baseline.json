@@ -6934,6 +6934,88 @@
       "usage_complete": true,
       "duration_ms": 5691,
       "repaired": false
+    },
+    {
+      "version": 4,
+      "model": "claude-sonnet-5-5",
+      "index": 60,
+      "case_id": "CLM500279",
+      "expected": {
+        "overcoded_em": true,
+        "undercoded_em": false,
+        "unsupported_mod25": false,
+        "em": {
+          "billed_code": "99215",
+          "supported_code": "99214",
+          "documented_mdm": "moderate",
+          "variance": "overcode"
+        },
+        "procedures": []
+      },
+      "returned": {
+        "em": {
+          "billed_code": "99215",
+          "method_used": "mdm",
+          "mdm": {
+            "problems": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "data": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "risk": {
+              "level": "moderate",
+              "evidence": ""
+            },
+            "overall": "moderate"
+          },
+          "time_documented_minutes": null,
+          "supported_code": "99214",
+          "variance": "overcode",
+          "confidence": 0.85,
+          "rationale": ""
+        },
+        "procedures": [],
+        "modifiers": [],
+        "documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented condition, which is psoriasis.",
+          "Psoriasis type is not specified (for example, vulgaris), so L40.9 is the default; L40.0 would need documentation of plaque type.",
+          "No total time is documented.",
+          "The external pathology report findings and its source are not described.",
+          "The HPI and exam are generic and do not describe lesion details."
+        ],
+        "raw_documentation_gaps": [
+          "Billed diagnosis L70.0 (acne vulgaris) does not match the documented condition, which is psoriasis.",
+          "Psoriasis type is not specified (for example, vulgaris), so L40.9 is the default; L40.0 would need documentation of plaque type.",
+          "No total time is documented.",
+          "The external pathology report findings and its source are not described.",
+          "The HPI and exam are generic and do not describe lesion details."
+        ]
+      },
+      "score": {
+        "em_correct": true,
+        "procedures": [],
+        "modifier_correct": null,
+        "expected_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        },
+        "returned_flags": {
+          "overcoded_em": true,
+          "undercoded_em": false,
+          "unsupported_mod25": false
+        }
+      },
+      "evidence_failures": [],
+      "failure": null,
+      "input_tokens": 3421,
+      "output_tokens": 1447,
+      "usage_complete": true,
+      "duration_ms": 10496,
+      "repaired": false
     }
   ],
   "attempts": [
@@ -7360,6 +7442,13 @@
     {
       "version": 4,
       "index": 60,
+      "status": "received",
+      "input_tokens": 3421,
+      "output_tokens": 1447
+    },
+    {
+      "version": 4,
+      "index": 61,
       "status": "started",
       "input_tokens": null,
       "output_tokens": null
