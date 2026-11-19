@@ -1,0 +1,45 @@
+-- Disposable, empty synthetic copy only. Keep the email worker stopped. All fixtures roll back.
+\set ON_ERROR_STOP 1
+BEGIN;
+SET LOCAL search_path=public;
+DO $$ DECLARE k text; org uuid; cutoff timestamptz; msg text; span interval; BEGIN
+ IF NOT public.admin_alert_v2_ready() THEN RAISE EXCEPTION 'V2_NOT_INSTALLED'; END IF;
+ IF md5(pg_get_functiondef('public.audit_alert_engine_problem(uuid,text,boolean)'::regprocedure)) <> '02dda5e409c950ebb8cae1cdbc0d0c21'
+  THEN RAISE EXCEPTION 'ENGINE_ALERT_CHANGED'; END IF;
+ IF public.alert_weekday_seconds('2026-11-12 12:00Z','2026-11-16 12:00Z')<>172800
+  OR public.alert_weekday_seconds('2026-11-12 12:00Z','2026-11-16 12:00:01Z')<>172801
+  THEN RAISE EXCEPTION 'QA_BUSINESS_DAY_BOUNDARY'; END IF;
+ SELECT id INTO org FROM organizations WHERE is_test AND name='Synthetic Alert Practice';
+ IF org IS NULL OR NOT EXISTS (SELECT 1 FROM public.admin_emails()) THEN RAISE EXCEPTION 'SYNTHETIC_PRACTICE_AND_ADMIN_REQUIRED'; END IF;
+ SELECT last_sent_at INTO cutoff FROM ops_alert_state WHERE kind='admin-alert:v2:installed';
+ INSERT INTO audit_log(action,entity,org_id,at) VALUES
+  ('ops:v2:crm_sync_failed','ops',org,cutoff),('ops:v2:crm_sync_failed','ops',org,cutoff-interval '1 second');
+ IF EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('crm_sync_failed',NULL)) THEN RAISE EXCEPTION 'PREINSTALL_REPLAY'; END IF;
+ INSERT INTO audit_log(action,entity,org_id,at) VALUES
+  ('ops:v2:crm_sync_failed','ops',org,clock_timestamp()),('ops:v2:new_exclusion_match','ops',org,clock_timestamp());
+ IF EXISTS(SELECT 1 FROM feature_flags WHERE flag='admin_alerts_extended' AND enabled) THEN RAISE EXCEPTION 'START_WITH_FLAG_OFF'; END IF;
+ IF EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('new_exclusion_match',NULL)) THEN RAISE EXCEPTION 'NEW_MATCH_NOT_OFF'; END IF;
+ SELECT message INTO msg FROM public.admin_alert_v2_candidates('crm_sync_failed',NULL);
+ IF msg IS DISTINCT FROM 'CRM sync failures: 1 (Synthetic Alert Practice: 1).' THEN RAISE EXCEPTION 'CRM_EVENT_COUNT'; END IF;
+ -- Required fixtures: one overdue NCCI dataset, both unreviewed match statuses,
+ -- pre-v2 QA with a run >2 business days old, and a pending deletion request.
+ FOREACH k IN ARRAY ARRAY['crm_sync_failed','reference_overdue','exclusion_review','qa_overdue','deletion_request'] LOOP
+  span:=CASE WHEN k='crm_sync_failed' THEN interval '1 hour' ELSE interval '24 hours' END;
+  IF public.publish_admin_alert_v2(k) IS NULL OR public.publish_admin_alert_v2(k) IS NOT NULL
+   THEN RAISE EXCEPTION 'FIRST_OR_DUPLICATE_EMAIL:%',k; END IF;
+  UPDATE email_outbox SET status='sent',sent_at=clock_timestamp()-span+interval '1 minute'
+   WHERE starts_with(dedupe_key,'admin-alert:v2:'||k||':');
+  UPDATE ops_alert_state SET last_sent_at=clock_timestamp()-span-interval '1 minute' WHERE kind='admin-alert:v2:'||k;
+  IF public.publish_admin_alert_v2(k) IS NOT NULL THEN RAISE EXCEPTION 'EARLY_EMAIL:%',k; END IF;
+  UPDATE email_outbox SET sent_at=clock_timestamp()-span WHERE starts_with(dedupe_key,'admin-alert:v2:'||k||':');
+  IF public.publish_admin_alert_v2(k) IS NULL THEN RAISE EXCEPTION 'CAP_BOUNDARY:%',k; END IF;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('crm_sync_failed',clock_timestamp())) THEN RAISE EXCEPTION 'POST_SEND_EVENT_REPLAY'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('reference_overdue',NULL) WHERE message LIKE '%ncci%')
+  THEN RAISE EXCEPTION 'NON_LEIE_SAM_MPFS_FIXTURE_REQUIRED'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('exclusion_review',NULL)
+  WHERE message='Possible or confirmed exclusion matches awaiting review: 2 (Synthetic Alert Practice: 2).')
+  THEN RAISE EXCEPTION 'BOTH_EXCLUSION_STATUSES_REQUIRED'; END IF;
+ IF EXISTS(SELECT 1 FROM public.admin_alert_v2_candidates('tier2_worker_inactive',NULL)) THEN RAISE EXCEPTION 'INACTIVITY_NOT_OFF'; END IF;
+END $$;
+ROLLBACK;

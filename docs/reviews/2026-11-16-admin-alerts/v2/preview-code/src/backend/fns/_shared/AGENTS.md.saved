@@ -1,0 +1,7 @@
+# Shared backend helper rules
+
+- Observability (error tracking, request/job JSON logs, security events, health, admin alerts) lives in src/backend/fns/_shared/{observability,alerts,health}.server.ts with scrubbing in src/lib/observability/scrub.ts; browser errors relay through /api/public/client-error so the Sentry DSN stays server-only. Why: one PHI-scrubbing path for every event and no secrets in the browser.
+- PHI encryption goes through src/backend/fns/_shared/phi-keys.server.ts and every row with *_enc columns stores phi_key_id; rotation uses PHI_KEY/PHI_KEY_ID/PHI_KEYS_PREVIOUS plus the admin phi-rekey service. Why: keys must rotate without losing old data or logging plaintext.
+- Tier 2 chart-note PDFs are checked by _shared/note-pdf.server.ts (decode every Flate/ASCII85/hex stream, refuse scripts/actions/attachments/XFA/encryption/unknown encodings, then unpdf must open it); image-only PDFs are kept validated but not reviewed until image reading by AI is approved. Bulk matching prefers a claim number in the file name and never guesses between visits. Why: real EHR PDFs are compressed, and scanned images cannot be de-identified.
+
+- Proposal: v2 reference, CRM, exclusion, QA, deletion and Tier 2 inactivity mail share separate service-only per-type caps; legacy engine alerts remain independent. Why: retain existing notices without duplicate failed-run email.

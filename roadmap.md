@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Admin alerts v2 — proposal only, 19 November
+- [x] Save v2 SQL, guarded undo, dormant preview code, tests and alert inventory.
+- [x] Saved-code 22 passed; app 1,210 passed/14 skipped. Review files only; no migration, email or publication.
+- [ ] Isolated SQL, permissions, concurrency and delivery acceptance: blocked by disposable database setup and separate approval.
+
 ## Medicare locality pricing — proposal only, 19 November
 - [x] Confirm ZIP 10001 is CMS 1320201 and compare with the saved Tier 1 report; no Summit record changes.
 - [x] Save draft SQL, exact engine undo and the code plan under docs/reviews/2026-11-19-medicare-locality; no migration or publication.
