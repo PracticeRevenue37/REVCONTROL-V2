@@ -9,19 +9,19 @@ import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 
 /** Builds the sample-report design from an engine payload, mounts it print-only and opens the print dialog. */
 export function useRcmPdf(runId: string | undefined, payload: ReportPayload | null) {
-  const [report, setReport] = useState<RcmAuditReport | null>(null);
+  const [copy, setCopy] = useState<{ report: RcmAuditReport; isTest: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [brand, setBrand] = useState<PartnerBrand | null>(null);
   useEffect(() => {
-    if (!report) return;
-    const done = () => setReport(null);
+    if (!copy) return;
+    const done = () => setCopy(null);
     window.addEventListener("afterprint", done);
     const t = window.setTimeout(() => window.print(), 300);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("afterprint", done);
     };
-  }, [report]);
+  }, [copy]);
   const download = useCallback(async () => {
     if (!payload || !runId) return;
     setBusy(true);
@@ -39,6 +39,12 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
         .eq("id", runId)
         .single();
       if (runError || !run) throw new Error("Report unavailable");
+      const { data: org, error: orgError } = await supabase
+        .from("organizations")
+        .select("is_test")
+        .eq("id", run.org_id)
+        .maybeSingle();
+      if (orgError) throw orgError;
       setBrand(validatedBrand(await rpc("enterprise_brand", { p_org: run.org_id })));
       const load = async (kind: "denials" | "underpayments") => {
         const { supabase } = await import("@/lib/supabase");
@@ -54,11 +60,15 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
         payload.meta.tier === 1 && !(payload as { plan_locked?: boolean }).plan_locked
           ? await Promise.all([load("denials"), load("underpayments")])
           : [[], []];
-      setReport(
-        buildRcmReport(payload, { denials: denials ?? [], underpayments: underpayments ?? [] }),
-      );
+      setCopy({
+        report: buildRcmReport(payload, {
+          denials: denials ?? [],
+          underpayments: underpayments ?? [],
+        }),
+        isTest: org?.is_test === true,
+      });
     } catch {
-      setReport(null);
+      setCopy(null);
     } finally {
       setBusy(false);
     }
@@ -66,21 +76,23 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
   return {
     download,
     busy,
-    printing: !!report,
-    copy: report ? <RcmPrintCopy report={report} partner={brand} /> : null,
+    printing: !!copy,
+    copy: copy ? <RcmPrintCopy report={copy.report} isTest={copy.isTest} partner={brand} /> : null,
   };
 }
 
 export function RcmPrintCopy({
   report,
   partner,
+  isTest,
 }: {
   report: RcmAuditReport;
   partner?: PartnerBrand | null;
+  isTest?: boolean;
 }) {
   return (
     <div className="rcm-print-copy print-only" aria-hidden="true">
-      <RcmReport report={report} partner={partner} />
+      <RcmReport report={report} partner={partner} isTest={isTest} />
     </div>
   );
 }

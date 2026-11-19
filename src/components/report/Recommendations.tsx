@@ -5,6 +5,7 @@ import {
   practiceScore,
   roleActions,
   targets,
+  timedPlan,
   type Role,
   type Timing,
 } from "@/lib/insights";
@@ -28,6 +29,22 @@ export function Recommendations({ p }: { p: ReportPayload }) {
   const roles = roleActions(p);
   const rows = targets(p, practiceScore(p));
   const [view, setView] = useState<Role>("owner");
+  if (p.meta.tier === 2) {
+    const actions = Object.values(timedPlan(p)).flat();
+    return (
+      <Section title="Documentation next steps">
+        {actions.length ? (
+          <ul className="space-y-3">
+            {actions.map((action) => (
+              <li key={action.title}>{action.title}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>No documentation actions identified.</p>
+        )}
+      </Section>
+    );
+  }
   return (
     <div>
       <div

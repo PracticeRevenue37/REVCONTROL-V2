@@ -3,6 +3,7 @@ import type { Finding } from "@/types";
 import { Select, SeverityBadge } from "@/components/ui";
 import { ENGINE_LABEL, usd } from "@/lib/format";
 import { Section } from "./common";
+import { documentationTitle } from "@/lib/documentation-report";
 
 export function FindingsList({
   findings,
@@ -31,7 +32,9 @@ export function FindingsList({
           <div key={f.id} className="report-section px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="font-medium text-slate-800">{f.title}</div>
+                <div className="font-medium text-slate-800">
+                  {f.engine === "chart_review" ? documentationTitle(f.title) : f.title}
+                </div>
                 <div className="text-xs text-slate-500">
                   {ENGINE_LABEL[f.engine] ?? f.engine}
                   {f.provider ? ` · ${f.provider}` : ""}

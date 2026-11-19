@@ -4,6 +4,7 @@ import revlensLogo from "@/assets/revlens-logo.png.asset.json";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
+import { documentationCover } from "@/lib/documentation-report";
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits",
@@ -22,6 +23,7 @@ export const emPeerLabel = (version?: string | null) => {
 /** Report cover: brand band, four headline numbers, scope and standard applied (page 1 of the PDF). */
 export function Cover({ p }: { p: ReportPayload }) {
   const tier2 = p.meta.tier === 2;
+  const documentation = tier2 ? documentationCover(p) : null;
   const score = practiceScore(p);
   const ar90 = p.kpis?.find((k) => k.key === "ar_over_90");
   const den = p.kpis?.find((k) => k.key === "denial_rate");
@@ -29,21 +31,8 @@ export function Cover({ p }: { p: ReportPayload }) {
   const refs = Object.entries(p.meta.ref_versions ?? {})
     .filter(([, v]) => v)
     .map(([k, v]) => (k === "em_benchmarks" ? emPeerLabel(v) : (REF_LABEL[k] ?? k)));
-  const stats: { value: string; label: string; tone: "navy" | "accent" }[] = tier2
-    ? [
-        { value: usd(headlineTotal(p.headline)), label: p.headline.label, tone: "navy" },
-        {
-          value: `${p.tier2?.accuracy_pct ?? "-"}%`,
-          label: "Coding accuracy in the sample",
-          tone: (p.tier2?.accuracy_pct ?? 100) < 90 ? "accent" : "navy",
-        },
-        {
-          value: String(p.tier2?.encounters_sampled ?? "-"),
-          label: "Encounters reviewed by a certified coder",
-          tone: "navy",
-        },
-        { value: String(comp), label: "Documentation risk items", tone: comp ? "accent" : "navy" },
-      ]
+  const stats: { value: string; label: string; tone: "navy" | "accent" }[] = documentation
+    ? documentation.stats.map((stat, index) => ({ ...stat, tone: index === 0 ? "accent" : "navy" }))
     : [
         {
           value: usd(headlineTotal(p.headline)),
@@ -74,22 +63,22 @@ export function Cover({ p }: { p: ReportPayload }) {
       ];
   return (
     <div className="report-section mb-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="bg-brand-800 px-6 py-8 text-white sm:px-10 sm:py-10">
+      <div className="audit-cover-band px-6 py-8 sm:px-10 sm:py-10">
         <div className="flex items-center gap-3">
           <img src={revlensLogo.url} alt="REVLENS" className="h-7 w-auto" />
 
           <div className="leading-tight">
             <div className="font-semibold">{BRAND_NAME}</div>
-            <div className="text-xs text-brand-100">{BRAND_TAGLINE}</div>
+            <div className="audit-cover-muted text-xs">{BRAND_TAGLINE}</div>
           </div>
         </div>
-        <div className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-200">
-          Practice audit report
+        <div className="audit-cover-muted mt-8 text-xs font-semibold uppercase">
+          {tier2 ? "Documentation audit report" : "Practice audit report"}
         </div>
-        <h1 className="mt-2 font-serif text-3xl text-white sm:text-5xl">
+        <h1 className="mt-2 font-serif text-3xl sm:text-5xl">
           {tier2 ? "Documentation & Coding Audit" : "Revenue Cycle & A/R Audit"}
         </h1>
-        <p className="mt-3 text-lg text-brand-100">
+        <p className="audit-cover-muted mt-3 text-lg">
           {p.meta.practice}
           {p.meta.specialty ? ` · ${p.meta.specialty}` : ""}
         </p>
@@ -113,20 +102,15 @@ export function Cover({ p }: { p: ReportPayload }) {
         <div>
           <div className="eyebrow">Scope</div>
           <p className="mt-1 text-slate-700">
-            Claims, remittances and A/R from {date(p.meta.period_start)} to{" "}
-            {date(p.meta.period_end)}, all providers
-            {tier2
-              ? `, plus a random sample of ${p.tier2?.encounters_sampled ?? ""} chart notes reviewed by AI and a certified coder`
-              : ""}
-            .
+            {documentation?.scope ??
+              `Claims, remittances and A/R from ${date(p.meta.period_start)} to ${date(p.meta.period_end)}, all providers.`}
           </p>
         </div>
         <div>
           <div className="eyebrow">Standard applied</div>
           <p className="mt-1 text-slate-700">
-            Every claim line checked by rules in code against{" "}
-            {refs.length ? refs.join(", ") : "CMS and payer rules"} and the practice's own payer
-            contracts.
+            {documentation?.standard ??
+              `Every claim line checked by rules in code against ${refs.length ? refs.join(", ") : "CMS and payer rules"} and the practice's own payer contracts.`}
           </p>
         </div>
         <div>

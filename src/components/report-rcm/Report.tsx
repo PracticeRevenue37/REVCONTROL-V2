@@ -325,6 +325,7 @@ function Page({
   mask,
   brand,
   onBook,
+  isTest,
 }: {
   report: RcmAuditReport;
   page: RcmAuditReport["pages"][number];
@@ -333,6 +334,7 @@ function Page({
   mask: boolean;
   brand?: PartnerBrand | null;
   onBook?: () => void;
+  isTest?: boolean;
 }) {
   const isApx = page.nav === "Appendix";
   const firstApx = report.pages.findIndex((p) => p.nav === "Appendix") + 1;
@@ -366,10 +368,11 @@ function Page({
         <div className="rcm-cover-band">
           <div className="rcm-brand">
             <img
-              className="rcm-logo"
+              className={brand ? "rcm-logo" : "rcm-logo rcm-cover-original-logo"}
               src={brand?.logo_data ?? revlensLogo.url}
               alt={brand?.name ?? "REVLENS"}
             />
+            {!brand && <b className="rcm-print-wordmark">REVLENS</b>}
             <div>
               {/* The REVLENS logo is a wordmark; repeat a name only for partner brands. */}
               {brand && <b>{brand.name}</b>}
@@ -377,6 +380,7 @@ function Page({
             </div>
           </div>
           <span className="rcm-cover-eyebrow">{page.eyebrow}</span>
+          {isTest && <div className="rcm-test-label">Test data - not a real practice</div>}
           <h1>{page.title}</h1>
           <p>
             {report.practiceName}
@@ -434,12 +438,14 @@ export function RcmReport({
   partner,
   onDownload,
   onBook,
+  isTest,
 }: {
   report: RcmAuditReport;
   sample?: boolean;
   partner?: PartnerBrand | null;
   onDownload?: () => Promise<void>;
   onBook?: () => void;
+  isTest?: boolean;
 }) {
   const brand = sample ? null : validatedBrand(partner);
   const [section, setSection] = useState("2");
@@ -617,6 +623,7 @@ export function RcmReport({
               mask={mask}
               brand={brand}
               onBook={onBook}
+              isTest={isTest}
             />
           ))}
         </div>

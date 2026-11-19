@@ -142,3 +142,10 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 
 - [x] Sign-out fix: 4-error retry, local scope for automatic sign-outs, 3 tests, full suite
 - [x] Propose (not apply) sign-out record SQL + undo
+
+## Tier 1 and Tier 2 Download PDF
+- [x] Share the Tier 2 cover with the PDF, separate the sample from the annual projection, and remove unrelated Tier 1 PDF sections.
+- [x] Style both PDF exports and show a verified test-practice label in the print header.
+- [x] Verify both Download PDF flows with synthetic data and check the web reports at 390, 1024 and 1440 px in light, dark and system modes.
+- [ ] Group findings by visit and combine the modifier finding only with snapshot-matched visit/billing evidence; published findings lack those links.
+- [ ] Capture side-by-side Summit web/PDF screenshots; requires a working signed-in preview session.

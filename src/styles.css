@@ -1804,7 +1804,29 @@ html.dark .landing-closing h2 {
 }
 
 /* PDF download = browser print of the full report (web and PDF use the same payload) */
+.audit-cover-band {
+  background: theme(colors.brand.900);
+  color: theme(colors.white);
+}
+html body .audit-cover-band h1 {
+  color: inherit;
+}
+.audit-cover-band .audit-cover-muted {
+  color: theme(colors.brand.100);
+}
 @media print {
+  .rcm-print-copy .rcm-report {
+    --report-print-header: theme(colors.brand.900);
+    --report-print-orange: theme(colors.accent.700);
+    --report-print-ink: theme(colors.ink.DEFAULT);
+    --report-print-muted: theme(colors.ink.muted);
+    --report-print-line: theme(colors.line);
+    --report-print-tint: theme(colors.slate.50);
+    --report-print-note: theme(colors.accent.50);
+    --report-print-note-line: theme(colors.accent.100);
+    --report-print-header-text: theme(colors.brand.100);
+    --report-print-logo: theme(colors.brand.500);
+  }
   @page {
     size: letter;
     margin: 0; /* no browser URL/date header or footer; report pages pad themselves */

@@ -1,4 +1,5 @@
-import { headlineTotal } from "@/lib/headline";
+import { reportHeadline } from "@/lib/headline";
+import { documentationCover, documentationTitle } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
@@ -6,7 +7,7 @@ import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-present
  */
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import type { Finding, ReportPayload } from "@/types";
-import { BUCKET_LABEL, ENGINE_LABEL } from "@/lib/format";
+import { BUCKET_LABEL, ENGINE_LABEL, usdCents } from "@/lib/format";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import {
   STATUS_LABEL,
@@ -178,6 +179,8 @@ export function buildRcmReport(
   appendix: RcmAppendix = { denials: [], underpayments: [] },
 ): RcmAuditReport {
   const tier2 = p.meta.tier === 2;
+  const documentation = tier2 ? documentationCover(p) : null;
+  const headline = money(reportHeadline(p));
   const score = practiceScore(p);
   const k = (key: string) => p.kpis?.find((x) => x.key === key);
   const kv = (key: string, unit = "") => {
@@ -202,25 +205,33 @@ export function buildRcmReport(
     tier2 ? "DOCUMENTATION AUDIT REPORT" : "PRACTICE AUDIT REPORT",
     tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit",
     [
-      {
-        kind: "stat",
-        value: money(headlineTotal(p.headline)),
-        detail: `Estimate — ${p.headline?.label || "Revenue opportunity"}`,
-        tone: "rust",
-      },
-      {
-        kind: "stat",
-        value: kv("denial_rate", "%"),
-        detail: "Highest payer denial rate",
-        tone: "navy",
-      },
-      { kind: "stat", value: kv("days_in_ar", " days"), detail: "Days in A/R", tone: "navy" },
-      {
-        kind: "stat",
-        value: score.total === null ? "-" : `${score.total}/100`,
-        detail: "Practice score (target 85+)",
-        tone: score.total !== null && score.total < 60 ? "rust" : "blue",
-      },
+      ...(documentation
+        ? documentation.stats.map(({ label, value }): RcmBlock => ({
+            kind: "stat",
+            value,
+            detail: label,
+          }))
+        : ([
+            {
+              kind: "stat",
+              value: headline,
+              detail: `Estimate — ${p.headline?.label || "Revenue opportunity"}`,
+              tone: "rust",
+            },
+            {
+              kind: "stat",
+              value: kv("denial_rate", "%"),
+              detail: "Highest payer denial rate",
+              tone: "navy",
+            },
+            { kind: "stat", value: kv("days_in_ar", " days"), detail: "Days in A/R", tone: "navy" },
+            {
+              kind: "stat",
+              value: score.total === null ? "-" : `${score.total}/100`,
+              detail: "Practice score (target 85+)",
+              tone: score.total !== null && score.total < 60 ? "rust" : "blue",
+            },
+          ] as RcmBlock[])),
       {
         kind: "info",
         items: [
@@ -228,6 +239,12 @@ export function buildRcmReport(
           { label: "SPECIALTY", text: p.meta.specialty || "Not stated" },
           { label: "DATA PERIOD", text: period },
           { label: "REPORT DATE", text: reportDate },
+          ...(documentation
+            ? [
+                { label: "SCOPE", text: documentation.scope },
+                { label: "STANDARD APPLIED", text: documentation.standard },
+              ]
+            : []),
         ],
       },
       ...(p.meta.data_warning
@@ -250,92 +267,96 @@ export function buildRcmReport(
       ran(p, r.engine) &&
       !findings.some((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))),
   );
-  add(
-    "Bottom line",
-    "THE BOTTOM LINE",
-    "What this audit found",
-    biggest
-      ? [
-          { kind: "heading", value: "The biggest problem" },
-          {
-            kind: "text",
-            value: `**${biggest.title}**${Number(biggest.dollar_impact) > 0 ? ` (${biggest.engine === "denials" ? "Estimate " : ""}${money(biggest.dollar_impact)})` : ""}. ${biggest.detail ?? ""}`,
-          },
-          { kind: "heading", value: "If nothing changes in 90 days" },
-          {
-            kind: "text",
-            value: `The causes behind the **Estimate ${money(headlineTotal(p.headline))}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials (Estimate ${money(p.denials.recoverable_usd)}) move closer to their appeal deadlines; recovery is not guaranteed.` : ""}`,
-          },
-          { kind: "heading", value: "The good news" },
-          {
-            kind: "text",
-            value: clean.length
-              ? `${clean.length} of ${RULES.length} guideline checks found no issues: ${clean.map((r) => r.rule).join(", ")}.`
-              : "Every issue in this report has a clear owner and a fix in the action plan.",
-          },
-        ]
-      : [na()],
-  );
+  if (!tier2)
+    add(
+      "Bottom line",
+      "THE BOTTOM LINE",
+      "What this audit found",
+      biggest
+        ? [
+            { kind: "heading", value: "The biggest problem" },
+            {
+              kind: "text",
+              value: `**${biggest.title}**${Number(biggest.dollar_impact) > 0 ? ` (${biggest.engine === "denials" ? "Estimate " : ""}${money(biggest.dollar_impact)})` : ""}. ${biggest.detail ?? ""}`,
+            },
+            { kind: "heading", value: "If nothing changes in 90 days" },
+            {
+              kind: "text",
+              value: `The causes behind the **Estimate ${headline}** opportunity keep repeating on new claims.${p.denials?.recoverable_usd ? ` Recoverable denials (Estimate ${money(p.denials.recoverable_usd)}) move closer to their appeal deadlines; recovery is not guaranteed.` : ""}`,
+            },
+            { kind: "heading", value: "The good news" },
+            {
+              kind: "text",
+              value: clean.length
+                ? `${clean.length} of ${RULES.length} guideline checks found no issues: ${clean.map((r) => r.rule).join(", ")}.`
+                : "Every issue in this report has a clear owner and a fix in the action plan.",
+            },
+          ]
+        : [na()],
+    );
 
   // 3. Scorecard
-  add(
-    "Scorecard",
-    "PRACTICE SCORECARD",
-    "How the practice scores today",
-    score.total === null
-      ? [na()]
-      : [
-          {
-            kind: "score",
-            value: `${score.total}`,
-            detail: "out of 100",
-            extra: [
-              score.grade,
-              `Today: ${score.total} / 100 · 90-day target: ${score.target90} / 100 · 6-month target: ${score.target180}+ / 100.`,
-              "Each area is scored 0–10 from the audit results.",
-            ],
-          },
-          ...score.categories.map((c): RcmBlock =>
-            c.score === null
-              ? { kind: "bullet", value: `**${c.label}:** ${NA} (${c.evidence})` }
-              : { kind: "scoreRow", value: c.label, detail: c.evidence, score: c.score },
-          ),
-        ],
-  );
+  if (!tier2)
+    add(
+      "Scorecard",
+      "PRACTICE SCORECARD",
+      "How the practice scores today",
+      score.total === null
+        ? [na()]
+        : [
+            {
+              kind: "score",
+              value: `${score.total}`,
+              detail: "out of 100",
+              extra: [
+                score.grade,
+                `Today: ${score.total} / 100 · 90-day target: ${score.target90} / 100 · 6-month target: ${score.target180}+ / 100.`,
+                "Each area is scored 0–10 from the audit results.",
+              ],
+            },
+            ...score.categories.map((c): RcmBlock =>
+              c.score === null
+                ? { kind: "bullet", value: `**${c.label}:** ${NA} (${c.evidence})` }
+                : { kind: "scoreRow", value: c.label, detail: c.evidence, score: c.score },
+            ),
+          ],
+    );
 
   // 4. Benchmarks
   const bm = benchmarks(p);
-  add(
-    "Benchmarks",
-    "BENCHMARKS",
-    "How you compare",
-    bm.length
-      ? table(
-          ["Metric", "Practice", "Benchmark", "Gap", "Status"],
-          bm.map((r) => [r.metric, r.practice, r.benchmark, r.gap, STATUS_LABEL[r.status]]),
-        )
-      : [na()],
-  );
+  if (!tier2)
+    add(
+      "Benchmarks",
+      "BENCHMARKS",
+      "How you compare",
+      bm.length
+        ? table(
+            ["Metric", "Practice", "Benchmark", "Gap", "Status"],
+            bm.map((r) => [r.metric, r.practice, r.benchmark, r.gap, STATUS_LABEL[r.status]]),
+          )
+        : [na()],
+    );
 
   // 5. Team gaps
   const gaps = teamGaps(p);
-  add(
-    "Team gaps",
-    "WHERE THE PROCESS BREAKS",
-    "Gaps by team",
-    gaps.length
-      ? gaps.map((g) => ({
-          kind: "team",
-          value: g.label,
-          detail: g.headline,
-          extra: [
-            g.evidence.join(" · ") +
-              (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : "") +
-              " Owner totals include unrecoverable items; opportunity total excludes them.",
-          ],
-        }))
-      : [na()],
-  );
+  if (!tier2)
+    add(
+      "Team gaps",
+      "WHERE THE PROCESS BREAKS",
+      "Gaps by team",
+      gaps.length
+        ? gaps.map((g) => ({
+            kind: "team",
+            value: g.label,
+            detail: g.headline,
+            extra: [
+              g.evidence.join(" · ") +
+                (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : "") +
+                " Owner totals include unrecoverable items; opportunity total excludes them.",
+            ],
+          }))
+        : [na()],
+    );
 
   // 6. Executive summary
   const nar = p.narrative;
@@ -351,7 +372,7 @@ export function buildRcmReport(
               ? [{ kind: "text", value: "AI summary unavailable" } as RcmBlock]
               : []),
             ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
-            ...(nar.next_steps?.length
+            ...(!tier2 && nar.next_steps?.length
               ? [
                   { kind: "heading", value: "Next steps" } as RcmBlock,
                   ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t })),
@@ -361,7 +382,7 @@ export function buildRcmReport(
         : [
             {
               kind: "text",
-              value: `This audit identified **Estimate ${money(headlineTotal(p.headline))}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.`,
+              value: `This audit identified **Estimate ${headline}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.`,
             },
           ],
   );
@@ -386,7 +407,7 @@ export function buildRcmReport(
             },
             {
               kind: "stat",
-              value: money(t.undercoding?.sample_usd),
+              value: usdCents(t.undercoding?.sample_usd),
               detail: "Undercoding in the sample",
               tone: "rust",
             },
@@ -507,19 +528,20 @@ export function buildRcmReport(
           ]),
     );
   else comp.push({ kind: "text", value: en?.note || NA });
-  add("Compliance", "COMPLIANCE", "Compliance risks", comp);
+  if (!tier2) add("Compliance", "COMPLIANCE", "Compliance risks", comp);
 
   // 9. Guideline review
-  add(
-    "Guidelines",
-    "GUIDELINE REVIEW",
-    "Rule-by-rule review",
-    table(["Rule", "Source", "What the claims show", "Verdict"], guidelineRows(p)),
-  );
+  if (!tier2)
+    add(
+      "Guidelines",
+      "GUIDELINE REVIEW",
+      "Rule-by-rule review",
+      table(["Rule", "Source", "What the claims show", "Verdict"], guidelineRows(p)),
+    );
 
   // 10. Findings (top 10, 5 per page)
   const t10 = top.slice(0, 10);
-  chunk(t10, 5).forEach((part, i, all) =>
+  (tier2 ? [t10] : chunk(t10, 5)).forEach((part, i, all) =>
     add(
       "Findings",
       "DETAILED FINDINGS",
@@ -528,7 +550,7 @@ export function buildRcmReport(
         ? part.map((f, j): RcmBlock => ({
             kind: "finding",
             number: String(i * 5 + j + 1),
-            value: f.title,
+            value: tier2 ? documentationTitle(f.title) : f.title,
             detail: `**${cap(f.severity)}**${Number(f.dollar_impact) > 0 ? ` · ${f.engine === "denials" ? "Estimate " : ""}${money(f.dollar_impact)}` : ""} · ${ENGINE_LABEL[f.engine] ?? f.engine}${f.provider ? ` · ${f.provider}` : ""}. ${f.detail ?? ""}${f.fix ? ` **Fix:** ${f.fix}` : ""}`,
           }))
         : [na()],
@@ -536,142 +558,178 @@ export function buildRcmReport(
   );
 
   // 11. Recovery and action plan
-  const rec = recoveryOutlook(p),
-    plan = timedPlan(p);
-  add("Action plan", "RECOVERY AND ACTION PLAN", "What can be recovered and when", [
-    ...(rec.length
-      ? table(
-          ["Bucket", "Estimate ($)", "Likelihood", "Basis"],
-          rec.map((r) => [BUCKET_LABEL[r.bucket] ?? r.bucket, money(r.usd), r.likelihood, r.basis]),
-        )
-      : [na()]),
-    ...Object.entries(plan)
-      .filter(([, a]) => a.length)
-      .map(([when, a]): RcmBlock => ({
-        kind: "action",
-        value: when,
-        extra: a.map((x) => x.title),
-      })),
-  ]);
-
-  // 12. Recommendations by role
-  const roles = roleActions(p);
-  add(
-    "Recommendations",
-    "RECOMMENDATIONS",
-    "Who needs to do what",
-    (Object.keys(roles) as Role[]).flatMap((r) => [
-      { kind: "heading", value: ROLE_LABEL[r] } as RcmBlock,
-      ...roles[r].slice(0, 4).map((a, i): RcmBlock => ({
+  if (tier2) {
+    const t = p.tier2;
+    if (t)
+      add("Estimate", "DOCUMENTATION ESTIMATE", "Sample and annual projection", [
+        {
+          kind: "text",
+          value: `The **${money(t.undercoding?.annual_estimate_usd)}** illustrative annual projection is based on **${usdCents(t.undercoding?.sample_usd)}** in missed coding in the sample. The sample amount is not added to the projection.`,
+        },
+      ]);
+    const actions = Object.entries(timedPlan(p)).flatMap(([timing, items]) =>
+      items.map((item): RcmBlock => ({
         kind: "recommendation",
-        number: String(i + 1),
-        value: a.title,
-        detail: a.detail,
-        timing: a.timing,
+        value: item.title,
+        detail: documentationTitle(item.detail),
+        timing,
       })),
-    ]),
-  );
-
-  // 13. Approach + contact
-  add("Our approach", "OUR APPROACH", "How we work with you", [
-    {
-      kind: "approach",
-      value: "1. Review",
-      detail: "We walk through this report with your team and agree on the first two weeks.",
-    },
-    {
-      kind: "approach",
-      value: "2. Recover",
-      detail:
-        "We work the recoverable denials and underpayments in the appendix, oldest deadline first.",
-    },
-    {
-      kind: "approach",
-      value: "3. Prevent",
-      detail:
-        "We fix the front-end, coding and charge-entry gaps so the same denials stop repeating.",
-    },
-    {
-      kind: "approach",
-      value: "4. Re-measure",
-      detail: "A 90-day re-audit shows what changed against these same numbers.",
-    },
-    {
-      kind: "cta",
-      value: "Next step: a 30-minute review of these findings",
-      detail: "We will walk through the claim-level appendix with you.",
-      extra: ["", SUPPORT_EMAIL, "ucontrolbilling.com"],
-    },
-    { kind: "callout", value: "Disclaimer", detail: p.disclaimer || "", tone: "info" },
-  ]);
-
-  // 14-15. Appendices
-  const den = [...appendix.denials].sort((a, b) =>
-    String(a.appeal_deadline ?? "9999").localeCompare(String(b.appeal_deadline ?? "9999")),
-  );
-  chunk(den, 22).forEach((part, i, all) =>
-    add(
-      "Appendix",
-      "APPENDIX",
-      `A. Recoverable denials, by appeal deadline${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
-      part.length
+    ).map((item, i) => ({ ...item, number: String(i + 1) }));
+    if (actions.length)
+      add("Recommendations", "RECOMMENDATIONS", "Documentation next steps", actions);
+    if (p.disclaimer)
+      add("Disclaimer", "DISCLAIMER", "About this audit", [{ kind: "text", value: p.disclaimer }]);
+  } else {
+    const rec = recoveryOutlook(p),
+      plan = timedPlan(p);
+    add("Action plan", "RECOVERY AND ACTION PLAN", "What can be recovered and when", [
+      ...(rec.length
         ? table(
-            ["Account / claim", "DOS", "CPT", "Payer", "Billed ($)", "Denial reason", "Appeal by"],
-            part.map((r) => [
-              r.claim_number ?? "-",
-              r.dos ?? "-",
-              [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
-              r.payer ?? "-",
-              money(r.billed),
-              r.denial_category ?? "-",
-              r.appeal_deadline ?? "-",
+            ["Bucket", "Estimate ($)", "Likelihood", "Basis"],
+            rec.map((r) => [
+              BUCKET_LABEL[r.bucket] ?? r.bucket,
+              money(r.usd),
+              r.likelihood,
+              r.basis,
             ]),
           )
-        : [na()],
-    ),
-  );
-  const und = [...appendix.underpayments]
-    .sort((a, b) => Number(b.variance ?? 0) - Number(a.variance ?? 0))
-    .slice(0, 25);
-  chunk(und, 25).forEach((part, i, all) =>
+        : [na()]),
+      ...Object.entries(plan)
+        .filter(([, a]) => a.length)
+        .map(([when, a]): RcmBlock => ({
+          kind: "action",
+          value: when,
+          extra: a.map((x) => x.title),
+        })),
+    ]);
+
+    // 12. Recommendations by role
+    const roles = roleActions(p);
     add(
-      "Appendix",
-      "APPENDIX",
-      `B. Top 25 underpayments, by variance${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
-      part.length
-        ? [
-            {
-              kind: "text",
-              value:
-                "Top 25 by variance. The full list is available in the underpayment CSV download.",
-            },
-            ...table(
+      "Recommendations",
+      "RECOMMENDATIONS",
+      "Who needs to do what",
+      (Object.keys(roles) as Role[]).flatMap((r) => [
+        { kind: "heading", value: ROLE_LABEL[r] } as RcmBlock,
+        ...roles[r].slice(0, 4).map((a, i): RcmBlock => ({
+          kind: "recommendation",
+          number: String(i + 1),
+          value: a.title,
+          detail: a.detail,
+          timing: a.timing,
+        })),
+      ]),
+    );
+
+    // 13. Approach + contact
+    add("Our approach", "OUR APPROACH", "How we work with you", [
+      {
+        kind: "approach",
+        value: "1. Review",
+        detail: "We walk through this report with your team and agree on the first two weeks.",
+      },
+      {
+        kind: "approach",
+        value: "2. Recover",
+        detail:
+          "We work the recoverable denials and underpayments in the appendix, oldest deadline first.",
+      },
+      {
+        kind: "approach",
+        value: "3. Prevent",
+        detail:
+          "We fix the front-end, coding and charge-entry gaps so the same denials stop repeating.",
+      },
+      {
+        kind: "approach",
+        value: "4. Re-measure",
+        detail: "A 90-day re-audit shows what changed against these same numbers.",
+      },
+      {
+        kind: "cta",
+        value: "Next step: a 30-minute review of these findings",
+        detail: "We will walk through the claim-level appendix with you.",
+        extra: ["", SUPPORT_EMAIL, "ucontrolbilling.com"],
+      },
+      { kind: "callout", value: "Disclaimer", detail: p.disclaimer || "", tone: "info" },
+    ]);
+
+    // 14-15. Appendices
+    const den = [...appendix.denials].sort((a, b) =>
+      String(a.appeal_deadline ?? "9999").localeCompare(String(b.appeal_deadline ?? "9999")),
+    );
+    chunk(den, 22).forEach((part, i, all) =>
+      add(
+        "Appendix",
+        "APPENDIX",
+        `A. Recoverable denials, by appeal deadline${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
+        part.length
+          ? table(
               [
                 "Account / claim",
                 "DOS",
                 "CPT",
                 "Payer",
-                "Paid ($)",
-                "Actual allowed ($)",
-                "Expected allowed ($)",
-                "Variance ($)",
+                "Billed ($)",
+                "Denial reason",
+                "Appeal by",
               ],
               part.map((r) => [
                 r.claim_number ?? "-",
                 r.dos ?? "-",
                 [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
                 r.payer ?? "-",
-                underpaymentMoney(r.paid),
-                underpaymentMoney(r.allowed),
-                underpaymentMoney(r.expected),
-                underpaymentMoney(r.variance),
+                money(r.billed),
+                r.denial_category ?? "-",
+                r.appeal_deadline ?? "-",
               ]),
-            ),
-            { kind: "text", value: UNDERPAYMENT_NOTE },
-          ]
-        : [na()],
-    ),
-  );
+            )
+          : [na()],
+      ),
+    );
+    const und = [...appendix.underpayments]
+      .sort((a, b) => Number(b.variance ?? 0) - Number(a.variance ?? 0))
+      .slice(0, 25);
+    chunk(und, 25).forEach((part, i, all) =>
+      add(
+        "Appendix",
+        "APPENDIX",
+        `B. Top 25 underpayments, by variance${all.length > 1 ? ` (${i + 1}/${all.length})` : ""}`,
+        part.length
+          ? [
+              {
+                kind: "text",
+                value:
+                  "Top 25 by variance. The full list is available in the underpayment CSV download.",
+              },
+              ...table(
+                [
+                  "Account / claim",
+                  "DOS",
+                  "CPT",
+                  "Payer",
+                  "Paid ($)",
+                  "Actual allowed ($)",
+                  "Expected allowed ($)",
+                  "Variance ($)",
+                ],
+                part.map((r) => [
+                  r.claim_number ?? "-",
+                  r.dos ?? "-",
+                  [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
+                  r.payer ?? "-",
+                  underpaymentMoney(r.paid),
+                  underpaymentMoney(r.allowed),
+                  underpaymentMoney(r.expected),
+                  underpaymentMoney(r.variance),
+                ]),
+              ),
+              { kind: "text", value: UNDERPAYMENT_NOTE },
+            ]
+          : [na()],
+      ),
+    );
+  }
 
   const short =
     p.meta.practice
@@ -691,7 +749,7 @@ export function buildRcmReport(
     tagline: "Revenue Cycle Management",
     reportDate,
     footer: "Confidential · ucontrolbilling.com",
-    reportTitle: tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit",
+    reportTitle: tier2 ? "Documentation audit report" : "Revenue Cycle & A/R Audit",
     banner: "",
     pdfName: `${short}_${tier2 ? "Documentation" : "Revenue_Cycle"}_Audit_UControl_Billing.pdf`,
     pages: pages.map((pg, i) => ({ number: i + 1, ...pg })),

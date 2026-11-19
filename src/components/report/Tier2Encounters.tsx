@@ -3,6 +3,7 @@ import { useAsync } from "@/lib/hooks";
 import { Badge, Loadable } from "@/components/ui";
 import { date, usd } from "@/lib/format";
 import { Section } from "./common";
+import { documentationTitle } from "@/lib/documentation-report";
 
 type Enc = {
   encounter_id: string;
@@ -26,7 +27,7 @@ type Enc = {
 export function Tier2Encounters({ runId }: { runId: string }) {
   const state = useAsync(() => rpc<Enc[]>("tier2_encounter_detail", { p_run: runId }), [runId]);
   return (
-    <Section title="Encounter detail" subtitle="Every finding was verified by a certified coder">
+    <Section title="Encounter detail">
       <Loadable state={state}>
         {(rows) => (
           <div className="space-y-3">
@@ -55,7 +56,12 @@ export function Tier2Encounters({ runId }: { runId: string }) {
                 {e.findings.map((f, i) => (
                   <div key={i} className="mt-3 border-l-2 border-amber-300 pl-3">
                     <div className="font-medium">
-                      {f.title}{" "}
+                      {documentationTitle(
+                        f.title,
+                        f.billed === "none" &&
+                          /\b\d{5}\b/.test(e.billed ?? "") &&
+                          !/\b(?:99\d{3}|G0463)\b/i.test(e.billed ?? ""),
+                      )}{" "}
                       {Number(f.dollar_impact) > 0 && (
                         <span
                           className={

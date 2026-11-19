@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
 import type { ReportPayload } from "@/types";
 import { SeverityBadge } from "@/components/ui";
-import { BUCKET_LABEL, usd } from "@/lib/format";
+import { BUCKET_LABEL, usd, usdCents } from "@/lib/format";
 import { KpiTiles } from "./KpiTiles";
 import { TEAM_LABEL, teamOf } from "@/lib/insights";
 import type { Finding } from "@/types";
 import { Cover } from "./Cover";
 import { Section } from "./common";
+import { documentationTitle } from "@/lib/documentation-report";
 
 /** Executive summary = page 1 of the PDF (PRD 11.1). */
 export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
-  const top5 = (p.findings ?? []).slice(0, 5);
+  const tier2 = p.meta.tier === 2;
+  const top5 = (p.findings ?? [])
+    .slice(0, 5)
+    .map((f) => (tier2 ? { ...f, title: documentationTitle(f.title) } : f));
   const buckets = Object.entries(p.headline.buckets ?? {}).filter(([, v]) => Number(v) > 0);
   return (
     <div>
@@ -34,7 +38,17 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         </Section>
       )}
 
-      {buckets.length > 0 && <MoneyMap buckets={buckets as [string, number][]} />}
+      {tier2 && p.tier2?.undercoding ? (
+        <Section title="Sample and annual projection">
+          <p>Illustrative annual projection: {usd(p.tier2.undercoding.annual_estimate_usd)}.</p>
+          <p>
+            Missed coding in the sample: {usdCents(p.tier2.undercoding.sample_usd)}. This amount is not
+            added to the projection.
+          </p>
+        </Section>
+      ) : !tier2 && buckets.length > 0 ? (
+        <MoneyMap buckets={buckets} />
+      ) : null}
 
       <Section title="Top priorities">
         <ol className="divide-y divide-slate-100 rounded-md border border-slate-200">
@@ -63,7 +77,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
 
       {p.quick_wins && p.quick_wins.count > 0 && <QuickWins p={p} />}
 
-      {p.narrative?.next_steps?.length ? (
+      {!tier2 && p.narrative?.next_steps?.length ? (
         <Section title="Recommended next steps">
           <ol className="list-decimal space-y-1 pl-6 text-slate-700">
             {p.narrative.next_steps.map((s, i) => (
@@ -100,7 +114,9 @@ function QuickWins({ p }: { p: ReportPayload }) {
             <div className="flex gap-3">
               <span className="font-serif font-semibold text-accent-700">{i + 1}</span>
               <div>
-                <div className="font-medium text-slate-800">{w.title}</div>
+                <div className="font-medium text-slate-800">
+                  {p.meta.tier === 2 ? documentationTitle(w.title) : w.title}
+                </div>
                 {w.category && (
                   <div className="text-xs text-slate-500">{w.category.replace(/_/g, " ")}</div>
                 )}
