@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Medicare locality pricing — proposal only, 19 November
+- [x] Confirm ZIP 10001 is CMS 1320201 and compare with the saved Tier 1 report; no Summit record changes.
+- [x] Save draft SQL, exact engine undo and the code plan under docs/reviews/2026-11-19-medicare-locality; no migration or publication.
+- [ ] Isolated SQL, import and pricing acceptance require a working disposable database and separate approval; not part of the read-only comparison.
+
 ## Launcher look — 17 November 12:17 UTC
 - [x] Shared orange glass orb and white card greeting use existing tokens; no robot assets remain. Chat opening unchanged.
 - [x] Greeting close, once-per-session and six-second expiry verified; mobile reserves a temporary scrollable content area above bubble. Desktop/mobile light/dark/system axe clean; reduced motion checked.
