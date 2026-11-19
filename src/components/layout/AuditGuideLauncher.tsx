@@ -14,7 +14,20 @@ export function AuditGuideOrb({ className = "" }: { className?: string }) {
 
 export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
   const [greeting, setGreeting] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   const firstGreeting = useRef(false);
+  const launcher = useRef<HTMLDivElement>(null);
+  const showGreeting = greeting || hovered || keyboardFocused;
+
+  function dismissGreeting() {
+    if (launcher.current?.contains(document.activeElement)) {
+      launcher.current.querySelector<HTMLButtonElement>(".guide-launcher-button")?.focus();
+    }
+    setGreeting(false);
+    setHovered(false);
+    setKeyboardFocused(false);
+  }
 
   // Once per browser session, ~6 seconds; read storage after hydration.
   useEffect(() => {
@@ -27,9 +40,22 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
   }, []);
 
   return (
-    <div className="guide-launcher no-print">
+    <div
+      ref={launcher}
+      className="guide-launcher no-print"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocused(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && showGreeting) dismissGreeting();
+      }}
+    >
       <div className="guide-launcher-greeting" role="status" aria-live="polite">
-        {greeting && (
+        {showGreeting && (
           <div className="guide-launcher-bubble">
             <p>Hi! Need help with your audit?</p>
             <Button
@@ -37,7 +63,7 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
               variant="ghost"
               className="guide-launcher-close"
               aria-label="Dismiss greeting"
-              onClick={() => setGreeting(false)}
+              onClick={dismissGreeting}
             >
               ×
             </Button>
@@ -49,9 +75,10 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
         variant="ghost"
         data-tour="help-button"
         onClick={() => {
-          setGreeting(false);
+          dismissGreeting();
           onOpen();
         }}
+        onFocus={(event) => setKeyboardFocused(event.currentTarget.matches(":focus-visible"))}
         aria-label="Open chat assistant"
         className="guide-launcher-button"
       >
