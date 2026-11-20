@@ -247,8 +247,8 @@
     flex-shrink: 0;
   }
   .workspace-brand img {
-    width: 112px;
-    height: 25px;
+    height: 32px;
+    width: auto;
     object-fit: contain;
   }
   .workspace-topnav {
@@ -652,7 +652,8 @@
     margin-bottom: 20px;
   }
   .workspace-drawer-brand img {
-    width: 130px;
+    height: 32px;
+    width: auto;
   }
   .workspace-drawer .workspace-navigation {
     gap: 14px;
@@ -1047,8 +1048,11 @@
       min-height: 26px;
     }
     .workspace-brand {
-      gap: 10px;
+      gap: 16px;
       padding: 10px;
+    }
+    .workspace-brand img {
+      height: 28px;
     }
     .workspace-account-copy {
       display: none;
@@ -1070,8 +1074,8 @@
       gap: 10px;
     }
     .workspace-brand img {
-      width: 95px;
-      height: 22px;
+      height: 26px;
+      width: auto;
     }
     .workspace-header-actions {
       gap: 6px;
@@ -1834,7 +1838,7 @@ html.dark .pipe-warn {
   min-height: 44px;
 }
 .workspace-brand {
-  gap: 10px;
+  gap: 16px;
 }
 .workspace-drawer-actions {
   display: flex;

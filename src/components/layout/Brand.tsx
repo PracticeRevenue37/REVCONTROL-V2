@@ -7,11 +7,14 @@ import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 export function Brand({
   to = "/",
   size = "lg",
+  ariaLabel,
 }: {
   to?: string;
   light?: boolean;
   /** lg: headers/drawers, md: footer. Heights live in styles.css (.brand-logo). */
   size?: "md" | "lg";
+  /** Full accessible label for the home link; defaults to "<name> home". */
+  ariaLabel?: string;
 }) {
   const [partner, setPartner] = useState<PartnerBrand | null>(null);
   useEffect(() => {
@@ -23,7 +26,7 @@ export function Brand({
     <Link
       to={to}
       className="inline-flex max-w-64 items-center gap-2 no-underline"
-      aria-label={`${partner?.name ?? "RevControl"} home`}
+      aria-label={ariaLabel ?? `${partner?.name ?? "RevControl"} home`}
     >
       <img
         src={partner?.logo_data ?? revcontrolLogo.url}
