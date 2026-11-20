@@ -1,5 +1,13 @@
 # Requested code-only changes
 
+## Fiza's final push — 20 November 16:38 UTC
+- [ ] Apply approved nine-kind Admin alerts v2 after upload/hash preflight; verify feed preservation without sending mail.
+- [ ] Assess saved live load/journey/role setup and guaranteed cleanup; do not execute unsafe skeletons; record step timings/blockers.
+- [ ] Finish non-legal RevControl branding and support contacts; preserve legal prose and signed evidence.
+- [ ] Add Paubox alongside existing senders with secure credentials and Gmail retained until verified delivery.
+- [ ] Write six counsel-review compliance drafts and go-live/restore/upload-opening runbook.
+- [ ] Record pre-publish changes/dependencies, active prompt, upload switch, preview and full-suite results; never publish.
+
 ## Fiza's seven tasks — 20 November 16:13 UTC
 - [ ] Organizations coder-access SQL: blocked until today's backup timestamp is user-confirmed; then apply approved SQL once and verify roles.
 - [ ] Ledger: guarded combined proposal/undo, read-only history in preview, reader inventory and automatic non-line supersession proposal; SQL awaits go.
