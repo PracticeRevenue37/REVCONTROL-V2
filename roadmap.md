@@ -1,14 +1,14 @@
 # Requested code-only changes
 
 ## Fiza's publish-readiness review — 20 November 16:56 UTC
-- [ ] Paste the complete saved ledger v2 and Complete monitoring fix/undo without applying.
-- [ ] Audit every preview dependency on pending SQL; add only necessary safe fallbacks and verify them.
-- [ ] Verify elevated-grant callers and live defaults; save final revoke/default-privilege proposal and exact undo, unapplied.
-- [ ] Paste the five-role Summit TEST manual checklist and publish-before-SQL effects; no publication or emails.
+- [x] Reviewed complete saved ledger v2 and Complete monitoring fix/undo for verbatim chat delivery; neither applied.
+- [x] Audited live catalog/pending dependencies; fixed PDF bundle refusal classification with five regressions, preserving browser downloads only for exact missing endpoint.
+- [x] Verified 58 live invokers/32 authenticated-executable, 113 tables/445 grants and two creator defaults; final guarded revoke/default-privilege proposal and captured undo saved, unapplied.
+- [x] Saved five-role manual checklist and exact publish-before-SQL effects; hosted acceptance/contract coder DB discrepancy explicitly limited. No publication or emails.
 
 ## Landing polish rollback — 20 November 17:00 UTC
-- [ ] Remove only the attached landing-polish brief's changes and restore its previous public design; preserve newer security, email/support and PDF work.
-- [ ] Verify the restored public pages and calculator, rerun offline tests; do not publish.
+- [x] Restored only d5db79f4 public polish to its parent; preserved legal support pin and newer security/email/PDF work, earlier calculator-only fix and UI Pack.
+- [x] Browser home/calculator plus five public pages at390/1024/1440 passed; screenshots inspected. Offline1,295passed/19skipped/0failed; preview buildOK. Earlier design quirks restored intentionally; no publish.
 
 ## Fiza's final push — 20 November 16:38 UTC
 - [x] Applied 0168 Admin alerts v2 after upload/hash preflight and mirrored bytes; nine legacy kinds unchanged, service-only new functions and one hash-chain install event. Caller integration in preview; genuine Admin feed/receipt acceptance blocked by protected session access.
