@@ -58,7 +58,7 @@ export function layout(
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden">
 <tr><td style="background:${C.ink};padding:20px 28px">
-  ${brand?.logo_data ? `<img src="${esc(brand.logo_data)}" alt="${esc(brand.name)}" width="90" style="max-height:48px;object-fit:contain">` : ""}<span style="font-size:22px;font-weight:700;letter-spacing:0;color:#ffffff">${brand ? esc(brand.name) : `REV<span style="color:${C.orange}">LENS</span>`}</span>
+  ${brand?.logo_data ? `<img src="${esc(brand.logo_data)}" alt="${esc(brand.name)}" width="90" style="max-height:48px;object-fit:contain">` : ""}<span style="font-size:22px;font-weight:700;letter-spacing:0;color:#ffffff">${brand ? esc(brand.name) : `REV<span style="color:${C.orange}">CONTROL</span>`}</span>
   <span style="display:block;font-size:12px;color:#d9d4ca">by UControl Billing · Revenue Cycle Management</span></td></tr>
 <tr><td style="padding:28px">
   <h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${C.ink}">${esc(title)}</h1>

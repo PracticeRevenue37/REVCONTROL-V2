@@ -65,7 +65,7 @@ export function Cover({ p }: { p: ReportPayload }) {
     <div className="report-section mb-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="audit-cover-band px-6 py-8 sm:px-10 sm:py-10">
         <div className="flex items-center gap-3">
-          <img src={revcontrolLogo.url} alt="REVCONTROL" className="h-7 w-auto" />
+          <img src={revcontrolLogo.url} alt="REVCONTROL" className="h-10 w-auto" />
 
           <div className="leading-tight">
             <div className="font-semibold">{BRAND_NAME}</div>
