@@ -5,7 +5,7 @@ export async function downloadServerReport(ids: {
   report_id: string;
   run_id: string;
   version: number;
-}) {
+}, onSnapshotUnavailable?: () => Promise<void>) {
   await ensureStepUp();
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Please sign in again.");
@@ -17,10 +17,15 @@ export async function downloadServerReport(ids: {
     },
     body: JSON.stringify(ids),
   });
-  if (!response.ok)
-    throw new Error(
-      "Server PDF is awaiting the reviewed report snapshot setup. Please use Print for now.",
-    );
+  if (!response.ok) {
+    const failure: unknown = await response.json().catch(() => null);
+    if (response.status === 503 && failure && typeof failure === "object" &&
+        "code" in failure && failure.code === "PDF_SNAPSHOT_UNAVAILABLE" && onSnapshotUnavailable) {
+      await onSnapshotUnavailable();
+      return;
+    }
+    throw new Error("Could not prepare the PDF. Please verify your access and try again.");
+  }
   if (!response.headers.get("Content-Type")?.includes("application/pdf"))
     throw new Error("Could not prepare the PDF.");
   const blob = await response.blob();

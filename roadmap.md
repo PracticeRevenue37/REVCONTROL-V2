@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Follow-up — 20 November 14:11 UTC
+- [x] Apply approved Appeals access SQL and inspect grants/policies; post-publish account tests remain user acceptance.
+- [x] Propose non-deleting Summit ledger supersession with status/event preservation, SQL/undo and read-only totals; application and history UI await separate go.
+- [x] Verify deployed/preview PDF paths and preserve existing browser printing only for explicit missing snapshots; three synthetic button flows pass, genuine Summit download remains user acceptance.
+- [x] Include saved tasks 8, 9, 13 and 14 in the closing report; historical inventory remains qualified.
+- [x] Read-only denial-deletion impact: same-file re-upload, file deletion, retention purge and deletion requests; deletion rules unchanged, three Appeals remain.
+
 ## Fiza's ordered 14 tasks — 20 November 12:54 UTC
 - [ ] 1 Appeals: refreshed SQL/revoke, preview access/reminders, final grants and three-role acceptance; backup and isolated acceptance required before SQL.
 - [ ] 2 Summit-only ledger: live-adapted step-2 SQL/undo and read-only reconciliation; no application.

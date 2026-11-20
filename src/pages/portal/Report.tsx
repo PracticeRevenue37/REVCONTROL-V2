@@ -135,7 +135,13 @@ export default function Report() {
     setBusy(true);
     setErr(null);
     try {
-      await downloadServerReport({ report_id: report.id, run_id: runId, version: report.version });
+      await downloadServerReport(
+        { report_id: report.id, run_id: runId, version: report.version },
+        async () => {
+          if (engPayload) await pdf.download();
+          else window.print();
+        },
+      );
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not prepare the PDF.");
     } finally {

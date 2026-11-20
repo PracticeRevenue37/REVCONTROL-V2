@@ -7,6 +7,17 @@
 begin;
 set local search_path = public, extensions;
 
+-- Appeals' reviewed staff-only migration must not leave RLS-bypassing table privileges.
+DO $$ DECLARE t text; r text; BEGIN
+ FOREACH t IN ARRAY ARRAY['appeals','appeal_status_events'] LOOP
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','sandbox_exec'] LOOP
+   IF has_table_privilege(r,'public.'||t,'TRUNCATE,TRIGGER,REFERENCES') THEN
+    RAISE EXCEPTION 'APPEALS_UNSAFE_TABLE_PRIVILEGE';
+   END IF;
+  END LOOP;
+ END LOOP;
+END $$;
+
 -- Monthly dispatch and activity history are worker-only; activity RPC is authenticated-only.
 DO $$ DECLARE r text; t text; f regprocedure; BEGIN
  FOREACH t IN ARRAY ARRAY['monitoring_dispatch_months','security_session_activity'] LOOP
@@ -280,7 +291,7 @@ insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','me
 -- The generic seed makes owner_A the member on the synthetic group membership row, so owner_A must see it.
 delete from iso_hidden where persona = 'owner_A' and tbl = 'enterprise_memberships';
 insert into iso_hidden select p, t, 'staff-only or published-only for practices' from unnest(array['owner_A','member_A']) p,
- unnest(array['exclusion_checks','qa_reviews','qa_review_sessions','contract_line_calculations','monthly_metrics','npi_lookups']) t;
+ unnest(array['appeals','appeal_status_events','exclusion_checks','qa_reviews','qa_review_sessions','contract_line_calculations','monthly_metrics','npi_lookups']) t;
 insert into iso_hidden values ('member_A','connections','owner or admin only'), ('coder_assigned','connections','owner or admin only'),
  ('member_A','sync_runs','owner or admin only'), ('coder_assigned','sync_runs','owner or admin only'),
  ('coder_assigned','qa_review_sessions','another coder''s session'), ('coder_assigned','support_tickets','help desk is support staff only'),
