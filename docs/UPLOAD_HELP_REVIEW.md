@@ -39,8 +39,8 @@ Compare the columns and date filters against synthetic exports only. Confirm whe
 
 ## Verification
 
-- 4 focused tests passed, 0 failed: matching report alternatives, 12/6-month values, current A/R and optional denial status, all vendor/report combinations. Full suite not run.
-- Synthetic intercepted portal checks: 9 system/width combinations (three vendors × 390/1024/1440), no horizontal overflow or runtime errors; 3 connection-dialog openings without submitting a request.
+- 4 focused tests passed, 0 failed: matching report alternatives, 12/6-month values, current A/R and optional denial status, all vendor/report combinations. Full offline suite: 1,229 passed, 19 skipped, 0 failed.
+- In the synthetic Upload Center preview, all 12 sections displayed the draft label and opened and closed by keyboard at 390, 1024 and 1440 px in Light, Dark and System (both light and dark device settings). Each section's connection dialog opened and canceled without sending a request. No horizontal overflow or runtime errors were observed.
 - Screenshots show the REVLENS upload checklist and draft articles, not the vendors' private applications. Mobile and desktop fixtures contain no patient rows.
 - Current real-upload switch read-only check: OFF. Database writes, real uploads, emails, AI calls and publication: none.
-- Files: `src/data/uploadHelp.ts`, `src/components/upload/{DraftExportHelp.tsx,UploadCenter.tsx,AGENTS.md}`, `tests/upload-help.test.ts`, this review and `roadmap.md`. No tables, SQL or secrets added.
+- Files updated on 20 November: `src/data/uploadHelp.ts`, `src/components/upload/DraftExportHelp.tsx` and this review. No tables, SQL or secrets added.
