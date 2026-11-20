@@ -4,10 +4,10 @@ import { LinkButton } from "@/components/ui";
 import { usd } from "@/lib/format";
 
 const SPLIT: [string, number, string][] = [
-  ["Denials", 40, "bg-accent-600"],
-  ["Coding", 25, "bg-accent-500"],
-  ["Underpayments", 20, "bg-brand-500"],
-  ["Aged A/R", 15, "bg-brand-800"],
+  ["Denials", 40, "leak-denials"],
+  ["Coding", 25, "leak-coding"],
+  ["Underpayments", 20, "leak-underpayments"],
+  ["Aged A/R", 15, "leak-ar"],
 ];
 
 /** Illustrative only: 6–9% of annual billed charges, split by industry benchmarks. */
@@ -28,7 +28,7 @@ export function LeakCalculator() {
         ? "Charges look high for this many providers. Check the provider count."
         : null;
   return (
-    <div className="rounded-xl border border-line bg-white p-5 shadow-lg sm:p-6">
+    <div className="leak-calculator rounded-xl p-5 sm:p-6">
       <h2 className="text-xl sm:text-2xl">Revenue leak calculator</h2>
       <div className="mt-4 space-y-4">
         <label className="block">
@@ -41,7 +41,7 @@ export function LeakCalculator() {
             max={20}
             value={providers}
             onChange={(e) => setProviders(Number(e.target.value))}
-            className="h-11 w-full accent-brand-700"
+            className="leak-slider h-11 w-full"
           />
         </label>
         <label className="block">
@@ -57,7 +57,7 @@ export function LeakCalculator() {
             onChange={(e) => setMonthly(Math.round(Number(e.target.value)) || 0)}
           />
           {outOfRange && (
-            <span className="mt-1 block text-sm text-ink-muted">
+            <span className="leak-note mt-1 block text-sm">
               Enter an amount between $1,000 and $10,000,000 per month.
             </span>
           )}
@@ -75,9 +75,9 @@ export function LeakCalculator() {
           </select>
         </label>
       </div>
-      <div className="mt-5 rounded-lg bg-accent-50 p-4">
-        <div className="text-sm font-medium text-accent-700">Estimated revenue lost per year</div>
-        <div className="tabular font-serif text-3xl font-bold text-accent-700 sm:text-4xl">
+      <div className="leak-result mt-5 rounded-lg p-4">
+        <div className="text-sm font-medium">Estimated revenue lost per year</div>
+        <div className="leak-estimate tabular font-sans font-bold">
           {usd(low)} – {usd(high)}
         </div>
         <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>
@@ -85,7 +85,7 @@ export function LeakCalculator() {
             <span key={l} className={c} style={{ width: `${w}%` }} />
           ))}
         </div>
-        <ul className="mt-2 grid gap-x-3 gap-y-1 text-sm text-ink sm:grid-cols-2">
+        <ul className="leak-breakdown mt-3 grid gap-x-4 gap-y-2 text-sm">
           {SPLIT.map(([l, w, c]) => (
             <li key={l} className="flex min-w-0 items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -97,11 +97,11 @@ export function LeakCalculator() {
           ))}
         </ul>
       </div>
-      <p className="mt-3 text-sm text-ink-muted">
+      <p className="leak-note mt-3 text-sm">
         {specialty}: {Math.round(rLow * 100)}–{Math.round(rHigh * 100)}% of annual billed charges.
         {providerHint ? ` ${providerHint}` : ""}
       </p>
-      <p className="mt-1 text-sm text-ink-muted">
+      <p className="leak-note mt-1 text-sm">
         Illustrative range from industry benchmarks. Your free audit uses your real data.
       </p>
       <LinkButton to="/free-audit" className="risk-cta mt-4 w-full px-6 py-3 text-base">

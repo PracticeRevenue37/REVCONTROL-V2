@@ -4847,6 +4847,72 @@ html[data-density="compact"] {
   border: 1px solid rgba(10, 10, 10, 0.2);
   color: var(--uh-ink);
 }
+.revlens-home .leak-calculator {
+  --leak-surface: var(--control-card);
+  --leak-field: var(--control-bg);
+  --leak-ink: var(--control-ink);
+  --leak-muted: var(--control-muted);
+  --leak-accent: var(--control-orange-ink);
+  --leak-tint: var(--control-orange-soft);
+  background: var(--leak-surface);
+  color: var(--leak-ink);
+  border: 1px solid var(--control-line);
+  box-shadow: none;
+}
+.revlens-home .leak-calculator h2,
+html.dark .revlens-home .uh-cream .leak-calculator h2,
+.revlens-home .leak-calculator .label {
+  color: var(--leak-ink) !important;
+}
+.revlens-home .leak-calculator .label { font-weight: 500; margin-bottom: 8px; }
+.public-shell .revlens-home .leak-calculator .input.input {
+  --ctl-bg: var(--leak-field);
+  --ctl-ink: var(--leak-ink);
+  --ctl-menu: var(--leak-field);
+  --ctl-accent: var(--leak-accent);
+  min-height: 48px;
+  width: 100%;
+  font-size: 16px !important;
+  border: 1px solid var(--control-line) !important;
+  border-radius: 8px !important;
+  background: var(--leak-field) !important;
+  color: var(--leak-ink) !important;
+  color-scheme: light;
+  box-shadow: none;
+}
+html.dark .revlens-home .leak-calculator .input { color-scheme: dark; }
+.revlens-home .leak-calculator .input:focus { box-shadow: none !important; }
+.revlens-home .leak-calculator :is(.input, .leak-slider):focus-visible {
+  outline: 2px solid var(--leak-accent) !important;
+  outline-offset: 3px;
+}
+.revlens-home .leak-slider { accent-color: var(--leak-accent); cursor: pointer; }
+.public-shell .revlens-home .leak-calculator .risk-cta.ui-primary {
+  background: var(--uh-ink);
+  color: var(--uh-white);
+}
+.public-shell .revlens-home .leak-calculator .risk-cta.ui-primary:hover {
+  background: var(--uh-charcoal);
+}
+.revlens-home .leak-result { background: var(--leak-tint); color: var(--leak-ink); }
+.revlens-home .leak-estimate {
+  color: var(--leak-accent);
+  font-size: 28px;
+  line-height: 1.25;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.revlens-home .leak-calculator .leak-note { color: var(--leak-muted); line-height: 1.5; }
+.revlens-home .leak-denials { background: var(--uh-accent); }
+.revlens-home .leak-coding { background: var(--uh-copper); }
+.revlens-home .leak-underpayments { background: var(--uh-ember); }
+.revlens-home .leak-ar { background: var(--leak-muted); }
+@media (min-width: 640px) {
+  .revlens-home .leak-estimate { font-size: 32px; }
+}
+@media (min-width: 1280px) {
+  .revlens-home .leak-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .uh-cream .ui-card,
 .uh-cream [class*="calc"] {
   color: initial;

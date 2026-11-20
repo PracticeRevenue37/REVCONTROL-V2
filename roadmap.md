@@ -1,9 +1,14 @@
 # Requested code-only changes
 
+## Landing-page polish brief — 20 November 15:22 UTC
+- [x] Read both uploaded briefs; second is byte-identical. New dark-only calculator and site-wide direction supersede this earlier calculator-only appearance; broader implementation remains pending, not completed in the calculator pass.
+- [ ] Apply shared visual tokens and public-page polish, fixing report CTA/timeline and adding factual Security section; preserve calculations, hero graphic, logo and access.
+- [ ] Verify public pages, controls, themes and responsive accessibility; no publication.
+
 ## Calculator design — 20 November 15:13 UTC
 - [x] Inspect reference, calculator, theme overrides and safety setting (real uploads OFF).
-- [ ] Approve calculator-only visual fix; preserve formula, inputs, labels and CTA.
-- [ ] Match website surfaces/typography, verify themes and responsive interactions, run offline tests; no publication.
+- [x] Calculator-only visual fix approved; formula, inputs, labels and CTA preserved.
+- [x] Match website surfaces/typography; nine calculator checks pass at 390/768/1024 in Light/Dark/System-light, including keyboard slider, input recalculation, validation, CTA and axe contrast. Desktop verification timed out; broader inspector unavailable. Offline suite 1,273 passed, 19 skipped; preview build OK. No publication.
 
 ## UI Pack 01 — 20 November 14:51 UTC
 - [x] Read house rules, project record, theme tokens, routes and existing effects; verify real uploads OFF.
