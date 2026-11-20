@@ -1,11 +1,14 @@
 import { supabase } from "./supabase";
 import { ensureStepUp } from "./security-client";
 
-export async function downloadServerReport(ids: {
-  report_id: string;
-  run_id: string;
-  version: number;
-}, onSnapshotUnavailable?: () => Promise<void>) {
+export async function downloadServerReport(
+  ids: {
+    report_id: string;
+    run_id: string;
+    version: number;
+  },
+  onSnapshotUnavailable?: () => Promise<void>,
+) {
   await ensureStepUp();
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Please sign in again.");
@@ -19,8 +22,14 @@ export async function downloadServerReport(ids: {
   });
   if (!response.ok) {
     const failure: unknown = await response.json().catch(() => null);
-    if (response.status === 503 && failure && typeof failure === "object" &&
-        "code" in failure && failure.code === "PDF_SNAPSHOT_UNAVAILABLE" && onSnapshotUnavailable) {
+    if (
+      response.status === 503 &&
+      failure &&
+      typeof failure === "object" &&
+      "code" in failure &&
+      failure.code === "PDF_SNAPSHOT_UNAVAILABLE" &&
+      onSnapshotUnavailable
+    ) {
       await onSnapshotUnavailable();
       return;
     }

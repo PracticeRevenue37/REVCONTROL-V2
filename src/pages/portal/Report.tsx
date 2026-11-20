@@ -82,14 +82,17 @@ export default function Report() {
     };
   }, [runId]);
   const history = useAsync(
-    () => runId && historyRequested && state.data?.historyEnabled && state.data.latest
-      ? rpc<ReportRow[]>("report_version_history", { p_run: runId })
-      : Promise.resolve([]),
+    () =>
+      runId && historyRequested && state.data?.historyEnabled && state.data.latest
+        ? rpc<ReportRow[]>("report_version_history", { p_run: runId })
+        : Promise.resolve([]),
     [runId, historyRequested, state.data?.historyEnabled, state.data?.latest?.id],
   );
   const latest = state.data?.latest;
   const versions = latest && history.data?.length ? history.data : latest ? [latest] : [];
-  const report = latest ? versions.find((x) => String(x.version) === selectedVersion) ?? latest : null;
+  const report = latest
+    ? (versions.find((x) => String(x.version) === selectedVersion) ?? latest)
+    : null;
   const historical = !!report && !!latest && report.version < latest.version;
   const [book, setBook] = useState(false);
   const openBooking = () => {
@@ -102,10 +105,11 @@ export default function Report() {
 
   useEffect(() => {
     if (!runId || !report || state.data?.run.id !== runId || state.loading || state.error) return;
-    if (visit.current?.runId !== runId) visit.current = {
-      runId,
-      log: reportVisit((p_report, p_visit) => rpc("log_report_view_once", { p_report, p_visit })),
-    };
+    if (visit.current?.runId !== runId)
+      visit.current = {
+        runId,
+        log: reportVisit((p_report, p_visit) => rpc("log_report_view_once", { p_report, p_visit })),
+      };
     void visit.current.log(report.id);
   }, [report?.id, state.data?.run.id, state.loading, state.error, runId]);
   // Tier 2: after the last QA decision the report is published automatically
@@ -208,10 +212,12 @@ export default function Report() {
                 else if (history.error) void history.reload();
               }}
             />
-            {history.error && <p role="status" className="text-sm text-ink-muted">Could not load previous versions. Open the list to try again.</p>}
-            {report?.change_note && (
-              <p className="text-sm text-ink-muted">{report.change_note}</p>
+            {history.error && (
+              <p role="status" className="text-sm text-ink-muted">
+                Could not load previous versions. Open the list to try again.
+              </p>
             )}
+            {report?.change_note && <p className="text-sm text-ink-muted">{report.change_note}</p>}
             {historical && (
               <Alert kind="info">
                 Previous published version. Exports and current action lists are available from the
@@ -399,7 +405,9 @@ function FieldVersion({
         id="report-version"
         value={selected}
         onChange={(e) => onChange(e.target.value)}
-        onOpenChange={(open) => { if (open) onOpen(); }}
+        onOpenChange={(open) => {
+          if (open) onOpen();
+        }}
         options={versions.map((v) => [
           String(v.version),
           versionLabel(v.version, v.findings_updated ?? null),
