@@ -16,15 +16,79 @@ def part(value):
     return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
 
+async def check_sidebar(page, sidebar, role, width, theme):
+    pill = "rgb(42, 42, 42)" if theme == "dark" else "rgb(255, 255, 255)"
+    box = await sidebar.bounding_box()
+    assert box and box["x"] == 16 and box["y"] == 0
+    assert box["height"] == await page.evaluate("innerHeight")
+    for selector in (".workspace-main-panel", ".workspace-shortcuts-panel"):
+        panel = sidebar.locator(selector)
+        if await panel.is_visible():
+            assert await panel.evaluate("e => getComputedStyle(e).padding") == "8px"
+    assert await sidebar.locator(".workspace-shortcuts-label").evaluate("e => e.parentElement.classList.contains('workspace-shortcuts-panel')") if await sidebar.locator(".workspace-shortcuts-label").count() else True
+    inactive = sidebar.locator('.workspace-main-panel a[data-active="false"]').first
+    await inactive.hover()
+    await page.wait_for_timeout(350)
+    assert await page.get_by_role("tooltip").count() == 0
+    assert await inactive.locator(".workspace-nav-label").evaluate("e => getComputedStyle(e).color") == "rgb(241, 90, 36)"
+    assert await inactive.evaluate("e => getComputedStyle(e).backgroundColor") == pill
+    assert await inactive.evaluate("e => getComputedStyle(e).textDecorationLine") == "none"
+    if role == "admin" and width == 1440 and theme in ("light", "dark"):
+        await sidebar.screenshot(path=str(OUTPUT / f"{theme}-hover.png"))
+    toggle = sidebar.get_by_role("button", name="Collapse sidebar", exact=True)
+    await toggle.click()
+    assert await sidebar.get_by_role("button", name="Expand sidebar", exact=True).evaluate("e => getComputedStyle(e).outlineStyle") == "none"
+    await page.wait_for_timeout(250)
+    icon_colour = await inactive.locator(".workspace-nav-icon").evaluate("e => getComputedStyle(e).color")
+    await inactive.hover()
+    await page.get_by_role("tooltip").wait_for()
+    assert await inactive.locator(".workspace-nav-icon").evaluate("e => getComputedStyle(e).backgroundColor") == pill
+    assert await inactive.locator(".workspace-nav-icon").evaluate("e => getComputedStyle(e).color") == icon_colour
+    tooltip = page.locator(".workspace-sidebar-tooltip[data-state='delayed-open'], .workspace-sidebar-tooltip[data-state='instant-open']").first
+    values = await tooltip.evaluate("e => { const s=getComputedStyle(e); return [s.backgroundColor,s.color,s.borderRadius,s.borderWidth,s.fontSize] }")
+    assert values == (["rgb(255, 255, 255)", "rgb(17, 17, 17)"] if theme == "dark" else ["rgb(17, 17, 17)", "rgb(255, 255, 255)"]) + ["6px", "0px", "12px"], values
+    if role == "admin" and width == 1440 and theme in ("light", "dark"):
+        await page.screenshot(path=str(OUTPUT / f"{theme}-tooltip.png"))
+    await page.mouse.move(600, 10)
+    await page.keyboard.press("Tab")
+    focused = page.locator(":focus-visible")
+    assert await focused.count() == 1
+    assert await focused.evaluate("e => getComputedStyle(e).outlineColor") == "rgb(241, 90, 36)"
+    assert await focused.evaluate("e => getComputedStyle(e).outlineWidth") == "2px"
+    await sidebar.get_by_role("button", name="Expand sidebar", exact=True).click()
+    await page.wait_for_timeout(250)
+    # Synthetic page/list height exercises both scroll boundaries without hosted records.
+    await page.locator(".workspace-main").evaluate("e => e.style.minHeight = '4000px'")
+    await page.mouse.move(width - 80, 500)
+    await page.mouse.wheel(0, 900)
+    await page.wait_for_timeout(250)
+    assert await page.evaluate("scrollY") > 0
+    assert await sidebar.bounding_box() == box
+    for selector in (".workspace-sidebar-logo", ".workspace-sidebar-toggle", ".workspace-sidebar-signout"):
+        rect = await sidebar.locator(selector).bounding_box()
+        assert rect and rect["y"] >= 0 and rect["y"] + rect["height"] <= box["height"]
+    if role == "admin" and width == 1440 and theme in ("light", "dark"):
+        await page.screenshot(path=str(OUTPUT / f"{theme}-scrolled.png"))
+    panel = sidebar.locator(".workspace-main-panel")
+    assert await panel.evaluate("e => getComputedStyle(e).scrollbarWidth") == "none"
+    await panel.evaluate("e => {const n=e.querySelector('nav');const copy=n.cloneNode(true); for(let i=0;i<8;i++) n.append(copy.cloneNode(true));e.scrollTop=e.scrollHeight;}")
+    last = await panel.locator("a").last.bounding_box()
+    panel_box = await panel.bounding_box()
+    signout = await sidebar.locator(".workspace-sidebar-signout").bounding_box()
+    assert last and panel_box and signout and last["y"] >= panel_box["y"] and last["y"] + last["height"] <= panel_box["y"] + panel_box["height"] and last["y"] + last["height"] < signout["y"], (last, panel_box, signout)
+    await page.reload()
+    await page.locator('.workspace-shell[data-sidebar-expanded="true"]').wait_for()
+
+
 async def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         for role in ("admin", "sales", "coder", "practice_owner", "practice_member"):
             area = "Practice" if role.startswith("practice_") else "Staff"
-            for width in (390, 1024, 1440):
+            for width, height in ((390, 1800), (1024, 1800), (1440, 1800), (2060, 1138), (1318, 728), (824, 455)):
                 for theme in ("light", "dark", "system"):
-                    context = await browser.new_context(viewport={"width": width, "height": 1800})
+                    context = await browser.new_context(viewport={"width": width, "height": height})
                     page = await context.new_page()
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -72,6 +136,7 @@ async def main():
                         await sidebar.get_by_role("button", name="Expand sidebar", exact=True).click()
                         await page.wait_for_timeout(250)
                         assert await page.locator(".workspace-shell").get_attribute("data-sidebar-expanded") == "true"
+                        await check_sidebar(page, sidebar, role, width, theme)
                         await sidebar.get_by_role("navigation", name=area + " navigation", exact=True).get_by_role("link").first.focus()
                         await sidebar.screenshot(path=str(OUTPUT / f"{role}-{width}-{theme}-expanded.png"))
                         inactive = sidebar.get_by_role("navigation", name=area + " navigation", exact=True).locator('a[data-active="false"]').first
@@ -101,7 +166,7 @@ async def main():
                         await menu.click()
                         navigation = dialog.get_by_role("navigation", name=area + " navigation", exact=True)
                     for link in await navigation.get_by_role("link").all():
-                        assert await link.get_attribute("title") == await link.get_attribute("aria-label")
+                        assert await link.get_attribute("title") is None
                     target = "Settings" if role in ("admin", "practice_owner", "practice_member") else "QA queue" if role == "coder" else "Organizations"
                     await navigation.get_by_role("link", name=target, exact=True).click()
                     await page.wait_for_timeout(300)

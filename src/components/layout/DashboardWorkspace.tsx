@@ -177,19 +177,19 @@ export function DashboardWorkspace({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  const navigation = (links: WorkspaceItem[], label: string) => (
+  const navigation = (links: WorkspaceItem[], label: string, showTooltips: boolean) => (
     <nav aria-label={label} className="workspace-navigation">
       {links.map((item) => (
-        <Tooltip key={item.to}>
+        <Tooltip key={item.to} {...(!showTooltips ? { open: false } : {})}>
           <TooltipTrigger asChild>
             <NavLink to={item.to} end={item.to === base} className="workspace-nav-link"
-              aria-label={item.label} title={item.label} data-tour={item.tour}
+              aria-label={item.label} data-tour={item.tour}
               data-active={active?.to === item.to} onClick={() => { if (drawer) closeDrawer(); }}>
               <span className="workspace-nav-icon"><item.icon size={18} strokeWidth={1.75} /></span>
               <span className="workspace-nav-label">{item.label}</span>
             </NavLink>
           </TooltipTrigger>
-          <TooltipContent side="right">{item.label}</TooltipContent>
+          {showTooltips && <TooltipContent side="right" className="workspace-sidebar-tooltip">{item.label}</TooltipContent>}
         </Tooltip>
       ))}
     </nav>
@@ -204,11 +204,13 @@ export function DashboardWorkspace({
         aria-expanded={mobile || expanded} onClick={mobile ? closeDrawer : toggleSidebar}><Menu size={18} /></Button>
       <div className="workspace-main-panel">
         <p className="workspace-pages-label">PAGES</p>
-        {navigation(items, `${area === "practice" ? "Practice" : "Staff"} navigation`)}
+        {navigation(items, `${area === "practice" ? "Practice" : "Staff"} navigation`, !mobile && !expanded)}
       </div>
       {shortcuts.length > 0 && <div className="workspace-shortcuts">
-        <p className="workspace-shortcuts-label">SHORTCUTS</p>
-        <div className="workspace-shortcuts-panel">{navigation(shortcuts, "Shortcuts")}</div>
+        <div className="workspace-shortcuts-panel">
+          <p className="workspace-shortcuts-label">SHORTCUTS</p>
+          {navigation(shortcuts, "Shortcuts", false)}
+        </div>
       </div>}
       {area === "staff" && ctx?.role === "coder" ? <a className="workspace-support-fallback" href={`mailto:${SUPPORT_EMAIL}`} title="Email support"><HelpCircle size={18} /><span>Help & support</span></a>
         : !hasHelp && help !== profile && <Link className="workspace-support-fallback" to={help} title="Help & support"><HelpCircle size={18} /><span>Help & support</span></Link>}

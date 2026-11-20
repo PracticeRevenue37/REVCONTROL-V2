@@ -1902,30 +1902,33 @@ html.dark .pipe-warn {
     grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
     grid-template-rows: 1fr;
     gap: 24px;
-    padding: 20px 24px;
+    padding: 20px 24px 20px 16px;
     padding-top: calc(var(--workspace-bar-h) + 16px);
     transition: grid-template-columns 200ms ease;
   }
   .workspace-shell[data-sidebar-expanded="true"] { --workspace-sidebar-width: 220px; }
-  .workspace-shell > .workspace-header { left: calc(var(--workspace-sidebar-width) + 48px); transition: left 200ms ease; }
+  .workspace-shell > .workspace-header { left: calc(var(--workspace-sidebar-width) + 40px); transition: left 200ms ease; }
   .workspace-shell > .workspace-header .workspace-brand { display: none; }
   .workspace-shell > .workspace-header .workspace-header-actions { margin-left: auto; }
   .workspace-shell > .workspace-sidebar {
     display: block;
     width: var(--workspace-sidebar-width);
-    height: calc(100dvh - 40px);
-    position: sticky;
-    top: 20px;
-    margin-top: calc(-1 * var(--workspace-bar-h) - 16px);
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 16px;
+    padding-block: 20px;
+    margin: 0;
     align-self: start;
     z-index: 46;
     transition: width 200ms ease;
   }
+  .workspace-shell > .workspace-content { grid-column: 2; }
   .workspace-sidebar-nav {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: min(16px, 2vh);
     height: 100%;
     min-height: 0;
     color: var(--portal-nav-ink);
@@ -1942,7 +1945,7 @@ html.dark .pipe-warn {
   .workspace-main-panel, .workspace-shortcuts-panel {
     background: var(--portal-nav-panel); border-radius: 28px; padding: 8px;
   }
-  .workspace-main-panel { min-height: 80px; flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .workspace-main-panel { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
   .workspace-main-panel::-webkit-scrollbar { display: none; }
   .workspace-sidebar-nav .workspace-navigation { display: flex; flex-direction: column; gap: 8px; margin: 0; }
   :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link {
@@ -1968,16 +1971,29 @@ html.dark .pipe-warn {
     background: var(--portal-nav-pill); color: var(--portal-nav-ink); font-weight: 700; box-shadow: none;
   }
   :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link:hover {
-    background: var(--portal-nav-pill); color: var(--control-orange-ink);
+    background: var(--portal-nav-pill); color: var(--portal-nav-hover);
   }
-  .workspace-sidebar-nav .workspace-nav-link[data-active="true"]:hover .workspace-nav-label { color: var(--portal-nav-ink); }
-  .workspace-sidebar-nav :is(a, button):focus-visible { outline: 2px solid var(--control-orange-ink); outline-offset: 3px; }
+  :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link:hover {
+    text-decoration: none;
+  }
+  .workspace-sidebar-nav[data-expanded="false"] .workspace-nav-link:hover .workspace-nav-icon {
+    background: var(--portal-nav-pill);
+  }
+  :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav :is(a, button):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+  :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav :is(a, button):focus-visible { outline: 2px solid var(--portal-nav-hover); outline-offset: 2px; box-shadow: none; }
+  .workspace-sidebar-tooltip {
+    background: var(--portal-nav-tooltip);
+    color: var(--portal-nav-tooltip-ink);
+    border: 0;
+    border-radius: 6px;
+    font-size: 12px;
+  }
   .workspace-shortcuts { flex-shrink: 0; display: none; }
   .workspace-pages-label, .workspace-shortcuts-label { display: none; margin: 0 8px 8px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0; color: var(--portal-nav-label); }
   .workspace-sidebar-nav[data-expanded="true"] :is(.workspace-shortcuts, .workspace-pages-label, .workspace-shortcuts-label) { display: block; }
   .workspace-sidebar-nav .workspace-sidebar-signout.ui-control,
   .workspace-support-fallback { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; min-height: 44px; border-radius: 999px; color: var(--portal-nav-label); font-size: 14px; font-weight: 500; flex-shrink: 0; }
-  .workspace-sidebar-signout:hover { background: var(--portal-nav-pill); color: var(--control-orange-ink); }
+  .workspace-sidebar-signout:hover { background: var(--portal-nav-pill); color: var(--portal-nav-hover); }
   .workspace-sidebar-signout > span, .workspace-support-fallback > span { display: none; }
   .workspace-sidebar-nav[data-expanded="true"] :is(.workspace-sidebar-signout, .workspace-support-fallback) > span { display: block; }
   .workspace-sidebar-nav[data-expanded="true"] :is(.workspace-sidebar-signout, .workspace-support-fallback) { justify-content: flex-start; padding-left: 18px; }
@@ -1994,7 +2010,7 @@ html.dark .pipe-warn {
   .workspace-drawer .workspace-sidebar-nav .workspace-nav-link[data-active="true"] { color: var(--portal-nav-ink); }
   :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link > .workspace-nav-label { color: var(--portal-nav-label); }
   :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link[data-active="true"] > .workspace-nav-label { color: var(--portal-nav-ink); }
-  :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link:not([data-active="true"]):hover > .workspace-nav-label { color: var(--control-orange-ink); }
+  :is(html, html.dark) :is(.workspace-sidebar, .workspace-drawer) .workspace-sidebar-nav .workspace-nav-link:hover > .workspace-nav-label { color: var(--portal-nav-hover); }
   :is(html, html.dark) .workspace-sidebar .workspace-sidebar-nav .workspace-nav-link:not([aria-current="page"]):hover { background: var(--portal-nav-pill); }
   .workspace-sidebar .workspace-sidebar-nav .workspace-nav-link::before { content: none; }
   .workspace-sidebar .workspace-sidebar-nav .workspace-nav-link:hover svg { transform: none; }
@@ -2006,7 +2022,7 @@ html.dark .pipe-warn {
     .workspace-shell > .workspace-sidebar { display: none; }
     .workspace-shell > .workspace-header { left: 0; }
     .workspace-shell > .workspace-header .workspace-brand { display: flex; }
-    .workspace-content { grid-column: 1; }
+    .workspace-shell > .workspace-content { grid-column: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .workspace-shell, .workspace-shell > .workspace-header, .workspace-shell > .workspace-sidebar, .ui-modal:has(.workspace-drawer) { transition: none; animation: none; }

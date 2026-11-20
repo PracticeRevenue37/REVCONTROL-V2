@@ -51,6 +51,9 @@ html[data-partner-brand] .practice-shell {
   --portal-nav-pill: #ffffff;
   --portal-nav-label: #6b6b6b;
   --portal-nav-ink: #111111;
+  --portal-nav-hover: #f15a24;
+  --portal-nav-tooltip: #111111;
+  --portal-nav-tooltip-ink: #ffffff;
   --landing-surface: oklch(1 0 0);
   --landing-soft: oklch(0.975 0.012 60);
   --landing-tint: oklch(0.93 0.035 55);
@@ -80,6 +83,8 @@ html.dark {
   --portal-nav-pill: #2a2a2a;
   --portal-nav-label: #a0a0a0;
   --portal-nav-ink: #ffffff;
+  --portal-nav-tooltip: #ffffff;
+  --portal-nav-tooltip-ink: #111111;
   --landing-surface: oklch(0.22 0.012 60);
   --landing-soft: oklch(0.25 0.012 60);
   --landing-tint: oklch(0.27 0.04 45);
