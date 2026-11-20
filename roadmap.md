@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## UI Pack 01 — 20 November 14:51 UTC
+- [x] Read house rules, project record, theme tokens, routes and existing effects; verify real uploads OFF.
+- [ ] Approve scoped effects plan; no application changes before go.
+- [ ] Audit eligible public sections in the browser, implement only fitting calm effects, and verify themes, motion, keyboard and responsive layouts; never publish.
+
 ## Follow-up — 20 November 14:11 UTC
 - [x] Apply approved Appeals access SQL and inspect grants/policies; post-publish account tests remain user acceptance.
 - [x] Propose non-deleting Summit ledger supersession with status/event preservation, SQL/undo and read-only totals; application and history UI await separate go.
