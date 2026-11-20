@@ -1,0 +1,1 @@
+- Public Reveal uses progressive enhancement only for initially below-viewport content, with scoped CSS, one-shot observation and OS/account reduced-motion support. Why: preserve SSR visibility, initial paint, print and existing homepage motion.

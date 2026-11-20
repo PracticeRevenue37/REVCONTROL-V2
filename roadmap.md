@@ -2,8 +2,8 @@
 
 ## UI Pack 01 — 20 November 14:51 UTC
 - [x] Read house rules, project record, theme tokens, routes and existing effects; verify real uploads OFF.
-- [ ] Approve scoped effects plan; no application changes before go.
-- [ ] Audit eligible public sections in the browser, implement only fitting calm effects, and verify themes, motion, keyboard and responsive layouts; never publish.
+- [x] Scoped effects plan approved; homepage, portals, reports and shared controls unchanged.
+- [x] Browser-audited eligible sections; Security below-viewport cards and Free audit Questions heading use calm E17. Pricing skipped because its group starts above the fold. Thirty width/theme/page axe checks pass, OS/account reduced motion, print, keyboard Tab and synthetic form entry pass; 1,273 offline passes, 19 skips, zero failures; preview build OK. No SQL, email or publication. See docs/reviews/2026-11-20-ui-pack-01/RESULT.md.
 
 ## Follow-up — 20 November 14:11 UTC
 - [x] Apply approved Appeals access SQL and inspect grants/policies; post-publish account tests remain user acceptance.

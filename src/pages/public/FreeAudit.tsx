@@ -1,5 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
 import { SignupForm } from "./SignupForm";
+import { Reveal } from "@/components/effects/reveal";
 
 const FAQ: [string, string][] = [
   [
@@ -54,7 +55,9 @@ export default function FreeAudit() {
         </div>
       </div>
       <div className="mx-auto max-w-4xl px-4 pb-16">
-        <h2 className="text-2xl">Questions</h2>
+        <Reveal>
+          <h2 className="text-2xl">Questions</h2>
+        </Reveal>
         <dl className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
           {FAQ.map(([q, a]) => (
             <div key={q} className="p-5">

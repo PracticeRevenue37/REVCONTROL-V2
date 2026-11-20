@@ -1,5 +1,6 @@
 import { FileLock2, KeyRound, ScrollText, ShieldCheck, Trash2, Bot } from "lucide-react";
 import { LinkButton } from "@/components/ui";
+import { Reveal } from "@/components/effects/reveal";
 
 const ITEMS: [typeof ShieldCheck, string, string][] = [
   [
@@ -43,13 +44,13 @@ export default function Security() {
       </p>
       <div className="mt-8 space-y-6">
         {ITEMS.map(([Icon, t, d]) => (
-          <div key={t} className="flex gap-4 rounded-lg border border-slate-200 p-5">
+          <Reveal key={t} className="flex gap-4 rounded-lg border border-slate-200 p-5">
             <Icon className="h-7 w-7 flex-none text-brand-700" />
             <div>
               <h2 className="text-lg">{t}</h2>
               <p className="mt-1 text-sm text-slate-600">{d}</p>
             </div>
-          </div>
+          </Reveal>
         ))}
       </div>
       <div className="mt-10">
