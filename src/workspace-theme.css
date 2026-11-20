@@ -1839,16 +1839,16 @@ html.dark .pipe-warn {
   outline-offset: 4px;
 }
 .workspace-logo-workspace > .revcontrol-logo {
-  height: 28px;
+  height: 24px;
   width: auto;
 }
 .workspace-logo-drawer > .revcontrol-logo {
-  height: 24px;
+  height: 20px;
   width: auto;
 }
 @media (max-width: 767px) {
   .workspace-logo-workspace > .revcontrol-logo {
-    height: 24px;
+    height: 22px;
   }
 }
 .workspace-drawer-actions {
