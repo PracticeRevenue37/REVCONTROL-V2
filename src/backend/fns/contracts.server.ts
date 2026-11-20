@@ -27,7 +27,7 @@ export async function parseContractCsv(bytes: Uint8Array) {
 export async function handleContracts(request: Request) {
   const auth = await authenticatedSecurity(request);
   if (!auth) return reply({ error: "Please sign in again." }, 401);
-  if (!["practice_owner", "practice_member", "admin", "coder"].includes(auth.ctx.role ?? ""))
+  if (!["practice_owner", "practice_member", "admin"].includes(auth.ctx.role ?? ""))
     return reply({ error: "Not allowed." }, 403);
   const raw = await request.json().catch(() => null);
   const parsed = z
@@ -55,7 +55,7 @@ export async function handleContracts(request: Request) {
     return reply({ error: "Please try again later." }, 429);
   try {
     if (b.action === "parse") {
-      if (!["practice_owner", "admin", "coder"].includes(auth.ctx.role ?? ""))
+      if (!["practice_owner", "admin"].includes(auth.ctx.role ?? ""))
         return reply({ error: "Not allowed." }, 403);
       return reply({ rates: await parseContractCsv(new TextEncoder().encode(b.csv ?? "")) });
     }

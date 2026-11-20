@@ -114,6 +114,15 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
     return null;
   const auth = await authenticatedSecurity(request);
   if (!auth) return safeSecurityError(401);
+  if (auth.ctx.role === "coder") {
+    if (["contracts", "connectors", "crm-sync", "enterprise", "get-download-url", "manage-users", "tier2"].includes(name))
+      return safeSecurityError(403);
+    if (name === "audit-action" || name === "chart-review") {
+      const body = await request.clone().json().catch(() => null);
+      if (body?.action !== (name === "audit-action" ? "tier2_publish" : "get_note"))
+        return safeSecurityError(403);
+    }
+  }
   if (name === "run-audit" || name === "audit-worker") return safeSecurityError(403);
   // Plan-gated services: checked against the admin feature grid (staff always pass inside plan_allows).
   const feature = (

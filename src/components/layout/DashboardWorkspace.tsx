@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "@/lib/router-compat";
 import { useAuth } from "@/lib/auth";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import { Button, Modal } from "@/components/ui";
 import {
   DropdownMenu,
@@ -248,7 +249,13 @@ export function DashboardWorkspace({
               </div>
               <ThemeToggle />
               {navigation()}
-              {!hasHelp && help !== profile && (
+              {area === "staff" && ctx?.role === "coder" ? (
+                <div className="workspace-drawer-actions">
+                  <a href={`mailto:${SUPPORT_EMAIL}`} title="Email support" onClick={() => setDrawer(false)}>
+                    <HelpCircle size={19} /> Help & support
+                  </a>
+                </div>
+              ) : !hasHelp && help !== profile && (
                 <div className="workspace-drawer-actions">
                   <Link to={help} title="Help & support" onClick={() => setDrawer(false)}>
                     <HelpCircle size={19} /> Help & support

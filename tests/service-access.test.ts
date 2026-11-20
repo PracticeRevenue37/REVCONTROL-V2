@@ -4,6 +4,7 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { getUser: f.getUser, getClaims: f.claims }, rpc: f.rpc }),
 }));
 const { sensitiveServiceGuard } = await import("../src/backend/fns/_shared/security.server");
+const { runFunction } = await import("../src/backend/fns/registry.server");
 const services = [
   "claim-scrubber",
   "get-download-url",
@@ -59,6 +60,39 @@ describe("every private registered service requires a verified session", () => {
   }
 });
 describe("service roles", () => {
+  it.each(["list", "detail"])("Organizations %s denies a coder before reading data", async (action) => {
+    role = "coder";
+    const request = new Request(req("synthetic"), { method: "POST", body: JSON.stringify({ action, role: "admin" }) });
+    expect((await runFunction("organizations", request)).status).toBe(403);
+    expect(f.rpc).not.toHaveBeenCalledWith("admin_org_list", expect.anything());
+    expect(f.rpc).not.toHaveBeenCalledWith("admin_org_detail", expect.anything());
+  });
+  it.each(["sales", "admin"])("lets %s use the existing Organizations list and detail reads", async (staffRole) => {
+    role = staffRole;
+    const orgId = "11111111-1111-4111-8111-111111111111";
+    const post = (body: object) => new Request(req("synthetic"), { method: "POST", body: JSON.stringify(body) });
+    expect((await runFunction("organizations", post({ action: "list", search: "test" }))).status).toBe(200);
+    expect(f.rpc).toHaveBeenCalledWith("admin_org_list", { p_search: "test", p_status: null });
+    expect((await runFunction("organizations", post({ action: "detail", orgId }))).status).toBe(200);
+    expect(f.rpc).toHaveBeenCalledWith("admin_org_detail", { p_org: orgId });
+  });
+  it.each(["contracts", "connectors", "crm-sync", "enterprise", "get-download-url", "manage-users", "tier2"])(
+    "%s refuses coder requests",
+    async (service) => {
+      role = "coder";
+      expect((await runFunction(service, req("synthetic"))).status).toBe(403);
+    },
+  );
+  it.each([
+    ["audit-action", "rerun_engine", 403], ["audit-action", "republish", 403],
+    ["audit-action", "tier2_publish", null], ["chart-review", "review", 403],
+    ["chart-review", "get_note", null], ["appeals", "download", null],
+    ["claim-scrubber", "export", null],
+  ])("applies coder access for %s / %s", async (service, action, status) => {
+    role = "coder";
+    const request = new Request(req("synthetic"), { method: "POST", body: JSON.stringify({ action }) });
+    expect((await sensitiveServiceGuard(service, request))?.status ?? null).toBe(status);
+  });
   for (const name of ["email-test", "daily-jobs", "refresh-reference", "send-email"]) {
     it(`${name}: denies practice user`, async () => {
       expect((await sensitiveServiceGuard(name, req("synthetic")))?.status).toBe(403);

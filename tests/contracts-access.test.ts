@@ -15,11 +15,11 @@ it("denies anonymous contract actions", async () => {
   f.auth.mockResolvedValue(null);
   expect((await handleContracts(req())).status).toBe(401);
 });
-it("denies sales", async () => {
-  f.auth.mockResolvedValue({ ctx: { role: "sales" } });
+it.each(["sales", "coder"])("denies %s", async (role) => {
+  f.auth.mockResolvedValue({ ctx: { role } });
   expect((await handleContracts(req())).status).toBe(403);
 });
-for (const role of ["practice_owner", "practice_member", "coder", "admin"])
+for (const role of ["practice_owner", "practice_member", "admin"])
   it(`${role} cannot bypass tenant authorization`, async () => {
     f.auth.mockResolvedValue({
       ctx: { role },

@@ -88,6 +88,7 @@ export function Select({
   value,
   defaultValue,
   onChange,
+  onOpenChange,
   className = "",
   disabled,
   id,
@@ -97,6 +98,7 @@ export function Select({
 }: SelectHTMLAttributes<HTMLSelectElement> & {
   options: (string | [string, string])[];
   placeholder?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const toKey = (v: unknown) => (v === "" || v == null ? ALL : String(v));
   const items = options.map((o) => (Array.isArray(o) ? o : [o, o]) as [string, string]);
@@ -112,6 +114,7 @@ export function Select({
       value={value !== undefined ? toKey(value) : undefined}
       defaultValue={defaultValue !== undefined ? toKey(defaultValue) : undefined}
       onValueChange={emit}
+      onOpenChange={onOpenChange}
       disabled={disabled}
       name={name}
       required={required}

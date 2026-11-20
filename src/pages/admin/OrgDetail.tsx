@@ -99,7 +99,7 @@ export default function OrgDetail() {
   const { orgId } = useParams();
   const { ctx } = useAuth();
   const admin = ctx?.role === "admin";
-  const d = useAsync(() => rpc<Detail>("admin_org_detail", { p_org: orgId }), [orgId]);
+  const d = useAsync(() => invoke<Detail>("organizations", { action: "detail", orgId }), [orgId]);
   const staff = useAsync(
     () => (admin ? rpc<Staff[]>("admin_list_users") : Promise.resolve([] as Staff[])),
     [admin],

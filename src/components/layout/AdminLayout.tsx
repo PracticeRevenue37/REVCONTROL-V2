@@ -24,19 +24,20 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth, type Role } from "@/lib/auth";
+import { CODER_WORK_PATHS } from "@/lib/auth-roles";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
 import { TourProvider } from "@/components/tour/TourProvider";
 
 const NAV: [string, string, typeof Gauge, Role[]][] = [
-  ["/admin", "Dashboard", Gauge, ["admin", "sales", "coder"]],
-  ["/admin/orgs", "Organizations", Building2, ["admin", "sales", "coder"]],
+  ["/admin", "Dashboard", Gauge, ["admin", "sales"]],
+  ["/admin/orgs", "Organizations", Building2, ["admin", "sales"]],
   ["/admin/support", "Support inbox", LifeBuoy, ["admin"]],
   ["/admin/recovery", "Recovery totals", HandCoins, ["admin", "sales"]],
-  ["/admin/qa", "QA queue", ClipboardCheck, ["admin", "coder"]],
-  ["/admin/appeals", "Appeals", Gavel, ["admin", "coder"]],
-  ["/admin/claims", "Claim scrubber", ListChecks, ["admin", "coder"]],
-  ["/admin/contracts", "Payer contracts", FileSignature, ["admin", "coder"]],
+  [CODER_WORK_PATHS[0], "QA queue", ClipboardCheck, ["admin", "coder"]],
+  [CODER_WORK_PATHS[1], "Appeals", Gavel, ["admin", "coder"]],
+  [CODER_WORK_PATHS[2], "Claim scrubber", ListChecks, ["admin", "coder"]],
+  ["/admin/contracts", "Payer contracts", FileSignature, ["admin"]],
   ["/admin/exclusions", "Review queue", UserX, ["admin"]],
   ["/admin/reference", "Reference data", Database, ["admin"]],
   ["/admin/connections", "Data connections", Plug, ["admin"]],

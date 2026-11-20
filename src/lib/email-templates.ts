@@ -31,7 +31,9 @@ export function layout(
   title: string,
   blocks: Block[],
   partner?: PartnerBrand | null,
+  teamOnly = false,
 ): { html: string; text: string } {
+  const accountNotice = "You received this email because you have an account on the REVLENS audit platform.";
   const brand = validatedBrand(partner),
     C = {
       ...COLORS,
@@ -63,7 +65,7 @@ export function layout(
   ${body}</td></tr>
 <tr><td style="background:${C.cream};padding:18px 28px;font-size:12px;line-height:1.6;color:${C.muted}">
   REVLENS by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
-  You received this email because you have an account on the REVLENS audit platform. For your privacy, this email never contains patient information.</td></tr>
+  ${teamOnly ? "" : `${accountNotice} `}For your privacy, this email never contains patient information.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     brand?.name ?? "REVLENS",
@@ -79,7 +81,7 @@ export function layout(
     "",
     "—",
     `REVLENS by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
-    "You received this email because you have an account on the REVLENS audit platform.",
+    ...(teamOnly ? [] : [accountNotice]),
   ]
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n");
@@ -129,9 +131,10 @@ export function renderEmail(
   }
   const u = (p: string) => `${base}${p}`;
   const practice = d.practice ?? "your practice";
+  const teamOnly = template === "call_request_team" || template.startsWith("admin_");
   const mk = (subject: string, title: string, blocks: Block[]) => ({
     subject,
-    ...layout(title, blocks, partner),
+    ...layout(title, blocks, partner, teamOnly),
   });
   switch (template) {
     case "call_request_team": {

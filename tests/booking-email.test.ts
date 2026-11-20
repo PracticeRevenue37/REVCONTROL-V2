@@ -15,6 +15,19 @@ const contact = {
 describe("booking delivery", () => {
   it("uses the approved team inbox", () =>
     expect(CALL_TEAM_EMAIL).toBe("revlensucontrolbilling@gmail.com"));
+  it.each(["call_request_team", "admin_alert", "admin_monitoring_review", "admin_new_signup"])(
+    "%s does not claim the team inbox has a platform account",
+    (template) => {
+      const { html, text } = renderEmail(template, contact, "https://example.test");
+      for (const body of [html, text])
+        expect(body).not.toContain("because you have an account on the REVLENS audit platform");
+    },
+  );
+  it("keeps the customer email account notice in both formats", () => {
+    const { html, text } = renderEmail("report_ready", {}, "https://example.test");
+    for (const body of [html, text])
+      expect(body).toContain("because you have an account on the REVLENS audit platform");
+  });
   it("renders only business contact fields even with adversarial queued content", () => {
     const mail = renderEmail(
       "call_request_team",

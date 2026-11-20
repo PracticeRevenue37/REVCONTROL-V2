@@ -3,7 +3,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { ensureStepUp } from "@/lib/security-client";
 import { Alert } from "@/components/ui";
-import { rpc } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { dateTime } from "@/lib/format";
@@ -45,7 +45,7 @@ export default function AuditLog() {
     }
   };
   const orgs = useAsync(
-    () => rpc<{ id: string; name: string; is_test: boolean }[]>("admin_org_list", {}),
+    () => invoke<{ id: string; name: string; is_test: boolean }[]>("organizations", { action: "list" }),
     [],
   );
   const args = {

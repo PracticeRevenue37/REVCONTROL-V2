@@ -19,7 +19,7 @@ function icons(file: string) {
           found.push(value.initializer.getText(source));
         if (
           ts.isArrayLiteralExpression(value) &&
-          value.elements[0]?.getText(source).startsWith('"/admin')
+          /^("\/admin|CODER_WORK_PATHS\[)/.test(value.elements[0]?.getText(source) ?? "")
         )
           found.push(value.elements[2]?.getText(source) ?? "");
         ts.forEachChild(value, collect);

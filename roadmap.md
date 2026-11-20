@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Team email, report views and coder access — 20 November
+- [x] Team-only footer, report-view dedupe and verified coder workspace/app-server restrictions. Synthetic browser checks and 1,255 offline passes, 19 skips, no failures.
+- [x] Saved Organizations list SQL and undo for review only. No database changes or publication.
+- [ ] Direct database enforcement awaits separate approval and isolated acceptance; the unapplied proposal covers the list only.
+
 ## Admin alerts v2 — proposal only, 19 November
 - [x] Save v2 SQL, guarded undo, dormant preview code, tests and alert inventory.
 - [x] Saved-code 22 passed; app 1,210 passed/14 skipped. Review files only; no migration, email or publication.

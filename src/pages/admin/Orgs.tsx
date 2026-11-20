@@ -14,7 +14,7 @@ import {
 import { IconFlowButton } from "@/components/ui/flow-button";
 import { useRef, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
-import { rpc } from "@/lib/api";
+import { invoke } from "@/lib/api";
 import { useAsync, useDebounced } from "@/lib/hooks";
 import { LEAD_STATUS_LABEL, date, usd } from "@/lib/format";
 import {
@@ -55,7 +55,7 @@ export default function Orgs() {
   const [withTest, setWithTest] = useState(false);
   const q = useDebounced(search);
   const orgs = useAsync(
-    () => rpc<Org[]>("admin_org_list", { p_search: q || null, p_status: status || null }),
+    () => invoke<Org[]>("organizations", { action: "list", search: q || null, status: status || null }),
     [q, status],
   );
   return (

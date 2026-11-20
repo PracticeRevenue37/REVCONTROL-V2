@@ -18,6 +18,7 @@ import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
 import { validatedBrand } from "@/lib/enterprise";
 import { reportReadError, reportIsCorrecting, versionLabel } from "@/lib/product-operations";
+import { reportVisit } from "@/lib/report-visit";
 import { LinkButton, Select } from "@/components/ui";
 
 type ReportRow = {
@@ -36,8 +37,8 @@ export default function Report() {
   const { ctx } = useAuth();
   const nav = useNavigate();
   const [selectedVersion, setSelectedVersion] = useState("");
-  const loggedView = useRef<string | null>(null);
-  const visit = useRef<{ runId: string | undefined; id: string } | null>(null);
+  const visit = useRef<{ runId: string; log: ReturnType<typeof reportVisit> } | null>(null);
+  const [historyRequested, setHistoryRequested] = useState(false);
   const brand = useAsync(
     () =>
       ctx?.org_id
@@ -68,38 +69,40 @@ export default function Report() {
       p_flag: "report_history",
       p_org: r.data.org_id,
     });
-    const versions = flag ? await rpc<ReportRow[]>("report_version_history", { p_run: runId }) : [];
     // Server returns the latest published version, already trimmed to the summary for Free practices.
     const correcting = reportIsCorrecting(rep.data);
     const latest = correcting ? null : ((rep.data as ReportRow | null) ?? null);
-    const report = selectedVersion
-      ? (versions.find((x) => String(x.version) === selectedVersion) ?? latest)
-      : latest;
     return {
       run: r.data as AuditRun,
       correcting,
-      report,
-      versions,
-      historical: !!report && !!latest && report.version < latest.version,
+      latest,
+      historyEnabled: flag,
       tier2: (t2.data ?? [])[0] as { id: string; status: string } | undefined,
     };
-  }, [runId, selectedVersion]);
+  }, [runId]);
+  const history = useAsync(
+    () => runId && historyRequested && state.data?.historyEnabled && state.data.latest
+      ? rpc<ReportRow[]>("report_version_history", { p_run: runId })
+      : Promise.resolve([]),
+    [runId, historyRequested, state.data?.historyEnabled, state.data?.latest?.id],
+  );
+  const latest = state.data?.latest;
+  const versions = latest && history.data?.length ? history.data : latest ? [latest] : [];
+  const report = latest ? versions.find((x) => String(x.version) === selectedVersion) ?? latest : null;
+  const historical = !!report && !!latest && report.version < latest.version;
   const [book, setBook] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const owner = ctx?.role === "practice_owner";
 
   useEffect(() => {
-    const reportId = state.data?.report?.id;
-    if (!reportId || state.error || loggedView.current === reportId) return;
-    if (visit.current?.runId !== runId) visit.current = { runId, id: crypto.randomUUID() };
-    const visitId = visit.current?.id;
-    if (!visitId) return;
-    loggedView.current = reportId;
-    rpc("log_report_view_once", { p_report: reportId, p_visit: visitId }).catch(() => {
-      loggedView.current = null;
-    });
-  }, [state.data?.report?.id, state.error, runId]);
+    if (!runId || !report || state.data?.run.id !== runId || state.loading || state.error) return;
+    if (visit.current?.runId !== runId) visit.current = {
+      runId,
+      log: reportVisit((p_report, p_visit) => rpc("log_report_view_once", { p_report, p_visit })),
+    };
+    void visit.current.log(report.id);
+  }, [report?.id, state.data?.run.id, state.loading, state.error, runId]);
   // Tier 2: after the last QA decision the report is published automatically
   useEffect(() => {
     if (state.data?.run.tier === 2 && state.data.run.status === "scoring" && owner) {
@@ -110,7 +113,7 @@ export default function Report() {
   }, [state.data?.run.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const engPayload = (() => {
-    const pl = state.data?.report?.payload as Partial<ReportPayload> | undefined;
+    const pl = report?.payload as Partial<ReportPayload> | undefined;
     return pl && pl.meta && pl.headline && Array.isArray(pl.findings)
       ? (pl as ReportPayload)
       : null;
@@ -123,7 +126,6 @@ export default function Report() {
   );
   const print = async () => {
     if (pdfFlag.data !== true) return pdf.download();
-    const report = state.data?.report;
     if (!report || !runId) return;
     setBusy(true);
     setErr(null);
@@ -184,17 +186,22 @@ export default function Report() {
   return (
     <>
       <div className="no-print mb-5 space-y-2">
-        {(state.data?.versions.length ?? 0) > 0 && (
+        {state.data?.historyEnabled && latest && (
           <>
             <FieldVersion
-              versions={state.data?.versions ?? []}
-              selected={selectedVersion || String(state.data?.report?.version ?? "")}
+              versions={versions}
+              selected={String(report?.version ?? "")}
               onChange={setSelectedVersion}
+              onOpen={() => {
+                if (!historyRequested) setHistoryRequested(true);
+                else if (history.error) void history.reload();
+              }}
             />
-            {state.data?.report?.change_note && (
-              <p className="text-sm text-ink-muted">{state.data.report.change_note}</p>
+            {history.error && <p role="status" className="text-sm text-ink-muted">Could not load previous versions. Open the list to try again.</p>}
+            {report?.change_note && (
+              <p className="text-sm text-ink-muted">{report.change_note}</p>
             )}
-            {state.data?.historical && (
+            {historical && (
               <Alert kind="info">
                 Previous published version. Exports and current action lists are available from the
                 latest version.
@@ -204,7 +211,7 @@ export default function Report() {
         )}
       </div>
       <Loadable state={state}>
-        {({ run, report, tier2, historical, correcting }) =>
+        {({ run, tier2, correcting }) =>
           correcting ? (
             <div>
               <PageHeader title="Audit report" />
@@ -365,10 +372,12 @@ function FieldVersion({
   versions,
   selected,
   onChange,
+  onOpen,
 }: {
   versions: ReportRow[];
   selected: string;
   onChange: (v: string) => void;
+  onOpen: () => void;
 }) {
   return (
     <div className="max-w-xl">
@@ -379,6 +388,7 @@ function FieldVersion({
         id="report-version"
         value={selected}
         onChange={(e) => onChange(e.target.value)}
+        onOpenChange={(open) => { if (open) onOpen(); }}
         options={versions.map((v) => [
           String(v.version),
           versionLabel(v.version, v.findings_updated ?? null),
