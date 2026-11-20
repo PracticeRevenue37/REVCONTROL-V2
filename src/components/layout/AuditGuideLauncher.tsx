@@ -57,6 +57,18 @@ export function AuditGuideLauncher({ onOpen }: { onOpen: () => void }) {
       <div className="guide-launcher-greeting" role="status" aria-live="polite">
         {showGreeting && (
           <div className="guide-launcher-bubble">
+            <span className="guide-launcher-robot" aria-hidden="true">
+              <span className="guide-robot-antenna" />
+              <span className="guide-robot-head">
+                <span className="guide-robot-face">
+                  <span className="guide-robot-eye" />
+                  <span className="guide-robot-eye" />
+                  <span className="guide-robot-smile" />
+                </span>
+              </span>
+              <span className="guide-robot-hand" />
+              <span className="guide-robot-wave"><span /><span /><span /></span>
+            </span>
             <p>Hi! Need help with your audit?</p>
             <Button
               type="button"

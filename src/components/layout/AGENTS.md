@@ -2,3 +2,4 @@
 - Logo renders the supplied full image with centralized sizes across public/auth/report/workspace contexts; Brand owns partner/home links. Why: prevent separate wordmarks or transparent margins shrinking branding.
 - Personal staff security stays on My account; global admin settings remain separate. Why: one editable two-factor card without changing staff MFA enforcement.
 - Drawer support fallback must not label the account page as help, and identical profile/settings destinations appear once. Why: shortcuts must not imply unsupported access.
+- Launcher-only robot decoration uses CSS and existing portal tokens; chat identities keep the shared orb. Why: greeting artwork must not change chat behaviour or theme other screens.

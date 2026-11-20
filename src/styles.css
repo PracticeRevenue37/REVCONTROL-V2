@@ -2680,35 +2680,163 @@ html.dark .audit-guide {
   padding-bottom: 10px;
   right: 4px;
   width: max-content;
-  max-width: min(240px, calc(100vw - 96px));
+  max-width: min(300px, calc(100vw - 32px));
 }
 .guide-launcher-bubble {
+  --greeting-surface: var(--control-card);
+  --greeting-ink: var(--control-ink);
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  background: var(--color-white);
-  color: var(--control-dark-icon);
-  border: 1px solid var(--control-line);
-  border-radius: 8px;
-  padding: 10px 8px 10px 14px;
+  background: var(--greeting-surface);
+  color: var(--greeting-ink);
+  border: 2px solid var(--control-orange);
+  border-radius: 24px;
+  padding: 18px 12px 18px 20px;
   box-shadow: var(--landing-shadow);
+}
+.guide-launcher-robot {
+  position: absolute;
+  width: 108px;
+  height: 82px;
+  left: 14px;
+  bottom: calc(100% - 7px);
+  pointer-events: none;
+  color: var(--control-orange);
+}
+.guide-robot-head {
+  position: absolute;
+  left: 8px;
+  top: 14px;
+  width: 72px;
+  height: 58px;
+  border: 3px solid var(--control-orange);
+  border-radius: 27px;
+  background: linear-gradient(145deg, var(--color-white) 55%, var(--control-orange-soft));
+  box-shadow: var(--landing-shadow);
+  transform: rotate(-12deg);
+}
+.guide-robot-head::before, .guide-robot-head::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  width: 12px;
+  height: 27px;
+  border-radius: 8px;
+  background: var(--control-orange);
+}
+.guide-robot-head::before { left: -9px; }
+.guide-robot-head::after { right: -9px; }
+.guide-robot-face {
+  position: absolute;
+  inset: 7px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  border-radius: 17px;
+  background: var(--control-dark-icon);
+}
+.guide-robot-eye {
+  width: 12px;
+  height: 8px;
+  border: 3px solid var(--color-white);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  margin-bottom: 8px;
+}
+.guide-robot-smile {
+  position: absolute;
+  bottom: 8px;
+  width: 12px;
+  height: 7px;
+  border: 3px solid var(--color-white);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}
+.guide-robot-antenna {
+  position: absolute;
+  left: 31px;
+  top: 2px;
+  width: 4px;
+  height: 17px;
+  background: var(--control-orange);
+  transform: rotate(-12deg);
+}
+.guide-robot-antenna::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--control-orange);
+}
+.guide-robot-hand {
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  width: 27px;
+  height: 14px;
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  background: var(--color-white);
+  transform: rotate(12deg);
+}
+.guide-robot-wave {
+  position: absolute;
+  right: 0;
+  top: 25px;
+  width: 22px;
+  height: 24px;
+  border: 1px solid var(--control-line);
+  border-bottom: 5px solid var(--control-orange);
+  border-radius: 8px 8px 12px 12px;
+  background: var(--color-white);
+  transform: rotate(-18deg);
+}
+.guide-robot-wave span {
+  position: absolute;
+  bottom: 14px;
+  width: 6px;
+  height: 16px;
+  border: 1px solid var(--control-line);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--color-white);
+}
+.guide-robot-wave span:nth-child(1) { left: 0; height: 12px; transform: rotate(-18deg); }
+.guide-robot-wave span:nth-child(2) { left: 7px; }
+.guide-robot-wave span:nth-child(3) { left: 14px; height: 13px; transform: rotate(18deg); }
+.guide-launcher-button::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -5px;
+  width: 6px;
+  height: 16px;
+  border-radius: 6px;
+  background: var(--control-orange);
+  box-shadow: -12px -5px 0 var(--control-orange);
+  transform: rotate(30deg);
+  pointer-events: none;
 }
 .guide-launcher-bubble::after {
   content: "";
   position: absolute;
-  bottom: -6px;
+  bottom: -8px;
   right: 22px;
-  width: 10px;
-  height: 10px;
-  background: var(--color-white);
-  border-right: 1px solid var(--control-line);
-  border-bottom: 1px solid var(--control-line);
+  width: 14px;
+  height: 14px;
+  background: var(--greeting-surface);
+  border-right: 2px solid var(--control-orange);
+  border-bottom: 2px solid var(--control-orange);
   transform: rotate(45deg);
 }
 .guide-launcher-bubble p {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -2719,7 +2847,7 @@ html.dark .audit-guide {
   border-radius: 50%;
   padding: 0;
   min-height: 24px;
-  color: var(--control-dark-icon);
+  color: var(--greeting-ink);
   font-size: 16px;
   line-height: 1;
 }
