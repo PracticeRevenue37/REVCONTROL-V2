@@ -1,4 +1,4 @@
-- Both portals share DashboardWorkspace's all-width labeled drawer, with one page-navigation list and one account-menu sign-out. Why: avoid repeated controls while preserving role/plan visibility.
+- Both portals share DashboardWorkspace's desktop in-layout sidebar and mobile drawer; shortcuts derive only from permitted items. Why: preserve role/plan visibility without covering desktop content.
 - Logo renders the supplied full image with centralized sizes across public/auth/report/workspace contexts; Brand owns partner/home links. Why: prevent separate wordmarks or transparent margins shrinking branding.
 - Personal staff security stays on My account; global admin settings remain separate. Why: one editable two-factor card without changing staff MFA enforcement.
 - Drawer support fallback must not label the account page as help, and identical profile/settings destinations appear once. Why: shortcuts must not imply unsupported access.

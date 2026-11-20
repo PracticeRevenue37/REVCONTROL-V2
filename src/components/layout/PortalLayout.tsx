@@ -45,10 +45,10 @@ const NAV: WorkspaceItem[] = [
   },
   { to: "/app/appeals", label: "Appeals", icon: Gavel, group: "Review" },
   { to: "/app/claims", label: "Claim scrubber", icon: ListChecks, group: "Review" },
-  { to: "/app/contracts", label: "Payer contracts", icon: FileSignature, group: "Data" },
   { to: "/app/recovery", label: "Recovery", icon: HandCoins, group: "Operations" },
   { to: "/app/trends", label: "Trends", icon: TrendIcon, group: "Operations" },
   { to: "/app/alerts", label: "Alerts", icon: BellRing, group: "Operations" },
+  { to: "/app/contracts", label: "Payer contracts", icon: FileSignature, group: "Data" },
   {
     to: "/app/upload",
     label: "Upload center",
@@ -58,10 +58,10 @@ const NAV: WorkspaceItem[] = [
   },
   { to: "/app/onboarding", label: "Practice setup", icon: ListTodo, group: "Data" },
   { to: "/app/questionnaire", label: "Workflow questions", icon: ClipboardList, group: "Data" },
-  { to: "/app/settings", label: "Settings", icon: Settings, group: "Settings" },
-  { to: "/app/enterprise", label: "Groups & partners", icon: Network, group: "Settings" },
   { to: "/app/support", label: "Help & support", icon: LifeBuoy, group: "Operations" },
   { to: "/app/whats-new", label: "What's new & feedback", icon: Megaphone, group: "Operations" },
+  { to: "/app/settings", label: "Settings", icon: Settings, group: "Settings" },
+  { to: "/app/enterprise", label: "Groups & partners", icon: Network, group: "Settings" },
 ];
 
 const UNLOCK: WorkspaceItem = {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ChevronDown,
@@ -9,7 +9,6 @@ import {
   Search,
   Settings,
   UserRound,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "@/lib/router-compat";
@@ -28,6 +27,9 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Brand } from "./Brand";
 import { useTheme } from "@/lib/theme";
 import { DashboardFlowContext } from "@/components/ui/flow-button";
+import { Logo } from "./Logo";
+import { sidebarExpanded, sidebarStorageKey, workspaceShortcuts } from "./workspace-navigation";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type WorkspaceItem = {
   to: string;
@@ -53,6 +55,26 @@ export function DashboardWorkspace({
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const userId = session?.user.id ?? ctx?.user_id;
+  useEffect(() => {
+    try { setExpanded(userId ? sidebarExpanded(localStorage.getItem(sidebarStorageKey(userId))) : false); }
+    catch { setExpanded(false); }
+  }, [userId]);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const close = () => { if (media.matches) setDrawer(false); };
+    media.addEventListener("change", close);
+    return () => media.removeEventListener("change", close);
+  }, []);
+  const toggleSidebar = () => {
+    const next = !expanded;
+    setExpanded(next);
+    try { if (userId) localStorage.setItem(sidebarStorageKey(userId), next ? "expanded" : "collapsed"); }
+    catch { /* Navigation remains usable when browser storage is unavailable. */ }
+  };
+  const closeDrawer = () => { setDrawer(false); requestAnimationFrame(() => menuRef.current?.querySelector("button")?.focus()); };
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const systemReduceMotion = useReducedMotion();
@@ -79,9 +101,7 @@ export function DashboardWorkspace({
     .find(
       (item) => pathname === item.to || (item.to !== base && pathname.startsWith(`${item.to}/`)),
     );
-  const groups = ["Operations", "Review", "Data", "Settings"].filter((group) =>
-    items.some((item) => item.group === group),
-  );
+  const shortcuts = workspaceShortcuts(area, items);
   const name = ctx?.full_name || "My account";
   const initials = name
     .split(/\s+/)
@@ -147,6 +167,9 @@ export function DashboardWorkspace({
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <ThemeToggle className="workspace-account-theme" />
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={logOut}>
           <LogOut />
           Sign out
@@ -154,49 +177,53 @@ export function DashboardWorkspace({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  const navigation = () => (
-    <nav
-      aria-label={`${area === "practice" ? "Practice" : "Staff"} navigation`}
-      className="workspace-navigation"
-    >
-      {groups.map((group) => (
-        <div className="workspace-nav-group" key={group}>
-          <p className="workspace-group-label" title={group}>
-            {group}
-          </p>
-          {items
-            .filter((item) => item.group === group)
-            .map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === base}
-                className="workspace-nav-link"
-                aria-label={item.label}
-                title={item.label}
-                data-tour={item.tour}
-                onClick={() => setDrawer(false)}
-              >
-                <item.icon size={19} strokeWidth={1.75} />
-                <span>{item.label}</span>
-                {active?.to === item.to && (
-                  <i className="workspace-active-marker" aria-hidden="true" />
-                )}
-              </NavLink>
-            ))}
-        </div>
+  const navigation = (links: WorkspaceItem[], label: string) => (
+    <nav aria-label={label} className="workspace-navigation">
+      {links.map((item) => (
+        <Tooltip key={item.to}>
+          <TooltipTrigger asChild>
+            <NavLink to={item.to} end={item.to === base} className="workspace-nav-link"
+              aria-label={item.label} title={item.label} data-tour={item.tour}
+              data-active={active?.to === item.to} onClick={() => { if (drawer) closeDrawer(); }}>
+              <span className="workspace-nav-icon"><item.icon size={18} strokeWidth={1.75} /></span>
+              <span className="workspace-nav-label">{item.label}</span>
+            </NavLink>
+          </TooltipTrigger>
+          <TooltipContent side="right">{item.label}</TooltipContent>
+        </Tooltip>
       ))}
     </nav>
   );
+  const sidebar = (mobile = false) => (
+    <div className="workspace-sidebar-nav" data-expanded={mobile || expanded}>
+      <div className="workspace-sidebar-logo">
+        {mobile || expanded ? <Brand to={base} size="drawer" ariaLabel="RevControl home" />
+          : <Link to={base} aria-label="RevControl home"><Logo variant="icon" size="sm" /></Link>}
+      </div>
+      <Button variant="ghost" className="workspace-sidebar-toggle" aria-label={mobile ? "Collapse menu" : expanded ? "Collapse sidebar" : "Expand sidebar"}
+        aria-expanded={mobile || expanded} onClick={mobile ? closeDrawer : toggleSidebar}><Menu size={18} /></Button>
+      <div className="workspace-main-panel">
+        {navigation(items, `${area === "practice" ? "Practice" : "Staff"} navigation`)}
+      </div>
+      {shortcuts.length > 0 && <div className="workspace-shortcuts">
+        <p className="workspace-shortcuts-label">SHORTCUTS</p>
+        <div className="workspace-shortcuts-panel">{navigation(shortcuts, "Shortcuts")}</div>
+      </div>}
+      {area === "staff" && ctx?.role === "coder" ? <a className="workspace-support-fallback" href={`mailto:${SUPPORT_EMAIL}`} title="Email support"><HelpCircle size={18} /><span>Help & support</span></a>
+        : !hasHelp && help !== profile && <Link className="workspace-support-fallback" to={help} title="Help & support"><HelpCircle size={18} /><span>Help & support</span></Link>}
+      <Button variant="ghost" className="workspace-sidebar-signout" title="Sign out" aria-label="Sign out" onClick={logOut}><LogOut size={18} /><span>Sign out</span></Button>
+    </div>
+  );
   return (
     <DashboardFlowContext.Provider value={true}>
-      <div className="workspace-stage">
+      <TooltipProvider delayDuration={200}><div className="workspace-stage">
         <div
           className={`workspace-shell ${area === "practice" ? "practice-shell dashboard-shell" : `admin-shell ${ctx?.role === "admin" ? "control-admin-shell" : ""}`}`}
+          data-sidebar-expanded={expanded}
         >
           <a className="a11y-skip-link" href="#workspace-main">Skip to main content</a>
           <header className="workspace-header no-print" data-scrolled={scrolled}>
-            <div className="workspace-brand">
+            <div className="workspace-brand" ref={menuRef}>
               <Button
                 variant="ghost"
                 className="workspace-mobile-toggle"
@@ -222,6 +249,7 @@ export function DashboardWorkspace({
               {accountMenu}
             </div>
           </header>
+          <aside className="workspace-sidebar no-print" aria-label="Sidebar">{sidebar()}</aside>
           <div className="workspace-content">
             <main
               id="workspace-main"
@@ -239,29 +267,9 @@ export function DashboardWorkspace({
             </main>
             {footer}
           </div>
-          <Modal open={drawer} onClose={() => setDrawer(false)} title="Navigation">
+          <Modal open={drawer} onClose={closeDrawer} title="Navigation">
             <div className={`workspace-drawer workspace-drawer-${area}`}>
-              <div className="workspace-drawer-brand">
-                <Brand to={base} size="drawer" ariaLabel="RevControl home" />
-                <Button variant="ghost" onClick={() => setDrawer(false)} aria-label="Close menu">
-                  <X size={20} />
-                </Button>
-              </div>
-              <ThemeToggle />
-              {navigation()}
-              {area === "staff" && ctx?.role === "coder" ? (
-                <div className="workspace-drawer-actions">
-                  <a href={`mailto:${SUPPORT_EMAIL}`} title="Email support" onClick={() => setDrawer(false)}>
-                    <HelpCircle size={19} /> Help & support
-                  </a>
-                </div>
-              ) : !hasHelp && help !== profile && (
-                <div className="workspace-drawer-actions">
-                  <Link to={help} title="Help & support" onClick={() => setDrawer(false)}>
-                    <HelpCircle size={19} /> Help & support
-                  </Link>
-                </div>
-              )}
+              {sidebar(true)}
             </div>
           </Modal>
           <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search pages">
@@ -294,7 +302,7 @@ export function DashboardWorkspace({
             </div>
           </Modal>
         </div>
-      </div>
+      </div></TooltipProvider>
     </DashboardFlowContext.Provider>
   );
 }
