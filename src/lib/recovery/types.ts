@@ -4,7 +4,8 @@ export type RecoveryStatus =
   | "won_awaiting_payment"
   | "recovered"
   | "written_off"
-  | "not_pursued";
+  | "not_pursued"
+  | "superseded";
 
 export type RecoverySummary = {
   practice?: string;
@@ -63,6 +64,7 @@ export const STATUS_LABEL: Record<RecoveryStatus, string> = {
   recovered: "Recovered",
   written_off: "Written off",
   not_pursued: "Not pursued",
+  superseded: "Superseded",
 };
 
 /** Allowed manual moves; mirrors recovery_set_status in SQL. */
@@ -73,7 +75,12 @@ export const NEXT_STATUS: Record<RecoveryStatus, RecoveryStatus[]> = {
   recovered: ["in_progress"],
   written_off: ["in_progress"],
   not_pursued: ["in_progress"],
+  superseded: [],
 };
+
+/** Active lists and CSV exclude archived assessments; history retains their original amounts. */
+export const activeLedgerRows = <T extends { status: RecoveryStatus }>(rows: T[]) =>
+  rows.filter((row) => row.status !== "superseded");
 
 /** Status text for a ledger line; a won appeal paid below its won amount reads "Partly recovered $X of $Y". */
 export function recoveryStatusText(
@@ -86,6 +93,6 @@ export function recoveryStatusText(
     (r.recovered_amount ?? 0) > 0 &&
     (r.recovered_amount ?? 0) < r.won_amount
   )
-    return `Partly recovered ${money(r.recovered_amount!)} of ${money(r.won_amount)}`;
+    return `Partly recovered ${money(r.recovered_amount ?? 0)} of ${money(r.won_amount)}`;
   return STATUS_LABEL[r.status];
 }

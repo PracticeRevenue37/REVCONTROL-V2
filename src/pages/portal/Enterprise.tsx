@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import {
   API_SCOPES,
+  ENTERPRISE_AVAILABLE,
   canCreateOrganizationKey,
   canOpenEnterprise,
   type EnterpriseAccount,
@@ -28,6 +29,12 @@ const money = (v: number | null) =>
     ? "—"
     : `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export default function Enterprise() {
+  return ENTERPRISE_AVAILABLE ? <EnterpriseWorkspace /> : (
+    <Alert kind="info">Groups, partners and API keys are off. No configuration changes are available.</Alert>
+  );
+}
+
+function EnterpriseWorkspace() {
   const { ctx } = useAuth();
   const [account, setAccount] = useState("");
   const [includeTest, setIncludeTest] = useState(false);

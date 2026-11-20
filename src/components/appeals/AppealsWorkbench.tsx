@@ -760,7 +760,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             </div>
           ) : null}
           {["sent", "pending", "won", "partly_won"].includes(row.status) && (
-            <FeatureGate flag="recovery_autopilot">
+            <FeatureGate flag="recovery_autopilot" orgId={orgId}>
               <div className="rounded-md border border-slate-200 p-3">
                 <div className="font-medium">Recovered (matched remits)</div>
                 <p className="text-xs text-muted-foreground">

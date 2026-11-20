@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { rpc } from "@/lib/api";
-import { validatedBrand } from "@/lib/enterprise";
+import { ENTERPRISE_AVAILABLE, validatedBrand } from "@/lib/enterprise";
 
 /** Tenant accents are presentation only; the server relationship resolves the brand. */
 export function PortalBrand() {
@@ -9,7 +9,7 @@ export function PortalBrand() {
   useEffect(() => {
     let active = true;
     const root = document.documentElement;
-    if (ctx?.org_id)
+    if (ENTERPRISE_AVAILABLE && ctx?.org_id)
       void rpc("enterprise_brand", { p_org: ctx.org_id })
         .then((raw) => {
           const brand = validatedBrand(raw);

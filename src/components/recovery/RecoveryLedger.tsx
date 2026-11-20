@@ -12,6 +12,7 @@ import {
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
+import { supabase } from "@/lib/supabase";
 import { date, pct, usd, usdCents } from "@/lib/format";
 import {
   Alert,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui";
 import {
   NEXT_STATUS,
+  activeLedgerRows,
   STATUS_LABEL,
   recoveryStatusText,
   type LedgerRow,
@@ -42,6 +44,7 @@ const TONE: Record<RecoveryStatus, "gray" | "blue" | "amber" | "green" | "red"> 
   recovered: "green",
   written_off: "red",
   not_pursued: "gray",
+  superseded: "gray",
 };
 const label = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 const today = () => new Date().toISOString().slice(0, 10);
@@ -258,6 +261,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [edit, setEdit] = useState<LedgerRow | null>(null);
+  const [history, setHistory] = useState<LedgerRow | null>(null);
 
   const run = async (key: string, fn: () => Promise<string | void>) => {
     setBusy(key);
@@ -276,7 +280,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
     () =>
       (list.data ?? []).filter(
         (r) =>
-          (filter === "all" ||
+          ((filter === "all" && r.status !== "superseded") ||
             (filter === "open"
               ? ["identified", "in_progress", "won_awaiting_payment"].includes(r.status)
               : r.status === filter)) &&
@@ -289,7 +293,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
 
   const exportCsv = () =>
     run("csv", async () => {
-      const rows = list.data ?? [];
+      const rows = activeLedgerRows(list.data ?? []);
       downloadCsv(
         "recovery-ledger.csv",
         rows.map((r) => ({ ...r, status: recoveryStatusText(r, usdCents) })),
@@ -367,6 +371,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
                 ["recovered", "Recovered"],
                 ["written_off", "Written off"],
                 ["not_pursued", "Not pursued"],
+                ["superseded", "Superseded — history"],
                 ["all", "All"],
               ]}
             />
@@ -452,9 +457,10 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
                         </td>
                         <td className="td text-xs">{r.owner ?? "-"}</td>
                         <td className="td">
-                          <Button variant="ghost" onClick={() => setEdit(r)}>
-                            Update
-                          </Button>
+                          {r.status !== "superseded" && (
+                            <Button variant="ghost" onClick={() => setEdit(r)}>Update</Button>
+                          )}
+                          <Button variant="ghost" onClick={() => setHistory(r)}>History</Button>
                         </td>
                       </tr>
                     ))}
@@ -471,6 +477,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
           }
         </Loadable>
       </Card>
+      {history && <LedgerHistory row={history} orgId={orgId} onClose={() => setHistory(null)} />}
       {edit && (
         <EditModal
           row={edit}
@@ -480,6 +487,34 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
         />
       )}
     </div>
+  );
+}
+
+function LedgerHistory({ row, orgId, onClose }: { row: LedgerRow; orgId: string; onClose: () => void }) {
+  const events = useAsync(async () => {
+    const { data, error } = await supabase.from("recovery_events")
+      .select("id,from_status,to_status,amount,source,changed_at")
+      .eq("org_id", orgId).eq("ledger_id", row.id).order("changed_at");
+    if (error) throw new Error("Recovery history is unavailable. Please try again.");
+    return data ?? [];
+  }, [orgId, row.id]);
+  return (
+    <Modal open onClose={onClose} title="Recovery history">
+      <div className="space-y-3 text-sm">
+        <strong>{row.title}</strong>
+        <p>{STATUS_LABEL[row.status]} · {usdCents(row.identified_amount)} assessed · {date(row.identified_at)}</p>
+        {row.owner && <p>Owner: {row.owner}</p>}
+        {row.notes && <p>{row.notes}</p>}
+        <Loadable state={events}>{(rows) => rows.length ? (
+          <ol className="space-y-2">{rows.map((event) => (
+            <li key={event.id}>
+              {date(event.changed_at)} · {label(event.from_status ?? "identified")} → {label(event.to_status)}
+              {event.amount != null ? ` · ${usdCents(event.amount)}` : ""} · {label(event.source)}
+            </li>
+          ))}</ol>
+        ) : <p>No recorded work events.</p>}</Loadable>
+      </div>
+    </Modal>
   );
 }
 

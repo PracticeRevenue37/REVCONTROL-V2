@@ -69,19 +69,21 @@ function useTrendData(orgId: string) {
         .eq("org_id", orgId)
         .not("monitoring_month", "is", null),
     ]);
-    if (m.error) throw new Error("Trends are unavailable right now.");
+    if (m.error || runs.error) throw new Error("Trends are unavailable right now.");
     const runIds = (runs.data ?? []).map((r) => r.id);
     const scores: Record<string, number | null> = {};
     const under: Record<string, number | null> = {};
     if (runIds.length) {
-      const { data: reps } = await supabase
+      const { data: reps, error: reportError } = await supabase
         .from("reports")
         .select("run_id,payload,version")
         .in("run_id", runIds)
         .not("published_at", "is", null)
-        .is("unpublished_at", null);
+        .is("unpublished_at", null)
+        .order("version");
+      if (reportError) throw new Error("Trends are unavailable right now.");
       for (const r of reps ?? []) {
-        const month = runs.data!.find((x) => x.id === r.run_id)?.monitoring_month;
+        const month = (runs.data ?? []).find((x) => x.id === r.run_id)?.monitoring_month;
         if (!month) continue;
         const payload = r.payload as ReportPayload;
         scores[month] = practiceScore(payload).total;
@@ -190,12 +192,13 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
     rows
       .filter((r) => r.metric === "denial_rate" && r.payer_id)
       .forEach((r) => {
-        const cur = vol.get(r.payer_id!) ?? {
+        if (!r.payer_id) return;
+        const cur = vol.get(r.payer_id) ?? {
           name: r.payers?.standard_name || r.payers?.name || "Unknown payer",
           n: 0,
         };
         cur.n += r.volume;
-        vol.set(r.payer_id!, cur);
+        vol.set(r.payer_id, cur);
       });
     const top = [...vol.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 5);
     const denial = base.map((b) => {

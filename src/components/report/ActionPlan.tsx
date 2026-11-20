@@ -16,6 +16,8 @@ import {
 } from "@/components/ui";
 import { date, usd } from "@/lib/format";
 import { Section } from "./common";
+import { EducationLog } from "./EducationLog";
+import { FeatureGate } from "@/components/product/FeatureGate";
 
 type Item = {
   id: string;
@@ -187,6 +189,7 @@ export function ActionPlan({
           </div>
         </Section>
       )}
+      {runId && <FeatureGate flag="education_log"><EducationLog runId={runId} readOnly={readOnly ?? false} /></FeatureGate>}
       <Modal
         open={!!draft}
         onClose={() => setDraft(null)}

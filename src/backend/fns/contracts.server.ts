@@ -4,6 +4,8 @@ import { contractSchema, rateSchema, type ContractDashboard } from "@/lib/contra
 import { inspectUpload } from "@/lib/file-security";
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+export const contractExportComplete = (d: ContractDashboard) =>
+  d.lines.filter((line) => line.flagged).length === d.by_month.reduce((n, month) => n + Number(month.lines), 0);
 export async function parseContractCsv(bytes: Uint8Array) {
   if (bytes.length > 5 * 1024 * 1024 || inspectUpload(bytes) !== "CSV") throw new Error("FORMAT");
   const { parseCsv } = await import("./parse-file.server");
@@ -132,6 +134,8 @@ export async function handleContracts(request: Request) {
     const r = await auth.db.rpc("contract_dashboard", { p_org: b.org_id });
     if (r.error) throw new Error("READ");
     const d = r.data as unknown as ContractDashboard;
+    if (!contractExportComplete(d))
+      return reply({ error: "This export would omit contract findings. Full export support is required; no partial file was downloaded.", code: "EXPORT_INCOMPLETE" }, 409);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const log = await supabaseAdmin.from("audit_log").insert({
       actor_id: auth.user.id,

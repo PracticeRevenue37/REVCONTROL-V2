@@ -1,5 +1,14 @@
 # Requested code-only changes
 
+## Fiza's seven tasks — 20 November 16:13 UTC
+- [ ] Organizations coder-access SQL: blocked until today's backup timestamp is user-confirmed; then apply approved SQL once and verify roles.
+- [ ] Ledger: guarded combined proposal/undo, read-only history in preview, reader inventory and automatic non-line supersession proposal; SQL awaits go.
+- [ ] Inventory elevated public-table grants and save exact revoke/undo; do not apply.
+- [ ] Extra-feature synthetic acceptance, safe code fixes and setup/cleanup proposals where needed; SQL awaits go.
+- [ ] Appeals timeout: evidence-backed index/query proposal/undo; do not apply.
+- [ ] Disabled-feature current state/readiness; diagnose and fix enterprise request noise in preview, without enabling features.
+- [ ] Save and paste complete extra-feature PRD and final task table; no email or publication.
+
 ## Landing-page polish brief — 20 November 15:22 UTC
 - [x] Read both uploaded briefs; second is byte-identical. New dark-only calculator and site-wide direction supersede this earlier calculator-only appearance; broader implementation remains pending, not completed in the calculator pass.
 - [x] Third brief authorizes direct implementation; verified real uploads OFF. Scope: public presentation, navigation and calculator formatting only; no SQL, audit math, logo, hero asset or publication.

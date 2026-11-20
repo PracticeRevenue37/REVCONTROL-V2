@@ -1,0 +1,10 @@
+-- PROPOSAL ONLY. Export-specific full result. Never apply without go.
+CREATE OR REPLACE FUNCTION public.contract_export_dashboard(p_org uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$ DECLARE v_out jsonb;BEGIN IF NOT scrub_can_access(p_org) THEN RAISE EXCEPTION 'NOT_ALLOWED';END IF;INSERT INTO audit_log(actor_id,org_id,action,entity) VALUES(auth.uid(),p_org,'export_contract_variance','contract_line_calculations');WITH last_run AS(SELECT id FROM audit_runs a WHERE org_id=p_org AND EXISTS(SELECT 1 FROM contract_line_calculations c WHERE c.run_id=a.id) AND(current_app_role() IN('admin','coder') OR EXISTS(SELECT 1 FROM reports r WHERE r.run_id=a.id AND r.published_at IS NOT NULL AND r.unpublished_at IS NULL)) ORDER BY created_at DESC LIMIT 1),visible AS(SELECT c.*,p.name payer,'•••'||right(md5(c.line_id::text),8) claim_ref FROM contract_line_calculations c JOIN last_run r ON r.id=c.run_id JOIN payers p ON p.id=c.payer_id)
+SELECT jsonb_build_object('run_id',(SELECT id FROM last_run),'contracts',(SELECT coalesce(jsonb_agg(to_jsonb(p)-'created_by' ORDER BY version DESC),'[]') FROM payer_contracts p WHERE org_id=p_org),'benchmark',coalesce((SELECT commercial_pct FROM contract_benchmarks WHERE org_id=p_org),120),'lines',(SELECT coalesce(jsonb_agg(to_jsonb(v)-'id'-'line_id'-'org_id' ORDER BY variance DESC NULLS LAST),'[]') FROM visible v),'by_month',(SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY m.month),'[]') FROM(SELECT to_char(dos,'YYYY-MM') AS month,payer,cpt,count(*) FILTER(WHERE flagged) lines,coalesce(sum(variance) FILTER(WHERE flagged),0) variance FROM visible GROUP BY 1,2,3)m),'total_variance',(SELECT coalesce(sum(variance) FILTER(WHERE flagged),0) FROM visible),'unavailable_lines',(SELECT count(*) FROM visible WHERE expected IS NULL)) INTO v_out;RETURN v_out;END $function$;
+REVOKE ALL ON FUNCTION public.contract_export_dashboard(uuid) FROM PUBLIC, anon, sandbox_exec;
+GRANT EXECUTE ON FUNCTION public.contract_export_dashboard(uuid) TO authenticated, service_role;

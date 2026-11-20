@@ -26,7 +26,7 @@ describe("organization feature flags", () => {
       expect(flagMatches({ ...flag, rollout_percent: 100 }, "practice-two", bucket)).toBe(false);
   });
   it("billing and new recovery features stay default off", () => {
-    for (const name of ["billing", "quick_wins", "recovery_autopilot", "overturn_rate_suggestions"])
+    for (const name of ["billing", "quick_wins", "recovery_autopilot", "overturn_rate_suggestions", "education_log"])
       expect(productFlagDefaultOn(name)).toBe(false);
   });
   it("chart review missing-row defaults are ON with full rollout and no allow-list", () => {

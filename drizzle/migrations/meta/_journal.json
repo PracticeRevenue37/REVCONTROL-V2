@@ -1170,6 +1170,13 @@
       "when": 1795183973460,
       "tag": "0166_appeals_staff_only_access",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1795191431373,
+      "tag": "0167_organizations_coder_access_guard",
+      "breakpoints": true
     }
   ]
 }
