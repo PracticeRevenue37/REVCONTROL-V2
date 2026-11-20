@@ -4,7 +4,6 @@ import {
   BellRing,
   LineChart as TrendIcon,
   ClipboardList,
-  Gavel,
   HandCoins,
   FileBarChart,
   FileSignature,
@@ -33,6 +32,7 @@ import { MfaRecommendation } from "@/components/security/MfaRecommendation";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
 import { PortalBrand } from "@/components/enterprise/PortalBrand";
 import { TestOrgBanner } from "@/components/ui/TestBadge";
+import { toast } from "sonner";
 
 const NAV: WorkspaceItem[] = [
   { to: "/app", label: "Dashboard", icon: Gauge, group: "Operations" },
@@ -43,7 +43,6 @@ const NAV: WorkspaceItem[] = [
     group: "Review",
     tour: "nav-audits",
   },
-  { to: "/app/appeals", label: "Appeals", icon: Gavel, group: "Review" },
   { to: "/app/claims", label: "Claim scrubber", icon: ListChecks, group: "Review" },
   { to: "/app/recovery", label: "Recovery", icon: HandCoins, group: "Operations" },
   { to: "/app/trends", label: "Trends", icon: TrendIcon, group: "Operations" },
@@ -76,6 +75,12 @@ export function PortalLayout() {
   const { pathname } = useLocation();
   const { ctx } = useAuth();
   useEffect(() => {
+    if (pathname === "/app/appeals" || pathname.startsWith("/app/appeals/")) {
+      toast.info("Appeals are handled by your review team.");
+      nav("/app", { replace: true });
+    }
+  }, [pathname, nav]);
+  useEffect(() => {
     dropTagsForPrivateArea();
   }, []);
   // Free practices: paid tabs hidden, one "Unlock more" item; opening a paid page shows the unlock page (data is also refused server-side).
@@ -107,7 +112,7 @@ export function PortalLayout() {
       <DashboardWorkspace area="practice" items={items}>
         <TestOrgBanner />
         <MfaRecommendation />
-        {lockedBy ? (
+        {pathname.startsWith("/app/appeals") ? null : lockedBy ? (
           <div>
             <PageHeader
               title={need ? `Unlock with ${needLabel}` : "Not on your plan"}

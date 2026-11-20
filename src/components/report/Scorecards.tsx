@@ -1,6 +1,6 @@
 import type { ReportPayload, Scorecard } from "@/types";
 import { Badge, SeverityBadge } from "@/components/ui";
-import { pct, usd } from "@/lib/format";
+import { pct, usd, usdCents } from "@/lib/format";
 import { Section } from "./common";
 
 const BAND: Record<string, "green" | "amber" | "red"> = {
@@ -116,7 +116,7 @@ export function Scorecards({ p }: { p: ReportPayload }) {
           <div className="rounded-md border border-slate-200 p-3">
             <div className="text-xs text-slate-500">Undercoding in the sample</div>
             <div className="text-lg font-semibold text-brand-800">
-              {usd(p.tier2.undercoding.sample_usd)}
+              {usdCents(p.tier2.undercoding.sample_usd)}
             </div>
             <div className="text-xs text-slate-500">
               Projected per year {usd(p.tier2.undercoding.annual_estimate_usd)}.{" "}
@@ -126,7 +126,7 @@ export function Scorecards({ p }: { p: ReportPayload }) {
           <div className="rounded-md border border-slate-200 p-3">
             <div className="text-xs text-slate-500">Overcoding exposure in the sample</div>
             <div className="text-lg font-semibold text-amber-700">
-              {usd(p.tier2.overcoding.sample_usd)}
+              {usdCents(p.tier2.overcoding.sample_usd)}
             </div>
             <div className="text-xs text-slate-500">
               Projected range {usd(p.tier2.overcoding.projected_low_usd)} to{" "}

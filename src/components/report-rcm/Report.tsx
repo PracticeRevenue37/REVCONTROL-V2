@@ -301,7 +301,7 @@ function Block({ b, onBook }: { b: RcmBlock; onBook?: () => void }) {
             </Button>
           ) : (
             BOOKING_URL && (
-              <a className="rcm-book no-print" href={BOOKING_URL}>
+              <a className="rcm-book" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
                 Book the review call
               </a>
             )

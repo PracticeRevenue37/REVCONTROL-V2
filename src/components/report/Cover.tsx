@@ -4,7 +4,7 @@ import { Logo } from "@/components/layout/Logo";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
-import { documentationCover } from "@/lib/documentation-report";
+import { documentationCover, reportCoverStats } from "@/lib/documentation-report";
 
 const REF_LABEL: Record<string, string> = {
   ncci_ptp: "CMS NCCI PTP edits",
@@ -84,13 +84,13 @@ export function Cover({ p }: { p: ReportPayload }) {
         </p>
       </div>
       <div className="grid gap-4 p-6 sm:grid-cols-2 sm:px-10 lg:grid-cols-4">
-        {stats.map((s) => (
+        {reportCoverStats(p).map((s, index) => (
           <div
             key={s.label}
-            className={`rounded-lg border border-slate-200 border-t-4 p-4 ${s.tone === "accent" ? "border-t-accent-600" : "border-t-brand-800"}`}
+            className={`rounded-lg border border-slate-200 border-t-4 p-4 ${stats[index]?.tone === "accent" ? "border-t-accent-600" : "border-t-brand-800"}`}
           >
             <div
-              className={`font-serif text-3xl font-bold ${s.tone === "accent" ? "text-accent-600" : "text-brand-800"}`}
+              className={`font-serif text-3xl font-bold ${stats[index]?.tone === "accent" ? "text-accent-600" : "text-brand-800"}`}
             >
               {s.value}
             </div>

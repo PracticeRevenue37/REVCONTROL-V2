@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), submit: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), submit: vi.fn(), dispatch: vi.fn() }));
+vi.mock("@/backend/fns/send-email.server", () => ({ processOutbox: mocks.dispatch }));
 vi.mock("@/backend/fns/_shared/security.server", () => ({
   authenticatedSecurity: mocks.auth,
 }));
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ ctx: { org_id: "verified-org" }, user: { id: "verified-user" } });
   mocks.submit.mockResolvedValue({ data: "saved-request", error: null });
+  mocks.dispatch.mockResolvedValue({ sent: 1 });
 });
 const request = (value = body, origin = "https://example.test") =>
   new Request("https://example.test/api/public/fn/call-requests", {
@@ -40,12 +42,14 @@ it("saves with server identity and confirms only durable success", async () => {
   );
   expect((await response.json()).ok).toBe(true);
   expect(mocks.submit).toHaveBeenCalledTimes(1);
+  expect(mocks.dispatch).toHaveBeenCalledWith(expect.anything(), "saved-request");
 });
 it("does not confirm a failed save", async () => {
   mocks.submit.mockResolvedValue({ error: { code: "P0429" } });
   const r = await getHandler()(request());
   expect(r.status).toBe(429);
   expect((await r.json()).ok).toBeUndefined();
+  expect(mocks.dispatch).not.toHaveBeenCalled();
 });
 it("rejects cross-origin submission before storage", async () => {
   expect((await getHandler()(request(body, "https://other.test"))).status).toBe(403);
@@ -67,4 +71,11 @@ it("refuses unexpected patient data", async () => {
     ).status,
   ).toBe(400);
   expect(mocks.submit).not.toHaveBeenCalled();
+});
+
+it("retains a durable booking when immediate delivery fails", async () => {
+  mocks.dispatch.mockRejectedValue(new Error("synthetic failure"));
+  const response = await getHandler()(request());
+  expect(response.status).toBe(200);
+  expect((await response.json()).ok).toBe(true);
 });

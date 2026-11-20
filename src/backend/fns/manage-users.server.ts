@@ -130,6 +130,7 @@ async function handler(req: Request): Promise<Response> {
       }
       const role = body.role === "practice_owner" ? "practice_owner" : "practice_member";
       const raw = toHex(crypto.getRandomValues(new Uint8Array(32)));
+      const expiresAt = new Date(Date.now() + 7 * 864e5).toISOString();
       const ins = await db
         .from("invitations")
         .insert({
@@ -138,16 +139,20 @@ async function handler(req: Request): Promise<Response> {
           role,
           invited_by: u.user.id,
           token_hash: await sha256(raw),
-          expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
+          expires_at: expiresAt,
         })
         .select("id")
         .single();
       if (ins.error) throw new Error(ins.error.message);
       const path = `/accept-invite?token=${raw}`;
+      const [inviter, practice] = await Promise.all([
+        userDb.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle(),
+        userDb.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+      ]);
       await db.rpc("queue_email", {
         p_org: orgId,
         p_template: "invite",
-        p_data: { path, role },
+        p_data: { path, role, expires_at: expiresAt, inviter: inviter.data?.full_name ?? "A colleague", practice: practice.data?.name ?? "your practice" },
         p_dedupe: `invite:${ins.data.id}`,
         p_to: body.email.trim().toLowerCase(),
       });

@@ -50,7 +50,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         <MoneyMap buckets={buckets} />
       ) : null}
 
-      <Section title="Top priorities">
+      {top5.length > 0 && <Section title="Top priorities">
         <ol className="divide-y divide-slate-100 rounded-md border border-slate-200">
           {top5.map((f, i) => (
             <li key={f.id} className="flex items-start justify-between gap-4 px-4 py-3">
@@ -73,7 +73,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
             </li>
           ))}
         </ol>
-      </Section>
+      </Section>}
 
       {p.quick_wins && p.quick_wins.count > 0 && <QuickWins p={p} />}
 

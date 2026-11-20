@@ -1,10 +1,11 @@
-import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, PDFString, rgb, type PDFFont } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import regular from "./fonts/baa-regular";
 import heavy from "./fonts/baa-bold";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import { reportWording } from "@/lib/report-wording";
+import { BOOKING_URL } from "@/lib/constants";
 
 /** Same-host direct drawing; never invokes a browser or external PDF service. */
 export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Array> {
@@ -127,6 +128,16 @@ export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Arra
           block.kind === "stat" || block.kind === "score" ? 16 : 10.5,
         );
       if (block.detail) text(block.detail);
+      if (block.kind === "cta" && BOOKING_URL.startsWith("https://")) {
+        if (y < bottom + 20) next();
+        const label = "Book a review call";
+        const link = pdf.context.obj({
+          Type: "Annot", Subtype: "Link", Rect: [54, y - 2, 54 + bold.widthOfTextAtSize(label, 10.5), y + 12],
+          Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(BOOKING_URL) },
+        });
+        page.node.addAnnot(pdf.context.register(link));
+        text(label, bold);
+      }
       if (block.score !== undefined) {
         if (y < bottom + 30) next();
         page.drawRectangle({

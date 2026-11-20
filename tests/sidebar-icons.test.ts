@@ -35,7 +35,7 @@ function icons(file: string) {
 describe("unique sidebar page icons", () => {
   for (const [file, count] of [
     ["AdminLayout", 20],
-    ["PortalLayout", 16],
+    ["PortalLayout", 15],
   ] as const) {
     it(`${file} has no repeated page icon, including conditional entries`, () => {
       const assigned = icons(`src/components/layout/${file}.tsx`);

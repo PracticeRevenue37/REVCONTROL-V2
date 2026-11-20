@@ -1,4 +1,5 @@
 import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { canUseAppeals } from "@/lib/auth-roles";
 import { authenticatedSecurity } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
 import {
@@ -19,7 +20,6 @@ import {
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const UUID = /^[0-9a-f-]{36}$/i;
-const ROLES = ["practice_owner", "practice_member", "coder", "admin"];
 type Source = LetterData & {
   appeal_id: string;
   org_id: string;
@@ -138,7 +138,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
   const auth = await authenticatedSecurity(request);
   if (!auth) return reply({ error: "Please sign in again." }, 401);
-  if (!ROLES.includes(auth.ctx.role ?? "")) return reply({ error: "Not allowed." }, 403);
+  if (!canUseAppeals(auth.ctx.role)) return reply({ error: "Not allowed." }, 403);
   const body = (await request.json().catch(() => null)) as {
     action?: string;
     appeal_id?: string;

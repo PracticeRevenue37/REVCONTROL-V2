@@ -62,4 +62,10 @@ describe("booking delivery", () => {
     expect(callSubmissionSchema.safeParse({ ...value, org_id: "spoof" }).success).toBe(false);
     expect(callSubmissionSchema.safeParse({ ...value, submission_key: "invalid" }).success).toBe(false);
   });
+  it("preserves the issued invitation token and real expiration", () => {
+    const path = `/accept-invite?token=${"a".repeat(64)}`;
+    const email = renderEmail("invite", { path, expires_at: "2026-11-27T13:00:00Z", practice: "Synthetic Practice", inviter: "Synthetic Owner" }, "https://example.test");
+    expect(email.text).toContain(`https://example.test${path}`);
+    expect(email.text).toContain("2026-11-27T13:00:00Z");
+  });
 });

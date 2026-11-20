@@ -1,5 +1,25 @@
 # Requested code-only changes
 
+## Fiza's ordered 14 tasks — 20 November 12:54 UTC
+- [ ] 1 Appeals: refreshed SQL/revoke, preview access/reminders, final grants and three-role acceptance; backup and isolated acceptance required before SQL.
+- [ ] 2 Summit-only ledger: live-adapted step-2 SQL/undo and read-only reconciliation; no application.
+- [ ] 3 Existing report web/PDF presentation and screenshot provenance; no report creation/publication.
+- [x] 4 Current Admin alerts to v2 mapping; retain every visible kind, review-only edits.
+- [ ] 5 Calendly configuration/fallback and call delivery latency investigation/fix.
+- [ ] 6 Invitation and verification welcome templates/previews.
+- [ ] 7 Read-only rename inventory, including marked legal text.
+- [ ] 8 Extra feature roles/switches/usage/error inventory.
+- [x] 9 In-memory 100,000-line parser benchmark, each format separately.
+- [ ] 10 Twenty-practice load setup/cleanup proposal, preserve existing records, wait for go.
+- [ ] 11 Three synthetic end-to-end journeys and cleanup proposal, wait for go.
+- [ ] 12 Seven-user/two-practice role matrix and cleanup proposal, no migration, wait for go.
+- [ ] 13 OCR and locality import/mapping proposals with SQL/undo, feature off.
+- [x] 14 Include full saved Organizations coder-access SQL and undo, unapplied.
+
+Current blockers: 1 isolated database/three-role acceptance; 2 status-preserving ledger mapping; 3 immutable PDF bundle; 5 hosted two-minute delivery; 6 hosted verification template; 7–8 complete hosted/usage inventory; 10–12 exact safe manifests/cleanup and go; 13 CMS manifest/schema acceptance.
+
+All tasks: uploads off, synthetic-only, emails only to approved Gmail plus-addresses, no publication. SQL outside task 1 waits for explicit go.
+
 ## Sidebar corrections — 20 November 12:21 UTC
 - [ ] Await go for sidebar-only positioning, tooltip, hover, spacing and keyboard-focus fixes in both portals.
 - [ ] Verify scrolling, collapsed/expanded states, light/dark/system, phone/tablet/desktop and browser zoom; run offline tests; no publication.

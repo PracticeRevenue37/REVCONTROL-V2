@@ -1,5 +1,5 @@
 import { reportHeadline } from "@/lib/headline";
-import { documentationCover, documentationTitle } from "@/lib/documentation-report";
+import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
@@ -205,33 +205,11 @@ export function buildRcmReport(
     tier2 ? "DOCUMENTATION AUDIT REPORT" : "PRACTICE AUDIT REPORT",
     tier2 ? "Documentation Audit" : "Revenue Cycle & A/R Audit",
     [
-      ...(documentation
-        ? documentation.stats.map(({ label, value }): RcmBlock => ({
+      ...reportCoverStats(p).map(({ label, value }): RcmBlock => ({
             kind: "stat",
             value,
             detail: label,
-          }))
-        : ([
-            {
-              kind: "stat",
-              value: headline,
-              detail: `Estimate — ${p.headline?.label || "Revenue opportunity"}`,
-              tone: "rust",
-            },
-            {
-              kind: "stat",
-              value: kv("denial_rate", "%"),
-              detail: "Highest payer denial rate",
-              tone: "navy",
-            },
-            { kind: "stat", value: kv("days_in_ar", " days"), detail: "Days in A/R", tone: "navy" },
-            {
-              kind: "stat",
-              value: score.total === null ? "-" : `${score.total}/100`,
-              detail: "Practice score (target 85+)",
-              tone: score.total !== null && score.total < 60 ? "rust" : "blue",
-            },
-          ] as RcmBlock[])),
+          })),
       {
         kind: "info",
         items: [
@@ -382,7 +360,7 @@ export function buildRcmReport(
         : [
             {
               kind: "text",
-              value: `This audit identified **Estimate ${headline}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"} across ${findings.length} findings for ${period}.`,
+              value: `This audit identified **${headline}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"}${findings.length ? ` across ${findings.length} findings` : ""} for ${period}.`,
             },
           ],
   );
@@ -402,7 +380,7 @@ export function buildRcmReport(
             {
               kind: "stat",
               value: pct(t.accuracy_pct),
-              detail: "Overall coding accuracy",
+              detail: documentation?.stats[1]?.label ?? "Overall coding accuracy",
               tone: "blue",
             },
             {

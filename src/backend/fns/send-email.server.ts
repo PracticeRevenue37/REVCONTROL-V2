@@ -46,6 +46,9 @@ export function render(
     count: d.count,
     total: d.total,
     follow_up: d.follow_up,
+    first_name: t.template === "invite" ? d.first_name : undefined,
+    path: d.path,
+    expires_at: t.template === "invite" ? d.expires_at : undefined,
   };
   return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base, brand);
 }
@@ -78,16 +81,17 @@ async function baaAttachment(
   return [{ filename: "Signed-BAA.pdf", contentBase64: content, contentType: "application/pdf" }];
 }
 
-export async function processOutbox(db: SupabaseClient) {
+export async function processOutbox(db: SupabaseClient, callRequestId?: string) {
   const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
-  const { data: rows, error: outboxError } = await db
+  let query = db
     .from("email_outbox")
     .select("id,to_email,template,data,attempts,dedupe_key,org_id")
     .in("status", ["pending", "failed"])
     .lt("attempts", 3)
     .or(`send_after.is.null,send_after.lte.${new Date().toISOString()}`)
-    .order("id")
-    .limit(50);
+    .order("id");
+  if (callRequestId) query = query.eq("template", "call_request_team").eq("dedupe_key", `call-team:${callRequestId}`);
+  const { data: rows, error: outboxError } = await query.limit(50);
   if (outboxError) throw new Error("EMAIL_OUTBOX_READ_FAILED");
   const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };

@@ -10,6 +10,7 @@ import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
 import { CallRequestForm } from "@/components/support/CallRequestForm";
 import { downloadServerReport } from "@/lib/report-pdf-download";
 import { date } from "@/lib/format";
+import { BOOKING_URL } from "@/lib/constants";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
 import { ReportView } from "@/components/report/ReportView";
@@ -91,6 +92,10 @@ export default function Report() {
   const report = latest ? versions.find((x) => String(x.version) === selectedVersion) ?? latest : null;
   const historical = !!report && !!latest && report.version < latest.version;
   const [book, setBook] = useState(false);
+  const openBooking = () => {
+    if (BOOKING_URL) window.open(BOOKING_URL, "_blank", "noopener,noreferrer");
+    setBook(true);
+  };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const owner = ctx?.role === "practice_owner";
@@ -241,7 +246,7 @@ export default function Report() {
               <RcmReport
                 report={report.payload as RcmAuditReport}
                 partner={brand.data}
-                onBook={() => setBook(true)}
+                onBook={openBooking}
                 onDownload={pdfFlag.data === true ? print : undefined}
               />
               {err && <Alert kind="error">{err}</Alert>}
@@ -286,7 +291,7 @@ export default function Report() {
                         <Printer className="h-4 w-4" />
                         Download PDF
                       </Button>
-                      <Button variant="secondary" onClick={() => setBook(true)}>
+                      <Button variant="secondary" onClick={openBooking}>
                         <CalendarDays className="h-4 w-4" />
                         Book a review call
                       </Button>
@@ -347,7 +352,7 @@ export default function Report() {
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <Button onClick={() => setBook(true)}>Book a review call</Button>
+                        <Button onClick={openBooking}>Book a review call</Button>
                         {run.tier === 1 && owner && !tier2 && (
                           <Button variant="secondary" onClick={requestTier2}>
                             Request documentation audit

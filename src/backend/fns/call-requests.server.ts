@@ -47,6 +47,13 @@ export function getHandler() {
         code === "P0429" ? 429 : 503,
       );
     }
+    // Keep the durable request even when delivery fails; the existing leased outbox retries it.
+    try {
+      const { processOutbox } = await import("./send-email.server");
+      await processOutbox(db, String(data));
+    } catch {
+      console.warn("CALL_REQUEST_DELIVERY_DEFERRED");
+    }
     return json({ ok: true, confirmation: CALL_CONFIRMATION });
   };
 }

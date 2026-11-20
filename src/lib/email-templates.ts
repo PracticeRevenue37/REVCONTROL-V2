@@ -324,13 +324,18 @@ export function renderEmail(
         { kind: "button", label: "Start the re-audit", href: u("/app/audits") },
       ]);
     case "invite":
-      return mk(`You're invited to ${practice} on REVCONTROL`, `Join ${practice} on REVCONTROL`, [
+      return mk("Welcome to Revlens: activate your account", "Welcome to Revlens", [
+        { kind: "p", text: d.first_name?.trim() ? `Hello ${d.first_name.trim().split(/\s+/)[0]},` : "Hello," },
         {
           kind: "p",
-          text: `${d.inviter ?? "A colleague"} invited you to join ${practice} as a ${d.role === "practice_owner" ? "practice owner" : "team member"}.`,
+          text: `${d.inviter ?? "A colleague"} invited you to join ${practice}.`,
         },
-        { kind: "button", label: "Accept invitation", href: u("/accept-invite") },
-        { kind: "note", text: "This invitation expires in 7 days." },
+        { kind: "p", text: "Revlens is UControl Billing's revenue cycle audit platform. It reviews claims, payments and A/R to show where revenue is being missed and what to do next." },
+        { kind: "button", label: "Activate your account", href: u(d.path && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(d.path) ? d.path : "/accept-invite") },
+        { kind: "note", text: d.expires_at ? `This invitation expires at ${d.expires_at}.` : "This invitation expires in 7 days." },
+        { kind: "p", text: "For your security, Revlens emails never contain patient information." },
+        { kind: "p", text: "Questions? Contact support@ucontrolbilling.com." },
+        { kind: "p", text: "Welcome aboard, The UControl Billing team" },
       ]);
     case "security_lockout":
       return mk("Review your account security", "Review your account security", [
@@ -390,7 +395,7 @@ export function renderEmail(
           kind: "p",
           text: `${Number(d.count ?? 0) || "Some"} open appeal${Number(d.count) === 1 ? " has its" : "s have their"} deadline within the next 7 days.`,
         },
-        { kind: "button", label: "Open appeals", href: u("/app/appeals") },
+        { kind: "button", label: "Open dashboard", href: u("/app") },
       ]);
     case "monitoring_summary":
       return mk("Your monthly revenue check is ready", "Your monthly revenue check is ready", [

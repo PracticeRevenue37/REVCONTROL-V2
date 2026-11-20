@@ -1,6 +1,32 @@
 import { usd } from "@/lib/format";
 import { reportHeadline } from "@/lib/headline";
 import type { ReportPayload } from "@/types";
+import { headlineTotal } from "@/lib/headline";
+import { practiceScore } from "@/lib/insights";
+
+export function reportCoverStats(p: ReportPayload) {
+  if (p.meta.tier === 2) return documentationCover(p).stats;
+  const score = practiceScore(p);
+  const denial = p.kpis?.find(k => k.key === "denial_rate");
+  const ar = p.kpis?.find(k => k.key === "ar_over_90");
+  return [
+    { value: usd(headlineTotal(p.headline)), label: "Estimated annual revenue opportunity" },
+    denial?.value != null
+      ? { value: `${denial.value}%`, label: "Highest payer denial rate (target under 5%)" }
+      : { value: ar?.value != null ? `${ar.value}%` : "-", label: "of A/R over 90 days" },
+    { value: String(Object.values(p.headline?.compliance ?? {}).reduce((s, n) => s + Number(n || 0), 0)), label: "Compliance risk items (not in the dollar figure)" },
+    { value: score.total == null ? "-" : `${score.total}/100`, label: "Practice score (target 85+)" },
+  ];
+}
+
+export function codingCheckCounts(p: ReportPayload) {
+  const total = p.tier2?.lines_reviewed;
+  const incorrect = p.findings.filter(f => f.engine === "chart_review" &&
+    ["qa_accepted", "qa_edited"].includes(f.status ?? "") &&
+    ["em_level", "procedure", "modifier", "note_unavailable"].includes(f.category) &&
+    (f.direction === "overcode" || f.direction === "undercode")).length;
+  return total == null || (p as { plan_locked?: boolean }).plan_locked || incorrect > total ? null : { correct: total - incorrect, total };
+}
 
 export function documentationCover(p: ReportPayload) {
   const sampled = p.tier2?.encounters_sampled;
@@ -8,10 +34,11 @@ export function documentationCover(p: ReportPayload) {
   const reviewed = sampled == null || missing == null ? null : sampled - missing;
   const estimate = reportHeadline(p);
   const accuracy = p.tier2?.accuracy_pct;
+  const counts = codingCheckCounts(p);
   return {
     stats: [
       { value: estimate == null ? "-" : usd(estimate), label: p.headline.label },
-      { value: accuracy == null ? "-" : `${accuracy}%`, label: "Coding accuracy in the sample" },
+      { value: accuracy == null ? "-" : `${accuracy}%`, label: counts == null ? "Coding accuracy in the sample" : `Coding accuracy in the sample (${counts.correct} of ${counts.total} checks correct)` },
       { value: reviewed == null ? "-" : String(reviewed), label: "Encounters reviewed" },
       {
         value: String(

@@ -1,0 +1,20 @@
+// Proposal only; not imported, runnable, deployed or a new API.
+// One bounded part per existing queue tick. The approved manifest must exist first.
+async function processCmsPart(job, verifiedAdminContext) {
+  requireVerifiedAdminAndFreshTotp(verifiedAdminContext);
+  const release = await readServiceOnlyAllowlistedRelease(job.release);
+  const bytes = await fetchAllowlistedCmsBytes(release.source_url);
+  if (sha256(bytes) !== release.expected_sha256) throw new Error("CMS_CHECKSUM_MISMATCH");
+  const rows = parseOfficialCarrierLayout(bytes, release.quarter, release.basis);
+  validateAllRowsAndUniqueKeys(rows, release.expected_rows);
+  await stageBoundedPart(job.id, rows, { overwriteConflicts: false });
+  // Activation runs only after every part finishes, under a fresh verified admin request.
+}
+async function proposePracticeMapping(orgId, verifiedAdminContext) {
+  requireVerifiedAdminAndFreshTotp(verifiedAdminContext);
+  const locations = await readAllServiceLocations(orgId);
+  const crosswalk = await readVerifiedCmsCrosswalk();
+  const candidates = matchAllZip5AndZip4(locations, crosswalk);
+  if (!allLocationsHaveOneUnambiguousLocality(candidates)) return { needs_review: true };
+  return stageServiceOnlyCandidate(orgId, candidates, fingerprint(locations));
+}

@@ -183,7 +183,8 @@ CREATE OR REPLACE FUNCTION public.admin_alerts() RETURNS jsonb LANGUAGE sql STAB
  -- admin-alerts-review-v2
  SELECT CASE WHEN public.is_admin() THEN
   coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(public.admin_alerts_for_job()) x
-   WHERE x->>'kind' IN ('failed_run','staff_mfa_removal_blocked','ai_model_retiring')),'[]'::jsonb)
+   WHERE x->>'kind' IN ('failed_run','reference_refresh','reference_overdue','crm_failures',
+     'exclusion_review','qa_backlog','deletion_request','staff_mfa_removal_blocked','ai_model_retiring')),'[]'::jsonb)
   || coalesce((SELECT jsonb_agg(to_jsonb(a)) FROM unnest(ARRAY['reference_reload_failed','reference_overdue','crm_sync_failed',
    'new_exclusion_match','exclusion_review','qa_overdue','deletion_request','tier2_worker_inactive']) k
    CROSS JOIN LATERAL public.admin_alert_v2_candidates(k,now()-interval '24 hours') a),'[]'::jsonb)
