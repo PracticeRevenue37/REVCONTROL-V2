@@ -1,9 +1,9 @@
 # Requested code-only changes
 
-## Sidebar corrections — 20 November 12:18 UTC
+## Sidebar corrections — 20 November 12:21 UTC
 - [ ] Await go for sidebar-only positioning, tooltip, hover, spacing and keyboard-focus fixes in both portals.
 - [ ] Verify scrolling, collapsed/expanded states, light/dark/system, phone/tablet/desktop and browser zoom; run offline tests; no publication.
-- [ ] Capture scrolled, hover and tooltip screenshots; side-by-side comparison requires the missing reference screenshots.
+- [ ] Capture scrolled, hover and tooltip screenshots in light and dark; no reference comparison requested.
 
 ## Portal sidebar — 20 November
 - [x] Shared sidebar revised: 40px icons, 44px rows, PAGES label, flat panels and orange hover; access and branding preserved.
