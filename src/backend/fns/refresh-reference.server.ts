@@ -881,12 +881,11 @@ async function handler(req: Request): Promise<Response> {
     body.effective ?? null,
   ).catch(async (e) => {
     if (body.dataset === "leie") {
-      const { sendAlert } = await import("./_shared/alerts.server");
-      await sendAlert(
+      const { sendReferenceFailure } = await import("./_shared/alerts.server");
+      await sendReferenceFailure(
         db,
-        "reference_reload_failed",
+        "leie",
         "The OIG exclusion reload failed; the previous complete list remains in use.",
-        "reference_reload_failed",
       ).catch(() => null);
     }
     return { error: e instanceof Error ? e.message : String(e) };

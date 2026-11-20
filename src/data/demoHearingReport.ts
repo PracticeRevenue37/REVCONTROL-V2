@@ -323,7 +323,7 @@ add("Cover", "PRACTICE AUDIT REPORT", "Revenue Cycle & A/R Audit", [
     value:
       "Sample report. Every patient, account, date, payer balance, and dollar amount is fictional and generated independently for demonstration.",
   },
-  { kind: "contact", value: "support@ucontrolbilling.com", detail: "ucontrolbilling.com" },
+  { kind: "contact", value: "info@revcontrolai.com", detail: "ucontrolbilling.com" },
 ]);
 
 add(
@@ -1042,7 +1042,7 @@ add("Our approach", "OUR APPROACH", "How REVCONTROL would take this on", [
     kind: "cta",
     value: "Next step: a 30-minute review of these findings",
     detail: "We will walk through the fictional claim-level appendix and the first two weeks.",
-    extra: ["", "support@ucontrolbilling.com", "ucontrolbilling.com"],
+    extra: ["", "info@revcontrolai.com", "ucontrolbilling.com"],
   },
   {
     kind: "callout",
@@ -1162,7 +1162,7 @@ add("Appendix", "APPENDIX", "E. Control totals and assumptions", [
       "BCBS FEP hearing-aid cap: $2,500 per member every 5 years. This rule is not altered by the fictional claim generation.",
     tone: "info",
   },
-  { kind: "contact", value: "support@ucontrolbilling.com", detail: "ucontrolbilling.com" },
+  { kind: "contact", value: "info@revcontrolai.com", detail: "ucontrolbilling.com" },
 ]);
 
 export const demoHearingFacts = {

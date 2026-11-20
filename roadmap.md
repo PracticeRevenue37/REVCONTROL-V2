@@ -1,12 +1,12 @@
 # Requested code-only changes
 
 ## Fiza's final push — 20 November 16:38 UTC
-- [ ] Apply approved nine-kind Admin alerts v2 after upload/hash preflight; verify feed preservation without sending mail.
-- [ ] Assess saved live load/journey/role setup and guaranteed cleanup; do not execute unsafe skeletons; record step timings/blockers.
-- [ ] Finish non-legal RevControl branding and support contacts; preserve legal prose and signed evidence.
-- [ ] Add Paubox alongside existing senders with secure credentials and Gmail retained until verified delivery.
-- [ ] Write six counsel-review compliance drafts and go-live/restore/upload-opening runbook.
-- [ ] Record pre-publish changes/dependencies, active prompt, upload switch, preview and full-suite results; never publish.
+- [x] Applied 0168 Admin alerts v2 after upload/hash preflight and mirrored bytes; nine legacy kinds unchanged, service-only new functions and one hash-chain install event. Caller integration in preview; genuine Admin feed/receipt acceptance blocked by protected session access.
+- [x] Saved per-step load/A/B/C/role/timing blockers: exact manifest/cleanup, immutable evidence, upload gate, protected sessions and outbound limits prevent safe execution. No test artifacts created; no cleanup claimed exercised.
+- [x] Non-legal invitation rename and operational support contacts completed; existing RevControl logo/titles/portal/admin/Guide/help already branded. Legal contact/prose and stored signed evidence preserved.
+- [ ] Paubox sender code/tests complete, Gmail retained; activation/receipt blocked because secure key form was declined. Need key and verified domain/inbox before controlled activation.
+- [x] Six Draft for counsel review documents and production/staging/restore/upload-opening runbook saved in docs/compliance; no migration/cutover or uploads opening authorized by documents.
+- [x] Saved pre-publish checkpoint inventory/dependencies; v4 active, uploads OFF, preview build OK, 1,293 offline passes/19 skips/0 failures. Three-size public report, wordmark and preserved legal contacts pass; nothing published/emailed.
 
 ## Fiza's seven tasks — 20 November 16:13 UTC
 - [ ] Organizations coder-access SQL: blocked until today's backup timestamp is user-confirmed; then apply approved SQL once and verify roles.

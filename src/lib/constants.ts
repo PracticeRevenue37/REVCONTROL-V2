@@ -3,7 +3,7 @@ export const BRAND_NAME = "REVCONTROL";
 export const COMPANY_NAME = "UControl Billing";
 export const BRAND_TAGLINE = "Revenue Cycle Management";
 export const BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined) || "";
-export const SUPPORT_EMAIL = "support@ucontrolbilling.com";
+export const SUPPORT_EMAIL = "info@revcontrolai.com";
 export const GTM_ID = (import.meta.env.VITE_GTM_ID as string | undefined) || "";
 
 export const SPECIALTIES = [

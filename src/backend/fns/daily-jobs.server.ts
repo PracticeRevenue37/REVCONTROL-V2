@@ -365,11 +365,20 @@ async function hourly(db: SupabaseClient) {
     );
   else res.overturn_suggestions = overturn.data ?? 0;
 
-  // admin alerts (PRD 18.3): one email per alert kind per day to every admin
+  // V2 owns scoped alerts; keep unrelated legacy notices and pre-install fallback.
+  const { runV2AlertChecks, verifyAuditChainDaily } = await import("./_shared/alerts.server");
+  const { data: readiness, error: readinessError } = await db.rpc("admin_alert_v2_ready");
+  const missing = readinessError?.code === "PGRST202";
+  const installed = !readinessError && readiness === true;
+  if (installed) res.v2_alerts = await runV2AlertChecks(db);
+  else if (readinessError && !missing) res.v2_alerts = { ok: false };
   const { data: alerts } = await db.rpc("admin_alerts_for_job");
+  const allowed = installed || (readinessError && !missing)
+    ? (alerts ?? []).filter((a: { kind: string }) => ["staff_mfa_removal_blocked", "ai_model_retiring"].includes(a.kind))
+    : alerts ?? [];
   const { data: admins } = await db.rpc("admin_emails");
   const day = new Date().toISOString().slice(0, 10);
-  for (const a of (alerts ?? []) as { kind: string; message: string }[]) {
+  for (const a of allowed as { kind: string; message: string }[]) {
     for (const email of (admins ?? []) as string[]) {
       await db.rpc("queue_email", {
         p_org: "00000000-0000-0000-0000-000000000001",
@@ -384,10 +393,10 @@ async function hourly(db: SupabaseClient) {
       });
     }
   }
-  res.alerts = (alerts ?? []).length;
+  res.alerts = allowed.length;
 
   // daily audit-log hash-chain verification (PRD 13.2)
-  res.audit_chain = await (await import("./_shared/alerts.server")).verifyAuditChainDaily(db);
+  res.audit_chain = await verifyAuditChainDaily(db);
   // retention (PRD 13.3) + approved deletion requests
   const { data: dueOrgs } = await db.rpc("retention_due");
   for (const id of (dueOrgs ?? []) as string[]) await purge(db, id, "retention");

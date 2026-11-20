@@ -536,4 +536,20 @@ select 'SUMMARY', count(*) filter (where verdict='FAIL') fails, count(*) filter 
 do $$ begin
  if exists (select 1 from iso_results where verdict = 'FAIL') then raise notice 'ISOLATION MATRIX FAILED'; else raise notice 'ISOLATION MATRIX PASSED'; end if;
 end $$;
+-- Approved v2 alert producers are service-only for every browser persona.
+DO $$ DECLARE name text; fn regprocedure; r text; BEGIN
+ FOREACH name IN ARRAY ARRAY['note_admin_alert_v2()','note_reference_alert_v2(text)',
+  'admin_alert_v2_candidates(text,timestamptz)','admin_alert_v2_ready()',
+  'publish_admin_alert_v2(text)','note_alert_queue_times()',
+  'alert_weekday_seconds(timestamptz,timestamptz)'] LOOP
+  fn := to_regprocedure('public.' || name);
+  IF fn IS NULL THEN RAISE EXCEPTION 'ALERT_V2_FUNCTION_MISSING:%',name; END IF;
+  FOREACH r IN ARRAY ARRAY['anon','authenticated','sandbox_exec'] LOOP
+   IF has_function_privilege(r,fn,'EXECUTE') THEN RAISE EXCEPTION 'ALERT_V2_BROWSER_EXECUTE:%:%',name,r; END IF;
+  END LOOP;
+  IF NOT has_function_privilege('service_role',fn,'EXECUTE') THEN RAISE EXCEPTION 'ALERT_V2_SERVICE_EXECUTE_MISSING:%',name; END IF;
+ END LOOP;
+ IF pg_temp.iso_value('owner_A','select public.admin_alerts()::text') IS DISTINCT FROM 'ok:[]'
+  THEN RAISE EXCEPTION 'PRACTICE_ADMIN_ALERT_FEED_NOT_EMPTY'; END IF;
+END $$;
 rollback;

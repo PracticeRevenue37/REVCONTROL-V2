@@ -92,7 +92,7 @@ describe("fully synthetic hearing sample report", () => {
     expect(demoHearingReport.pages).toHaveLength(23);
     expect(demoHearingReport.practiceName).toBe("Harborlight Hearing Center, Springfield");
     expect(demoHearingReport.footer).toBe("Sample report · Fictional data · ucontrolbilling.com");
-    expect(reportText).toContain("support@ucontrolbilling.com");
+    expect(reportText).toContain("info@revcontrolai.com");
     expect(reportText).not.toMatch(/\(\d{3}\) \d{3}-\d{4}/);
     expect(reportText).not.toMatch(/\d+ [A-Z][a-z]+ (Street|St|Road|Rd|Boulevard|Blvd)/);
   });

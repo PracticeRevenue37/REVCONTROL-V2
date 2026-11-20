@@ -20,19 +20,23 @@ export async function handleEmailTest(request: Request): Promise<Response> {
   if (!(await takeRate(`email-test:${auth.user.id}`, 5, 3600)))
     return reply({ error: "Too many test emails. Try again later." }, 429);
   const body = await request.json().catch(() => null);
+  const testProvider = body?.provider === "paubox" ? "paubox" as const : undefined;
+  const recipient = testProvider ? body?.to : auth.user.email;
+  if (testProvider && (typeof recipient !== "string" || !/^revlensucontrolbilling\+[a-z0-9._-]+@gmail\.com$/i.test(recipient)))
+    return reply({ error: "Use an approved Gmail plus-address for the Paubox test." }, 400);
   const template = (EMAIL_TEMPLATES as readonly string[]).includes(body?.template)
     ? (body.template as string)
     : "welcome";
-  if (!providerConfigured())
+  if (!providerConfigured(testProvider))
     return reply({ error: DOMAIN_UNVERIFIED, code: "DOMAIN_UNVERIFIED" }, 409);
   const base = (process.env["APP_BASE_URL"] ?? new URL(request.url).origin).replace(/\/$/, "");
   const mail = renderEmail(template, SAMPLE_DATA, base);
   const r = await deliver({
-    to: auth.user.email,
+    to: recipient,
     subject: `[Test] ${mail.subject}`,
     html: mail.html,
     text: mail.text,
-  });
+  }, testProvider);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("audit_log").insert({
     actor_id: auth.user.id,
@@ -46,7 +50,7 @@ export async function handleEmailTest(request: Request): Promise<Response> {
         : { error: "The test email could not be sent. Please try again later.", code: r.code },
       isDomainProblem(r.code) ? 409 : 502,
     );
-  return reply({ ok: true, to: auth.user.email });
+  return reply({ ok: true, to: recipient, ...(testProvider ? { provider: testProvider, deliveryConfirmed: false } : {}) });
 }
 
 export const getHandler = () => handleEmailTest;

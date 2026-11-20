@@ -1,69 +1,55 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendAlert } from "@/backend/fns/_shared/alerts.server";
+import { evaluateAlerts, runV2AlertChecks, sendReferenceFailure } from "@/backend/fns/_shared/alerts.server";
+import { productFlagDefaultOn } from "@/lib/product-operations";
 
-// Minimal fake of the calls sendAlert makes; claim_ops_alert mirrors the SQL (1-hour throttle per key).
-function fakeDb() {
-  const state = new Map<string, number>();
-  const emails: string[] = [];
-  return {
-    emails,
-    state,
-    from: (t: string) => ({
-      select: () => ({
-        eq: (_c: string, k: string) => ({
-          maybeSingle: async () => ({
-            data: t === "ops_alert_state" && state.has(k) ? { kind: k } : null,
-          }),
-        }),
-      }),
-      insert: async () => ({}),
-    }),
-    rpc: async (fn: string, a: Record<string, string>) => {
-      if (fn === "claim_ops_alert") {
-        if (state.has(a.p_kind)) return { data: false };
-        state.set(a.p_kind, Date.now());
-        return { data: true };
-      }
-      if (fn === "admin_emails") return { data: ["a@example.test"] };
-      if (fn === "queue_email") emails.push(a.p_dedupe);
-      return { data: null };
-    },
-  };
-}
+const mockDb = (rpc: unknown) => ({ rpc }) as SupabaseClient;
+afterEach(() => vi.unstubAllEnvs());
 
-describe("admin alert grouping", () => {
-  it("sends one alert of the same kind per day, even across hours", async () => {
-    const db = fakeDb();
-    expect(
-      await sendAlert(
-        db as unknown as SupabaseClient,
-        "reference_overdue",
-        "x",
-        "reference_overdue",
-      ),
-    ).toBe("sent");
-    db.state.forEach((_, k) => db.state.set(k, 0)); // pretend an hour passed
-    expect(
-      await sendAlert(
-        db as unknown as SupabaseClient,
-        "reference_overdue",
-        "x",
-        "reference_overdue",
-      ),
-    ).toBe("throttled");
-    expect(db.emails).toHaveLength(1);
+describe("v2 alert delivery", () => {
+  it("dispatches only the eight scoped types and does not duplicate failed-run email", async () => {
+    const rpc = vi.fn(async () => ({ data: null }));
+    const result = await runV2AlertChecks(mockDb(rpc));
+    expect(result.ok).toBe(true);
+    expect(rpc.mock.calls).toEqual([
+      "reference_reload_failed", "reference_overdue", "crm_sync_failed", "new_exclusion_match",
+      "exclusion_review", "qa_overdue", "deletion_request", "tier2_worker_inactive",
+    ].map(p_kind => ["publish_admin_alert_v2", { p_kind }]));
+    expect(evaluateAlerts({ failed_jobs_1h: 5, reference_overdue: 3, queue_stale: 1 } as Parameters<typeof evaluateAlerts>[0])
+      .map(a => a.kind)).toEqual(["queue_stale"]);
   });
-  it("different kinds are still sent separately", async () => {
-    const db = fakeDb();
-    await sendAlert(db as unknown as SupabaseClient, "reference_overdue", "x", "reference_overdue");
-    expect(
-      await sendAlert(
-        db as unknown as SupabaseClient,
-        "email_delivery_low",
-        "y",
-        "email_delivery_low",
-      ),
-    ).toBe("sent");
+
+  it("records the dataset, not caller prose, before trying the shared reference slot", async () => {
+    vi.stubEnv("SLACK_WEBHOOK_URL", "");
+    const rpc = vi.fn(async (name: string) => ({ data: name === "publish_admin_alert_v2" ? "Reference reload failures: 1 (icd10: 1)." : null }));
+    expect(await sendReferenceFailure(mockDb(rpc), "icd10", "Patient Test DOB 2000-01-01")).toBe("sent");
+    expect(rpc.mock.calls).toEqual([
+      ["note_reference_alert_v2", { p_dataset: "icd10" }],
+      ["publish_admin_alert_v2", { p_kind: "reference_reload_failed" }],
+    ]);
+  });
+
+  it("keeps the old immediate reference notice available before v2 is installed", async () => {
+    vi.stubEnv("SLACK_WEBHOOK_URL", "");
+    const rpc = vi.fn(async (name: string) => name === "note_reference_alert_v2" ? { error: { code: "PGRST202" } }
+      : { data: name === "claim_ops_alert" ? true : name === "admin_emails" ? ["admin@example.test"] : null });
+    const from = () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }), insert: async () => ({}) });
+    expect(await sendReferenceFailure({ rpc, from } as unknown as SupabaseClient, "leie", "Reload failed.")).toBe("sent");
+    expect(rpc).toHaveBeenCalledWith("queue_email", expect.objectContaining({ p_to: "admin@example.test" }));
+  });
+
+  it("does not report a failed queue transaction as sent", async () => {
+    const rpc = vi.fn(async (name: string, args: { p_kind: string }) => args.p_kind === "qa_overdue"
+      ? { error: { code: "P0001" } } : { data: null });
+    const result = await runV2AlertChecks(mockDb(rpc));
+    expect(result.ok).toBe(false);
+    expect(result.results.qa_overdue).toBe("failed");
+    expect(result.results.deletion_request).toBe("throttled");
+  });
+
+  it("defaults the extended alert switch OFF", () => {
+    type V2Flag = Extract<(typeof import("@/lib/product-operations").PRODUCT_FLAGS)[number], "admin_alerts_extended">;
+    const flag: V2Flag = "admin_alerts_extended";
+    expect(productFlagDefaultOn(flag)).toBe(false);
   });
 });

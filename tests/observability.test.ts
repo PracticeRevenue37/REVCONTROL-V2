@@ -65,8 +65,8 @@ describe("PHI scrubbing before Sentry", () => {
 });
 
 describe("admin alert rules", () => {
-  it("fires on any failed audit job in the last hour", () => {
-    expect(kinds({ failed_jobs_1h: 1 })).toEqual(["failed_audit_run"]);
+  it("does not duplicate the existing engine-failure notice", () => {
+    expect(kinds({ failed_jobs_1h: 1 })).toEqual([]);
   });
   it("fires when a queue job has waited over 15 minutes", () => {
     expect(kinds({ queue_stale: 1 })).toEqual(["queue_stale"]);
@@ -82,9 +82,8 @@ describe("admin alert rules", () => {
     expect(kinds({ failed_login_peak_1h: 10 })).toEqual(["failed_logins_account"]);
     expect(kinds({ failed_login_peak_1h: 9 })).toEqual([]);
   });
-  it("fires for overdue reference data and AI errors", () => {
+  it("leaves overdue references to v2 while retaining AI errors", () => {
     expect(kinds({ reference_overdue: 1, ai_errors_1h: 2 })).toEqual([
-      "reference_overdue",
       "ai_errors",
     ]);
   });

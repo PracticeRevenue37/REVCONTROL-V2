@@ -27,7 +27,7 @@ describe("Gmail professional email delivery", () => {
     vi.stubEnv("EMAIL_FROM_NAME", "REVLENS by UControl Billing");
     vi.stubEnv("GOOGLE_MAIL_API_KEY", "");
     expect(emailProvider()).toBe("gmail");
-    expect(fromAddress()).toBe("REVLENS by UControl Billing <revlensucontrolbilling@gmail.com>");
+    expect(fromAddress()).toBe("RevControl <revlensucontrolbilling@gmail.com>");
     expect(providerConfigured()).toBe(false);
   });
   it("keeps both professional template formats and the BAA attachment in MIME", () => {

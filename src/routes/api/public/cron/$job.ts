@@ -35,12 +35,11 @@ async function leieFailed(db: any) {
   await (
     await import("@/backend/fns/_shared/ops-events.server")
   ).recordOp("cron_leie", false, "LEIE_RELOAD_FAILED");
-  const { sendAlert } = await import("@/backend/fns/_shared/alerts.server");
-  await sendAlert(
+  const { sendReferenceFailure } = await import("@/backend/fns/_shared/alerts.server");
+  await sendReferenceFailure(
     db,
-    "reference_reload_failed",
+    "leie",
     "The OIG exclusion list reload failed; the previous list is still in use.",
-    `reference_reload_failed:${new Date().toISOString().slice(0, 10)}`,
   ).catch(() => null);
 }
 

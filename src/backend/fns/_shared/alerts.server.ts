@@ -41,14 +41,9 @@ export function emailDeliveryRate(
   return total ? s.email_sent_24h / total : null;
 }
 
-/** Pure rule set: which alert types fire for a snapshot, with a count-only message. */
+/** Health alerts; engine failures and overdue references have separate publishers. */
 export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: string }[] {
   const out: { kind: AlertKind; message: string }[] = [];
-  if (s.failed_jobs_1h > 0)
-    out.push({
-      kind: "failed_audit_run",
-      message: `${s.failed_jobs_1h} audit engine job(s) failed in the last hour.`,
-    });
   if (s.queue_stale > 0)
     out.push({
       kind: "queue_stale",
@@ -69,11 +64,6 @@ export function evaluateAlerts(s: HealthSnapshot): { kind: AlertKind; message: s
     out.push({
       kind: "failed_logins_account",
       message: `One account had ${s.failed_login_peak_1h} failed sign-ins in the last hour.`,
-    });
-  if (s.reference_overdue > 0)
-    out.push({
-      kind: "reference_overdue",
-      message: `${s.reference_overdue} reference data set(s) are overdue for refresh.`,
     });
   if (s.ai_errors_1h > 0)
     out.push({
@@ -168,13 +158,56 @@ export async function snapshot(db: SupabaseClient): Promise<HealthSnapshot | nul
   return error ? null : (data as HealthSnapshot);
 }
 
-/** Runs every alert check; called by the hourly job. */
+export const V2_ALERT_KINDS = [
+  "reference_reload_failed", "reference_overdue", "crm_sync_failed", "new_exclusion_match",
+  "exclusion_review", "qa_overdue", "deletion_request", "tier2_worker_inactive",
+] as const;
+type V2AlertKind = (typeof V2_ALERT_KINDS)[number];
+
+async function publishV2Alert(db: SupabaseClient, kind: V2AlertKind) {
+  const { data, error } = await db.rpc("publish_admin_alert_v2", { p_kind: kind });
+  if (error) return "failed" as const;
+  if (typeof data !== "string" || !data) return "throttled" as const;
+  const hook = process.env["SLACK_WEBHOOK_URL"];
+  if (hook && /^https:\/\/hooks\.slack\.com\//.test(hook)) {
+    const prefix = isProductionEnv(serverAppEnv()) ? "" : `[${serverAppEnv().toUpperCase()}] `;
+    await fetch(hook, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: `${prefix}REVCONTROL alert — ${data}` }),
+    }).catch(() => null);
+  }
+  return "sent" as const;
+}
+
+export async function sendReferenceFailure(db: SupabaseClient, dataset: string, legacyMessage: string) {
+  const noted = await db.rpc("note_reference_alert_v2", { p_dataset: dataset });
+  if (noted.error) {
+    if (noted.error.code === "PGRST202")
+      return sendAlert(db, "reference_reload_failed", legacyMessage, "reference_reload_failed");
+    return "failed" as const;
+  }
+  return publishV2Alert(db, "reference_reload_failed");
+}
+
+export async function runV2AlertChecks(db: SupabaseClient) {
+  const results: Partial<Record<V2AlertKind, "sent" | "throttled" | "failed">> = {};
+  for (const kind of V2_ALERT_KINDS) results[kind] = await publishV2Alert(db, kind);
+  return { ok: !Object.values(results).includes("failed"), results };
+}
+
+/** Health checks remain independent of the v2 publisher. */
 export async function runAlertChecks(db: SupabaseClient) {
   const s = await snapshot(db);
   if (!s) return { ok: false, results: {} };
   const results: Record<string, string> = {};
   for (const a of evaluateAlerts(s))
     results[a.kind] = await sendAlert(db, a.kind, a.message, a.kind);
+  if (s.reference_overdue > 0) {
+    const readiness = await db.rpc("admin_alert_v2_ready");
+    if (readiness.error?.code === "PGRST202" || readiness.data === false)
+      results.reference_overdue = await sendAlert(db, "reference_overdue",
+        `${s.reference_overdue} reference data set(s) are overdue for refresh.`, "reference_overdue");
+  }
   // SAM.gov keys expire: alert (at most once a day) when the daily reload reports the key missing or rejected.
   const { data: sam } = await db
     .from("ref_datasets")

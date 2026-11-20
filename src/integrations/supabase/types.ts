@@ -5149,6 +5149,9 @@ export type Database = {
       sample_encounters: {
         Row: {
           ai_claimed_at: string | null
+          alert_pending_entered_at: string | null
+          alert_qa_entered_at: string | null
+          alert_worker_activity_at: string | null
           claim_id: string | null
           created_at: string | null
           id: string
@@ -5166,6 +5169,9 @@ export type Database = {
         }
         Insert: {
           ai_claimed_at?: string | null
+          alert_pending_entered_at?: string | null
+          alert_qa_entered_at?: string | null
+          alert_worker_activity_at?: string | null
           claim_id?: string | null
           created_at?: string | null
           id?: string
@@ -5183,6 +5189,9 @@ export type Database = {
         }
         Update: {
           ai_claimed_at?: string | null
+          alert_pending_entered_at?: string | null
+          alert_qa_entered_at?: string | null
+          alert_worker_activity_at?: string | null
           claim_id?: string | null
           created_at?: string | null
           id?: string
@@ -6326,6 +6335,15 @@ export type Database = {
       _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
+      admin_alert_v2_candidates: {
+        Args: { p_after: string; p_kind: string }
+        Returns: {
+          at: string
+          kind: string
+          message: string
+        }[]
+      }
+      admin_alert_v2_ready: { Args: never; Returns: boolean }
       admin_alerts: { Args: never; Returns: Json }
       admin_alerts_for_job: { Args: never; Returns: Json }
       admin_assign: {
@@ -6616,6 +6634,10 @@ export type Database = {
           retire_on: string
           tasks: string
         }[]
+      }
+      alert_weekday_seconds: {
+        Args: { p_from: string; p_to: string }
+        Returns: number
       }
       appeal_default_attachments: { Args: { p_letter: string }; Returns: Json }
       appeal_due_reminders: { Args: never; Returns: number }
@@ -7120,6 +7142,10 @@ export type Database = {
       my_org_id: { Args: never; Returns: string }
       norm_name: { Args: { p: string }; Returns: string }
       normalize_practice_name: { Args: { p: string }; Returns: string }
+      note_reference_alert_v2: {
+        Args: { p_dataset: string }
+        Returns: undefined
+      }
       npi_check_digit_ok: { Args: { p: string }; Returns: boolean }
       onboarding_status: { Args: never; Returns: Json }
       ops_health_snapshot: { Args: never; Returns: Json }
@@ -7138,6 +7164,7 @@ export type Database = {
       plan_limit: { Args: { p_key: string; p_org: string }; Returns: number }
       plan_paid_ok: { Args: never; Returns: boolean }
       plan_pre_request: { Args: never; Returns: undefined }
+      publish_admin_alert_v2: { Args: { p_kind: string }; Returns: string }
       purge_org_phi: {
         Args: { p_org: string; p_reason: string }
         Returns: string[]

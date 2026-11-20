@@ -15,7 +15,7 @@ const COLORS = {
   muted: "#5B6676",
   line: "#E6DFD2",
 };
-export const SUPPORT = "support@ucontrolbilling.com";
+export const SUPPORT = "info@revcontrolai.com";
 const esc = (s: unknown) =>
   String(s ?? "").replace(
     /[&<>"]/g,
@@ -324,17 +324,17 @@ export function renderEmail(
         { kind: "button", label: "Start the re-audit", href: u("/app/audits") },
       ]);
     case "invite":
-      return mk("Welcome to Revlens: activate your account", "Welcome to Revlens", [
+      return mk("Welcome to RevControl: activate your account", "Welcome to RevControl", [
         { kind: "p", text: d.first_name?.trim() ? `Hello ${d.first_name.trim().split(/\s+/)[0]},` : "Hello," },
         {
           kind: "p",
           text: `${d.inviter ?? "A colleague"} invited you to join ${practice}.`,
         },
-        { kind: "p", text: "Revlens is UControl Billing's revenue cycle audit platform. It reviews claims, payments and A/R to show where revenue is being missed and what to do next." },
+        { kind: "p", text: "RevControl is UControl Billing's revenue cycle audit platform. It reviews claims, payments and A/R to show where revenue is being missed and what to do next." },
         { kind: "button", label: "Activate your account", href: u(d.path && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(d.path) ? d.path : "/accept-invite") },
         { kind: "note", text: d.expires_at ? `This invitation expires at ${d.expires_at}.` : "This invitation expires in 7 days." },
-        { kind: "p", text: "For your security, Revlens emails never contain patient information." },
-        { kind: "p", text: "Questions? Contact support@ucontrolbilling.com." },
+        { kind: "p", text: "For your security, RevControl emails never contain patient information." },
+        { kind: "p", text: `Questions? Contact ${SUPPORT}.` },
         { kind: "p", text: "Welcome aboard, The UControl Billing team" },
       ]);
     case "security_lockout":

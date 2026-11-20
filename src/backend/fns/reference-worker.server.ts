@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { leieAdvance } from "./refresh-reference.server";
 import { samAdvance } from "./sam-reference.server";
 import { recordOp } from "./_shared/ops-events.server";
-import { sendAlert } from "./_shared/alerts.server";
+import { sendReferenceFailure } from "./_shared/alerts.server";
 import { advanceIcd10 } from "./icd10-reference.server";
 
 /** Called by the minute worker, including when the audit queue is empty. */
@@ -10,11 +10,10 @@ export async function advanceReferences(db: SupabaseClient) {
   try {
     await advanceIcd10(db);
   } catch {
-    await sendAlert(
+    await sendReferenceFailure(
       db,
-      "reference_reload_failed",
+      "icd10",
       "An ICD-10 release load failed; active releases remain unchanged.",
-      "reference_reload_failed",
     ).catch(() => null);
   }
   for (const [dataset, advance] of [
@@ -30,11 +29,10 @@ export async function advanceReferences(db: SupabaseClient) {
         false,
         `${dataset.toUpperCase()}_RELOAD_FAILED`,
       );
-      await sendAlert(
+      await sendReferenceFailure(
         db,
-        "reference_reload_failed",
+        dataset,
         "An exclusion list reload failed; the previous complete list remains in use.",
-        "reference_reload_failed",
       ).catch(() => null);
     }
   }

@@ -15,6 +15,7 @@ export const PRODUCT_FLAGS = [
   "call_requests",
   "server_report_pdf",
   "education_log",
+  "admin_alerts_extended",
 ] as const;
 export const productFlagDefaultOn = (name: string) => name === "chart_review_ai";
 export type ProductFlag = (typeof PRODUCT_FLAGS)[number];

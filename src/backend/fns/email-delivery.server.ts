@@ -1,5 +1,5 @@
 // Email delivery providers (PRD 14.3). Server-only.
-// EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail"
+// EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail" | "paubox"
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
@@ -36,25 +36,28 @@ export type SendResult = { ok: true } | { ok: false; code: string };
 
 const env = (k: string) => process.env[k];
 
-export function emailProvider(): "resend" | "postmark" | "gmail" {
+export function emailProvider(): "resend" | "postmark" | "gmail" | "paubox" {
   const provider = (env("EMAIL_PROVIDER") ?? "resend").toLowerCase();
+  // Activation follows confirmed inbox delivery, never mere API acceptance.
+  if (provider === "paubox")
+    return env("PAUBOX_VERIFIED") === "true" && env("PAUBOX_API_KEY") ? "paubox" : "gmail";
   return provider === "gmail" || provider === "postmark" ? provider : "resend";
 }
 
 export function fromAddress(): string {
-  const name = env("EMAIL_FROM_NAME"),
-    addr = env("EMAIL_FROM_ADDRESS");
-  if (addr) return name ? `${name.replace(/[<>"]/g, "")} <${addr}>` : addr;
-  return env("EMAIL_FROM") ?? "REVCONTROL by UControl Billing <no-reply@ucontrolbilling.com>";
+  if (emailProvider() === "paubox") return "RevControl <info@revcontrolai.com>";
+  const addr = env("EMAIL_FROM_ADDRESS") ?? env("EMAIL_FROM")?.match(/<([^<>]+)>/)?.[1];
+  return `RevControl <${addr ?? (emailProvider() === "gmail" ? "revlensucontrolbilling@gmail.com" : "info@revcontrolai.com")}>`;
 }
 
 export function replyTo(): string {
-  return env("EMAIL_REPLY_TO") ?? "support@ucontrolbilling.com";
+  return "info@revcontrolai.com";
 }
 
-export function providerConfigured(): boolean {
-  if (emailProvider() === "gmail") return !!(env("GOOGLE_MAIL_API_KEY") && env("LOVABLE_API_KEY"));
-  return emailProvider() === "postmark"
+export function providerConfigured(provider = emailProvider()): boolean {
+  if (provider === "paubox") return !!env("PAUBOX_API_KEY");
+  if (provider === "gmail") return !!(env("GOOGLE_MAIL_API_KEY") && env("LOVABLE_API_KEY"));
+  return provider === "postmark"
     ? !!env("POSTMARK_SERVER_TOKEN")
     : !!(env("RESEND_API_KEY") && env("LOVABLE_API_KEY"));
 }
@@ -121,16 +124,37 @@ export function gmailRaw(m: Outgoing, from: string, reply: string): string {
 }
 
 /** Sends one email. Never returns provider body text (it may echo addresses) — only a fixed code. */
-export async function deliver(m: Outgoing): Promise<SendResult> {
+export async function deliver(m: Outgoing, testProvider?: "paubox"): Promise<SendResult> {
   // Gmail/Postmark retries can duplicate an uncertain send; booking uses the durable outbox lease.
+  if (testProvider && !/^revlensucontrolbilling\+[a-z0-9._-]+@gmail\.com$/i.test(m.to))
+    return { ok: false, code: "TEST_RECIPIENT_NOT_ALLOWED" };
+  const provider = testProvider ?? emailProvider();
   const from = fromAddress();
   if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to))
     return { ok: false, code: "STAGING_SUPPRESSED" };
-  if (!providerConfigured()) return { ok: false, code: "EMAIL_NOT_CONFIGURED" };
+  if (!providerConfigured(provider)) return { ok: false, code: "EMAIL_NOT_CONFIGURED" };
   try {
     await guardDisclosure(`${m.subject}\n${m.html}\n${m.text ?? ""}`, "email");
     let res: Response;
-    if (emailProvider() === "gmail") {
+    if (provider === "paubox") {
+      res = await fetch("https://api.paubox.com/v1/email/messages", {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(25000),
+        headers: {
+          Authorization: `Bearer ${env("PAUBOX_API_KEY")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ data: { message: {
+          recipients: [m.to],
+          headers: { subject: m.subject, from: "RevControl <info@revcontrolai.com>", "reply-to": "info@revcontrolai.com" },
+          content: { "text/plain": m.text ?? "", "text/html": m.html },
+          attachments: (m.attachments ?? []).map((a) => ({
+            fileName: a.filename, contentType: a.contentType, content: a.contentBase64,
+          })),
+        } } }),
+      });
+    } else if (provider === "gmail") {
       res = await fetch(
         "https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me/messages/send",
         {
@@ -143,7 +167,7 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
           body: JSON.stringify({ raw: gmailRaw(m, from, replyTo()) }),
         },
       );
-    } else if (emailProvider() === "postmark") {
+    } else if (provider === "postmark") {
       res = await fetch("https://api.postmarkapp.com/email", {
         method: "POST",
         headers: {
@@ -192,6 +216,11 @@ export async function deliver(m: Outgoing): Promise<SendResult> {
     if (!res.ok) {
       await res.text().catch(() => "");
       return { ok: false, code: `PROVIDER_REJECTED_${res.status}` };
+    }
+    if (provider === "paubox") {
+      const receipt = await res.json().catch(() => null) as { data?: string; sourceTrackingId?: string; errors?: unknown } | null;
+      if (receipt?.errors || receipt?.data !== "Service OK" || !receipt.sourceTrackingId)
+        return { ok: false, code: "PAUBOX_ACCEPTANCE_INVALID" };
     }
     return { ok: true };
   } catch {

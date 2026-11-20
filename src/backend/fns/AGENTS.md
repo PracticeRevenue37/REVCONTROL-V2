@@ -1,4 +1,5 @@
 # Backend functions rules
+- Paubox uses shared delivery and an approved-recipient admin test; activation requires independently confirmed inbox delivery. Never resend uncertain delivery through Gmail. Why: fallback must not duplicate mail.
 - Booking intake requires a verified signed-in session, not booking CAPTCHA; team mail reuses the configured BAA provider and atomic outbox lease/key. Retry uncertain sends; Gmail/Postmark may deliver duplicates. Why: preserve the approved delivery trade-off without CRM/applicant mail or a provider switch.
 - Booking intake attempts only its own durable outbox item immediately after saving; failures retain the existing leased retry path. Why: hourly dispatch must not delay a newly saved call request or send unrelated queued mail.
 - Report PDFs draw with existing bundled Unicode fonts and require an authorized version-bound export bundle, never live appendix fallback. Why: same-host generation must preserve publication/privacy evidence.

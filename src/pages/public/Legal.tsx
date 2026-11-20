@@ -1,5 +1,6 @@
 import { Alert } from "@/components/ui";
-import { SUPPORT_EMAIL } from "@/lib/constants";
+// Counsel-controlled contact remains unchanged during the product/support rename.
+const SUPPORT_EMAIL = "support@ucontrolbilling.com";
 
 type Doc = { title: string; sections: [string, string][] };
 const PRIVACY: Doc = {
