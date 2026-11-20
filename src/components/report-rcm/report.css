@@ -186,8 +186,8 @@
 }
 .rcm-logo {
   display: block;
-  flex: 0 1 140px;
-  width: 140px;
+  flex: 0 1 180px;
+  width: 180px;
   height: auto;
   object-fit: contain;
 }
@@ -895,8 +895,8 @@
     font-size: 8px;
   }
   .rcm-logo {
-    width: 100px;
-    flex-basis: 100px;
+    width: 120px;
+    flex-basis: 120px;
   }
   .rcm-brand b {
     font-size: 11px;

@@ -129,7 +129,7 @@ export function PublicLayout() {
           <MeshDrift />
           <div className="relative z-[1] mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
             <div>
-              <Brand light />
+              <Brand light size="md" />
               <p className="mt-4 max-w-xs leading-relaxed text-brand-200/80">
                 Independent revenue-cycle audits for medical practices — find the money your billing
                 is leaving behind.

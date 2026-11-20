@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 
 /** REVCONTROL logo lockup (supplied mark and wordmark) shown in headers, sidebars and the footer. */
-export function Brand({ to = "/" }: { to?: string; light?: boolean }) {
+export function Brand({
+  to = "/",
+  size = "lg",
+}: {
+  to?: string;
+  light?: boolean;
+  /** lg: headers/drawers, md: footer. Heights live in styles.css (.brand-logo). */
+  size?: "md" | "lg";
+}) {
   const [partner, setPartner] = useState<PartnerBrand | null>(null);
   useEffect(() => {
     const receive = (event: Event) => setPartner(validatedBrand((event as CustomEvent).detail));
@@ -14,13 +22,13 @@ export function Brand({ to = "/" }: { to?: string; light?: boolean }) {
   return (
     <Link
       to={to}
-      className="inline-flex max-w-48 items-center gap-2 no-underline"
-      aria-label={`${partner?.name ?? "REVCONTROL"} — home`}
+      className="inline-flex max-w-64 items-center gap-2 no-underline"
+      aria-label={`${partner?.name ?? "RevControl"} home`}
     >
       <img
         src={partner?.logo_data ?? revcontrolLogo.url}
-        alt={partner?.name ?? "REVCONTROL"}
-        className="h-10 max-w-52 object-contain"
+        alt={partner?.name ?? "RevControl"}
+        className={`brand-logo brand-logo-${size} w-auto object-contain`}
       />
       {partner && <span className="truncate text-sm font-semibold">{partner.name}</span>}
     </Link>
