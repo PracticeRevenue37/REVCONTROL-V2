@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "REVLENS Organization API",
+    "title": "REVCONTROL Organization API",
     "version": "1.0.0",
     "description": "Read-only published financial summaries. Keys belong to one organization and have explicit scopes. No PHI. Webhook delivery is inactive until a DNS-safe delivery service and signing encryption are configured."
   },

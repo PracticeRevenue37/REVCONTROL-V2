@@ -6,10 +6,10 @@ export const Route = createFileRoute("/_public/login")({
   head: () => ({
     links: [{ rel: "canonical", href: canonical("/login") }],
     meta: [
-      { title: "Log in · REVLENS" },
-      { name: "description", content: "REVLENS: Log in to your audit portal." },
-      { property: "og:title", content: "Log in · REVLENS" },
-      { property: "og:description", content: "REVLENS: Log in to your audit portal." },
+      { title: "Log in · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Log in to your audit portal." },
+      { property: "og:title", content: "Log in · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: Log in to your audit portal." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

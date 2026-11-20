@@ -20,13 +20,13 @@ describe("booking delivery", () => {
     (template) => {
       const { html, text } = renderEmail(template, contact, "https://example.test");
       for (const body of [html, text])
-        expect(body).not.toContain("because you have an account on the REVLENS audit platform");
+        expect(body).not.toContain("because you have an account on the REVCONTROL audit platform");
     },
   );
   it("keeps the customer email account notice in both formats", () => {
     const { html, text } = renderEmail("report_ready", {}, "https://example.test");
     for (const body of [html, text])
-      expect(body).toContain("because you have an account on the REVLENS audit platform");
+      expect(body).toContain("because you have an account on the REVCONTROL audit platform");
   });
   it("renders only business contact fields even with adversarial queued content", () => {
     const mail = renderEmail(

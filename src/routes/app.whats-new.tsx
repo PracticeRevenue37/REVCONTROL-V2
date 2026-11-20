@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import WhatsNew from "@/pages/portal/WhatsNew";
-const title = "What's new · REVLENS",
-  description = "REVLENS product updates and practice feedback.";
+const title = "What's new · REVCONTROL",
+  description = "REVCONTROL product updates and practice feedback.";
 export const Route = createFileRoute("/app/whats-new")({
   head: () => ({
     meta: [

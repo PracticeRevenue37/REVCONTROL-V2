@@ -18,8 +18,8 @@ function PortalRecovery() {
   );
 }
 
-const T = "Recovery · REVLENS",
-  D = "REVLENS: track identified, recovered and open dollars with payment evidence.";
+const T = "Recovery · REVCONTROL",
+  D = "REVCONTROL: track identified, recovered and open dollars with payment evidence.";
 export const Route = createFileRoute("/app/recovery")({
   head: () => ({
     meta: [

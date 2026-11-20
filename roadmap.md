@@ -164,3 +164,5 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 - [x] Verify both Download PDF flows with synthetic data and check the web reports at 390, 1024 and 1440 px in light, dark and system modes.
 - [ ] Group findings by visit and combine the modifier finding only with snapshot-matched visit/billing evidence; published findings lack those links.
 - [ ] Capture side-by-side Summit web/PDF screenshots; requires a working signed-in preview session.
+
+- [ ] RevControl rename: logo swap done (CDN f7fcc8ad); batch rename user-visible REVLENS->REVCONTROL in src/; favicon from symbol crop; verify build+tests; no publish.

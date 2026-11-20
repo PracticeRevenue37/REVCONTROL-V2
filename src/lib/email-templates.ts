@@ -33,7 +33,7 @@ export function layout(
   partner?: PartnerBrand | null,
   teamOnly = false,
 ): { html: string; text: string } {
-  const accountNotice = "You received this email because you have an account on the REVLENS audit platform.";
+  const accountNotice = "You received this email because you have an account on the REVCONTROL audit platform.";
   const brand = validatedBrand(partner),
     C = {
       ...COLORS,
@@ -64,11 +64,11 @@ export function layout(
   <h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${C.ink}">${esc(title)}</h1>
   ${body}</td></tr>
 <tr><td style="background:${C.cream};padding:18px 28px;font-size:12px;line-height:1.6;color:${C.muted}">
-  REVLENS by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
+  REVCONTROL by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
   ${teamOnly ? "" : `${accountNotice} `}For your privacy, this email never contains patient information.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
-    brand?.name ?? "REVLENS",
+    brand?.name ?? "REVCONTROL",
     title,
     "",
     ...blocks.map((b) =>
@@ -80,7 +80,7 @@ export function layout(
     ),
     "",
     "—",
-    `REVLENS by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
+    `REVCONTROL by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
     ...(teamOnly ? [] : [accountNotice]),
   ]
     .join("\n\n")
@@ -170,13 +170,13 @@ export function renderEmail(
     }
     case "welcome":
       return mk(
-        "Welcome to REVLENS – your account is ready",
+        "Welcome to REVCONTROL – your account is ready",
         "Welcome aboard — your account is ready",
         [
           { kind: "p", text: `${d.name ? `Hi ${d.name},` : "Hello,"}` },
           {
             kind: "p",
-            text: `Thank you for choosing REVLENS by UControl Billing. Your account for ${practice} is confirmed, and our team is glad to have you with us. REVLENS reviews your billing reports and shows, in plain words, where revenue may be slipping — so you can recover it.`,
+            text: `Thank you for choosing REVCONTROL by UControl Billing. Your account for ${practice} is confirmed, and our team is glad to have you with us. REVCONTROL reviews your billing reports and shows, in plain words, where revenue may be slipping — so you can recover it.`,
           },
           { kind: "p", text: "Getting your free audit takes four simple steps:" },
           { kind: "list", items: NEXT.slice(0) },
@@ -190,7 +190,7 @@ export function renderEmail(
             kind: "note",
             text: `Need a hand? Open the Audit Guide in the portal, or simply reply to this email — our support team at ${SUPPORT} is happy to help.`,
           },
-          { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" },
+          { kind: "note", text: "Warm regards, The REVCONTROL team at UControl Billing" },
         ],
       );
     case "baa_signed":
@@ -216,7 +216,7 @@ export function renderEmail(
             kind: "note",
             text: "You can also download the signed copy any time from the BAA page or Settings in the portal.",
           },
-          { kind: "note", text: "Warm regards, The REVLENS team at UControl Billing" },
+          { kind: "note", text: "Warm regards, The REVCONTROL team at UControl Billing" },
         ],
       );
     case "upload_problem": {
@@ -323,7 +323,7 @@ export function renderEmail(
         { kind: "button", label: "Start the re-audit", href: u("/app/audits") },
       ]);
     case "invite":
-      return mk(`You're invited to ${practice} on REVLENS`, `Join ${practice} on REVLENS`, [
+      return mk(`You're invited to ${practice} on REVCONTROL`, `Join ${practice} on REVCONTROL`, [
         {
           kind: "p",
           text: `${d.inviter ?? "A colleague"} invited you to join ${practice} as a ${d.role === "practice_owner" ? "practice owner" : "team member"}.`,
@@ -371,7 +371,7 @@ export function renderEmail(
       ]);
     case "password_changed":
       return mk("Your password was changed", "Your password was changed", [
-        { kind: "p", text: "The password for your REVLENS account was just changed." },
+        { kind: "p", text: "The password for your REVCONTROL account was just changed." },
         notYou,
       ]);
     case "admin_alert":
@@ -423,7 +423,7 @@ export function renderEmail(
         ],
       );
     case "admin_new_signup":
-      return mk("New practice signup on REVLENS", "A new practice signed up", [
+      return mk("New practice signup on REVCONTROL", "A new practice signed up", [
         {
           kind: "p",
           text: "A new practice just created an account. Details are in the admin portal.",

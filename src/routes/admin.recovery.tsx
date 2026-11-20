@@ -42,8 +42,8 @@ function AdminRecovery() {
   );
 }
 
-const T = "Recovery totals · REVLENS",
-  D = "REVLENS: aggregate money recovered across clients.";
+const T = "Recovery totals · REVCONTROL",
+  D = "REVCONTROL: aggregate money recovered across clients.";
 export const Route = createFileRoute("/admin/recovery")({
   head: () => ({
     meta: [

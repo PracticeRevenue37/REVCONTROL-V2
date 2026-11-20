@@ -52,7 +52,7 @@ export default function Login() {
         },
       });
       if (error || !data?.url) {
-        setErr("Company sign-in is not configured for this domain. Contact your REVLENS contact.");
+        setErr("Company sign-in is not configured for this domain. Contact your REVCONTROL contact.");
         return;
       }
       window.location.assign(data.url);

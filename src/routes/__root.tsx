@@ -25,7 +25,7 @@ import { enforceTagScope } from "@/lib/tracking";
 
 function NotFoundComponent() {
   useEffect(() => {
-    document.title = "Page not found · REVLENS";
+    document.title = "Page not found · REVCONTROL";
   }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -92,18 +92,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "REVLENS · Free Revenue Cycle Audit" },
+      { title: "REVCONTROL · Free Revenue Cycle Audit" },
       {
         name: "description",
         content:
-          "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
+          "REVCONTROL: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
       },
-      { name: "author", content: "REVLENS by UControl Billing" },
-      { property: "og:title", content: "REVLENS · Free Revenue Cycle Audit" },
+      { name: "author", content: "REVCONTROL by UControl Billing" },
+      { property: "og:title", content: "REVCONTROL · Free Revenue Cycle Audit" },
       {
         property: "og:description",
         content:
-          "REVLENS: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
+          "REVCONTROL: Upload your practice's billing reports and get a free, scored revenue cycle audit.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -119,7 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.png?v=revlens", type: "image/png" },
+      { rel: "icon", href: "/favicon.png?v=revcontrol", type: "image/png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "stylesheet",

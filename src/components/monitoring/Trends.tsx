@@ -459,7 +459,7 @@ export function PlanNotice({ orgId }: { orgId: string }) {
   return (
     <Alert>
       Monthly monitoring is not on for this practice yet. Trends fill in automatically once your
-      practice moves to the monitoring plan; ask your REVLENS contact.
+      practice moves to the monitoring plan; ask your REVCONTROL contact.
     </Alert>
   );
 }
@@ -485,11 +485,11 @@ export function MonitoringGate({
     return (
       <Alert>
         {what} come with monthly monitoring, which is not on for this practice. With monitoring,
-        REVLENS runs an audit each month and shows{" "}
+        REVCONTROL runs an audit each month and shows{" "}
         {what === "Trends"
           ? "12-month trends with target lines"
           : "alerts when a figure moves outside its normal range"}
-        . Ask your REVLENS contact to turn it on.
+        . Ask your REVCONTROL contact to turn it on.
       </Alert>
     );
   return <>{children}</>;

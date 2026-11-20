@@ -5,10 +5,10 @@ import Page from "@/pages/admin/QaReview";
 export const Route = createFileRoute("/admin/qa/$encounterId")({
   head: () => ({
     meta: [
-      { title: "QA review · REVLENS" },
-      { name: "description", content: "REVLENS: QA review for internal staff." },
-      { property: "og:title", content: "QA review · REVLENS" },
-      { property: "og:description", content: "REVLENS: QA review for internal staff." },
+      { title: "QA review · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: QA review for internal staff." },
+      { property: "og:title", content: "QA review · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: QA review for internal staff." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

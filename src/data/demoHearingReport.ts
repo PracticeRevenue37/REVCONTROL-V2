@@ -1017,7 +1017,7 @@ add("Recommendations", "RECOMMENDATIONS · BILLING TEAM", "What the billing team
   },
 ]);
 
-add("Our approach", "OUR APPROACH", "How REVLENS would take this on", [
+add("Our approach", "OUR APPROACH", "How REVCONTROL would take this on", [
   {
     kind: "approach",
     value: "1. Reconcile",
@@ -1189,7 +1189,7 @@ export const demoHearingReport: RcmAuditReport = {
   practiceShort: short,
   brandName: "Harborlight Audiology",
   specialtyLine: `Audiology & Hearing Aids · ${place}`,
-  headerBrand: "REVLENS",
+  headerBrand: "REVCONTROL",
   tagline: "Revenue Cycle Management",
   reportDate: "September 2026",
   footer: "Sample report · Fictional data · ucontrolbilling.com",

@@ -6,10 +6,10 @@ import { SupportDesk } from "@/components/support/SupportDesk";
 export const Route = createFileRoute("/admin/support")({
   head: () => ({
     meta: [
-      { title: "Support inbox · REVLENS" },
-      { name: "description", content: "REVLENS: Practice questions for internal staff." },
-      { property: "og:title", content: "Support inbox · REVLENS" },
-      { property: "og:description", content: "REVLENS: Practice questions for internal staff." },
+      { title: "Support inbox · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Practice questions for internal staff." },
+      { property: "og:title", content: "Support inbox · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: Practice questions for internal staff." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

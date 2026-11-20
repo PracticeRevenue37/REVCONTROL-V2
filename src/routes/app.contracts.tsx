@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import PracticeContracts from "@/pages/portal/Contracts";
-const title = "Payer contracts · REVLENS",
+const title = "Payer contracts · REVCONTROL",
   description =
-    "REVLENS contract expected allowances, contractual variance and Medicare benchmarks.";
+    "REVCONTROL contract expected allowances, contractual variance and Medicare benchmarks.";
 export const Route = createFileRoute("/app/contracts")({
   head: () => ({
     meta: [

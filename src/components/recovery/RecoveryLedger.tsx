@@ -322,7 +322,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = "revlens-recovery-report.pdf";
+      a.download = "revcontrol-recovery-report.pdf";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return "Recovery report downloaded.";

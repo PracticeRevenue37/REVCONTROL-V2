@@ -78,15 +78,15 @@ import { AuditGuideOrb } from "@/components/layout/AuditGuideLauncher";
 export const Route = createFileRoute("/app/assistant/$threadId")({
   head: () => ({
     meta: [
-      { title: "Audit Guide chat · REVLENS" },
+      { title: "Audit Guide chat · REVCONTROL" },
       {
         name: "description",
-        content: "REVLENS: Chat with the audit guide about your setup, uploads and report.",
+        content: "REVCONTROL: Chat with the audit guide about your setup, uploads and report.",
       },
-      { property: "og:title", content: "Audit Guide chat · REVLENS" },
+      { property: "og:title", content: "Audit Guide chat · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: Chat with the audit guide about your setup, uploads and report.",
+        content: "REVCONTROL: Chat with the audit guide about your setup, uploads and report.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

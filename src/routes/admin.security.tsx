@@ -66,15 +66,15 @@ function ServerErrors() {
 export const Route = createFileRoute("/admin/security")({
   head: () => ({
     meta: [
-      { title: "Security center · REVLENS" },
+      { title: "Security center · REVCONTROL" },
       {
         name: "description",
-        content: "REVLENS: Administrative security monitoring and access review.",
+        content: "REVCONTROL: Administrative security monitoring and access review.",
       },
-      { property: "og:title", content: "Security center · REVLENS" },
+      { property: "og:title", content: "Security center · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: Administrative security monitoring and access review.",
+        content: "REVCONTROL: Administrative security monitoring and access review.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

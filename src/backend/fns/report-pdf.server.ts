@@ -66,7 +66,7 @@ export function getHandler() {
       return new Response(Uint8Array.from(bytes), {
         headers: {
           "Content-Type": "application/pdf",
-          "Content-Disposition": 'attachment; filename="REVLENS-report.pdf"',
+          "Content-Disposition": 'attachment; filename="REVCONTROL-report.pdf"',
           "Cache-Control": "no-store",
         },
       });

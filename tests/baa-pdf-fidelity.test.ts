@@ -17,7 +17,7 @@ describe("signed BAA PDF fidelity", () => {
     const result = await extractText(bytes, { mergePages: false });
     const text = result.text
       .map((page) =>
-        page.slice(0, page.indexOf("REVLENS by UControl Billing · Revenue Cycle Management")),
+        page.slice(0, page.indexOf("REVCONTROL by UControl Billing · Revenue Cycle Management")),
       )
       .join("\n");
     const extracted = layoutOnly(text);

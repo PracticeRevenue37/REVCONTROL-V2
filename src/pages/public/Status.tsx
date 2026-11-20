@@ -27,7 +27,7 @@ export default function Status() {
   return (
     <section className="mx-auto max-w-4xl px-4 py-10">
       <PageHeader
-        title="REVLENS status"
+        title="REVCONTROL status"
         actions={
           <Button variant="secondary" onClick={() => state.reload()}>
             Refresh

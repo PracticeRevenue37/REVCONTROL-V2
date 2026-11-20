@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/lib/router-compat";
-import revlensLogo from "@/assets/revlens-logo.png.asset.json";
+import revcontrolLogo from "@/assets/revcontrol-logo.png.asset.json";
 
 /**
  * Split-screen stage for the authentication screens: soft gradient panel on the left,
@@ -32,8 +32,8 @@ export function AuthShell({
           <span className="auth-blob auth-blob-a" />
           <span className="auth-blob auth-blob-b" />
           <span className="auth-blob auth-blob-c" />
-          <Link to="/" className="auth-mark" aria-label="REVLENS — home">
-            <img src={revlensLogo.url} alt="REVLENS" />
+          <Link to="/" className="auth-mark" aria-label="REVCONTROL — home">
+            <img src={revcontrolLogo.url} alt="REVCONTROL" />
           </Link>
           <div className="auth-statement">
             <p className="auth-big" key={pathname}>

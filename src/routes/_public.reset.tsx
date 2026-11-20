@@ -6,10 +6,10 @@ export const Route = createFileRoute("/_public/reset")({
   head: () => ({
     links: [{ rel: "canonical", href: canonical("/reset") }],
     meta: [
-      { title: "Reset password · REVLENS" },
-      { name: "description", content: "REVLENS: Request a password reset link." },
-      { property: "og:title", content: "Reset password · REVLENS" },
-      { property: "og:description", content: "REVLENS: Request a password reset link." },
+      { title: "Reset password · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Request a password reset link." },
+      { property: "og:title", content: "Reset password · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: Request a password reset link." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

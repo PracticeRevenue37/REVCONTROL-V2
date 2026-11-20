@@ -66,7 +66,7 @@ export function getHandler() {
           `Practice: ${org.name}`,
           `Current plan: ${org.plan}`,
           `Asked to talk about ${wanted} ("Talk to us").`,
-          `Open in REVLENS: ${process.env["APP_BASE_URL"] || ""}/admin/orgs/${orgId}`,
+          `Open in REVCONTROL: ${process.env["APP_BASE_URL"] || ""}/admin/orgs/${orgId}`,
         ].join("\n"),
       };
       if (org.crm_lead_id) {

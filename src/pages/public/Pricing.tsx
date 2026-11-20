@@ -71,7 +71,7 @@ export default function Pricing() {
   const [sent, setSent] = useState<Plan | "error" | null>(null);
   const talk = async (plan: Plan) => {
     if (!practice) {
-      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`REVLENS ${PLAN_LABEL[plan]} plan`)}`;
+      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`REVCONTROL ${PLAN_LABEL[plan]} plan`)}`;
       return;
     }
     try {

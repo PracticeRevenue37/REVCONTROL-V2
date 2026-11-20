@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import ProductOperations from "@/pages/admin/ProductOperations";
 import { useAuth } from "@/lib/auth";
 import { Alert } from "@/components/ui";
-const title = "Product operations · REVLENS",
-  description = "REVLENS administrator feature flags, incidents and release notes.";
+const title = "Product operations · REVCONTROL",
+  description = "REVCONTROL administrator feature flags, incidents and release notes.";
 export const Route = createFileRoute("/admin/product")({
   head: () => ({
     meta: [

@@ -235,7 +235,7 @@ export async function handleAdminControl(req: Request) {
         if (!obs.sentryConfigured())
           return response({ error: "Error tracking is not connected (SENTRY_DSN not set)." }, 503);
         const r = await obs.captureError(
-          obs.errorReport(new Error("REVLENS forced test error"), "server", {
+          obs.errorReport(new Error("REVCONTROL forced test error"), "server", {
             kind: "forced_test",
           }),
         );

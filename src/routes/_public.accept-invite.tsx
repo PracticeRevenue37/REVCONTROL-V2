@@ -4,12 +4,12 @@ import Page from "@/pages/public/AcceptInvite";
 export const Route = createFileRoute("/_public/accept-invite")({
   head: () => ({
     meta: [
-      { title: "Accept invitation · REVLENS" },
-      { name: "description", content: "REVLENS: Accept your invitation to join a practice." },
-      { property: "og:title", content: "Accept invitation · REVLENS" },
+      { title: "Accept invitation · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Accept your invitation to join a practice." },
+      { property: "og:title", content: "Accept invitation · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: Accept your invitation to join a practice.",
+        content: "REVCONTROL: Accept your invitation to join a practice.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

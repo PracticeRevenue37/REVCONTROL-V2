@@ -89,7 +89,7 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
         org_id: orgId,
         ids: shown.map((c) => c.id),
       });
-      downloadCsv("revlens-claim-corrections.csv", data.rows, [
+      downloadCsv("revcontrol-claim-corrections.csv", data.rows, [
         "claim_ref",
         "payer",
         "line_no",

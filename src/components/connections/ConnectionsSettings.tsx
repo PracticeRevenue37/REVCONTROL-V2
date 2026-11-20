@@ -207,7 +207,7 @@ export function ConnectionsSettings() {
           </p>
         ) : (
           <p className="text-sm">
-            <strong>Coming soon</strong> – ask your REVLENS contact. We'll send your folder sign-in
+            <strong>Coming soon</strong> – ask your REVCONTROL contact. We'll send your folder sign-in
             details when it's ready.
           </p>
         )}
@@ -276,13 +276,13 @@ export function ConnectionsSettings() {
                 {name}: Pending partner approval
               </Badge>
             ) : (
-              <Badge key={v}>{name}: Coming soon – ask your REVLENS contact</Badge>
+              <Badge key={v}>{name}: Coming soon – ask your REVCONTROL contact</Badge>
             ),
           )}
         </div>
         <p className="mt-3 text-xs">
           Read-only scopes requested: patients, encounters, claims, explanation of benefits and
-          coverage. REVLENS never writes to your EHR.
+          coverage. REVCONTROL never writes to your EHR.
         </p>
       </Card>
     </div>

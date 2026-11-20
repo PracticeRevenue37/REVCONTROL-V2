@@ -153,7 +153,7 @@ export function Contracts({ orgId }: { orgId: string }) {
                           action: "export",
                           org_id: orgId,
                         });
-                        downloadCsv("revlens-payer-contract-variance.csv", r.rows);
+                        downloadCsv("revcontrol-payer-contract-variance.csv", r.rows);
                       })
                     }
                   >

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import StaffClaims from "@/pages/admin/Claims";
-const title = "Staff claim scrubber · REVLENS",
-  description = "REVLENS authorized staff claim-risk review and correction worklist.";
+const title = "Staff claim scrubber · REVCONTROL",
+  description = "REVCONTROL authorized staff claim-risk review and correction worklist.";
 export const Route = createFileRoute("/admin/claims")({
   head: () => ({
     meta: [

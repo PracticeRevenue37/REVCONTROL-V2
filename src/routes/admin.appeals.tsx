@@ -54,10 +54,10 @@ function AdminAppeals() {
 export const Route = createFileRoute("/admin/appeals")({
   head: () => ({
     meta: [
-      { title: "Appeals · REVLENS" },
-      { name: "description", content: "REVLENS: appeals workbench for internal billers." },
-      { property: "og:title", content: "Appeals · REVLENS" },
-      { property: "og:description", content: "REVLENS: appeals workbench for internal billers." },
+      { title: "Appeals · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: appeals workbench for internal billers." },
+      { property: "og:title", content: "Appeals · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: appeals workbench for internal billers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

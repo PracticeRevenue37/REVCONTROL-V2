@@ -28,7 +28,7 @@ export async function downloadServerReport(ids: {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "REVLENS-report.pdf";
+  a.download = "REVCONTROL-report.pdf";
   document.body.appendChild(a);
   a.click();
   a.remove();

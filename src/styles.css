@@ -1,4 +1,4 @@
-/* REVLENS shared styles — design tokens, workspace and Flow control styles. */
+/* REVCONTROL shared styles — design tokens, workspace and Flow control styles. */
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
@@ -3953,7 +3953,7 @@ html[data-density="compact"] {
   }
 }
 
-/* ===== REVLENS cinematic homepage (scoped) ===== */
+/* ===== REVCONTROL cinematic homepage (scoped) ===== */
 .revlens-home {
   --uh-ink: #0a0a0a;
   --uh-charcoal: #151515;

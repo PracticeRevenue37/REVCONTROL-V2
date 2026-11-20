@@ -5,12 +5,12 @@ import Page from "@/pages/admin/RepeatAudits";
 export const Route = createFileRoute("/admin/repeat-audits")({
   head: () => ({
     meta: [
-      { title: "Repeat free audits · REVLENS" },
-      { name: "description", content: "REVLENS: review free audits held as possible repeats." },
-      { property: "og:title", content: "Repeat free audits · REVLENS" },
+      { title: "Repeat free audits · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: review free audits held as possible repeats." },
+      { property: "og:title", content: "Repeat free audits · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: review free audits held as possible repeats.",
+        content: "REVCONTROL: review free audits held as possible repeats.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

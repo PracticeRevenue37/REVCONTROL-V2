@@ -19,15 +19,15 @@ function PortalAppeals() {
 export const Route = createFileRoute("/app/appeals")({
   head: () => ({
     meta: [
-      { title: "Appeals · REVLENS" },
+      { title: "Appeals · REVCONTROL" },
       {
         name: "description",
-        content: "REVLENS: appeal letters and status tracking for recoverable denials.",
+        content: "REVCONTROL: appeal letters and status tracking for recoverable denials.",
       },
-      { property: "og:title", content: "Appeals · REVLENS" },
+      { property: "og:title", content: "Appeals · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: appeal letters and status tracking for recoverable denials.",
+        content: "REVCONTROL: appeal letters and status tracking for recoverable denials.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -45,7 +45,7 @@ export function fromAddress(): string {
   const name = env("EMAIL_FROM_NAME"),
     addr = env("EMAIL_FROM_ADDRESS");
   if (addr) return name ? `${name.replace(/[<>"]/g, "")} <${addr}>` : addr;
-  return env("EMAIL_FROM") ?? "REVLENS by UControl Billing <no-reply@ucontrolbilling.com>";
+  return env("EMAIL_FROM") ?? "REVCONTROL by UControl Billing <no-reply@ucontrolbilling.com>";
 }
 
 export function replyTo(): string {
@@ -377,13 +377,13 @@ export async function baaPdf(sig: {
   y -= 6;
   para("Signed electronically", bold);
   para(
-    `This agreement was signed electronically through the REVLENS portal by UControl Billing.${sig.agreementId ? ` Agreement ID: ${sig.agreementId}` : ""}`,
+    `This agreement was signed electronically through the REVCONTROL portal by UControl Billing.${sig.agreementId ? ` Agreement ID: ${sig.agreementId}` : ""}`,
   );
   para("This document contains no patient information.");
   const pages = pdf.getPages();
   for (const [i, p] of pages.entries()) {
     p.drawLine({ start: { x: M, y: 61 }, end: { x: W - M, y: 61 }, thickness: 0.5, color: cream });
-    p.drawText("REVLENS by UControl Billing · Revenue Cycle Management", {
+    p.drawText("REVCONTROL by UControl Billing · Revenue Cycle Management", {
       x: M,
       y: 49,
       size: 7,

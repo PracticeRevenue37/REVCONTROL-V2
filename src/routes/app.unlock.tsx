@@ -5,17 +5,17 @@ import { UnlockMore } from "@/components/practice/UnlockMore";
 export const Route = createFileRoute("/app/unlock")({
   head: () => ({
     meta: [
-      { title: "Unlock more · REVLENS" },
+      { title: "Unlock more · REVCONTROL" },
       {
         name: "description",
         content:
-          "REVLENS Monitoring: appeals, recovery, trends, alerts, claim scrubber and payer contracts.",
+          "REVCONTROL Monitoring: appeals, recovery, trends, alerts, claim scrubber and payer contracts.",
       },
-      { property: "og:title", content: "Unlock more · REVLENS" },
+      { property: "og:title", content: "Unlock more · REVCONTROL" },
       {
         property: "og:description",
         content:
-          "REVLENS Monitoring: appeals, recovery, trends, alerts, claim scrubber and payer contracts.",
+          "REVCONTROL Monitoring: appeals, recovery, trends, alerts, claim scrubber and payer contracts.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

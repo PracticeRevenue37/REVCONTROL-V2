@@ -156,7 +156,7 @@ export async function sendAlert(
     await fetch(hook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: `${prefix}REVLENS alert — ${TITLES[kind]}: ${message}` }),
+      body: JSON.stringify({ text: `${prefix}REVCONTROL alert — ${TITLES[kind]}: ${message}` }),
     }).catch(() => null);
   }
   await db.from("audit_log").insert({ action: `ops:alert:${kind}`, entity: "ops" });

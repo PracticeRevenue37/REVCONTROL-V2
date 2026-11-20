@@ -5,10 +5,10 @@ import Page from "@/pages/admin/Users";
 export const Route = createFileRoute("/admin/users")({
   head: () => ({
     meta: [
-      { title: "Users · REVLENS" },
-      { name: "description", content: "REVLENS: Users for internal staff." },
-      { property: "og:title", content: "Users · REVLENS" },
-      { property: "og:description", content: "REVLENS: Users for internal staff." },
+      { title: "Users · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Users for internal staff." },
+      { property: "og:title", content: "Users · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: Users for internal staff." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

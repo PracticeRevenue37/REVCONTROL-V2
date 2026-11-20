@@ -358,7 +358,7 @@ function BrandEditor({ account }: { account: string }) {
             )}
             <p className="text-sm">
               Custom domain:{" "}
-              {b?.domain_verified ? "Verified" : "Not verified – ask your REVLENS contact"}
+              {b?.domain_verified ? "Verified" : "Not verified – ask your REVCONTROL contact"}
             </p>
             <Button disabled={!name} hint="Enter a partner name" onClick={() => void save()}>
               <Save size={16} />
@@ -590,7 +590,7 @@ function ApiAccess({ org }: { org: string }) {
         </Loadable>
       </Card>
       <Card title="Webhooks">
-        <p>Coming soon – ask your REVLENS contact. Secure outbound delivery is not configured.</p>
+        <p>Coming soon – ask your REVCONTROL contact. Secure outbound delivery is not configured.</p>
         <p className="mt-2 text-sm">report.published · appeal.updated · sync.failed</p>
       </Card>
     </>

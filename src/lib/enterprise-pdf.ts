@@ -12,7 +12,7 @@ export async function buildEnterprisePdf(
   const font = await pdf.embedFont(StandardFonts.Helvetica),
     bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const safe = validatedBrand(brand),
-    name = safe?.name ?? "REVLENS";
+    name = safe?.name ?? "REVCONTROL";
   const color = (hex: string) =>
     rgb(
       parseInt(hex.slice(1, 3), 16) / 255,
@@ -42,7 +42,7 @@ export async function buildEnterprisePdf(
     color: rgb(1, 1, 1),
     maxWidth: 410,
   });
-  page.drawText("REVLENS by UControl Billing", {
+  page.drawText("REVCONTROL by UControl Billing", {
     x: 48,
     y: 709,
     size: 10,
@@ -78,8 +78,8 @@ export async function buildEnterprisePdf(
     size: 9,
     font,
   });
-  page.drawText("Prepared by UControl Billing | REVLENS", { x: 48, y: 65, size: 9, font });
+  page.drawText("Prepared by UControl Billing | REVCONTROL", { x: 48, y: 65, size: 9, font });
   pdf.setTitle(`${text(name)} - Published audit summary`);
-  pdf.setProducer("REVLENS by UControl Billing");
+  pdf.setProducer("REVCONTROL by UControl Billing");
   return pdf.save();
 }

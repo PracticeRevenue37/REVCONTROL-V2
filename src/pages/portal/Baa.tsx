@@ -393,7 +393,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
           </details>
         )}
         <footer className="baa-email-footer">
-          REVLENS by UControl Billing · Revenue Cycle Management ·{" "}
+          REVCONTROL by UControl Billing · Revenue Cycle Management ·{" "}
           <a href="mailto:support@ucontrolbilling.com">support@ucontrolbilling.com</a> ·{" "}
           <a href="https://ucontrolbilling.com">ucontrolbilling.com</a>
         </footer>

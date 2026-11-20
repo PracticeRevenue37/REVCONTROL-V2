@@ -1016,7 +1016,7 @@ export function ControlCenter() {
       <div className="control-header">
         <div>
           <div className="control-breadcrumb">
-            REVLENS <ChevronRight size={12} /> Administration <ChevronRight size={12} /> Overview
+            REVCONTROL <ChevronRight size={12} /> Administration <ChevronRight size={12} /> Overview
           </div>
           <h1>Admin Control Center</h1>
           <p>Operations, access &amp; service health</p>

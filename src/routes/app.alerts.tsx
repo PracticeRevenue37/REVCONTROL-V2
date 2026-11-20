@@ -22,8 +22,8 @@ function PortalAlerts() {
   );
 }
 
-const T = "Alerts · REVLENS",
-  D = "REVLENS: rule-based monthly alerts with drivers and suggested actions.";
+const T = "Alerts · REVCONTROL",
+  D = "REVCONTROL: rule-based monthly alerts with drivers and suggested actions.";
 export const Route = createFileRoute("/app/alerts")({
   head: () => ({
     meta: [

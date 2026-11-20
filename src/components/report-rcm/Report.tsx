@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
-import revlensLogo from "@/assets/revlens-logo.png.asset.json";
+import revcontrolLogo from "@/assets/revcontrol-logo.png.asset.json";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
@@ -369,14 +369,14 @@ function Page({
           <div className="rcm-brand">
             <img
               className={brand ? "rcm-logo" : "rcm-logo rcm-cover-original-logo"}
-              src={brand?.logo_data ?? revlensLogo.url}
-              alt={brand?.name ?? "REVLENS"}
+              src={brand?.logo_data ?? revcontrolLogo.url}
+              alt={brand?.name ?? "REVCONTROL"}
             />
-            {!brand && <b className="rcm-print-wordmark">REVLENS</b>}
+            {!brand && <b className="rcm-print-wordmark">REVCONTROL</b>}
             <div>
-              {/* The REVLENS logo is a wordmark; repeat a name only for partner brands. */}
+              {/* The REVCONTROL logo is a wordmark; repeat a name only for partner brands. */}
               {brand && <b>{brand.name}</b>}
-              <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
+              <small>{brand ? "REVCONTROL by UControl Billing" : report.tagline}</small>
             </div>
           </div>
           <span className="rcm-cover-eyebrow">{page.eyebrow}</span>
@@ -393,13 +393,13 @@ function Page({
           <div className="rcm-brand">
             <img
               className="rcm-logo"
-              src={brand?.logo_data ?? revlensLogo.url}
-              alt={brand?.name ?? "REVLENS"}
+              src={brand?.logo_data ?? revcontrolLogo.url}
+              alt={brand?.name ?? "REVCONTROL"}
             />
             <div>
-              {/* The REVLENS logo is a wordmark; repeat a name only for partner brands. */}
+              {/* The REVCONTROL logo is a wordmark; repeat a name only for partner brands. */}
               {brand && <b>{brand.name}</b>}
-              <small>{brand ? "REVLENS by UControl Billing" : report.tagline}</small>
+              <small>{brand ? "REVCONTROL by UControl Billing" : report.tagline}</small>
             </div>
           </div>
           <div className="rcm-header-right">
@@ -512,7 +512,7 @@ export function RcmReport({
   );
   useEffect(() => {
     const previous = document.title;
-    document.title = `${report.practiceName} — ${report.reportTitle} · REVLENS`;
+    document.title = `${report.practiceName} — ${report.reportTitle} · REVCONTROL`;
     return () => {
       document.title = previous;
     };

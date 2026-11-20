@@ -6,10 +6,10 @@ export const Route = createFileRoute("/_public/terms")({
   head: () => ({
     links: [{ rel: "canonical", href: canonical("/terms") }],
     meta: [
-      { title: "Terms of service · REVLENS" },
-      { name: "description", content: "REVLENS: Our terms of service." },
-      { property: "og:title", content: "Terms of service · REVLENS" },
-      { property: "og:description", content: "REVLENS: Our terms of service." },
+      { title: "Terms of service · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Our terms of service." },
+      { property: "og:title", content: "Terms of service · REVCONTROL" },
+      { property: "og:description", content: "REVCONTROL: Our terms of service." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

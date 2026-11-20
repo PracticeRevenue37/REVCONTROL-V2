@@ -143,7 +143,7 @@ export function zohoTaskFor(
       `Rule: ${ruleText(a.rule)}`,
       drivers ? `Likely driver: ${drivers}` : null,
       `Suggested action: ${a.suggested_action}`,
-      `Open in REVLENS: ${baseUrl}/admin/orgs/${a.org_id}`,
+      `Open in REVCONTROL: ${baseUrl}/admin/orgs/${a.org_id}`,
     ]
       .filter(Boolean)
       .join("\n"),

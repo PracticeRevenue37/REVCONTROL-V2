@@ -9,7 +9,7 @@ export default function ApiDocs() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "revlens-openapi-v1.json";
+    a.download = "revcontrol-openapi-v1.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -18,7 +18,7 @@ export default function ApiDocs() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-ink-muted">Version {spec.info.version}</p>
-          <h1 className="text-3xl font-semibold">REVLENS Organization API</h1>
+          <h1 className="text-3xl font-semibold">REVCONTROL Organization API</h1>
         </div>
         <Button variant="secondary" onClick={download}>
           <Download size={16} />
@@ -70,7 +70,7 @@ export default function ApiDocs() {
         <p className="text-sm">{spec["x-webhooks"].signature}</p>
         <p className="text-sm">{spec["x-webhooks"].delivery}</p>
       </section>
-      <p className="text-sm text-ink-muted">REVLENS by UControl Billing</p>
+      <p className="text-sm text-ink-muted">REVCONTROL by UControl Billing</p>
     </div>
   );
 }

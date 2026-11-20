@@ -166,7 +166,7 @@ export const Route = createFileRoute("/api/assistant")({
             .maybeSingle();
           if (pause?.value === true)
             return text(
-              "The Audit Guide is paused by the REVLENS team. Please use Support for help.",
+              "The Audit Guide is paused by the REVCONTROL team. Please use Support for help.",
               503,
             );
         }

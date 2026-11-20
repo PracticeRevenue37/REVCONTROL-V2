@@ -101,8 +101,8 @@ function AdminConnections() {
   );
 }
 
-const T = "Data connections · REVLENS",
-  D = "REVLENS: status of every practice data feed, problems first.";
+const T = "Data connections · REVCONTROL",
+  D = "REVCONTROL: status of every practice data feed, problems first.";
 export const Route = createFileRoute("/admin/connections")({
   head: () => ({
     meta: [

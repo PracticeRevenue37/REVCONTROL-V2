@@ -3,12 +3,12 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/_public/mfa-challenge")({
   head: () => ({
     meta: [
-      { title: "Two-step check · REVLENS" },
-      { name: "description", content: "REVLENS: Enter your authenticator code to continue." },
-      { property: "og:title", content: "Two-step check · REVLENS" },
+      { title: "Two-step check · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Enter your authenticator code to continue." },
+      { property: "og:title", content: "Two-step check · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: Enter your authenticator code to continue.",
+        content: "REVCONTROL: Enter your authenticator code to continue.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

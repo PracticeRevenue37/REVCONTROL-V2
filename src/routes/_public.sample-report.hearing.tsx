@@ -7,17 +7,17 @@ export const Route = createFileRoute("/_public/sample-report/hearing")({
   head: () => ({
     links: [{ rel: "canonical", href: canonical("/sample-report/hearing") }],
     meta: [
-      { title: "Harborlight Hearing Center sample audit · REVLENS" },
+      { title: "Harborlight Hearing Center sample audit · REVCONTROL" },
       {
         name: "description",
         content:
-          "REVLENS: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
+          "REVCONTROL: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
       },
-      { property: "og:title", content: "Harborlight Hearing Center sample audit · REVLENS" },
+      { property: "og:title", content: "Harborlight Hearing Center sample audit · REVCONTROL" },
       {
         property: "og:description",
         content:
-          "REVLENS: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
+          "REVCONTROL: Explore a fictional 23-page hearing practice revenue cycle and accounts receivable audit.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

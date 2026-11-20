@@ -152,7 +152,7 @@ export async function handleStagingData(request: Request): Promise<Response> {
   const { data: staff, error: staffErr } = await db
     .from("organizations")
     .insert({
-      name: "REVLENS Staff (TEST)",
+      name: "REVCONTROL Staff (TEST)",
       is_internal: true,
       is_test: true,
       utm: { seed: SEED_MARKER },

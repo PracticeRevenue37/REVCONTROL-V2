@@ -263,7 +263,7 @@ function Thread({ id, staff, onChange }: { id: string; staff: boolean; onChange:
               >
                 <p className="text-xs font-semibold text-ink-muted">
                   {m.is_staff
-                    ? `REVLENS support${m.author_name ? ` · ${m.author_name}` : ""}`
+                    ? `REVCONTROL support${m.author_name ? ` · ${m.author_name}` : ""}`
                     : (m.author_name ?? "Practice")}{" "}
                   · {dateTime(m.created_at)}
                 </p>

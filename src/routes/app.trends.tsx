@@ -23,8 +23,8 @@ function PortalTrends() {
   );
 }
 
-const T = "Trends · REVLENS",
-  D = "REVLENS: monthly denial rate, days in A/R, collections, short payments and practice score.";
+const T = "Trends · REVCONTROL",
+  D = "REVCONTROL: monthly denial rate, days in A/R, collections, short payments and practice score.";
 export const Route = createFileRoute("/app/trends")({
   head: () => ({
     meta: [

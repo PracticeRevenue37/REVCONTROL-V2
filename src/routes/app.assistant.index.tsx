@@ -7,12 +7,12 @@ let creating: string | null = null;
 export const Route = createFileRoute("/app/assistant/")({
   head: () => ({
     meta: [
-      { title: "Audit Guide · REVLENS" },
-      { name: "description", content: "REVLENS: Ask the audit guide for help with any step." },
-      { property: "og:title", content: "Audit Guide · REVLENS" },
+      { title: "Audit Guide · REVCONTROL" },
+      { name: "description", content: "REVCONTROL: Ask the audit guide for help with any step." },
+      { property: "og:title", content: "Audit Guide · REVCONTROL" },
       {
         property: "og:description",
-        content: "REVLENS: Ask the audit guide for help with any step.",
+        content: "REVCONTROL: Ask the audit guide for help with any step.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

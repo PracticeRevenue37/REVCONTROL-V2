@@ -19,7 +19,7 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
   let page = pdf.addPage([612, 792]);
   let y = 792;
   page.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: ink });
-  page.drawText("REVLENS", { x: 48, y: 760, size: 16, font: bold, color: rgb(1, 1, 1) });
+  page.drawText("REVCONTROL", { x: 48, y: 760, size: 16, font: bold, color: rgb(1, 1, 1) });
   page.drawText("by UControl Billing", {
     x: 132,
     y: 761,
@@ -129,7 +129,7 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
     "Recovered amounts come from payer payment files (835) or entries made by your team. Identified amounts come from audit findings. This report contains no patient details.";
   page.drawText(foot.slice(0, 120), { x: 48, y: 40, size: 7.5, font, color: muted });
   page.drawText(foot.slice(120), { x: 48, y: 30, size: 7.5, font, color: muted });
-  pdf.setTitle("REVLENS recovery report");
-  pdf.setProducer("REVLENS by UControl Billing");
+  pdf.setTitle("REVCONTROL recovery report");
+  pdf.setProducer("REVCONTROL by UControl Billing");
   return pdf.save();
 }

@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Enterprise from "@/pages/portal/Enterprise";
-const title = "Enterprise administration · REVLENS",
+const title = "Enterprise administration · REVCONTROL",
   description =
-    "REVLENS staff administration for groups, partners and delegated published-summary access.";
+    "REVCONTROL staff administration for groups, partners and delegated published-summary access.";
 export const Route = createFileRoute("/admin/enterprise")({
   head: () => ({
     meta: [

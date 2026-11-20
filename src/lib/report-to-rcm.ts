@@ -745,7 +745,7 @@ export function buildRcmReport(
     practiceShort: short,
     brandName: p.meta.specialty || "Practice",
     specialtyLine: [p.meta.specialty, period].filter(Boolean).join(" · "),
-    headerBrand: "REVLENS",
+    headerBrand: "REVCONTROL",
     tagline: "Revenue Cycle Management",
     reportDate,
     footer: "Confidential · ucontrolbilling.com",
