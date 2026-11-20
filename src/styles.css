@@ -4074,7 +4074,7 @@ html[data-density="compact"] {
 }
 /* The hero is dark, so the mark reads there in white only (brand colours stay put elsewhere). */
 .uh-logo img {
-  height: 30px;
+  height: 40px;
   width: auto;
   filter: brightness(0) invert(1);
 }
@@ -5220,7 +5220,7 @@ html.dark .public-shell > footer {
   width: max-content;
 }
 .auth-mark img {
-  height: 36px;
+  height: 40px;
   width: auto;
 }
 .auth-statement {

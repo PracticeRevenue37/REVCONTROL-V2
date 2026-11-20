@@ -20,7 +20,7 @@ export function Brand({ to = "/" }: { to?: string; light?: boolean }) {
       <img
         src={partner?.logo_data ?? revcontrolLogo.url}
         alt={partner?.name ?? "REVCONTROL"}
-        className="h-9 max-w-44 object-contain"
+        className="h-10 max-w-52 object-contain"
       />
       {partner && <span className="truncate text-sm font-semibold">{partner.name}</span>}
     </Link>
