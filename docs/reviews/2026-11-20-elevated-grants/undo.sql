@@ -1,4 +1,5 @@
 -- PROPOSAL ONLY. Restores precisely the captured direct ACL privileges; this reopens the listed risks.
+BEGIN;
 GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.action_items TO authenticated;
 GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.ai_reviews TO authenticated;
 GRANT MAINTAIN ON TABLE public.appeal_status_events TO authenticated;
@@ -112,3 +113,9 @@ GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.system_connection_
 GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.tier2_cancel_reasons TO authenticated;
 GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.upload_batches TO authenticated;
 GRANT MAINTAIN, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.upload_limit_overrides TO authenticated;
+-- Restore only the captured elevated defaults; never broaden existing CRUD.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ GRANT TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLES TO authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+ GRANT TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLES TO anon, authenticated;
+COMMIT;

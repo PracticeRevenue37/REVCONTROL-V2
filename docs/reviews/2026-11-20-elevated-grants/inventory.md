@@ -2,6 +2,10 @@
 
 Read-only capture: 20 November 2026. Direct ACLs; effective inherited grants are checked separately.
 
+17:00 UTC refresh: 113 affected public tables, 445 direct elevated grants, all to authenticated; zero current anon, sandbox_exec or PUBLIC grants. Effective privilege check also finds 113 role/table pairs; these roles have no inherited memberships or ownership. All 58 installed public SECURITY INVOKER functions (32 executable by authenticated) were inspected; none contains runtime maintenance/DDL/role switching/dynamic SQL requiring these grants. Existing definer temp-table truncation and reference locks keep owner/service privileges.
+
+Live public-table defaults also grant all four privileges to authenticated for postgres-created tables and to anon/authenticated for supabase_admin-created tables. Final fix now revokes current public-table privileges plus both creators' public defaults in one guarded transaction; undo preserves the original Appeals/audit_log exceptions and restores only these captured defaults. No SQL executed. Applying both creator defaults requires authority for both roles; unknown future creators need separately reviewed defaults. Revocation does not prevent locks permitted by retained DML privileges.
+
 - `public.action_items` — `authenticated`: MAINTAIN, REFERENCES, TRIGGER, TRUNCATE.
 - `public.ai_reviews` — `authenticated`: MAINTAIN, REFERENCES, TRIGGER, TRUNCATE.
 - `public.appeal_status_events` — `authenticated`: MAINTAIN.

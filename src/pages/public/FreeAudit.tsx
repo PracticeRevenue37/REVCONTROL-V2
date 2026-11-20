@@ -24,10 +24,9 @@ const FAQ: [string, string][] = [
 /** Ad landing page (PRD 12.1): headline matching ad copy, short form, trust, FAQ. UTM params are captured by the layout. */
 export default function FreeAudit() {
   return (
-    <div className="free-audit-page">
-      <div className="site-container grid gap-10 py-24 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <p className="site-eyebrow">[ Free audit ]</p>
+    <div className="bg-gradient-to-b from-brand-50 to-white">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-5">
+        <div className="md:col-span-2">
           <h1 className="text-3xl leading-tight md:text-4xl">
             Get a free, dollar-quantified revenue audit for your practice
           </h1>
@@ -50,12 +49,12 @@ export default function FreeAudit() {
             ))}
           </ul>
         </div>
-        <div className="site-card intake-form lg:col-span-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-lg md:col-span-3">
           <h2 className="mb-4 text-xl">Start your free audit</h2>
           <SignupForm />
         </div>
       </div>
-      <div className="site-container pb-24">
+      <div className="mx-auto max-w-4xl px-4 pb-16">
         <Reveal>
           <h2 className="text-2xl">Questions</h2>
         </Reveal>

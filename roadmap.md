@@ -1,5 +1,15 @@
 # Requested code-only changes
 
+## Fiza's publish-readiness review — 20 November 16:56 UTC
+- [ ] Paste the complete saved ledger v2 and Complete monitoring fix/undo without applying.
+- [ ] Audit every preview dependency on pending SQL; add only necessary safe fallbacks and verify them.
+- [ ] Verify elevated-grant callers and live defaults; save final revoke/default-privilege proposal and exact undo, unapplied.
+- [ ] Paste the five-role Summit TEST manual checklist and publish-before-SQL effects; no publication or emails.
+
+## Landing polish rollback — 20 November 17:00 UTC
+- [ ] Remove only the attached landing-polish brief's changes and restore its previous public design; preserve newer security, email/support and PDF work.
+- [ ] Verify the restored public pages and calculator, rerun offline tests; do not publish.
+
 ## Fiza's final push — 20 November 16:38 UTC
 - [x] Applied 0168 Admin alerts v2 after upload/hash preflight and mirrored bytes; nine legacy kinds unchanged, service-only new functions and one hash-chain install event. Caller integration in preview; genuine Admin feed/receipt acceptance blocked by protected session access.
 - [x] Saved per-step load/A/B/C/role/timing blockers: exact manifest/cleanup, immutable evidence, upload gate, protected sessions and outbound limits prevent safe execution. No test artifacts created; no cleanup claimed exercised.

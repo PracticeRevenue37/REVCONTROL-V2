@@ -1,114 +1,41 @@
--- PROPOSAL ONLY. PostgreSQL 17 MAINTAIN is included. No SELECT/INSERT/UPDATE/DELETE or RLS changes.
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.action_items FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ai_reviews FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.appeal_status_events FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.appeals FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ar_snapshots FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.audit_job_runs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.audit_log FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.audit_runs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.baa_agreements FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.chart_notes FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.claim_lines FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.claims FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.column_mappings FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.connection_files FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.connections FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.contract_benchmarks FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.contract_line_calculations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.contract_medicare_rates FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.conversion_events FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.cpt_frequency FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.crm_sync_log FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.deletion_requests FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.denials FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.education_sessions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.email_outbox FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.engine_jobs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.engine_settings FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.enterprise_accounts FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.enterprise_clients FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.enterprise_memberships FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.exclusion_checks FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.exclusion_clearances FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.fee_schedules FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.files FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.findings FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.fix_templates FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.free_audit_fingerprints FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.free_audit_reviews FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.help_articles FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.invitations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ledger_archive_20261110 FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.locations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.mfa_pending_setups FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.mfa_recovery_codes FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.mfa_reset_approvals FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.monitoring_alerts FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.monitoring_no_data FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.monthly_metrics FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.npi_lookups FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ops_alert_state FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.org_assignments FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.organization_sso FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.organizations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.overturn_rates FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.partner_brands FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.payer_contracts FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.payers FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.plan_features FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.plan_settings FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.profiles FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.prompt_regressions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.prompt_versions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.provider_locations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.provider_scores FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.providers FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.qa_review_sessions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.qa_reviews FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.questionnaire_questions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.questionnaire_responses FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.recovery_events FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.recovery_ledger FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.recovery_limits FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_carc_rarc FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_datasets FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_em_benchmarks FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_hcpcs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_icd10 FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_icd10_release_codes FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_icd10_releases FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_lcd_codes FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_leie FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_leie_staging FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_mpfs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_ncci_mue FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_ncci_ptp FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_reload_runs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.ref_sam_staging FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.remits FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.reports FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.sample_encounters FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_batches FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_claims FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_evaluations FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_events FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_lines FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.scrub_payer_policies FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.security_events FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.security_login_state FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.security_rate_buckets FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.security_revoked_sessions FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.security_session_proofs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.server_errors FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.specialty_rules FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.staff_mfa_state FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.staff_roster FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.summit_demo_batches FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.support_messages FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.support_tickets FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.sync_runs FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.system_connection_requests FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.tier2_cancel_reasons FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.upload_batches FROM PUBLIC, anon, authenticated, sandbox_exec;
-REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLE public.upload_limit_overrides FROM PUBLIC, anon, authenticated, sandbox_exec;
+-- PROPOSAL ONLY. NOT APPLIED. PostgreSQL 17; public schema only.
+-- Preserve CRUD, RLS, function/sequence privileges and owner/service_role access.
+BEGIN;
+DO $guard$
+BEGIN
+ IF (SELECT md5(string_agg(format('%s:%s:%s:%s',c.relname,a.grantee::regrole,a.privilege_type,a.is_grantable),',' ORDER BY c.relname,a.grantee,a.privilege_type))
+     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+     CROSS JOIN LATERAL aclexplode(c.relacl) a
+     WHERE n.nspname='public' AND c.relkind IN ('r','p','m','v','f')
+       AND a.grantee IN (0,'anon'::regrole,'authenticated'::regrole,'sandbox_exec'::regrole)
+       AND a.privilege_type IN ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN'))
+    IS DISTINCT FROM 'ea609c0501ea037cb69c750ff3b1600f'
+ THEN RAISE EXCEPTION 'ACL_CHANGED_REFRESH_REVOKE_AND_UNDO'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+     WHERE d.defaclobjtype='r' AND d.defaclnamespace=0
+       AND d.defaclrole IN ('postgres'::regrole,'supabase_admin'::regrole)
+       AND a.grantee IN (0,'anon'::regrole,'authenticated'::regrole,'sandbox_exec'::regrole)
+       AND a.privilege_type IN ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN'))
+ THEN RAISE EXCEPTION 'GLOBAL_DEFAULTS_REQUIRE_SEPARATE_REVIEW'; END IF;
+END $guard$;
+REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN
+ ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated, sandbox_exec;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLES FROM PUBLIC, anon, authenticated, sandbox_exec;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+ REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLES FROM PUBLIC, anon, authenticated, sandbox_exec;
+DO $check$
+BEGIN
+ IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+     CROSS JOIN (VALUES ('anon'),('authenticated'),('sandbox_exec')) r(role_name)
+     WHERE n.nspname='public' AND c.relkind IN ('r','p','m','v','f')
+       AND has_table_privilege(r.role_name,c.oid,'TRUNCATE,TRIGGER,REFERENCES,MAINTAIN'))
+ THEN RAISE EXCEPTION 'ELEVATED_EFFECTIVE_PRIVILEGES_REMAIN'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_default_acl d JOIN pg_namespace n ON n.oid=d.defaclnamespace
+     CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+     WHERE n.nspname='public' AND d.defaclobjtype='r'
+       AND a.grantee IN (0,'anon'::regrole,'authenticated'::regrole,'sandbox_exec'::regrole)
+       AND a.privilege_type IN ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN'))
+ THEN RAISE EXCEPTION 'ELEVATED_PUBLIC_DEFAULTS_REMAIN'; END IF;
+END $check$;
+COMMIT;

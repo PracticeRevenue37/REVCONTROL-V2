@@ -13,9 +13,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import workspaceCss from "../workspace-theme.css?url";
-import publicCss from "../public-polish.css?url";
-import { PublicLayout } from "@/components/layout/PublicLayout";
-import { LinkButton } from "@/components/ui";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
@@ -31,21 +28,23 @@ function NotFoundComponent() {
     document.title = "Page not found · REVCONTROL";
   }, []);
   return (
-    <PublicLayout>
-      <div className="site-page not-found-page">
-        <p className="site-eyebrow">[ 404 ]</p>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <LinkButton to="/">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
             Go home
-          </LinkButton>
+          </Link>
         </div>
       </div>
-    </PublicLayout>
+    </div>
   );
 }
 
@@ -115,7 +114,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "stylesheet", href: workspaceCss },
-      { rel: "stylesheet", href: publicCss },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",

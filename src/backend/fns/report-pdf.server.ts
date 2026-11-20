@@ -39,7 +39,10 @@ export function getHandler() {
       p_run: parsed.data.run_id,
       p_version: parsed.data.version,
     });
-    if (bundle.error || !bundle.data)
+    if (
+      bundle.error?.code === "PGRST202" &&
+      /function public\.report_pdf_bundle(?:\(|\s)/.test(bundle.error.message ?? "")
+    )
       return json(
         {
           error: "Server PDF is awaiting the reviewed report snapshot setup.",
@@ -47,6 +50,12 @@ export function getHandler() {
         },
         503,
       );
+    if (bundle.error)
+      return json(
+        { error: "Could not access this report PDF. Please verify your access and try again.", code: "PDF_BUNDLE_FAILED" },
+        bundle.error.code === "42501" ? 403 : 503,
+      );
+    if (!bundle.data) return json({ error: "Report version unavailable" }, 409);
     const value = bundle.data as { report_id?: string; version?: number; report?: RcmAuditReport };
     if (
       value.report_id !== parsed.data.report_id ||

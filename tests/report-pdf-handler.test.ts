@@ -51,11 +51,40 @@ it("requires exactly the requested immutable version", async () => {
 it("never falls back to current appendices when the bundle is missing", async () => {
   m.rpc.mockImplementation(async (name: string) => ({
     data: name === "feature_enabled" ? true : null,
-    error: name === "report_pdf_bundle" ? {} : null,
+    error: name === "report_pdf_bundle" ? { code: "PGRST202", message: "Could not find the function public.report_pdf_bundle(p_report, p_run, p_version) in the schema cache" } : null,
   }));
-  expect((await getHandler()(req())).status).toBe(503);
+  const response = await getHandler()(req());
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "PDF_SNAPSHOT_UNAVAILABLE" });
   expect(m.render).not.toHaveBeenCalled();
   expect(m.rpc.mock.calls.some(([name]) => name === "report_appeal_list")).toBe(false);
+});
+for (const [code, status] of [["42501", 403], ["57014", 503], ["42883", 503]] as const) {
+  it(`never labels installed bundle failure ${code} as missing snapshot setup`, async () => {
+    m.rpc.mockImplementation(async (name: string) => ({
+      data: name === "feature_enabled" ? true : null,
+      error: name === "report_pdf_bundle" ? { code, message: "synthetic refusal" } : null,
+    }));
+    const response = await getHandler()(req());
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ code: "PDF_BUNDLE_FAILED" });
+    expect(m.render).not.toHaveBeenCalled();
+  });
+}
+it("does not permit fallback for an installed bundle's empty version", async () => {
+  m.rpc.mockImplementation(async (name: string) => ({ data: name === "feature_enabled" ? true : null, error: null }));
+  const response = await getHandler()(req());
+  expect(response.status).toBe(409);
+  expect(m.render).not.toHaveBeenCalled();
+});
+it("does not permit fallback for a missing dependency of the installed bundle", async () => {
+  m.rpc.mockImplementation(async (name: string) => ({
+    data: name === "feature_enabled" ? true : null,
+    error: name === "report_pdf_bundle" ? { code: "PGRST202", message: "Could not find the function public.other_dependency() in the schema cache" } : null,
+  }));
+  const response = await getHandler()(req());
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "PDF_BUNDLE_FAILED" });
 });
 it("logs exact report release before returning PDF bytes", async () => {
   const r = await getHandler()(req());
