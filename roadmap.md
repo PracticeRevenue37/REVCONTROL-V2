@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Calculator design — 20 November 15:13 UTC
+- [x] Inspect reference, calculator, theme overrides and safety setting (real uploads OFF).
+- [ ] Approve calculator-only visual fix; preserve formula, inputs, labels and CTA.
+- [ ] Match website surfaces/typography, verify themes and responsive interactions, run offline tests; no publication.
+
 ## UI Pack 01 — 20 November 14:51 UTC
 - [x] Read house rules, project record, theme tokens, routes and existing effects; verify real uploads OFF.
 - [x] Scoped effects plan approved; homepage, portals, reports and shared controls unchanged.
