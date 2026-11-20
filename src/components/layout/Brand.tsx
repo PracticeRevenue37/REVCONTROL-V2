@@ -1,5 +1,5 @@
 import { Link } from "@/lib/router-compat";
-import revcontrolLogo from "@/assets/revcontrol-logo.png.asset.json";
+import { Logo } from "./Logo";
 import { useEffect, useState } from "react";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 
@@ -12,11 +12,12 @@ export function Brand({
   to?: string;
   light?: boolean;
   /** lg: headers/drawers, md: footer. Heights live in styles.css (.brand-logo). */
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "workspace" | "drawer";
   /** Full accessible label for the home link; defaults to "<name> home". */
   ariaLabel?: string;
 }) {
   const [partner, setPartner] = useState<PartnerBrand | null>(null);
+  const workspace = size === "workspace" || size === "drawer";
   useEffect(() => {
     const receive = (event: Event) => setPartner(validatedBrand((event as CustomEvent).detail));
     window.addEventListener("revlens-partner-brand", receive);
@@ -25,14 +26,11 @@ export function Brand({
   return (
     <Link
       to={to}
-      className="inline-flex max-w-64 items-center gap-2 no-underline"
+      className={workspace ? `workspace-logo workspace-logo-${size}` : "inline-flex max-w-64 items-center gap-2 no-underline"}
       aria-label={ariaLabel ?? `${partner?.name ?? "RevControl"} home`}
     >
-      <img
-        src={partner?.logo_data ?? revcontrolLogo.url}
-        alt={partner?.name ?? "RevControl"}
-        className={`brand-logo brand-logo-${size} w-auto object-contain`}
-      />
+      <Logo {...(partner ? { ...(partner.logo_data ? { src: partner.logo_data } : {}), alt: partner.name } : {})}
+        size={size === "md" ? "md" : "lg"} className={workspace ? "" : `brand-logo brand-logo-${size}`} />
       {partner && <span className="truncate text-sm font-semibold">{partner.name}</span>}
     </Link>
   );

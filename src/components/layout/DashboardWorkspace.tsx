@@ -206,7 +206,7 @@ export function DashboardWorkspace({
               >
                 <Menu size={20} />
               </Button>
-              <Brand to={base} ariaLabel="RevControl dashboard home" />
+              <Brand to={base} size="workspace" ariaLabel="RevControl home" />
             </div>
             <div className="workspace-header-actions">
               <div className="workspace-tools">
@@ -242,7 +242,7 @@ export function DashboardWorkspace({
           <Modal open={drawer} onClose={() => setDrawer(false)} title="Navigation">
             <div className={`workspace-drawer workspace-drawer-${area}`}>
               <div className="workspace-drawer-brand">
-                <Brand to={base} ariaLabel="RevControl dashboard home" />
+                <Brand to={base} size="drawer" ariaLabel="RevControl home" />
                 <Button variant="ghost" onClick={() => setDrawer(false)} aria-label="Close menu">
                   <X size={20} />
                 </Button>

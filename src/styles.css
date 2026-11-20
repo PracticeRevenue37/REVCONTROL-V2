@@ -4072,20 +4072,19 @@ html[data-density="compact"] {
     opacity: 0;
   }
 }
-/* The hero is dark, so the mark reads there in white only (brand colours stay put elsewhere). */
+/* Preserve the supplied logo gradient in every theme. */
 .uh-logo img {
-  height: 44px;
+  height: 26px;
   width: auto;
-  filter: brightness(0) invert(1);
 }
 @media (min-width: 768px) {
   .uh-logo img {
-    height: 56px;
+    height: 32px;
   }
 }
 @media (min-width: 1024px) {
   .uh-logo img {
-    height: 64px;
+    height: 36px;
   }
 }
 .uh-links {
@@ -5231,27 +5230,48 @@ html.dark .public-shell > footer {
 }
 /* Shared RevControl logo lockup: lg = headers/drawers, md = footer. */
 .brand-logo {
-  height: 44px;
+  height: 26px;
 }
 .brand-logo-md {
-  height: 44px;
+  height: 26px;
 }
 @media (min-width: 768px) {
   .brand-logo-lg {
-    height: 56px;
+    height: 32px;
   }
   .brand-logo-md {
-    height: 52px;
+    height: 32px;
   }
 }
 @media (min-width: 1024px) {
   .brand-logo-lg {
-    height: 64px;
+    height: 36px;
   }
 }
 .auth-mark img {
-  height: 56px;
+  height: 40px;
   width: auto;
+}
+.auth-form-inner > .auth-mark {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+.revcontrol-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.revcontrol-logo-sm { height: 24px; }
+.revcontrol-logo-md { height: 32px; }
+.revcontrol-logo-lg { height: 36px; }
+.revcontrol-logo-xl { height: 40px; }
+a:has(> .revcontrol-logo):focus-visible {
+  outline: 2px solid var(--control-orange-ink);
+  outline-offset: 4px;
 }
 .auth-statement {
   position: relative;
@@ -6421,7 +6441,6 @@ html.dark .auth-shell {
 .baa-email-header img {
   height: 32px;
   max-width: 160px;
-  filter: brightness(0) invert(1);
 }
 .baa-email-header p {
   color: var(--baa-header-muted);

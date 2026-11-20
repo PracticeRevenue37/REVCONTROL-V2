@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
-import revcontrolLogo from "@/assets/revcontrol-logo.png.asset.json";
+import { Logo } from "@/components/layout/Logo";
 import type { RcmAuditReport, RcmBlock } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import "./report.css";
@@ -367,12 +367,7 @@ function Page({
       {page.number === 1 ? (
         <div className="rcm-cover-band">
           <div className="rcm-brand">
-            <img
-              className={brand ? "rcm-logo" : "rcm-logo rcm-cover-original-logo"}
-              src={brand?.logo_data ?? revcontrolLogo.url}
-              alt={brand?.name ?? "REVCONTROL"}
-            />
-            {!brand && <b className="rcm-print-wordmark">REVCONTROL</b>}
+            <Logo className="rcm-logo" {...(brand ? { ...(brand.logo_data ? { src: brand.logo_data } : {}), alt: brand.name } : {})} />
             <div>
               {/* The REVCONTROL logo is a wordmark; repeat a name only for partner brands. */}
               {brand && <b>{brand.name}</b>}
@@ -391,11 +386,7 @@ function Page({
       ) : (
         <header className="rcm-page-header">
           <div className="rcm-brand">
-            <img
-              className="rcm-logo"
-              src={brand?.logo_data ?? revcontrolLogo.url}
-              alt={brand?.name ?? "REVCONTROL"}
-            />
+            <Logo className="rcm-logo" {...(brand ? { ...(brand.logo_data ? { src: brand.logo_data } : {}), alt: brand.name } : {})} />
             <div>
               {/* The REVCONTROL logo is a wordmark; repeat a name only for partner brands. */}
               {brand && <b>{brand.name}</b>}

@@ -246,11 +246,6 @@
     min-height: 48px;
     flex-shrink: 0;
   }
-  .workspace-brand img {
-    height: 32px;
-    width: auto;
-    object-fit: contain;
-  }
   .workspace-topnav {
     display: flex;
     padding: 5px;
@@ -649,11 +644,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20px;
-  }
-  .workspace-drawer-brand img {
-    height: 32px;
-    width: auto;
+    gap: 16px;
+    padding-top: 20px;
+    margin-bottom: 16px;
   }
   .workspace-drawer .workspace-navigation {
     gap: 14px;
@@ -1051,9 +1044,6 @@
       gap: 16px;
       padding: 10px;
     }
-    .workspace-brand img {
-      height: 28px;
-    }
     .workspace-account-copy {
       display: none;
     }
@@ -1072,10 +1062,6 @@
     .workspace-header {
       flex-wrap: wrap;
       gap: 10px;
-    }
-    .workspace-brand img {
-      height: 26px;
-      width: auto;
     }
     .workspace-header-actions {
       gap: 6px;
@@ -1838,7 +1824,32 @@ html.dark .pipe-warn {
   min-height: 44px;
 }
 .workspace-brand {
-  gap: 16px;
+  gap: 14px;
+  padding-right: 16px;
+}
+.workspace-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.workspace-logo:focus-visible {
+  outline: 2px solid var(--control-orange-ink);
+  outline-offset: 4px;
+}
+.workspace-logo-workspace > .revcontrol-logo {
+  height: 28px;
+  width: auto;
+}
+.workspace-logo-drawer > .revcontrol-logo {
+  height: 24px;
+  width: auto;
+}
+@media (max-width: 767px) {
+  .workspace-logo-workspace > .revcontrol-logo {
+    height: 24px;
+  }
 }
 .workspace-drawer-actions {
   display: flex;

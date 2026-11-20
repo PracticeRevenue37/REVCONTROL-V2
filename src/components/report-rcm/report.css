@@ -1224,10 +1224,6 @@
   min-width: 7ch;
 }
 
-.rcm-print-wordmark {
-  display: none !important;
-}
-
 @media print {
   body:has(.rcm-print-copy) :is(.a11y-skip-link, .workspace-content > footer),
   body:has(.rcm-print-copy) #workspace-main > div > :not(:has(.rcm-print-copy)) {
@@ -1267,14 +1263,6 @@
   }
   .rcm-print-copy .rcm-cover {
     padding-bottom: 0 !important;
-  }
-  .rcm-print-copy .rcm-cover-original-logo {
-    display: none;
-  }
-  .rcm-print-copy .rcm-print-wordmark {
-    display: block !important;
-    color: var(--report-print-logo);
-    font-size: 20px;
   }
   .rcm-print-copy .rcm-page-header,
   .rcm-print-copy .rcm-page-footer b,

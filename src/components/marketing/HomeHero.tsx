@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { TextReveal } from "@/components/ui/cascade-text";
 import { HyperText } from "@/components/ui/hyper-text";
 import { MeshDrift } from "@/components/marketing/MeshDrift";
-import revcontrolLogo from "@/assets/revcontrol-logo.png.asset.json";
+import { Logo } from "@/components/layout/Logo";
 import heroEmblem from "@/assets/revlens-hero-3d-cut.webp";
 
 const links: [string, string][] = [
@@ -49,8 +49,8 @@ export function HomeHero() {
     <section className="uh-frame" aria-labelledby="home-hero-title">
       <MeshDrift className="uh-shader-hero" variant="ember" />
       <header className={`uh-nav ${hidden && !menu ? "is-hidden" : ""} ${solid ? "is-solid" : ""}`}>
-        <Link to="/" className="uh-logo" aria-label="REVCONTROL home">
-          <img src={revcontrolLogo.url} alt="REVCONTROL" />
+        <Link to="/" className="uh-logo" aria-label="RevControl home">
+          <Logo />
         </Link>
         <nav className="uh-links" aria-label="Main">
           {links.map(([to, l]) => (

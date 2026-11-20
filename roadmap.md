@@ -1,5 +1,13 @@
 # Requested code-only changes
 
+## Dashboard logo — 20 November
+- [x] Shared navbar/drawer logo sizes and surrounding spacing for all existing roles; public pages unchanged.
+- [x] Synthetic five-role/20-size-theme checks passed; 1,236 offline tests passed, 14 skipped.
+
+## Replacement logo — 20 November
+- [ ] Use the newly supplied full-image logo across marketing, auth, dashboards, reports and emails; replace separate vector lockup and refresh icons.
+- [ ] Verify logo rendering, spacing, themes and offline tests; preserve signed agreement evidence and do not publish.
+
 ## Team email, report views and coder access — 20 November
 - [x] Team-only footer, report-view dedupe and verified coder workspace/app-server restrictions. Synthetic browser checks and 1,255 offline passes, 19 skips, no failures.
 - [x] Saved Organizations list SQL and undo for review only. No database changes or publication.
