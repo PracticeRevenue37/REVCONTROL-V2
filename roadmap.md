@@ -165,4 +165,4 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 - [ ] Group findings by visit and combine the modifier finding only with snapshot-matched visit/billing evidence; published findings lack those links.
 - [ ] Capture side-by-side Summit web/PDF screenshots; requires a working signed-in preview session.
 
-- [ ] RevControl rename: logo swap done (CDN f7fcc8ad); batch rename user-visible REVLENS->REVCONTROL in src/; favicon from symbol crop; verify build+tests; no publish.
+- [x] RevControl rename: naya CDN logo har jagah, user-visible REVLENS->REVCONTROL, favicon symbol crop, 1236 passed/14 skipped, homepage+login visual pass. BAA signed-PDF header abhi purana white embedded mark (white variant nahi); team inbox email address unchanged. Publish nahi.
