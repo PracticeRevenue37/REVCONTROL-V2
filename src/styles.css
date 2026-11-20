@@ -2359,7 +2359,7 @@ html.dark {
   --chat-error-ink: var(--control-bad);
   --chat-shadow: var(--control-shadow);
   --chat-canvas: var(--landing-soft);
-  --chat-input: var(--workspace-panel, var(--control-card));
+  --chat-input: var(--workspace-surface);
   color: var(--chat-ink);
 }
 html.dark .audit-guide {
@@ -2377,25 +2377,34 @@ html.dark .audit-guide {
   padding: 12px 0;
 }
 .guide-history a {
-  color: var(--chat-muted);
+  /* Overrides the global dark-mode link blue, whose selector outranks this scope. */
+  color: var(--chat-muted) !important;
 }
 .guide-new {
   background: var(--chat-action);
   color: var(--chat-on-action);
+}
+.audit-guide .guide-new.flow-button {
+  --flow-hover: var(--chat-soft);
+  --flow-on-hover: var(--control-orange-ink);
 }
 .guide-thread {
   border-radius: 8px;
 }
 .guide-thread:hover,
 .guide-thread-active {
-  background: var(--workspace-soft, var(--chat-soft));
+  background: var(--workspace-panel);
 }
-:is(html, html.dark) .workspace-shell .audit-guide .guide-thread-active a {
-  color: var(--control-orange-ink);
+.guide-thread.guide-thread-active {
+  background: var(--workspace-ink);
   font-weight: 600;
+  --chat-thread-ink: var(--workspace-surface);
+}
+.guide-history .guide-thread a {
+  color: var(--chat-thread-ink, var(--chat-muted)) !important;
 }
 .guide-thread .guide-icon {
-  color: var(--chat-muted);
+  color: var(--chat-thread-ink, var(--chat-muted));
 }
 .audit-guide .guide-chat {
   height: calc(100dvh - 132px);
@@ -2408,8 +2417,8 @@ html.dark .audit-guide {
   background: var(--chat-surface);
   border-color: var(--chat-line);
 }
-.audit-guide .guide-tour.ui-control {
-  color: var(--chat-muted);
+:is(html, html.dark) .workspace-shell .audit-guide .guide-tour.ui-control {
+  color: var(--control-orange-ink);
   background: transparent;
 }
 .guide-welcome {
@@ -2420,7 +2429,7 @@ html.dark .audit-guide {
   background: var(--chat-surface);
   color: var(--chat-ink);
   border-color: var(--chat-line);
-  box-shadow: none;
+  box-shadow: var(--chat-shadow);
   border: 1px solid var(--chat-line);
   border-radius: 8px;
   min-height: 74px;
@@ -2449,7 +2458,7 @@ html.dark .audit-guide {
   overflow-wrap: anywhere;
 }
 .guide-assistant-message a {
-  color: inherit;
+  color: inherit !important;
   text-decoration: underline;
 }
 .guide-assistant-message pre {
@@ -2489,22 +2498,30 @@ html.dark .audit-guide {
   background: var(--chat-action);
 }
 :is(html, html.dark) .workspace-shell .audit-guide .guide-send:disabled {
-  background: var(--chat-muted);
-  color: var(--chat-on-action);
-  opacity: 0.5;
+  background: var(--workspace-panel);
+  color: var(--chat-muted);
+  opacity: 1;
 }
-.audit-guide .guide-tour.ui-control:hover,
-.audit-guide .guide-suggestion.ui-control:hover,
-.audit-guide .guide-icon:hover {
+:is(html, html.dark) .workspace-shell .audit-guide :is(.guide-tour, .guide-suggestion, .guide-icon):hover {
   background: var(--chat-soft);
   color: var(--control-orange-ink);
 }
-.audit-guide svg:not(.guide-send svg):not(.guide-new svg) {
+.audit-guide :is(.guide-suggestion-icon, .guide-welcome, .guide-composer-wrap, .guide-message-actions) svg:not(.guide-send svg) {
   color: var(--control-orange-ink);
 }
-.audit-guide :is(a, button, textarea, [tabindex]):focus-visible {
+:is(html, html.dark) .workspace-shell .audit-guide :is(a, button, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--control-orange-ink);
   outline-offset: 3px;
+}
+.audit-guide .guide-thread :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+:is(html, html.dark) .workspace-shell .audit-guide .guide-thread-active :is(a, button):focus-visible {
+  outline: 2px solid var(--workspace-surface);
+  outline-offset: -3px;
+}
+:is(html, html.dark) .workspace-shell .audit-guide .guide-composer textarea:focus-visible {
+  outline-offset: -3px;
 }
 .audit-guide .guide-composer [data-slot="input-group"]:focus-within {
   border-color: var(--control-orange-ink);

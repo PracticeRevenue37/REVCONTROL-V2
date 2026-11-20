@@ -330,6 +330,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
           variant="ghost"
           onClick={() => goTour("/app?tour=welcome")}
           title="Take the guided tour"
+          aria-label="Guided tour"
           className="guide-tour !px-2 sm:!px-3"
         >
           <Compass className="h-4 w-4" />
