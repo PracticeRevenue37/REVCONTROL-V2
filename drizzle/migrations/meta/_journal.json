@@ -1198,6 +1198,13 @@
       "when": 1795194932567,
       "tag": "0170_monitoring_complete_plan_eligibility",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1795195039532,
+      "tag": "0171_revoke_public_elevated_table_grants",
+      "breakpoints": true
     }
   ]
 }
