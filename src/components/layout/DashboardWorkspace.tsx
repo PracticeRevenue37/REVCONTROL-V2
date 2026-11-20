@@ -203,6 +203,7 @@ export function DashboardWorkspace({
       <Button variant="ghost" className="workspace-sidebar-toggle" aria-label={mobile ? "Collapse menu" : expanded ? "Collapse sidebar" : "Expand sidebar"}
         aria-expanded={mobile || expanded} onClick={mobile ? closeDrawer : toggleSidebar}><Menu size={18} /></Button>
       <div className="workspace-main-panel">
+        <p className="workspace-pages-label">PAGES</p>
         {navigation(items, `${area === "practice" ? "Practice" : "Staff"} navigation`)}
       </div>
       {shortcuts.length > 0 && <div className="workspace-shortcuts">

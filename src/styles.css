@@ -43,14 +43,14 @@ html[data-partner-brand] .practice-shell {
 
 /* Homepage-only roles preserve the rest of the portal's palette. */
 :root {
-  --portal-nav-panel: #eeeeee;
+  --portal-nav-page: #f4f4f4;
+  --portal-nav-panel: #ebebeb;
   --portal-nav-circle: #ffffff;
   --portal-nav-active: #111111;
   --portal-nav-on-active: #ffffff;
   --portal-nav-pill: #ffffff;
-  --portal-nav-label: #5b6676;
+  --portal-nav-label: #6b6b6b;
   --portal-nav-ink: #111111;
-  --portal-nav-shadow: 0 3px 10px #11111112;
   --landing-surface: oklch(1 0 0);
   --landing-soft: oklch(0.975 0.012 60);
   --landing-tint: oklch(0.93 0.035 55);
@@ -72,14 +72,14 @@ html[data-partner-brand] .practice-shell {
   --hero-ar-old: oklch(0.53 0.14 45);
 }
 html.dark {
-  --portal-nav-panel: #1e1e1e;
+  --portal-nav-page: #111111;
+  --portal-nav-panel: #1c1c1c;
   --portal-nav-circle: #2a2a2a;
   --portal-nav-active: #ffffff;
   --portal-nav-on-active: #111111;
   --portal-nav-pill: #2a2a2a;
-  --portal-nav-label: #b6bbc4;
+  --portal-nav-label: #a0a0a0;
   --portal-nav-ink: #ffffff;
-  --portal-nav-shadow: 0 3px 10px #00000020;
   --landing-surface: oklch(0.22 0.012 60);
   --landing-soft: oklch(0.25 0.012 60);
   --landing-tint: oklch(0.27 0.04 45);

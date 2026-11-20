@@ -1,8 +1,9 @@
 # Requested code-only changes
 
 ## Portal sidebar — 20 November
-- [ ] Replace both portal menus with the requested desktop collapsed/expanded sidebar and phone drawer; preserve access and branding. Waiting for plan approval.
-- [ ] Verify keyboard, themes, per-user state and offline regressions; deliver six comparison screenshots. Reference images not yet supplied.
+- [x] Shared sidebar revised: 40px icons, 44px rows, PAGES label, flat panels and orange hover; access and branding preserved.
+- [x] 45 synthetic role/width/theme navigation checks passed; 1,259 offline tests passed, 19 skipped; preview build OK. Captured collapsed/expanded/hover light/dark screenshot sheets.
+- [ ] Reference-side comparison awaits missing reference images and HTML; genuine signed-in and full accessibility certification remain unverified.
 
 ## Dashboard logo — 20 November
 - [x] Shared navbar/drawer logo sizes and surrounding spacing for all existing roles; public pages unchanged.
