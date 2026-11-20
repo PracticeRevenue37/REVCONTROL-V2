@@ -2,6 +2,8 @@ import { SPECIALTIES, SPECIALTY_LEAK_RATES, MONTHLY_CHARGES_PER_PROVIDER } from 
 import { useState } from "react";
 import { LinkButton } from "@/components/ui";
 import { usd } from "@/lib/format";
+import { ArrowRight } from "lucide-react";
+import { parseMonthlyCharges } from "./calculator-charges";
 
 const SPLIT: [string, number, string][] = [
   ["Denials", 40, "leak-denials"],
@@ -14,10 +16,12 @@ const SPLIT: [string, number, string][] = [
 export function LeakCalculator() {
   const [providers, setProviders] = useState(3);
   const [monthly, setMonthly] = useState(120000);
-  const [specialty, setSpecialty] = useState(SPECIALTIES[0]!);
+  const [specialty, setSpecialty] = useState(SPECIALTIES[0] ?? "Other");
   const outOfRange = monthly < 1000 || monthly > 10_000_000;
   const annual = Math.min(10_000_000, Math.max(1000, monthly)) * 12;
-  const [rLow, rHigh] = SPECIALTY_LEAK_RATES[specialty] ?? SPECIALTY_LEAK_RATES["Other"]!;
+  const rates = SPECIALTY_LEAK_RATES[specialty] ?? SPECIALTY_LEAK_RATES["Other"];
+  if (!rates) return null;
+  const [rLow, rHigh] = rates;
   const low = annual * rLow,
     high = annual * rHigh;
   const perProvider = Math.min(10_000_000, Math.max(1000, monthly)) / providers;
@@ -48,16 +52,19 @@ export function LeakCalculator() {
           <span className="label">Monthly billed charges ($)</span>
           <input
             className="input tabular"
-            type="number"
+            type="text"
             inputMode="numeric"
-            step={1000}
-            value={monthly}
-            min={1000}
-            max={10000000}
-            onChange={(e) => setMonthly(Math.round(Number(e.target.value)) || 0)}
+            maxLength={14}
+            value={`$${monthly.toLocaleString("en-US")}`}
+            aria-invalid={outOfRange}
+            aria-describedby={outOfRange ? "monthly-charge-error" : undefined}
+            onChange={(e) => {
+              const amount = parseMonthlyCharges(e.target.value);
+              if (amount !== null) setMonthly(amount);
+            }}
           />
           {outOfRange && (
-            <span className="leak-note mt-1 block text-sm">
+            <span id="monthly-charge-error" className="leak-note mt-1 block text-sm">
               Enter an amount between $1,000 and $10,000,000 per month.
             </span>
           )}
@@ -106,6 +113,7 @@ export function LeakCalculator() {
       </p>
       <LinkButton to="/free-audit" className="risk-cta mt-4 w-full px-6 py-3 text-base">
         Find my exact number, free
+        <ArrowRight size={14} aria-hidden="true" />
       </LinkButton>
     </div>
   );

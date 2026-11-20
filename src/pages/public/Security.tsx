@@ -37,14 +37,15 @@ const ITEMS: [typeof ShieldCheck, string, string][] = [
 
 export default function Security() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
+    <div className="site-page security-page">
+      <p className="site-eyebrow">[ Security ]</p>
       <h1 className="text-3xl">Security and HIPAA</h1>
       <p className="mt-2 text-slate-600">
         Plain-language answers about how we protect your practice's data.
       </p>
-      <div className="mt-8 space-y-6">
+      <div className="public-card-grid mt-12">
         {ITEMS.map(([Icon, t, d]) => (
-          <Reveal key={t} className="flex gap-4 rounded-lg border border-slate-200 p-5">
+          <Reveal key={t} className="site-card flex gap-4">
             <Icon className="h-7 w-7 flex-none text-brand-700" />
             <div>
               <h2 className="text-lg">{t}</h2>

@@ -53,7 +53,8 @@ const TERMS: Doc = {
 
 function LegalPage({ doc }: { doc: Doc }) {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
+    <div className="site-page legal-page">
+      <p className="site-eyebrow">[ Legal ]</p>
       <Alert kind="warning">Draft — final text pending legal review.</Alert>
       <h1 className="mt-6 text-3xl">{doc.title}</h1>
       {doc.sections.map(([h, t]) => (

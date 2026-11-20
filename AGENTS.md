@@ -21,7 +21,7 @@
 - Shared CSS and contextual FlowContent style dashboard Button/LinkButton, including portals. Why: preserve handlers and public controls.
 - Guided tours are defined in src/lib/tours.ts and run by src/components/tour/TourProvider.tsx (mounted in portal/admin layouts); steps target data-tour attributes, falling back to visible button/label text. Why: tour text stays editable in one file and missing targets skip safely.
 - Published ReportPayload drives charts (charges/payments never stacked); DashboardWorkspace + screen-only workspace-theme.css give edge-to-edge styling and sticky nav; :has scopes root backgrounds. Why: truthful series, unchanged print.
-- Homepage styling uses landing-scoped CSS roles; its hero preview takes figures from the fictional report payload via sample-hero-preview. Why: must not change other pages, and figures must match the sample.
+- Public design uses scoped public-polish.css, shared PublicLayout navigation/footer and screen-only sample colors. Why: consistent public pages must not alter portal workflows or printed evidence.
 - Audit Guide uses AI Elements, scoped portal tokens and shared AuditGuideOrb CSS; AI endpoint unchanged. Why: one identity preserves chat/navigation behaviour without restyling other pages.
 - The removed admin funnel stays removed. Why: requested scope.
 - Admin Control Center costs use completed measured run cohorts, configured prices and active coder time; narrative transport usage is reserved and recorded server-side without content; historical usage stays unknown. Preserve isolated CSS, admin/MFA gates and fresh-code actions. Why: no invented costs or widened access.

@@ -85,7 +85,8 @@ export default function Pricing() {
     <span aria-label={on ? "Included" : "Not included"}>{on ? "✓" : "—"}</span>
   );
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
+    <div className="site-page pricing-page">
+      <p className="site-eyebrow">[ Pricing ]</p>
       <h1 className="text-3xl">Plans for your practice</h1>
       <p className="mt-2 text-slate-600">
         Start with a free audit. Upgrade any time — features unlock at once, and your data is always
@@ -107,7 +108,7 @@ export default function Pricing() {
         {CARDS.map(([plan, intro, items]) => (
           <section
             key={plan}
-            className={`rounded-lg border p-6 ${plan === "complete" ? "border-accent border-2" : "border-slate-200"}`}
+            className={`site-card flex flex-col ${plan === "complete" ? "featured-plan" : ""}`}
           >
             <h2 className="text-lg">{PLAN_LABEL[plan]}</h2>
             <p className="mt-2 text-2xl font-semibold">
@@ -119,7 +120,7 @@ export default function Pricing() {
                 <li key={i}>{i}</li>
               ))}
             </ul>
-            <div className="mt-6">
+            <div className="mt-auto pt-6">
               {plan === "free" ? (
                 <LinkButton to="/free-audit">Start free audit</LinkButton>
               ) : (

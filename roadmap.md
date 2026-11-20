@@ -2,8 +2,9 @@
 
 ## Landing-page polish brief — 20 November 15:22 UTC
 - [x] Read both uploaded briefs; second is byte-identical. New dark-only calculator and site-wide direction supersede this earlier calculator-only appearance; broader implementation remains pending, not completed in the calculator pass.
-- [ ] Apply shared visual tokens and public-page polish, fixing report CTA/timeline and adding factual Security section; preserve calculations, hero graphic, logo and access.
-- [ ] Verify public pages, controls, themes and responsive accessibility; no publication.
+- [x] Third brief authorizes direct implementation; verified real uploads OFF. Scope: public presentation, navigation and calculator formatting only; no SQL, audit math, logo, hero asset or publication.
+- [x] Applied scoped public design, shared navigation/footer, visible timeline/report CTA, Security cards and formatted dark calculator; logo, hero asset, calculations and permissions unchanged.
+- [x] Public light/dark checks at 375/768/1024/1440; calculator, FAQ, keyboard dialog and CTA flow verified. Offline 1,276 passed, 19 skipped; no publication. Lighthouse and genuine account submissions not checked.
 
 ## Calculator design — 20 November 15:13 UTC
 - [x] Inspect reference, calculator, theme overrides and safety setting (real uploads OFF).

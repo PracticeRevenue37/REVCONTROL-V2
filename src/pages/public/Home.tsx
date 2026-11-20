@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Plus } from "lucide-react";
-import { Link } from "@/lib/router-compat";
+import { useRef, useState } from "react";
+import { ArrowRight, Check, Plus, FileSignature, LockKeyhole, Users, Trash2 } from "lucide-react";
+import { Button, LinkButton, Modal } from "@/components/ui";
 import { LeakCalculator } from "@/components/marketing/LeakCalculator";
 import { HomeHero } from "@/components/marketing/HomeHero";
 import { HowItWorksTimeline } from "@/components/marketing/HowItWorksTimeline";
@@ -21,8 +21,8 @@ const checks = [
 ];
 const stats: [number, string, string][] = [
   [12, "", "Audit checks per run"],
-  [30, " min", "About 30 minutes, up to 1 business day"],
-  [90, " days", "Non-client data deleted"],
+  [30, " min", "Typical report time (up to 1 business day with QA)"],
+  [90, " days", "Non-client data deleted after"],
   [2, "", "Specialty rule packs: Dermatology & Audiology"],
 ];
 const services = [
@@ -47,15 +47,15 @@ const services = [
 ];
 const steps: string[][] = [
   [
-    "Set up your practice",
-    "Create your account, add your practice details and sign your BAA before sharing any files.",
+    "Sign the BAA",
+    "Create your account and sign your Business Associate Agreement before any upload.",
   ],
   [
-    "Upload your reports",
-    "Follow the export guidance for your system and upload payment, charge and A/R aging reports.",
+    "Upload your billing reports",
+    "Share your 837P/835 files and A/R aging report using your system’s export guidance.",
   ],
-  ["Get your report", "A scored report with estimated opportunities and prioritized findings."],
-  ["Act on it", "Share the action plan with your team or save a PDF for review."],
+  ["Rule-based audit runs", "Most audits take about 30 minutes; final QA can take up to 1 business day."],
+  ["Get your report and action plan", "Prioritized findings, with optional chart-level review by certified coders."],
 ];
 const faq = [
   [
@@ -83,25 +83,8 @@ const faq = [
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(0);
+  const [detail, setDetail] = useState<number | null>(null);
   useHomeMotion(root);
-  // Fluid scale: at desktop widths the whole design scales proportionally with the window,
-  // so shrinking or growing the window keeps the same look (like a live zoom), not a reflow.
-  useEffect(() => {
-    const apply = () => {
-      const w = window.innerWidth;
-      const z =
-        w >= 1024 && CSS.supports("zoom", "0.8") ? Math.min(1.28, Math.max(0.72, w / 1440)) : 1;
-      document.documentElement.style.setProperty("--uh-zoom", z.toFixed(4));
-      document.documentElement.classList.toggle("uh-zoomed", z !== 1);
-    };
-    apply();
-    window.addEventListener("resize", apply);
-    return () => {
-      window.removeEventListener("resize", apply);
-      document.documentElement.style.removeProperty("--uh-zoom");
-      document.documentElement.classList.remove("uh-zoomed");
-    };
-  }, []);
   return (
     <div ref={root} className="revlens-home">
       <div className="uh-progress" aria-hidden="true" />
@@ -122,9 +105,9 @@ export default function Home() {
 
       <section className="uh-sec uh-cream">
         <div className="uh-wrap uh-intro">
-          <h2 className="uh-h2" data-reveal>
+          <div><p className="uh-eyebrow">[ A complete picture ]</p><h2 className="uh-h2" data-reveal>
             One audit. A complete picture of your revenue cycle.
-          </h2>
+          </h2></div>
           <p data-reveal>
             <HyperText text="Bring denials, underpayments and aged A/R into one clear view, with dollar estimates that show where your team should focus first." />
           </p>
@@ -153,20 +136,20 @@ export default function Home() {
           </h2>
           <div className="uh-cards" data-stagger>
             {services.map(([t, d], i) => (
-              <article key={t} className="uh-card">
+              <Button key={t} variant="ghost" className="uh-card" onClick={() => setDetail(i)}>
                 <span className="uh-num">{String(i + 1).padStart(2, "0")}</span>
                 <h3>{t}</h3>
                 <p>
                   <HyperText text={d} />
                 </p>
                 <ArrowRight className="uh-arrow uh-card-arrow" />
-              </article>
+              </Button>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="uh-sec uh-cream">
+      <section id="sample-report" className="uh-sec uh-cream scroll-mt-24">
         <div className="uh-wrap uh-split">
           <figure className="uh-work" data-reveal>
             <img
@@ -197,9 +180,9 @@ export default function Home() {
                 <span key={t}>{t}</span>
               ))}
             </div>
-            <Link to="/sample-report/hearing" className="uh-btn uh-btn-ink mt-6">
+            <LinkButton to="/sample-report/hearing" className="uh-btn uh-btn-ink mt-6">
               View sample report <ArrowRight className="uh-arrow" />
-            </Link>
+            </LinkButton>
           </div>
         </div>
       </section>
@@ -210,13 +193,28 @@ export default function Home() {
         <div className="uh-wrap uh-split">
           <div data-reveal>
             <p className="uh-eyebrow">[ A closer look ]</p>
-            <h2 className="uh-h2">Put a number on the missed opportunities</h2>
+            <h2 className="uh-h2 calculator-heading">Put a number on the <span>missed opportunities</span></h2>
             <p className="uh-body">
               <HyperText text="Start with an illustrative estimate. Your free audit goes further, using your own billing reports." />
             </p>
           </div>
           <div data-reveal>
             <LeakCalculator />
+          </div>
+        </div>
+      </section>
+
+      <section id="security" className="uh-sec home-security scroll-mt-24" aria-labelledby="home-security-title">
+        <div className="uh-wrap">
+          <p className="uh-eyebrow" data-reveal>[ Security ]</p>
+          <h2 id="home-security-title" className="uh-h2" data-reveal>Your data, handled with care</h2>
+          <div className="uh-cards security-cards" data-stagger>
+            {([
+              [FileSignature, "BAA signed before any upload"],
+              [LockKeyhole, "Encrypted in transit and at rest"],
+              [Users, "Access limited to your audit team"],
+              [Trash2, "Non-client data deleted after 90 days"],
+            ] as const).map(([Icon, title]) => <article key={title} className="uh-card"><Icon size={24} aria-hidden="true" /><h3>{title}</h3></article>)}
           </div>
         </div>
       </section>
@@ -233,7 +231,7 @@ export default function Home() {
               const on = open === i;
               return (
                 <div key={q} className={`uh-faq-item ${on ? "open" : ""}`}>
-                  <button
+                  <Button variant="ghost"
                     id={`fq-${i}`}
                     aria-expanded={on}
                     aria-controls={`fa-${i}`}
@@ -241,12 +239,13 @@ export default function Home() {
                   >
                     {q}
                     <Plus className="uh-plus" />
-                  </button>
+                  </Button>
                   <div
                     id={`fa-${i}`}
                     role="region"
                     aria-labelledby={`fq-${i}`}
                     className="uh-faq-a"
+                    inert={!on}
                   >
                     <div>
                       <p>
@@ -268,11 +267,14 @@ export default function Home() {
           <p className="uh-body">
             <HyperText text="A free audit. Your real billing reports. A focused action plan." />
           </p>
-          <Link to="/free-audit" className="uh-btn uh-btn-cream mt-7">
+          <LinkButton to="/free-audit" className="uh-btn uh-btn-cream mt-8">
             Get your free audit <ArrowRight className="uh-arrow" />
-          </Link>
+          </LinkButton>
         </div>
       </section>
+      <Modal open={detail !== null} onClose={() => setDetail(null)} title={detail === null ? "" : services[detail]?.[0]}>
+        <div className="public-detail"><p>{detail === null ? "" : services[detail]?.[1]}</p><LinkButton to="/sample-report/hearing" className="mt-6">View sample report <ArrowRight size={14} /></LinkButton></div>
+      </Modal>
     </div>
   );
 }
