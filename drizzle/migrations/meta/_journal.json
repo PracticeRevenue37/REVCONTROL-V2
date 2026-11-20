@@ -1184,6 +1184,20 @@
       "when": 1795193000158,
       "tag": "0168_admin_alerts_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1795194887174,
+      "tag": "0169_ledger_v2_supersession",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1795194932567,
+      "tag": "0170_monitoring_complete_plan_eligibility",
+      "breakpoints": true
     }
   ]
 }

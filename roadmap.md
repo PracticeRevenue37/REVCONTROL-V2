@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Fiza's approved live SQL — 20 November 17:12 UTC
+- [ ] Apply exact ledger v2 and verify Summit active/superseded totals, unchanged events and Recovery stats.
+- [ ] Apply exact Complete plus legacy monitoring eligibility; no November catch-up.
+- [ ] Apply elevated grants/defaults proposal; omit only unauthorized supabase_admin defaults/check if required, and report remaining privileges.
+- [ ] Save and paste contract_save coder-refusal SQL and exact undo, unapplied.
+- [ ] Verify checks, migration mirrors and commit; no publish or unsolicited email.
+
 ## Fiza's publish-readiness review — 20 November 16:56 UTC
 - [x] Reviewed complete saved ledger v2 and Complete monitoring fix/undo for verbatim chat delivery; neither applied.
 - [x] Audited live catalog/pending dependencies; fixed PDF bundle refusal classification with five regressions, preserving browser downloads only for exact missing endpoint.
