@@ -9,7 +9,7 @@ export function DraftExportHelp({ system, types, onConnect }: { system: string; 
     <div className="mt-3 text-sm text-foreground">
       <details className="border-l-2 border-border pl-3">
         <summary className="cursor-pointer font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          {system} export guide <span className="block text-xs font-normal text-muted-foreground">Draft, pending review</span>
+          {system} export guide <span className="block text-xs font-normal text-muted-foreground">Draft - steps may vary by version</span>
         </summary>
         <article aria-label={`${system}: ${article.title}`} className="mt-4 max-w-3xl space-y-4">
           <p className="text-muted-foreground">Menu names and permissions vary. Confirm these draft steps with your billing administrator before exporting.</p>
