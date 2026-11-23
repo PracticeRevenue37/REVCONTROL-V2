@@ -1,13 +1,15 @@
-export type ExportKind = "remittance" | "claims" | "ar_aging" | "denial_report";
+export type ExportKind = "remittance" | "claims" | "ar_aging" | "denial_report" | "fee_schedule" | "staff_roster";
 export const DRAFT_SYSTEMS = ["ModMed (EMA / PM)", "Nextech", "athenahealth"] as const;
 export const EXPORT_RULES = {
   remittance: { required: true, months: 12, minimumMonths: 6, dateBasis: "remittance/check date" },
   claims: { required: true, months: 12, minimumMonths: 6, dateBasis: "date of service" },
   ar_aging: { required: true, months: null, minimumMonths: null, dateBasis: "current snapshot" },
   denial_report: { required: false, months: 12, minimumMonths: 6, dateBasis: "denial date" },
+  fee_schedule: { required: false, months: null, minimumMonths: null, dateBasis: "current contracts" },
+  staff_roster: { required: false, months: null, minimumMonths: null, dateBasis: "current roster" },
 } as const;
 
-const common: Record<ExportKind, { title: string; range: string; settings: string[]; mistakes: string[] }> = {
+export const EXPORT_HELP: Record<ExportKind, { title: string; range: string; settings: string[]; mistakes: string[] }> = {
   remittance: {
     title: "835 remittances / payment detail",
     range: "Export the last 12 months (minimum 6), filtered by remittance or check date. Include all payers and all locations in this practice. Use the same coverage period as the claims export; late payments may relate to earlier services.",
@@ -32,16 +34,28 @@ const common: Record<ExportKind, { title: string; range: string; settings: strin
     settings: ["Export CSV or Excel denied service lines with claim number, line number, CPT, payer, denial date, denied amount and CARC/RARC or the system's reason code.", "Retain original reasons/statuses, including subsequently appealed or resolved denials if the report supports historical events. Do not replace codes with free-text guesses.", "This report supplements incomplete 835 denial details; it is optional and does not replace the three required checklist items."],
     mistakes: ["An open-denial work queue may omit resolved historical denials; tell the reviewer about that limitation.", "Clearinghouse rejections (999/277) are not payer adjudication denials.", "Payer totals, screenshots and copied narrative notes are not a line-level denial export."],
   },
+  fee_schedule: {
+    title: "Payer fee schedules",
+    range: "Use current payer contracts.",
+    settings: ["Optional: CSV or Excel with one row per payer and CPT (plus modifier when applicable) and the contracted rate. This supports commercial underpayment checks; it does not replace the three required reports."],
+    mistakes: [],
+  },
+  staff_roster: {
+    title: "Staff roster",
+    range: "Use the current staff roster.",
+    settings: ["Optional: CSV or Excel with first name, last name, role and NPI if available, used for non-provider exclusion screening. Staff can also be entered in Settings. Do not paste names or roster contents into chat."],
+    mistakes: [],
+  },
 };
 
 /** The chat and upload checklist use the same export requirements. */
 export function auditUploadKnowledge() {
-  return Object.entries(common).map(([kind, help]) =>
+  return Object.entries(EXPORT_HELP).map(([kind, help]) =>
     `${help.title} (${EXPORT_RULES[kind as ExportKind].required ? "required" : "optional"}): ${help.range}\n${help.settings.join("\n")}`,
   ).join("\n\n");
 }
 
-const locations: Record<string, Record<ExportKind, string[]>> = {
+const locations: Record<string, Partial<Record<ExportKind, string[]>>> = {
   "ModMed (EMA / PM)": {
     remittance: ["In ModMed PM (not the EMA chart), look in Billing for the ERA/remittance workspace. Select the practice locations, payers and check-date range, then look for an original 835 download.", "If you cannot download 835s, look for a service-line payment/adjustment export in PM Financial Reporting, or request the original files from your clearinghouse or ModMed RCM/BOOST billing contact."],
     claims: ["In PM Financial Reporting, look for service-line charge detail. Set the service-date range and export CSV or Excel. Do not use the Production Summary; it does not provide the required line detail.", "For original 837P files instead, look for submitted professional-claim batches in the claims archive or request them from your clearinghouse."],
@@ -73,5 +87,5 @@ export function exportKind(types: string[]): ExportKind | null {
 export function draftExportHelp(system: string, types: string[]) {
   const kind = exportKind(types);
   const where = kind ? locations[system]?.[kind] : undefined;
-  return kind && where ? { ...common[kind], where, kind } : null;
+  return kind && where ? { ...EXPORT_HELP[kind], where, kind } : null;
 }

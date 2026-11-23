@@ -1,2 +1,3 @@
 - Upload Delete uses gated archival only and never deletes storage; Replace stays paused until provenance-safe SQL is accepted. Why: legacy removal cascades into financial history.
 - Draft vendor help is source-controlled, keyed by system and checklist report types, and reuses the existing connection dialog without changing required-data readiness. Why: review labels and export guidance must not alter ingestion or overwrite stored help.
+- Fallback export guides derive from EXPORT_HELP; stored vendor notes render separately and never replace current requirements. Why: summary-only exports cannot satisfy service-line inputs.

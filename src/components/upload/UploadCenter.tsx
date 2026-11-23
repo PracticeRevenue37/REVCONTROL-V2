@@ -544,28 +544,26 @@ function ExportHelp({ system }: { system: string }) {
       <Loadable state={help}>
         {() => (
           <div className="grid gap-3 md:grid-cols-2">
-            {custom.length
-              ? custom.map((r) => (
+            {guide.steps.map(([title, steps]) => (
+              <details key={title} className="rounded-md border border-slate-200 p-3 text-sm">
+                <summary className="cursor-pointer font-medium">{title}</summary>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-600">
+                  {steps.map((t) => <li key={t}>{t}</li>)}
+                </ol>
+              </details>
+            ))}
+            {custom.map((r) => (
                   <details
                     key={r.report_type}
                     className="rounded-md border border-slate-200 p-3 text-sm"
                   >
                     <summary className="cursor-pointer font-medium">
-                      {REPORT_TYPE_LABEL[r.report_type] ?? r.report_type}
+                      Saved vendor notes: {REPORT_TYPE_LABEL[r.report_type] ?? r.report_type}
                     </summary>
                     <div className="mt-2 whitespace-pre-line text-slate-600">
+                      <p>Confirm these notes against the current export requirements above.</p>
                       {r.markdown.replace(/\*\*/g, "")}
                     </div>
-                  </details>
-                ))
-              : guide.steps.map(([title, steps]) => (
-                  <details key={title} className="rounded-md border border-slate-200 p-3 text-sm">
-                    <summary className="cursor-pointer font-medium">{title}</summary>
-                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-600">
-                      {steps.map((t) => (
-                        <li key={t}>{t}</li>
-                      ))}
-                    </ol>
                   </details>
                 ))}
           </div>

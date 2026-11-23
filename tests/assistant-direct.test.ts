@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const f = vi.hoisted(() => ({ disclosure: vi.fn(), update: vi.fn(), fetch: vi.fn(), model: "claude-synthetic-narrative", authorized: true }));
+const f = vi.hoisted(() => ({ disclosure: vi.fn(), update: vi.fn(), fetch: vi.fn(), model: "claude-synthetic-narrative", authorized: true, uploads: false }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: unknown) => ({ options }) }));
 vi.mock("@/backend/fns/_shared/security.server", () => ({ authenticatedSecurity: async () => f.authorized ? { user: { id: "synthetic" } } : null, takeRate: async () => true, requestIp: () => "synthetic", securityHash: async () => "hash" }));
 vi.mock("@/backend/fns/_shared/disclosure.server", () => ({ guardDisclosure: f.disclosure }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "synthetic" } } }) }, rpc: async () => ({ data: {} }), from: () => ({ select: () => ({ is: () => ({ limit: async () => ({ data: [] }) }), order: () => ({ limit: async () => ({ data: [] }) }) }) }) }) }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "synthetic" } } }) }, rpc: async (name: string) => ({ data: name === "uploads_open" ? f.uploads : {} }), from: () => ({ select: () => ({ is: () => ({ limit: async () => ({ data: [] }) }), order: () => ({ limit: async () => ({ data: [] }) }) }) }) }) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   rpc: async () => ({ data: null, error: null }),
   from: (table: string) => {
@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "https://backend.example.invalid");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "synthetic-publishable");
   f.authorized = true;
+  f.uploads = false;
   f.disclosure.mockReset().mockResolvedValue(undefined);
   f.update.mockReset();
   f.fetch.mockReset().mockImplementation(async () => new Response([
@@ -42,7 +43,7 @@ it("sends full upload knowledge, safe page context and current progress for the 
   const [, init] = f.fetch.mock.calls[0] ?? [];
   const request = JSON.parse(init?.body ?? "{}");
   const system = JSON.stringify(request.system);
-  for (const rule of ["835 remittances / payment detail (required)", "837P claims / charge detail (required)", "A/R aging snapshot (required)", "Denial report (optional)", "last 12 months (minimum 6)", "current as-of snapshot", ".csv, .xlsx, .xls", "User progress", "Real uploads: closed", "Page context: the user opened Audit Guide from /app/upload"])
+  for (const rule of ["835 remittances / payment detail (required)", "837P claims / charge detail (required)", "A/R aging snapshot (required)", "Denial report (optional)", "Payer fee schedules (optional)", "Staff roster (optional)", "last 12 months (minimum 6)", "current as-of snapshot", ".csv, .xlsx, .xls", "User progress", "Uploads for this practice: closed", "Page context: the user opened Audit Guide from /app/upload"])
     expect(system).toContain(rule);
   expect(request.messages.at(-1).content).toContainEqual({ type: "text", text: "Which reports should I upload?" });
 });
@@ -51,6 +52,22 @@ it("does not send unrecognized browser page context to Anthropic", async () => {
   const [, init] = f.fetch.mock.calls[0] ?? [];
   expect(init?.body).not.toContain("synthetic-private");
   expect(init?.body).toContain("opened Audit Guide from /app/assistant");
+});
+it("does not label TEST upload permission as the global real-upload switch", async () => {
+  f.uploads = true;
+  await (await ask()).text();
+  const [, init] = f.fetch.mock.calls[0] ?? [];
+  expect(init?.body).toContain("Uploads for this practice: permitted by the upload gate");
+  expect(init?.body).not.toContain("Real uploads: open");
+});
+it("keeps report and mapping page categories without record identifiers", async () => {
+  for (const [path, section] of [["/app/audits/synthetic-private/report", "/app/audits"], ["/app/upload/synthetic-private/map", "/app/upload"]]) {
+    f.fetch.mockClear();
+    await (await ask(undefined, path)).text();
+    const [, init] = f.fetch.mock.calls[0] ?? [];
+    expect(init?.body).toContain(`opened Audit Guide from ${section}`);
+    expect(init?.body).not.toContain("synthetic-private");
+  }
 });
 it("streams through official Anthropic with the active summary model and records token usage", async () => {
   const response = await ask();

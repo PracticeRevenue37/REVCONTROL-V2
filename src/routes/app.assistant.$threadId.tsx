@@ -208,14 +208,12 @@ function ComposerAttachments() {
   ) : null;
 }
 
-function AttachImageButton({ busy }: { busy: boolean }) {
-  const attachments = usePromptInputAttachments();
+function AttachImageButton() {
   return (
     <PromptInputButton
-      disabled={busy}
-      onClick={() => attachments.openFileDialog()}
-      aria-label="Attach image"
-      tooltip="Attach screenshot"
+      disabled
+      aria-label="Screenshots unavailable for privacy"
+      tooltip="Screenshots unavailable for privacy"
       className="guide-icon"
     >
       <ImagePlus className="h-5 w-5" />
@@ -469,8 +467,12 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
           className="guide-composer"
           onSubmit={({ text, files }) => {
             if (busy || (!text.trim() && !files.length)) return;
+            if (files.length) {
+              setAttachmentError("Screenshots are unavailable for privacy. Describe the issue without patient details.");
+              return;
+            }
             setAttachmentError("");
-            sendMessage({ text: text.trim() || "Please look at this image.", files });
+            sendMessage({ text: text.trim() });
             setInput("");
             taRef.current?.focus();
           }}
@@ -489,14 +491,14 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
             }}
           />
           <PromptInputFooter className="!justify-between !px-3 !pb-3">
-            <AttachImageButton busy={busy} />
+            <AttachImageButton />
             <SendControl input={input} status={status} stop={stop} />
           </PromptInputFooter>
         </PromptInput>
         <p className="guide-muted mt-3 flex items-center justify-center gap-1.5 text-center text-xs">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-          Don't share patient names, dates of birth or chart details. Crop or blur screenshots
-          first.
+          Don't share patient names, dates of birth or chart details. Screenshots are unavailable
+          for privacy.
         </p>
       </div>
     </section>

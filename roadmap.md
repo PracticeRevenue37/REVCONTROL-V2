@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Upload-guidance flow sweep — 23 November
+- [x] Read chat entries, setup/upload help, all fallback/draft vendor guides, tours, parser, distinct Tier2 note intake, audit start/reminders/cron and live checklist/readiness/upload gates; detailed read-only flow inventory in prepublish RESULT.
+- [x] Fallback guides now share six-item requirements, saved vendor notes preserved separately; chat distinguishes TEST permission/global switch and nested page categories; tour/visible screenshot guidance matches existing privacy refusal. No SQL/settings/stored records/permissions/model/key changes or publication.
+- [x] Full1378passes/19skips/0fails; final harness buildOK14:00UTC; synthetic direct Anthropic same-question HTTP200/completed with all required/optional items and TEST-only availability. Genuine-session/browser/appeal/inbox limits carried forward below; no unconditional clearance.
+
 ## Pre-publish — 23 November 13:46 UTC
 - [x] Restore shared upload knowledge and allowlisted page context in Audit Guide; keep direct model/key and privacy/session limits.
 - [x] Same-question direct Anthropic synthetic probe HTTP200/completed, unchanged active narrativev2/model; outbound-context/transport guards pass. No genuine session/provider-flow acceptance claimed.

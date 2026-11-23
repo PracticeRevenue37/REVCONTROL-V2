@@ -24,6 +24,11 @@ describe("vendor help follows existing checklist rules", () => {
     expect(EXPORT_RULES.claims.required).toBe(true);
     expect(EXPORT_RULES.ar_aging.required).toBe(true);
   });
+  it("keeps fee schedules and staff rosters optional without adding audit prerequisites", () => {
+    expect(EXPORT_RULES.fee_schedule.required).toBe(false);
+    expect(EXPORT_RULES.staff_roster.required).toBe(false);
+    expect(Object.values(EXPORT_RULES).filter(rule => rule.required)).toHaveLength(3);
+  });
   it("covers all requested vendors and only matching reports", () => {
     for (const system of DRAFT_SYSTEMS)
       for (const type of ["835","837P","ar_aging","denial_report"])

@@ -34,7 +34,7 @@ Dollar figures in reports are estimates only, not a determination of overpayment
 
 Upload knowledge (the same requirements as the Upload center):
 ${auditUploadKnowledge()}
-When asked which reports to upload, explain all three required reports and the optional denial report, formats, coverage dates and the Upload center link. Do not answer with only a navigation instruction. Billing exports are CSV or Excel (.csv, .xlsx, .xls) or original 835/837P files; ZIP can bundle supported originals. PDF EOBs and screenshots do not replace these billing exports. Never ask for report contents in chat. Respect the current upload switch and BAA status: when uploads are closed, explain preparation is possible but delivery is not yet enabled.
+When asked which reports to upload, explain all three required reports, optional denial report, fee schedules and staff roster, formats, coverage dates and the Upload center link. Do not answer with only a navigation instruction. Billing exports are CSV or Excel (.csv, .xlsx, .xls) or original 835/837P files; ZIP can bundle supported originals. PDF EOBs and screenshots do not replace these billing exports. Never ask for report contents in chat. Respect this practice's upload availability and BAA status: when uploads are closed, explain preparation is possible but delivery is not yet enabled. TEST practice upload permission is not proof that real uploads are enabled globally.
 
 ${PAGES}`;
 
@@ -125,7 +125,7 @@ async function progress(token: string): Promise<{ userId: string | null; summary
 - Role: ${c.role ?? "unknown"}; practice: ${c.org_name ?? "unknown"}
 - Practice profile: ${yn(o["profile"])}; locations: ${yn(o["locations"])}; providers: ${yn(o["providers"])}; payers: ${yn(o["payers"])}
 - BAA signed: ${o["baa"] ? "yes" : "NO — uploads are blocked until the practice owner signs it at /app/baa"}
-- Real uploads: ${!uploads.error && uploads.data === true ? "open" : "closed — prepare exports, but do not claim they can be submitted now"}
+- Uploads for this practice: ${!uploads.error && uploads.data === true ? "permitted by the upload gate (TEST practices may be permitted while real uploads remain closed)" : "closed — prepare exports, but do not claim they can be submitted now"}
 - Files uploaded: ${fileList.length}${
     fileList.length
       ? ` (${Object.entries(byStatus)
@@ -180,8 +180,10 @@ export const Route = createFileRoute("/api/assistant")({
 
         const body = (await request.json().catch(() => ({}))) as { messages?: unknown; page?: unknown };
         // Only fixed public page names reach the model, never URLs, query strings or record IDs.
-        const page = typeof body.page === "string" && PAGES.includes(`](${body.page})`)
-          ? body.page : "/app/assistant";
+        const pagePath = typeof body.page === "string" ? body.page : "";
+        const section = pagePath.startsWith("/app/upload/") ? "/app/upload"
+          : pagePath.startsWith("/app/audits/") ? "/app/audits" : pagePath;
+        const page = PAGES.includes(`](${section})`) ? section : "/app/assistant";
         const messages = sanitizeMessages(body.messages);
         const bad = validate(messages);
         if (bad) return text(bad, 400);

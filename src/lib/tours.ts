@@ -34,7 +34,7 @@ export const TOURS: Record<string, Tour> = {
       },
       {
         title: "Need help?",
-        body: "Ask the help assistant anything, any time. You can even paste a screenshot.",
+        body: "Ask Audit Guide about your setup, uploads or report. Describe the issue without patient details; screenshots are unavailable for privacy.",
         tour: "help-button",
       },
     ],
@@ -117,7 +117,7 @@ export const TOURS: Record<string, Tour> = {
         body: "Tick this box to confirm you have read and agree.",
         tour: "baa-agree",
       },
-      { title: "Sign", body: "Click to sign. Uploads unlock right after.", text: "I Agree" },
+      { title: "Sign", body: "Click to sign. Uploads also require the upload switch to be open for your practice.", text: "I Agree" },
     ],
   },
   upload: {

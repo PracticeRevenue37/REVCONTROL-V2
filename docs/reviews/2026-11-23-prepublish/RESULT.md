@@ -3,6 +3,32 @@
 ## Decision
 Offline/code checks pass, with real uploads kept OFF. Do not treat this as unconditional release acceptance: a genuine signed-in chat and appeal download still need Fiza's preview confirmation. Nothing was published, no email sent, and no SQL/data/settings/key changes made.
 
+## Flow sweep — latest findings (supersedes the initial four-report answer below)
+Rule: whenever a practice asks what to upload, guidance must match the actual checklist, use service-line exports, distinguish current A/R from historical billing, and never equate TEST-only upload permission with the global real-upload switch. No patient contents belong in chat.
+
+| User-facing place | Code read in this sweep | Result |
+|---|---|---|
+| Full chat, quick “Prepare my uploads” question, new/saved conversations | app.assistant.index.tsx, app.assistant.$threadId.tsx, api/assistant.ts, assistant-threads.ts | Same server prompt/transport for all; shared knowledge expanded to all six checklist items. TEST permission now described per practice, not as global real uploads. Browser screenshot button disabled, pasted-file submissions refused locally, crop/blur invitation removed; server refusal retained. Saved threads not rewritten. |
+| Dashboard chat link and floating launcher | Dashboard.tsx, AuditGuideLauncher.tsx, PortalLayout.tsx | Both open the same chat; no separate prompt. Unchanged. |
+| Page-aware help and “Show me on this page” | TourProvider.tsx, tours.ts, chat route | Fixed allowed pages retained; nested report/mapping paths now normalize to their page category without sending record IDs to Anthropic. BAA tour no longer promises signing opens a closed upload switch; screenshot invitation corrected. |
+| Upload center and compact setup upload step | Upload.tsx, UploadCenter.tsx, Onboarding.tsx | Both share UploadCenter, checklist RPC, BAA gate and uploads_open. No readiness or upload-switch behavior changed. |
+| Three reviewed draft vendor guides | DraftExportHelp.tsx, uploadHelp.ts | Shared required-report/date/format details remain consistent. Draft labels and vendor locations retained. |
+| Other billing-system export guides and saved help articles | pmGuides.ts, ExportHelp in UploadCenter.tsx | Legacy incomplete/summary-only instructions replaced with shared export requirements. Saved vendor notes preserved and displayed separately; they cannot replace current requirements. No help_articles row edited. |
+| File selection and server parsing | Dropzone.tsx, constants.ts, parse-file.server.ts, upload-source.ts | Billing formats and bounded ZIP checks align; PDF EOBs rejected. X12 precedence unchanged. Read, not a live upload test. |
+| Tier 2 documentation-note intake | Tier2Sample.tsx | Separate PDF-text/DOCX/TXT/ZIP flow, not billing export intake. Unchanged; no blanket PDF refusal introduced there. |
+| Public free-audit FAQ | FreeAudit.tsx | Correct three core report types; concise navigation copy, not a conflicting export specification. Unchanged; homepage untouched. |
+| Audit start and background delivery | start-audit.server.ts, send-email.server.ts, cron/$job.ts, fixed reminder notice | No second chat prompt or model path; missing-data notices direct users to the checklist. Existing reminder/outbox and queued-audit behavior untouched; no jobs/sends executed. |
+| Database checklist/readiness/upload enforcement | Live upload_checklist, onboarding_status, uploads_open definitions; register_file/storage gate catalog checks | Three required plus optional denials, fee schedules and staff roster. TEST upload exception exists while global uploads are OFF. Application guidance corrected to match; no SQL or permissions changed. |
+| Admin Data connections | admin.connections.tsx | Both requested paragraphs present; unchanged. |
+
+Latest synthetic direct Anthropic probe returned HTTP 200 and completed with the unchanged model/key. It now gives all three required reports, **three optional items**, formats and date ranges, and explicitly says **Summit TEST upload permission does not open real uploads globally**. No patient/practice records were used or written.
+
+Latest full checks: **1359 Vitest + 6 Bun + 13 Python = 1378 passed, 19 skipped, 0 failed**. Final harness build **OK at 14:00:00 UTC**; git diff --check passed. Browser/genuine-session, signed-in appeal readback and actual Gmail/Outlook limitations remain exactly as below; no new UI acceptance claim.
+
+Additional changes for the next publish: shared fallback export guidance (including optional fee schedules/staff roster), saved-note presentation, per-practice TEST upload wording, safe nested-page categories, corrected tour/privacy wording and inactive screenshot control. No schema dependency, settings/flag/key/model change, stored settled record change or publication.
+
+Sweep files: src/data/uploadHelp.ts, src/data/pmGuides.ts, src/components/upload/UploadCenter.tsx, src/components/upload/AGENTS.md, src/lib/tours.ts, src/routes/api/assistant.ts, src/routes/app.assistant.$threadId.tsx, tests/assistant-direct.test.ts, tests/upload-help.test.ts, roadmap.md and this review. SQL/secrets needed: **none**.
+
 ## Audit Guide correction
 The direct-provider migration retained the base system prompt and server-read progress. It did not include detailed export guidance or the previously visited page. The exact short answer “Open the Upload center.” also exists as an intentionally mocked test response; that is not evidence of a real Anthropic reply.
 
