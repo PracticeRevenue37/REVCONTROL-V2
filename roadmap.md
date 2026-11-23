@@ -3,6 +3,8 @@
 ## Contract activation proposal — 23 November 10:26 UTC
 - [x] Prepared review-only SQL and exact undo from fresh live definition (65d9e0451462aab02d60b6f72d1233aa → 75b6d9cc3ed6eb2c4aeec785f9d9570b), retaining practice scope, owner/admin access, verification and activity logging. No application, RLS/settings/record changes or publication authorized.
 - [x] Offline eligibility/body/hash and related access regressions: 102 passed, zero failed; saved proposal for separate SQL go. Genuine role-session and isolated SQL acceptance not performed.
+- [x] Fresh proposal-only sweep: shared practice/staff activation UI, parent route/nav guards, RPC step-up, service entry/registry/guards/save handler, live activation/save/scope/benchmark/locality definitions, contract RLS and scheduler list checked. Save-with-activation already owner/admin-only; direct activation is the proposal's remaining gap. No other activation callers/writer functions found; targeted102passed again.
+- [ ] Separate code-only proposal for leftover coder management controls and inner staff-page coder permission awaits scope answer; no UI changes authorized by SQL proposal preparation.
 - [ ] Application awaits separate go after full SQL/undo review and current backup/upload-OFF confirmation; undo would reopen assigned-coder activation.
 
 ## Scoped contract/Turnstile flow sweep — 23 November
