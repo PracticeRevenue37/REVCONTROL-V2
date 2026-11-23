@@ -13,8 +13,12 @@ describe("authentication policy", () => {
       expect(requiresInternalMfa(role)).toBe(false);
   });
   it("requires twelve characters for new passwords", () => {
+    expect(validNewPassword("a".repeat(6))).toBe(false);
+    expect(validNewPassword("a".repeat(8))).toBe(false);
     expect(validNewPassword("a".repeat(11))).toBe(false);
     expect(validNewPassword("a".repeat(12))).toBe(true);
+    expect(validNewPassword("a".repeat(128))).toBe(true);
+    expect(validNewPassword("a".repeat(129))).toBe(false);
   });
   it("requires a challenge and progressive delays after five failures", () => {
     expect(loginProtection(4)).toEqual({ captcha: false, locked: false, delaySeconds: 0 });

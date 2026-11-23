@@ -3,25 +3,26 @@ import { Body, Button, Container, Head, Heading, Html, Img, Link, Preview, Secti
 import { EMAIL_COLORS as C, EMAIL_LOGO_URL } from "../email-templates";
 
 /** Fixed notice shell: never accept names, practice details or report data here. */
-export function EmailFrame({ title, preview, message, href, action = "Log in", children }: {
-  title: string; preview: string; message: string; href?: string; action?: string; children?: ReactNode;
+export function EmailFrame({ title, preview, message, href, action = "Log in", children, expiry }: {
+  title: string; preview: string; message: string; href?: string; action?: string; children?: ReactNode; expiry?: string;
 }) {
   return <Html lang="en"><Head><meta name="color-scheme" content="light" /><meta name="supported-color-schemes" content="light" /></Head><Preview>{preview}</Preview>
     <Body style={{ margin: 0, backgroundColor: C.white, fontFamily: "Arial, Helvetica, sans-serif", color: C.ink }}>
       <Section style={{ backgroundColor: C.cream, padding: "32px 12px" }}>
         <Container style={{ width: "100%", maxWidth: "560px", backgroundColor: C.white, borderRadius: "16px", overflow: "hidden" }}>
-          <Section style={{ height: "6px", lineHeight: "6px", backgroundColor: C.orange, backgroundImage: `linear-gradient(90deg, ${C.orange}, ${C.barEnd})` }}><Text style={{ margin: 0, fontSize: "1px", lineHeight: "6px" }}>&nbsp;</Text></Section>
+          <Section style={{ height: "3px", lineHeight: "3px", backgroundColor: C.orange, backgroundImage: `linear-gradient(90deg, ${C.barEnd}, ${C.orange})` }}><Text style={{ margin: 0, fontSize: "1px", lineHeight: "3px" }}>&nbsp;</Text></Section>
           <Section style={{ padding: "28px 24px 32px" }}>
-            <Img src={EMAIL_LOGO_URL} alt="RevControl" title="RevControl" width="200" height="25" style={{ display: "block", maxWidth: "100%", height: "auto", marginBottom: "28px" }} />
-            <Text style={{ fontSize: "60px", lineHeight: "42px", fontWeight: 700, color: C.asterisk, margin: "0 0 16px" }} aria-hidden="true">*</Text>
-            <Heading style={{ fontSize: "28px", lineHeight: "36px", fontWeight: 700, margin: "0 0 24px", color: C.ink }}>{title}</Heading>
+            <Img src={EMAIL_LOGO_URL} alt="RevControl" title="RevControl" width="160" height="20" style={{ display: "block", maxWidth: "100%", height: "auto", marginBottom: "20px" }} />
+            <Text style={{ fontSize: "28px", lineHeight: "28px", color: C.asterisk, margin: "0 0 8px" }} aria-hidden="true">✳</Text>
+            <Heading style={{ fontSize: "24px", lineHeight: "32px", fontWeight: 700, margin: "0 0 16px", color: C.ink }}>{title}</Heading>
             <Text style={paragraph}>Hello,</Text>
             <Text style={paragraph}>{message}</Text>
-            {children}
             {href && <>
               <Button href={href} style={{ borderRadius: "999px", backgroundColor: C.ink, color: C.white, fontSize: "16px", fontWeight: 600, padding: "14px 28px", margin: "8px 0 18px" }}>{action}</Button>
-              <Text style={{ ...paragraph, fontSize: "13px", color: C.muted }}>Or copy this link into your browser:<br /><Link href={href} style={{ color: C.muted, textDecoration: "underline", overflowWrap: "anywhere", wordBreak: "break-all" }}>{href}</Link></Text>
             </>}
+            {expiry && <Text style={{ ...paragraph, fontSize: "14px", padding: "10px 12px", borderRadius: "8px", backgroundColor: C.cream, color: C.muted }}>{expiry}</Text>}
+            {children}
+            {href && <Text style={{ ...paragraph, fontSize: "13px", color: C.muted, borderTop: `1px solid ${C.line}`, paddingTop: "12px" }}>If the button doesn’t work, copy this link:<br /><Link href={href} style={{ color: C.muted, textDecoration: "underline", overflowWrap: "anywhere", wordBreak: "break-all" }}>{href}</Link></Text>}
             <Text style={{ ...paragraph, margin: "24px 0 0" }}>The RevControl team</Text>
           </Section>
         </Container>

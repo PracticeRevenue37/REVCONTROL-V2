@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { ensureStepUp } from "@/lib/security-client";
 import { notifySecurityChange } from "@/lib/mfa-client";
+import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
 import { Alert, Button, Card, Field, PasswordInput } from "@/components/ui";
 export function PasswordSettings() {
   const [password, setPassword] = useState("");
@@ -12,7 +13,7 @@ export function PasswordSettings() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 12) return setError("Use at least 12 characters.");
+    if (!validNewPassword(password)) return setError("Use between 12 and 128 characters.");
     if (password !== repeat) return setError("The passwords do not match.");
     setBusy(true);
     try {
@@ -35,7 +36,8 @@ export function PasswordSettings() {
         <Field label="New password" hint="At least 12 characters">
           <PasswordInput
             autoComplete="new-password"
-            minLength={12}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -44,7 +46,8 @@ export function PasswordSettings() {
         <Field label="Confirm new password">
           <PasswordInput
             autoComplete="new-password"
-            minLength={12}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={128}
             value={repeat}
             onChange={(e) => setRepeat(e.target.value)}
             required

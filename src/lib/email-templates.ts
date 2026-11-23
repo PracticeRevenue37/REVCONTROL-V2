@@ -62,11 +62,11 @@ export function layout(
 <body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td style="height:6px;background:${C.orange};background-image:linear-gradient(90deg,${C.orange},#E94E38);font-size:1px;line-height:6px">&nbsp;</td></tr>
+<tr><td style="height:3px;background:${C.orange};background-image:linear-gradient(90deg,${C.barEnd},${C.orange});font-size:1px;line-height:3px">&nbsp;</td></tr>
 <tr><td style="padding:28px">
-  <img src="${esc(brand?.logo_data ?? EMAIL_LOGO_URL)}" alt="RevControl" width="200" height="25" style="display:block;max-width:100%;height:auto;margin-bottom:28px">
-  <p aria-hidden="true" style="font-size:60px;line-height:42px;font-weight:700;color:#B84312;margin:0 0 16px">*</p>
-  <h1 style="margin:0 0 24px;font-size:28px;line-height:36px;color:${C.ink}">${esc(title)}</h1>
+  <img src="${esc(brand?.logo_data ?? EMAIL_LOGO_URL)}" alt="RevControl" width="160" height="20" style="display:block;max-width:100%;height:auto;margin-bottom:20px">
+  <p aria-hidden="true" style="font-size:28px;line-height:28px;color:${C.asterisk};margin:0 0 8px">✳</p>
+  <h1 style="margin:0 0 16px;font-size:24px;line-height:32px;color:${C.ink}">${esc(title)}</h1>
   <p style="font-size:16px;line-height:1.6">Hello,</p>${body}<p style="font-size:16px;line-height:1.6;margin-top:24px">The RevControl team</p></td></tr>
 </table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="background:${C.cream};padding:18px 12px;font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
   RevControl by UControl Billing · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://revcontrolai.com" style="color:${C.muted}">revcontrolai.com</a></td></tr>

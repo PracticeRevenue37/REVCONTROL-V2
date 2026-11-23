@@ -1,10 +1,15 @@
 # Requested code-only changes
 
+## Password minimum and supplied email reference — 23 November 12:18 UTC
+- [x] Signup/reset already enforced12; change-password now reuses same12–128policy, bounded inputs; policy regression6/8/11rejected12/128accepted129rejected. Browser11/12native checks all3forms; settings handler11rejected without account changes.
+- [x] Supplied reference compared; smaller logo/asterisk/heading and thin orange bar applied to shared28emails plus raw preview. Fixed PHI-free Hello/copy retained; confirmed3600-second auth expiry added, emailOTP8digits separate from6-digit authenticator.
+- [x] Welcome/reset previews refreshed;168layout checks pass; full1327passed14skipped before final expiry-constant regression; no publish,SQL,auth-setting changes or duplicate28-email resend.
+
 ## Email redesign — 23 November 11:30 UTC
 - [x] Uploads OFF; same verified sender/Reply-To, fixed PHI-free notices and no attachments; no settings/Paubox/publication changes.
 - [x] Restyled22app+6auth templates and shared admin preview, unique inbox lines, safe CTA/link fallbacks; no free-form names accepted.
 - [x] Verified168renderings(28x3widthsx2colour-schemes), all28visual inspection sheet, privacy and full suite1327passed/14skipped; buildOK. Welcome/reset previews saved. Exactly28accepted/28sent events11:36:05–11:36:20UTC; no usable tokens/accounts/records. Inbox receipt and actual Gmail/Outlook client rendering unverified.
-- [ ] Reference image absent and auth expiry unverified; awaiting Fiza's image/settings value. Omit invented expiry. Mandatory Lovable app unsubscribe cannot be limited to reminders/summaries; auth samples inert app previews, deployed auth hookup remains unpublished/unverified.
+- [x] Reference supplied12:18UTC and hosted expiry confirmed3600seconds; presentation/expiry follow-up completed. Mandatory Lovable app unsubscribe cannot be limited to reminders/summaries; auth samples inert app previews, deployed auth hookup remains unpublished/unverified.
 
 ## Report PDF display fixes — 23 November 11:13 UTC
 - [x] Follow-up sweep: legacy browser-print fallback explicitly sets dated title; download supplies selected-report filename if server header missing. Tabbed Summary/Findings/Action plan/Team evidence/Scorecard/Recommendations normalize currency prose; legacy A/R sums repeated payer/bucket rows and normalizes all five buckets. Shared RCM/PDF paths already conform; template-source replacement deliberately remains the requested fixed-summary fallback. No stored/example data, jobs, permissions or settings changed.

@@ -1,6 +1,9 @@
 import { Text } from "@react-email/components";
 import { EmailFrame } from "./email-frame";
 
+// Confirmed hosted setting; update together when Email OTP expiration changes.
+export const AUTH_EMAIL_OTP_EXPIRY_SECONDS = 3600;
+
 export interface AuthNoticeProps {
   siteName?: string;
   siteUrl?: string;
@@ -25,6 +28,7 @@ export function AuthNotice({ kind, confirmationUrl, token }: AuthNoticeProps & {
   if (url && (url.protocol !== "https:" || url.username || url.password)) throw new Error("AUTH_EMAIL_LINK_INVALID");
   const code = token && /^\d{6,8}$/.test(token) ? token : "";
   return <EmailFrame title={title} preview={preview} message={message} action={action}
+    expiry={`This ${kind === "reauthentication" ? "code" : "link"} expires in ${AUTH_EMAIL_OTP_EXPIRY_SECONDS / 3600} hour and can only be used once.`}
     {...(kind !== "reauthentication" ? { href: url?.href ?? "https://revcontrolai.com/login" } : {})}>
       {kind === "reauthentication" && <Text style={{ fontSize: "28px", lineHeight: "36px", fontWeight: 700, color: "#171717" }}>{code}</Text>}
       <Text style={{ fontSize: "14px", lineHeight: "22px", color: "#5B6676" }}>If you did not request this, ignore this message and contact info@revcontrolai.com.</Text>
