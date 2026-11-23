@@ -26,6 +26,9 @@ const contact = {
   payer_address: "456 Example Avenue\nAlbany, NY 12201",
   payer: "Synthetic payer",
   letter_date: "2026-11-12",
+  member_id: "TEST-MEMBER-001",
+  patient_dob: "1980-02-03",
+  signer_npi: "1245319599",
 };
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,6 +46,7 @@ beforeEach(() => {
             letter_text: TEMPLATES.medical_necessity,
             appeal_deadline: "2026-11-10",
             practice: "Synthetic TEST",
+            provider: "Dr Sarah Synthetic",
             payer: "Synthetic payer",
             cpt: "11102",
             denied_amount: 100,
@@ -228,6 +232,24 @@ it("never invokes AI for any payer letter, even when requested", async () => {
   expect((await response.json()).ai).toBe(false);
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
+});
+it.each(["member_id", "patient_dob", "signer_npi"] as const)("rejects empty %s before PDF generation or download logging", async key => {
+  const response = await handleAppeals(request({ action: "download", appeal_ids: [id], correspondence: { [id]: { ...contact, [key]: "" } } }));
+  expect(response.status).toBe(400);
+  expect(f.insert).not.toHaveBeenCalled();
+  expect(f.rpc.mock.calls.some(([fn]) => fn === "appeal_save_letter")).toBe(false);
+});
+it("keeps a standard Summit-sized body, closing and enclosure on the first page", async () => {
+  vi.useRealTimers();
+  const { practiceLetter } = await import("@/lib/appeals/correspondence");
+  const source = { practice: "Summit Dermatology Partners (TEST)", payer: contact.payer, provider: "Dr Sarah Synthetic", group_npi: "1234567893", cpt: "99205", modifiers: "25", units: 1, carc: "50", icd10: "L700", patient_name: "Alex Synthetic (TEST)", patient_account: "SUMMIT-TEST-001", claim_number: "SUMMIT-TEST-APPEAL-001", dos: "2026-10-01", charge: 210.5, denied_amount: 180.25, denial_date: "2026-11-01", appeal_deadline: "2026-12-01" };
+  const bytes = await letterPdf("Synthetic", practiceLetter(TEMPLATES.medical_necessity, source, { ...contact, signer_credentials: "MD" }));
+  const pdf = await (await import("unpdf")).getDocumentProxy(bytes);
+  expect(pdf.numPages).toBe(1);
+  const { text } = await (await import("unpdf")).extractText(pdf, { mergePages: true });
+  expect(text).toContain("Sarah Synthetic, MD");
+  expect(text).toContain("Enclosure: Chart notes");
+  expect(text).toContain("We ask that you reprocess");
 });
 
 it.each([undefined, { ...contact, payer: "Other payer" }, { ...contact, practice_phone: "" }])(

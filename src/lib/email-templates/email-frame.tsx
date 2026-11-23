@@ -3,7 +3,7 @@ import { Body, Button, Container, Head, Heading, Html, Img, Link, Preview, Secti
 import { EMAIL_COLORS as C, EMAIL_LOGO_URL, EMAIL_ONBOARDING_STEPS } from "../email-templates";
 
 /** Fixed notice shell: never accept names, practice details or report data here. */
-export function EmailFrame({ title, preview, message, href, action = "Log in", children, expiry, beforeAction, signoff, lastLine }: {
+export function EmailFrame({ title, preview, message, href, action = "Open RevControl", children, expiry, beforeAction, signoff, lastLine }: {
   title: string; preview: string; message: string; href?: string; action?: string; children?: ReactNode; expiry?: string; beforeAction?: ReactNode; signoff?: string; lastLine?: string;
 }) {
   return <Html lang="en"><Head><meta name="color-scheme" content="light" /><meta name="supported-color-schemes" content="light" /></Head><Preview>{preview}</Preview>

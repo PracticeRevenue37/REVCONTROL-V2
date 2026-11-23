@@ -1,4 +1,4 @@
-import { appealLetterWarnings, correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { appealLetterWarnings, correspondenceValid, downloadIdentityValid, downloadLetterData, practiceLetter } from "@/lib/appeals/correspondence";
 import { canUseAppeals } from "@/lib/auth-roles";
 import { authenticatedSecurity } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
@@ -61,9 +61,9 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
   const rows = body.replace(/\r\n?/g, "\n").replace(/\t/g, " ").split("\n");
   const chars = new Set(font.getCharacterSet());
   if ([...rows.join("")].some((c) => !chars.has(c.codePointAt(0) ?? 0))) throw new Error("APPEAL_PDF_UNSUPPORTED_CHARACTER");
-  const margin = 72, width = 468, size = 10.5, gap = 15, bottom = 78;
-  let page = pdf.addPage([612, 792]), y = 704;
-  const newPage = () => { page = pdf.addPage([612, 792]); y = 704; };
+  const margin = 54, width = 504, size = 10.5, gap = 13, bottom = 54;
+  let page = pdf.addPage([612, 792]), y = 738;
+  const newPage = () => { page = pdf.addPage([612, 792]); y = 738; };
   const wrap = (row: string, f = font, sz = size, max = width) => {
     const result: string[] = [];
     let line = "";
@@ -84,11 +84,20 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
     const image = logo.startsWith("data:image/png;") ? await pdf.embedPng(bytes(logo.split(",")[1] || "")) : await pdf.embedJpg(bytes(logo.split(",")[1] || ""));
     const scale = Math.min(64 / image.width, 52 / image.height);
     logoWidth = image.width * scale + 14;
-    page.drawImage(image, { x: margin, y: 720 - image.height * scale, width: image.width * scale, height: image.height * scale });
+    page.drawImage(image, { x: margin, y: 750 - image.height * scale, width: image.width * scale, height: image.height * scale });
   }
   const headerEnd = rows.indexOf("");
+  const signature = rows.indexOf("Sincerely,");
+  let closing = signature - 1;
+  while (closing > 0 && !rows[closing]?.trim()) closing--;
+  const lastBodyRow = closing;
+  while (closing > 0 && rows[closing - 1]?.trim()) closing--;
   let inTable = false;
   for (const [i, row] of rows.entries()) {
+    if (signature >= 0 && (i === closing || i === lastBodyRow || i === signature)) {
+      const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
+      if (height <= 684 && y - height < bottom) newPage();
+    }
     if (!row.trim()) {
       if (i === headerEnd && headerEnd > 0) { y -= 3; page.drawLine({ start: { x: margin, y }, end: { x: 540, y }, thickness: 0.6, color: rgb(0.35, 0.35, 0.35) }); y -= 12; }
       y -= inTable ? 18 : 6; inTable = false; continue;
@@ -96,7 +105,7 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
     const match = /^(Patient|Account|Member ID|Patient date of birth|Claim number|Date of service|Procedure|Diagnosis|Billed|Denied|Denial reason|Denial date):\s*(.*)$/.exec(row);
     if (match) {
       const label = match[1] || "", value = match[2] || "Not stated";
-      const lines = wrap(value, font, size, 312);
+      const lines = wrap(value, font, size, width - 156);
       const height = Math.max(1, lines.length) * gap + 3;
       if (y - height < bottom) newPage();
       if (!inTable) page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: 540, y: y + 4 }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
@@ -108,10 +117,6 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
     }
     const f = i === 0 || row.startsWith("Re:") ? bold : font;
     const sz = i === 0 ? 15 : row.startsWith("Re:") ? 12 : size;
-    if (row.trim() === "Sincerely,") {
-      const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 9), 0);
-      if (height <= 626 && y - height < bottom) newPage();
-    }
     const offset = i < headerEnd ? logoWidth : 0;
     for (const line of wrap(row, f, sz, width - offset)) {
       if (y < bottom) newPage();
@@ -122,7 +127,7 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     const text = `Page ${i + 1} of ${pages.length}`;
-    p.drawText(text, { x: (612 - font.widthOfTextAtSize(text, 8)) / 2, y: 48, size: 8, font });
+    p.drawText(text, { x: (612 - font.widthOfTextAtSize(text, 8)) / 2, y: 32, size: 8, font });
   });
   pdf.setTitle("Practice appeal letter");
   return pdf.save();
@@ -275,6 +280,8 @@ export async function handleAppeals(request: Request): Promise<Response> {
           },
           400,
         );
+      if (!downloadIdentityValid(contact) || appealLetterWarnings(downloadLetterData(s, contact)).length)
+        return reply({ error: "Enter Member ID, a valid patient date of birth and the signing provider’s individual NPI for every letter. A group NPI cannot be used. These details are used for this download only." }, 400);
       try {
         files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] =
           await letterPdf("Practice appeal letter", practiceLetter(safeText, s, contact), contact.practice_logo);

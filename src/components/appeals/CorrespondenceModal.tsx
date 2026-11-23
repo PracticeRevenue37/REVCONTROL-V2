@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Field, Input, Modal, Select, Textarea } from "@/components/ui";
-import { correspondenceValid, mailingAddressValid, practiceLogoValid, type Correspondence } from "@/lib/appeals/correspondence";
+import { downloadIdentityValid, mailingAddressValid, practiceLogoValid, type Correspondence } from "@/lib/appeals/correspondence";
 import { loadPayerAddresses, savePayerAddresses, locationMailingAddress, type MailingLocation } from "@/lib/appeals/contact-preferences";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -24,7 +24,7 @@ export function CorrespondenceModal({
     const results = await Promise.all(ids.split(",").filter(Boolean).map((id) => invoke<{ warnings: string[] }>("appeals", { action: "readiness", appeal_id: id })));
     return [...new Set(results.flatMap((r) => r.warnings))];
   }, [ids]);
-  const [missingConfirmed, setMissingConfirmed] = useState(false);
+  const [identity, setIdentity] = useState<Record<string, { member_id: string; patient_dob: string; signer_npi: string }>>({});
   const [locations, setLocations] = useState<MailingLocation[]>([]);
   const [phoneConfirmed, setPhoneConfirmed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,11 +67,12 @@ export function CorrespondenceModal({
         payer_address: payers[l.payer] ?? "",
         payer: l.payer,
         signer_credentials: credentials,
+        ...(identity[l.id] ?? { member_id: "", patient_dob: "", signer_npi: "" }),
         ...(logo ? { practice_logo: logo } : {}),
       },
     ]),
   );
-  const valid = !readiness.loading && !readiness.error && (readiness.data?.length === 0 || missingConfirmed) && phoneConfirmed && letters.length > 0 && Object.values(details).every(correspondenceValid);
+  const valid = !readiness.loading && !readiness.error && phoneConfirmed && letters.length > 0 && Object.values(details).every(downloadIdentityValid);
   return (
     <Modal
       open
@@ -84,7 +85,7 @@ export function CorrespondenceModal({
           </Button>
           <Button
             disabled={!valid}
-            hint={!valid ? "Complete the addresses, phone and letter date" : undefined}
+            hint={!valid ? "Complete Member ID, patient date of birth, individual NPI, addresses, phone and letter date" : undefined}
             onClick={() => {
               if (!valid) return;
               if (orgId && ctx?.user_id) {
@@ -107,8 +108,8 @@ export function CorrespondenceModal({
         {readiness.error && <p role="alert" className="text-sm ui-warning">Claim details could not be checked. Close and try again before downloading.</p>}
         {!!readiness.data?.length && <div role="alert" className="text-sm ui-warning">
           {readiness.data.map((warning) => <p key={warning}>{warning}</p>)}
-          <Checkbox label="I understand missing fields will print as Not on file." checked={missingConfirmed} onChange={(e) => setMissingConfirmed(e.target.checked)} />
         </div>}
+        {!Object.values(details).every(downloadIdentityValid) && <p role="alert" className="text-sm ui-warning">Download is blocked until every letter has a Member ID, a valid patient date of birth and the signing provider’s valid individual NPI, plus complete correspondence details.</p>}
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {(!mailingAddressValid(address) || names.some((name) => !mailingAddressValid(payers[name]))) && <p role="alert" className="text-sm ui-warning">Enter complete practice and payer mailing addresses: street or PO Box, city, two-letter state and ZIP code. Missing or invalid addresses cannot be printed.</p>}
         <Field label="Practice logo (optional)" hint="PNG or JPEG, up to 1 MB. Used for this download only.">
@@ -125,6 +126,16 @@ export function CorrespondenceModal({
           }} />
         </Field>
         <Field label="Signer credentials (optional)"><Input maxLength={80} value={credentials} onChange={(e) => setCredentials(e.target.value)} /></Field>
+        {letters.map((letter, n) => {
+          const values = identity[letter.id] ?? { member_id: "", patient_dob: "", signer_npi: "" };
+          const update = (key: keyof typeof values, value: string) => setIdentity({ ...identity, [letter.id]: { ...values, [key]: value } });
+          return <fieldset key={letter.id} className="space-y-3">
+            {letters.length > 1 && <legend className="text-sm font-semibold">Letter {n + 1} — {letter.payer}</legend>}
+            <Field label="Member ID" hint="Used for this download only; never saved."><Input autoComplete="off" maxLength={100} value={values.member_id} onChange={(e) => update("member_id", e.target.value)} /></Field>
+            <Field label="Patient date of birth" hint="Used for this download only; never saved."><Input autoComplete="off" type="date" max={new Date().toISOString().slice(0, 10)} value={values.patient_dob} onChange={(e) => update("patient_dob", e.target.value)} /></Field>
+            <Field label="Signing provider’s individual NPI" hint="Individual NPI only, not the group NPI. Never saved."><Input autoComplete="off" inputMode="numeric" maxLength={10} value={values.signer_npi} onChange={(e) => update("signer_npi", e.target.value)} /></Field>
+          </fieldset>;
+        })}
         {locations.length > 1 && <Field label="Practice location">
           <Select defaultValue="" placeholder="Choose a mailing location" options={locations.map((l) => [l.id, l.name || l.address1 || "Practice location"] as [string, string])} onChange={(e) => {
             const place = locations.find((l) => l.id === e.target.value);

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { GATEWAY_MODEL } from "@/backend/fns/_shared/ai-models";
+import { activePrompt } from "@/backend/fns/_shared/ai-models";
 import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 
@@ -153,7 +153,7 @@ export const Route = createFileRoute("/api/assistant")({
           summary: "",
         }));
         if (!userId) return text("Please sign in again.", 401);
-        const apiKey = process.env["LOVABLE_API_KEY"];
+        const apiKey = process.env["ANTHROPIC_API_KEY"];
         if (!apiKey) return text("Assistant is not configured.", 500);
         {
           // Admin Control Center pause switch (stored server-side; read with the service client).
@@ -200,6 +200,12 @@ export const Route = createFileRoute("/api/assistant")({
 
         // Hourly limit, counted and written on the server only (service role).
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const prompt = await activePrompt(supabaseAdmin, "narrative");
+        if (!prompt) return text("Assistant is not configured.", 503);
+        const base = new URL(process.env["ANTHROPIC_BASE_URL"] ?? "https://api.anthropic.com");
+        // Never forward practice context or the provider key to a proxy/gateway.
+        if (base.protocol !== "https:" || base.hostname !== "api.anthropic.com" || base.port || base.username || base.password || base.pathname !== "/" || base.search || base.hash)
+          return text("Assistant is not configured for direct Anthropic access.", 503);
         const since = new Date(Date.now() - 3600_000).toISOString();
         const { count, error: cErr } = await supabaseAdmin
           .from("assistant_usage")
@@ -246,21 +252,12 @@ export const Route = createFileRoute("/api/assistant")({
           .select("id")
           .single();
 
-        let runId: string | undefined;
         const anthropic = createAnthropic({
-          baseURL: "https://ai.gateway.lovable.dev/v1",
+          baseURL: `${base.origin}/v1`,
           apiKey,
-          headers: { "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-          fetch: async (input, init) => {
-            const h = new Headers(init?.headers);
-            if (runId) h.set("X-Lovable-AIG-Run-ID", runId);
-            const res = await fetch(input, { ...init, headers: h });
-            runId ??= res.headers.get("X-Lovable-AIG-Run-ID") ?? undefined;
-            return res;
-          },
         });
         const result = streamText({
-          model: anthropic(`anthropic/${GATEWAY_MODEL}`),
+          model: anthropic(prompt.model),
           system: `${SYSTEM}\n\n${summary}`,
           maxOutputTokens: 4000,
           maxRetries: 0,
@@ -284,7 +281,7 @@ export const Route = createFileRoute("/api/assistant")({
             if (s === 429)
               return "Too many requests right now — please wait a moment and try again.";
             if (s === 402)
-              return "AI credits are used up. Please top up in Settings → Plans & credits.";
+              return "The assistant is temporarily unavailable. Please contact Support.";
             if (s === 403) return "The assistant is not allowed to answer this request.";
             return "Sorry, the assistant could not answer. Please try again.";
           },

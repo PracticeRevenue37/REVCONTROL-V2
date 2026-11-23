@@ -6,7 +6,7 @@ export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
 
 import revcontrolLogo from "../../public/brand/revcontrol-logo.png.asset.json";
-export const EMAIL_LOGO_URL = `https://revcontrolai.com${revcontrolLogo.url}`;
+export const EMAIL_LOGO_URL = new URL(revcontrolLogo.url, "https://revcontrolai.com").href;
 
 export const EMAIL_COLORS = {
   ink: "#111111",
@@ -130,21 +130,34 @@ export const EMAIL_NOTICES = {
   admin_monitoring_review: ["A monthly audit needs review", "A monthly audit needs staff review. Sign in to review it.", "/admin/exclusions"],
 } as const;
 export type EmailTemplate = keyof typeof EMAIL_NOTICES;
+export const SECURITY_EMAIL_NOTICE = "If this wasn't you, reset your password right away and contact info@revcontrolai.com.";
+const EMAIL_ACTIONS: Record<EmailTemplate, string> = {
+  call_request_team: "View booking request", welcome: "Go to my dashboard", baa_signed: "View my agreement",
+  upload_problem: "Review uploads", report_ready: "View your report", tier2_report_ready: "View your report",
+  sample_ready: "View requested notes", reminder_upload: "Upload billing files", repeat_audit_declined: "View audit request",
+  reaudit_due: "View audits", invite: "Accept invitation", security_lockout: "Secure my account",
+  mfa_enabled: "Secure my account", mfa_disabled: "Secure my account", mfa_reset: "Secure my account",
+  mfa_recovery_used: "Secure my account", password_changed: "Secure my account", admin_alert: "Review alert",
+  admin_new_signup: "View signup", appeal_deadline: "View appeals", monitoring_summary: "View monitoring update",
+  admin_monitoring_review: "Review monthly audit",
+};
 export function emailNotice(template: string, data: EmailData = {}, base = "https://revcontrolai.com") {
   const notice = EMAIL_NOTICES[template as EmailTemplate];
   if (!notice) throw new Error("EMAIL_TEMPLATE_UNKNOWN");
   const origin = new URL(base);
   if (origin.protocol !== "https:" || origin.username || origin.password) throw new Error("EMAIL_ORIGIN_INVALID");
-  const path = template === "invite" && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(data.path ?? "")
+  const security = template === "password_changed" || template === "security_lockout" || template.startsWith("mfa_");
+  const path = security ? "/reset" : template === "invite" && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(data.path ?? "")
     ? data.path : notice[2];
-  return { subject: notice[0], message: notice[1], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
+  return { subject: notice[0], message: security ? notice[1].replace(/ If this was not you, contact support\./, "") : notice[1], security, action: EMAIL_ACTIONS[template as EmailTemplate], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
 }
 export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
   const notice = emailNotice(template, data, base);
   return { subject: notice.subject, ...layout(template === "welcome" ? "You're all set" : template === "invite" ? "You're invited to RevControl" : notice.subject, [
     { kind: "p", text: notice.message },
     ...(template === "welcome" ? [{ kind: "list" as const, items: EMAIL_ONBOARDING_STEPS }] : []),
-    { kind: "button", label: template === "invite" ? "Accept invitation" : template === "welcome" ? "Go to my dashboard" : "Sign in to view", href: notice.href },
+    { kind: "button", label: notice.action, href: notice.href },
+    ...(notice.security ? [{ kind: "note" as const, text: SECURITY_EMAIL_NOTICE }] : []),
     ...(template === "invite" ? [{ kind: "note" as const, text: `This invitation expires in ${PRACTICE_INVITATION_EXPIRY_SECONDS / 86400} days.` }] : []),
     ...(template === "welcome" ? [{ kind: "p" as const, text: "Questions? We're here to help at info@revcontrolai.com." }] : []),
   ], null, notice.team, { preview: notice.preview, ...(template === "invite" ? { signoff: "Welcome aboard," } : {}) }) };

@@ -18,7 +18,7 @@ export interface AuthNoticeProps {
 export const AUTH_NOTICES = {
   signup: ["Welcome to RevControl - please confirm your email", "Thank you for signing up. RevControl gives your practice a clear picture of its revenue cycle: where claims are denied, underpaid or delayed, and exactly what to do to recover that revenue.", "One quick step to activate your account.", "Activate my account"],
   invite: ["You've been invited to join RevControl", INVITATION_MESSAGE, "Accept your invitation to get started.", "Accept invitation"],
-  "magic-link": ["Your RevControl login link", "Use the secure link to sign in.", "Your requested secure login link is ready.", "Log in"],
+  "magic-link": ["Your RevControl login link", "Use the secure link to sign in.", "Your requested secure login link is ready.", "Sign in securely"],
   recovery: ["Reset your password", "A password reset was requested. Use the secure link to choose a new password.", "Choose a new password using your secure reset link.", "Reset password"],
   "email-change": ["Confirm your new email", "An email change was requested. Use the secure link to confirm it.", "Confirm the email change you requested for RevControl.", "Confirm email"],
   reauthentication: ["Your verification code", "Use this code to confirm your identity.", "Confirm your identity to complete your requested action.", "Verify identity"],

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { appealLetterWarnings, signingProviderNpi, printedProcedure, printedDenialReason, correspondenceValid, practiceLetter, printedDiagnosis, mailingAddressValid, practiceLogoValid } from "@/lib/appeals/correspondence";
+import { appealLetterWarnings, signingProviderNpi, downloadIdentityValid, downloadLetterData, printedProcedure, printedDenialReason, correspondenceValid, practiceLetter, printedDiagnosis, mailingAddressValid, practiceLogoValid } from "@/lib/appeals/correspondence";
 import { authorizationTemplate } from "@/lib/appeals/authorization";
 import { deadlineSafeLetter, TEMPLATES } from "@/lib/appeals/letters";
 
@@ -9,6 +9,9 @@ const contact = {
   payer_address: "456 Example Avenue\nAlbany, NY 12201",
   payer: "Synthetic Medicare",
   letter_date: "2026-11-12",
+  member_id: "TEST-MEMBER-001",
+  patient_dob: "1980-02-03",
+  signer_npi: "1245319599",
 };
 const data = {
   practice: "Synthetic Practice",
@@ -40,7 +43,7 @@ it("omits absent RARC and retains recorded denial date and credentials", () => {
   const letter = practiceLetter(authorizationTemplate("neither"), { ...data, rarc: null, denial_date: "2026-11-01" }, { ...contact, signer_credentials: "MD" });
   expect(letter).not.toContain("RARC");
   expect(letter).toContain("Denial date: 11/01/2026");
-  expect(letter).toContain("Dr Example, MD");
+  expect(letter).toContain("Example, MD");
 });
 it("rejects external and oversized logo payloads", () => {
   expect(practiceLogoValid("https://example.invalid/logo.png")).toBe(false);
@@ -137,7 +140,7 @@ it("does not infer enclosures from claim or correspondence values", () => {
 
 it("projects recorded member ID into the PDF envelope only", () => {
   const source = { ...data, member_id: "SUMMIT-TEST-MEMBER-001" };
-  const letter = practiceLetter(TEMPLATES.medical_necessity, source, contact);
+  const letter = practiceLetter(TEMPLATES.medical_necessity, source, { ...contact, member_id: "SUMMIT-TEST-MEMBER-001" });
   expect(letter).toContain("Member ID: SUMMIT-TEST-MEMBER-001");
   expect(TEMPLATES.medical_necessity).not.toContain("SUMMIT-TEST-MEMBER-001");
 });
@@ -146,7 +149,7 @@ it("projects recorded patient birth date into the PDF envelope", () => {
 });
 it("warns about missing Member ID without substituting the account", () => {
   expect(appealLetterWarnings({ ...data, patient_dob: "1980-02-03" })).toEqual(["Member ID is not on file."]);
-  expect(practiceLetter(TEMPLATES.medical_necessity, data, contact)).toContain("Member ID: Not on file");
+  expect(() => practiceLetter(TEMPLATES.medical_necessity, data, { ...contact, member_id: "" })).toThrow("APPEAL_DOWNLOAD_IDENTITY_REQUIRED");
 });
 it("warns about missing birth date without substituting the service date", () => {
   expect(appealLetterWarnings({ ...data, member_id: "TEST-MEMBER" })).toEqual(["Patient date of birth is not on file."]);
@@ -155,7 +158,7 @@ it("never uses the group NPI in the signing provider block", () => {
   const source = { ...data, provider_npi: data.group_npi };
   expect(signingProviderNpi(source)).toBeNull();
   expect(appealLetterWarnings(source)).toContain("The signing provider’s individual NPI is not on file; the group NPI will not be used in the signature.");
-  expect(practiceLetter(TEMPLATES.medical_necessity, source, contact)).toContain("Individual NPI: Not on file");
+  expect(() => practiceLetter(TEMPLATES.medical_necessity, source, { ...contact, signer_npi: data.group_npi })).toThrow("APPEAL_DOWNLOAD_IDENTITY_REQUIRED");
   expect(signingProviderNpi(data)).toBe("2222222222");
 });
 it("warns when the signing provider has no individual NPI", () => {
@@ -169,4 +172,17 @@ it("formats the recorded procedure as 99205-25, 1 unit", () => {
 });
 it("explains CARC 50 without changing the recorded denial code", () => {
   expect(printedDenialReason({ ...data, carc: "50" })).toBe("CARC 50 - not deemed medically necessary");
+});
+it.each(["member_id", "patient_dob", "signer_npi"] as const)("blocks download when %s is empty", key => {
+  expect(downloadIdentityValid({ ...contact, [key]: "" })).toBe(false);
+});
+it("validates birth dates and NPI check digits, not just their shape", () => {
+  expect(downloadIdentityValid({ ...contact, patient_dob: "2026-02-30" })).toBe(false);
+  expect(downloadIdentityValid({ ...contact, signer_npi: "1245319590" })).toBe(false);
+  expect(downloadIdentityValid(contact)).toBe(true);
+});
+it("uses identity overrides for this copy only without mutating claim data", () => {
+  const before = JSON.stringify(data);
+  expect(downloadLetterData(data, contact)).toMatchObject({ member_id: "TEST-MEMBER-001", patient_dob: "1980-02-03", provider_npi: "1245319599" });
+  expect(JSON.stringify(data)).toBe(before);
 });

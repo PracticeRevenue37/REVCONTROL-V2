@@ -11,5 +11,5 @@ export async function activePrompt(db: SupabaseClient, task: "chart_review" | "n
     ? (data as { id: string; version: number; body: string; model: string })
     : null;
 }
-/** Model used through the Lovable AI gateway (Audit Guide + appeal letters). Must match the 'ai.gateway_models' default in the retirement migration. */
+/** Historical migration/watch model only; no runtime inference uses the gateway. */
 export const GATEWAY_MODEL = "claude-sonnet-5";

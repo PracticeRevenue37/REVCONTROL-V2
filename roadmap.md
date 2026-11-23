@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Four items — 23 November 12:46 UTC
+- [x] Audit Guide uses direct Anthropic/summary key/active narrative model (v2 claude-sonnet-5-5); official endpoint guard, same session/disclosure/streaming/usage limits. No remaining app AI gateway inference; connector/email services retained. Actual provider call/key-organization ownership unpublished/unverified.
+- [x] Download-only per-letter Member ID/DOB/individual NPI validated/block missing values; credentials remove Dr prefix. Standard Summit body/closing/signature/enclosure fit one page; oversized letters retain closing with signature. New synthetic PDF inspected; no source/storage changes.
+- [x] Shared action-specific buttons/security text; earlier activation/invitation/account-ready copy retained. Existing absolute published logo HTTP200 and168layouts/logo checks pass; no image/style replacement.
+- [x] Full1354Vitestpass14skip;111focused+4direct streaming/guard checks; sixsynthetic appeal downloads and sixpractice-owner chat streams. Exactly five approved samples sent12:59:44–46UTC, fiveevents verified. No publish/SQL/data/settings/key changes; genuine session/provider/Gmail/Outlook acceptance unverified.
+
 ## Email copy — 23 November 12:40 UTC
 - [x] Activation/invitation/account-ready and auth text updated in shared email shell and raw preview; existing design, fixed privacy boundary and sender preserved.
 - [x] 1341 offline tests passed/14 skipped;60 layouts passed. Exactly four samples sent12:44:36–38UTC, confirmed four managed events; no accounts, usable tokens, SQL/settings changes or publication. Inbox/Gmail/Outlook acceptance unverified.

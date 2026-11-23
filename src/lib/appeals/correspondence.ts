@@ -1,4 +1,5 @@
 import { fillLetter, usDate, type LetterData } from "./letters";
+import { validNpi } from "../npi";
 
 export type Correspondence = {
   practice_address: string;
@@ -8,6 +9,9 @@ export type Correspondence = {
   payer: string;
   signer_credentials?: string;
   practice_logo?: string;
+  member_id?: string;
+  patient_dob?: string;
+  signer_npi?: string;
 };
 
 /** Format compact ICD-10 codes for correspondence only; stored claim codes stay untouched. */
@@ -70,6 +74,9 @@ export function correspondenceValid(v: unknown): v is Correspondence {
     mailingAddressValid(d.payer_address) &&
     (d.practice_logo === undefined || practiceLogoValid(d.practice_logo)) &&
     (d.signer_credentials === undefined || (typeof d.signer_credentials === "string" && d.signer_credentials.length <= 80 && !controls(d.signer_credentials) && !/[{}]/.test(d.signer_credentials))) &&
+    (d.member_id === undefined || (typeof d.member_id === "string" && d.member_id.trim().length > 0 && d.member_id.length <= 100 && !controls(d.member_id) && !/[{}]/.test(d.member_id))) &&
+    (d.patient_dob === undefined || (typeof d.patient_dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.patient_dob) && Number.isFinite(Date.parse(d.patient_dob)) && new Date(d.patient_dob).toISOString().slice(0, 10) === d.patient_dob && d.patient_dob <= new Date().toISOString().slice(0, 10))) &&
+    (d.signer_npi === undefined || (typeof d.signer_npi === "string" && /^[12]\d{9}$/.test(d.signer_npi) && validNpi(d.signer_npi))) &&
     typeof d.practice_phone === "string" &&
     d.practice_phone.length <= 40 &&
     /^[+()\d .x-]+$/.test(d.practice_phone) &&
@@ -86,8 +93,19 @@ export function correspondenceValid(v: unknown): v is Correspondence {
   );
 }
 
+/** Ephemeral PDF overrides only: never persist or pass these fields to saved wording. */
+export function downloadLetterData(d: LetterData, c: Correspondence): LetterData {
+  return { ...d, ...(c.member_id ? { member_id: c.member_id.trim() } : {}), ...(c.patient_dob ? { patient_dob: c.patient_dob } : {}), ...(c.signer_npi ? { provider_npi: c.signer_npi } : {}) };
+}
+
+export function downloadIdentityValid(c: Correspondence): boolean {
+  return correspondenceValid(c) && !!c.member_id?.trim() && !!c.patient_dob && !!c.signer_npi;
+}
+
 /** The envelope comes from verified claim data and confirmed contact details, never saved/AI prose. */
 export function practiceLetter(text: string, d: LetterData, c: Correspondence): string {
+  d = downloadLetterData(d, c);
+  if (!downloadIdentityValid(c) || appealLetterWarnings(d).length) throw new Error("APPEAL_DOWNLOAD_IDENTITY_REQUIRED");
   const start = text.indexOf("To whom it may concern,");
   const end = text.lastIndexOf("Sincerely,");
   if (start < 0 || end <= start) throw new Error("APPEAL_LETTER_LAYOUT_INVALID");
@@ -109,5 +127,7 @@ export function practiceLetter(text: string, d: LetterData, c: Correspondence): 
     .replace("\nDiagnosis:", () => `\nProcedure: ${printedProcedure(d)}\nDiagnosis:`)
     + `\nDenial reason: ${printedDenialReason(d)}`;
   const printed = { ...d, icd10: printedDiagnosis(d.icd10 || "") };
-  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration - Claim ${d.claim_number || "Not on file"}\n${claimDetails}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}${c.signer_credentials?.trim() ? `, ${c.signer_credentials.trim()}` : ""}\nIndividual NPI: ${signingProviderNpi(d) || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
+  const provider = d.provider || "Authorized practice representative";
+  const signer = c.signer_credentials?.trim() ? `${provider.replace(/^Dr\.?\s+/i, "")}, ${c.signer_credentials.trim()}` : provider;
+  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration - Claim ${d.claim_number || "Not on file"}\n${claimDetails}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${signer}\nIndividual NPI: ${signingProviderNpi(d) || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
 }
