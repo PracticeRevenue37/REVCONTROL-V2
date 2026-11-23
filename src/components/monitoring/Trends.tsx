@@ -466,11 +466,15 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
 
 export function PlanNotice({ orgId }: { orgId: string }) {
   const state = useAsync(
-    async () =>
-      (await supabase.from("organizations").select("plan").eq("id", orgId).maybeSingle()).data
-        ?.plan ?? "free",
+    async () => {
+      const { data, error } = await supabase.from("organizations").select("plan").eq("id", orgId).maybeSingle();
+      if (error) throw readError("organizations", error, "Monitoring access");
+      if (!data) throw readError("organizations", { code: "PRACTICE_UNAVAILABLE" }, "Monitoring access");
+      return data.plan;
+    },
     [orgId],
   );
+  if (state.error) return <Alert kind="error">{state.error}</Alert>;
   if (state.data !== "free") return null;
   return (
     <Alert>
@@ -491,11 +495,15 @@ export function MonitoringGate({
   children: ReactNode;
 }) {
   const state = useAsync(
-    async () =>
-      (await supabase.from("organizations").select("plan").eq("id", orgId).maybeSingle()).data
-        ?.plan ?? "free",
+    async () => {
+      const { data, error } = await supabase.from("organizations").select("plan").eq("id", orgId).maybeSingle();
+      if (error) throw readError("organizations", error, "Monitoring access");
+      if (!data) throw readError("organizations", { code: "PRACTICE_UNAVAILABLE" }, "Monitoring access");
+      return data.plan;
+    },
     [orgId],
   );
+  if (state.error) return <Alert kind="error">{state.error}</Alert>;
   if (state.loading) return null;
   if (!["monitoring", "complete"].includes(state.data ?? ""))
     return (

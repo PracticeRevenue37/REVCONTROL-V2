@@ -18,10 +18,31 @@ No matching failing Trends/Alerts HTTP requests or error codes were found in ava
 - No active Summit demo batch exists. Do not bypass publication gates, invent reports/metrics, relabel runs or run monitoring jobs to fill history.
 
 ## SQL status
-None applied. No guarded proposal yet: the exact failing request is unknown, and changing a permission or publication gate speculatively would broaden access without evidence. When the diagnostic from the real owner arrives, any necessary SQL must include current md5 guards, postchecks and exact undo, and remain unapplied pending backup/go.
+None applied. The related-flow sweep found a concrete read-path defect: reports RLS calls report_release_visible -> run_hold_reason -> monitoring_review_reason -> monitoring_compute_metrics/monitoring_detect. These last functions write/delete metric rows and upsert alerts. Summit's published October run has no review-cleared timestamp, so it reaches this path rather than returning early. A read-only GET therefore attempts writes. The expected database refusal is 25006, “cannot execute DELETE in a read-only transaction”; the original owner's actual HTTP error/message remains unobserved, so this is a source-supported cause, not a captured response or permission change today.
+
+PROPOSED.sql wraps only the two recomputation calls in a transaction-read-only check. GET uses saved results; write-capable publishing/jobs keep their existing recomputation. No RLS, grants, exclusion checks, thresholds or audit calculations change. Baseline md5 b2294f9d475f8dcd2ca87dea4ad61814; proposed md5 aea14acb218812973cb984219245884f. Exact definition guard and postcheck, timeouts, unchanged restricted execution check; UNDO.sql requires the proposed hash and restores baseline bytes. POSTCHECK.sql tests the Summit read-only hold chain with unchanged metric/alert counts and rolls back. Local replacement/undo checks passed, but no isolated database runtime acceptance was performed. Backup confirmation and explicit go are required before application. This does not restore previously publication-filtered historical months; do not widen that gate.
+
+## Related-flow sweep (read now; not claimed as live acceptance)
+| Place | Rule result |
+|---|---|
+| Practice Trends and Alerts, including compact Alert centre | Shared safe table error diagnostics; short history distinct from errors; existing targets visible; synthetic owner/member checked |
+| Admin organization details, compact Alert centre | Same shared reader; correction inherited; code read, not signed-in admin acceptance |
+| MonitoringGate and unused PlanNotice | Found discarded organization errors/missing row falsely labelled Free; now explicit safe access error instead of upgrade claim |
+| DemoNotice | Uses existing guarded RPC and label, does not create data/jobs; code read |
+| Monthly tick/dispatch, hourly cron, queue enqueue | Source/live definitions read; Complete eligible, TEST skip retained, dispatch failures distinct from not-due/no-data; no job executed |
+| Report publication, monitoring_on_report, monthly review/reminders | Source/live definitions read; publishing remains the write path; read-side recomputation defect proposed only |
+| monitoring_month_published and monitoring_set_alert_status | Definitions read; tenant/publication checks and logged state changes retained; no alert updated |
+| monitoring_compute_metrics and monitoring_detect | Definitions read; existing math/thresholds untouched, no functions executed |
+| Six auth templates + auth preview/webhook | All share AuthNotice/EmailFrame; asterisk absent; handlers read, no real auth delivery tested |
+| 22 app templates, invitation test, registered preview/send | All share AppNotice/EmailFrame; asterisk absent; source read and rendering/privacy tests passed |
+| Raw admin EmailPreview, email test/send-email/delivery | All derive fixed renderEmail/shared shell; asterisk absent; sender/idempotency unchanged, no emails sent |
+| Five older static auth HTML files | Code read: no decorative asterisk; different older branding retained because this request forbids other email changes; hosted use remains unverified |
+
+The legacy worker follow-up helper also ignores some query errors, but it is a background-delivery path rather than the requested Trends/Alerts presentation fix; left unchanged. No settled records or sent notices were changed.
 
 ## Checks and limitations
 - Full Vitest rerun: 1,362 passed, 14 skipped; initial default-5s run had one existing email-import timeout, resolved by 15s test timeout, no test code weakened.
+- Flow-sweep rerun: same 1,362 passed/14 skipped, build OK; synthetic owner/member Trends and Alerts access-error scenarios pass, never shown as an upgrade requirement.
 - Bun: 6 passed, 5 skipped; Python: 13 passed. Total offline: 1,381 passed, 19 skipped, zero failed on final runs.
 - Synthetic owner/member browser scenarios passed requested Trends two-month chart, endpoint/code error, Alerts acknowledgment/read-back at desktop and 390px. Fixtures do not prove actual permissions/persistence. Broader original browser script reached 25 milestones then failed an unrelated coder enterprise-navigation assertion; unrelated code was not changed.
 - Genuine Summit owner read, historical-month restoration, exact original error/message, real Gmail/Outlook/Apple Mail rendering remain unverified.

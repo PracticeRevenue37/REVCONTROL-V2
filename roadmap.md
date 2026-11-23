@@ -1,8 +1,9 @@
 # Requested code-only changes
 
 ## Trends/Alerts and email symbol — 23 November 14:02 UTC
+- [x] Related-flow sweep read alternate displays/all email paths/scheduler/live DB functions. Fixed shared access gates hiding read errors. Found reports read→review→DELETE metrics defect; guarded PROPOSED.sql/UNDO.sql prepared only (baseline b2294f9d475f8dcd2ca87dea4ad61814), no application. Original owner HTTP error still unobserved, historical publication mismatch unresolved; jobs/records/permissions/settings unchanged.
 - [ ] Exact original owner failure and historical-month restoration blocked: no reachable live tab/owner session, old hosted commit discards error. Fresh read finds 11 metric months but only Oct linked/published monitoring run; do not bypass publication gate. Fiza must refresh after this commit and share new endpoint/code diagnostic.
-- [ ] SQL proposal blocked pending exact failing request; no speculative permission/publish-gate change. Any justified proposal must include md5 guard/postcheck/undo and remain unapplied.
+- [ ] SQL application waits on backup/go and isolated acceptance; source-supported read-only guard proposal with md5/postcheck/undo prepared, no permission/publish-gate changes proposed. Exact original owner error remains unobserved.
 - [x] Remove emoji-prone decorative asterisk from both shared email renderers; all other email content/design unchanged.
 - [x] Safe code completed: endpoint/code diagnostics for Trends/Alerts/history/no-data, short/all-null history states, visible target axes. Synthetic owner/member desktop/mobile Trends/Alerts pass; final offline1381passed19skipped0failed, focused45pass, harnessbuildOK. Original broad browser test stops at unrelated coder enterprise assertion; no genuine owner acceptance. No data/math/SQL/publish changes. docs/reviews/2026-11-23-trends-alerts/RESULT.md.
 
