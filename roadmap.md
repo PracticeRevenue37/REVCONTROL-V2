@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Mark two internal practices as test — 23 November 10:44 UTC
+- [x] Read-only preflight: uploads OFF; exact matches QA tester (is_test=false, is_client=false) and Practice revenue management inc (is_test=false, is_client=true). Existing totals5all/1test/4non-test/1non-testclient. Backup reference: user-confirmed23Nov09:36UTCmanual export, not independently restore-tested.
+- [x] Existing admin_set_org_test requires admin plus fresh step-up and writes hash-chained activity; existing practice filter uses is_test. Preserve is_client, all practice records, audit math and RLS. No direct-write bypass or schema change.
+- [ ] Show exact existing-function calls/undo and await SQL go under standing rules. Execution also requires a genuine admin session with fresh verification; minted preview sessions are insufficient. Projected totals5all/3test/2non-test/0non-testclients; no after state claimed yet. No publish.
+
 ## Email domain verification and safe invitation test — 23 November 10:32 UTC
 - [x] Managed domain notify.revcontrolai.com reports Active; existing application delivery source uses Gmail, no managed templates/sends found before this task.
 - [x] Application template/provider inventory read:22legacy app templates remain on configured Gmail (RevControl <revlensucontrolbilling@gmail.com>); Paubox key/verified flag absent and setup untouched. Only a fixed-recipient no-data invitation-test template was added to the separate managed registry; no operational, BAA, report or invitation flow rerouted.
