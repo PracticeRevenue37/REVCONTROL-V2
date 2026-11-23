@@ -171,6 +171,14 @@ FIRST TASK NOW: save this file, then reply with (a) a 5-line summary of how you 
 - App upload/alert/invite/report/security notices share deliver(); hosted signup/reset/sign-in-link emails use Auth separately, so their sender is unverified. No payment-receipt template exists in the current app template catalog; receipt delivery is not certified. Signed BAA PDF attachments are outside the body-only privacy scan.
 - tests/email-phi.test.ts: 18 passed. Temporary read-only scan enumerated all 21 EMAIL_TEMPLATES and checked subject, HTML and plain text against synthetic patient-name/DOB/member-ID/amount fields: 21 passed, 0 failed. Full suite: 552 Vitest + 6 Bun = 558 passed, 9 skipped, 0 failed; database-dependent golden checks not run. No database writes, sends, connector/settings changes or publication.
 
+### Email domain verification and invitation test (23 Nov 2026, Fiza)
+
+- Supersedes the historical no-domain observation above: notify.revcontrolai.com reports Active. The separate managed registry contains only a fixed-recipient, no-data invitation delivery test; no operational invitation, booking, report, BAA or other legacy dispatcher was moved to it.
+- Existing 22 app templates use the legacy provider selector. Inspected sandbox configuration selects Gmail, From RevControl <revlensucontrolbilling@gmail.com>; Paubox key/verified flag absent there. This is not independent proof of deployed runtime configuration. Paubox and existing invitation sending were unchanged.
+- One requested test to revlensucontrolbilling+notifytest@gmail.com was accepted and logged sent at10:37:55UTC, submitted From RevControl <noreply@revcontrolai.com>. Fiza confirmed Inbox (not spam), the matching From/recipient and no patient information at10:42UTC. No account/access was created and no second message sent.
+- Authentication sender remains unverified: More → Emails has no auth templates or From displayed; Customize was not clicked and no earlier login/reset message is available. This does not prove default authentication mail is unavailable. Further confirmation requires provider sender evidence or separately approved synthetic auth delivery, not automatic auth scaffolding.
+- Prior implementation verification:1,308Vitest passed/14skipped, protected email preview401/200, public page browser check and preview build passed. No SQL, Paubox configuration changes or publication. Managed test content has no data props/attachments; this is not a certification of historical or unseen authentication email contents.
+
 ## Recovery fee decision (6 Nov 2026, Aliza Javed)
 
 - Recovery fee model (percentage of recovered cash) is display-only in the ROI view and must be reviewed by a lawyer before any use for billing. It is never charged, invoiced or emailed automatically.
