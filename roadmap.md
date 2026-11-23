@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Contract activation proposal — 23 November 10:26 UTC
+- [x] Prepared review-only SQL and exact undo from fresh live definition (65d9e0451462aab02d60b6f72d1233aa → 75b6d9cc3ed6eb2c4aeec785f9d9570b), retaining practice scope, owner/admin access, verification and activity logging. No application, RLS/settings/record changes or publication authorized.
+- [x] Offline eligibility/body/hash and related access regressions: 102 passed, zero failed; saved proposal for separate SQL go. Genuine role-session and isolated SQL acceptance not performed.
+- [ ] Application awaits separate go after full SQL/undo review and current backup/upload-OFF confirmation; undo would reopen assigned-coder activation.
+
 ## Scoped contract/Turnstile flow sweep — 23 November
 - [x] Read both contract routes/pages, shared editor, staff/practice navigation, coder parent guard, service entry/registry/guard/handler, live save/activate/scope/benchmark/locality definitions and contract RLS/effective grants. Saving is owner/admin-only; direct table writes have no authenticated write policy. No additional contract_save callers or contract-table writer functions found. Scheduler service list contains no contract service.
 - [x] Read login/password/sign-in-link/SSO, signup/free-audit, reset and invite CAPTCHA consumers, shared widget/loader/key/config/verifier, auth-security/signup-check and admin integration diagnostic code. All challenge-bearing screens share the widget, so domain authorization failures affect them together; actual deployed preview keys remain unverified.
