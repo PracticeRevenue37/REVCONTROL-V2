@@ -36,7 +36,14 @@ function AdminConnections() {
         <Loadable state={q}>
           {(rows) =>
             rows.length === 0 ? (
-              <p className="py-4 text-sm">No connections yet.</p>
+              <div className="space-y-2 py-4 text-sm">
+                <p>
+                  No practice has connected a data feed yet. When a practice connects its PM system
+                  (for example Nextech) or sets up automatic file delivery, its feed, last sync time
+                  and any problems will appear here.
+                </p>
+                <p>Practices currently share data by secure file upload.</p>
+              </div>
             ) : (
               <div className="ui-table-scroll overflow-x-auto">
                 <table className="ui-table min-w-full">

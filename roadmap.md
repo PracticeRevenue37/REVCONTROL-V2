@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Admin Data connections — 23 November 13:01 UTC
+- [x] Confirm uploads OFF; replace only the admin empty-state copy, preserving loading/error/table and access behavior.
+- [x] Six synthetic empty-state layouts verified at 390/1024/1440 in light/dark, no overflow/browser errors; 11 connector tests and full offline suite1354passed/14skipped, preview buildOK. Genuine signed-in/provider acceptance not checked.
+- [x] Read-only setup review: practice owner/Complete via Settings→Connections; athenahealth/ModMed/eClinicalWorks FHIR pending partner approval, no working OAuth; Availity enrollment request only, API not implemented even with credentials; drop bucket exists, external SFTP bridge prepared/not deployed/not wired. Nextech has no direct connector. BAA/uploads gates preserved, uploadsOFF.
+- [x] Proposal only: browser-only Summit TEST synthetic row labelled “Demo only — no live connection”, no fake sync timestamp (Never/demo), no credentials/database rows/run history/jobs/errors/alerts, no Sync now. Existing TEST badge alone does not exclude nightly jobs. No demo created, data/SQL/secrets/settings changed or publish.
+
 ## Four items — 23 November 12:46 UTC
 - [x] Audit Guide uses direct Anthropic/summary key/active narrative model (v2 claude-sonnet-5-5); official endpoint guard, same session/disclosure/streaming/usage limits. No remaining app AI gateway inference; connector/email services retained. Actual provider call/key-organization ownership unpublished/unverified.
 - [x] Download-only per-letter Member ID/DOB/individual NPI validated/block missing values; credentials remove Dr prefix. Standard Summit body/closing/signature/enclosure fit one page; oversized letters retain closing with signature. New synthetic PDF inspected; no source/storage changes.
