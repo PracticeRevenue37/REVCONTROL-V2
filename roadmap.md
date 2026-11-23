@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Scrubber money, downloadable demo and read-only coder queue — 23 November 14:26 UTC
+- [x] Confirm real uploads OFF; format the existing scrubber estimate using the shared cents formatter, without calculation changes.
+- [x] Create and locally parse a ten-claim synthetic Summit TEST 837P download; no upload/golden changes. Separate notes explain missing modifier25/NCCI, diagnosis, duplicate and reference-dependent units; fictional payer/provider mapping blockers disclosed.
+- [x] Read-only: one active coder assignment;20 encounters qa_complete/complete,0 eligible queue encounters,0 open encounter-linked findings (343 open audit findings are not coder queue work). Dropdown derives queued rows only, not assigned practices; no QA changes.
+- [x]24 focused regressions pass; full Vitest1363passed14skipped0failed;6 synthetic owner currency layouts390/1024/1440 light/dark pass with no overflow/page errors. BuildOK. Genuine coder HTTP/upload/SQL evaluation not exercised; no publication.
+
 ## Trends/Alerts and email symbol — 23 November 14:02 UTC
 - [x] Related-flow sweep read alternate displays/all email paths/scheduler/live DB functions. Fixed shared access gates hiding read errors. Found reports read→review→DELETE metrics defect; guarded PROPOSED.sql/UNDO.sql prepared only (baseline b2294f9d475f8dcd2ca87dea4ad61814), no application. Original owner HTTP error still unobserved, historical publication mismatch unresolved; jobs/records/permissions/settings unchanged.
 - [ ] Exact original owner failure and historical-month restoration blocked: no reachable live tab/owner session, old hosted commit discards error. Fresh read finds 11 metric months but only Oct linked/published monitoring run; do not bypass publication gate. Fiza must refresh after this commit and share new endpoint/code diagnostic.

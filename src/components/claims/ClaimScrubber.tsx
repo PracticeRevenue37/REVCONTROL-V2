@@ -7,6 +7,7 @@ import { errorText, invoke, rpc, safeFileName } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { securityRequest } from "@/lib/security-client";
 import { downloadCsv } from "@/lib/csv";
+import { usdCents } from "@/lib/format";
 import type { ClaimLine, ScrubClaim, ScrubSummary } from "@/lib/claims/types";
 
 const labels: Record<string, string> = {
@@ -107,7 +108,7 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
           <div className="grid gap-4 sm:grid-cols-3">
             <Stat
               label="Estimated denials prevented"
-              value={Number(s.estimated).toFixed(2)}
+              value={usdCents(s.estimated)}
               hint={`Week of ${s.week_start} · ${s.eligible_claims} eligible claims`}
             />
             <Stat
