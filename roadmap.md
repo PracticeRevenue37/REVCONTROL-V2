@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Pre-publish — 23 November 13:46 UTC
+- [x] Restore shared upload knowledge and allowlisted page context in Audit Guide; keep direct model/key and privacy/session limits.
+- [x] Same-question direct Anthropic synthetic probe HTTP200/completed, unchanged active narrativev2/model; outbound-context/transport guards pass. No genuine session/provider-flow acceptance claimed.
+- [x] Data connections exact copy present; uploads/Gmail/enterprise OFF, Paubox untouched. Applied0166–0173hashes/mirrors match; no new/unapplied SQL dependency in pending diff. Last publication12:49UTC; exact deployed commit unavailable, conservative post-f73 inventory recorded.
+- [x] Full1375passes/19skips/0fails across Vitest/Bun/Python; harness buildOK13:49:12UTC; no publication/data/settings/key/email changes. docs/reviews/2026-11-23-prepublish/RESULT.md.
+- [ ] Final signed-in preview acceptance: Fiza checks the same upload question and one Summit TEST appeal download; synthetic browser fixture remained at account/root redirect, so no unconditional release clearance.
+
 ## Admin Data connections — 23 November 13:01 UTC
 - [x] Confirm uploads OFF; replace only the admin empty-state copy, preserving loading/error/table and access behavior.
 - [x] Six synthetic empty-state layouts verified at 390/1024/1440 in light/dark, no overflow/browser errors; 11 connector tests and full offline suite1354passed/14skipped, preview buildOK. Genuine signed-in/provider acceptance not checked.

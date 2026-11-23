@@ -33,10 +33,25 @@ beforeEach(() => {
   vi.stubGlobal("fetch", f.fetch);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
-async function ask(parts: unknown[] = [{ type: "text", text: "How do I upload?" }]) {
+async function ask(parts: unknown[] = [{ type: "text", text: "How do I upload?" }], page = "/app/upload") {
   const route = Route as unknown as { options: { server: { handlers: { POST: (args: { request: Request }) => Promise<Response> } } } };
-  return route.options.server.handlers.POST({ request: new Request("https://example.invalid/api/assistant", { method: "POST", headers: { authorization: "Bearer synthetic-session" }, body: JSON.stringify({ messages: [{ role: "user", id: "synthetic", parts }] }) }) });
+  return route.options.server.handlers.POST({ request: new Request("https://example.invalid/api/assistant", { method: "POST", headers: { authorization: "Bearer synthetic-session" }, body: JSON.stringify({ page, messages: [{ role: "user", id: "synthetic", parts }] }) }) });
 }
+it("sends full upload knowledge, safe page context and current progress for the upload question", async () => {
+  await (await ask([{ type: "text", text: "Which reports should I upload?" }])).text();
+  const [, init] = f.fetch.mock.calls[0] ?? [];
+  const request = JSON.parse(init?.body ?? "{}");
+  const system = JSON.stringify(request.system);
+  for (const rule of ["835 remittances / payment detail (required)", "837P claims / charge detail (required)", "A/R aging snapshot (required)", "Denial report (optional)", "last 12 months (minimum 6)", "current as-of snapshot", ".csv, .xlsx, .xls", "User progress", "Real uploads: closed", "Page context: the user opened Audit Guide from /app/upload"])
+    expect(system).toContain(rule);
+  expect(request.messages.at(-1).content).toContainEqual({ type: "text", text: "Which reports should I upload?" });
+});
+it("does not send unrecognized browser page context to Anthropic", async () => {
+  await (await ask(undefined, "/app/upload?patient=synthetic-private")).text();
+  const [, init] = f.fetch.mock.calls[0] ?? [];
+  expect(init?.body).not.toContain("synthetic-private");
+  expect(init?.body).toContain("opened Audit Guide from /app/assistant");
+});
 it("streams through official Anthropic with the active summary model and records token usage", async () => {
   const response = await ask();
   expect(response.status).toBe(200);

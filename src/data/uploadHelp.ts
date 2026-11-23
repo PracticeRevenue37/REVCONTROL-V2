@@ -34,6 +34,13 @@ const common: Record<ExportKind, { title: string; range: string; settings: strin
   },
 };
 
+/** The chat and upload checklist use the same export requirements. */
+export function auditUploadKnowledge() {
+  return Object.entries(common).map(([kind, help]) =>
+    `${help.title} (${EXPORT_RULES[kind as ExportKind].required ? "required" : "optional"}): ${help.range}\n${help.settings.join("\n")}`,
+  ).join("\n\n");
+}
+
 const locations: Record<string, Record<ExportKind, string[]>> = {
   "ModMed (EMA / PM)": {
     remittance: ["In ModMed PM (not the EMA chart), look in Billing for the ERA/remittance workspace. Select the practice locations, payers and check-date range, then look for an original 835 download.", "If you cannot download 835s, look for a service-line payment/adjustment export in PM Financial Reporting, or request the original files from your clearinghouse or ModMed RCM/BOOST billing contact."],

@@ -257,6 +257,7 @@ function ChatWindow({ threadId, onSaved }: { threadId: string; onSaved: () => vo
     () =>
       new DefaultChatTransport({
         api: "/api/assistant",
+        body: () => ({ page: lastTourPage().split("?")[0] }),
         headers: async (): Promise<Record<string, string>> => {
           const { data } = await supabase.auth.getSession();
           return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
