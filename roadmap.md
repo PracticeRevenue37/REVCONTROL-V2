@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Email copy — 23 November 12:40 UTC
+- [x] Activation/invitation/account-ready and auth text updated in shared email shell and raw preview; existing design, fixed privacy boundary and sender preserved.
+- [x] 1341 offline tests passed/14 skipped;60 layouts passed. Exactly four samples sent12:44:36–38UTC, confirmed four managed events; no accounts, usable tokens, SQL/settings changes or publication. Inbox/Gmail/Outlook acceptance unverified.
+- [x] Fiza12:44 confirms practice names stay out; fixed privacy boundary retained.
+
 ## Four items — 23 November 12:26 UTC
 - [x] Exactly four samples sent12:30:26–28UTC;four managed events verified,24layouts/logo checks pass. Inert auth link, inbox/client acceptance unverified; no additional resend.
 - [x] Appeal PDF code/warnings/individualNPI/procedure/CARC50/Re/spacing and two-page synthetic preview complete. Current claims/source do not store Member ID/DOB: actual records warn/printNot on file; source population blocked on separate schema/ingestion approval, no invented values/SQL.

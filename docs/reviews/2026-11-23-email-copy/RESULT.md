@@ -1,0 +1,7 @@
+# Email copy — 23 November 2026 12:40 UTC
+
+Activation, auth/practice invitation, account-ready and auth expiry/ignore text updated without restyling or changing sender/settings. Fiza12:44 confirmed practice names stay out. All free-form personal, practice, report and claim metadata remains ignored. Onboarding steps shared with the raw admin renderer. Practice invitations expire seven days after issue in manage-users; hosted auth links/codes use confirmed3600-second expiry, with expiry after the action/code. No OTP/password policies changed.
+
+Exactly four synthetic design samples: signup confirmation, practice invitation, account ready and password reset, sent only to revlensucontrolbilling+emailtest@gmail.com. Four managed sent events12:44:36–38UTC verified. Summit TEST metadata discarded; signup/reset links inert and invitation contains no issued capability. No account, practice or invitation records created; no other samples sent or retries attempted. Managed sample unsubscribe footer retained.
+
+Full Vitest suite1341passed/14skipped/0failed. Sixty standalone email layout checks across390/1024/1440 and light/dark preferences: logo loaded, no horizontal overflow, auth expiry after action. Four phone screenshots inspected. Preview buildOK. Actual Gmail/Outlook rendering, inbox receipt and published auth flow unverified. No publish,SQL,data/settings/key/audit-math/RLS/golden changes. Files:shared email definitions/frame, auth/app notices, expiry regression and task record.

@@ -21,6 +21,14 @@ export const EMAIL_COLORS = {
 };
 const COLORS = EMAIL_COLORS;
 export const SUPPORT = "info@revcontrolai.com";
+export const EMAIL_ONBOARDING_STEPS = [
+  "Confirm your email and sign in.",
+  "Turn on two-step sign-in to keep your practice data protected.",
+  "Upload your billing files and we'll prepare your free audit report.",
+];
+export const INVITATION_MESSAGE = "You've been invited to join your practice's workspace on RevControl, the revenue cycle audit platform by UControl Billing. Accept the invitation to set up your account and get secure access to your practice's audit reports and findings.";
+// Issued practice invitations last seven days; hosted auth invitations use Email OTP expiry.
+export const PRACTICE_INVITATION_EXPIRY_SECONDS = 7 * 86400;
 const esc = (s: unknown) =>
   String(s ?? "").replace(
     /[&<>"]/g,
@@ -38,6 +46,7 @@ export function layout(
   blocks: Block[],
   partner?: PartnerBrand | null,
   _teamOnly = false,
+  copy: { preview?: string; signoff?: string; lastLine?: string } = {},
 ): { html: string; text: string } {
   const brand = validatedBrand(partner),
     C = {
@@ -67,7 +76,7 @@ export function layout(
   <img src="${esc(brand?.logo_data ?? EMAIL_LOGO_URL)}" alt="RevControl" width="160" height="20" style="display:block;max-width:100%;height:auto;margin-bottom:20px">
   <p aria-hidden="true" style="font-size:28px;line-height:28px;color:${C.asterisk};margin:0 0 8px">✳</p>
   <h1 style="margin:0 0 16px;font-size:24px;line-height:32px;color:${C.ink}">${esc(title)}</h1>
-  <p style="font-size:16px;line-height:1.6">Hello,</p>${body}<p style="font-size:16px;line-height:1.6;margin-top:24px">The RevControl team</p></td></tr>
+  <p style="font-size:16px;line-height:1.6">Hello,</p>${body}<p style="font-size:16px;line-height:1.6;margin-top:24px">${copy.signoff ? `${esc(copy.signoff)}<br>` : ""}The RevControl team</p>${copy.lastLine ? `<p style="font-size:13px;line-height:1.6;color:${C.muted}">${esc(copy.lastLine)}</p>` : ""}</td></tr>
 </table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="background:${C.cream};padding:18px 12px;font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
   RevControl by UControl Billing · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://revcontrolai.com" style="color:${C.muted}">revcontrolai.com</a></td></tr>
 </table></td></tr></table></body></html>`;
@@ -84,12 +93,13 @@ export function layout(
           : b.text,
     ),
     "",
+    ...(copy.signoff ? [copy.signoff] : []),
     "The RevControl team",
     `RevControl by UControl Billing · ${SUPPORT} · revcontrolai.com`,
   ]
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n");
-  return { html, text };
+  return { html: copy.preview ? html.replace('<table role="presentation" width="100%"', `<div style="display:none;max-height:0;overflow:hidden">${esc(copy.preview)}</div><table role="presentation" width="100%"`) : html, text: [text, copy.lastLine].filter(Boolean).join("\n\n") };
 }
 
 export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.";
@@ -97,7 +107,7 @@ export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our
 // Only fixed text and a narrowly validated invitation capability reach outbound mail.
 export const EMAIL_NOTICES = {
   call_request_team: ["New booking request", "A booking request was received. Sign in to review it.", "/admin/support"],
-  welcome: ["Your RevControl account is ready", "Your account is ready. Sign in to continue your setup.", "/app"],
+  welcome: ["Your RevControl account is ready", "Your RevControl account is now active. Here's how to get the most out of it:", "/app"],
   baa_signed: ["Your agreement was signed", "Your agreement was signed. Sign in to view and download the signed copy.", "/app/baa"],
   upload_problem: ["An upload needs attention", "An upload needs attention. Sign in to review the next steps.", "/app/upload"],
   report_ready: ["Your audit report is ready", "Your audit report is ready. Sign in to view it.", "/app/audits"],
@@ -106,7 +116,7 @@ export const EMAIL_NOTICES = {
   reminder_upload: ["Your audit is waiting for uploads", "Your audit is waiting for uploads. Sign in to continue.", "/app/upload"],
   repeat_audit_declined: ["Your audit request was reviewed", "Your audit request was reviewed. Sign in to view the decision.", "/app"],
   reaudit_due: ["Your re-audit reminder", "A re-audit reminder is available. Sign in to review it.", "/app/audits"],
-  invite: ["You are invited to RevControl", "You have been invited to RevControl. Open the secure invitation to continue.", "/accept-invite"],
+  invite: ["You've been invited to join RevControl", INVITATION_MESSAGE, "/accept-invite"],
   security_lockout: ["Review your account security", "Sign-in was temporarily paused after unsuccessful attempts. Review your account security.", "/reset"],
   mfa_enabled: ["Two-step sign-in was enabled", "Two-step sign-in was enabled. If this was not you, contact support.", "/login"],
   mfa_disabled: ["Two-step sign-in was disabled", "Two-step sign-in was disabled. If this was not you, contact support.", "/login"],
@@ -127,14 +137,17 @@ export function emailNotice(template: string, data: EmailData = {}, base = "http
   if (origin.protocol !== "https:" || origin.username || origin.password) throw new Error("EMAIL_ORIGIN_INVALID");
   const path = template === "invite" && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(data.path ?? "")
     ? data.path : notice[2];
-  return { subject: notice[0], message: notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
+  return { subject: notice[0], message: notice[1], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
 }
 export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
   const notice = emailNotice(template, data, base);
-  return { subject: notice.subject, ...layout(template === "welcome" ? "Welcome to RevControl" : notice.subject, [
+  return { subject: notice.subject, ...layout(template === "welcome" ? "You're all set" : template === "invite" ? "You're invited to RevControl" : notice.subject, [
     { kind: "p", text: notice.message },
-    { kind: "button", label: template === "invite" ? "Open invitation" : "Sign in to view", href: notice.href },
-  ], null, notice.team) };
+    ...(template === "welcome" ? [{ kind: "list" as const, items: EMAIL_ONBOARDING_STEPS }] : []),
+    { kind: "button", label: template === "invite" ? "Accept invitation" : template === "welcome" ? "Go to my dashboard" : "Sign in to view", href: notice.href },
+    ...(template === "invite" ? [{ kind: "note" as const, text: `This invitation expires in ${PRACTICE_INVITATION_EXPIRY_SECONDS / 86400} days.` }] : []),
+    ...(template === "welcome" ? [{ kind: "p" as const, text: "Questions? We're here to help at info@revcontrolai.com." }] : []),
+  ], null, notice.team, { preview: notice.preview, ...(template === "invite" ? { signoff: "Welcome aboard," } : {}) }) };
 }
 
 export const EMAIL_TEMPLATES = [
