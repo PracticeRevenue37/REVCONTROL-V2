@@ -1,0 +1,1 @@
+- Trends/Alerts reads retain only endpoint and fixed error code in diagnostics, never raw database messages or row contents. Why: access failures must remain distinguishable from short history without exposing patient data.

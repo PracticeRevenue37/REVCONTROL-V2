@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Trends/Alerts and email symbol — 23 November 14:02 UTC
+- [ ] Exact original owner failure and historical-month restoration blocked: no reachable live tab/owner session, old hosted commit discards error. Fresh read finds 11 metric months but only Oct linked/published monitoring run; do not bypass publication gate. Fiza must refresh after this commit and share new endpoint/code diagnostic.
+- [ ] SQL proposal blocked pending exact failing request; no speculative permission/publish-gate change. Any justified proposal must include md5 guard/postcheck/undo and remain unapplied.
+- [x] Remove emoji-prone decorative asterisk from both shared email renderers; all other email content/design unchanged.
+- [x] Safe code completed: endpoint/code diagnostics for Trends/Alerts/history/no-data, short/all-null history states, visible target axes. Synthetic owner/member desktop/mobile Trends/Alerts pass; final offline1381passed19skipped0failed, focused45pass, harnessbuildOK. Original broad browser test stops at unrelated coder enterprise assertion; no genuine owner acceptance. No data/math/SQL/publish changes. docs/reviews/2026-11-23-trends-alerts/RESULT.md.
+
 ## Upload-guidance flow sweep — 23 November
 - [x] Read chat entries, setup/upload help, all fallback/draft vendor guides, tours, parser, distinct Tier2 note intake, audit start/reminders/cron and live checklist/readiness/upload gates; detailed read-only flow inventory in prepublish RESULT.
 - [x] Fallback guides now share six-item requirements, saved vendor notes preserved separately; chat distinguishes TEST permission/global switch and nested page categories; tour/visible screenshot guidance matches existing privacy refusal. No SQL/settings/stored records/permissions/model/key changes or publication.

@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { supabase } from "@/lib/supabase";
-import { errorText, rpc } from "@/lib/api";
+import { errorText, reportCallError, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { practiceScore } from "@/lib/insights";
 import { usd } from "@/lib/format";
@@ -28,6 +28,12 @@ import {
 } from "@/lib/monitoring";
 import type { ReportPayload } from "@/types";
 import { toast } from "sonner";
+
+function readError(endpoint: string, error: { code?: string }, label: string): Error {
+  const code = /^[A-Z0-9_]{1,30}$/.test(error.code ?? "") ? error.code : "READ_FAILED";
+  reportCallError("rpc", endpoint, code ?? "READ_FAILED");
+  return Object.assign(new Error(`${label} could not load (${endpoint}: ${code}). Please try again; if this continues, contact info@revcontrolai.com.`), { code, endpoint });
+}
 
 type MetricRow = {
   month: string;
@@ -55,6 +61,7 @@ const mLabel = (m: string) =>
 function useTrendData(orgId: string) {
   return useAsync(async () => {
     const since = new Date();
+    since.setUTCDate(1);
     since.setUTCMonth(since.getUTCMonth() - 13);
     const [m, runs] = await Promise.all([
       supabase
@@ -69,7 +76,8 @@ function useTrendData(orgId: string) {
         .eq("org_id", orgId)
         .not("monitoring_month", "is", null),
     ]);
-    if (m.error || runs.error) throw new Error("Trends are unavailable right now.");
+    if (m.error) throw readError("monthly_metrics", m.error, "Trends");
+    if (runs.error) throw readError("audit_runs", runs.error, "Trends");
     const runIds = (runs.data ?? []).map((r) => r.id);
     const scores: Record<string, number | null> = {};
     const under: Record<string, number | null> = {};
@@ -81,7 +89,7 @@ function useTrendData(orgId: string) {
         .not("published_at", "is", null)
         .is("unpublished_at", null)
         .order("version");
-      if (reportError) throw new Error("Trends are unavailable right now.");
+      if (reportError) throw readError("reports", reportError, "Trends");
       for (const r of reps ?? []) {
         const month = (runs.data ?? []).find((x) => x.id === r.run_id)?.monitoring_month;
         if (!month) continue;
@@ -114,7 +122,7 @@ function Chart({
 }) {
   return (
     <Card title={title} subtitle={subtitle}>
-      {data.length && lines.length ? (
+      {data.some(row => lines.some(line => row[line.key] != null && Number.isFinite(Number(row[line.key])))) ? (
         <div
           className="h-64"
           role="img"
@@ -131,6 +139,7 @@ function Chart({
               <YAxis
                 tick={{ fontSize: 11 }}
                 tickFormatter={fmt}
+                domain={[0, (max: number) => Math.max(max, target ?? max)]}
                 axisLine={false}
                 tickLine={false}
                 width={64}
@@ -140,6 +149,7 @@ function Chart({
               {target != null && (
                 <ReferenceLine
                   y={target}
+                  ifOverflow="extendDomain"
                   stroke="hsl(var(--success, 158 64% 32%))"
                   strokeDasharray="6 4"
                   label={{
@@ -165,7 +175,7 @@ function Chart({
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-muted-foreground">No monthly data yet.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">Not enough history yet. This chart will fill in as published monthly results become available.</p>
       )}
     </Card>
   );
@@ -231,6 +241,7 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
       {() =>
         charts && (
           <div className="grid gap-4 lg:grid-cols-2">
+            {!enoughHistory(state.data?.rows ?? []) && <div className="lg:col-span-2" role="status"><Alert>Not enough history yet for a six-month baseline. Available published months are shown below with target lines.</Alert></div>}
             <div className="lg:col-span-2">
               <Chart
                 title="Denial rate by payer"
@@ -294,7 +305,7 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
       .select("month,metric,payer_id,value")
       .eq("org_id", orgId)
       .gte("month", since.toISOString().slice(0, 7) + "-01");
-    if (error) throw new Error("History unavailable. Please try again.");
+    if (error) throw readError("monthly_metrics", error, "Monthly history");
     return enoughHistory(data ?? []);
   }, [orgId]);
   const state = useAsync(async () => {
@@ -305,20 +316,21 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
       .order("month", { ascending: false })
       .order("severity")
       .limit(compact ? 5 : 100);
-    if (error) throw new Error("Alerts are unavailable right now.");
+    if (error) throw readError("monitoring_alerts", error, "Alerts");
     return (data ?? []) as unknown as MonitoringAlert[];
   }, [orgId, compact]);
   const noData = useAsync(
-    async () =>
-      (
-        await supabase
+    async () => {
+      const { data, error } = await supabase
           .from("monitoring_no_data")
           .select("month")
           .eq("org_id", orgId)
           .order("month", { ascending: false })
           .limit(1)
-          .maybeSingle()
-      ).data?.month ?? null,
+          .maybeSingle();
+      if (error) throw readError("monitoring_no_data", error, "Monthly delivery status");
+      return data?.month ?? null;
+    },
     [orgId],
   );
   const noDataMonth = noData.data
@@ -342,6 +354,7 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
       title="Alert centre"
       subtitle="Rule-based checks each month: a move of more than 2 standard deviations from the 6-month average, or crossing a target."
     >
+      {noData.error && <Alert kind="error">{noData.error}</Alert>}
       {noDataMonth && (
         <div className="mb-3">
           <Alert kind="warning" title={`No new data for ${noDataMonth}`}>
@@ -364,7 +377,7 @@ export function AlertCentre({ orgId, compact = false }: { orgId: string; compact
               </Badge>
               <p className="text-sm text-muted-foreground">
                 {history.error
-                  ? "We couldn't check your monthly history. Try again before relying on this status."
+                  ? history.error
                   : history.loading
                     ? "Checking the available monthly results."
                     : history.data

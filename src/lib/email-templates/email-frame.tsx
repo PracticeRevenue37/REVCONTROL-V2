@@ -13,7 +13,6 @@ export function EmailFrame({ title, preview, message, href, action = "Open RevCo
           <Section style={{ height: "3px", lineHeight: "3px", backgroundColor: C.orange, backgroundImage: `linear-gradient(90deg, ${C.barEnd}, ${C.orange})` }}><Text style={{ margin: 0, fontSize: "1px", lineHeight: "3px" }}>&nbsp;</Text></Section>
           <Section style={{ padding: "28px 24px 32px" }}>
             <Img src={EMAIL_LOGO_URL} alt="RevControl" title="RevControl" width="160" height="20" style={{ display: "block", maxWidth: "100%", height: "auto", marginBottom: "20px" }} />
-            <Text style={{ fontSize: "28px", lineHeight: "28px", color: C.asterisk, margin: "0 0 8px" }} aria-hidden="true">✳</Text>
             <Heading style={{ fontSize: "24px", lineHeight: "32px", fontWeight: 700, margin: "0 0 16px", color: C.ink }}>{title}</Heading>
             <Text style={paragraph}>Hello,</Text>
             <Text style={paragraph}>{message}</Text>

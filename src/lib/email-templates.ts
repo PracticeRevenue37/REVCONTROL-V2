@@ -74,7 +74,6 @@ export function layout(
 <tr><td style="height:3px;background:${C.orange};background-image:linear-gradient(90deg,${C.barEnd},${C.orange});font-size:1px;line-height:3px">&nbsp;</td></tr>
 <tr><td style="padding:28px">
   <img src="${esc(brand?.logo_data ?? EMAIL_LOGO_URL)}" alt="RevControl" width="160" height="20" style="display:block;max-width:100%;height:auto;margin-bottom:20px">
-  <p aria-hidden="true" style="font-size:28px;line-height:28px;color:${C.asterisk};margin:0 0 8px">✳</p>
   <h1 style="margin:0 0 16px;font-size:24px;line-height:32px;color:${C.ink}">${esc(title)}</h1>
   <p style="font-size:16px;line-height:1.6">Hello,</p>${body}<p style="font-size:16px;line-height:1.6;margin-top:24px">${copy.signoff ? `${esc(copy.signoff)}<br>` : ""}The RevControl team</p>${copy.lastLine ? `<p style="font-size:13px;line-height:1.6;color:${C.muted}">${esc(copy.lastLine)}</p>` : ""}</td></tr>
 </table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="background:${C.cream};padding:18px 12px;font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
