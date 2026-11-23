@@ -1,5 +1,9 @@
 # Requested code-only changes
 
+## Approved Trends read-path SQL — 23 November 14:31 UTC
+- [x] Applied0174 exact approved function/guards with tool-managed transaction; backup confirmed by Fiza, UNDO retained. Baseline b2294f9d475f8dcd2ca87dea4ad61814, uploadsOFF, ACL postgres/service_role only, Summit45metrics/0alerts.
+- [x] Exact POSTCHECK.sql passed read-only/rolled-back; independent hash aea14acb218812973cb984219245884f, EXECUTE ACL unchanged postgres/service_role only, Summit45metrics/0alerts unchanged; applied migration mirrored byte-identically. No publish or historical visibility bypass.
+
 ## Scrubber money, downloadable demo and read-only coder queue — 23 November 14:26 UTC
 - [x] Confirm real uploads OFF; format the existing scrubber estimate using the shared cents formatter, without calculation changes.
 - [x] Create and locally parse a ten-claim synthetic Summit TEST 837P download; no upload/golden changes. Separate notes explain missing modifier25/NCCI, diagnosis, duplicate and reference-dependent units; fictional payer/provider mapping blockers disclosed.
@@ -9,7 +13,7 @@
 ## Trends/Alerts and email symbol — 23 November 14:02 UTC
 - [x] Related-flow sweep read alternate displays/all email paths/scheduler/live DB functions. Fixed shared access gates hiding read errors. Found reports read→review→DELETE metrics defect; guarded PROPOSED.sql/UNDO.sql prepared only (baseline b2294f9d475f8dcd2ca87dea4ad61814), no application. Original owner HTTP error still unobserved, historical publication mismatch unresolved; jobs/records/permissions/settings unchanged.
 - [ ] Exact original owner failure and historical-month restoration blocked: no reachable live tab/owner session, old hosted commit discards error. Fresh read finds 11 metric months but only Oct linked/published monitoring run; do not bypass publication gate. Fiza must refresh after this commit and share new endpoint/code diagnostic.
-- [ ] SQL application waits on backup/go and isolated acceptance; source-supported read-only guard proposal with md5/postcheck/undo prepared, no permission/publish-gate changes proposed. Exact original owner error remains unobserved.
+- [x] Fiza approved14:31 with confirmed export;0174read-only guard applied, expected hash/unchangedACL/45metrics0alerts and rolled-back POSTCHECK verified. Original owner HTTP remains unobserved; historical visibility mismatch remains separately blocked.
 - [x] Remove emoji-prone decorative asterisk from both shared email renderers; all other email content/design unchanged.
 - [x] Safe code completed: endpoint/code diagnostics for Trends/Alerts/history/no-data, short/all-null history states, visible target axes. Synthetic owner/member desktop/mobile Trends/Alerts pass; final offline1381passed19skipped0failed, focused45pass, harnessbuildOK. Original broad browser test stops at unrelated coder enterprise assertion; no genuine owner acceptance. No data/math/SQL/publish changes. docs/reviews/2026-11-23-trends-alerts/RESULT.md.
 

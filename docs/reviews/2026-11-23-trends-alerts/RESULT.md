@@ -1,5 +1,15 @@
 # Trends/Alerts investigation — 23 November 2026
 
+## Approved application — 23 November 14:31 UTC
+- Fiza gave explicit go with today's confirmed manual export as backup and UNDO.sql as rollback. Fresh uploads.accept_real=false; baseline definition b2294f9d475f8dcd2ca87dea4ad61814.
+- Applied migration 0174_trends_monitoring_read_path_guard.sql. The approved proposal is unchanged except that outer BEGIN/COMMIT are supplied by the migration tool's managed transaction. Function bytes, timeouts and both guards are identical. Applied source mirror is byte-identical.
+- Ran POSTCHECK.sql verbatim through the privileged SQL tool: BEGIN READ ONLY, both monitoring_review_reason and run_hold_reason calls, assertions, ROLLBACK. Tool returned success with no exception.
+- Independent post-apply definition MD5: aea14acb218812973cb984219245884f. Owner postgres; ACL before/after exactly `{postgres=X/postgres,service_role=X/postgres}`. anon EXECUTE=false; authenticated EXECUTE=false; service_role EXECUTE=true. No grants/RLS changed.
+- Summit before/after:45 monthly_metrics rows,0 monitoring_alerts rows; uploads remain OFF. No monitoring jobs, report publication, email or audit calculation changes.
+- Genuine owner HTTP/screens and the separate historical-month publication mismatch remain outside this application check; this verifies the read-only function chain, not complete owner-visible history restoration.
+- Earlier "None applied" statements below describe the prior proposal-only investigation, not current application status.
+- Post-application full offline Vitest:1363passed,14skipped,0failed; preview buildOK. No rollback applied and nothing published.
+
 ## Confirmed changes (unpublished)
 - Both email shells remove only the decorative Unicode asterisk. No new image, copy, sender, settings or deliveries.
 - Trends preserves separate endpoint and fixed error code for monthly_metrics, audit_runs and reports failures; raw database messages are never shown or logged. Alerts/history/no-data reads use the same safe diagnostics.
