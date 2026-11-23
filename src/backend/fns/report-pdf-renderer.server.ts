@@ -6,6 +6,7 @@ import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { maskAcct, maskName } from "@/lib/phi-mask";
 import { reportWording } from "@/lib/report-wording";
 import { BOOKING_URL } from "@/lib/constants";
+import { reportPrintTitle } from "@/lib/report-display";
 
 /** Same-host direct drawing; never invokes a browser or external PDF service. */
 export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Array> {
@@ -108,6 +109,30 @@ export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Arra
       });
     };
     for (const block of logical.blocks) {
+      if (block.kind === "arBar") {
+        // Same five aging roles as report.css; never use the recovery-green role for aging.
+        const colors = [rgb(0.196, 0.404, 0.475), rgb(0.098, 0.471, 0.561), rgb(0.063, 0.333, 0.412), rgb(0.541, 0.353, 0), rgb(0.706, 0.255, 0.055)];
+        const items = block.items ?? [];
+        const total = items.reduce((sum, item) => sum + (item.value ?? 0), 0) || 1;
+        if (y < bottom + 120) next();
+        let x = 54;
+        items.forEach((item, i) => {
+          const segmentWidth = width * (item.value ?? 0) / total;
+          const color = colors[i % colors.length] ?? accent;
+          page.drawRectangle({ x, y: y - 22, width: segmentWidth, height: 22, color });
+          if (item.text && font.widthOfTextAtSize(item.text, 8) + 8 < segmentWidth)
+            page.drawText(item.text, { x: x + 4, y: y - 15, size: 8, font, color: rgb(1, 1, 1) });
+          x += segmentWidth;
+        });
+        y -= 40;
+        items.forEach((item, i) => {
+          page.drawRectangle({ x: 54, y: y - 1, width: 7, height: 7, color: colors[i % colors.length] ?? accent });
+          page.drawText(reportWording(item.label ?? ""), { x: 66, y, font, size: 9, color: ink });
+          y -= 15;
+        });
+        y -= 8;
+        continue;
+      }
       if (block.kind === "columns") {
         headers = block.cells ?? [];
         tableRow(headers, true);
@@ -171,6 +196,6 @@ export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Arra
       color: ink,
     });
   });
-  pdf.setTitle(`${report.practiceName} — ${report.reportTitle}`);
+  pdf.setTitle(reportPrintTitle(report.practiceName, report.reportDate));
   return pdf.save();
 }

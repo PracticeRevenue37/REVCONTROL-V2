@@ -11,6 +11,11 @@
   --rcm-info: #edf8fc;
   --rcm-flag: #fceee8;
   --rcm-flag-border: #f2cdbf;
+  --rcm-aging-1: #326779;
+  --rcm-aging-2: #19788f;
+  --rcm-aging-3: #105569;
+  --rcm-aging-4: #8a5a00;
+  --rcm-aging-5: #b4410e;
   color: var(--rcm-ink);
   background: #eaf6fc;
   font-family: "IBM Plex Sans", system-ui, sans-serif;
@@ -532,16 +537,15 @@
   display: grid;
   place-items: center;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--aging-color);
 }
-.rcm-aging-bar span:first-child {
-  background: #bcd4f4;
-}
-.rcm-aging-bar span:nth-child(2) {
-  background: var(--rcm-blue);
-}
-.rcm-aging-bar span:nth-child(3) {
-  background: var(--rcm-navy);
-}
+.rcm-aging-bar span:nth-child(1), .rcm-aging-legend span:nth-child(1) { --aging-color: var(--rcm-aging-1); }
+.rcm-aging-bar span:nth-child(2), .rcm-aging-legend span:nth-child(2) { --aging-color: var(--rcm-aging-2); }
+.rcm-aging-bar span:nth-child(3), .rcm-aging-legend span:nth-child(3) { --aging-color: var(--rcm-aging-3); }
+.rcm-aging-bar span:nth-child(4), .rcm-aging-legend span:nth-child(4) { --aging-color: var(--rcm-aging-4); }
+.rcm-aging-bar span:nth-child(5), .rcm-aging-legend span:nth-child(5) { --aging-color: var(--rcm-aging-5); }
 .rcm-aging-legend {
   display: flex;
   flex-wrap: wrap;
@@ -551,7 +555,7 @@
 }
 .rcm-aging-legend span:before {
   content: "■";
-  color: var(--rcm-blue);
+  color: var(--aging-color);
   margin-right: 5px;
 }
 .rcm-info-grid {
@@ -909,9 +913,6 @@
   }
   .rcm-aging-bar {
     font-size: 10px;
-  }
-  .rcm-aging-bar span:nth-child(2) {
-    font-size: 0;
   }
 }
 @media print {
@@ -1303,10 +1304,6 @@
   }
   .rcm-print-copy .rcm-stat strong {
     color: var(--rcm-rust);
-  }
-  .rcm-print-copy .rcm-aging-bar span:first-child {
-    background: var(--report-print-note-line);
-    color: var(--rcm-ink);
   }
   .rcm-print-copy .rcm-cta p {
     color: var(--report-print-header-text);

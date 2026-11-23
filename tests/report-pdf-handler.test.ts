@@ -21,7 +21,7 @@ beforeEach(() => {
       name === "feature_enabled"
         ? true
         : name === "report_pdf_bundle"
-          ? { report_id: ids.report_id, version: 7, report: { template: "rcm_ar_audit" } }
+          ? { report_id: ids.report_id, version: 7, report: { template: "rcm_ar_audit", practiceName: "Summit Dermatology Partners", reportDate: "2026-11-12" } }
           : null,
     error: null,
   }));
@@ -89,6 +89,7 @@ it("does not permit fallback for a missing dependency of the installed bundle", 
 it("logs exact report release before returning PDF bytes", async () => {
   const r = await getHandler()(req());
   expect(r.headers.get("Content-Type")).toBe("application/pdf");
+  expect(r.headers.get("Content-Disposition")).toContain("Summit%20Dermatology%20Partners%20-%20RevControl%20Audit%20-%202026-11-12.pdf");
   expect(m.rpc).toHaveBeenCalledWith(
     "log_event",
     expect.objectContaining({ p_entity: "reports", p_entity_id: ids.report_id }),

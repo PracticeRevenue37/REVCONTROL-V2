@@ -1,6 +1,7 @@
 import { reportHeadline } from "@/lib/headline";
 import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
+import { arSnapshot, pendingExclusionCount, reportPrintTitle, reportSummary } from "./report-display";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
  * Only numbers already present in the payload are shown; missing sections say "Not enough data to assess".
@@ -157,6 +158,8 @@ const RULES: Rule[] = [
 
 function guidelineRows(p: ReportPayload): string[][] {
   return RULES.map((r) => {
+    const pending = r.engine === "exclusion" ? pendingExclusionCount(p) : 0;
+    if (pending > 0) return [r.rule, r.source, `${pending} possible matches under review`, "Under review"];
     const fs = real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category)));
     if (!ran(p, r.engine)) {
       const msg = p.checks?.find((c) => c.engine === r.engine)?.message;
@@ -243,6 +246,7 @@ export function buildRcmReport(
   const clean = RULES.filter(
     (r) =>
       ran(p, r.engine) &&
+      !(r.engine === "exclusion" && pendingExclusionCount(p) > 0) &&
       !findings.some((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))),
   );
   if (!tier2)
@@ -323,16 +327,15 @@ export function buildRcmReport(
       "WHERE THE PROCESS BREAKS",
       "Gaps by team",
       gaps.length
-        ? gaps.map((g) => ({
+        ? [{ kind: "text" as const, value: "Owner totals include unrecoverable items; opportunity total excludes them" }, ...gaps.map((g) => ({
             kind: "team",
             value: g.label,
             detail: g.headline,
             extra: [
               g.evidence.join(" · ") +
-                (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : "") +
-                " Owner totals include unrecoverable items; opportunity total excludes them.",
+                (g.usd > 0 ? ` · Estimate ${money(g.usd)}` : ""),
             ],
-          }))
+          }))]
         : [na()],
     );
 
@@ -342,27 +345,15 @@ export function buildRcmReport(
     "Summary",
     "EXECUTIVE SUMMARY",
     "Executive summary",
-    nar?.source === "unavailable"
-      ? [{ kind: "text", value: "AI summary unavailable" }]
-      : nar?.paragraphs?.length
+    [
+      ...reportSummary(p).map((t): RcmBlock => ({ kind: "text", value: t })),
+      ...(!tier2 && nar?.next_steps?.length
         ? [
-            ...(nar.source === "template"
-              ? [{ kind: "text", value: "AI summary unavailable" } as RcmBlock]
-              : []),
-            ...nar.paragraphs.map((t): RcmBlock => ({ kind: "text", value: t })),
-            ...(!tier2 && nar.next_steps?.length
-              ? [
-                  { kind: "heading", value: "Next steps" } as RcmBlock,
-                  ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t })),
-                ]
-              : []),
+            { kind: "heading", value: "Next steps" } as RcmBlock,
+            ...nar.next_steps.map((t): RcmBlock => ({ kind: "bullet", value: t })),
           ]
-        : [
-            {
-              kind: "text",
-              value: `This audit identified **${headline}** in ${p.headline?.label?.toLowerCase() || "revenue opportunity"}${findings.length ? ` across ${findings.length} findings` : ""} for ${period}.`,
-            },
-          ],
+        : []),
+    ],
   );
 
   // 7. A/R snapshot (Tier 1) or provider scorecards (Tier 2)
@@ -408,13 +399,7 @@ export function buildRcmReport(
   } else {
     const rc = p.revenue_cycle;
     const total = rc?.total_ar ?? null;
-    const byPayer = new Map<string, { bal: number; old: number }>();
-    for (const r of rc?.ar_by_payer ?? []) {
-      const e = byPayer.get(r.payer) ?? { bal: 0, old: 0 };
-      e.bal += Number(r.balance);
-      if (/120|over/i.test(r.bucket)) e.old += Number(r.balance);
-      byPayer.set(r.payer, e);
-    }
+    const { buckets, payers: byPayer } = arSnapshot(p);
     add(
       "A/R snapshot",
       "A/R SNAPSHOT",
@@ -441,8 +426,7 @@ export function buildRcmReport(
             },
             {
               kind: "arBar",
-              items: (rc.ar_buckets ?? [])
-                .filter((b) => Number(b.balance) > 0)
+              items: buckets
                 .map((b) => {
                   const v = Math.round((Number(b.balance) / total) * 1000) / 10;
                   return { label: `${b.bucket}: ${money(b.balance)}`, text: `${v}%`, value: v };
@@ -729,7 +713,7 @@ export function buildRcmReport(
     footer: "Confidential · ucontrolbilling.com",
     reportTitle: tier2 ? "Documentation audit report" : "Revenue Cycle & A/R Audit",
     banner: "",
-    pdfName: `${short}_${tier2 ? "Documentation" : "Revenue_Cycle"}_Audit_UControl_Billing.pdf`,
+    pdfName: `${reportPrintTitle(p.meta.practice, reportDate)}.pdf`,
     pages: pages.map((pg, i) => ({ number: i + 1, ...pg })),
   };
 }

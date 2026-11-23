@@ -42,7 +42,12 @@ export async function downloadServerReport(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "REVCONTROL-report.pdf";
+  const encodedName = response.headers.get("Content-Disposition")?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  let filename = "RevControl Audit.pdf";
+  try {
+    if (encodedName) filename = decodeURIComponent(encodedName).replace(/[\\/\r\n]/g, "-");
+  } catch { /* Older servers may not supply a valid filename. */ }
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();

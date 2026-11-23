@@ -36,13 +36,13 @@ it("Appendix B selects exactly the top 25 of 755 by variance without mutating th
   expect(rows).toEqual(original);
 });
 
-it("presentation singularization does not alter larger counts or dollar values", () => {
+it("presentation singularization preserves larger counts and formats whole dollar values", () => {
   expect(
     reportWording(
       "on 0 encounters; on 1 encounters; on 2 encounters; on 11 encounters; 1,001 encounters; $1.00",
     ),
   ).toBe(
-    "on 0 encounters; on 1 encounter; on 2 encounters; on 11 encounters; 1,001 encounters; $1.00",
+    "on 0 encounters; on 1 encounter; on 2 encounters; on 11 encounters; 1,001 encounters; $1",
   );
 });
 

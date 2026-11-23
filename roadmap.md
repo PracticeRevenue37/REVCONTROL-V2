@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Report PDF display fixes — 23 November 11:13 UTC
+- [x] Uploads OFF; preserve engines, records, permissions and hold. Display-only summary fallback, five-bucket bar/legend, exact 120+ payer projection, pending exclusion verdict, one owner note, money formatting, print title and web branding.
+- [x] Read-only source reconciliation: Organizations takes completed Nov6 Tier1 $22,357.90; held Nov12 run/report stores $22,210.20, display sums rounded areas to $22,211. No release/republish while exclusion hold remains.
+- [x] Current open appeal estimate $1,645.18 vs Nov12 $1,923.77: five deadlines expired since report, separate expired cohort rounds $278.60 vs difference $278.59 because aggregates round independently. No engine calls or record updates.
+- [x] Same-host synthetic PDF generated; all16pages rendered/inspected, summary/owner note/money text verified. Synthetic browser aging checks390/1024/1173x859/1440: five distinct matching colours/full width/title correct. No genuine signed-in download acceptance claimed.
+- [x] Full offline suite1328passed/14skipped/0failed on recheck with15s test timeout (first run unrelated email import timed out at5s; isolated rerun passes); preview buildOK. Commit unpublished; no SQL/secrets/AIcalls.
+
 ## Organizations test filter — 23 November 11:07 UTC
 - [x] Read-only uploads OFF; five organizations: three non-internal tests, Internal team and Removed users (no access) internal non-client containers. admin_org_list explicitly excludes is_internal; no data changes needed or authorized.
 - [x] Reuse shared visibleOrganizations predicate for summary, Table rows and pipeline input so counts/cards follow checkbox; added exact three-practice regressions.

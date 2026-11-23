@@ -1,7 +1,7 @@
 import { headlineTotal } from "@/lib/headline";
 import type { ReportPayload } from "@/types";
 import { Logo } from "@/components/layout/Logo";
-import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/constants";
+import { BRAND_TAGLINE } from "@/lib/constants";
 import { date, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
 import { documentationCover, reportCoverStats } from "@/lib/documentation-report";
@@ -68,7 +68,6 @@ export function Cover({ p }: { p: ReportPayload }) {
           <Logo size="xl" />
 
           <div className="leading-tight">
-            <div className="font-semibold">{BRAND_NAME}</div>
             <div className="audit-cover-muted text-xs">{BRAND_TAGLINE}</div>
           </div>
         </div>

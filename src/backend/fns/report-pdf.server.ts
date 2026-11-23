@@ -2,6 +2,7 @@ import { z } from "zod";
 import { authenticatedSecurity } from "./_shared/security.server";
 import { renderReportPdf } from "./report-pdf-renderer.server";
 import type { RcmAuditReport } from "@/data/demoHearingReport";
+import { reportPrintTitle } from "@/lib/report-display";
 
 const input = z
   .object({
@@ -75,7 +76,7 @@ export function getHandler() {
       return new Response(Uint8Array.from(bytes), {
         headers: {
           "Content-Type": "application/pdf",
-          "Content-Disposition": 'attachment; filename="REVCONTROL-report.pdf"',
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(reportPrintTitle(value.report.practiceName, value.report.reportDate) + ".pdf")}`,
           "Cache-Control": "no-store",
         },
       });

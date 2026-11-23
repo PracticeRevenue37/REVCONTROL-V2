@@ -4052,8 +4052,8 @@ html[data-density="compact"] {
   .rcm-report .rcm-score-box b {
     color: var(--control-on-icon);
   }
-  .rcm-report .rcm-aging-bar > span:first-child {
-    color: var(--control-dark-icon);
+  .rcm-report .rcm-aging-bar > span {
+    color: var(--control-on-icon);
   }
   html.dark .rcm-report :is(.rcm-table th, .rcm-score-box, .rcm-number, .rcm-cta) {
     background: var(--control-dark-icon);
@@ -4095,9 +4095,6 @@ html[data-density="compact"] {
     color: var(--control-bg);
   }
   html.dark .rcm-report .rcm-aging-bar > span {
-    color: var(--control-dark-icon);
-  }
-  html.dark .rcm-report .rcm-aging-bar > span:nth-child(4) {
     color: var(--control-on-icon);
   }
 }

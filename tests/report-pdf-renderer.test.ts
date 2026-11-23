@@ -38,6 +38,7 @@ it("renders Unicode and recorded figures without mutating source", async () => {
   const pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(1);
   expect(report).toEqual(original);
+  expect(pdf.getTitle()).toBe("Synthetic Practice - RevControl Audit - 2026-11-13");
   const extracted = await extractText(bytes, { mergePages: true });
   expect(extracted.text).toContain("$861.02");
   expect(extracted.text).toContain("§");

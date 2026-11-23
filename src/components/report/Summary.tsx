@@ -8,6 +8,8 @@ import type { Finding } from "@/types";
 import { Cover } from "./Cover";
 import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
+import { reportSummary } from "@/lib/report-display";
+import { reportWording } from "@/lib/report-wording";
 
 /** Executive summary = page 1 of the PDF (PRD 11.1). */
 export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
@@ -27,12 +29,11 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         </div>
       )}
 
-      {p.narrative && (
+      {(
         <Section title="The bottom line">
           <div className="space-y-3 text-slate-700">
-            {p.narrative.source !== "claude" && <p>AI summary unavailable</p>}
-            {p.narrative.paragraphs.map((t, i) => (
-              <p key={i}>{t}</p>
+            {reportSummary(p).map((t, i) => (
+              <p key={i}>{reportWording(t)}</p>
             ))}
           </div>
         </Section>

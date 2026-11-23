@@ -6,6 +6,7 @@ import { buildRcmReport, type AppealRow } from "@/lib/report-to-rcm";
 import { RcmReport } from "./Report";
 import { ensureStepUp } from "@/lib/security-client";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
+import { reportPrintTitle } from "@/lib/report-display";
 
 /** Builds the sample-report design from an engine payload, mounts it print-only and opens the print dialog. */
 export function useRcmPdf(runId: string | undefined, payload: ReportPayload | null) {
@@ -14,12 +15,17 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
   const [brand, setBrand] = useState<PartnerBrand | null>(null);
   useEffect(() => {
     if (!copy) return;
+    const previous = document.title;
     const done = () => setCopy(null);
     window.addEventListener("afterprint", done);
-    const t = window.setTimeout(() => window.print(), 300);
+    const t = window.setTimeout(() => {
+      document.title = reportPrintTitle(copy.report.practiceName, copy.report.reportDate);
+      window.print();
+    }, 300);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("afterprint", done);
+      document.title = previous;
     };
   }, [copy]);
   const download = useCallback(async () => {

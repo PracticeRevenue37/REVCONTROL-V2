@@ -9,6 +9,7 @@ import "./report.css";
 import { ensureStepUp } from "@/lib/security-client";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 import { reportWording } from "@/lib/report-wording";
+import { reportPrintTitle } from "@/lib/report-display";
 
 function Rich({ text = "" }: { text?: string }) {
   return (
@@ -242,7 +243,7 @@ function Block({ b, onBook }: { b: RcmBlock; onBook?: () => void }) {
       <div className="rcm-aging">
         <div className="rcm-aging-bar">
           {b.items?.map((item, i) => (
-            <span key={i} style={{ width: `${item.value}%` }}>
+            <span key={i} style={{ flexGrow: item.value ?? 0, flexBasis: 0 }} title={item.label}>
               {item.text}
             </span>
           ))}
@@ -479,6 +480,7 @@ export function RcmReport({
   const print = async () => {
     try {
       if (!sample) await ensureStepUp();
+      document.title = reportPrintTitle(report.practiceName, report.reportDate);
       window.print();
     } catch {
       setSecurityError("Identity verification is required to export this report.");
@@ -503,7 +505,7 @@ export function RcmReport({
   );
   useEffect(() => {
     const previous = document.title;
-    document.title = `${report.practiceName} — ${report.reportTitle} · REVCONTROL`;
+    document.title = reportPrintTitle(report.practiceName, report.reportDate);
     return () => {
       document.title = previous;
     };
