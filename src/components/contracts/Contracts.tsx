@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/hooks";
 import { invoke, rpc, errorText } from "@/lib/api";
+import { usdCents } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { downloadCsv } from "@/lib/csv";
 import type { Contract, ContractDashboard, ContractInput, HealthRow } from "@/lib/contracts/schema";
@@ -59,7 +60,7 @@ export function Contracts({ orgId }: { orgId: string }) {
             <div className="grid gap-4 md:grid-cols-3">
               <Stat
                 label="Contractual variance"
-                value={`$${Number(data.total_variance).toFixed(2)}`}
+                value={usdCents(data.total_variance)}
                 hint="Expected allowance minus allowed · audit period"
               />
               <Stat
@@ -168,48 +169,59 @@ export function Contracts({ orgId }: { orgId: string }) {
                   </Alert>
                 )}
                 <div className="space-y-3">
-                  {data.by_month
-                    .filter((m) => m.lines > 0)
-                    .map((m) => (
-                      <div
-                        className="flex flex-wrap justify-between gap-2 border-b border-border py-3"
-                        key={`${m.month}:${m.payer}:${m.cpt}`}
-                      >
-                        <span>
-                          {m.month} · {m.payer} · {m.cpt} · {m.lines} lines
-                        </span>
-                        <strong>${Number(m.variance).toFixed(2)}</strong>
-                      </div>
-                    ))}
+                  {data.by_month.some((m) => m.lines > 0) ? (
+                    data.by_month
+                      .filter((m) => m.lines > 0)
+                      .map((m) => (
+                        <div
+                          className="flex flex-wrap justify-between gap-2 border-b border-border py-3"
+                          key={`${m.month}:${m.payer}:${m.cpt}`}
+                        >
+                          <span>
+                            {m.month} · {m.payer} · {m.cpt} · {m.lines} lines
+                          </span>
+                          <strong>{usdCents(m.variance)}</strong>
+                        </div>
+                      ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No monthly contractual variance rows for the available audit.
+                    </p>
+                  )}
                 </div>
                 <h2 className="font-semibold">Lines to review for appeal</h2>
-                {data.lines
-                  .filter((l) => l.flagged)
-                  .map((l, i) => (
-                    <article className="rounded-lg border border-border bg-card p-4" key={i}>
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <strong>
-                          {l.claim_ref} · {l.payer} · {l.cpt}
-                        </strong>
-                        <strong>${Number(l.variance).toFixed(2)} variance</strong>
-                      </div>
-                      <p className="text-sm">
-                        {l.dos} · Expected ${Number(l.expected).toFixed(2)} · Allowed $
-                        {Number(l.allowed).toFixed(2)}
-                      </p>
-                      <details className="mt-2 text-sm">
-                        <summary>Expected allowance because…</summary>
-                        {l.trace.steps.map((s, j) => (
-                          <p key={j}>
-                            {s.step}
-                            {s.amount !== undefined ? ` $${Number(s.amount).toFixed(2)}` : ""}
-                            {s.factor !== undefined ? ` × ${s.factor}` : ""}
-                            {s.rank !== undefined ? ` · rank ${s.rank}` : ""}
-                          </p>
-                        ))}
-                      </details>
-                    </article>
-                  ))}
+                {data.lines.some((l) => l.flagged) ? (
+                  data.lines
+                    .filter((l) => l.flagged)
+                    .map((l, i) => (
+                      <article className="rounded-lg border border-border bg-card p-4" key={i}>
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <strong>
+                            {l.claim_ref} · {l.payer} · {l.cpt}
+                          </strong>
+                          <strong>{usdCents(l.variance)} variance</strong>
+                        </div>
+                        <p className="text-sm">
+                          {l.dos} · Expected {usdCents(l.expected)} · Allowed {usdCents(l.allowed)}
+                        </p>
+                        <details className="mt-2 text-sm">
+                          <summary>Expected allowance because…</summary>
+                          {l.trace.steps.map((s, j) => (
+                            <p key={j}>
+                              {s.step}
+                              {s.amount !== undefined ? ` ${usdCents(s.amount)}` : ""}
+                              {s.factor !== undefined ? ` × ${s.factor}` : ""}
+                              {s.rank !== undefined ? ` · rank ${s.rank}` : ""}
+                            </p>
+                          ))}
+                        </details>
+                      </article>
+                    ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No flagged contractual variance lines to review for appeal.
+                  </p>
+                )}
               </>
             )}
             {tab === "health" && (
@@ -220,7 +232,7 @@ export function Contracts({ orgId }: { orgId: string }) {
                     .filter((m) => m.lines > 0)
                     .map((m, i) => (
                       <p key={i}>
-                        {m.payer} · {m.cpt} · ${Number(m.variance).toFixed(2)} below contract
+                        {m.payer} · {m.cpt} · {usdCents(m.variance)} below contract
                       </p>
                     ))
                 ) : (
@@ -260,6 +272,11 @@ export function Contracts({ orgId }: { orgId: string }) {
                   <Loadable state={health}>
                     {(rows) => (
                       <div className="space-y-2">
+                        {rows.length === 0 && (
+                          <p className="text-sm text-muted-foreground">
+                            No active contract rates available to compare against Medicare yet.
+                          </p>
+                        )}
                         {rows.slice(0, 300).map((r, i) => (
                           <div
                             key={i}

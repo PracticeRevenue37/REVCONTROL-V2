@@ -152,9 +152,11 @@ export function SupportDesk({ staff }: { staff: boolean }) {
               {(rows) =>
                 rows.length === 0 ? (
                   <p className="text-sm text-ink-muted">
-                    {staff
-                      ? "No requests yet. When a practice asks a question from its Help & support page, it appears here."
-                      : "No questions yet. Use the form above to ask our team."}
+                    {all.length > 0 && filter !== "all"
+                      ? "No requests match this filter."
+                      : staff
+                        ? "No requests yet. When a practice asks a question from its Help & support page, it appears here."
+                        : "No questions yet. Use the form above to ask our team."}
                   </p>
                 ) : (
                   <ul className="space-y-2">

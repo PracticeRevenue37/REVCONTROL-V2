@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { errorText } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { ensureStepUp } from "@/lib/security-client";
 import { Alert, Button, Card, Loadable, Modal, PageHeader } from "@/components/ui";
@@ -45,16 +46,16 @@ export default function ProviderDuplicates() {
         "admin_merge_providers" as never,
         { p_keep: m.keep.provider_id, p_remove: m.remove.provider_id } as never,
       );
-      if (error) throw new Error(error.message);
+      if (error) throw error;
       toast.success(
         `Merged “${m.remove.full_name}” into “${m.keep.full_name}” (${(data as unknown as { moved: number })?.moved ?? 0} records moved).`,
       );
       list.reload(true);
     } catch (e) {
       toast.error(
-        e instanceof Error && e.message !== "Verification cancelled."
-          ? e.message
-          : "Merge cancelled.",
+        e instanceof Error && e.message === "Verification cancelled."
+          ? "Merge cancelled."
+          : errorText(e),
       );
     } finally {
       setBusy(false);

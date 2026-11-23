@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { errorText } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { ensureStepUp } from "@/lib/security-client";
 import { Alert, Button, Card, Input, Loadable, Modal, PageHeader } from "@/components/ui";
@@ -50,13 +51,13 @@ export default function RepeatAudits() {
         "admin_decide_repeat_audit" as never,
         { p_review: pick.r.id, p_approve: pick.approve, p_reason: reason } as never,
       );
-      if (error) throw new Error(error.message);
+      if (error) throw error;
       toast.success(pick.approve ? "Audit released." : "Audit rejected; the practice was emailed.");
       setPick(null);
       setReason("");
       list.reload(true);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save.");
+      toast.error(errorText(e));
     }
   };
   return (

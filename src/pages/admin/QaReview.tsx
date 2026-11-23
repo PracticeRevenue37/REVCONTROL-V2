@@ -268,6 +268,7 @@ export default function QaReview() {
             <div className="max-h-[75vh] space-y-4 overflow-y-auto">
               <div className="rounded-md border border-border bg-card p-4 text-sm">
                 <div className="mb-2 font-medium">Billed vs AI-supported</div>
+                <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="text-left text-xs text-slate-500">
@@ -301,6 +302,7 @@ export default function QaReview() {
                     })}
                   </tbody>
                 </table>
+                </div>
                 <div className="mt-2 text-xs text-slate-500">
                   {d.ai
                     ? `${d.ai.model} · prompt v${d.ai.prompt_version ?? "?"} · ${d.ai.valid ? "valid JSON" : "AI failed: " + (d.ai.result?.error ?? "")}`

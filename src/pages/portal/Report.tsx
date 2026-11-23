@@ -146,9 +146,14 @@ export default function Report() {
           if (engPayload) await pdf.download();
           else {
             const saved = report.payload as RcmAuditReport;
+            const prevTitle = document.title;
             if (typeof saved.practiceName === "string" && typeof saved.reportDate === "string")
               document.title = reportPrintTitle(saved.practiceName, saved.reportDate);
-            window.print();
+            try {
+              window.print();
+            } finally {
+              document.title = prevTitle;
+            }
           }
         },
         engPayload

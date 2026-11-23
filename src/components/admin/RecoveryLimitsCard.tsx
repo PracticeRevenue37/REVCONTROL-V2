@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
+import { usd } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { ensureStepUp } from "@/lib/security-client";
 import { Button, Input } from "@/components/ui";
@@ -8,14 +9,15 @@ import { Button, Input } from "@/components/ui";
 /** Admin-only: recovery minimum line, monthly work cap and display-only fee % (authenticator code + reason, logged). */
 export function RecoveryLimitsCard({ orgId }: { orgId: string }) {
   const cur = useAsync(
-    async () =>
-      (
-        await supabase
-          .from("recovery_limits")
-          .select("min_line_usd,max_lines_month,fee_pct,reason")
-          .eq("org_id", orgId)
-          .maybeSingle()
-      ).data,
+    async () => {
+      const { data, error } = await supabase
+        .from("recovery_limits")
+        .select("min_line_usd,max_lines_month,fee_pct,reason")
+        .eq("org_id", orgId)
+        .maybeSingle();
+      if (error) throw new Error(errorText(error));
+      return data;
+    },
     [orgId],
   );
   const [f, setF] = useState({ min: "", cap: "", fee: "", reason: "" });
@@ -42,12 +44,21 @@ export function RecoveryLimitsCard({ orgId }: { orgId: string }) {
   return (
     <div className="mt-3 space-y-2 text-sm">
       <p className="font-medium">Recovery limits</p>
-      <p className="text-slate-600">
-        Minimum line ${c?.min_line_usd ?? 25}
-        {c?.min_line_usd == null ? " (default)" : ""} · Monthly limit {c?.max_lines_month ?? "none"}{" "}
-        · Fee {c?.fee_pct == null ? "not set" : `${c.fee_pct}% (display only)`}
-      </p>
-      <div className="grid grid-cols-3 gap-2">
+      {cur.loading ? (
+        <p className="text-slate-600">Loading recovery limits…</p>
+      ) : cur.error ? (
+        <p className="text-rose-700" role="alert">
+          Could not load recovery limits.
+        </p>
+      ) : (
+        <p className="text-slate-600">
+          Minimum line {usd(c?.min_line_usd ?? 25)}
+          {c?.min_line_usd == null ? " (default)" : ""} · Monthly limit{" "}
+          {c?.max_lines_month ?? "none"} · Fee{" "}
+          {c?.fee_pct == null ? "not set" : `${c.fee_pct}% (display only)`}
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Input
           aria-label="Minimum line ($)"
           placeholder="Min line $ (25)"

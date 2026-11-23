@@ -256,8 +256,11 @@ export default function ProductOperations() {
           {message && <Alert>{message}</Alert>}
           <Loadable state={incidents}>
             {(rows) => (
-              <ul className="space-y-4">
-                {rows.map((i) => (
+              rows.length === 0 ? (
+                <p className="text-sm text-ink-muted">No status incidents recorded.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {rows.map((i) => (
                   <li key={i.id} className="border-b border-line pb-4">
                     <strong>
                       {i.component} · {i.status}
@@ -271,6 +274,7 @@ export default function ProductOperations() {
                   </li>
                 ))}
               </ul>
+              )
             )}
           </Loadable>
         </div>

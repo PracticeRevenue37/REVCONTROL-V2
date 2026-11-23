@@ -19,23 +19,29 @@ const PLANS: Plan[] = ["free", "essentials", "complete"];
 export default function PlanSettings() {
   const [s, setS] = useState<Setting[]>([]);
   const [f, setF] = useState<Feature[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     (async () => {
-      setS(
-        ((await supabase.from("plan_settings").select("plan,price_label,limits")).data ??
-          []) as Setting[],
-      );
-      setF(
-        ((
-          await supabase
-            .from("plan_features")
-            .select("feature_key,label,in_essentials,in_complete")
-            .order("label")
-        ).data ?? []) as Feature[],
-      );
+      setLoading(true);
+      setLoadError(null);
+      const [sr, fr] = await Promise.all([
+        supabase.from("plan_settings").select("plan,price_label,limits"),
+        supabase
+          .from("plan_features")
+          .select("feature_key,label,in_essentials,in_complete")
+          .order("label"),
+      ]);
+      if (sr.error || fr.error) {
+        setLoadError("Could not load plan settings. Please refresh and try again.");
+      } else {
+        setS((sr.data ?? []) as Setting[]);
+        setF((fr.data ?? []) as Feature[]);
+      }
+      setLoading(false);
     })();
   }, []);
   const row = (p: Plan) => s.find((x) => x.plan === p);
@@ -61,7 +67,13 @@ export default function PlanSettings() {
         title="Plans & limits"
         subtitle="Prices show on the public pricing page. Blank limit = unlimited. Stripe is off; set each practice's plan on its admin page."
       />
+      {loadError && <Alert kind="error">{loadError}</Alert>}
       <Card title="Prices and limits">
+        {loading ? (
+          <p className="text-sm text-slate-600">Loading plans and limits…</p>
+        ) : s.length === 0 ? (
+          <p className="text-sm text-slate-600">No plan settings found.</p>
+        ) : null}
         <div className="grid gap-6 md:grid-cols-3">
           {PLANS.map((p) => {
             const r = row(p);

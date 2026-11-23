@@ -155,7 +155,7 @@ export default function Orgs() {
                             <TestBadge show={r.is_test} />
                           </div>
                           <div className="text-xs text-slate-500">
-                            {r.specialty} · {r.provider_count ?? "?"} providers
+                            {r.specialty ?? "-"} · {r.provider_count ?? "?"} providers
                           </div>
                         </>
                       ),
@@ -166,7 +166,9 @@ export default function Orgs() {
                       render: (r) => (
                         <>
                           <Badge tone="brand">
-                            {LEAD_STATUS_LABEL[r.lead_status ?? ""] ?? r.lead_status}
+                            {LEAD_STATUS_LABEL[r.lead_status ?? "signed_up"] ??
+                              r.lead_status ??
+                              "Signed up"}
                           </Badge>
                           {r.is_client && (
                             <span className="ml-1">
@@ -181,7 +183,7 @@ export default function Orgs() {
                       header: "Headline $",
                       className: "text-right",
                       render: (r) =>
-                        r.headline_usd ? (
+                        r.headline_usd != null ? (
                           <strong className="text-emerald-700">{usd(r.headline_usd)}</strong>
                         ) : (
                           "-"
@@ -299,7 +301,7 @@ function Pipeline({
                           <Stethoscope size={13} aria-hidden />
                           {r.specialty ?? "-"} · {r.provider_count ?? "?"} providers
                         </span>
-                        {r.headline_usd ? (
+                        {r.headline_usd != null ? (
                           <span className="pipe-amount">{usd(r.headline_usd)}</span>
                         ) : null}
                         {stale && (

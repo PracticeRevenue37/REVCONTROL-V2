@@ -331,7 +331,7 @@ export default function Dashboard() {
                     />
                     <YAxis
                       tick={{ fontSize: 10, fill: "var(--workspace-muted)" }}
-                      tickFormatter={(v) => `${v / 1000}k`}
+                      tickFormatter={(v) => (Number(v) === 0 ? "$0" : `$${Number(v) / 1000}k`)}
                       axisLine={false}
                       tickLine={false}
                     />

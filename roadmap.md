@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Full end-to-end system test — 23 November 14:42 UTC
+- [x] Verified real uploads OFF, Summit TEST untouched, all public tables have RLS, audit_log hash chain intact (2,975 rows / 0 broken links), and zero forbidden admin actions clicked.
+- [x] Ran full offline suites (Vitest, Bun, Python), 108 public Playwright checks (390/1024/1440 light/dark), 354 signed-in synthetic multi-role Playwright checks (practice_owner, practice_member, coder, admin), 24 cross-role URL-blocking checks, live revcontrolai.com login check, and 3 direct Anthropic Audit Guide questions.
+- [x] Generated and parser-verified synthetic QA tester 837P, 835, and A/R aging files (saved to Files for upload testing; QA tester has 0 assigned practice users in live DB, and minted preview sessions cannot satisfy app session checks).
+- [x] Fixed clear display/text/layout bugs only (Contracts comma formatting + empty states, RecoveryLimitsCard/UploadLimitsCard currency/loading/390px layout, Orgs $0/status/specialty fallbacks, PlanSettings loading/error, ProductOperations empty state, SupportDesk filtered empty wording, QaReview horizontal scroll wrapper, Dashboard chart $ axis, Report print title restoration, ProviderDuplicates/RepeatAudits sanitized error text). No SQL, RLS, audit math, keys, settings, or feature flags changed; nothing published.
+- [ ] Real signed-in end-to-end click-through (live Turnstile login, 2FA, QA tester practice owner upload/audit/publish/PDF, real email inbox verification) awaits Fiza's manual checklist.
+
 ## Approved Trends read-path SQL — 23 November 14:31 UTC
 - [x] Applied0174 exact approved function/guards with tool-managed transaction; backup confirmed by Fiza, UNDO retained. Baseline b2294f9d475f8dcd2ca87dea4ad61814, uploadsOFF, ACL postgres/service_role only, Summit45metrics/0alerts.
 - [x] Exact POSTCHECK.sql passed read-only/rolled-back; independent hash aea14acb218812973cb984219245884f, EXECUTE ACL unchanged postgres/service_role only, Summit45metrics/0alerts unchanged; applied migration mirrored byte-identically. No publish or historical visibility bypass.

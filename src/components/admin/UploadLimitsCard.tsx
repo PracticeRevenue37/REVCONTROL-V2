@@ -49,14 +49,20 @@ export function UploadLimitsCard({ orgId }: { orgId: string }) {
   return (
     <div className="mt-3 space-y-2 text-sm">
       <p className="font-medium">Upload limits</p>
-      {l && (
+      {cur.loading ? (
+        <p className="text-slate-600">Loading upload limits…</p>
+      ) : cur.error ? (
+        <p className="text-rose-700" role="alert">
+          Could not load upload limits.
+        </p>
+      ) : l ? (
         <p className="text-slate-600">
           Per upload: {l.max_batch_files} files, {Math.round(l.max_batch_bytes / 1048576)} MB · Per
           day: {l.max_daily_files} files ({l.used_today} used in the last 24 hours)
           {cur.data?.o ? ` · custom: ${cur.data.o.reason}` : " · default"}
         </p>
-      )}
-      <div className="grid grid-cols-3 gap-2">
+      ) : null}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Input
           aria-label="Files per upload"
           placeholder="Files/upload"
