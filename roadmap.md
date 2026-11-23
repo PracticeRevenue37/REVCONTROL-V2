@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Scoped contract/Turnstile flow sweep — 23 November
+- [x] Read both contract routes/pages, shared editor, staff/practice navigation, coder parent guard, service entry/registry/guard/handler, live save/activate/scope/benchmark/locality definitions and contract RLS/effective grants. Saving is owner/admin-only; direct table writes have no authenticated write policy. No additional contract_save callers or contract-table writer functions found. Scheduler service list contains no contract service.
+- [x] Read login/password/sign-in-link/SSO, signup/free-audit, reset and invite CAPTCHA consumers, shared widget/loader/key/config/verifier, auth-security/signup-check and admin integration diagnostic code. All challenge-bearing screens share the widget, so domain authorization failures affect them together; actual deployed preview keys remain unverified.
+- [x] Broader existing regressions: 108 passed, zero failed. No live writes, browser role acceptance, full suite or settings changes during sweep.
+- [ ] Separate follow-up only: live contract_activate still permits assigned coders; shared editor management and inner staff contract page still include coder despite enclosing route/service guards refusing it. Exact contract_save-only authorization did not authorize activation/RLS changes; awaiting scope choice for a guarded proposal.
+- [ ] Turnstile allowlist still blocked by declined Cloudflare connection; need Hostname Management list with keys hidden. Generic widget recovery text does not specifically explain 110200; read-only scope preserved.
+
 ## Contract guard and read-only Turnstile check — 23 November 10:19 UTC
 - [x] Manual export completion evidenced by supplied email screenshot; automatic-backup timestamp was not supplied. Uploads OFF and baseline verified before applying approved SQL verbatim as 0172; independent postcheck matches 3b7730b30b8d697d242fd49a1f1a4d60.
 - [x] Read-only Turnstile logs: fourteen 110200 failures for revcontrolai.com at 09:45:12–09:45:58 UTC. Production configuration responds on live and both custom domains; external preview configuration returns 401. Nineteen targeted regressions passed.
