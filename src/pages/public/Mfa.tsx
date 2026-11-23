@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "@/lib/router-compat";
+import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
 import { isInternal, useAuth, type Role } from "@/lib/auth";
 import { qrSrc } from "@/lib/mfa-policy";
@@ -18,7 +18,17 @@ type Setup = { id: string; qr: string; secret: string };
 /** Sign-in code screen. Staff without an authenticator set it up here (PRD 13.2). */
 export default function Mfa() {
   const nav = useNavigate();
+  const [q] = useSearchParams();
   const { ctx, refresh, signOut } = useAuth();
+  const rawNext = q.get("next");
+  const safeNext =
+    rawNext?.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.includes("\\") &&
+    !rawNext.startsWith("/login") &&
+    !rawNext.startsWith("/mfa")
+      ? rawNext
+      : null;
   const [factorId, setFactorId] = useState<string | null>(null);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState("");
@@ -45,7 +55,7 @@ export default function Mfa() {
       const role = (c as { role?: Role } | null)?.role;
       // Practice users turn two-step on from Settings; only staff set it up at sign-in.
       if (!isInternal(role)) {
-        nav("/app", { replace: true });
+        nav(safeNext?.startsWith("/app") ? safeNext : "/app", { replace: true });
         return;
       }
       const all = data?.all ?? [];
@@ -72,7 +82,7 @@ export default function Mfa() {
     })();
   }, [nav, round]);
 
-  const home = isInternal(ctx?.role) ? "/admin" : "/app";
+  const home = safeNext ?? (isInternal(ctx?.role) ? "/admin" : "/app");
   useEffect(() => {
     if (ctx?.aal === "aal2" && !codes) nav(home, { replace: true });
   }, [ctx?.aal, nav, home, codes]);

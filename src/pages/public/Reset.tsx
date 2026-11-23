@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { errorText } from "@/lib/api";
 import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, validNewPassword } from "@/lib/security-policy";
@@ -64,6 +65,7 @@ export function Reset() {
 /** Landing page of the reset / invite email link: set a new password. */
 export function ResetPassword() {
   const nav = useNavigate();
+  const { signOut } = useAuth();
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,39 +91,38 @@ export function ResetPassword() {
     setErr(null);
     if (!validNewPassword(pw)) return setErr("Use between 12 and 128 characters.");
     setBusy(true);
-    // Accounts with two-step sign-in must enter their 6-digit code before the password can change.
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      if (!needCode) {
-        setBusy(false);
-        setNeedCode(true);
-        return setErr(null);
+    try {
+      // Accounts with two-step sign-in must enter their 6-digit code before the password can change.
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        if (!needCode) {
+          setNeedCode(true);
+          return setErr(null);
+        }
+        if (!/^\d{6}$/.test(code.trim())) {
+          return setErr("Enter the 6-digit code from your authenticator app.");
+        }
+        const { data: f } = await supabase.auth.mfa.listFactors();
+        const factor = f?.totp?.find((x) => x.status === "verified");
+        if (!factor) {
+          return setErr("No authenticator found on this account.");
+        }
+        const v = await supabase.auth.mfa.challengeAndVerify({
+          factorId: factor.id,
+          code: code.trim(),
+        });
+        if (v.error) {
+          return setErr("That code didn't work. Check your app and try again.");
+        }
       }
-      if (!/^\d{6}$/.test(code.trim())) {
-        setBusy(false);
-        return setErr("Enter the 6-digit code from your authenticator app.");
-      }
-      const { data: f } = await supabase.auth.mfa.listFactors();
-      const factor = f?.totp?.find((x) => x.status === "verified");
-      if (!factor) {
-        setBusy(false);
-        return setErr("No authenticator found on this account.");
-      }
-      const v = await supabase.auth.mfa.challengeAndVerify({
-        factorId: factor.id,
-        code: code.trim(),
-      });
-      if (v.error) {
-        setBusy(false);
-        return setErr("That code didn't work. Check your app and try again.");
-      }
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      if (error) return setErr(errorText(error));
+      await notifySecurityChange("password_changed").catch(() => null);
+      await signOut().catch(() => null);
+      nav("/login");
+    } finally {
+      setBusy(false);
     }
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setBusy(false);
-    if (error) return setErr(errorText(error));
-    await notifySecurityChange("password_changed");
-    await supabase.auth.signOut();
-    nav("/login");
   };
   return (
     <div className="auth-page">

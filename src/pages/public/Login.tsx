@@ -82,7 +82,7 @@ export default function Login() {
     void (async () => {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (needsCodeScreen(ctx.role, aal, ctx.mfa_required !== false)) {
-        nav("/mfa", { replace: true });
+        nav(next ? `/mfa?next=${encodeURIComponent(destination)}` : "/mfa", { replace: true });
       } else {
         nav(destination, { replace: true });
       }

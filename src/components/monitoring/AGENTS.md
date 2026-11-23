@@ -1,1 +1,1 @@
-- Trends/Alerts reads retain only endpoint and fixed error code in diagnostics, never raw database messages or row contents. Why: access failures must remain distinguishable from short history without exposing patient data.
+- Trends/Alerts reads show plain-language error copy in the UI and log only endpoint and fixed error code server-side via reportCallError, never raw database messages or row contents. Why: access failures stay distinguishable from short history in logs without exposing raw codes or patient data on screen.

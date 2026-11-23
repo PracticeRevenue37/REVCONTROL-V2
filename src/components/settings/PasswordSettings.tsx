@@ -20,9 +20,9 @@ export function PasswordSettings() {
       await ensureStepUp();
       const result = await supabase.auth.updateUser({ password });
       if (result.error) throw new Error("PASSWORD_UPDATE_FAILED");
-      await notifySecurityChange("password_changed");
       setPassword("");
       setRepeat("");
+      void notifySecurityChange("password_changed").catch(() => null);
       toast.success("Password updated.");
     } catch {
       setError("Password could not be updated. Verify your identity and try again.");

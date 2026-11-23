@@ -325,19 +325,22 @@ async function hourly(db: SupabaseClient) {
     .is("reaudit_reminded_at", null)
     .is("baseline_run_id", null)
     .lt("finished_at", ago(90 * 1440));
+  let reauditCount = 0;
   for (const r of due ?? []) {
-    await db.rpc("queue_email", {
+    const { error: qErr } = await db.rpc("queue_email", {
       p_org: r.org_id,
       p_template: "reaudit_due",
       p_data: { path: `/app/audits/${r.id}/report` },
       p_dedupe: `reaudit:${r.id}`,
     });
+    if (qErr) continue;
     await db
       .from("audit_runs")
       .update({ reaudit_reminded_at: new Date().toISOString() })
       .eq("id", r.id);
+    reauditCount++;
   }
-  res.reaudit_reminders = (due ?? []).length;
+  res.reaudit_reminders = reauditCount;
 
   // appeal deadline reminders: one count-only email per practice, 7 days ahead
   // Recovery: identified denial lines past the payer appeal deadline become Not pursued (with reason).

@@ -211,7 +211,7 @@ export async function handleMfa(request: Request) {
       await (
         await import("./_shared/observability.server")
       ).recordSecurityEvent("mfa_removed", { userId: target });
-      await securityEmail(target, "mfa_disabled", prof.org_id);
+      await securityEmail(target, "mfa_reset", prof.org_id);
       return json({ ok: true, sessions_ended: ended ?? 0 });
     }
 

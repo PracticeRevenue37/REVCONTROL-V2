@@ -32,7 +32,12 @@ import { toast } from "sonner";
 function readError(endpoint: string, error: { code?: string }, label: string): Error {
   const code = /^[A-Z0-9_]{1,30}$/.test(error.code ?? "") ? error.code : "READ_FAILED";
   reportCallError("rpc", endpoint, code ?? "READ_FAILED");
-  return Object.assign(new Error(`${label} could not load (${endpoint}: ${code}). Please try again; if this continues, contact info@revcontrolai.com.`), { code, endpoint });
+  return Object.assign(
+    new Error(
+      `${label} could not load right now. Please try again; if this continues, contact info@revcontrolai.com.`,
+    ),
+    { code, endpoint },
+  );
 }
 
 type MetricRow = {

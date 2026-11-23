@@ -356,7 +356,7 @@
       "organizationKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Organization-scoped API key; copy once at creation, rotate/revoke in Groups & partners. Never put keys in URLs."
+        "description": "Organization-scoped API key; copy once at creation. Key management is coming in a later release. Never put keys in URLs."
       }
     },
     "schemas": {

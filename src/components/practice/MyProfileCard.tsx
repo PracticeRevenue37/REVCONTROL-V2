@@ -68,7 +68,10 @@ export function MyProfileCard() {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       const user = u.user;
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
       const { data: p } = await supabase
         .from("profiles")
         .select("full_name,phone")
@@ -114,18 +117,21 @@ export function MyProfileCard() {
     setMsg(null);
     if (!name.trim()) return setMsg({ kind: "error", text: "Please enter your full name." });
     if (d.npi && !validNpi(d.npi)) return setMsg({ kind: "error", text: NPI_ERROR });
-    if (!/^\S+@\S+\.\S+$/.test(email))
+    const nextEmail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(nextEmail))
       return setMsg({ kind: "error", text: "Please enter a valid email." });
     setBusy(true);
+    let profileSaved = false;
     try {
       const { error: pe } = await supabase
         .from("profiles")
         .update({ full_name: name.trim(), phone: phone.trim() || null })
         .eq("id", ctx!.user_id);
       if (pe) throw pe;
-      const emailChanged = email.trim().toLowerCase() !== origEmail.toLowerCase();
+      profileSaved = true;
+      const emailChanged = nextEmail.toLowerCase() !== origEmail.trim().toLowerCase();
       const { error: ue } = await supabase.auth.updateUser({
-        ...(emailChanged ? { email: email.trim() } : {}),
+        ...(emailChanged ? { email: nextEmail } : {}),
         data: {
           full_name: name.trim(),
           phone: phone.trim(),
@@ -139,15 +145,21 @@ export function MyProfileCard() {
         },
       });
       if (ue) throw ue;
+      setEmail(nextEmail);
       await refresh();
       setMsg({
         kind: "success",
         text: emailChanged
-          ? "Profile saved. We sent a link to your new email — click it to confirm the change."
+          ? "Profile saved. Check your current and new email inboxes and click the confirmation link to finish changing your email."
           : "Profile saved.",
       });
     } catch (err) {
-      setMsg({ kind: "error", text: errorText(err) });
+      setMsg({
+        kind: "error",
+        text: profileSaved
+          ? "Your name and phone were saved, but your account email or profile details could not be updated. Please try again."
+          : errorText(err),
+      });
     }
     setBusy(false);
   };

@@ -7,6 +7,14 @@
 - [x] Fixed clear display/text/layout bugs only (Contracts comma formatting + empty states, RecoveryLimitsCard/UploadLimitsCard currency/loading/390px layout, Orgs $0/status/specialty fallbacks, PlanSettings loading/error, ProductOperations empty state, SupportDesk filtered empty wording, QaReview horizontal scroll wrapper, Dashboard chart $ axis, Report print title restoration, ProviderDuplicates/RepeatAudits sanitized error text). No SQL, RLS, audit math, keys, settings, or feature flags changed; nothing published.
 - [ ] Real signed-in end-to-end click-through (live Turnstile login, 2FA, QA tester practice owner upload/audit/publish/PDF, real email inbox verification) awaits Fiza's manual checklist.
 
+## Seven approved code-only fixes, pyc cleanup & live DB recheck — 23 November 15:35 UTC
+- [x] Applied all 7 approved code-only fixes (contracts UI, auth/profile, Audit Guide follow-up history & role gate, plan/OpenAPI copy, email reliability + legacy send-email removal, Orgs 48h report delivery timing, Trends plain-language errors).
+- [x] Fiza confirmed Option A (keep scrubber uploads practice-only; Option B SQL retained unapplied in `docs/reviews/2026-11-23-scrubber-upload/`).
+- [x] Removed committed `__pycache__/*.pyc` files from git (`.gitignore` is platform-managed and cannot be edited by tools; flagged for Fiza).
+- [x] Prepared guarded unapplied SQL proposal for `runs_email_sample` (`docs/reviews/2026-11-23-sample-ready-trigger/`).
+- [x] Rechecked 3 older pending items on live and updated `docs/PROJECT_RECORD.md`: `monitoring_monthly_tick` (CLOSED) and `admin_alert_v2` (CLOSED); `appeals.denial_id` FK is still `ON DELETE CASCADE` on live (STILL PENDING).
+- [x] Verified Claim scrubber coder upload bug (Item 4) diagnosed & code-only fixed in `6050b4af`, with Option B SQL proposed only.
+
 ## Live Claim scrubber coder upload bug — 23 November 15:22 UTC
 - [x] Diagnosed live `revcontrolai.com` coder upload failure: `start_upload_batch` failed with PostgreSQL `P0001` (`Only practice users can upload files`, `org_id = Internal team`, rows 348/349 in `server_errors`), plus secondary blocks at `uploads_insert` storage policy and `register_scrub_file` -> `register_file`. Verified `summit-test-scrubber-10-claims.837` (including `ISA15=T`) passes `inspectUpload` (`837P`) and `parseDrafts` (10 claims, 13 lines).
 - [x] Verified live `revcontrolai.com` serves commit `77ee9c74` (which already contains `$0.00` via `usdCents` in `/assets/ClaimScrubber-cUpr4Lmh.js`; older `"0.00"` indicates stale browser tab/cache before `77ee9c74` went live).

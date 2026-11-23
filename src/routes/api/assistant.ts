@@ -10,6 +10,7 @@ const MAX_MESSAGES = 20;
 const MAX_CHARS = 4000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+const ALLOWED_ROLES = new Set(["practice_owner", "practice_member", "coder", "admin", "sales"]);
 
 /** Real pages and the button labels on them. The bot may only mention these. */
 const PAGES = `Pages you may link to (use markdown links like [Upload center](/app/upload); only these pages and buttons exist):
@@ -41,23 +42,25 @@ ${PAGES}`;
 const text = (msg: string, status = 400) =>
   new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
-/** Keeps only user lines; browser-sent assistant/system lines are dropped because only the server writes replies. */
+/** Keeps user turns and text-only prior assistant replies for follow-up context; drops system/tool roles. */
 export function sanitizeMessages(input: unknown): UIMessage[] {
   if (!Array.isArray(input)) return [];
   return input.flatMap((m: { role?: string; id?: unknown; parts?: unknown }, i: number) => {
-    if (!m || m.role !== "user") return [];
+    if (!m || (m.role !== "user" && m.role !== "assistant")) return [];
+    const isUser = m.role === "user";
     const parts = (Array.isArray(m.parts) ? m.parts : [])
       .filter(
         (p: { type?: string; text?: unknown }) =>
-          p && (p.type === "text" ? typeof p.text === "string" : p.type === "file"),
+          p && (p.type === "text" ? typeof p.text === "string" : isUser && p.type === "file"),
       )
       .map((p: { type?: string; text?: unknown }) =>
         p.type === "text" ? { type: "text" as const, text: p.text } : p,
       );
+    if (!parts.length) return [];
     return [
       {
         id: typeof m.id === "string" ? m.id.slice(0, 100) : `m${i}`,
-        role: "user",
+        role: isUser ? "user" : "assistant",
         parts,
       } as UIMessage,
     ];
@@ -65,7 +68,8 @@ export function sanitizeMessages(input: unknown): UIMessage[] {
 }
 
 function validate(messages: UIMessage[]): string | null {
-  if (!Array.isArray(messages) || !messages.length) return "Please type a question.";
+  if (!Array.isArray(messages) || !messages.some((m) => m.role === "user"))
+    return "Please type a question.";
   if (messages.length > MAX_MESSAGES)
     return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
   for (const m of messages) {
@@ -146,6 +150,7 @@ export const Route = createFileRoute("/api/assistant")({
           await import("@/backend/fns/_shared/security.server");
         const caller = await authenticatedSecurity(request).catch(() => null);
         if (!caller) return text("Please sign in again.", 401);
+        if (!ALLOWED_ROLES.has(caller.ctx?.role ?? "")) return text("Not allowed.", 403);
         const ipHash = await securityHash(`ip:${requestIp(request)}`).catch(() => null);
         if (
           !ipHash ||

@@ -20,7 +20,6 @@ export const FREE_FEATURES = [
 export const ESSENTIALS_EXTRAS = [
   "Full report details, claim-level appendix, CSV/PDF exports",
   "90-day re-audit",
-  "Appeals workbench and letters (monthly limit)",
   "Claim scrubber (monthly limit)",
   "Monthly OIG/SAM staff screening",
   "Up to 3 users",

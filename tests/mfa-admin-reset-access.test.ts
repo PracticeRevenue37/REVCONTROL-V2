@@ -134,6 +134,8 @@ describe("admin reset access and fail-closed cleanup", () => {
     const r = await handleMfa(request());
     expect(r.status).toBe(200);
     expect(f.queue).toHaveBeenCalledWith("mfa_end_all_sessions", { p_user: target });
-    expect(f.queue.mock.calls.filter((c) => c[0] === "queue_email")).toHaveLength(1);
+    const mailCalls = f.queue.mock.calls.filter((c) => c[0] === "queue_email");
+    expect(mailCalls).toHaveLength(1);
+    expect(mailCalls[0]?.[1]).toMatchObject({ p_template: "mfa_reset" });
   });
 });

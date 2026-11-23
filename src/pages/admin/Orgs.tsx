@@ -45,6 +45,7 @@ type Org = {
   sales_reps: string | null;
   utm_campaign: string | null;
   is_test: boolean;
+  report_delivered_at?: string | null;
 };
 
 export default function Orgs() {
@@ -277,8 +278,13 @@ function Pipeline({
               </header>
               <ul className="pipe-list">
                 {items.map((r) => {
+                  const deliveredAt = r.report_delivered_at
+                    ? Date.parse(r.report_delivered_at)
+                    : NaN;
                   const stale =
-                    key === "report_delivered" && Date.now() - Date.parse(r.created_at) > H48;
+                    key === "report_delivered" &&
+                    Number.isFinite(deliveredAt) &&
+                    Date.now() - deliveredAt > H48;
                   return (
                     <li key={r.id}>
                       <div

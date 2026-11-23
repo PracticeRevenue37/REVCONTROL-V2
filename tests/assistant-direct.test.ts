@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const f = vi.hoisted(() => ({ disclosure: vi.fn(), update: vi.fn(), fetch: vi.fn(), model: "claude-synthetic-narrative", authorized: true, uploads: false }));
+const f = vi.hoisted(() => ({ disclosure: vi.fn(), update: vi.fn(), fetch: vi.fn(), model: "claude-synthetic-narrative", authorized: true, role: "practice_owner" as string | null, uploads: false }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: unknown) => ({ options }) }));
-vi.mock("@/backend/fns/_shared/security.server", () => ({ authenticatedSecurity: async () => f.authorized ? { user: { id: "synthetic" } } : null, takeRate: async () => true, requestIp: () => "synthetic", securityHash: async () => "hash" }));
+vi.mock("@/backend/fns/_shared/security.server", () => ({ authenticatedSecurity: async () => f.authorized ? { user: { id: "synthetic" }, ctx: { role: f.role } } : null, takeRate: async () => true, requestIp: () => "synthetic", securityHash: async () => "hash" }));
 vi.mock("@/backend/fns/_shared/disclosure.server", () => ({ guardDisclosure: f.disclosure }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "synthetic" } } }) }, rpc: async (name: string) => ({ data: name === "uploads_open" ? f.uploads : {} }), from: () => ({ select: () => ({ is: () => ({ limit: async () => ({ data: [] }) }), order: () => ({ limit: async () => ({ data: [] }) }) }) }) }) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "https://backend.example.invalid");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "synthetic-publishable");
   f.authorized = true;
+  f.role = "practice_owner";
   f.uploads = false;
   f.disclosure.mockReset().mockResolvedValue(undefined);
   f.update.mockReset();
@@ -34,9 +35,14 @@ beforeEach(() => {
   vi.stubGlobal("fetch", f.fetch);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
-async function ask(parts: unknown[] = [{ type: "text", text: "How do I upload?" }], page = "/app/upload") {
+async function ask(
+  parts: unknown[] = [{ type: "text", text: "How do I upload?" }],
+  page = "/app/upload",
+  history?: unknown[],
+) {
   const route = Route as unknown as { options: { server: { handlers: { POST: (args: { request: Request }) => Promise<Response> } } } };
-  return route.options.server.handlers.POST({ request: new Request("https://example.invalid/api/assistant", { method: "POST", headers: { authorization: "Bearer synthetic-session" }, body: JSON.stringify({ page, messages: [{ role: "user", id: "synthetic", parts }] }) }) });
+  const messages = history ?? [{ role: "user", id: "synthetic", parts }];
+  return route.options.server.handlers.POST({ request: new Request("https://example.invalid/api/assistant", { method: "POST", headers: { authorization: "Bearer synthetic-session" }, body: JSON.stringify({ page, messages }) }) });
 }
 it("sends full upload knowledge, safe page context and current progress for the upload question", async () => {
   await (await ask([{ type: "text", text: "Which reports should I upload?" }])).text();
@@ -88,6 +94,30 @@ it("refuses unsigned callers", async () => {
   f.authorized = false;
   expect((await ask()).status).toBe(401);
   expect(f.fetch).not.toHaveBeenCalled();
+});
+it("allows practice and staff roles and rejects unrecognized roles", async () => {
+  f.role = "unknown_role";
+  expect((await ask()).status).toBe(403);
+  expect(f.fetch).not.toHaveBeenCalled();
+  for (const role of ["practice_owner", "practice_member", "coder", "admin", "sales"]) {
+    f.role = role;
+    const res = await ask();
+    expect(res.status).toBe(200);
+    await res.text();
+  }
+});
+it("forwards prior assistant text answers so follow-up questions keep context", async () => {
+  const res = await ask(undefined, "/app/upload", [
+    { id: "u1", role: "user", parts: [{ type: "text", text: "Which reports do I need?" }] },
+    { id: "a1", role: "assistant", parts: [{ type: "text", text: "Upload 835, 837P and A/R aging." }] },
+    { id: "u2", role: "user", parts: [{ type: "text", text: "What date range for the third one?" }] },
+  ]);
+  expect(res.status).toBe(200);
+  await res.text();
+  const [, init] = f.fetch.mock.calls[0] ?? [];
+  const body = JSON.parse(init?.body ?? "{}");
+  expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant", "user"]);
+  expect(JSON.stringify(body.messages[1])).toContain("Upload 835, 837P and A/R aging.");
 });
 it("keeps disclosure and screenshot refusals before provider calls", async () => {
   f.disclosure.mockRejectedValue(new Error("synthetic-private"));

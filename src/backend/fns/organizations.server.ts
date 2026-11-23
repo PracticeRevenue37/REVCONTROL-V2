@@ -21,5 +21,26 @@ export const getHandler = () => async (request: Request) => {
     ? await auth.db.rpc("admin_org_list", { p_search: args.search ?? null, p_status: args.status ?? null })
     : await auth.db.rpc("admin_org_detail", { p_org: args.orgId });
   if (error) return reply({ error: "Could not complete this request. Please try again." }, error.code === "42501" ? 403 : 500);
+  if (args.action === "list" && Array.isArray(data)) {
+    const rows = data as ({ id: string; lead_status?: string | null } & Record<string, unknown>)[];
+    const deliveredIds = rows.filter((r) => r.lead_status === "report_delivered").map((r) => r.id);
+    const deliveredAt = new Map<string, string>();
+    if (deliveredIds.length && typeof auth.db.from === "function") {
+      const { data: reps } = await auth.db
+        .from("reports")
+        .select("org_id,published_at")
+        .in("org_id", deliveredIds)
+        .not("published_at", "is", null)
+        .is("unpublished_at", null);
+      for (const rep of (reps ?? []) as { org_id: string; published_at: string | null }[]) {
+        if (!rep.published_at) continue;
+        const prev = deliveredAt.get(rep.org_id);
+        if (!prev || rep.published_at > prev) deliveredAt.set(rep.org_id, rep.published_at);
+      }
+    }
+    return reply(
+      rows.map((r) => ({ ...r, report_delivered_at: deliveredAt.get(r.id) ?? null })),
+    );
+  }
   return reply(data);
 };
