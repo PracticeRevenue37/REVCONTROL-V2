@@ -36,9 +36,7 @@ it("does not render supplied patient, claim, account or report data", async () =
   expect(payload?.attachments).toBeUndefined();
 });
 
-it.each(["baa_signed", "report_ready", "tier2_report_ready", "sample_ready", "monitoring_summary", "admin_alert", "unknown"])(
-  "does not send unregistered operational template %s through managed email", async (template) => {
-    await expect(sendTemplateEmail(template, "revlensucontrolbilling+notifytest@gmail.com")).rejects.toThrow("not found");
-    expect(mocks.send).not.toHaveBeenCalled();
-  },
-);
+it("refuses unknown templates", async () => {
+  await expect(sendTemplateEmail("unknown", "revlensucontrolbilling+emailtest@gmail.com")).rejects.toThrow("not found");
+  expect(mocks.send).not.toHaveBeenCalled();
+});

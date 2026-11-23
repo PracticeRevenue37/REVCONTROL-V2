@@ -95,6 +95,8 @@ import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$r
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
 import { Route as AppUploadFileIdMapRouteImport } from './routes/app.upload.$fileId.map'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const PublicRoute = PublicRouteImport.update({
@@ -529,6 +531,16 @@ const AppUploadFileIdMapRoute = AppUploadFileIdMapRouteImport.update({
   path: '/$fileId/map',
   getParentRoute: () => AppUploadRoute,
 } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -622,6 +634,8 @@ export interface FileRoutesByFullPath {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -707,6 +721,8 @@ export interface FileRoutesByTo {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -797,6 +813,8 @@ export interface FileRoutesById {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -887,6 +905,8 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -972,6 +992,8 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -1061,6 +1083,8 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -1084,6 +1108,8 @@ export interface RootRouteChildren {
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -1691,6 +1717,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadFileIdMapRouteImport
       parentRoute: typeof AppUploadRoute
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -1899,6 +1939,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

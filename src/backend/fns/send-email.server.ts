@@ -24,61 +24,15 @@ type Outbox = {
 };
 
 import { renderEmail } from "@/lib/email-templates";
-import { ENTERPRISE_AVAILABLE, validatedBrand, type PartnerBrand } from "@/lib/enterprise";
-import { BaaPdfError, storedBaaPdf } from "./baa-pdf.server";
+import type { PartnerBrand } from "@/lib/enterprise";
+
 
 export function render(
   t: Outbox,
   base: string,
   brand?: PartnerBrand | null,
 ): { subject: string; html: string; text: string } {
-  // Only whitelisted, non-PHI fields reach the templates.
-  const d = t.data ?? {};
-  if (t.template === "call_request_team") return renderEmail(t.template, d, base, brand);
-  const pick = {
-    practice: d.practice,
-    role: d.role,
-    status: d.status,
-    inviter: d.inviter,
-    file_label: d.file_label,
-    title: d.title,
-    message: d.message,
-    count: d.count,
-    total: d.total,
-    follow_up: d.follow_up,
-    first_name: t.template === "invite" ? d.first_name : undefined,
-    path: d.path,
-    expires_at: t.template === "invite" ? d.expires_at : undefined,
-  };
-  return renderEmail(t.template, t.template === "baa_signed" ? {} : pick, base, brand);
-}
-
-/** Signed BAA PDF for the confirmation email (user-requested proof copy). Contains no patient data. */
-async function baaAttachment(
-  db: SupabaseClient,
-  orgId: string | null | undefined,
-  agreementId?: unknown,
-) {
-  if (
-    !orgId ||
-    typeof agreementId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agreementId)
-  )
-    throw new BaaPdfError("BAA_AGREEMENT_MISSING");
-  const { data: a, error } = await db
-    .from("baa_agreements")
-    .select("id,pdf_path,signed_at")
-    .eq("org_id", orgId)
-    .eq("id", agreementId)
-    .maybeSingle();
-  if (error) throw new BaaPdfError("BAA_PDF_READ_FAILED");
-  if (!a || a.id !== agreementId || !a.signed_at) throw new BaaPdfError("BAA_AGREEMENT_MISSING");
-  if (!a.pdf_path) throw new BaaPdfError("BAA_PDF_LOAD_FAILED");
-  const bytes = await storedBaaPdf(db, orgId, agreementId, a.pdf_path);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  const content = btoa(binary);
-  return [{ filename: "Signed-BAA.pdf", contentBase64: content, contentType: "application/pdf" }];
+  return renderEmail(t.template, t.template === "invite" ? { path: t.data?.path } : {}, base, brand);
 }
 
 export async function processOutbox(db: SupabaseClient, callRequestId?: string) {
@@ -93,7 +47,6 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
   if (callRequestId) query = query.eq("template", "call_request_team").eq("dedupe_key", `call-team:${callRequestId}`);
   const { data: rows, error: outboxError } = await query.limit(50);
   if (outboxError) throw new Error("EMAIL_OUTBOX_READ_FAILED");
-  const base = (Deno.env.get("APP_BASE_URL") ?? "").replace(/\/$/, "");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.
   const log = (id: number, template: string, code: string) =>
@@ -152,16 +105,6 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
       out.skipped++;
       continue;
     }
-    let brand: PartnerBrand | null = null;
-    if (ENTERPRISE_AVAILABLE && row.org_id) {
-      const resolved = await db.rpc("enterprise_brand", { p_org: row.org_id });
-      if (resolved.error) {
-        log(row.id, row.template, "BRAND_READ_FAILED");
-        out.failed++;
-        continue;
-      }
-      brand = validatedBrand(resolved.data);
-    }
     if (row.template === "call_request_team") {
       const claimed = await db.rpc("call_request_email_claim", { p_id: row.id });
       if (claimed.error || claimed.data !== true) {
@@ -171,7 +114,7 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
     }
     let mail: ReturnType<typeof render>;
     try {
-      mail = render(row, brand?.custom_domain ? `https://${brand.custom_domain}` : base, brand);
+      mail = render(row, "https://revcontrolai.com");
     } catch {
       await db
         .from("email_outbox")
@@ -181,46 +124,14 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
       continue;
     }
     const { subject, html, text } = mail;
-    let attachments;
-    if (row.template === "baa_signed") {
-      try {
-        attachments = await baaAttachment(
-          db,
-          row.org_id,
-          (row.data as { agreement_id?: unknown } | null)?.agreement_id,
-        );
-      } catch (error) {
-        const code = error instanceof BaaPdfError ? error.message : "BAA_PDF_READ_FAILED";
-        const failed = await db
-          .from("email_outbox")
-          .update({ status: "failed", attempts: row.attempts + 1, error: code })
-          .eq("id", row.id);
-        log(row.id, row.template, failed.error ? "BAA_FAILURE_RECORD_FAILED" : code);
-        try {
-          const { sendAlert } = await import("./_shared/alerts.server");
-          const alerted = await sendAlert(
-            db,
-            "email_delivery_low",
-            `BAA email ${row.id} was not sent: ${code}. Verify the stored signed PDF before retrying.`,
-            `baa-pdf:${row.id}`,
-          );
-          if (alerted === "failed") log(row.id, row.template, "BAA_ALERT_FAILED");
-        } catch {
-          log(row.id, row.template, "BAA_ALERT_FAILED");
-        }
-        out.failed++;
-        continue;
-      }
-    }
     const r = await deliver({
-      to: row.to_email,
+      to: row.template === "call_request_team" || row.template.startsWith("admin_") ? "info@revcontrolai.com" : row.to_email,
+      template: row.template,
+      templateData: row.template === "invite" ? { path: row.data?.path } : {},
       subject,
       html,
       text,
-      ...(row.template === "call_request_team"
-        ? { idempotencyKey: row.dedupe_key ?? `call-team:${row.id}` }
-        : {}),
-      ...(attachments ? { attachments } : {}),
+      idempotencyKey: `${row.template}:${row.dedupe_key?.replace(/:[^:]+@[^:]+$/, "") ?? row.id}`,
     });
 
     if (r.ok) {
@@ -238,7 +149,7 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
     } else {
       await db
         .from("email_outbox")
-        .update({ status: "failed", attempts: row.attempts + 1, error: r.code })
+        .update({ status: r.code === "RECIPIENT_SUPPRESSED" ? "skipped" : "failed", attempts: row.attempts + 1, error: r.code })
         .eq("id", row.id);
       log(row.id, row.template, r.code);
       out.failed++;

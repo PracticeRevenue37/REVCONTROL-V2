@@ -94,56 +94,16 @@ async function run(f: ReturnType<typeof fixture>) {
     log.mockRestore();
   }
 }
-describe("exact stored BAA attachment", () => {
-  it("sends only the queued agreement's stored bytes matching its hash, without rendering", async () => {
-    const f = fixture();
+describe("BAA confirmation uses only an authenticated in-app download", () => {
+  it.each([{}, { noId: true }, { fileError: true }, { noHash: true }, { publicBucket: true }])("never sends or reads an attachment for %j", async options => {
+    const f = fixture(options);
     expect((await run(f)).sent).toBe(1);
     const message = provider.deliver.mock.calls[0]?.[0];
-    const encoded = message.attachments[0].contentBase64;
-    expect(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))).toEqual(bytes);
-    expect(f.equal).toHaveBeenCalledWith("baa_agreements", "org_id", org);
-    expect(f.equal).toHaveBeenCalledWith("baa_agreements", "id", agreement);
-    expect(f.download).toHaveBeenCalledWith(`${org}/baa/${agreement}.pdf`);
-    expect(provider.baaPdf).not.toHaveBeenCalled();
-    expect(provider.alert).not.toHaveBeenCalled();
-  });
-  it.each([
-    [{ noId: true }, "BAA_AGREEMENT_MISSING"],
-    [{ id: "invalid" }, "BAA_AGREEMENT_MISSING"],
-    [{ returnedId: "other" }, "BAA_AGREEMENT_MISSING"],
-    [{ missingAgreement: true }, "BAA_AGREEMENT_MISSING"],
-    [{ noPath: true }, "BAA_PDF_LOAD_FAILED"],
-    [{ path: "other-org/baa/other.pdf" }, "BAA_PDF_PATH_INVALID"],
-    [{ noHash: true }, "BAA_PDF_HASH_MISSING"],
-    [{ fileError: true }, "BAA_PDF_LOAD_FAILED"],
-    [{ bytes: new Uint8Array() }, "BAA_PDF_INVALID"],
-    [{ bytes: new TextEncoder().encode("not a PDF") }, "BAA_PDF_INVALID"],
-    [{ bytes: new TextEncoder().encode("%PDF-broken") }, "BAA_PDF_INVALID"],
-    [{ hash: "0".repeat(64) }, "BAA_PDF_HASH_MISMATCH"],
-    [{ readError: true }, "BAA_PDF_READ_FAILED"],
-    [{ publicBucket: true }, "BAA_PDF_READ_FAILED"],
-  ])("fails safely for %j", async (options, code) => {
-    const f = fixture(options);
-    expect((await run(f)).failed).toBe(1);
-    expect(provider.deliver).not.toHaveBeenCalled();
-    expect(f.updates).toHaveBeenCalledWith({ status: "failed", attempts: 1, error: code });
-    expect(provider.alert).toHaveBeenCalledWith(
-      f.db,
-      "email_delivery_low",
-      expect.stringContaining(code),
-      "baa-pdf:1",
-    );
-    expect(provider.baaPdf).not.toHaveBeenCalled();
-  });
-  it("does not send if admin alerting itself fails", async () => {
-    provider.alert.mockRejectedValue(new Error("synthetic"));
-    expect((await run(fixture({ noHash: true }))).failed).toBe(1);
-    expect(provider.deliver).not.toHaveBeenCalled();
-  });
-  it("keeps other templates unchanged without storage access", async () => {
-    const f = fixture({ template: "admin_alert", noId: true });
-    expect((await run(f)).sent).toBe(1);
+    expect(message?.attachments).toBeUndefined();
+    expect(message?.template).toBe("baa_signed");
+    expect(message?.html).toContain("https://revcontrolai.com/app/baa");
     expect(f.download).not.toHaveBeenCalled();
-    expect(provider.deliver.mock.calls[0]?.[0].attachments).toBeUndefined();
+    expect(f.equal).not.toHaveBeenCalledWith("baa_agreements", expect.anything(), expect.anything());
+    expect(provider.baaPdf).not.toHaveBeenCalled();
   });
 });

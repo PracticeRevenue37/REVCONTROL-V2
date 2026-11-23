@@ -139,7 +139,7 @@ describe("enterprise tenant boundary", () => {
       primary_color: "#111111",
       accent_color: "#F26A21",
     });
-    expect(email.html).toContain("Synthetic &lt;Partner&gt;");
+    expect(email.html).not.toContain("Synthetic &lt;Partner&gt;");
     expect(email.text).toContain("UControl Billing");
     expect(email.html).not.toContain("$");
   });

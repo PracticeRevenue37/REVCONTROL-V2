@@ -78,7 +78,7 @@ export async function sendTemplateEmail(
         purpose: 'transactional',
         label: templateName,
         idempotency_key: options.idempotencyKey || crypto.randomUUID(),
-        ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+        reply_to: 'info@revcontrolai.com',
       },
       { apiKey, sendUrl: process.env['LOVABLE_SEND_URL'] }
     )

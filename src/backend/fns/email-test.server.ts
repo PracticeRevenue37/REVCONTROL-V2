@@ -29,11 +29,14 @@ export async function handleEmailTest(request: Request): Promise<Response> {
     : "welcome";
   if (!providerConfigured(testProvider))
     return reply({ error: DOMAIN_UNVERIFIED, code: "DOMAIN_UNVERIFIED" }, 409);
-  const base = (process.env["APP_BASE_URL"] ?? new URL(request.url).origin).replace(/\/$/, "");
+  const base = "https://revcontrolai.com";
   const mail = renderEmail(template, SAMPLE_DATA, base);
   const r = await deliver({
     to: recipient,
-    subject: `[Test] ${mail.subject}`,
+    subject: mail.subject,
+    template,
+    templateData: {},
+    idempotencyKey: `admin-email-test:${auth.user.id}:${template}:${crypto.randomUUID()}`,
     html: mail.html,
     text: mail.text,
   }, testProvider);

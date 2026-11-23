@@ -14,6 +14,6 @@ describe("email test button and timing", () => {
     expect(REPORT_TIMING).toBe(
       "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.",
     );
-    expect(renderEmail("welcome", {}, "https://x.test").text).toContain(REPORT_TIMING);
+    expect(renderEmail("welcome", { message: "PRIVATE_SUMMARY" }, "https://x.test").text).not.toContain("PRIVATE_SUMMARY");
   });
 });

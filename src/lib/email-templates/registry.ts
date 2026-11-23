@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react'
 import { template as invitationTest } from './invitation-test'
+import { AppNotice } from './app-notice'
+import { EMAIL_TEMPLATES, emailNotice } from '../email-templates'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -20,4 +22,10 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'invitation-test': invitationTest,
+  ...Object.fromEntries(EMAIL_TEMPLATES.map((name) => [name, {
+    component: (data: { path?: string }) => AppNotice({ template: name, ...(data.path ? { path: data.path } : {}) }),
+    subject: emailNotice(name).subject,
+    displayName: emailNotice(name).subject,
+    previewData: {},
+  }])),
 }

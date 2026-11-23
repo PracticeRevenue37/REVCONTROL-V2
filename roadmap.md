@@ -1,5 +1,13 @@
 # Requested code-only changes
 
+## Company sender and PHI-free notices — 23 November 10:54 UTC
+- [x] Uploads OFF; verified notify sender Active. Auth scaffold created six managed templates/routes; latest managed delivery tooling already current. Preserve Paubox settings and no publish.
+- [x] All22app/six auth templates use fixed notices with secure links; no free text/identifiers or attachments. Managed From/Reply-To, Gmail standby requires explicit enable (OFF by default), team recipient info@revcontrolai.com. Existing event eligibility/booking lease retained; stable keys collapse repeated team recipients. Paubox settings untouched.
+- [x] Source scan: only old Gmail string is private standby sender; visible contact surfaces already info except legal/BAA updated. New BAA PDF furniture contact updated; stored signed evidence/download verification, canonical prose and audit math/RLS preserved.
+- [x] Full offline1,322passed/14skipped/0failed; protected app23/auth6previews401/200. Nine notice checks390/1024/1440, two legal contact checks pass, BAA link redirects to login; genuine signed-in download not checked. Saved complete sender/type/recipient/content inventory.
+- [x] Sent28synthetic samples (22app+6auth) only to revlensucontrolbilling+emailtest@gmail.com, all accepted and28sent events11:02:42–11:02:58UTC. Summit TEST label/poison fields discarded; no real data/accounts/tokens/audits/SQL touched.
+- [ ] Inbox receipt awaits Fiza; deployed event/auth hookup cannot be verified before publication, prohibited. Templates prepared, not a live sender-cutover claim. No further sends/retries/publish.
+
 ## Three approved follow-ups — 23 November 10:47 UTC
 - [x] Uploads OFF; user-confirmed09:36UTCmanual export accepted as backup reference. Applied approved contract_activate fix byte-exact as0173, mirrored source; baseline65d9e0451462aab02d60b6f72d1233aa and independent posthash75b6d9cc3ed6eb2c4aeec785f9d9570b verified.99targeted tests passed, preview build OK; genuine role acceptance/restore testing not performed.
 - [ ] Single synthetic password-reset approved, no user creation: two case-insensitive database lookups and10:50UTCconfigured auth-service paginated account lookup found no eligible non-admin revlensucontrolbilling+…@gmail.com account. Fiza prefers coder, prohibits admin/new user. Blocked on an eligible existing account being identified; no reset sent or sender configuration changed.

@@ -24,7 +24,8 @@ const migration = resolve(
 describe("repeat free audit detection", () => {
   it("decline email names no other practice and no reason", () => {
     const e = renderEmail("repeat_audit_declined", { practice: "Lakeside" }, "https://x.test");
-    expect(e.subject).toBe("About your free audit request");
+    expect(e.subject).not.toContain("Lakeside");
+    expect(e.text).not.toContain("Lakeside");
     expect(e.text).not.toMatch(/duplicate|repeat|NPI|tax/i);
   });
   it.skipIf(!hasPg)(

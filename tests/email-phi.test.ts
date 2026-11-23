@@ -23,7 +23,6 @@ const templates = [
   "reaudit_due",
   "invite",
   "admin_alert",
-  "verification",
   "mfa_enabled",
   "mfa_disabled",
   "password_changed",
@@ -98,7 +97,7 @@ describe("email privacy: adversarial generator-only patient names", () => {
       "/unsafe",
     ])
       expect(message.html).not.toContain(value);
-    expect(message.html).toContain('href="https://example.test/app/upload"');
-    expect(message.text).toContain("https://example.test/app/upload");
+    expect(message.html).toContain('href="https://example.test/app/baa"');
+    expect(message.text).toContain("https://example.test/app/baa");
   });
 });

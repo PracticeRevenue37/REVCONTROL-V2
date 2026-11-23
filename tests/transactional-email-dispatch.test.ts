@@ -78,7 +78,8 @@ async function run(f: ReturnType<typeof fixture>) {
 describe("transactional eligibility at dispatch", () => {
   it("booking passes its stable outbox key to the shared delivery path", async () => {
     expect((await run(fixture("call_request_team", { claimed: true }))).sent).toBe(1);
-    expect(provider.deliver).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "call-team:synthetic" }));
+    expect(provider.deliver).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "call_request_team:call-team:synthetic" }));
+    expect(provider.deliver.mock.calls[0]?.[0].to).toBe("info@revcontrolai.com");
   });
   it("booking does not send without its atomic lease", async () => {
     await run(fixture("call_request_team", { claimed: false }));
@@ -90,13 +91,17 @@ describe("transactional eligibility at dispatch", () => {
     expect((await run(f)).failed).toBe(1);
     expect(f.update).toHaveBeenCalledWith({ status: "failed", attempts: 1, error: "PROVIDER_UNAVAILABLE" });
     expect((await run(f)).sent).toBe(1);
-    expect(provider.deliver.mock.calls.map(([mail]) => mail.idempotencyKey)).toEqual(["call-team:synthetic", "call-team:synthetic"]);
+    expect(provider.deliver.mock.calls.map(([mail]) => mail.idempotencyKey)).toEqual(["call_request_team:call-team:synthetic", "call_request_team:call-team:synthetic"]);
   });
   it("reports an outbox read failure rather than claiming an empty successful dispatch", async () => {
     await expect(run(fixture("report_ready", { rowError: true }))).rejects.toThrow(
       "EMAIL_OUTBOX_READ_FAILED",
     );
     expect(provider.deliver).not.toHaveBeenCalled();
+  });
+  it.each(["admin_alert", "admin_new_signup", "admin_monitoring_review"])("%s goes only to the company team inbox", async template => {
+    await run(fixture(template));
+    expect(provider.deliver.mock.calls[0]?.[0].to).toBe("info@revcontrolai.com");
   });
   it("holds welcome without consuming an attempt until confirmation", async () => {
     const f = fixture("welcome");
@@ -144,7 +149,8 @@ describe("transactional eligibility at dispatch", () => {
       },
       "https://example.test",
     );
-    expect(mail.subject).toBe("More upload problems: 12 of 15 files in your upload need attention");
+    expect(mail.subject).not.toContain("12");
+    expect(mail.text).not.toContain("15");
     expect(mail.text).not.toContain("Patient, Test 999");
   });
 });

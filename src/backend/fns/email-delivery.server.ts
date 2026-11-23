@@ -9,6 +9,9 @@ import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
+import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+import { renderEmail } from "@/lib/email-templates";
+import { EmailAPIError } from "@lovable.dev/email-js";
 
 /** Outside production, only addresses on STAGING_EMAIL_ALLOWLIST (comma list of emails or @domains) may receive mail. */
 export function stagingAllows(
@@ -31,23 +34,21 @@ export type Outgoing = {
   text?: string;
   attachments?: Attachment[];
   idempotencyKey?: string;
+  template?: string;
+  templateData?: Record<string, string | undefined>;
 };
 export type SendResult = { ok: true } | { ok: false; code: string };
 
 const env = (k: string) => process.env[k];
 
-export function emailProvider(): "resend" | "postmark" | "gmail" | "paubox" {
-  const provider = (env("EMAIL_PROVIDER") ?? "resend").toLowerCase();
-  // Activation follows confirmed inbox delivery, never mere API acceptance.
-  if (provider === "paubox")
-    return env("PAUBOX_VERIFIED") === "true" && env("PAUBOX_API_KEY") ? "paubox" : "gmail";
-  return provider === "gmail" || provider === "postmark" ? provider : "resend";
+export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" {
+  // Standby Gmail requires an explicit server-side enable; never retry uncertain managed sends through it.
+  if (env("EMAIL_GMAIL_FALLBACK_ENABLED") === "true" && env("EMAIL_PROVIDER") === "gmail") return "gmail";
+  return "managed";
 }
 
 export function fromAddress(): string {
-  if (emailProvider() === "paubox") return "RevControl <info@revcontrolai.com>";
-  const addr = env("EMAIL_FROM_ADDRESS") ?? env("EMAIL_FROM")?.match(/<([^<>]+)>/)?.[1];
-  return `RevControl <${addr ?? (emailProvider() === "gmail" ? "revlensucontrolbilling@gmail.com" : "info@revcontrolai.com")}>`;
+  return "RevControl <noreply@revcontrolai.com>";
 }
 
 export function replyTo(): string {
@@ -55,6 +56,7 @@ export function replyTo(): string {
 }
 
 export function providerConfigured(provider = emailProvider()): boolean {
+  if (provider === "managed") return !!env("LOVABLE_API_KEY");
   if (provider === "paubox") return !!env("PAUBOX_API_KEY");
   if (provider === "gmail") return !!(env("GOOGLE_MAIL_API_KEY") && env("LOVABLE_API_KEY"));
   return provider === "postmark"
@@ -129,11 +131,27 @@ export async function deliver(m: Outgoing, testProvider?: "paubox"): Promise<Sen
   if (testProvider && !/^revlensucontrolbilling\+[a-z0-9._-]+@gmail\.com$/i.test(m.to))
     return { ok: false, code: "TEST_RECIPIENT_NOT_ALLOWED" };
   const provider = testProvider ?? emailProvider();
-  const from = fromAddress();
+  const from = provider === "gmail" ? "RevControl <revlensucontrolbilling@gmail.com>" : fromAddress();
   if (!isProductionEnv(serverAppEnv()) && !stagingAllows(m.to))
     return { ok: false, code: "STAGING_SUPPRESSED" };
   if (!providerConfigured(provider)) return { ok: false, code: "EMAIL_NOT_CONFIGURED" };
   try {
+    if (m.attachments?.length) return { ok: false, code: "EMAIL_ATTACHMENTS_FORBIDDEN" };
+    if (!m.template || !m.idempotencyKey) return { ok: false, code: "EMAIL_TEMPLATE_REQUIRED" };
+      let source: ReturnType<typeof renderEmail>;
+      try {
+        source = renderEmail(m.template, m.templateData ?? {}, "https://revcontrolai.com");
+      } catch {
+        return { ok: false, code: "EMAIL_TEMPLATE_INVALID" };
+      }
+      if (m.subject !== source.subject || m.html !== source.html || m.text !== source.text)
+        return { ok: false, code: "EMAIL_CONTENT_INVALID" };
+    if (provider === "managed") {
+      const sent = await sendTemplateEmail(m.template, m.to, {
+        templateData: m.templateData ?? {}, idempotencyKey: m.idempotencyKey,
+      });
+      return sent.sent ? { ok: true } : { ok: false, code: "RECIPIENT_SUPPRESSED" };
+    }
     await guardDisclosure(`${m.subject}\n${m.html}\n${m.text ?? ""}`, "email");
     let res: Response;
     if (provider === "paubox") {
@@ -223,7 +241,11 @@ export async function deliver(m: Outgoing, testProvider?: "paubox"): Promise<Sen
         return { ok: false, code: "PAUBOX_ACCEPTANCE_INVALID" };
     }
     return { ok: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof EmailAPIError) {
+      if (error.code === "recipient_suppressed") return { ok: false, code: "RECIPIENT_SUPPRESSED" };
+      if (error.status === 429) return { ok: false, code: "EMAIL_RATE_LIMITED" };
+    }
     return { ok: false, code: "PROVIDER_UNAVAILABLE" };
   }
 }
@@ -419,7 +441,7 @@ export async function baaPdf(sig: {
       font,
       color: muted,
     });
-    p.drawText("support@ucontrolbilling.com · ucontrolbilling.com", {
+    p.drawText("info@revcontrolai.com · ucontrolbilling.com", {
       x: M,
       y: 37,
       size: 7,

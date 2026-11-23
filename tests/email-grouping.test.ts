@@ -49,10 +49,10 @@ describe("upload-problem email grouping", () => {
       { count: 12, total: 15, practice: "Test" } as never,
       "https://x.test",
     );
-    expect(e.subject).toBe("12 of 15 files in your upload need attention");
+    expect(e.subject).not.toContain("12");
+    expect(e.subject).not.toContain("15");
     expect(e.html).toContain("https://x.test/app/upload");
-    expect(
-      renderEmail("upload_problem", { count: 3, total: 3, follow_up: true } as never, "").subject,
-    ).toBe("More upload problems: 3 of 3 files in your upload need attention");
+    const follow = renderEmail("upload_problem", { count: "3", total: "3", follow_up: "true" }, "https://x.test");
+    expect(follow).toEqual(renderEmail("upload_problem", {}, "https://x.test"));
   });
 });

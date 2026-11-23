@@ -4,7 +4,7 @@
 export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
-import { callRequestSchema, callContactDetails } from "./call-requests";
+
 import revcontrolLogo from "../../public/brand/revcontrol-logo.png.asset.json";
 
 const COLORS = {
@@ -89,358 +89,49 @@ export function layout(
   return { html, text };
 }
 
-const notYou = {
-  kind: "note" as const,
-  text: `If this wasn't you, contact ${SUPPORT} right away.`,
-};
-const NEXT = [
-  "Complete your practice profile",
-  "Sign the Business Associate Agreement",
-  "Upload your payment, charge and A/R reports",
-  "Get your free audit report",
-];
-export const REPORT_TIMING =
-  "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.";
+export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.";
 
-/** Every template. `base` is the portal origin; paths are fixed per template (never taken from row data). */
-export function renderEmail(
-  template: string,
-  d: EmailData,
-  base: string,
-  partner?: PartnerBrand | null,
-): RenderedEmail {
-  // Transactional bodies accept only bounded workflow values, never uploaded or account text.
-  if (
-    [
-      "welcome",
-      "baa_signed",
-      "upload_problem",
-      "report_ready",
-      "tier2_report_ready",
-      "sample_ready",
-      "reminder_upload",
-    ].includes(template)
-  ) {
-    const count = Number(d.count),
-      total = Number(d.total);
-    d = {
-      status: d.status === "needs_mapping" ? "needs_mapping" : "failed",
-      ...(Number.isSafeInteger(count) && count > 0 ? { count: String(count) } : {}),
-      ...(Number.isSafeInteger(total) && total > 0 ? { total: String(total) } : {}),
-      ...(d.follow_up === "true" || String(d.follow_up) === "true" ? { follow_up: "true" } : {}),
-    };
-  }
-  const u = (p: string) => `${base}${p}`;
-  const practice = d.practice ?? "your practice";
-  const teamOnly = template === "call_request_team" || template.startsWith("admin_");
-  const mk = (subject: string, title: string, blocks: Block[]) => ({
-    subject,
-    ...layout(title, blocks, partner, teamOnly),
-  });
-  switch (template) {
-    case "call_request_team": {
-      const fields = [
-        "name",
-        "practice",
-        "email",
-        "phone",
-        "day",
-        "start",
-        "end",
-        "timezone",
-        "topic",
-      ];
-      const parsed = callRequestSchema.parse(
-        Object.fromEntries(fields.map((key) => [key, d[key]])),
-      );
-      const c = callContactDetails(parsed);
-      return mk("New Book a call request", "New call request", [
-        {
-          kind: "list",
-          items: [
-            `Business contact: ${c.name}`,
-            `Practice: ${c.practice}`,
-            `Work email: ${c.email}`,
-            `Phone: ${c.phone}`,
-            `Preferred: ${c.day}, ${c.start}–${c.end} (${c.timezone})`,
-            `Topic: ${c.topic}`,
-          ],
-        },
-        { kind: "button", label: "Open call requests", href: u("/admin/support") },
-      ]);
-    }
-    case "welcome":
-      return mk(
-        "Welcome to REVCONTROL – your account is ready",
-        "Welcome aboard — your account is ready",
-        [
-          { kind: "p", text: `${d.name ? `Hi ${d.name},` : "Hello,"}` },
-          {
-            kind: "p",
-            text: `Thank you for choosing REVCONTROL by UControl Billing. Your account for ${practice} is confirmed, and our team is glad to have you with us. REVCONTROL reviews your billing reports and shows, in plain words, where revenue may be slipping — so you can recover it.`,
-          },
-          { kind: "p", text: "Getting your free audit takes four simple steps:" },
-          { kind: "list", items: NEXT.slice(0) },
-          { kind: "p", text: REPORT_TIMING },
-          { kind: "button", label: "Start my setup", href: u("/app") },
-          {
-            kind: "p",
-            text: "Your data is protected: files are stored privately, every access is logged, and emails from us never contain patient information.",
-          },
-          {
-            kind: "note",
-            text: `Need a hand? Open the Audit Guide in the portal, or simply reply to this email — our support team at ${SUPPORT} is happy to help.`,
-          },
-          { kind: "note", text: "Warm regards, The REVCONTROL team at UControl Billing" },
-        ],
-      );
-    case "baa_signed":
-      return mk(
-        "Your Business Associate Agreement with UControl Billing",
-        "Your BAA is signed and approved",
-        [
-          { kind: "p", text: "Hello," },
-          {
-            kind: "p",
-            text: `Thank you — the Business Associate Agreement between ${practice} and UControl Billing has been signed successfully and is now in effect. This confirms we are approved to securely handle your billing data for your audit.`,
-          },
-          {
-            kind: "p",
-            text: "A signed PDF copy of the agreement is attached to this email. Please keep it for your records.",
-          },
-          {
-            kind: "p",
-            text: "Next step: upload your payment, charge and A/R reports so we can build your free audit.",
-          },
-          { kind: "button", label: "Go to upload center", href: u("/app/upload") },
-          {
-            kind: "note",
-            text: "You can also download the signed copy any time from the BAA page or Settings in the portal.",
-          },
-          { kind: "note", text: "Warm regards, The REVCONTROL team at UControl Billing" },
-        ],
-      );
-    case "upload_problem": {
-      if (d.count == null)
-        return mk("One of your uploads needs attention", "One of your uploads needs attention", [
-          {
-            kind: "p",
-            text: `We couldn't finish reading ${d.file_label ? `your ${d.file_label} file` : "a file you uploaded"}.`,
-          },
-          {
-            kind: "p",
-            text:
-              d.status === "needs_mapping"
-                ? "Reason: a few columns need to be matched to the fields we expect."
-                : "Reason: the file format or contents could not be read.",
-          },
-          {
-            kind: "p",
-            text:
-              d.status === "needs_mapping"
-                ? "How to fix it: open the upload, match the highlighted columns and save."
-                : "How to fix it: export the report again as CSV or Excel from your billing system and upload it.",
-          },
-          { kind: "button", label: "Open upload center", href: u("/app/upload") },
-        ]);
-      const n = Number(d.count),
-        total = Math.max(Number(d.total) || n, n);
-      const head =
-        total > 1
-          ? `${n} of ${total} files in your upload need attention`
-          : "One of your uploads needs attention";
-      return mk(d.follow_up ? `More upload problems: ${head}` : head, head, [
-        {
-          kind: "p",
-          text: d.follow_up
-            ? "More files had problems since our last email. We grouped them here so you get one message."
-            : "We couldn't finish reading some files you uploaded. We grouped them into this one message.",
-        },
-        { kind: "p", text: "The Upload Center shows the reason for each file and how to fix it." },
-        { kind: "button", label: "Open upload center", href: u("/app/upload") },
-      ]);
-    }
-    case "report_ready":
-      return mk("Your free revenue audit is ready", "Your free revenue audit is ready", [
-        {
-          kind: "p",
-          text: `The audit report for ${practice} is ready to view in the secure portal.`,
-        },
-        { kind: "button", label: "View my report", href: u("/app/audits") },
-        {
-          kind: "p",
-          text: "Want to walk through the findings together? Book a short review call with our team from the report page.",
-        },
-      ]);
-    case "tier2_report_ready":
-      return mk(
-        "Your documentation audit report is ready",
-        "Your documentation audit report is ready",
-        [
-          { kind: "p", text: "The coder-verified documentation audit is ready in the portal." },
-          { kind: "button", label: "View my report", href: u("/app/audits") },
-        ],
-      );
-    case "sample_ready":
-      return mk("Your chart note list is ready", "Your chart note list is ready", [
-        {
-          kind: "p",
-          text: "We picked the encounters for the documentation audit. Please upload the chart note for each one on the list.",
-        },
-        { kind: "button", label: "See the list", href: u("/app/audits") },
-      ]);
-    case "reminder_upload":
-      return mk("Your free audit is waiting for your reports", "You're one step away", [
-        {
-          kind: "p",
-          text:
-            "Upload your payment, charge and A/R reports and we'll build your free audit. " +
-            REPORT_TIMING,
-        },
-        { kind: "button", label: "Upload reports", href: u("/app/upload") },
-        {
-          kind: "p",
-          text: "Not sure which reports to export? We're happy to help — book a guided session from the portal or reply to this email.",
-        },
-      ]);
-    case "repeat_audit_declined":
-      return mk("About your free audit request", "About your free audit request", [
-        {
-          kind: "p",
-          text: `Our team reviewed the free audit request for ${practice}. We're not able to run another free audit for this practice right now.`,
-        },
-        {
-          kind: "p",
-          text: "Monthly monitoring keeps checking your revenue every month. Reply to this email or open the portal to talk to us.",
-        },
-        { kind: "button", label: "Open the portal", href: u("/app") },
-      ]);
-    case "reaudit_due":
-      return mk("Time for your 90-day re-audit", "Time for your 90-day re-audit", [
-        {
-          kind: "p",
-          text: "It has been 90 days since your documentation audit. A re-audit shows how much has improved.",
-        },
-        { kind: "button", label: "Start the re-audit", href: u("/app/audits") },
-      ]);
-    case "invite":
-      return mk("Welcome to RevControl: activate your account", "Welcome to RevControl", [
-        { kind: "p", text: d.first_name?.trim() ? `Hello ${d.first_name.trim().split(/\s+/)[0]},` : "Hello," },
-        {
-          kind: "p",
-          text: `${d.inviter ?? "A colleague"} invited you to join ${practice}.`,
-        },
-        { kind: "p", text: "RevControl is UControl Billing's revenue cycle audit platform. It reviews claims, payments and A/R to show where revenue is being missed and what to do next." },
-        { kind: "button", label: "Activate your account", href: u(d.path && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(d.path) ? d.path : "/accept-invite") },
-        { kind: "note", text: d.expires_at ? `This invitation expires at ${d.expires_at}.` : "This invitation expires in 7 days." },
-        { kind: "p", text: "For your security, RevControl emails never contain patient information." },
-        { kind: "p", text: `Questions? Contact ${SUPPORT}.` },
-        { kind: "p", text: "Welcome aboard, The UControl Billing team" },
-      ]);
-    case "security_lockout":
-      return mk("Review your account security", "Review your account security", [
-        {
-          kind: "p",
-          text: "We noticed several failed sign-in attempts and paused sign-in for a short time.",
-        },
-        { kind: "button", label: "Reset my password", href: u("/reset") },
-        notYou,
-      ]);
-    case "mfa_enabled":
-      return mk("Two-step sign-in was turned on", "Two-step sign-in was turned on", [
-        {
-          kind: "p",
-          text: "Two-step sign-in is now on for your account. You'll enter a code from your authenticator app when you sign in.",
-        },
-        notYou,
-      ]);
-    case "mfa_disabled":
-      return mk("Two-step sign-in was turned off", "Two-step sign-in was turned off", [
-        { kind: "p", text: "Two-step sign-in was turned off for your account." },
-        { kind: "button", label: "Review security settings", href: u("/app/settings") },
-        notYou,
-      ]);
-    case "mfa_reset":
-      return mk("Your two-step sign-in was reset", "Your two-step sign-in was reset", [
-        {
-          kind: "p",
-          text: "An administrator reset two-step sign-in on your account. You'll set it up again next time you sign in.",
-        },
-        { kind: "button", label: "Sign in", href: u("/login") },
-        notYou,
-      ]);
-    case "mfa_recovery_used":
-      return mk("A recovery code was used on your account", "A recovery code was used", [
-        { kind: "p", text: "A recovery code was just used to sign in to your account." },
-        { kind: "button", label: "Sign in", href: u("/login") },
-        notYou,
-      ]);
-    case "password_changed":
-      return mk("Your password was changed", "Your password was changed", [
-        { kind: "p", text: "The password for your REVCONTROL account was just changed." },
-        notYou,
-      ]);
-    case "admin_alert":
-      return mk(
-        `Admin alert: ${d.title ?? "action needed"}`,
-        `Admin alert: ${d.title ?? "action needed"}`,
-        [
-          { kind: "p", text: d.message ?? "An item needs your attention." },
-          { kind: "button", label: "Open admin", href: u("/admin") },
-        ],
-      );
-    case "appeal_deadline":
-      return mk("Appeal deadlines are coming up", "Appeal deadlines in the next 7 days", [
-        {
-          kind: "p",
-          text: `${Number(d.count ?? 0) || "Some"} open appeal${Number(d.count) === 1 ? " has its" : "s have their"} deadline within the next 7 days.`,
-        },
-        { kind: "button", label: "Open dashboard", href: u("/app") },
-      ]);
-    case "monitoring_summary":
-      return mk("Your monthly revenue check is ready", "Your monthly revenue check is ready", [
-        {
-          kind: "p",
-          text: `This month's monitoring update for ${practice} is ready in the secure portal: trends for the last 12 months and any changes that need attention.`,
-        },
-        { kind: "button", label: "View my trends", href: u("/app/trends") },
-        {
-          kind: "note",
-          text: "For your privacy this email contains no patient details or figures.",
-        },
-      ]);
-    case "admin_monitoring_review":
-      return mk(
-        d.reminder
-          ? "Reminder: a monthly audit is still waiting for review"
-          : "A monthly audit is waiting for review",
-        d.reminder
-          ? "A monthly audit has waited more than 2 business days"
-          : "A monthly audit is waiting for review",
-        [
-          {
-            kind: "p",
-            text: d.reminder
-              ? "A monthly audit has been waiting for staff review for more than 2 business days. The practice will not see it until it is published."
-              : "A monthly audit was held for staff review instead of publishing automatically. The reason is shown in the review queue.",
-          },
-          { kind: "button", label: "Open the review queue", href: u("/admin/exclusions") },
-          { kind: "note", text: "This email contains no patient details or figures." },
-        ],
-      );
-    case "admin_new_signup":
-      return mk("New practice signup on REVCONTROL", "A new practice signed up", [
-        {
-          kind: "p",
-          text: "A new practice just created an account. Details are in the admin portal.",
-        },
-        { kind: "button", label: "Open organizations", href: u("/admin/orgs") },
-      ]);
-    default:
-      return mk("Update from your audit portal", "Update from your audit portal", [
-        { kind: "button", label: "Open the portal", href: u("/app") },
-      ]);
-  }
+// Only fixed text and a narrowly validated invitation capability reach outbound mail.
+export const EMAIL_NOTICES = {
+  call_request_team: ["New booking request", "A booking request was received. Sign in to review it.", "/admin/support"],
+  welcome: ["Your RevControl account is ready", "Your account is ready. Sign in to continue your setup.", "/app"],
+  baa_signed: ["Your agreement was signed", "Your agreement was signed. Sign in to view and download the signed copy.", "/app/baa"],
+  upload_problem: ["An upload needs attention", "An upload needs attention. Sign in to review the next steps.", "/app/upload"],
+  report_ready: ["Your audit report is ready", "Your audit report is ready. Sign in to view it.", "/app/audits"],
+  tier2_report_ready: ["Your documentation audit is ready", "Your documentation audit is ready. Sign in to view it.", "/app/audits"],
+  sample_ready: ["Your chart-note list is ready", "Your chart-note list is ready. Sign in to review the requested notes.", "/app/audits"],
+  reminder_upload: ["Your audit is waiting for uploads", "Your audit is waiting for uploads. Sign in to continue.", "/app/upload"],
+  repeat_audit_declined: ["Your audit request was reviewed", "Your audit request was reviewed. Sign in to view the decision.", "/app"],
+  reaudit_due: ["Your re-audit reminder", "A re-audit reminder is available. Sign in to review it.", "/app/audits"],
+  invite: ["You are invited to RevControl", "You have been invited to RevControl. Open the secure invitation to continue.", "/accept-invite"],
+  security_lockout: ["Review your account security", "Sign-in was temporarily paused after unsuccessful attempts. Review your account security.", "/reset"],
+  mfa_enabled: ["Two-step sign-in was enabled", "Two-step sign-in was enabled. If this was not you, contact support.", "/login"],
+  mfa_disabled: ["Two-step sign-in was disabled", "Two-step sign-in was disabled. If this was not you, contact support.", "/login"],
+  mfa_reset: ["Two-step sign-in was reset", "Two-step sign-in was reset. Sign in to set it up again.", "/login"],
+  mfa_recovery_used: ["A recovery code was used", "A recovery code was used to sign in. If this was not you, contact support.", "/login"],
+  password_changed: ["Your password was changed", "Your password was changed. If this was not you, contact support.", "/login"],
+  admin_alert: ["An admin item needs attention", "An admin item needs attention. Sign in to review it.", "/admin"],
+  admin_new_signup: ["A new practice signed up", "A new practice signed up. Sign in to review the signup.", "/admin/orgs"],
+  appeal_deadline: ["An appeal deadline needs attention", "An appeal deadline needs attention. Sign in to review it.", "/app/appeals"],
+  monitoring_summary: ["Your monitoring update is ready", "Your monitoring update is ready. Sign in to view it.", "/app/trends"],
+  admin_monitoring_review: ["A monthly audit needs review", "A monthly audit needs staff review. Sign in to review it.", "/admin/exclusions"],
+} as const;
+export type EmailTemplate = keyof typeof EMAIL_NOTICES;
+export function emailNotice(template: string, data: EmailData = {}, base = "https://revcontrolai.com") {
+  const notice = EMAIL_NOTICES[template as EmailTemplate];
+  if (!notice) throw new Error("EMAIL_TEMPLATE_UNKNOWN");
+  const origin = new URL(base);
+  if (origin.protocol !== "https:" || origin.username || origin.password) throw new Error("EMAIL_ORIGIN_INVALID");
+  const path = template === "invite" && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(data.path ?? "")
+    ? data.path : notice[2];
+  return { subject: notice[0], message: notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
+}
+export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
+  const notice = emailNotice(template, data, base);
+  return { subject: notice.subject, ...layout(notice.subject, [
+    { kind: "p", text: notice.message },
+    { kind: "button", label: template === "invite" ? "Open invitation" : "Sign in to view", href: notice.href },
+  ], null, notice.team) };
 }
 
 export const EMAIL_TEMPLATES = [

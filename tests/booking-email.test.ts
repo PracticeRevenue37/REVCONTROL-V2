@@ -14,7 +14,7 @@ const contact = {
 };
 describe("booking delivery", () => {
   it("uses the approved team inbox", () =>
-    expect(CALL_TEAM_EMAIL).toBe("revlensucontrolbilling@gmail.com"));
+    expect(CALL_TEAM_EMAIL).toBe("info@revcontrolai.com"));
   it.each(["call_request_team", "admin_alert", "admin_monitoring_review", "admin_new_signup"])(
     "%s does not claim the team inbox has a platform account",
     (template) => {
@@ -39,20 +39,17 @@ describe("booking delivery", () => {
       },
       "https://example.test",
     );
-    expect(mail.text).toContain(contact.email);
-    expect(mail.text).toContain(contact.phone);
+    expect(mail.text).not.toContain(contact.email);
+    expect(mail.text).not.toContain(contact.phone);
     expect(mail.text).not.toContain("Secret chart narrative");
     expect(mail.text).not.toContain("Hidden Patient");
     expect(mail.text).not.toContain("99999");
   });
-  it("refuses patient identifiers in an outbound contact field", () =>
-    expect(() =>
-      renderEmail(
-        "call_request_team",
-        { ...contact, practice: "Patient name: Jane Doe DOB 01/01/1980" },
-        "https://example.test",
-      ),
-    ).toThrow());
+  it("discards patient identifiers supplied as contact fields", () => {
+    const mail = renderEmail("call_request_team", { ...contact, practice: "Patient name: Jane Doe DOB 01/01/1980" }, "https://example.test");
+    expect(mail.text).not.toContain("Jane Doe");
+    expect(mail.html).not.toContain("01/01/1980");
+  });
   it("accepts a UUID key without CAPTCHA and refuses caller identity fields", () => {
     const value = {
       contact,
@@ -66,6 +63,6 @@ describe("booking delivery", () => {
     const path = `/accept-invite?token=${"a".repeat(64)}`;
     const email = renderEmail("invite", { path, expires_at: "2026-11-27T13:00:00Z", practice: "Synthetic Practice", inviter: "Synthetic Owner" }, "https://example.test");
     expect(email.text).toContain(`https://example.test${path}`);
-    expect(email.text).toContain("2026-11-27T13:00:00Z");
+    expect(email.text).not.toContain("2026-11-27T13:00:00Z");
   });
 });

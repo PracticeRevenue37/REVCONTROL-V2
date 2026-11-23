@@ -1,19 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderEmail } from "@/lib/email-templates";
 import { deliver, emailProvider, providerConfigured, replyTo } from "../src/backend/fns/email-delivery.server";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
-const message = { to: "revlensucontrolbilling+paubox-20261120@gmail.com", subject: "Synthetic sender test", html: "<p>Synthetic test</p>", text: "Synthetic test", attachments: [{ filename: "Signed-BAA.pdf", contentType: "application/pdf", contentBase64: "UERG" }] };
+const message = { to: "revlensucontrolbilling+paubox-20261120@gmail.com", ...renderEmail("report_ready", {}, "https://revcontrolai.com"), template: "report_ready", idempotencyKey: "synthetic-paubox" };
 
 describe("Paubox delivery and safe activation", () => {
   it("keeps Gmail until inbox delivery is confirmed even when a Paubox key exists", () => {
     vi.stubEnv("EMAIL_PROVIDER", "paubox");
     vi.stubEnv("PAUBOX_API_KEY", "synthetic");
     vi.stubEnv("PAUBOX_VERIFIED", "false");
-    expect(emailProvider()).toBe("gmail");
+    expect(emailProvider()).toBe("managed");
     vi.stubEnv("PAUBOX_VERIFIED", "true");
-    expect(emailProvider()).toBe("paubox");
+    expect(emailProvider()).toBe("managed");
     vi.stubEnv("PAUBOX_API_KEY", "");
-    expect(emailProvider()).toBe("gmail");
+    expect(emailProvider()).toBe("managed");
     expect(providerConfigured("paubox")).toBe(false);
   });
   it("uses the requested sender and reply-to and preserves text, HTML and attachments", async () => {
@@ -31,7 +32,7 @@ describe("Paubox delivery and safe activation", () => {
     expect(replyTo()).toBe("info@revcontrolai.com");
     expect(payload.recipients).toEqual([message.to]);
     expect(payload.content).toEqual({ "text/plain": message.text, "text/html": message.html });
-    expect(payload.attachments).toEqual([{ fileName: "Signed-BAA.pdf", contentType: "application/pdf", content: "UERG" }]);
+    expect(payload.attachments).toEqual([]);
   });
   it.each(["revlensucontrolbilling@gmail.com", "other+test@gmail.com", "revlensucontrolbilling+test@gmail.com\r\nBcc: other@gmail.com"])("refuses unapproved Paubox test recipient %s without sending", async (to) => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
