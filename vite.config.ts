@@ -5,6 +5,8 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   tanstackStart: {
@@ -13,7 +15,19 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [],
+    plugins: [{
+      name: "email-server-env",
+      config: (_config, { mode }) => {
+        Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
+      },
+    }],
+    resolve: {
+      alias: [
+        { find: "entities/lib/decode.js", replacement: fileURLToPath(new URL("./node_modules/entities/lib/decode.js", import.meta.url)) },
+        { find: "entities/lib/encode.js", replacement: fileURLToPath(new URL("./node_modules/entities/lib/encode.js", import.meta.url)) },
+        { find: /^entities$/, replacement: fileURLToPath(new URL("./node_modules/entities", import.meta.url)) },
+      ],
+    },
     // Backend connection comes from the project environment (Lovable Cloud).
   },
 });

@@ -5,6 +5,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { requestLogPath } from "./lib/request-log-path";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   try {
     return await next();
   } catch (error) {
@@ -35,7 +36,8 @@ const csrfMiddleware = createCsrfMiddleware({
 
 // A fresh nonce per request goes into the router context (src/router.tsx passes it to the framework's
 // inline scripts via ssr.nonce) and into the CSP header, so script-src needs no 'unsafe-inline'.
-const securityHeaders = createMiddleware().server(async ({ next }) => {
+const securityHeaders = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const cspNonce = newCspNonce();
   const result = await next({ context: { cspNonce } });
   const headers = result.response.headers;
@@ -50,6 +52,7 @@ const securityHeaders = createMiddleware().server(async ({ next }) => {
 
 // One structured JSON log line per request: request id, role (never the name), path, duration, status.
 const requestLog = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const started = Date.now();
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   let status: number | string = "error";

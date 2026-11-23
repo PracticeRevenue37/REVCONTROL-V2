@@ -38,7 +38,7 @@ Last updated: 2026-10-28. Synthetic data only is used for testing; never test ag
 
 ## 4. Transport and browser security headers
 
-Sent on every response (`src/lib/security-headers.ts`, applied in `src/start.ts`):
+Sent on application responses (`src/lib/security-headers.ts`, applied in `src/start.ts`); `/lovable/*` email-preview routes bypass application middleware and authenticate inside their handlers. CSRF filtering still applies only to server functions, not these server routes:
 
 - `Content-Security-Policy`: `default-src 'self'`; scripts from self, Cloudflare Turnstile and Google Tag Manager (public pages, production, consent only); frames only self, Turnstile and the configured booking origin; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`; `frame-ancestors 'none'`.
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`

@@ -95,6 +95,7 @@ import { Route as AppAuditsRunIdReportRouteImport } from './routes/app.audits.$r
 import { Route as AppAuditsRunIdSampleRouteImport } from './routes/app.audits.$runId.sample'
 import { Route as AppAuditsRunIdStatusRouteImport } from './routes/app.audits.$runId.status'
 import { Route as AppUploadFileIdMapRouteImport } from './routes/app.upload.$fileId.map'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -528,6 +529,12 @@ const AppUploadFileIdMapRoute = AppUploadFileIdMapRouteImport.update({
   path: '/$fileId/map',
   getParentRoute: () => AppUploadRoute,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -615,6 +622,7 @@ export interface FileRoutesByFullPath {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/accept-invite': typeof PublicAcceptInviteRoute
@@ -699,6 +707,7 @@ export interface FileRoutesByTo {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -788,6 +797,7 @@ export interface FileRoutesById {
   '/app/audits/$runId/sample': typeof AppAuditsRunIdSampleRoute
   '/app/audits/$runId/status': typeof AppAuditsRunIdStatusRoute
   '/app/upload/$fileId/map': typeof AppUploadFileIdMapRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -877,6 +887,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invite'
@@ -961,6 +972,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/_public'
@@ -1049,6 +1061,7 @@ export interface FileRouteTypes {
     | '/app/audits/$runId/sample'
     | '/app/audits/$runId/status'
     | '/app/upload/$fileId/map'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1071,6 +1084,7 @@ export interface RootRouteChildren {
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1677,6 +1691,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUploadFileIdMapRouteImport
       parentRoute: typeof AppUploadRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1878,6 +1899,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
