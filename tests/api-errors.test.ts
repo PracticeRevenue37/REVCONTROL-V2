@@ -147,3 +147,19 @@ it("Appeals preserves the fixed refusal through the screen error handler and log
     source: "service", fn: "appeals", code: "HTTP_400", stage: "response",
   });
 });
+
+it("upload RPCs retain fixed plain-language refusals while masking arbitrary text", async () => {
+  m.rpc.mockResolvedValueOnce({
+    error: { code: "P0001", message: "Only practice users can upload files" },
+  });
+  await expect(rpc("start_upload_batch", { p_files: 1, p_bytes: 100 })).rejects.toMatchObject({
+    code: "P0001",
+    message: "Only practice users can upload files",
+  });
+  m.rpc.mockResolvedValueOnce({
+    error: { code: "P0001", message: "synthetic-private-detail" },
+  });
+  await expect(rpc("start_upload_batch", { p_files: 1, p_bytes: 100 })).rejects.toThrow(
+    "Could not complete this request. Please try again.",
+  );
+});

@@ -37,6 +37,16 @@ export function reportCallError(
 
 export const planLimitText = (msg: string) => msg.replace(/^.*?PLAN_LIMIT:\s*/s, "");
 
+const FIXED_UPLOAD_REFUSALS = new Set([
+  "Only practice users can upload files",
+  "Please sign the BAA before uploading any files",
+  "Uploads open soon — our team will contact you to schedule your audit.",
+  "Files over 50 MB are not accepted",
+  "Daily upload limit reached — try again tomorrow or contact support",
+  "This upload has expired. Please start the upload again.",
+  "This upload is larger than planned. Please start the upload again.",
+]);
+
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(
   fn: string,
@@ -88,6 +98,10 @@ export async function rpc<T = unknown>(
           "Create a new prompt version instead of editing",
         ].includes(error.message)
           ? error.message
+          : ["start_upload_batch", "register_file", "register_scrub_file"].includes(fn) &&
+              error.code === "P0001" &&
+              FIXED_UPLOAD_REFUSALS.has(error.message)
+            ? error.message
           : error.code === "42501"
           ? "Please verify your identity again or try again later."
           : "Could not complete this request. Please try again.",

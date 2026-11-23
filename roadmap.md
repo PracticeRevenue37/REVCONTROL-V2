@@ -7,6 +7,12 @@
 - [x] Fixed clear display/text/layout bugs only (Contracts comma formatting + empty states, RecoveryLimitsCard/UploadLimitsCard currency/loading/390px layout, Orgs $0/status/specialty fallbacks, PlanSettings loading/error, ProductOperations empty state, SupportDesk filtered empty wording, QaReview horizontal scroll wrapper, Dashboard chart $ axis, Report print title restoration, ProviderDuplicates/RepeatAudits sanitized error text). No SQL, RLS, audit math, keys, settings, or feature flags changed; nothing published.
 - [ ] Real signed-in end-to-end click-through (live Turnstile login, 2FA, QA tester practice owner upload/audit/publish/PDF, real email inbox verification) awaits Fiza's manual checklist.
 
+## Live Claim scrubber coder upload bug — 23 November 15:22 UTC
+- [x] Diagnosed live `revcontrolai.com` coder upload failure: `start_upload_batch` failed with PostgreSQL `P0001` (`Only practice users can upload files`, `org_id = Internal team`, rows 348/349 in `server_errors`), plus secondary blocks at `uploads_insert` storage policy and `register_scrub_file` -> `register_file`. Verified `summit-test-scrubber-10-claims.837` (including `ISA15=T`) passes `inspectUpload` (`837P`) and `parseDrafts` (10 claims, 13 lines).
+- [x] Verified live `revcontrolai.com` serves commit `77ee9c74` (which already contains `$0.00` via `usdCents` in `/assets/ClaimScrubber-cUpr4Lmh.js`; older `"0.00"` indicates stale browser tab/cache before `77ee9c74` went live).
+- [x] Code-only fix: hide broken upload button for non-practice roles in `ClaimScrubber.tsx` with clear guidance and allowlist fixed plain-language upload refusals in `src/lib/api.ts`; added unit tests.
+- [ ] Optional Option B SQL proposal saved under `docs/reviews/2026-11-23-scrubber-upload/` (NOT applied) if Fiza chooses to allow assigned coders/admins to upload pre-submission claims.
+
 ## Approved Trends read-path SQL — 23 November 14:31 UTC
 - [x] Applied0174 exact approved function/guards with tool-managed transaction; backup confirmed by Fiza, UNDO retained. Baseline b2294f9d475f8dcd2ca87dea4ad61814, uploadsOFF, ACL postgres/service_role only, Summit45metrics/0alerts.
 - [x] Exact POSTCHECK.sql passed read-only/rolled-back; independent hash aea14acb218812973cb984219245884f, EXECUTE ACL unchanged postgres/service_role only, Summit45metrics/0alerts unchanged; applied migration mirrored byte-identically. No publish or historical visibility bypass.

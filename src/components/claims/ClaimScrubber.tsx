@@ -19,6 +19,8 @@ const labels: Record<string, string> = {
 };
 export function ClaimScrubber({ orgId }: { orgId: string }) {
   const { ctx } = useAuth();
+  const canUpload =
+    (ctx?.role === "practice_owner" || ctx?.role === "practice_member") && ctx.org_id === orgId;
   const list = useAsync(() => rpc<ScrubClaim[]>("scrub_worklist", { p_org: orgId }), [orgId]);
   const summary = useAsync(() => rpc<ScrubSummary>("scrub_summary", { p_org: orgId }), [orgId]);
   const [filter, setFilter] = useState("all"),
@@ -142,21 +144,30 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
           onChange={(e) => setFilter(e.target.value)}
           options={[["all", "All claims"], ...Object.entries(labels)]}
         />
-        <Button variant="secondary" disabled={busy} onClick={() => file.current?.click()}>
-          <FileUp className="h-4 w-4" />
-          Upload unsubmitted claims
-        </Button>
-        <input
-          ref={file}
-          type="file"
-          className="hidden"
-          accept=".csv,.837,.edi,.x12,.txt"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void upload(f);
-            e.target.value = "";
-          }}
-        />
+        {canUpload ? (
+          <>
+            <Button variant="secondary" disabled={busy} onClick={() => file.current?.click()}>
+              <FileUp className="h-4 w-4" />
+              Upload unsubmitted claims
+            </Button>
+            <input
+              ref={file}
+              type="file"
+              className="hidden"
+              accept=".csv,.837,.edi,.x12,.txt"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void upload(f);
+                e.target.value = "";
+              }}
+            />
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Only practice users can upload unsubmitted claims. Sign in as a practice owner or member
+            to upload.
+          </p>
+        )}
         <Button
           variant="secondary"
           disabled={busy || !shown.length}
@@ -181,7 +192,9 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
           shown.length === 0 ? (
             <p className="py-10 text-center text-muted-foreground">
               {(list.data ?? []).length === 0
-                ? "No unsubmitted claims yet — upload an 837P file to start"
+                ? canUpload
+                  ? "No unsubmitted claims yet — upload an 837P file to start"
+                  : "No unsubmitted claims yet — a practice owner or member uploads 837P or charge detail files from their Claim scrubber."
                 : "No claims in this view."}
             </p>
           ) : (
