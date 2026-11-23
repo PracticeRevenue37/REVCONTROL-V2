@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { correspondenceValid, practiceLetter, printedDiagnosis, mailingAddressValid, practiceLogoValid } from "@/lib/appeals/correspondence";
+import { appealLetterWarnings, signingProviderNpi, printedProcedure, printedDenialReason, correspondenceValid, practiceLetter, printedDiagnosis, mailingAddressValid, practiceLogoValid } from "@/lib/appeals/correspondence";
 import { authorizationTemplate } from "@/lib/appeals/authorization";
 import { deadlineSafeLetter, TEMPLATES } from "@/lib/appeals/letters";
 
@@ -133,4 +133,40 @@ it("does not infer enclosures from claim or correspondence values", () => {
     contact,
   );
   expect(result).not.toContain("Enclosure:");
+});
+
+it("projects recorded member ID into the PDF envelope only", () => {
+  const source = { ...data, member_id: "SUMMIT-TEST-MEMBER-001" };
+  const letter = practiceLetter(TEMPLATES.medical_necessity, source, contact);
+  expect(letter).toContain("Member ID: SUMMIT-TEST-MEMBER-001");
+  expect(TEMPLATES.medical_necessity).not.toContain("SUMMIT-TEST-MEMBER-001");
+});
+it("projects recorded patient birth date into the PDF envelope", () => {
+  expect(practiceLetter(TEMPLATES.medical_necessity, { ...data, patient_dob: "1980-02-03" }, contact)).toContain("Patient date of birth: 02/03/1980");
+});
+it("warns about missing Member ID without substituting the account", () => {
+  expect(appealLetterWarnings({ ...data, patient_dob: "1980-02-03" })).toEqual(["Member ID is not on file."]);
+  expect(practiceLetter(TEMPLATES.medical_necessity, data, contact)).toContain("Member ID: Not on file");
+});
+it("warns about missing birth date without substituting the service date", () => {
+  expect(appealLetterWarnings({ ...data, member_id: "TEST-MEMBER" })).toEqual(["Patient date of birth is not on file."]);
+});
+it("never uses the group NPI in the signing provider block", () => {
+  const source = { ...data, provider_npi: data.group_npi };
+  expect(signingProviderNpi(source)).toBeNull();
+  expect(appealLetterWarnings(source)).toContain("The signing provider’s individual NPI is not on file; the group NPI will not be used in the signature.");
+  expect(practiceLetter(TEMPLATES.medical_necessity, source, contact)).toContain("Individual NPI: Not on file");
+  expect(signingProviderNpi(data)).toBe("2222222222");
+});
+it("warns when the signing provider has no individual NPI", () => {
+  expect(signingProviderNpi({ ...data, provider_npi: null })).toBeNull();
+  expect(appealLetterWarnings({ ...data, provider_npi: null })).toHaveLength(3);
+});
+it("formats the recorded procedure as 99205-25, 1 unit", () => {
+  expect(printedProcedure({ ...data, cpt: "99205", modifiers: "25", units: 1 })).toBe("99205-25, 1 unit");
+  expect(printedProcedure({ ...data, modifiers: "25,59", units: 2 })).toBe("11102-25-59, 2 units");
+  expect(printedProcedure(data)).toBe("11102, units not on file");
+});
+it("explains CARC 50 without changing the recorded denial code", () => {
+  expect(printedDenialReason({ ...data, carc: "50" })).toBe("CARC 50 - not deemed medically necessary");
 });

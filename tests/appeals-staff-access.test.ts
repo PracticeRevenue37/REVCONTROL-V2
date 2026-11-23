@@ -12,7 +12,7 @@ beforeEach(() => { f.rpc.mockReset(); });
 it.each(["practice_owner", "practice_member", "sales"])("refuses %s before any Appeals operation", async (role) => {
   f.role = role;
   expect(canUseAppeals(role)).toBe(false);
-  for (const action of ["generate", "link_remit", "download"]) {
+  for (const action of ["readiness", "generate", "link_remit", "download"]) {
     const response = await handleAppeals(new Request("https://example.test/appeals", { method: "POST", body: JSON.stringify({ action }) }));
     expect(response.status).toBe(403);
   }

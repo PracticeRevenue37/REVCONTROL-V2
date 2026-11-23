@@ -64,6 +64,23 @@ it("saves a late generated letter without the false deadline claim", async () =>
   expect(saved?.p_text).toContain("{{DENIED_AMOUNT}}");
 });
 
+it("checks missing fields before generation without returning patient details or saving", async () => {
+  const response = await handleAppeals(request({ action: "readiness", appeal_id: id }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ warnings: [
+    "Member ID is not on file.",
+    "Patient date of birth is not on file.",
+    "The signing provider’s individual NPI is not on file; the group NPI will not be used in the signature.",
+  ] });
+  expect(f.rpc.mock.calls.map(([fn]) => fn)).toEqual(["appeal_letter_source"]);
+  expect(f.insert).not.toHaveBeenCalled();
+});
+
+it("readiness preserves source authorization refusals", async () => {
+  f.rpc.mockResolvedValue({ error: { code: "42501" }, data: null });
+  expect((await handleAppeals(request({ action: "readiness", appeal_id: id }))).status).toBe(403);
+});
+
 it.each([undefined, "both"])(
   "refuses missing/invalid authorization choice %s before saving",
   async (basis) => {

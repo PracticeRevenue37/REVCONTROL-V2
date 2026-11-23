@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Four items — 23 November 12:26 UTC
+- [x] Exactly four samples sent12:30:26–28UTC;four managed events verified,24layouts/logo checks pass. Inert auth link, inbox/client acceptance unverified; no additional resend.
+- [x] Appeal PDF code/warnings/individualNPI/procedure/CARC50/Re/spacing and two-page synthetic preview complete. Current claims/source do not store Member ID/DOB: actual records warn/printNot on file; source population blocked on separate schema/ingestion approval, no invented values/SQL.
+- [x] Disabled enterprise removed from admin sidebar/derived shortcuts; exact direct-page notice/no requests verified; flag unchanged.
+- [x] Read-only $28.50=Summitmaskedclaim••0870,line1,CPT99212,event28:deadlineNov21,identified→not_pursuedNov22 00:17:04.072619UTC;zeroNov23events,currentopen13739.23. Guide gatewaySonnet5; summaryv2/chartv4 directSonnet5-5; appealnoAI. Published/key-org ownership unverified.
+- [x] Final1340Vitestpass14skip+6Bunpass5skip+13Pythonpass; sixsyntheticUIflows/twoPDFpages inspected/buildOK. No data/settings/keys/SQL/math/RLS/golden/publish changes. Details docs/reviews/2026-11-23-four-items/RESULT.md.
+
 ## Password minimum and supplied email reference — 23 November 12:18 UTC
 - [x] Signup/reset already enforced12; change-password now reuses same12–128policy, bounded inputs; policy regression6/8/11rejected12/128accepted129rejected. Browser11/12native checks all3forms; settings handler11rejected without account changes.
 - [x] Supplied reference compared; smaller logo/asterisk/heading and thin orange bar applied to shared28emails plus raw preview. Fixed PHI-free Hello/copy retained; confirmed3600-second auth expiry added, emailOTP8digits separate from6-digit authenticator.

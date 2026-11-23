@@ -26,6 +26,26 @@ export const practiceLogoValid = (value: unknown): value is string => typeof val
 
 export const appealDaysLeft = (days: number | null) => days === null ? "Not stated" : days < 0 ? "Deadline passed" : `${days} ${days === 1 ? "day" : "days"} left`;
 
+export const signingProviderNpi = (d: LetterData) =>
+  d.provider?.trim() && /^\d{10}$/.test(d.provider_npi ?? "") && d.provider_npi !== d.group_npi ? d.provider_npi : null;
+
+export function appealLetterWarnings(d: LetterData): string[] {
+  return [
+    ...(!d.member_id?.trim() ? ["Member ID is not on file."] : []),
+    ...(!usDate(d.patient_dob) ? ["Patient date of birth is not on file."] : []),
+    ...(!signingProviderNpi(d) ? ["The signing provider’s individual NPI is not on file; the group NPI will not be used in the signature."] : []),
+  ];
+}
+
+export function printedProcedure(d: LetterData) {
+  const modifiers = d.modifiers?.split(/[,\s]+/).filter(Boolean).join("-");
+  const units = d.units == null || d.units === "" ? null : Number(d.units);
+  return `${d.cpt}${modifiers ? `-${modifiers}` : ""}, ${units === null || !Number.isFinite(units) ? "units not on file" : `${units} ${units === 1 ? "unit" : "units"}`}`;
+}
+
+export const printedDenialReason = (d: LetterData) =>
+  `${d.carc ? `CARC ${d.carc}${d.carc === "50" ? " - not deemed medically necessary" : ""}` : "Not on file"}${d.rarc && !/^none$/i.test(d.rarc.trim()) ? ` / RARC ${d.rarc}` : ""}`;
+
 export function payerRecipient(payer: string, address: string) {
   const same = (value: string) => value.trim().replace(/^to:\s*/i, "").replace(/[\s/–—-]+/g, " ").toLowerCase();
   const payerKey = same(payer);
@@ -82,7 +102,12 @@ export function practiceLetter(text: string, d: LetterData, c: Correspondence): 
   ]
     .filter(([statement]) => body.toLowerCase().includes(statement.toLowerCase()))
     .map(([, document]) => `Enclosure: ${document}`);
-  const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nProcedure: {{CPT}} {{MODIFIERS}} — units {{UNITS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial reason: CARC {{CARC}}${d.rarc && !/^none$/i.test(d.rarc.trim()) ? " / RARC {{RARC}}" : ""}\nDenial date: {{DENIAL_DATE}}`;
+  const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial date: {{DENIAL_DATE}}`;
+  // Identity fields stay outside saved/AI wording and never gain invented defaults.
+  const claimDetails = fillLetter(details, { ...d, icd10: printedDiagnosis(d.icd10 || "") })
+    .replace("\nClaim number:", () => `\nMember ID: ${d.member_id?.trim() || "Not on file"}\nPatient date of birth: ${usDate(d.patient_dob) || "Not on file"}\nClaim number:`)
+    .replace("\nDiagnosis:", () => `\nProcedure: ${printedProcedure(d)}\nDiagnosis:`)
+    + `\nDenial reason: ${printedDenialReason(d)}`;
   const printed = { ...d, icd10: printedDiagnosis(d.icd10 || "") };
-  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration\n${fillLetter(details, printed)}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}${c.signer_credentials?.trim() ? `, ${c.signer_credentials.trim()}` : ""}\nNPI: ${d.provider_npi || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
+  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration - Claim ${d.claim_number || "Not on file"}\n${claimDetails}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}${c.signer_credentials?.trim() ? `, ${c.signer_credentials.trim()}` : ""}\nIndividual NPI: ${signingProviderNpi(d) || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
 }

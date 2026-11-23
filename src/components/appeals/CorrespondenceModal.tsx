@@ -4,6 +4,8 @@ import { correspondenceValid, mailingAddressValid, practiceLogoValid, type Corre
 import { loadPayerAddresses, savePayerAddresses, locationMailingAddress, type MailingLocation } from "@/lib/appeals/contact-preferences";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { invoke } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
 
 export function CorrespondenceModal({
   orgId,
@@ -17,6 +19,12 @@ export function CorrespondenceModal({
   onDownload: (details: Record<string, Correspondence>) => void;
 }) {
   const { ctx, session } = useAuth();
+  const ids = letters.map((l) => l.id).join(",");
+  const readiness = useAsync(async () => {
+    const results = await Promise.all(ids.split(",").filter(Boolean).map((id) => invoke<{ warnings: string[] }>("appeals", { action: "readiness", appeal_id: id })));
+    return [...new Set(results.flatMap((r) => r.warnings))];
+  }, [ids]);
+  const [missingConfirmed, setMissingConfirmed] = useState(false);
   const [locations, setLocations] = useState<MailingLocation[]>([]);
   const [phoneConfirmed, setPhoneConfirmed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,7 +71,7 @@ export function CorrespondenceModal({
       },
     ]),
   );
-  const valid = phoneConfirmed && letters.length > 0 && Object.values(details).every(correspondenceValid);
+  const valid = !readiness.loading && !readiness.error && (readiness.data?.length === 0 || missingConfirmed) && phoneConfirmed && letters.length > 0 && Object.values(details).every(correspondenceValid);
   return (
     <Modal
       open
@@ -96,6 +104,11 @@ export function CorrespondenceModal({
       }
     >
       <div className="space-y-3">
+        {readiness.error && <p role="alert" className="text-sm ui-warning">Claim details could not be checked. Close and try again before downloading.</p>}
+        {!!readiness.data?.length && <div role="alert" className="text-sm ui-warning">
+          {readiness.data.map((warning) => <p key={warning}>{warning}</p>)}
+          <Checkbox label="I understand missing fields will print as Not on file." checked={missingConfirmed} onChange={(e) => setMissingConfirmed(e.target.checked)} />
+        </div>}
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {(!mailingAddressValid(address) || names.some((name) => !mailingAddressValid(payers[name]))) && <p role="alert" className="text-sm ui-warning">Enter complete practice and payer mailing addresses: street or PO Box, city, two-letter state and ZIP code. Missing or invalid addresses cannot be printed.</p>}
         <Field label="Practice logo (optional)" hint="PNG or JPEG, up to 1 MB. Used for this download only.">

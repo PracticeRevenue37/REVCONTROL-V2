@@ -30,7 +30,7 @@ const money = (v: number | null) =>
     : `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export default function Enterprise() {
   return ENTERPRISE_AVAILABLE ? <EnterpriseWorkspace /> : (
-    <Alert kind="info">Groups, partners and API keys are off. No configuration changes are available.</Alert>
+    <Alert kind="info">Groups and partner access is coming in a later release.</Alert>
   );
 }
 

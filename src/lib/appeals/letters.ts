@@ -34,6 +34,8 @@ export type LetterData = {
   appeal_deadline?: string | null;
   patient_name?: string | null;
   patient_account?: string | null;
+  member_id?: string | null;
+  patient_dob?: string | null;
 };
 
 const HEAD = `{{PRACTICE}}

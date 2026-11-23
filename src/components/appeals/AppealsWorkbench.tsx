@@ -136,6 +136,9 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       return;
     return run(`gen:${r.denial_id}`, async () => {
       const id = r.appeal_id ?? (await rpc<string>("appeal_start", { p_denial: r.denial_id }));
+      const readiness = await invoke<{ warnings: string[] }>("appeals", { action: "readiness", appeal_id: id });
+      if (readiness.warnings.length && !window.confirm(`${readiness.warnings.join("\n")}\n\nMissing fields will print as “Not on file”. Continue generating?`))
+        return "Letter generation cancelled. No letter was generated.";
       const res = await invoke<{ ai: boolean; note: string | null }>("appeals", {
         action: "generate",
         appeal_id: id,

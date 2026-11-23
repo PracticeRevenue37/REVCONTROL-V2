@@ -60,7 +60,7 @@ async def main():
     await page.goto(ORIGIN+'/app/whats-new');await page.get_by_role('button',name='Feedback',exact=True).click();await page.get_by_label('Subject',exact=True).fill('Synthetic feedback');await page.get_by_role('textbox',name='Feedback',exact=False).fill('Synthetic test only');await page.get_by_role('button',name='Send feedback',exact=True).click();await page.get_by_text('Feedback sent. Your request is in Help & support.',exact=True).wait_for();assert len(feedback)==1;print('PASS milestone',len(results)+1,flush=True);results.append(role+': Feedback submission PASS (mocked persistence)')
    await page.goto(ORIGIN+('/admin/enterprise' if role in ['admin','sales'] else '/app/enterprise'));await page.wait_for_timeout(1500)
    if role=='coder':assert '/admin/qa' in page.url;print('PASS milestone',len(results)+1,flush=True);results.append('coder: Enterprise direct route refused PASS (synthetic navigation)')
-   else:await page.get_by_text('Groups, partners and API keys are off. No configuration changes are available.',exact=True).wait_for();assert not await page.get_by_role('button',name='Create key',exact=True).count();print('PASS milestone',len(results)+1,flush=True);results.append(role+': Enterprise stays off with no requests PASS')
+   else:await page.get_by_text('Groups and partner access is coming in a later release.',exact=True).wait_for();assert not await page.get_by_role('button',name='Create key',exact=True).count();print('PASS milestone',len(results)+1,flush=True);results.append(role+': Enterprise stays off with no requests PASS')
    assert not errors,errors
    await context.close()
   Path('/tmp/browser/extra-features/results.json').write_text(json.dumps(results,indent=2));print('\n'.join(results));await browser.close()

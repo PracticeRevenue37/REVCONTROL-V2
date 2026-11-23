@@ -28,6 +28,7 @@ import { CODER_WORK_PATHS } from "@/lib/auth-roles";
 import { dropTagsForPrivateArea } from "@/lib/tracking";
 import { DashboardWorkspace, type WorkspaceItem } from "./DashboardWorkspace";
 import { TourProvider } from "@/components/tour/TourProvider";
+import { ENTERPRISE_AVAILABLE } from "@/lib/enterprise";
 
 const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales"]],
@@ -57,7 +58,7 @@ export function AdminLayout() {
   useEffect(() => {
     dropTagsForPrivateArea();
   }, []);
-  const items: WorkspaceItem[] = NAV.filter(([, , , roles]) => ctx && roles.includes(ctx.role)).map(
+  const items: WorkspaceItem[] = NAV.filter(([to, , , roles]) => ctx && roles.includes(ctx.role) && (to !== "/admin/enterprise" || ENTERPRISE_AVAILABLE)).map(
     ([to, label, icon]) => ({
       to,
       label,

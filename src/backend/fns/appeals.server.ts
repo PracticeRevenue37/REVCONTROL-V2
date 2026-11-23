@@ -1,4 +1,4 @@
-import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { appealLetterWarnings, correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
 import { canUseAppeals } from "@/lib/auth-roles";
 import { authenticatedSecurity } from "./_shared/security.server";
 import { decryptWithKey } from "./_shared/phi-keys.server";
@@ -91,9 +91,9 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
   for (const [i, row] of rows.entries()) {
     if (!row.trim()) {
       if (i === headerEnd && headerEnd > 0) { y -= 3; page.drawLine({ start: { x: margin, y }, end: { x: 540, y }, thickness: 0.6, color: rgb(0.35, 0.35, 0.35) }); y -= 12; }
-      y -= 6; inTable = false; continue;
+      y -= inTable ? 18 : 6; inTable = false; continue;
     }
-    const match = /^(Patient|Account|Claim number|Date of service|Procedure|Diagnosis|Billed|Denied|Denial reason|Denial date):\s*(.*)$/.exec(row);
+    const match = /^(Patient|Account|Member ID|Patient date of birth|Claim number|Date of service|Procedure|Diagnosis|Billed|Denied|Denial reason|Denial date):\s*(.*)$/.exec(row);
     if (match) {
       const label = match[1] || "", value = match[2] || "Not stated";
       const lines = wrap(value, font, size, 312);
@@ -147,6 +147,17 @@ export async function handleAppeals(request: Request): Promise<Response> {
     authorization_basis?: unknown;
     correspondence?: Record<string, unknown>;
   } | null;
+
+  if (body?.action === "readiness") {
+    const id = body.appeal_id;
+    if (typeof id !== "string" || !UUID.test(id)) return reply({ error: "Invalid request." }, 400);
+    try {
+      const s = await source(auth, id, false);
+      return reply({ warnings: appealLetterWarnings(s) });
+    } catch {
+      return reply({ error: "Not allowed." }, 403);
+    }
+  }
 
   if (body?.action === "generate") {
     const id = body.appeal_id;
