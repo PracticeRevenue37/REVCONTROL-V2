@@ -1212,6 +1212,13 @@
       "when": 1795429258879,
       "tag": "0172_contract_save_coder_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1795430885658,
+      "tag": "0173_contract_activate_coder_access_guard",
+      "breakpoints": true
     }
   ]
 }

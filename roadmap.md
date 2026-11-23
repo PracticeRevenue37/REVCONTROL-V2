@@ -1,9 +1,14 @@
 # Requested code-only changes
 
+## Three approved follow-ups — 23 November 10:47 UTC
+- [x] Uploads OFF; user-confirmed09:36UTCmanual export accepted as backup reference. Applied approved contract_activate fix byte-exact as0173, mirrored source; baseline65d9e0451462aab02d60b6f72d1233aa and independent posthash75b6d9cc3ed6eb2c4aeec785f9d9570b verified.99targeted tests passed, preview build OK; genuine role acceptance/restore testing not performed.
+- [ ] Single synthetic password-reset approved, no user creation: two case-insensitive auth-account lookups found no approved plus-address account in inspected backend. Asked Fiza for existing test address; no reset sent or sender configuration changed.
+- [ ] Two test-practice marks approved, but genuine fresh-step-up admin session unavailable (sandbox signed_out; minted sessions cannot satisfy app guard). Do not bypass admin_set_org_test with direct updates or fabricated claims. Both remain is_test=false; before/actual after totals5all/1test/4non-test/1non-testclient; expected after authorized action5all/3test/2non-test/0non-testclients. Fiza can use existing organization Test checkbox with identity verification. No publish.
+
 ## Mark two internal practices as test — 23 November 10:44 UTC
 - [x] Read-only preflight: uploads OFF; exact matches QA tester (is_test=false, is_client=false) and Practice revenue management inc (is_test=false, is_client=true). Existing totals5all/1test/4non-test/1non-testclient. Backup reference: user-confirmed23Nov09:36UTCmanual export, not independently restore-tested.
 - [x] Existing admin_set_org_test requires admin plus fresh step-up and writes hash-chained activity; existing practice filter uses is_test. Preserve is_client, all practice records, audit math and RLS. No direct-write bypass or schema change.
-- [ ] Show exact existing-function calls/undo and await SQL go under standing rules. Execution also requires a genuine admin session with fresh verification; minted preview sessions are insufficient. Projected totals5all/3test/2non-test/0non-testclients; no after state claimed yet. No publish.
+- [ ] Calls/undo shown; Fiza approved10:47UTC. Execution blocked on genuine admin session with fresh verification; minted preview sessions are insufficient. Projected totals5all/3test/2non-test/0non-testclients; both unchanged on fresh read. No publish.
 
 ## Email domain verification and safe invitation test — 23 November 10:32 UTC
 - [x] Managed domain notify.revcontrolai.com reports Active; existing application delivery source uses Gmail, no managed templates/sends found before this task.
