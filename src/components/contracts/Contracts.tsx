@@ -29,7 +29,7 @@ export function Contracts({ orgId }: { orgId: string }) {
     [error, setError] = useState(""),
     [benchmark, setBenchmark] = useState("");
   const [copy, setCopy] = useState<Contract | null>(null);
-  const manage = ["practice_owner", "admin", "coder"].includes(ctx?.role ?? "");
+  const manage = ["practice_owner", "admin"].includes(ctx?.role ?? "");
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");

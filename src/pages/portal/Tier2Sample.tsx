@@ -4,7 +4,7 @@ import { readUploadArchive } from "@/lib/upload-archive";
 import { Download, FileArchive, RefreshCw, UploadCloud } from "lucide-react";
 import { documentationProgress } from "@/lib/documentation-progress";
 import { supabase } from "@/lib/supabase";
-import { errorText, invoke, rpc, safeFileName } from "@/lib/api";
+import { errorText, invoke, rpc, safeFileName, storageUploadError } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
@@ -81,7 +81,7 @@ export default function Tier2Sample() {
     if (!ctx?.org_id || !runId) throw new Error("Sign in again before uploading notes.");
     const path = `${ctx.org_id}/notes/${runId}/${crypto.randomUUID()}-${safeFileName(name)}`;
     const up = await supabase.storage.from("uploads").upload(path, data);
-    if (up.error) throw new Error(errorText(up.error));
+    if (up.error) throw new Error(storageUploadError(up.error));
     return { storage_path: path, original_name: name };
   };
   const uploadOne = async (file: File) => {

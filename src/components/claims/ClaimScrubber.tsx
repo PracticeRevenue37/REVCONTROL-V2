@@ -21,6 +21,14 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
   const { ctx } = useAuth();
   const canUpload =
     (ctx?.role === "practice_owner" || ctx?.role === "practice_member") && ctx.org_id === orgId;
+  const baa = useAsync(() => (canUpload ? rpc<boolean>("has_signed_baa") : Promise.resolve(true)), [canUpload, orgId]);
+  const open = useAsync(() => (canUpload ? rpc<boolean>("uploads_open") : Promise.resolve(true)), [canUpload, orgId]);
+  const uploadBlockedReason =
+    baa.data === false
+      ? "Please sign the BAA before uploading any files."
+      : open.data === false
+        ? "Uploads open soon — our team will contact you to schedule your audit."
+        : undefined;
   const list = useAsync(() => rpc<ScrubClaim[]>("scrub_worklist", { p_org: orgId }), [orgId]);
   const summary = useAsync(() => rpc<ScrubSummary>("scrub_summary", { p_org: orgId }), [orgId]);
   const [filter, setFilter] = useState("all"),
@@ -146,7 +154,12 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
         />
         {canUpload ? (
           <>
-            <Button variant="secondary" disabled={busy} onClick={() => file.current?.click()}>
+            <Button
+              variant="secondary"
+              disabled={busy || Boolean(uploadBlockedReason)}
+              hint={busy ? undefined : uploadBlockedReason}
+              onClick={() => file.current?.click()}
+            >
               <FileUp className="h-4 w-4" />
               Upload unsubmitted claims
             </Button>

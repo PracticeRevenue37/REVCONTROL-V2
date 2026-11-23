@@ -10,6 +10,15 @@ describe("Claim scrubber upload role boundary and ISA15=T handling", () => {
       '(ctx?.role === "practice_owner" || ctx?.role === "practice_member") && ctx.org_id === orgId',
     );
     expect(src).toContain("Only practice users can upload unsubmitted claims.");
+    expect(src).toContain('rpc<boolean>("has_signed_baa")');
+    expect(src).toContain('rpc<boolean>("uploads_open")');
+  });
+
+  it("keeps Payer contracts management/CSV upload closed to coders in UI", () => {
+    const shared = readFileSync("src/components/contracts/Contracts.tsx", "utf8");
+    const adminPage = readFileSync("src/pages/admin/Contracts.tsx", "utf8");
+    expect(shared).toContain('const manage = ["practice_owner", "admin"].includes(ctx?.role ?? "");');
+    expect(adminPage).toContain('<RequireInternal roles={["admin"]}>');
   });
 
   it("accepts an 837P file with ISA15 test indicator T", async () => {

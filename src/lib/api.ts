@@ -46,6 +46,18 @@ const FIXED_UPLOAD_REFUSALS = new Set([
   "This upload has expired. Please start the upload again.",
   "This upload is larger than planned. Please start the upload again.",
 ]);
+const isKnownUploadRefusal = (msg: string) =>
+  FIXED_UPLOAD_REFUSALS.has(msg) ||
+  /^You can upload up to \d+ files at a time\. Split the rest into another upload\.$/.test(msg) ||
+  /^One upload can be up to \d+ MB in total\. Split the rest into another upload\.$/.test(msg);
+
+/** Friendly text for private storage upload failures without exposing raw RLS policy wording. */
+export function storageUploadError(e: unknown): string {
+  const text = errorText(e);
+  if (/row-level security|permission denied|not authorized|unauthorized/i.test(text))
+    return "Upload unavailable. Check the BAA and practice upload permissions.";
+  return text;
+}
 
 /** Call a Postgres function (RLS / security definer checks run on the server). */
 export async function rpc<T = unknown>(
@@ -100,7 +112,7 @@ export async function rpc<T = unknown>(
           ? error.message
           : ["start_upload_batch", "register_file", "register_scrub_file"].includes(fn) &&
               error.code === "P0001" &&
-              FIXED_UPLOAD_REFUSALS.has(error.message)
+              isKnownUploadRefusal(error.message)
             ? error.message
           : error.code === "42501"
           ? "Please verify your identity again or try again later."
@@ -198,7 +210,7 @@ export async function uploadAndParse(
   await securityRequest("upload");
   const path = `${orgId}/${batchId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const up = await supabase.storage.from("uploads").upload(path, file, { upsert: false });
-  if (up.error) throw new Error(errorText(up.error));
+  if (up.error) throw new Error(storageUploadError(up.error));
   let fileId: string;
   try {
     fileId = await rpc<string>("register_file", {

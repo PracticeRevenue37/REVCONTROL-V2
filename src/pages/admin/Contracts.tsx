@@ -17,7 +17,7 @@ export default function StaffContracts() {
     return r.data;
   }, []);
   return (
-    <RequireInternal roles={["admin", "coder"]}>
+    <RequireInternal roles={["admin"]}>
       <div className="space-y-5">
         <PageHeader
           title="Payer contracts"

@@ -4,7 +4,7 @@ vi.mock("../src/lib/supabase", () => ({
   supabase: { rpc: m.rpc, auth: { getSession: m.session } },
 }));
 vi.mock("../src/lib/security-client", () => ({ ensureStepUp: vi.fn(), securityRequest: vi.fn() }));
-import { errorText, invoke, rpc } from "../src/lib/api";
+import { errorText, invoke, rpc, storageUploadError } from "../src/lib/api";
 import { ensureStepUp } from "../src/lib/security-client";
 beforeEach(() => {
   vi.clearAllMocks();
@@ -161,5 +161,17 @@ it("upload RPCs retain fixed plain-language refusals while masking arbitrary tex
   });
   await expect(rpc("start_upload_batch", { p_files: 1, p_bytes: 100 })).rejects.toThrow(
     "Could not complete this request. Please try again.",
+  );
+  m.rpc.mockResolvedValueOnce({
+    error: {
+      code: "P0001",
+      message: "You can upload up to 100 files at a time. Split the rest into another upload.",
+    },
+  });
+  await expect(rpc("start_upload_batch", { p_files: 101, p_bytes: 100 })).rejects.toThrow(
+    "You can upload up to 100 files at a time. Split the rest into another upload.",
+  );
+  expect(storageUploadError({ message: "new row violates row-level security policy" })).toBe(
+    "Upload unavailable. Check the BAA and practice upload permissions.",
   );
 });
