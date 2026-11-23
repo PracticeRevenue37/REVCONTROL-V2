@@ -2,7 +2,7 @@
 
 ## Three approved follow-ups — 23 November 10:47 UTC
 - [x] Uploads OFF; user-confirmed09:36UTCmanual export accepted as backup reference. Applied approved contract_activate fix byte-exact as0173, mirrored source; baseline65d9e0451462aab02d60b6f72d1233aa and independent posthash75b6d9cc3ed6eb2c4aeec785f9d9570b verified.99targeted tests passed, preview build OK; genuine role acceptance/restore testing not performed.
-- [ ] Single synthetic password-reset approved, no user creation: two case-insensitive auth-account lookups found no approved plus-address account in inspected backend. Asked Fiza for existing test address; no reset sent or sender configuration changed.
+- [ ] Single synthetic password-reset approved, no user creation: two case-insensitive database lookups and10:50UTCconfigured auth-service paginated account lookup found no eligible non-admin revlensucontrolbilling+…@gmail.com account. Fiza prefers coder, prohibits admin/new user. Blocked on an eligible existing account being identified; no reset sent or sender configuration changed.
 - [ ] Two test-practice marks approved, but genuine fresh-step-up admin session unavailable (sandbox signed_out; minted sessions cannot satisfy app guard). Do not bypass admin_set_org_test with direct updates or fabricated claims. Both remain is_test=false; before/actual after totals5all/1test/4non-test/1non-testclient; expected after authorized action5all/3test/2non-test/0non-testclients. Fiza can use existing organization Test checkbox with identity verification. No publish.
 
 ## Mark two internal practices as test — 23 November 10:44 UTC
