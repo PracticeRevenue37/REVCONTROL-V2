@@ -6,7 +6,23 @@ export type Correspondence = {
   payer_address: string;
   letter_date: string;
   payer: string;
+  signer_credentials?: string;
+  practice_logo?: string;
 };
+
+/** Format compact ICD-10 codes for correspondence only; stored claim codes stay untouched. */
+export const printedDiagnosis = (value: string) => value.replace(/\b([A-Za-z][0-9][A-Za-z0-9])([A-Za-z0-9]{1,4})\b/g, "$1.$2").toUpperCase();
+
+export function mailingAddressValid(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 600 || value.split(/\r?\n/).length > 6 || /[{}\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) return false;
+  // shortcut: US mailing-address shape only, not deliverability verification.
+  return /(?:\b\d+\s+\S+|\bP\.?\s*O\.?\s*Box\s+\d+)/i.test(value) &&
+    /[A-Za-z][A-Za-z .'-]+,?\s+(?:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR|VI|GU|AS|MP|AA|AE|AP)\s+\d{5}(?:-\d{4})?\b/i.test(value) &&
+    !/\b(?:unknown|not on file|not stated|n\/a|tbd)\b/i.test(value);
+}
+
+export const practiceLogoValid = (value: unknown): value is string => typeof value === "string" &&
+  value.length <= 1400000 && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 
 export const appealDaysLeft = (days: number | null) => days === null ? "Not stated" : days < 0 ? "Deadline passed" : `${days} ${days === 1 ? "day" : "days"} left`;
 
@@ -29,16 +45,11 @@ export function correspondenceValid(v: unknown): v is Correspondence {
         code === 127 || (code < 32 && !(multiline && (code === 9 || code === 10 || code === 13)))
       );
     });
-  const address = (s: unknown) =>
-    typeof s === "string" &&
-    s.trim().length > 0 &&
-    s.length <= 600 &&
-    s.split(/\r?\n/).length <= 6 &&
-    !controls(s, true) &&
-    !/[{}]/.test(s);
   return (
-    address(d.practice_address) &&
-    address(d.payer_address) &&
+    mailingAddressValid(d.practice_address) &&
+    mailingAddressValid(d.payer_address) &&
+    (d.practice_logo === undefined || practiceLogoValid(d.practice_logo)) &&
+    (d.signer_credentials === undefined || (typeof d.signer_credentials === "string" && d.signer_credentials.length <= 80 && !controls(d.signer_credentials) && !/[{}]/.test(d.signer_credentials))) &&
     typeof d.practice_phone === "string" &&
     d.practice_phone.length <= 40 &&
     /^[+()\d .x-]+$/.test(d.practice_phone) &&
@@ -71,6 +82,7 @@ export function practiceLetter(text: string, d: LetterData, c: Correspondence): 
   ]
     .filter(([statement]) => body.toLowerCase().includes(statement.toLowerCase()))
     .map(([, document]) => `Enclosure: ${document}`);
-  const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nProcedure: {{CPT}} {{MODIFIERS}} — units {{UNITS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial reason: CARC {{CARC}} / RARC {{RARC}}, dated {{DENIAL_DATE}}`;
-  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration\n${fillLetter(details, d)}\n\n${fillLetter(body, d)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}\nNPI: ${d.provider_npi || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
+  const details = `Patient: {{PATIENT_NAME}}\nAccount: {{PATIENT_ACCOUNT}}\nClaim number: {{CLAIM_NUMBER}}\nDate of service: {{DOS}}\nProcedure: {{CPT}} {{MODIFIERS}} — units {{UNITS}}\nDiagnosis: {{ICD10}}\nBilled: {{CHARGE}}\nDenied: {{DENIED_AMOUNT}}\nDenial reason: CARC {{CARC}}${d.rarc && !/^none$/i.test(d.rarc.trim()) ? " / RARC {{RARC}}" : ""}\nDenial date: {{DENIAL_DATE}}`;
+  const printed = { ...d, icd10: printedDiagnosis(d.icd10 || "") };
+  return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration\n${fillLetter(details, printed)}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${d.provider || "Authorized practice representative"}${c.signer_credentials?.trim() ? `, ${c.signer_credentials.trim()}` : ""}\nNPI: ${d.provider_npi || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
 }

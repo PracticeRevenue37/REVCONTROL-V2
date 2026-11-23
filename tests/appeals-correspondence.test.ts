@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { correspondenceValid, practiceLetter } from "@/lib/appeals/correspondence";
+import { correspondenceValid, practiceLetter, printedDiagnosis, mailingAddressValid, practiceLogoValid } from "@/lib/appeals/correspondence";
 import { authorizationTemplate } from "@/lib/appeals/authorization";
 import { deadlineSafeLetter, TEMPLATES } from "@/lib/appeals/letters";
 
@@ -25,6 +25,27 @@ const data = {
   denied_amount: 180.25,
   icd10: "L82.1",
 };
+
+it("prints L700 as L70.0 without changing the source diagnosis", () => {
+  expect(printedDiagnosis("L700")).toBe("L70.0");
+  expect(printedDiagnosis("L70.0, S52501A")).toBe("L70.0, S52.501A");
+  expect(printedDiagnosis("I10")).toBe("I10");
+});
+it.each(["", "123 Example Way", "Unknown\nAlbany, NY 12201", "Albany, NY 12201", "123 Example Way\nAlbany, NY", "123 Example Way\nAlbany, ZZ 12201"])("blocks missing or incomplete mailing addresses: %s", (address) => {
+  expect(mailingAddressValid(address)).toBe(false);
+  expect(correspondenceValid({ ...contact, payer_address: address })).toBe(false);
+});
+it("accepts a complete PO Box address", () => expect(mailingAddressValid("PO Box 123\nAlbany, NY 12201-1234")).toBe(true));
+it("omits absent RARC and retains recorded denial date and credentials", () => {
+  const letter = practiceLetter(authorizationTemplate("neither"), { ...data, rarc: null, denial_date: "2026-11-01" }, { ...contact, signer_credentials: "MD" });
+  expect(letter).not.toContain("RARC");
+  expect(letter).toContain("Denial date: 11/01/2026");
+  expect(letter).toContain("Dr Example, MD");
+});
+it("rejects external and oversized logo payloads", () => {
+  expect(practiceLogoValid("https://example.invalid/logo.png")).toBe(false);
+  expect(practiceLogoValid("data:image/png;base64," + "A".repeat(1400000))).toBe(false);
+});
 
 it("accepts explicit correspondence without saving invented fields into the source", () => {
   expect(correspondenceValid(contact)).toBe(true);

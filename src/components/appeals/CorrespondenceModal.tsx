@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Field, Input, Modal, Select, Textarea } from "@/components/ui";
-import { correspondenceValid, type Correspondence } from "@/lib/appeals/correspondence";
+import { correspondenceValid, mailingAddressValid, practiceLogoValid, type Correspondence } from "@/lib/appeals/correspondence";
 import { loadPayerAddresses, savePayerAddresses, locationMailingAddress, type MailingLocation } from "@/lib/appeals/contact-preferences";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -23,6 +23,8 @@ export function CorrespondenceModal({
   const touched = useRef({ address: false, phone: false, payers: false });
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
+  const [logo, setLogo] = useState<string>();
+  const [credentials, setCredentials] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [payers, setPayers] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -56,6 +58,8 @@ export function CorrespondenceModal({
         letter_date: date,
         payer_address: payers[l.payer] ?? "",
         payer: l.payer,
+        signer_credentials: credentials,
+        ...(logo ? { practice_logo: logo } : {}),
       },
     ]),
   );
@@ -93,6 +97,21 @@ export function CorrespondenceModal({
     >
       <div className="space-y-3">
         {notice && <p role="status" className="text-sm">{notice}</p>}
+        {(!mailingAddressValid(address) || names.some((name) => !mailingAddressValid(payers[name]))) && <p role="alert" className="text-sm ui-warning">Enter complete practice and payer mailing addresses: street or PO Box, city, two-letter state and ZIP code. Missing or invalid addresses cannot be printed.</p>}
+        <Field label="Practice logo (optional)" hint="PNG or JPEG, up to 1 MB. Used for this download only.">
+          <Input type="file" accept="image/png,image/jpeg" onChange={async (e) => {
+            const file = e.target.files?.[0];
+            setLogo(undefined);
+            if (!file) return;
+            if (file.size > 1024 * 1024 || !["image/png", "image/jpeg"].includes(file.type)) { setNotice("Choose a PNG or JPEG practice logo up to 1 MB."); return; }
+            try {
+              const result = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(); reader.onerror = reject; reader.readAsDataURL(file); });
+              if (!practiceLogoValid(result)) { setNotice("This practice logo cannot be printed."); return; }
+              setLogo(result);
+            } catch { setNotice("The practice logo could not be read. Choose it again."); }
+          }} />
+        </Field>
+        <Field label="Signer credentials (optional)"><Input maxLength={80} value={credentials} onChange={(e) => setCredentials(e.target.value)} /></Field>
         {locations.length > 1 && <Field label="Practice location">
           <Select defaultValue="" placeholder="Choose a mailing location" options={locations.map((l) => [l.id, l.name || l.address1 || "Practice location"] as [string, string])} onChange={(e) => {
             const place = locations.find((l) => l.id === e.target.value);

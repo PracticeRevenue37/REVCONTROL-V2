@@ -240,7 +240,7 @@ it("uses different confirmed payer addresses for separate ZIP letters", async ()
       appeal_ids: [id, other],
       correspondence: {
         [id]: contact,
-        [other]: { ...contact, payer: "Other payer", payer_address: "789 Separate Road" },
+        [other]: { ...contact, payer: "Other payer", payer_address: "789 Separate Road\nAlbany, NY 12201" },
       },
     }),
   );

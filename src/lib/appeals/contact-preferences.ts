@@ -1,4 +1,4 @@
-import { correspondenceValid } from "./correspondence";
+import { mailingAddressValid } from "./correspondence";
 
 export type MailingLocation = {
   id: string;
@@ -14,7 +14,7 @@ export function locationMailingAddress(location: MailingLocation) {
 }
 
 function validAddress(payer: string, address: unknown): address is string {
-  return correspondenceValid({ payer, payer_address: address, practice_address: "Synthetic address", practice_phone: "2125550100", letter_date: "2026-11-13" });
+  return !!payer.trim() && mailingAddressValid(address);
 }
 
 const key = (user: string, org: string) => `revlens:appeal-contacts:v1:${user}:${org}`;

@@ -1,5 +1,8 @@
 # Requested code-only changes
 
+## Practice appeal PDF polish — 23 November
+- [x] Practice-only letterhead, optional per-download logo/credentials, one-inch margins, claim table, dotted ICD-10, signature/enclosures/footer; address warnings and synthetic Summit preview; no SQL or publish. Genuine signed-in download not checked.
+
 ## Fiza's approved live SQL — 20 November 17:12 UTC
 - [x] Applied approved ledger body, all hash/postfilter checks passed; Summit802/$14,256.53,15/$32,278.22,799line-backed,9not_pursued,10unchanged events. Restricted stats invocation denied; identical read-only SELECT totals reported without widening grants.
 - [x] Applied exact Complete plus legacy monitoring eligibility; no November catch-up; existing November dispatch unchanged.

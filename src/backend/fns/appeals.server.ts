@@ -48,7 +48,7 @@ async function source(
   return s;
 }
 
-export async function letterPdf(_title: string, body: string): Promise<Uint8Array> {
+export async function letterPdf(_title: string, body: string, logo?: string): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const { default: fontkit } = await import("@pdf-lib/fontkit");
   const { default: regular } = await import("./fonts/baa-regular");
@@ -56,73 +56,73 @@ export async function letterPdf(_title: string, body: string): Promise<Uint8Arra
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const font = await pdf.embedFont(bytes(regular), { subset: true, features: { liga: false } }),
-    bold = await pdf.embedFont(bytes(heavy), { subset: true, features: { liga: false } });
+  const font = await pdf.embedFont(bytes(regular), { subset: true, features: { liga: false } });
+  const bold = await pdf.embedFont(bytes(heavy), { subset: true, features: { liga: false } });
   const rows = body.replace(/\r\n?/g, "\n").replace(/\t/g, " ").split("\n");
   const chars = new Set(font.getCharacterSet());
-  if ([...rows.join("")].some((c) => !chars.has(c.codePointAt(0) ?? 0)))
-    throw new Error("APPEAL_PDF_UNSUPPORTED_CHARACTER");
-  const width = 504,
-    size = 10.5,
-    gap = 15,
-    bottom = 76;
-  let page = pdf.addPage([612, 792]),
-    y = 738;
-  const newPage = () => {
-    page = pdf.addPage([612, 792]);
-    y = 738;
-  };
-  const wrap = (row: string, f = font, sz = size) => {
+  if ([...rows.join("")].some((c) => !chars.has(c.codePointAt(0) ?? 0))) throw new Error("APPEAL_PDF_UNSUPPORTED_CHARACTER");
+  const margin = 72, width = 468, size = 10.5, gap = 15, bottom = 78;
+  let page = pdf.addPage([612, 792]), y = 704;
+  const newPage = () => { page = pdf.addPage([612, 792]); y = 704; };
+  const wrap = (row: string, f = font, sz = size, max = width) => {
     const result: string[] = [];
     let line = "";
     for (const word of row.split(/ +/)) {
       if (!word) continue;
-      if (line && f.widthOfTextAtSize(`${line} ${word}`, sz) > width) {
-        result.push(line);
-        line = "";
-      }
-      // Split exceptionally long unbroken values instead of printing outside the margin.
-      for (const char of [...word]) {
-        const next = line ? line + char : char;
-        if (f.widthOfTextAtSize(next, sz) > width) {
-          result.push(line);
-          line = char;
-        } else line = next;
+      if (line && f.widthOfTextAtSize(`${line} ${word}`, sz) > max) { result.push(line.trim()); line = ""; }
+      for (const char of word) {
+        if (f.widthOfTextAtSize(line + char, sz) > max) { result.push(line.trim()); line = char; }
+        else line += char;
       }
       line += " ";
     }
-    if (line.trim()) result.push(line.trimEnd());
+    if (line.trim()) result.push(line.trim());
     return result;
   };
+  let logoWidth = 0;
+  if (logo) {
+    const image = logo.startsWith("data:image/png;") ? await pdf.embedPng(bytes(logo.split(",")[1] || "")) : await pdf.embedJpg(bytes(logo.split(",")[1] || ""));
+    const scale = Math.min(64 / image.width, 52 / image.height);
+    logoWidth = image.width * scale + 14;
+    page.drawImage(image, { x: margin, y: 720 - image.height * scale, width: image.width * scale, height: image.height * scale });
+  }
+  const headerEnd = rows.indexOf("");
+  let inTable = false;
   for (const [i, row] of rows.entries()) {
     if (!row.trim()) {
-      y -= 6;
-      continue;
+      if (i === headerEnd && headerEnd > 0) { y -= 3; page.drawLine({ start: { x: margin, y }, end: { x: 540, y }, thickness: 0.6, color: rgb(0.35, 0.35, 0.35) }); y -= 12; }
+      y -= 6; inTable = false; continue;
+    }
+    const match = /^(Patient|Account|Claim number|Date of service|Procedure|Diagnosis|Billed|Denied|Denial reason|Denial date):\s*(.*)$/.exec(row);
+    if (match) {
+      const label = match[1] || "", value = match[2] || "Not stated";
+      const lines = wrap(value, font, size, 312);
+      const height = Math.max(1, lines.length) * gap + 5;
+      if (y - height < bottom) newPage();
+      if (!inTable) page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: 540, y: y + 4 }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
+      page.drawText(label, { x: margin + 8, y: y - 9, size: 9.5, font: bold });
+      lines.forEach((line, n) => page.drawText(line, { x: margin + 148, y: y - 9 - n * gap, size, font }));
+      y -= height;
+      page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: 540, y: y + 4 }, thickness: 0.4, color: rgb(0.7, 0.7, 0.7) });
+      inTable = true; continue;
     }
     const f = i === 0 || row.startsWith("Re:") ? bold : font;
-    const sz = i === 0 ? 14 : size;
+    const sz = i === 0 ? 15 : row.startsWith("Re:") ? 12 : size;
     if (row.trim() === "Sincerely,") {
-      const height = rows
-        .slice(i)
-        .reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
-      if (height <= 662 && y - height < bottom) newPage();
+      const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 9), 0);
+      if (height <= 626 && y - height < bottom) newPage();
     }
-    for (const line of wrap(row, f, sz)) {
+    const offset = i < headerEnd ? logoWidth : 0;
+    for (const line of wrap(row, f, sz, width - offset)) {
       if (y < bottom) newPage();
-      page.drawText(line, { x: 54, y, size: sz, font: f, color: rgb(0, 0, 0) });
-      y -= i === 0 ? 20 : gap;
+      page.drawText(line, { x: margin + offset, y, size: sz, font: f });
+      y -= i === 0 ? 23 : gap;
     }
   }
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     const text = `Page ${i + 1} of ${pages.length}`;
-    p.drawText(text, {
-      x: (612 - font.widthOfTextAtSize(text, 7)) / 2,
-      y: 36,
-      size: 7,
-      font,
-      color: rgb(0, 0, 0),
-    });
+    p.drawText(text, { x: (612 - font.widthOfTextAtSize(text, 8)) / 2, y: 48, size: 8, font });
   });
   pdf.setTitle("Practice appeal letter");
   return pdf.save();
@@ -266,7 +266,7 @@ export async function handleAppeals(request: Request): Promise<Response> {
         );
       try {
         files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] =
-          await letterPdf("Practice appeal letter", practiceLetter(safeText, s, contact));
+          await letterPdf("Practice appeal letter", practiceLetter(safeText, s, contact), contact.practice_logo);
       } catch (e) {
         return reply(
           {
