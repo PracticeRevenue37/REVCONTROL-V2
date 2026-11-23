@@ -12,6 +12,7 @@
 <!-- LOVABLE:END -->
 
 - Routes wrap router-compat pages; coder paths are allowlisted, organization reads are server-gated. Why: preserve SPA and role isolation.
+- Organization rows and summary share visibleOrganizations for test inclusion. Why: Table and pipeline must match the checkbox.
 - Uploads use bounded ZIP checks and org-scoped content hashes; optional mapping does not block required-data readiness. Database deadlines fail overdue attempts through existing maintenance and forbid same-row retry/late completion. Why: prevent tenant bypass, false blocking and timeout overwrite without changing engines.
 - Backend source (migrations, edge functions) lives in supabase-source/, not supabase/. Why: keeps it from being applied or deployed to Lovable Cloud; the real backend is the user's own Supabase project.
 - Web and print share Tier 2 cover figures from the saved payload; never merge findings without version-matched visit evidence. Why: estimates and audit history must remain intact.

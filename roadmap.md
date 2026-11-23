@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Organizations test filter — 23 November 11:07 UTC
+- [x] Read-only uploads OFF; five organizations: three non-internal tests, Internal team and Removed users (no access) internal non-client containers. admin_org_list explicitly excludes is_internal; no data changes needed or authorized.
+- [x] Reuse shared visibleOrganizations predicate for summary, Table rows and pipeline input so counts/cards follow checkbox; added exact three-practice regressions.
+- [x] Seven targeted tests pass; preview build OK. Code-only shared predicate feeds both views. No SQL/data changes or publication.
+- [ ] Browser checkbox acceptance blocked: synthetic staff fixture did not pass the two-step/account gate at 390px; no genuine signed-in or wider viewport acceptance claimed. Needs Fiza preview confirmation.
+
 ## Company sender and PHI-free notices — 23 November 10:54 UTC
 - [x] Uploads OFF; verified notify sender Active. Auth scaffold created six managed templates/routes; latest managed delivery tooling already current. Preserve Paubox settings and no publish.
 - [x] All22app/six auth templates use fixed notices with secure links; no free text/identifiers or attachments. Managed From/Reply-To, Gmail standby requires explicit enable (OFF by default), team recipient info@revcontrolai.com. Existing event eligibility/booking lease retained; stable keys collapse repeated team recipients. Paubox settings untouched.

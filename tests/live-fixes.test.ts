@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appealTotals, roundCents } from "@/lib/appeals/totals";
-import { pipelineTotal } from "@/lib/admin/pipeline";
+import { pipelineTotal, visibleOrganizations } from "@/lib/admin/pipeline";
 
 describe("live-testing fixes", () => {
   it("appeals total rounds once after summing, like the audit (not per row)", () => {
@@ -30,6 +30,17 @@ describe("live-testing fixes", () => {
     ];
     expect(pipelineTotal(rows, false)).toEqual({ leads: 1, total: 809 });
     expect(pipelineTotal(rows, true)).toEqual({ leads: 2, total: 26809 });
+  });
+  const testPractices = ["QA tester", "Practice revenue management inc", "Summit Dermatology Partners"].map(name => ({ name, is_test: true }));
+  it("excludes every test organization from visible rows when unticked", () => {
+    expect(visibleOrganizations(testPractices, false)).toEqual([]);
+  });
+  it("includes all three test organizations when ticked", () => {
+    expect(visibleOrganizations(testPractices, true).map(row => row.name)).toEqual(["QA tester", "Practice revenue management inc", "Summit Dermatology Partners"]);
+  });
+  it("preserves non-test rows while excluding test rows", () => {
+    const practice = { name: "Synthetic client", is_test: false };
+    expect(visibleOrganizations([...testPractices, practice], false)).toEqual([practice]);
   });
 });
 

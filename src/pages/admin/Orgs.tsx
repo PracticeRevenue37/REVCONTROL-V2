@@ -29,7 +29,7 @@ import {
   Table,
 } from "@/components/ui";
 import { TestBadge } from "@/components/ui/TestBadge";
-import { pipelineTotal } from "@/lib/admin/pipeline";
+import { pipelineTotal, visibleOrganizations } from "@/lib/admin/pipeline";
 
 type Org = {
   id: string;
@@ -133,7 +133,7 @@ export default function Orgs() {
           {(rows) =>
             view === "pipeline" ? (
               <Pipeline
-                rows={rows}
+                rows={visibleOrganizations(rows, withTest)}
                 withTest={withTest}
                 q={q}
                 onOpen={(id) => nav(`/admin/orgs/${id}`)}
@@ -141,7 +141,7 @@ export default function Orgs() {
             ) : (
               <div className="overflow-x-auto">
                 <Table
-                  rows={rows}
+                  rows={visibleOrganizations(rows, withTest)}
                   rowKey={(r) => r.id}
                   onRowClick={(r) => nav(`/admin/orgs/${r.id}`)}
                   columns={[
