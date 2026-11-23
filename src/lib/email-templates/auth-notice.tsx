@@ -1,4 +1,5 @@
-import { Body, Button, Container, Head, Heading, Html, Preview, Text } from "@react-email/components";
+import { Text } from "@react-email/components";
+import { EmailFrame } from "./email-frame";
 
 export interface AuthNoticeProps {
   siteName?: string;
@@ -10,29 +11,22 @@ export interface AuthNoticeProps {
   newEmail?: string;
   token?: string;
 }
-const notices = {
-  signup: ["Confirm your signup", "Confirm your email address to finish signing up."],
-  invite: ["Your RevControl invitation", "You have been invited to RevControl. Open the secure link to continue."],
-  "magic-link": ["Your RevControl login link", "Use the secure link to sign in."],
-  recovery: ["Reset your RevControl password", "A password reset was requested. Use the secure link to choose a new password."],
-  "email-change": ["Confirm your email change", "An email change was requested. Use the secure link to confirm it."],
-  reauthentication: ["Your RevControl verification code", "Use this code to confirm your identity."],
+export const AUTH_NOTICES = {
+  signup: ["Confirm your email", "Confirm your email address to finish signing up.", "Finish setting up your RevControl account.", "Confirm email"],
+  invite: ["Your RevControl invitation", "You have been invited to RevControl. Open the secure link to continue.", "Accept your secure invitation to RevControl.", "Accept invitation"],
+  "magic-link": ["Your RevControl login link", "Use the secure link to sign in.", "Your requested secure login link is ready.", "Log in"],
+  recovery: ["Reset your password", "A password reset was requested. Use the secure link to choose a new password.", "Choose a new password using your secure reset link.", "Reset password"],
+  "email-change": ["Confirm your new email", "An email change was requested. Use the secure link to confirm it.", "Confirm the email change you requested for RevControl.", "Confirm email"],
+  reauthentication: ["Your verification code", "Use this code to confirm your identity.", "Confirm your identity to complete your requested action.", "Verify identity"],
 } as const;
-export function AuthNotice({ kind, confirmationUrl, token }: AuthNoticeProps & { kind: keyof typeof notices }) {
-  const [title, message] = notices[kind];
+export function AuthNotice({ kind, confirmationUrl, token }: AuthNoticeProps & { kind: keyof typeof AUTH_NOTICES }) {
+  const [title, message, preview, action] = AUTH_NOTICES[kind];
   const url = confirmationUrl ? new URL(confirmationUrl) : null;
   if (url && (url.protocol !== "https:" || url.username || url.password)) throw new Error("AUTH_EMAIL_LINK_INVALID");
   const code = token && /^\d{6,8}$/.test(token) ? token : "";
-  return <Html lang="en"><Head /><Preview>{title}</Preview>
-    <Body style={{ backgroundColor: "#ffffff", color: "#111111", fontFamily: "Arial, sans-serif" }}>
-      <Container style={{ padding: "28px", maxWidth: "600px" }}>
-        <Heading style={{ fontSize: "24px" }}>RevControl</Heading>
-        <Heading style={{ fontSize: "20px" }}>{title}</Heading>
-        <Text>{message}</Text>
-        {kind === "reauthentication" ? <Text style={{ fontSize: "24px" }}>{code}</Text> :
-          <Button href={url?.href ?? "https://revcontrolai.com/login"} style={{ backgroundColor: "#111111", color: "#ffffff", padding: "12px 20px", borderRadius: "4px" }}>Continue securely</Button>}
-        <Text>If you did not request this, ignore this message and contact info@revcontrolai.com.</Text>
-      </Container>
-    </Body>
-  </Html>;
+  return <EmailFrame title={title} preview={preview} message={message} action={action}
+    {...(kind !== "reauthentication" ? { href: url?.href ?? "https://revcontrolai.com/login" } : {})}>
+      {kind === "reauthentication" && <Text style={{ fontSize: "28px", lineHeight: "36px", fontWeight: 700, color: "#171717" }}>{code}</Text>}
+      <Text style={{ fontSize: "14px", lineHeight: "22px", color: "#5B6676" }}>If you did not request this, ignore this message and contact info@revcontrolai.com.</Text>
+    </EmailFrame>;
 }

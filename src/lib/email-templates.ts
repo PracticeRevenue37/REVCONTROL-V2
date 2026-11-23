@@ -6,15 +6,20 @@ export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
 
 import revcontrolLogo from "../../public/brand/revcontrol-logo.png.asset.json";
+export const EMAIL_LOGO_URL = `https://revcontrolai.com${revcontrolLogo.url}`;
 
-const COLORS = {
+export const EMAIL_COLORS = {
   ink: "#111111",
-  cream: "#F7F2E8",
+  cream: "#F2F1EE",
   orange: "#F26A21",
   body: "#2B2F36",
   muted: "#5B6676",
   line: "#E6DFD2",
+  white: "#ffffff",
+  barEnd: "#E94E38",
+  asterisk: "#B84312",
 };
+const COLORS = EMAIL_COLORS;
 export const SUPPORT = "info@revcontrolai.com";
 const esc = (s: unknown) =>
   String(s ?? "").replace(
@@ -32,9 +37,8 @@ export function layout(
   title: string,
   blocks: Block[],
   partner?: PartnerBrand | null,
-  teamOnly = false,
+  _teamOnly = false,
 ): { html: string; text: string } {
-  const accountNotice = "You received this email because you have an account on the REVCONTROL audit platform.";
   const brand = validatedBrand(partner),
     C = {
       ...COLORS,
@@ -50,27 +54,27 @@ export function layout(
       if (b.kind === "list")
         return `<ol style="margin:0 0 16px;padding-left:20px;font-size:16px;line-height:1.7;color:${C.body}">${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ol>`;
       return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 16px"><tr><td style="border-radius:999px;background:${C.ink}">
-      <a href="${esc(b.href)}" style="display:inline-block;padding:13px 26px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;border-bottom:3px solid ${C.orange}">${esc(b.label)}</a></td></tr></table>`;
+      <a href="${esc(b.href)}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">${esc(b.label)}</a></td></tr></table><p style="font-size:13px;line-height:1.6;color:${C.muted}">Or copy this link into your browser:<br><a href="${esc(b.href)}" style="color:${C.muted};word-break:break-all">${esc(b.href)}</a></p>`;
     })
     .join("\n");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:0;background:${C.cream};font-family:Outfit,Segoe UI,Arial,sans-serif">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden">
-<tr><td style="background:${C.ink};padding:20px 28px">
-  <img src="${esc(brand?.logo_data ?? `https://rcm-audit.lovable.app${revcontrolLogo.url}`)}" alt="${esc(brand?.name ?? "RevControl")}" width="256" height="32" style="display:block;max-width:100%;height:auto;object-fit:contain">
-  <span style="display:block;font-size:12px;color:#d9d4ca">by UControl Billing · Revenue Cycle Management</span></td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="height:6px;background:${C.orange};background-image:linear-gradient(90deg,${C.orange},#E94E38);font-size:1px;line-height:6px">&nbsp;</td></tr>
 <tr><td style="padding:28px">
-  <h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${C.ink}">${esc(title)}</h1>
-  ${body}</td></tr>
-<tr><td style="background:${C.cream};padding:18px 28px;font-size:12px;line-height:1.6;color:${C.muted}">
-  REVCONTROL by UControl Billing · Revenue Cycle Management · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://ucontrolbilling.com" style="color:${C.muted}">ucontrolbilling.com</a><br>
-  ${teamOnly ? "" : `${accountNotice} `}For your privacy, this email never contains patient information.</td></tr>
+  <img src="${esc(brand?.logo_data ?? EMAIL_LOGO_URL)}" alt="RevControl" width="200" height="25" style="display:block;max-width:100%;height:auto;margin-bottom:28px">
+  <p aria-hidden="true" style="font-size:60px;line-height:42px;font-weight:700;color:#B84312;margin:0 0 16px">*</p>
+  <h1 style="margin:0 0 24px;font-size:28px;line-height:36px;color:${C.ink}">${esc(title)}</h1>
+  <p style="font-size:16px;line-height:1.6">Hello,</p>${body}<p style="font-size:16px;line-height:1.6;margin-top:24px">The RevControl team</p></td></tr>
+</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="background:${C.cream};padding:18px 12px;font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
+  RevControl by UControl Billing · <a href="mailto:${SUPPORT}" style="color:${C.muted}">${SUPPORT}</a> · <a href="https://revcontrolai.com" style="color:${C.muted}">revcontrolai.com</a></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     brand?.name ?? "REVCONTROL",
     title,
+    "Hello,",
     "",
     ...blocks.map((b) =>
       b.kind === "list"
@@ -80,9 +84,8 @@ export function layout(
           : b.text,
     ),
     "",
-    "—",
-    `REVCONTROL by UControl Billing · ${SUPPORT} · ucontrolbilling.com`,
-    ...(teamOnly ? [] : [accountNotice]),
+    "The RevControl team",
+    `RevControl by UControl Billing · ${SUPPORT} · revcontrolai.com`,
   ]
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n");
@@ -128,7 +131,7 @@ export function emailNotice(template: string, data: EmailData = {}, base = "http
 }
 export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
   const notice = emailNotice(template, data, base);
-  return { subject: notice.subject, ...layout(notice.subject, [
+  return { subject: notice.subject, ...layout(template === "welcome" ? "Welcome to RevControl" : notice.subject, [
     { kind: "p", text: notice.message },
     { kind: "button", label: template === "invite" ? "Open invitation" : "Sign in to view", href: notice.href },
   ], null, notice.team) };

@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## Email redesign — 23 November 11:30 UTC
+- [x] Uploads OFF; same verified sender/Reply-To, fixed PHI-free notices and no attachments; no settings/Paubox/publication changes.
+- [x] Restyled22app+6auth templates and shared admin preview, unique inbox lines, safe CTA/link fallbacks; no free-form names accepted.
+- [x] Verified168renderings(28x3widthsx2colour-schemes), all28visual inspection sheet, privacy and full suite1327passed/14skipped; buildOK. Welcome/reset previews saved. Exactly28accepted/28sent events11:36:05–11:36:20UTC; no usable tokens/accounts/records. Inbox receipt and actual Gmail/Outlook client rendering unverified.
+- [ ] Reference image absent and auth expiry unverified; awaiting Fiza's image/settings value. Omit invented expiry. Mandatory Lovable app unsubscribe cannot be limited to reminders/summaries; auth samples inert app previews, deployed auth hookup remains unpublished/unverified.
+
 ## Report PDF display fixes — 23 November 11:13 UTC
 - [x] Follow-up sweep: legacy browser-print fallback explicitly sets dated title; download supplies selected-report filename if server header missing. Tabbed Summary/Findings/Action plan/Team evidence/Scorecard/Recommendations normalize currency prose; legacy A/R sums repeated payer/bucket rows and normalizes all five buckets. Shared RCM/PDF paths already conform; template-source replacement deliberately remains the requested fixed-summary fallback. No stored/example data, jobs, permissions or settings changed.
 - [x] Uploads OFF; preserve engines, records, permissions and hold. Display-only summary fallback, five-bucket bar/legend, exact 120+ payer projection, pending exclusion verdict, one owner note, money formatting, print title and web branding.
