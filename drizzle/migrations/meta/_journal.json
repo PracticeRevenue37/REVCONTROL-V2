@@ -1205,6 +1205,13 @@
       "when": 1795195039532,
       "tag": "0171_revoke_public_elevated_table_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1795429258879,
+      "tag": "0172_contract_save_coder_guard",
+      "breakpoints": true
     }
   ]
 }
