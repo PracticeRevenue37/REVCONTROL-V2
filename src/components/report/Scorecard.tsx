@@ -1,6 +1,7 @@
 import type { ReportPayload } from "@/types";
 import { STATUS_LABEL, STATUS_TONE, benchmarks, practiceScore, type Status } from "@/lib/insights";
 import { Section } from "./common";
+import { reportWording } from "@/lib/report-wording";
 
 export function StatusPill({ status }: { status: Status }) {
   return (
@@ -63,7 +64,7 @@ export function Scorecard({ p }: { p: ReportPayload }) {
             >
               <div>
                 <div className="font-medium text-slate-800">{c.label}</div>
-                <div className="text-xs text-slate-500">{c.evidence}</div>
+                <div className="text-xs text-slate-500">{reportWording(c.evidence)}</div>
               </div>
               <div className="relative h-2.5 rounded-full bg-slate-100">
                 {c.score !== null && (

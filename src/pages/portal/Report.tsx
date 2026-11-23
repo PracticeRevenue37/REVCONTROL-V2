@@ -10,6 +10,7 @@ import { underpaymentCsvRow } from "@/lib/underpayment-presentation";
 import { CallRequestForm } from "@/components/support/CallRequestForm";
 import { downloadServerReport } from "@/lib/report-pdf-download";
 import { date } from "@/lib/format";
+import { reportPrintTitle } from "@/lib/report-display";
 import { BOOKING_URL } from "@/lib/constants";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
@@ -143,8 +144,16 @@ export default function Report() {
         { report_id: report.id, run_id: runId, version: report.version },
         async () => {
           if (engPayload) await pdf.download();
-          else window.print();
+          else {
+            const saved = report.payload as RcmAuditReport;
+            if (typeof saved.practiceName === "string" && typeof saved.reportDate === "string")
+              document.title = reportPrintTitle(saved.practiceName, saved.reportDate);
+            window.print();
+          }
         },
+        engPayload
+          ? `${reportPrintTitle(engPayload.meta.practice, engPayload.meta.generated_at)}.pdf`
+          : (report.payload as RcmAuditReport).pdfName,
       );
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not prepare the PDF.");

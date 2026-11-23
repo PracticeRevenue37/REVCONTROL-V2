@@ -3,14 +3,17 @@ import { Table } from "@/components/ui";
 import { date, usd, usdCents } from "@/lib/format";
 import { KpiTiles } from "./KpiTiles";
 import { Bars, Lines, NotEnoughData, Section } from "./common";
+import { arSnapshot } from "@/lib/report-display";
 
 export function RevenueCycle({ p }: { p: ReportPayload }) {
   const rc = p.revenue_cycle;
-  const payers = [...new Set((rc.ar_by_payer ?? []).map((r) => r.payer))];
-  const byPayer = payers.map((payer) =>
+  const { buckets } = arSnapshot(p);
+  const byPayer = [...new Set((rc.ar_by_payer ?? []).map(row => row.payer))].map(payer =>
     Object.fromEntries([
       ["payer", payer],
-      ...(rc.ar_by_payer ?? []).filter((r) => r.payer === payer).map((r) => [r.bucket, r.balance]),
+      ...buckets.map(({ bucket }) => [bucket, (rc.ar_by_payer ?? [])
+        .filter(row => row.payer === payer && row.bucket === bucket)
+        .reduce((sum, row) => sum + Number(row.balance), 0)]),
     ]),
   );
   return (
@@ -26,7 +29,7 @@ export function RevenueCycle({ p }: { p: ReportPayload }) {
           subtitle={`As of ${date(rc.ar_as_of)} · total ${usd(rc.total_ar)}`}
         >
           <Bars
-            data={rc.ar_buckets}
+            data={buckets}
             x="bucket"
             bars={[{ key: "balance", label: "Balance" }]}
             money

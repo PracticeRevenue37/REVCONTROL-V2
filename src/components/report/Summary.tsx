@@ -58,8 +58,8 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
               <div className="flex gap-3">
                 <span className="font-serif font-semibold text-brand-800">{i + 1}</span>
                 <div>
-                  <div className="font-medium text-slate-800">{f.title}</div>
-                  {f.fix && <div className="text-sm text-slate-500">Fix: {f.fix}</div>}
+                  <div className="font-medium text-slate-800">{reportWording(f.title)}</div>
+                  {f.fix && <div className="text-sm text-slate-500">Fix: {reportWording(f.fix)}</div>}
                 </div>
               </div>
               <div className="flex flex-none items-center gap-2">
@@ -116,12 +116,12 @@ function QuickWins({ p }: { p: ReportPayload }) {
               <span className="font-serif font-semibold text-accent-700">{i + 1}</span>
               <div>
                 <div className="font-medium text-slate-800">
-                  {p.meta.tier === 2 ? documentationTitle(w.title) : w.title}
+                  {reportWording(p.meta.tier === 2 ? documentationTitle(w.title) : w.title)}
                 </div>
                 {w.category && (
                   <div className="text-xs text-slate-500">{w.category.replace(/_/g, " ")}</div>
                 )}
-                {w.fix && <div className="text-sm text-slate-500">Fix: {w.fix}</div>}
+                {w.fix && <div className="text-sm text-slate-500">Fix: {reportWording(w.fix)}</div>}
               </div>
             </div>
             {detailed && typeof w.dollar_impact === "number" && w.dollar_impact > 0 && (
@@ -205,9 +205,9 @@ function FixFirst({ findings }: { findings: Finding[] }) {
                 </span>
               )}
             </div>
-            <div className="mt-2 font-semibold text-ink-heading">{f.title}</div>
+            <div className="mt-2 font-semibold text-ink-heading">{reportWording(f.title)}</div>
             {(f.fix || f.detail) && (
-              <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{f.fix ?? f.detail}</p>
+              <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{reportWording(f.fix ?? f.detail ?? "")}</p>
             )}
             <div className="mt-auto pt-3 text-sm font-medium text-brand-700">
               Owner: {TEAM_LABEL[teamOf(f)]}

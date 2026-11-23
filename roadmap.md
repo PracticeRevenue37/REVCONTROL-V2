@@ -1,6 +1,7 @@
 # Requested code-only changes
 
 ## Report PDF display fixes — 23 November 11:13 UTC
+- [x] Follow-up sweep: legacy browser-print fallback explicitly sets dated title; download supplies selected-report filename if server header missing. Tabbed Summary/Findings/Action plan/Team evidence/Scorecard/Recommendations normalize currency prose; legacy A/R sums repeated payer/bucket rows and normalizes all five buckets. Shared RCM/PDF paths already conform; template-source replacement deliberately remains the requested fixed-summary fallback. No stored/example data, jobs, permissions or settings changed.
 - [x] Uploads OFF; preserve engines, records, permissions and hold. Display-only summary fallback, five-bucket bar/legend, exact 120+ payer projection, pending exclusion verdict, one owner note, money formatting, print title and web branding.
 - [x] Read-only source reconciliation: Organizations takes completed Nov6 Tier1 $22,357.90; held Nov12 run/report stores $22,210.20, display sums rounded areas to $22,211. No release/republish while exclusion hold remains.
 - [x] Current open appeal estimate $1,645.18 vs Nov12 $1,923.77: five deadlines expired since report, separate expired cohort rounds $278.60 vs difference $278.59 because aggregates round independently. No engine calls or record updates.

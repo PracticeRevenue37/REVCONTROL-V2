@@ -4,6 +4,7 @@ import { Select, SeverityBadge } from "@/components/ui";
 import { ENGINE_LABEL, usd } from "@/lib/format";
 import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
+import { reportWording } from "@/lib/report-wording";
 
 export function FindingsList({
   findings,
@@ -33,7 +34,7 @@ export function FindingsList({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="font-medium text-slate-800">
-                  {f.engine === "chart_review" ? documentationTitle(f.title) : f.title}
+                  {reportWording(f.engine === "chart_review" ? documentationTitle(f.title) : f.title)}
                 </div>
                 <div className="text-xs text-slate-500">
                   {ENGINE_LABEL[f.engine] ?? f.engine}
@@ -61,8 +62,8 @@ export function FindingsList({
                 </a>
               </p>
             )}
-            {f.detail && <p className="mt-1 text-sm text-slate-600">{f.detail}</p>}
-            {f.fix && <p className="mt-1 text-sm text-brand-800">Recommended fix: {f.fix}</p>}
+            {f.detail && <p className="mt-1 text-sm text-slate-600">{reportWording(f.detail)}</p>}
+            {f.fix && <p className="mt-1 text-sm text-brand-800">Recommended fix: {reportWording(f.fix)}</p>}
             {onAction && (
               <button
                 className="no-print mt-1 text-xs font-medium text-brand-700 hover:underline"

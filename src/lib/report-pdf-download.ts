@@ -8,6 +8,7 @@ export async function downloadServerReport(
     version: number;
   },
   onSnapshotUnavailable?: () => Promise<void>,
+  fallbackFilename = "RevControl Audit.pdf",
 ) {
   await ensureStepUp();
   const { data } = await supabase.auth.getSession();
@@ -43,7 +44,7 @@ export async function downloadServerReport(
   const a = document.createElement("a");
   a.href = url;
   const encodedName = response.headers.get("Content-Disposition")?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-  let filename = "RevControl Audit.pdf";
+  let filename = fallbackFilename.replace(/[\\/\r\n]/g, "-");
   try {
     if (encodedName) filename = decodeURIComponent(encodedName).replace(/[\\/\r\n]/g, "-");
   } catch { /* Older servers may not supply a valid filename. */ }

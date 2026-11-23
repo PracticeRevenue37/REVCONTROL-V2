@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { reportWording } from "@/lib/report-wording";
 import type { Finding } from "@/types";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
@@ -108,8 +109,8 @@ export function ActionPlan({
               <div className="flex gap-3">
                 <span className="font-semibold text-slate-400">{i + 1}</span>
                 <div>
-                  <div className="font-medium">{f.title}</div>
-                  <div className="text-sm text-brand-800">{f.fix}</div>
+                  <div className="font-medium">{reportWording(f.title)}</div>
+                  <div className="text-sm text-brand-800">{reportWording(f.fix ?? "")}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">

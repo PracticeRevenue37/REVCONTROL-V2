@@ -10,6 +10,7 @@ import {
   type Timing,
 } from "@/lib/insights";
 import { Section } from "./common";
+import { reportWording } from "@/lib/report-wording";
 
 const TIMING_TONE: Record<Timing, string> = {
   "Week 1": "border-accent-500 text-accent-700",
@@ -74,8 +75,8 @@ export function Recommendations({ p }: { p: ReportPayload }) {
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-slate-800">{a.title}</div>
-                    {a.detail && <div className="text-sm text-slate-500">{a.detail}</div>}
+                    <div className="font-semibold text-slate-800">{reportWording(a.title)}</div>
+                    {a.detail && <div className="text-sm text-slate-500">{reportWording(a.detail)}</div>}
                   </div>
                   <span
                     className={`flex-none whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${TIMING_TONE[a.timing]}`}

@@ -3,6 +3,7 @@ import { SeverityBadge } from "@/components/ui";
 import { usd } from "@/lib/format";
 import { teamGaps } from "@/lib/insights";
 import { Section } from "./common";
+import { reportWording } from "@/lib/report-wording";
 
 /** Where the process breaks: findings grouped by the team that owns the fix. */
 export function TeamGaps({ p }: { p: ReportPayload }) {
@@ -39,9 +40,9 @@ export function TeamGaps({ p }: { p: ReportPayload }) {
               </div>
             </div>
             <div>
-              <p className="font-medium text-slate-800">{g.headline}</p>
+              <p className="font-medium text-slate-800">{reportWording(g.headline)}</p>
               {g.evidence.length > 0 && (
-                <p className="mt-1 text-sm text-slate-500">Evidence: {g.evidence.join("; ")}.</p>
+                <p className="mt-1 text-sm text-slate-500">Evidence: {reportWording(g.evidence.join("; "))}.</p>
               )}
             </div>
           </div>
