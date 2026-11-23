@@ -1,5 +1,10 @@
 # Requested code-only changes
 
+## Contract guard and read-only Turnstile check — 23 November 10:19 UTC
+- [x] Manual export completion evidenced by supplied email screenshot; automatic-backup timestamp was not supplied. Uploads OFF and baseline verified before applying approved SQL verbatim as 0172; independent postcheck matches 3b7730b30b8d697d242fd49a1f1a4d60.
+- [x] Read-only Turnstile logs: fourteen 110200 failures for revcontrolai.com at 09:45:12–09:45:58 UTC. Production configuration responds on live and both custom domains; external preview configuration returns 401. Nineteen targeted regressions passed.
+- [ ] Complete Turnstile allowed-hostname inventory: Cloudflare connection declined; need widget Hostname Management list with keys hidden. No keys or publication changed.
+
 ## Practice appeal PDF polish — 23 November
 - [x] Practice-only letterhead, optional per-download logo/credentials, one-inch margins, claim table, dotted ICD-10, signature/enclosures/footer; address warnings and synthetic Summit preview; no SQL or publish. Genuine signed-in download not checked.
 
