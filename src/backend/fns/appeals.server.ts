@@ -97,7 +97,7 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
     if (match) {
       const label = match[1] || "", value = match[2] || "Not stated";
       const lines = wrap(value, font, size, 312);
-      const height = Math.max(1, lines.length) * gap + 5;
+      const height = Math.max(1, lines.length) * gap + 3;
       if (y - height < bottom) newPage();
       if (!inTable) page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: 540, y: y + 4 }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
       page.drawText(label, { x: margin + 8, y: y - 9, size: 9.5, font: bold });
