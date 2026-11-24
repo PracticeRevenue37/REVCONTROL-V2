@@ -2065,7 +2065,7 @@ html.dark .pipe-warn {
   .workspace-sidebar-nav[data-expanded="true"] .workspace-sidebar-logo .revcontrol-logo { height: 24px; }
   .workspace-sidebar-nav .workspace-sidebar-toggle.ui-control {
     width: 40px; height: 40px; min-height: 40px; padding: 0;
-    border-radius: 50%; align-self: center; flex-shrink: 0;
+    border-radius: 50%; align-self: flex-start; margin-left: 12px; flex-shrink: 0;
     background: var(--portal-nav-circle); color: var(--portal-nav-ink); box-shadow: none;
   }
   .workspace-main-panel, .workspace-shortcuts-panel {
