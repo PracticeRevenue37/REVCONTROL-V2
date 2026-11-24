@@ -3,6 +3,7 @@
 ## Appeal download without linked provider — 24 November
 - [x] Reproduced five failures and fixed shared individual-NPI validation; synthetic PDF/ZIP handler tests now pass without linked provider, preserve download logging/non-persistence, and still reject group NPI and missing identity.
 - [x] Full Vitest suite: 1,385 passed, 14 skipped, zero failed; preview build OK. No SQL, real data or publishing; genuine signed-in browser download remains unverified.
+- [x] Follow-up flow sweep: read both Appeals routes, desktop/mobile and single/bulk actions, correspondence modal, all five templates and authorization variants, API routing, shared PDF/ZIP handling, live appeal_workbench/appeal_letter_source/appeal_start/appeal_save_letter/appeal_status_export/appeal_due_reminders definitions, CSV formatter and daily reminder/email paths. No other linked-provider requirement found; no further behavior changes needed. Reran seven appeal test files: 104 passed/0 failed. Settled records, permissions, settings and examples untouched; genuine signed-in browser download remains unverified.
 
 ## Full end-to-end system test — 23 November 14:42 UTC
 - [x] Verified real uploads OFF, Summit TEST untouched, all public tables have RLS, audit_log hash chain intact (2,975 rows / 0 broken links), and zero forbidden admin actions clicked.
