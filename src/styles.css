@@ -21,6 +21,7 @@ html[data-partner-brand] .practice-shell {
   --color-input: var(--control-line);
   --color-primary: var(--ui-action);
   --color-primary-foreground: var(--control-on-icon);
+  --color-ring: rgb(241 90 36 / 0.45);
 }
 
 .a11y-skip-link {
@@ -239,7 +240,7 @@ html.dark .landing-hero-image {
   line-height: 1.6;
 }
 .home-hero a:focus-visible {
-  outline: 3px solid var(--landing-ink);
+  outline: 3px solid rgb(241 90 36 / 0.55);
   outline-offset: 4px;
 }
 .landing-page .home-hero a.home-hero-trust-link,
@@ -1506,9 +1507,14 @@ html.dark .landing-closing h2 {
     min-height: 44px;
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand-700);
+    outline: 2px solid var(--focus-ring, rgb(241 90 36 / 0.55));
     outline-offset: 2px;
   }
+}
+
+/* Mouse clicks never show a focus outline; keyboard Tab keeps the soft orange ring. */
+*:focus:not(:focus-visible) {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1688,7 +1694,7 @@ html.dark .landing-closing h2 {
     [role="tab"],
     .ui-clickable-row
   ):focus-visible {
-    outline: 2px solid var(--color-brand-700);
+    outline: 2px solid var(--focus-ring, rgb(241 90 36 / 0.55));
     outline-offset: 2px;
   }
   :is(button, input, select, textarea):disabled,
@@ -1800,8 +1806,8 @@ html.dark .landing-closing h2 {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    border-color: var(--color-brand-700);
-    box-shadow: 0 0 0 3px var(--color-brand-100);
+    border-color: rgb(241 90 36 / 0.5);
+    box-shadow: 0 0 0 3px rgb(241 90 36 / 0.15);
   }
   [aria-invalid="true"] {
     border-color: var(--color-accent-600) !important;
@@ -3785,7 +3791,7 @@ html[data-density="compact"] {
     color: var(--control-ink);
   }
   :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--ui-action);
+    outline: 2px solid var(--focus-ring, rgb(241 90 36 / 0.55));
     outline-offset: 3px;
   }
   .ui-table-scroll {

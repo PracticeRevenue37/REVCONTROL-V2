@@ -419,4 +419,4 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 - [x] Global search verified in browser (button, Ctrl+K, fuzzy "setings"→Settings, Enter→/app/settings?tab=security, Recent searches, no-results state). 10 unit tests pass; typecheck + build OK.
 
 ## Remove harsh black focus outline — 24 November
-- [ ] Replace global black focus outline with soft orange focus-visible ring; borderless Spotlight-style search input; keep keyboard focus visible; no layout/color changes otherwise.
+- [x] Replaced black focus outlines (global rules + dashboard `--ui-action` rule + landing hero) with soft orange `rgb(241 90 36 / 0.55)`; added `--color-ring` token; mouse-focus reset; borderless Spotlight search input (specificity-safe); inputs get soft orange border+ring on focus. Verified by Tab-through in browser: all 14 focused elements show orange; search input shows no outline/shadow. Full suite 198/198 files pass; build OK.
