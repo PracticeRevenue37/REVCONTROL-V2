@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { useNavigate } from "@/lib/router-compat";
 import { rpc } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { date, dateTime } from "@/lib/format";
 import { Badge, Button, Card, Loadable, PageHeader, Select, Stat, Table } from "@/components/ui";
@@ -39,6 +40,29 @@ export default function QaQueue() {
       }>("qa_personal_metrics"),
     [],
   );
+  // Practices assigned to this coder (own org + org_assignments), so the
+  // dropdown lists them even when nothing is queued.
+  const assigned = useAsync(async () => {
+    const { data: me } = await supabase.auth.getUser();
+    const uid = me.user?.id;
+    if (!uid) return [] as { id: string; name: string; is_test: boolean }[];
+    const [{ data: prof }, { data: assigns }] = await Promise.all([
+      supabase.from("profiles").select("org_id").eq("id", uid).maybeSingle(),
+      supabase.from("org_assignments").select("org_id").eq("user_id", uid),
+    ]);
+    const ids = [
+      ...new Set(
+        [prof?.org_id, ...(assigns ?? []).map((a) => a.org_id)].filter((v): v is string => !!v),
+      ),
+    ];
+    if (!ids.length) return [];
+    const { data: orgs, error } = await supabase
+      .from("organizations")
+      .select("id,name,is_test")
+      .in("id", ids);
+    if (error) throw error;
+    return orgs ?? [];
+  }, []);
   const [org, setOrg] = useState("");
   const [attention, setAttention] = useState(false);
   return (
@@ -59,7 +83,9 @@ export default function QaQueue() {
             <Stat
               label="Personal agreement"
               value={
-                m.decisions ? `${((100 * m.accepted) / m.decisions).toFixed(1)}%` : "Unavailable"
+                m.decisions
+                  ? `${((100 * m.accepted) / m.decisions).toFixed(1)}%`
+                  : "No reviews in the last 30 days"
               }
               hint={`${m.accepted}/${m.decisions} first decisions · 30 days`}
             />
@@ -69,11 +95,16 @@ export default function QaQueue() {
       <Card>
         <Loadable state={q}>
           {(rows) => {
-            const orgs = [
-              ...new Map(
-                rows.map((r) => [r.org_id, `${r.org_name}${r.is_test ? " · TEST" : ""}`]),
-              ).entries(),
-            ];
+            const waiting = new Map<string, number>();
+            for (const r of rows) waiting.set(r.org_id, (waiting.get(r.org_id) ?? 0) + 1);
+            const names = new Map<string, string>();
+            for (const a of assigned.data ?? [])
+              names.set(a.id, `${a.name}${a.is_test ? " · TEST" : ""}`);
+            for (const r of rows)
+              names.set(r.org_id, `${r.org_name}${r.is_test ? " · TEST" : ""}`);
+            const orgs = [...names.entries()].map(
+              ([id, name]) => [id, `${name} · ${waiting.get(id) ?? 0} waiting`] as [string, string],
+            );
             const list = rows.filter(
               (r) => (!org || r.org_id === org) && (!attention || r.needs_attention),
             );
@@ -106,7 +137,7 @@ export default function QaQueue() {
                   rows={list}
                   rowKey={(r) => r.encounter_id}
                   onRowClick={(r) => nav(`/admin/qa/${r.encounter_id}`)}
-                  empty="Queue is empty."
+                  empty="No encounters are waiting for review. Items appear here when a Tier 2 audit finishes its AI chart review for one of your assigned practices."
                   columns={[
                     {
                       key: "org_name",
