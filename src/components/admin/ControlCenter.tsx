@@ -89,14 +89,17 @@ function Panel({
   aside,
   children,
   className = "",
+  id,
 }: {
   title: string;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Stable anchor so global search can deep-link to this section. */
+  id?: string;
 }) {
   return (
-    <section className={`control-panel ${className}`}>
+    <section className={`control-panel ${className}`} id={id}>
       <div className="control-panel-head">
         <h2>{title}</h2>
         {aside}
@@ -325,7 +328,7 @@ function QuickActions({ data }: { data: ControlData }) {
   });
   return (
     <>
-      <Panel title="Quick admin actions">
+      <Panel title="Quick admin actions" id="quick-admin-actions">
         <div className="control-actions">
           {actions
             .filter((a) => data.actions?.[a.id])
@@ -505,6 +508,7 @@ function LoginPanel({ data }: { data: ControlData }) {
   return (
     <Panel
       title="Login activity"
+      id="login-activity"
       aside={
         <div className="control-date">
           <Button variant="ghost" aria-label="Previous day" onClick={() => move(-1)}>
@@ -599,7 +603,7 @@ function AuditQueuePanel() {
   const rows = q.data ?? [];
   const running = rows.filter((r) => r.status === "running").length;
   return (
-    <Panel title="Background jobs · audit queue" aside={<Clock3 size={17} aria-hidden="true" />}>
+    <Panel title="Background jobs · audit queue" id="background-jobs" aside={<Clock3 size={17} aria-hidden="true" />}>
       {q.isPending ? (
         <Empty>Loading queue…</Empty>
       ) : q.error ? (
@@ -668,7 +672,7 @@ function HealthPanel({ data }: { data: ControlData }) {
       ] as const)
     : [];
   return (
-    <Panel title="Service health" aside={<HeartPulse size={17} />}>
+    <Panel title="Service health" id="service-health" aside={<HeartPulse size={17} />}>
       {h ? (
         <>
           <ul className="control-role-list">

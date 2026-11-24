@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ChevronDown,
-  ChevronRight,
   HelpCircle,
   LogOut,
   Menu,
@@ -29,6 +28,7 @@ import { useTheme } from "@/lib/theme";
 import { DashboardFlowContext } from "@/components/ui/flow-button";
 import { Logo } from "./Logo";
 import { sidebarExpanded, sidebarStorageKey, workspaceShortcuts } from "./workspace-navigation";
+import { GlobalSearch } from "./GlobalSearch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type WorkspaceItem = {
@@ -76,7 +76,6 @@ export function DashboardWorkspace({
   };
   const closeDrawer = () => { setDrawer(false); requestAnimationFrame(() => menuRef.current?.querySelector("button")?.focus()); };
   const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const systemReduceMotion = useReducedMotion();
   const { appearance } = useTheme();
   const reduceMotion = systemReduceMotion || appearance.reduceMotion;
@@ -112,13 +111,23 @@ export function DashboardWorkspace({
   useEffect(() => {
     setDrawer(false);
     setSearchOpen(false);
-    setQuery("");
   }, [pathname]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSearchOpen((value) => !value);
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+      if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setSearchOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -275,35 +284,12 @@ export function DashboardWorkspace({
               {sidebar(true)}
             </div>
           </Modal>
-          <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search pages">
-            <div className="workspace-search">
-              <Search size={18} />
-              <input
-                autoFocus
-                aria-label="Search workspace pages"
-                placeholder="Find a page…"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
-            <div className="workspace-search-results">
-              {items
-                .filter((item) => item.label.toLowerCase().includes(query.toLowerCase()))
-                .map((item) => (
-                  <Link key={item.to} to={item.to} onClick={() => setSearchOpen(false)}>
-                    <item.icon size={18} />
-                    <span>
-                      {item.label}
-                      <small>{item.group}</small>
-                    </span>
-                    <ChevronRight size={15} />
-                  </Link>
-                ))}
-              {!items.some((item) => item.label.toLowerCase().includes(query.toLowerCase())) && (
-                <p>No matching pages</p>
-              )}
-            </div>
-          </Modal>
+          <GlobalSearch
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            items={items}
+            onSignOut={logOut}
+          />
         </div>
       </div></TooltipProvider>
     </DashboardFlowContext.Provider>

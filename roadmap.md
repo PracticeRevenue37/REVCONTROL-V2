@@ -412,3 +412,11 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 - [ ] Capture side-by-side Summit web/PDF screenshots; requires a working signed-in preview session.
 
 - [x] RevControl rename: naya CDN logo har jagah, user-visible REVLENS->REVCONTROL, favicon symbol crop, 1236 passed/14 skipped, homepage+login visual pass. BAA signed-PDF header abhi purana white embedded mark (white variant nahi); team inbox email address unchanged. Publish nahi.
+
+## Global app-wide search (Cmd+K palette) — 24 November
+- [x] Search button made a perfect circle (46×46 wrapper, 50% radius, circular hover/focus) — commit 46ab7923.
+- [ ] Build global search: central registry (pages auto from sidebar items + settings/sections/actions gated by visible pages), scored matching with keywords/synonyms, grouped results, recent searches (localStorage, 5), Ctrl/Cmd+K + "/" shortcuts, keyboard navigation, deep-link scroll + orange pulse highlight, mobile full-screen, light/dark. No backend record search, no new dependencies (reference Spotlight component's framer-motion blob not adopted).
+- [x] Global search verified in browser (button, Ctrl+K, fuzzy "setings"→Settings, Enter→/app/settings?tab=security, Recent searches, no-results state). 10 unit tests pass; typecheck + build OK.
+
+## Remove harsh black focus outline — 24 November
+- [ ] Replace global black focus outline with soft orange focus-visible ring; borderless Spotlight-style search input; keep keyboard focus visible; no layout/color changes otherwise.
