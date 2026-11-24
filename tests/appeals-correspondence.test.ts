@@ -186,3 +186,12 @@ it("uses identity overrides for this copy only without mutating claim data", () 
   expect(downloadLetterData(data, contact)).toMatchObject({ member_id: "TEST-MEMBER-001", patient_dob: "1980-02-03", provider_npi: "1245319599" });
   expect(JSON.stringify(data)).toBe(before);
 });
+it.each([null, "", "   "])("accepts download identity without a linked provider name: %j", provider => {
+  const source = { ...data, provider, provider_npi: null };
+  const before = JSON.stringify(source);
+  const download = downloadLetterData(source, contact);
+  expect(signingProviderNpi(download)).toBe("1245319599");
+  expect(appealLetterWarnings(download)).toEqual([]);
+  expect(() => practiceLetter(TEMPLATES.medical_necessity, source, contact)).not.toThrow();
+  expect(JSON.stringify(source)).toBe(before);
+});

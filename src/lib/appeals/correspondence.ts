@@ -31,7 +31,7 @@ export const practiceLogoValid = (value: unknown): value is string => typeof val
 export const appealDaysLeft = (days: number | null) => days === null ? "Not stated" : days < 0 ? "Deadline passed" : `${days} ${days === 1 ? "day" : "days"} left`;
 
 export const signingProviderNpi = (d: LetterData) =>
-  d.provider?.trim() && /^\d{10}$/.test(d.provider_npi ?? "") && d.provider_npi !== d.group_npi ? d.provider_npi : null;
+  /^\d{10}$/.test(d.provider_npi ?? "") && d.provider_npi !== d.group_npi ? d.provider_npi : null;
 
 export function appealLetterWarnings(d: LetterData): string[] {
   return [
@@ -127,7 +127,7 @@ export function practiceLetter(text: string, d: LetterData, c: Correspondence): 
     .replace("\nDiagnosis:", () => `\nProcedure: ${printedProcedure(d)}\nDiagnosis:`)
     + `\nDenial reason: ${printedDenialReason(d)}`;
   const printed = { ...d, icd10: printedDiagnosis(d.icd10 || "") };
-  const provider = d.provider || "Authorized practice representative";
+  const provider = d.provider?.trim() || "Authorized practice representative";
   const signer = c.signer_credentials?.trim() ? `${provider.replace(/^Dr\.?\s+/i, "")}, ${c.signer_credentials.trim()}` : provider;
   return `${d.practice}\n${c.practice_address.trim()}\nPhone: ${c.practice_phone.trim()}\nGroup NPI: ${d.group_npi || "Not on file"}\n\n${usDate(c.letter_date)}\n\n${payerRecipient(d.payer, c.payer_address)}\n\nRe: Request for reconsideration - Claim ${d.claim_number || "Not on file"}\n${claimDetails}\n\n${fillLetter(body, printed)}\n\nSincerely,\n\n${signer}\nIndividual NPI: ${signingProviderNpi(d) || "Not on file"}\non behalf of ${d.practice}${enclosures.length ? `\n\n${enclosures.join("\n")}` : ""}`;
 }

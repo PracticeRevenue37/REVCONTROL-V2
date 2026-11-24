@@ -1,5 +1,9 @@
 # Requested code-only changes
 
+## Appeal download without linked provider — 24 November
+- [x] Reproduced five failures and fixed shared individual-NPI validation; synthetic PDF/ZIP handler tests now pass without linked provider, preserve download logging/non-persistence, and still reject group NPI and missing identity.
+- [x] Full Vitest suite: 1,385 passed, 14 skipped, zero failed; preview build OK. No SQL, real data or publishing; genuine signed-in browser download remains unverified.
+
 ## Full end-to-end system test — 23 November 14:42 UTC
 - [x] Verified real uploads OFF, Summit TEST untouched, all public tables have RLS, audit_log hash chain intact (2,975 rows / 0 broken links), and zero forbidden admin actions clicked.
 - [x] Ran full offline suites (Vitest, Bun, Python), 108 public Playwright checks (390/1024/1440 light/dark), 354 signed-in synthetic multi-role Playwright checks (practice_owner, practice_member, coder, admin), 24 cross-role URL-blocking checks, live revcontrolai.com login check, and 3 direct Anthropic Audit Guide questions.

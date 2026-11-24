@@ -233,6 +233,41 @@ it("never invokes AI for any payer letter, even when requested", async () => {
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
 });
+it.each([1, 2])("downloads %s letter(s) without a linked provider using transient individual NPI", async count => {
+  vi.useRealTimers();
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source"
+      ? { ...result, data: { ...result.data, provider: null, provider_npi: null, group_npi: "1234567893" } }
+      : result;
+  });
+  const response = await handleAppeals(request({ action: "download", appeal_ids: Array(count).fill(id), correspondence: { [id]: contact } }));
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(result.mime).toBe(count === 1 ? "application/pdf" : "application/zip");
+  const bytes = Uint8Array.from(atob(result.base64), c => c.charCodeAt(0));
+  const files = count === 1 ? [bytes] : Object.values((await import("fflate")).unzipSync(bytes));
+  expect(files).toHaveLength(count);
+  for (const file of files) {
+    const { text } = await (await import("unpdf")).extractText(file, { mergePages: true });
+    expect(String(text)).toContain("1245319599");
+  }
+  expect(f.insert).toHaveBeenCalledTimes(count);
+  expect(f.rpc.mock.calls.some(([fn]) => fn === "appeal_save_letter")).toBe(false);
+});
+it("still rejects a group NPI without a linked provider before download logging", async () => {
+  const source = f.rpc.getMockImplementation();
+  f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
+    const result = await source?.(fn, ...args);
+    return fn === "appeal_letter_source"
+      ? { ...result, data: { ...result.data, provider: null, group_npi: "1234567893" } }
+      : result;
+  });
+  const response = await handleAppeals(request({ action: "download", appeal_ids: [id], correspondence: { [id]: { ...contact, signer_npi: "1234567893" } } }));
+  expect(response.status).toBe(400);
+  expect(f.insert).not.toHaveBeenCalled();
+});
 it.each(["member_id", "patient_dob", "signer_npi"] as const)("rejects empty %s before PDF generation or download logging", async key => {
   const response = await handleAppeals(request({ action: "download", appeal_ids: [id], correspondence: { [id]: { ...contact, [key]: "" } } }));
   expect(response.status).toBe(400);
