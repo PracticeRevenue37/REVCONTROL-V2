@@ -8,6 +8,7 @@ import { convertToModelMessages, streamText, type UIMessage } from "ai";
 const HOURLY_LIMIT = 40;
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 4000;
+const MAX_ASSISTANT_CHARS = 16_000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const ALLOWED_ROLES = new Set(["practice_owner", "practice_member", "coder", "admin", "sales"]);
@@ -48,14 +49,20 @@ export function sanitizeMessages(input: unknown): UIMessage[] {
   return input.flatMap((m: { role?: string; id?: unknown; parts?: unknown }, i: number) => {
     if (!m || (m.role !== "user" && m.role !== "assistant")) return [];
     const isUser = m.role === "user";
-    const parts = (Array.isArray(m.parts) ? m.parts : [])
-      .filter(
-        (p: { type?: string; text?: unknown }) =>
-          p && (p.type === "text" ? typeof p.text === "string" : isUser && p.type === "file"),
-      )
-      .map((p: { type?: string; text?: unknown }) =>
-        p.type === "text" ? { type: "text" as const, text: p.text } : p,
-      );
+    let remaining = MAX_ASSISTANT_CHARS;
+    const parts = (Array.isArray(m.parts) ? m.parts : []).flatMap(
+      (p: { type?: string; text?: unknown }) => {
+        if (!p) return [];
+        if (p.type === "text" && typeof p.text === "string") {
+          if (isUser) return [{ type: "text" as const, text: p.text }];
+          if (remaining <= 0) return [];
+          const slice = p.text.length > remaining ? p.text.slice(0, remaining) : p.text;
+          remaining -= slice.length;
+          return slice ? [{ type: "text" as const, text: slice }] : [];
+        }
+        return isUser && p.type === "file" ? [p] : [];
+      },
+    );
     if (!parts.length) return [];
     return [
       {
@@ -68,11 +75,14 @@ export function sanitizeMessages(input: unknown): UIMessage[] {
 }
 
 function validate(messages: UIMessage[]): string | null {
-  if (!Array.isArray(messages) || !messages.some((m) => m.role === "user"))
-    return "Please type a question.";
-  if (messages.length > MAX_MESSAGES)
-    return `This chat is too long (more than ${MAX_MESSAGES} messages). Please start a new chat.`;
+  const userCount = Array.isArray(messages)
+    ? messages.filter((m) => m.role === "user").length
+    : 0;
+  if (!userCount) return "Please type a question.";
+  if (userCount > MAX_MESSAGES || messages.length > MAX_MESSAGES * 2)
+    return `This chat is too long (more than ${MAX_MESSAGES} questions). Please start a new chat.`;
   for (const m of messages) {
+    if (m.role !== "user") continue;
     const parts = m.parts ?? [];
     const chars = parts.reduce((n, p) => n + (p.type === "text" ? p.text.length : 0), 0);
     if (chars > MAX_CHARS)

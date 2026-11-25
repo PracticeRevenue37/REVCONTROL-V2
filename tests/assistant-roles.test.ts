@@ -35,4 +35,24 @@ describe("Audit Guide message roles", () => {
     expect(out).toHaveLength(1);
     expect(out[0].parts).toEqual([{ type: "text", text: "hi" }]);
   });
+  it("keeps detailed assistant replies above 4,000 chars and bounds oversized history to 16,000 chars", () => {
+    const detailed = "A".repeat(6500);
+    const oversized = sanitizeMessages([
+      { id: "a1", role: "assistant", parts: [{ type: "text", text: detailed }] },
+      {
+        id: "a2",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "B".repeat(12_000) },
+          { type: "text", text: "C".repeat(8_000) },
+        ],
+      },
+    ]);
+    expect(oversized[0]?.parts).toEqual([{ type: "text", text: detailed }]);
+    const total = (oversized[1]?.parts ?? []).reduce(
+      (n, p) => n + (p.type === "text" ? p.text.length : 0),
+      0,
+    );
+    expect(total).toBe(16_000);
+  });
 });

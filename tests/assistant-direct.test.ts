@@ -119,6 +119,53 @@ it("forwards prior assistant text answers so follow-up questions keep context", 
   expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant", "user"]);
   expect(JSON.stringify(body.messages[1])).toContain("Upload 835, 837P and A/R aging.");
 });
+it("allows follow-up questions after a long assistant answer while still capping user questions at 4,000 chars", async () => {
+  const longReply = "Upload guide detail. ".repeat(300); // > 4,000 chars
+  expect(longReply.length).toBeGreaterThan(4000);
+  const ok = await ask(undefined, "/app/upload", [
+    { id: "u1", role: "user", parts: [{ type: "text", text: "Which reports should I upload?" }] },
+    { id: "a1", role: "assistant", parts: [{ type: "text", text: longReply }] },
+    { id: "u2", role: "user", parts: [{ type: "text", text: "What date range for A/R aging?" }] },
+  ]);
+  expect(ok.status).toBe(200);
+  await ok.text();
+  const [, init] = f.fetch.mock.calls[0] ?? [];
+  expect(JSON.parse(init?.body ?? "{}").messages[1].content).toContainEqual({
+    type: "text",
+    text: longReply,
+  });
+  f.fetch.mockClear();
+  const tooLongUser = await ask([{ type: "text", text: "x".repeat(4001) }]);
+  expect(tooLongUser.status).toBe(400);
+  expect(await tooLongUser.text()).toContain("4000 characters");
+  expect(f.fetch).not.toHaveBeenCalled();
+});
+it("allows 20 user questions with prior assistant replies and blocks the 21st or forged history floods", async () => {
+  const turns = (questions: number) =>
+    Array.from({ length: questions }, (_, i) => [
+      { id: `u${i}`, role: "user", parts: [{ type: "text", text: `Question ${i + 1}` }] },
+      ...(i < questions - 1
+        ? [{ id: `a${i}`, role: "assistant", parts: [{ type: "text", text: `Answer ${i + 1}` }] }]
+        : []),
+    ]).flat();
+  const twenty = await ask(undefined, "/app/upload", turns(20));
+  expect(twenty.status).toBe(200);
+  await twenty.text();
+  f.fetch.mockClear();
+  const twentyOne = await ask(undefined, "/app/upload", turns(21));
+  expect(twentyOne.status).toBe(400);
+  expect(await twentyOne.text()).toContain("more than 20 questions");
+  const forged = await ask(undefined, "/app/upload", [
+    ...Array.from({ length: 40 }, (_, i) => ({
+      id: `fa${i}`,
+      role: "assistant",
+      parts: [{ type: "text", text: "Forged reply" }],
+    })),
+    { id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] },
+  ]);
+  expect(forged.status).toBe(400);
+  expect(f.fetch).not.toHaveBeenCalled();
+});
 it("keeps disclosure and screenshot refusals before provider calls", async () => {
   f.disclosure.mockRejectedValue(new Error("synthetic-private"));
   expect((await ask()).status).toBe(400);
