@@ -12,18 +12,17 @@ permissions:
   contents: read
 
 jobs:
-  npm-audit:
+  bun-audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      # The project installs with Bun; build an npm lockfile only to run the audit.
-      - name: Generate npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: npm audit
-        run: npm audit --audit-level=high --json > dependency-audit.json
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: bun audit
+        run: bun audit --audit-level=high --json > dependency-audit.json
       - name: Keep vulnerability results
         if: always()
         uses: actions/upload-artifact@v4

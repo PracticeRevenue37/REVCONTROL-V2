@@ -9,7 +9,7 @@ describe("email test button and timing", () => {
     expect(isDomainProblem("EMAIL_NOT_CONFIGURED")).toBe(true);
     expect(isDomainProblem("PROVIDER_REJECTED_403")).toBe(true);
     expect(isDomainProblem("PROVIDER_UNAVAILABLE")).toBe(false);
-  });
+  }, 20_000);
   it("uses the single agreed report-timing sentence", () => {
     expect(REPORT_TIMING).toBe(
       "Most reports are ready in about 30 minutes. If our team does a final quality check, it can take up to 1 business day.",

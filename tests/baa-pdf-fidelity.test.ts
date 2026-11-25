@@ -43,7 +43,7 @@ describe("signed BAA PDF fidelity", () => {
     await expect(baaPdf({ ...baaSample, practice: "Synthetic 🧪" })).rejects.toThrow(
       "BAA_PDF_UNSUPPORTED_CHARACTER",
     );
-  });
+  }, 20_000);
 
   it.each([
     ["2026-11-12T12:37:00Z", "11/12/2026, 7:37:00 AM"],

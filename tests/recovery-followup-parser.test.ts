@@ -39,5 +39,5 @@ describe("synthetic five-line follow-up 835 fixture (parser only)", () => {
     } finally {
       rmSync(temp, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

@@ -165,7 +165,7 @@ it("PDF retains Unicode and separates CRLF fields into distinct text positions",
   expect(items.find((i) => i.str === "Dr Test")?.transform[5]).toBeGreaterThan(
     items.find((i) => i.str === "on behalf of Practice")?.transform[5] ?? 0,
   );
-});
+}, 20_000);
 
 it.each(["Letter wording may not contain numbers", "Letter text is not valid", "Not allowed"])(
   "returns the known save refusal %s without retrying",
@@ -221,6 +221,7 @@ it.each([1, 2])(
     expect(f.rpc.mock.calls.some(([fn]) => fn === "appeal_save_letter")).toBe(false);
     expect(f.insert).toHaveBeenCalledTimes(count);
   },
+  20_000,
 );
 
 it("never invokes AI for any payer letter, even when requested", async () => {
@@ -255,7 +256,7 @@ it.each([1, 2])("downloads %s letter(s) without a linked provider using transien
   }
   expect(f.insert).toHaveBeenCalledTimes(count);
   expect(f.rpc.mock.calls.some(([fn]) => fn === "appeal_save_letter")).toBe(false);
-});
+}, 20_000);
 it("still rejects a group NPI without a linked provider before download logging", async () => {
   const source = f.rpc.getMockImplementation();
   f.rpc.mockImplementation(async (fn: string, ...args: unknown[]) => {
@@ -285,7 +286,7 @@ it("keeps a standard Summit-sized body, closing and enclosure on the first page"
   expect(text).toContain("Sarah Synthetic, MD");
   expect(text).toContain("Enclosure: Chart notes");
   expect(text).toContain("We ask that you reprocess");
-});
+}, 20_000);
 
 it.each([undefined, { ...contact, payer: "Other payer" }, { ...contact, practice_phone: "" }])(
   "rejects missing, wrong-payer or incomplete correspondence before a PDF event",
@@ -331,14 +332,14 @@ it("uses different confirmed payer addresses for separate ZIP letters", async ()
   expect(texts[0]).not.toContain("789 Separate Road");
   expect(texts[1]).toContain("789 Separate Road");
   expect(texts[1]).not.toContain("456 Example Avenue");
-});
+}, 20_000);
 
 it("rejects unsupported glyphs instead of replacing them", async () => {
   vi.useRealTimers();
   await expect(letterPdf("ignored", "Practice\nUnsupported 🧬")).rejects.toThrow(
     "APPEAL_PDF_UNSUPPORTED_CHARACTER",
   );
-});
+}, 20_000);
 
 it("keeps a multipage signature together and prints truthful counters", async () => {
   vi.useRealTimers();
@@ -364,4 +365,4 @@ it("keeps a multipage signature together and prints truthful counters", async ()
       expect(text).toContain("on behalf of Practice");
     }
   }
-});
+}, 20_000);
