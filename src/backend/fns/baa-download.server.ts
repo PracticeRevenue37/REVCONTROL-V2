@@ -176,7 +176,7 @@ async function acceptCurrentBaa(
     return reply({ error: "Please complete every field." }, 400);
   if (!npiTin) return reply({ error: "Enter a 10-digit NPI or a 9-digit Tax ID." }, 400);
   if (!normalizeBaaSignature(signature, signer))
-    return reply({ error: `Type your signature as /s/ ${signer}` }, 400);
+    return reply({ error: `Type ${signer} in the Signature box.` }, 400);
   if (body.agree !== true) return reply({ error: "Tick the box to agree." }, 400);
   const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
   if (!/^[0-9a-f.:]{3,45}$/i.test(ip))

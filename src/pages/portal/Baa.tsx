@@ -169,6 +169,13 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const current = signed.data?.accepted ? currentBaa(agreements) : undefined;
   const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
   const npiDigits = npiTin.replace(/[\s-]/g, "");
+  const normalizedSignature = normalizeBaaSignature(signature, name);
+  const signatureMissing =
+    read &&
+    Boolean(entity.trim() && address.trim()) &&
+    /^[0-9]{9,10}$/.test(npiDigits) &&
+    Boolean(name.trim() && title.trim()) &&
+    !normalizedSignature;
   const missing = !read
     ? "Read the agreement to the end"
     : !entity.trim() || !address.trim()
@@ -177,8 +184,8 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         ? "Enter a 10-digit NPI or 9-digit Tax ID"
         : !name.trim() || !title.trim()
           ? "Enter your name and title"
-          : !normalizeBaaSignature(signature, name)
-            ? `Type your signature as /s/ ${name.trim()}`
+          : !normalizedSignature
+            ? `Type ${name.trim()} in the Signature box`
             : !agree
               ? "Tick the agreement box"
               : null;
@@ -311,10 +318,17 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   <Field label="Account email">
                     <Input value={email} readOnly aria-readonly="true" />
                   </Field>
-                  <Field label={`Signature (type /s/ ${name.trim() || "your full name"})`} required>
+                  <Field
+                    label={`Signature (type ${name.trim() || "your full name"})`}
+                    hint="Recorded as an electronic /s/ signature."
+                    required
+                  >
                     <Input
+                      id="baa-signature"
                       value={signature}
-                      placeholder={`/s/ ${name.trim() || "Your Name"}`}
+                      placeholder={
+                        name.trim() ? `Type ${name.trim()} here` : "Type your full name here"
+                      }
                       onChange={(e) => setSignature(e.target.value)}
                     />
                   </Field>
@@ -352,7 +366,9 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                     </div>
                     <div className="sm:col-span-2">
                       <dt className="text-slate-600">Status</dt>
-                      <dd className="font-semibold text-slate-900">{missing ?? "Ready to sign"}</dd>
+                      <dd className="font-semibold text-slate-900">
+                        {missing ?? `Ready to sign (${normalizedSignature})`}
+                      </dd>
                     </div>
                   </dl>
                 </div>
@@ -373,6 +389,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   loading={busy}
                   disabled={!!missing}
                   hint={missing ?? undefined}
+                  hintFor={signatureMissing ? "baa-signature" : undefined}
                   onClick={sign}
                 >
                   I Agree

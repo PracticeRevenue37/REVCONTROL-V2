@@ -122,7 +122,7 @@ beforeEach(async () => {
   });
 });
 describe("signed BAA portal download", () => {
-  it.each(["/s/ Synthetic Owner", "/s/Synthetic Owner", "/S/sYnThEtIc OwNeR"])(
+  it.each(["Synthetic Owner", "/s/ Synthetic Owner", "/s/Synthetic Owner", "/S/sYnThEtIc OwNeR"])(
     "accepts %s and sends the signer-name spelling to standard-form database storage",
     async (signature) => {
       fixtures.auth.mockResolvedValue({
