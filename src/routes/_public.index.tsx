@@ -1,6 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { canonical } from "@/lib/app-env";
+import { isInternal, useAuth, type Role } from "@/lib/auth";
+import { Navigate } from "@/lib/router-compat";
+import { Spinner } from "@/components/ui";
 import Page from "@/pages/public/Home";
+
+export function homeGateState(auth: {
+  loading: boolean;
+  session: unknown;
+  ctx: { role: Role } | null;
+}): { view: "loading" } | { view: "redirect"; to: "/admin" | "/app" } | { view: "home" } {
+  if (auth.loading) return { view: "loading" };
+  if (auth.session && auth.ctx)
+    return { view: "redirect", to: isInternal(auth.ctx.role) ? "/admin" : "/app" };
+  return { view: "home" };
+}
+
+function HomeRoute() {
+  const auth = useAuth();
+  const state = homeGateState(auth);
+  if (state.view === "loading") return <Spinner label="Checking your session..." />;
+  if (state.view === "redirect") {
+    return (
+      <>
+        <Navigate to={state.to} replace />
+        <Spinner label="Opening your workspace..." />
+      </>
+    );
+  }
+  return <Page />;
+}
 
 export const Route = createFileRoute("/_public/")({
   head: () => ({
@@ -22,5 +51,5 @@ export const Route = createFileRoute("/_public/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <Page />,
+  component: HomeRoute,
 });

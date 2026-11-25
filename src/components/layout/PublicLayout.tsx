@@ -23,7 +23,7 @@ const DOCUMENT_ROUTES = ["/sample-report", "/sample-report/hearing"];
 
 export function PublicLayout() {
   const loc = useLocation();
-  const { session } = useAuth();
+  const { session, ctx, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState(false);
   useEffect(() => {
@@ -54,9 +54,22 @@ export function PublicLayout() {
     ["/security", "Security"],
   ];
   const path = (resolvedPath || loc.pathname).replace(/\/+$/, "") || "/";
+  const isHome = path === "/";
   const auth = AUTH_ROUTES.includes(path);
   const bare = BARE_ROUTES.includes(path);
   const document = DOCUMENT_ROUTES.includes(path);
+
+  if (isHome && (loading || (session && ctx))) {
+    return (
+      <main
+        id="public-main"
+        tabIndex={-1}
+        className="flex min-h-dvh items-center justify-center bg-page px-4 text-ink"
+      >
+        <Outlet />
+      </main>
+    );
+  }
 
   return (
     <div
