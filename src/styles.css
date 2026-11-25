@@ -1278,7 +1278,7 @@ html.dark .landing-closing h2 {
     color: #fff;
   }
   html.dark .rcm-report .bg-slate-50 {
-    background-color: #f3f9fc;
+    background-color: #f7f3ee;
   }
 }
 
@@ -1842,9 +1842,13 @@ html body .audit-cover-band h1 {
   color: theme(colors.brand.100);
 }
 @media print {
+  .a11y-skip-link {
+    display: none !important;
+  }
+  .rcm-report,
   .rcm-print-copy .rcm-report {
     --report-print-header: theme(colors.brand.900);
-    --report-print-orange: theme(colors.accent.700);
+    --report-print-orange: theme(colors.brand.600);
     --report-print-ink: theme(colors.ink.DEFAULT);
     --report-print-muted: theme(colors.ink.muted);
     --report-print-line: theme(colors.line);
@@ -3976,29 +3980,30 @@ html[data-density="compact"] {
 }
 @media screen {
   .rcm-report {
-    --rcm-navy: var(--ui-action);
-    --rcm-rust: var(--control-orange-ink);
-    --rcm-blue: var(--ui-action);
+    --rcm-navy: #0a0a0a;
+    --rcm-rust: #c4440f;
+    --rcm-blue: #c4440f;
     --rcm-amber: var(--ui-warning);
     --rcm-green: var(--control-good);
     --rcm-ink: var(--control-ink);
     --rcm-muted: var(--control-muted);
     --rcm-border: var(--control-line);
     --rcm-zebra: var(--control-bg);
-    --rcm-info: var(--landing-tint);
+    --rcm-info: #ffffff;
     --rcm-flag: var(--control-orange-soft);
+    background: var(--control-bg);
   }
   html.dark .rcm-report {
     --rcm-navy: var(--ui-action);
     --rcm-rust: var(--control-orange-ink);
-    --rcm-blue: var(--ui-action);
+    --rcm-blue: var(--control-orange-ink);
     --rcm-amber: var(--ui-warning);
     --rcm-green: var(--control-good);
     --rcm-ink: var(--control-ink);
     --rcm-muted: var(--control-muted);
     --rcm-border: var(--control-line);
     --rcm-zebra: var(--control-bg);
-    --rcm-info: var(--landing-tint);
+    --rcm-info: var(--control-card);
     --rcm-flag: var(--control-orange-soft);
     background: var(--control-bg);
     color: var(--control-ink);
@@ -4070,7 +4075,6 @@ html[data-density="compact"] {
     :is(
       .rcm-table td,
       .rcm-score-box strong,
-      .rcm-stat strong,
       .rcm-score-row b,
       .rcm-page h1,
       .rcm-subhead,
@@ -4078,12 +4082,15 @@ html[data-density="compact"] {
     ) {
     color: var(--control-ink);
   }
+  html.dark .rcm-report :is(.rcm-stat strong, .rcm-eyebrow, .rcm-rec-number) {
+    color: var(--control-orange-ink);
+  }
   html.dark .rcm-report :is(.rcm-chip, .rcm-callout, .rcm-stat) {
     color: var(--control-ink);
     background: var(--control-card);
   }
   html.dark .rcm-report .rcm-cover-eyebrow {
-    color: var(--control-on-icon);
+    color: var(--control-orange-ink);
   }
   html.dark .rcm-report .rcm-table td:first-child {
     background: var(--control-card);

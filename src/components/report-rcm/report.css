@@ -1,24 +1,24 @@
 .rcm-report {
-  --rcm-navy: #105569;
-  --rcm-rust: #b4410e;
-  --rcm-blue: #19788f;
+  --rcm-navy: #0a0a0a;
+  --rcm-rust: #c4440f;
+  --rcm-blue: #c4440f;
   --rcm-amber: #8a5a00;
-  --rcm-green: #2e7d4f;
-  --rcm-ink: #263b4b;
-  --rcm-muted: #5b6676;
-  --rcm-border: #d5e7ef;
-  --rcm-zebra: #f3f9fc;
-  --rcm-info: #edf8fc;
-  --rcm-flag: #fceee8;
-  --rcm-flag-border: #f2cdbf;
+  --rcm-green: #166c3f;
+  --rcm-ink: #24211f;
+  --rcm-muted: #5e5852;
+  --rcm-border: #e2d9ce;
+  --rcm-zebra: #f7f3ee;
+  --rcm-info: #ffffff;
+  --rcm-flag: #fdf3ec;
+  --rcm-flag-border: #f9e0cf;
   --rcm-aging-1: #326779;
   --rcm-aging-2: #19788f;
   --rcm-aging-3: #105569;
   --rcm-aging-4: #8a5a00;
   --rcm-aging-5: #b4410e;
   color: var(--rcm-ink);
-  background: #eaf6fc;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  background: #f3eee7;
+  font-family: Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
   font-size: 14px;
   line-height: 1.48;
@@ -29,9 +29,9 @@
 .rcm-report h1,
 .rcm-report h2,
 .rcm-report h3 {
-  font-family: "Source Serif 4", Georgia, serif;
+  font-family: Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--rcm-navy);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .rcm-report p {
@@ -215,7 +215,7 @@
   font-size: 12px;
   letter-spacing: 0.14em;
   font-weight: 700;
-  color: var(--rcm-blue);
+  color: var(--rcm-rust);
   margin: 0 0 7px;
 }
 .rcm-page h1 {
@@ -256,18 +256,19 @@
   min-height: 111px;
   margin: 0 9px 15px 0;
   padding: 12px;
+  background: white;
   border: 1px solid var(--rcm-border);
-  border-top: 4px solid var(--rcm-navy);
+  border-top: 4px solid var(--rcm-rust);
   border-radius: 8px;
 }
 .rcm-stat strong {
   font:
-    700 28px "Source Serif 4",
-    Georgia,
-    serif;
+    700 28px Outfit,
+    system-ui,
+    sans-serif;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  color: var(--rcm-navy);
+  color: var(--rcm-rust);
 }
 .rcm-stat span {
   font-size: 12px;
@@ -330,9 +331,9 @@
   flex: 0 0 32px;
   height: 32px;
   font:
-    600 18px "Source Serif 4",
-    Georgia,
-    serif;
+    600 18px Outfit,
+    system-ui,
+    sans-serif;
 }
 .rcm-finding .rcm-subhead {
   margin: 2px 0 4px;
@@ -347,10 +348,10 @@
 }
 .rcm-rec-number {
   font:
-    600 23px "Source Serif 4",
-    Georgia,
-    serif;
-  color: var(--rcm-navy);
+    600 23px Outfit,
+    system-ui,
+    sans-serif;
+  color: var(--rcm-rust);
 }
 .rcm-recommendation p {
   color: var(--rcm-muted);
@@ -402,9 +403,10 @@
   vertical-align: top;
   width: calc(50% - 10px);
   margin: 0 10px 12px 0;
+  background: white;
   border: 1px solid var(--rcm-border);
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .rcm-approach h3,
 .rcm-action h3 {
@@ -439,12 +441,12 @@
 }
 .rcm-score-box strong {
   font:
-    700 56px "Source Serif 4",
-    Georgia,
-    serif;
+    700 56px Outfit,
+    system-ui,
+    sans-serif;
 }
 .rcm-score-box b {
-  color: #ffa974;
+  color: #fb923c;
   font-size: 11px;
 }
 .rcm-score-intro small {
@@ -603,7 +605,7 @@
   margin: 0;
 }
 .rcm-cta p {
-  color: #dbe6f6;
+  color: #efe5d9;
 }
 .rcm-cta > div:last-child {
   display: flex;
@@ -630,7 +632,7 @@
 }
 .rcm-cover-eyebrow {
   display: block;
-  color: #b9d3f8;
+  color: #fb923c;
   font-weight: 700;
   letter-spacing: 0.14em;
   font-size: 12px;
@@ -642,7 +644,7 @@
   margin: 8px 0;
 }
 .rcm-cover-band p {
-  color: #dbe6f6;
+  color: #efe5d9;
   font-size: 17px;
 }
 .rcm-cover .rcm-page-body {
@@ -1236,6 +1238,7 @@
     padding: 0 !important;
     min-height: 0;
   }
+  .rcm-report,
   .rcm-print-copy .rcm-report {
     --rcm-navy: var(--report-print-header);
     --rcm-rust: var(--report-print-orange);
@@ -1244,12 +1247,13 @@
     --rcm-muted: var(--report-print-muted);
     --rcm-border: var(--report-print-line);
     --rcm-zebra: var(--report-print-tint);
-    --rcm-info: var(--report-print-tint);
+    --rcm-info: #ffffff;
     --rcm-flag: var(--report-print-note);
     --rcm-flag-border: var(--report-print-note-line);
     font-family: var(--font-sans, Outfit, sans-serif);
     min-height: 0;
   }
+  .rcm-report :is(h1, h2, h3, .rcm-stat strong, .rcm-score-box strong, .rcm-number, .rcm-rec-number),
   .rcm-print-copy .rcm-report :is(h1, h2, h3, .rcm-stat strong, .rcm-score-box strong, .rcm-number, .rcm-rec-number) {
     font-family: inherit;
     letter-spacing: 0;
@@ -1298,13 +1302,17 @@
     margin-top: 0;
     padding: 0.2in 0.55in 0 !important;
   }
+  .rcm-stat,
   .rcm-print-copy .rcm-stat {
     border: 1px solid var(--rcm-border);
+    border-top: 4px solid var(--rcm-rust);
     background: white;
   }
+  .rcm-stat strong,
   .rcm-print-copy .rcm-stat strong {
     color: var(--rcm-rust);
   }
+  .rcm-cta p,
   .rcm-print-copy .rcm-cta p {
     color: var(--report-print-header-text);
   }

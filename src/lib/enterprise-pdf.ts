@@ -1,4 +1,6 @@
 import { validatedBrand, type PartnerBrand, type ReportSummary } from "./enterprise";
+import regular from "./fonts/outfit-regular";
+import heavy from "./fonts/outfit-bold";
 
 /** Only the explicitly projected aggregate DTO can enter an external PDF. */
 export async function buildEnterprisePdf(
@@ -6,11 +8,14 @@ export async function buildEnterprisePdf(
   brand: PartnerBrand | null,
   logo?: Uint8Array,
 ): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { PDFDocument, rgb } = await import("pdf-lib");
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
   const pdf = await PDFDocument.create(),
     page = pdf.addPage([612, 792]);
-  const font = await pdf.embedFont(StandardFonts.Helvetica),
-    bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  pdf.registerFontkit(fontkit);
+  const decode = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const font = await pdf.embedFont(decode(regular), { subset: true, features: { liga: false } }),
+    bold = await pdf.embedFont(decode(heavy), { subset: true, features: { liga: false } });
   const safe = validatedBrand(brand),
     name = safe?.name ?? "REVCONTROL";
   const color = (hex: string) =>
@@ -20,8 +25,11 @@ export async function buildEnterprisePdf(
       parseInt(hex.slice(5, 7), 16) / 255,
     );
   const text = (s: string) => s.replace(/[^\x20-\x7e]/g, "").slice(0, 95);
-  const ink = color(safe?.primary_color ?? "#111111"),
-    accent = color(safe?.accent_color ?? "#F26A21");
+  const ink = color(safe?.primary_color ?? "#0A0A0A"),
+    accent = color(safe?.accent_color ?? "#C4440F"),
+    muted = rgb(0.369, 0.345, 0.322),
+    border = rgb(0.886, 0.851, 0.808),
+    cream = rgb(0.937, 0.898, 0.851);
   page.drawRectangle({ x: 0, y: 690, width: 612, height: 102, color: ink });
   let nameX = 48;
   if (logo) {
@@ -47,15 +55,17 @@ export async function buildEnterprisePdf(
     y: 709,
     size: 10,
     font,
-    color: rgb(1, 1, 1),
+    color: cream,
   });
-  page.drawRectangle({ x: 0, y: 686, width: 612, height: 4, color: accent });
-  page.drawText("Published audit summary", { x: 48, y: 645, size: 21, font: bold, color: ink });
+  page.drawRectangle({ x: 0, y: 687, width: 612, height: 3, color: accent });
+  page.drawText("PUBLISHED AUDIT SUMMARY", { x: 48, y: 656, size: 9, font: bold, color: accent });
+  page.drawText("Published audit summary", { x: 48, y: 632, size: 21, font: bold, color: ink });
   page.drawText(`Version ${summary.version} | Published ${summary.published_at.slice(0, 10)}`, {
     x: 48,
-    y: 620,
+    y: 610,
     size: 10,
     font,
+    color: muted,
   });
   const money = (n: number | null) =>
     n === null
@@ -68,17 +78,24 @@ export async function buildEnterprisePdf(
     ["Findings", String(summary.findings)],
   ];
   values.forEach(([label, value], i) => {
-    const y = 565 - i * 65;
-    page.drawText(label, { x: 48, y, size: 11, font });
-    page.drawText(value, { x: 48, y: y - 25, size: 20, font: bold, color: ink });
+    const col = i % 2,
+      row = Math.floor(i / 2);
+    const x = 48 + col * 264,
+      y = 510 - row * 94;
+    page.drawRectangle({ x, y, width: 252, height: 78, color: rgb(1, 1, 1), borderColor: border, borderWidth: 0.75 });
+    page.drawRectangle({ x, y: y + 75, width: 252, height: 3, color: accent });
+    page.drawText(value, { x: x + 14, y: y + 38, size: 20, font: bold, color: accent });
+    page.drawText(label, { x: x + 14, y: y + 16, size: 10, font, color: muted });
   });
+  page.drawLine({ start: { x: 48, y: 116 }, end: { x: 564, y: 116 }, color: border, thickness: 0.5 });
   page.drawText("Figures come from the published audit. No patient-level records are included.", {
     x: 48,
-    y: 100,
+    y: 96,
     size: 9,
     font,
+    color: muted,
   });
-  page.drawText("Prepared by UControl Billing | REVCONTROL", { x: 48, y: 65, size: 9, font });
+  page.drawText("Prepared by UControl Billing | REVCONTROL", { x: 48, y: 65, size: 9, font, color: muted });
   pdf.setTitle(`${text(name)} - Published audit summary`);
   pdf.setProducer("REVCONTROL by UControl Billing");
   return pdf.save();

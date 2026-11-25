@@ -1,4 +1,6 @@
 import type { RecoverySummary } from "./types";
+import regular from "@/lib/fonts/outfit-regular";
+import heavy from "@/lib/fonts/outfit-bold";
 
 const money = (n: unknown) =>
   "$" +
@@ -7,29 +9,39 @@ const label = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUppe
 
 /** Branded client ROI PDF. Aggregates only: no claim numbers, patient names or other patient details. */
 export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { PDFDocument, rgb } = await import("pdf-lib");
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica),
-    bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const ink = rgb(0.07, 0.07, 0.07),
-    muted = rgb(0.36, 0.4, 0.46),
-    orange = rgb(0.95, 0.42, 0.09),
-    green = rgb(0.02, 0.47, 0.34);
+  pdf.registerFontkit(fontkit);
+  const decode = (v: string) => Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+  const font = await pdf.embedFont(decode(regular), { subset: true, features: { liga: false } }),
+    bold = await pdf.embedFont(decode(heavy), { subset: true, features: { liga: false } });
+  const black = rgb(0.039, 0.039, 0.039),
+    ink = rgb(0.141, 0.129, 0.122),
+    muted = rgb(0.369, 0.345, 0.322),
+    orange = rgb(0.769, 0.267, 0.059),
+    cream = rgb(0.937, 0.898, 0.851),
+    border = rgb(0.886, 0.851, 0.808),
+    zebra = rgb(0.969, 0.953, 0.933),
+    green = rgb(0.086, 0.424, 0.247),
+    white = rgb(1, 1, 1);
   const clean = (t: string) => t.replace(/[–—·]/g, "-").replace(/[^\x20-\x7E]/g, "");
   let page = pdf.addPage([612, 792]);
   let y = 792;
-  page.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: ink });
-  page.drawText("REVCONTROL", { x: 48, y: 760, size: 16, font: bold, color: rgb(1, 1, 1) });
+  page.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: black });
+  page.drawText("REVCONTROL", { x: 48, y: 760, size: 16, font: bold, color: white });
   page.drawText("by UControl Billing", {
-    x: 132,
+    x: 48 + bold.widthOfTextAtSize("REVCONTROL", 16) + 10,
     y: 761,
     size: 9,
     font,
-    color: rgb(0.85, 0.85, 0.85),
+    color: cream,
   });
-  page.drawRectangle({ x: 0, y: 738, width: 612, height: 4, color: orange });
-  y = 705;
-  page.drawText(clean("Recovery report"), { x: 48, y, size: 20, font: bold, color: ink });
+  page.drawRectangle({ x: 0, y: 739, width: 612, height: 3, color: orange });
+  y = 716;
+  page.drawText("RECOVERY REPORT", { x: 48, y, size: 8.5, font: bold, color: orange });
+  y -= 20;
+  page.drawText(clean("Recovery report"), { x: 48, y, size: 20, font: bold, color: black });
   y -= 20;
   page.drawText(clean(`${s.practice ?? "Practice"} · generated ${generatedOn}`), {
     x: 48,
@@ -51,13 +63,15 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
     page.drawRectangle({
       x,
       y: y - 46,
-      width: 120,
+      width: 122,
       height: 58,
-      borderColor: rgb(0.85, 0.85, 0.85),
-      borderWidth: 1,
+      color: white,
+      borderColor: border,
+      borderWidth: 0.75,
     });
-    page.drawText(t, { x: x + 8, y: y - 4, size: 8, font, color: muted });
-    page.drawText(clean(v), { x: x + 8, y: y - 30, size: 14, font: bold, color: g ? green : ink });
+    page.drawRectangle({ x, y: y + 9, width: 122, height: 3, color: g ? green : orange });
+    page.drawText(clean(v), { x: x + 9, y: y - 16, size: 14, font: bold, color: g ? green : orange });
+    page.drawText(t, { x: x + 9, y: y - 35, size: 8, font, color: muted });
   });
   y -= 76;
   page.drawText(
@@ -73,33 +87,35 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
       page = pdf.addPage([612, 792]);
       y = 740;
     }
-    page.drawText(title, { x: 48, y, size: 12, font: bold, color: ink });
+    page.drawText(title.toUpperCase(), { x: 48, y, size: 9, font: bold, color: orange });
     y -= 18;
+    page.drawRectangle({ x: 48, y: y - 5, width: 516, height: 18, color: black });
     let x = 48;
     head.forEach((h, i) => {
-      page.drawText(h, { x, y, size: 8.5, font: bold, color: muted });
+      page.drawText(h, { x: x + 4, y, size: 8.5, font: bold, color: white });
       x += widths[i];
     });
     y -= 6;
     page.drawLine({
       start: { x: 48, y },
       end: { x: 564, y },
-      thickness: 0.5,
-      color: rgb(0.8, 0.8, 0.8),
+      thickness: 1.5,
+      color: orange,
     });
     y -= 13;
-    for (const r of rows) {
+    rows.forEach((r, ri) => {
       if (y < 60) {
         page = pdf.addPage([612, 792]);
         y = 740;
       }
+      if (ri % 2 === 1) page.drawRectangle({ x: 48, y: y - 4, width: 516, height: 14, color: zebra });
       x = 48;
       r.forEach((c, i) => {
-        page.drawText(clean(c).slice(0, 48), { x, y, size: 9, font, color: ink });
+        page.drawText(clean(c).slice(0, 48), { x: x + 4, y, size: 9, font, color: ink });
         x += widths[i];
       });
       y -= 14;
-    }
+    });
     if (!rows.length) {
       page.drawText("No data yet.", { x: 48, y, size: 9, font, color: muted });
       y -= 14;
@@ -125,10 +141,12 @@ export async function buildRoiPdf(s: RecoverySummary, generatedOn: string): Prom
     [120, 130, 130, 130],
   );
 
-  const foot =
-    "Recovered amounts come from payer payment files (835) or entries made by your team. Identified amounts come from audit findings. This report contains no patient details.";
-  page.drawText(foot.slice(0, 120), { x: 48, y: 40, size: 7.5, font, color: muted });
-  page.drawText(foot.slice(120), { x: 48, y: 30, size: 7.5, font, color: muted });
+  const foot1 =
+    "Recovered amounts come from payer payment files (835) or entries made by your team. Identified amounts come from audit findings.";
+  const foot2 = "This report contains no patient details.";
+  page.drawLine({ start: { x: 48, y: 52 }, end: { x: 564, y: 52 }, color: border, thickness: 0.5 });
+  page.drawText(foot1, { x: 48, y: 40, size: 7.5, font, color: muted });
+  page.drawText(foot2, { x: 48, y: 30, size: 7.5, font, color: muted });
   pdf.setTitle("REVCONTROL recovery report");
   pdf.setProducer("REVCONTROL by UControl Billing");
   return pdf.save();
