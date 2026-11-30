@@ -1,6 +1,22 @@
 -- PROPOSAL ONLY: do not apply before backup + explicit approval and worker deployment verification.
 -- No new tables, RLS, upload switch, limits, audit engines or financial calculations.
+-- Standalone review script; migration execution must omit BEGIN/COMMIT when the tool wraps the transaction.
+BEGIN;
 SET LOCAL lock_timeout = '5s';
+
+DO $$ BEGIN
+  IF (SELECT value FROM public.engine_settings WHERE key='uploads.accept_real') IS DISTINCT FROM 'false'::jsonb THEN
+    RAISE EXCEPTION 'REAL_UPLOADS_MUST_REMAIN_OFF';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.files WHERE status IN ('parsing','quarantined')) THEN
+    RAISE EXCEPTION 'WAIT_FOR_ACTIVE_UPLOADS_TO_FINISH';
+  END IF;
+  IF md5(pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure)) <> 'f57905e91b687bf60ef348ad56211b2d'
+    OR md5(pg_get_functiondef('public.claim_upload_slot(uuid,uuid)'::regprocedure)) <> 'afcaa4da025e57cd31868913ae672477'
+    OR md5(pg_get_functiondef('public.audit_wake_worker()'::regprocedure)) <> '1d5ce0fbac2ac36bca7504808a426942' THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_BASELINE_CHANGED_REVIEW_REQUIRED';
+  END IF;
+END $$;
 
 CREATE FUNCTION public.upload_background_ready() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT true $$;
@@ -113,3 +129,4 @@ GRANT EXECUTE ON FUNCTION public.upload_background_ready(),public.claim_next_bac
   public.claim_next_upload_file(uuid),public.claim_upload_slot(uuid,uuid) TO service_role;
 
 INSERT INTO public.audit_log(action,entity) VALUES ('install_upload_background_queue','files');
+COMMIT;

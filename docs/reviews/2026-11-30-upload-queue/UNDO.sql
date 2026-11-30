@@ -1,4 +1,5 @@
 -- Run only after workers have drained; preserve all stored files and completed ingestion.
+BEGIN;
 SET LOCAL lock_timeout='5s';
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM public.files WHERE status IN ('parsing','quarantined') OR
@@ -39,3 +40,4 @@ END $$;
 DROP FUNCTION public.upload_background_ready(),public.claim_next_background_upload(),
   public.upload_queue_payment_relinks(uuid),public.upload_refresh_archive(uuid),public.upload_wake_worker();
 INSERT INTO public.audit_log(action,entity) VALUES ('remove_upload_background_queue','files');
+COMMIT;
