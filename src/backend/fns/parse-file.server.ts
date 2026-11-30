@@ -641,14 +641,15 @@ export const TEMPLATES: Record<
       rendering_npi: ["rendering npi", "provider npi", "npi"],
       provider_name: ["rendering provider", "provider", "provider name"],
       payer: ["primary payer", "payer", "insurance", "payer name", "primary insurance"],
-      pos: ["pos", "place of service"],
+      pos: ["pos", "place of service", "facility pos"],
       cpt: ["cpt", "cpt code", "procedure", "procedure code", "hcpcs", "cpt/hcpcs"],
       modifiers: ["modifiers", "modifier", "mods"],
-      units: ["units", "unit", "qty"],
+      units: ["units", "unit", "qty", "cpt units", "service units"],
       icd10: ["dx codes", "diagnosis", "diagnosis codes", "icd10", "icd-10", "dx"],
       charge: ["charge amt", "charge", "charges", "billed", "charge amount"],
       claim_created: [
         "claim created",
+        "claim date",
         "created date",
         "entry date",
         "posted date",
@@ -667,10 +668,11 @@ export const TEMPLATES: Record<
       line_no: ["line #", "line number", "line no", "line"],
       cpt: ["cpt", "cpt code", "procedure code"],
       payer: ["payer", "payer name", "insurance"],
-      billed: ["billed", "charge", "charge amt"],
+      billed: ["billed", "charge", "charge amt", "billed charges", "claim charges"],
       allowed: ["allowed", "allowed amt", "allowed amount"],
       paid: ["paid", "paid amt", "payment", "insurance paid"],
-      patient_resp: ["patient resp", "patient responsibility", "pt resp"],
+      patient_resp: ["patient resp", "patient responsibility", "pt resp", "patient payment"],
+      contractual_adj: ["contractual adjustment", "contractual adj"],
       group_code: ["adj group", "group code", "adjustment group"],
       carc: ["carc", "reason code", "adj reason", "adjustment reason"],
       pr_carc: ["patient resp carc", "pr carc"],
@@ -678,6 +680,7 @@ export const TEMPLATES: Record<
       claim_status: ["claim status", "status code", "clp02"],
       check_date: [
         "check date",
+        "payment check date",
         "payment date",
         "paid date",
         "eft date",
@@ -790,24 +793,31 @@ const HEADER_ALIASES: Record<string, string[]> = {
   patient_account: [
     "patient account number",
     "patient acct #",
+    "patient acct no",
     "patient id",
     "chart number",
     "account no",
   ],
   dos: ["service from date", "service date from", "servicedate"],
   rendering_npi: ["rendering provider npi", "performing provider npi"],
-  provider_name: ["performing provider", "servicing provider"],
+  provider_name: ["performing provider", "servicing provider", "rendering provider name"],
   cpt: ["procedurecode", "procedure code", "hcpcs code", "cpt hcpcs code", "cpt hcpcs"],
   modifiers: ["mod", "modifier 1", "modifier1"],
-  charge: ["billed amount", "charge total", "gross charge"],
-  payer: ["insurance name", "insurance carrier", "carrier", "primary insurance name"],
-  paid: ["payment amount", "insurance payment", "paid amount"],
-  denial_code: ["adjustment reason code", "carc code", "denial reason carc"],
-  carc: ["adjustment reason code", "carc code", "denial reason carc"],
+  charge: ["billed amount", "billed charges", "billed charge", "charge total", "gross charge"],
+  payer: [
+    "insurance name",
+    "insurance carrier",
+    "carrier",
+    "primary insurance name",
+    "primary payer name",
+  ],
+  paid: ["payment amount", "insurance payment", "paid amount", "payer payment"],
+  denial_code: ["adjustment reason code", "carc code", "denial reason carc", "cas code"],
+  carc: ["adjustment reason code", "carc code", "denial reason carc", "cas code"],
   group_code: ["denial group"],
   rarc: ["remark codes rarc"],
   icd10: ["diagnosis code 1", "icd10 1"],
-  check_number: ["check/eft #"],
+  check_number: ["check/eft #", "payment check no", "check no"],
 };
 for (const template of Object.values(TEMPLATES)) {
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
@@ -963,6 +973,44 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     return null;
   if (next && best.required === next.required && best.score - next.score <= 1) return null;
   return best.type;
+}
+
+export const CLAIM_LEVEL_SUMMARY_MESSAGE =
+  "This is a claim-level report. Upload a service-line (CPT) report, or 837P and 835 files.";
+
+/** Detects claim-level charge/payment/denial summaries that omit CPT and line number. */
+export function isClaimLevelSummary(rows: string[][]): boolean {
+  if (detectSpreadsheetType(rows)) return false;
+  const charge = mapColumns(rows, "charge_detail").map;
+  const payment = mapColumns(rows, "payment_detail").map;
+  const denial = mapColumns(rows, "denial_report").map;
+  if (
+    charge.cpt !== undefined ||
+    charge.line_no !== undefined ||
+    payment.cpt !== undefined ||
+    payment.line_no !== undefined ||
+    denial.cpt !== undefined ||
+    denial.line_no !== undefined
+  ) {
+    return false;
+  }
+  const chargeClaimLevel =
+    charge.claim_number !== undefined &&
+    charge.charge !== undefined &&
+    (charge.dos !== undefined || charge.payer !== undefined || charge.patient_account !== undefined);
+  const paymentClaimLevel =
+    payment.claim_number !== undefined &&
+    payment.paid !== undefined &&
+    (payment.check_date !== undefined ||
+      payment.payer !== undefined ||
+      payment.contractual_adj !== undefined ||
+      payment.billed !== undefined ||
+      payment.allowed !== undefined);
+  const denialClaimLevel =
+    denial.claim_number !== undefined &&
+    denial.denial_code !== undefined &&
+    (denial.amount !== undefined || denial.group_code !== undefined || denial.payer !== undefined);
+  return chargeClaimLevel || paymentClaimLevel || denialClaimLevel;
 }
 
 export function recognizedHeaders(headers: string[]) {
@@ -2374,6 +2422,15 @@ export async function processFile(
 
     // Resolve report type before reusing a mapping; skip title/filter rows above the real header.
     if (!type) type = detectSpreadsheetType(rows);
+    if (!type && isClaimLevelSummary(rows)) {
+      await setStatus("failed", {
+        error: {
+          code: "CLAIM_LEVEL_SUMMARY",
+          message: CLAIM_LEVEL_SUMMARY_MESSAGE,
+        },
+      });
+      return { status: "failed" };
+    }
     const detectedHeader = type ? mapColumns(rows, type) : null;
     const sigRow = (() => {
       if (detectedHeader && detectedHeader.headerIndex >= 0) return detectedHeader.headers;
@@ -2420,6 +2477,21 @@ export async function processFile(
         ? mapping.missing.filter((f) => f !== "line_no")
         : mapping.missing;
     if (missing.length) {
+      if (
+        ["charge_detail", "payment_detail", "denial_report"].includes(type) &&
+        map.cpt === undefined &&
+        map.line_no === undefined &&
+        isClaimLevelSummary(rows)
+      ) {
+        await setStatus("failed", {
+          detected_type: null,
+          error: {
+            code: "CLAIM_LEVEL_SUMMARY",
+            message: CLAIM_LEVEL_SUMMARY_MESSAGE,
+          },
+        });
+        return { status: "failed" };
+      }
       const hdr = headerIndex >= 0 ? headers : sigRow;
       const start = (headerIndex >= 0 ? headerIndex : rows.indexOf(sigRow)) + 1;
       await setStatus("needs_mapping", {

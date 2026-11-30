@@ -3,7 +3,8 @@ import { zipSync, strToU8 } from "fflate";
 import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage, mapColumns, paymentRowsToRecords,
+  CLAIM_LEVEL_SUMMARY_MESSAGE, chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage,
+  isClaimLevelSummary, mapColumns, paymentRowsToRecords,
   parse837P, processFile, readSpreadsheet, recognizedHeaders,
 } from "@/backend/fns/parse-file.server";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
@@ -539,5 +540,115 @@ describe("reported upload regressions", () => {
       expect.objectContaining({ payer_id: "payer-med", cpt: "92557", rate: 36.5 }),
       expect.objectContaining({ payer_id: "payer-uhc", cpt: "92567", rate: 14.2 }),
     ]);
+  });
+  it("auto-detects and parses eClinicalWorks service-line (CPT-level) charge and payment exports", async () => {
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const chargeRows = [
+      [
+        "Facility", "Facility POS", "Rendering Provider Name", "Rendering Provider NPI",
+        "Patient Name", "Patient Acct No", "Claim No", "Claim Date", "Service Date",
+        "Primary Payer Name", "CPT Code", "Modifier 1", "Diagnosis Code 1", "Units", "Billed Charges",
+      ],
+      [
+        "SAMPLE-TEST Clinic", "11", "Dr. Sample Provider", "1234567893",
+        "SAMPLE-TEST Patient", "ACCT-1001", "ECW-CLM-1", "2026-10-03", "2026-10-01",
+        "Aetna", "99213", "25", "I10", "1", "165.00",
+      ],
+    ];
+    expect(detectSpreadsheetType(chargeRows)).toBe("charge_detail");
+    expect(isClaimLevelSummary(chargeRows)).toBe(false);
+    const chargeMap = mapColumns(chargeRows, "charge_detail");
+    expect(chargeMap.missing).toEqual(["line_no"]);
+    expect(chargeMap.map).toMatchObject({
+      pos: 1, provider_name: 2, rendering_npi: 3, patient_account: 5,
+      claim_number: 6, claim_created: 7, dos: 8, payer: 9, cpt: 10, charge: 14,
+    });
+
+    const chargeWb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(chargeWb, XLSX.utils.aoa_to_sheet(chargeRows), "page");
+    const chargeBytes = new Uint8Array(XLSX.write(chargeWb, { type: "array", bookType: "xlsx" }));
+    const chargeFake = ingestionDb(
+      { id: "file-ecw-chg", original_name: "ecw-service-line-charges.xlsx", detected_type: null, bytes: chargeBytes },
+      { payers: [{ id: "payer-aetna", name: "Aetna" }] },
+    );
+    expect(await processFile(chargeFake.db, "file-ecw-chg", true)).toEqual({
+      status: "parsed", rows: 1, type: "charge_detail",
+    });
+    expect(chargeFake.linesUpserted).toEqual([
+      expect.objectContaining({ cpt: "99213", charge: 165 }),
+    ]);
+
+    const paymentRows = [
+      [
+        "Facility", "Service Date", "Payment Check Date", "Rendering Provider Name",
+        "Patient Acct No", "Payer Name", "Payment Check No", "Claim No", "CPT Code",
+        "Payer Payment", "Patient Payment", "Contractual Adjustment", "CAS Code", "Denial Amount",
+      ],
+      [
+        "SAMPLE-TEST Clinic", "2026-10-01", "2026-10-20", "Dr. Sample Provider",
+        "ACCT-1001", "Aetna", "CHK-9001", "ECW-CLM-1", "99213",
+        "110.00", "20.00", "35.00", "45", "0.00",
+      ],
+    ];
+    expect(detectSpreadsheetType(paymentRows)).toBe("payment_detail");
+    expect(isClaimLevelSummary(paymentRows)).toBe(false);
+    const payMap = mapColumns(paymentRows, "payment_detail");
+    expect(payMap.missing).toEqual(["line_no"]);
+    expect(payMap.map).toMatchObject({
+      check_date: 2, payer: 5, check_number: 6, claim_number: 7, cpt: 8,
+      paid: 9, patient_resp: 10, contractual_adj: 11, carc: 12,
+    });
+    const payRecs = paymentRowsToRecords(paymentRows.slice(1), payMap.map, 1, []);
+    expect(payRecs[0]).toMatchObject({
+      claim_number: "ECW-CLM-1", cpt: "99213", paid: 110, patient_resp: 20,
+      check_date: "2026-10-20", check_number: "CHK-9001", carcs: ["45"],
+    });
+  });
+  it("rejects claim-level eClinicalWorks summaries without CPT with the exact message and inserts no placeholder CPTs", async () => {
+    const claimLevelCases: [string, string[][]][] = [
+      [
+        "361.02 - Billed Charges at Claim Level.xlsx",
+        [
+          ["Facility", "Facility POS", "Rendering Provider Name", "Patient Name", "Patient Acct No", "Claim No", "Claim Date", "Service Date", "Primary Payer Name", "Billed Charges"],
+          ["SAMPLE-TEST Clinic", "11", "Dr. Sample Provider", "SAMPLE-TEST Patient", "ACCT-1", "CLM-1", "2026-10-03", "2026-10-01", "Aetna", "165.00"],
+        ],
+      ],
+      [
+        "361.03 - Payments at Claim Level.xlsx",
+        [
+          ["Facility", "Service Date", "Payment Date", "Payment Check Date", "Rendering Provider", "Patient Name", "Patient Acct No", "Payer Name", "Payment Check No", "Claim No", "Payment", "Payer Payment", "Patient Payment", "Contractual Adjustment"],
+          ["SAMPLE-TEST Clinic", "2026-10-01", "2026-10-20", "2026-10-19", "Dr. Sample Provider", "SAMPLE-TEST Patient", "ACCT-1", "Aetna", "CHK-1", "CLM-1", "110.00", "90.00", "20.00", "55.00"],
+        ],
+      ],
+      [
+        "36.22 - Claim Level Denials.xlsx",
+        [
+          ["Facility", "Claim Date", "Service Date", "Payer Name", "Primary Payer Name", "Rendering Provider Name", "Claim No", "Group Code", "Reason Code", "CAS Code", "Remark Code", "Claim Charges", "Payment", "Contractual Adjustment", "Denial Amount"],
+          ["SAMPLE-TEST Clinic", "2026-10-03", "2026-10-01", "Aetna", "Aetna", "Dr. Sample Provider", "CLM-1", "CO", "97", "CO-97", "N115", "165.00", "0.00", "0.00", "165.00"],
+        ],
+      ],
+    ];
+    for (const [name, rows] of claimLevelCases) {
+      expect(detectSpreadsheetType(rows)).toBeNull();
+      expect(isClaimLevelSummary(rows)).toBe(true);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "page");
+      const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+      const fake = ingestionDb({ id: `file-${name}`, original_name: name, detected_type: null, bytes });
+      const out = await processFile(fake.db, `file-${name}`, true);
+      expect(out).toEqual({ status: "failed" });
+      expect(fake.fileUpdates.at(-1)).toMatchObject({
+        status: "failed",
+        error: { code: "CLAIM_LEVEL_SUMMARY", message: CLAIM_LEVEL_SUMMARY_MESSAGE },
+      });
+      expect(fake.claimsUpserted).toEqual([]);
+      expect(fake.linesUpserted).toEqual([]);
+    }
+    // A service-line charge file that HAS CPT (only missing NPI) must still go to needs_mapping, not claim-level rejection.
+    const missingNpiRows = [
+      ["Claim No", "Service Date", "Patient Acct No", "Primary Payer Name", "CPT Code", "Billed Charges"],
+      ["CLM-2", "2026-10-01", "ACCT-2", "Aetna", "99213", "165.00"],
+    ];
+    expect(isClaimLevelSummary(missingNpiRows)).toBe(false);
   });
 });
