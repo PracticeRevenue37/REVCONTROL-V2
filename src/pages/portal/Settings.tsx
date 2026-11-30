@@ -5,7 +5,7 @@ import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { configuredRetentionDays, RETENTION_DAYS } from "@/lib/retention";
 import { useAuth, PRACTICE_MFA_SETUP_ENABLED } from "@/lib/auth";
-import { LEAD_STATUS_LABEL, dateTime } from "@/lib/format";
+import { LEAD_STATUS_LABEL, dateTime, isValidEmail } from "@/lib/format";
 import {
   Alert,
   Badge,
@@ -234,21 +234,24 @@ function Team() {
     }
   };
   const [email, setEmail] = useState("");
+  const inviteEmailValid = isValidEmail(email);
   const [role, setRole] = useState("practice_member");
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string; link?: string } | null>(
     null,
   );
   const invite = async () => {
+    if (!isValidEmail(email)) return;
+    const target = email.trim();
     setMsg(null);
     try {
       const r = await invoke<{ link: string }>("manage-users", {
         action: "invite_member",
-        email,
+        email: target,
         role,
       });
       setMsg({
         kind: "success",
-        text: `Invitation sent to ${email}. You can also share this link:`,
+        text: `Invitation sent to ${target}. You can also share this link:`,
         link: r.link,
       });
       setEmail("");
@@ -362,7 +365,11 @@ function Team() {
             />
           </Field>
           <div className="self-end">
-            <Button onClick={invite} disabled={!email} hint="Enter an email to invite">
+            <Button
+              onClick={invite}
+              disabled={!inviteEmailValid}
+              hint="Enter a valid email to invite"
+            >
               Send invitation
             </Button>
           </div>

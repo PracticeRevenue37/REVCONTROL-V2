@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { isValidEmail } from "../src/pages/admin/Users";
+import { isValidEmail as sharedIsValidEmail } from "../src/lib/format";
 
 describe("DEF-05: Users invite/reset/unlock email validation", () => {
+  it("shares the same validator between Admin Users and Practice Settings Team", () => {
+    expect(isValidEmail).toBe(sharedIsValidEmail);
+  });
+
   it("rejects empty, whitespace, and malformed emails", () => {
     expect(isValidEmail("")).toBe(false);
     expect(isValidEmail("   ")).toBe(false);

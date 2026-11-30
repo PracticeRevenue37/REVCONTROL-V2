@@ -4,7 +4,7 @@ import { ensureStepUp } from "@/lib/security-client";
 import { mfaRequest } from "@/lib/mfa-client";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
-import { dateTime } from "@/lib/format";
+import { dateTime, isValidEmail } from "@/lib/format";
 import {
   Alert,
   Badge,
@@ -32,10 +32,7 @@ const ROLES: [string, string][] = [
   ["sales", "Sales"],
   ["admin", "Admin"],
 ];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-export function isValidEmail(value: string): boolean {
-  return EMAIL_RE.test(value.trim());
-}
+export { isValidEmail };
 
 /** Invite internal staff, assign roles, MFA status (MFA is enforced for every internal role). */
 export default function Users() {

@@ -145,3 +145,8 @@ export const PAYER_TYPE_LABEL: Record<string, string> = {
 };
 export const titleCase = (s: string) =>
   s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function isValidEmail(value: string): boolean {
+  return EMAIL_RE.test(value.trim());
+}
