@@ -14,9 +14,54 @@ DO $$ BEGIN
   IF md5(pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure)) <> 'f57905e91b687bf60ef348ad56211b2d'
     OR md5(pg_get_functiondef('public.claim_upload_slot(uuid,uuid)'::regprocedure)) <> 'afcaa4da025e57cd31868913ae672477'
     OR md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df'
+    OR md5(pg_get_functiondef('public.file_processing_guard()'::regprocedure)) <> '167a1e1eb910e9c2453a3290ce32f3e1'
+    OR md5(pg_get_functiondef('public.quarantine_new_file()'::regprocedure)) <> 'a4bab6d1b6caae9a2ec9dbaffdc4489c'
     OR md5(pg_get_functiondef('public.audit_wake_worker()'::regprocedure)) <> '1d5ce0fbac2ac36bca7504808a426942' THEN
     RAISE EXCEPTION 'UPLOAD_QUEUE_BASELINE_CHANGED_REVIEW_REQUIRED';
   END IF;
+END $$;
+
+-- Waiting is not processing: registration stays uploaded while content validation remains quarantined.
+CREATE OR REPLACE FUNCTION public.quarantine_new_file() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN NEW.validation_status:='quarantined'; IF NEW.size_bytes>52428800 THEN RAISE EXCEPTION 'File size limit exceeded'; END IF; RETURN NEW; END $$;
+
+CREATE OR REPLACE FUNCTION public.file_processing_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path=public AS $$
+BEGIN
+  IF TG_OP='UPDATE' AND OLD.error->>'code'='UPLOAD_TIMEOUT' THEN
+    IF NEW.status IS DISTINCT FROM OLD.status OR NEW.error IS DISTINCT FROM OLD.error THEN
+      RAISE EXCEPTION 'UPLOAD_ATTEMPT_EXPIRED' USING ERRCODE='55000';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP='UPDATE' AND OLD.status IN ('parsing','quarantined')
+    AND OLD.processing_started_at<=now()-interval '10 minutes' AND NEW.status<>'failed' THEN
+    RAISE EXCEPTION 'UPLOAD_ATTEMPT_EXPIRED' USING ERRCODE='55000';
+  END IF;
+  IF NEW.status IN ('parsing','quarantined') AND (TG_OP='INSERT' OR OLD.status NOT IN ('parsing','quarantined')) THEN
+    NEW.processing_started_at:=now();
+    NEW.processing_attempt_id:=gen_random_uuid();
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.upload_fail_overdue() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE n integer;
+BEGIN
+  WITH expired AS (
+    UPDATE public.files SET status='failed',
+      error=jsonb_build_object('code','UPLOAD_TIMEOUT','message','Failed — please upload again','reason','Processing exceeded 10 minutes.')
+    WHERE status IN ('parsing','quarantined')
+      AND processing_started_at<=now()-interval '10 minutes'
+    RETURNING id,org_id
+  ), logged AS (
+    INSERT INTO public.audit_log(org_id,action,entity,entity_id)
+    SELECT org_id,'upload_processing_timeout','files',id FROM expired
+    RETURNING id
+  ) SELECT count(*) INTO n FROM logged;
+  RETURN n;
 END $$;
 
 CREATE FUNCTION public.upload_background_ready() RETURNS boolean
@@ -30,8 +75,7 @@ BEGIN
   PERFORM public.upload_fail_overdue();
   IF (SELECT count(*) FROM files WHERE status IN ('parsing','quarantined')) >= 3 THEN RETURN NULL; END IF;
   PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
-  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND status IN ('parsing','quarantined')
-    AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN NULL; END IF;
+  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND status IN ('parsing','quarantined')) THEN RETURN NULL; END IF;
   SELECT f.id INTO v_id FROM files f WHERE f.org_id=p_org AND f.status='uploaded'
     AND f.error IS NULL AND f.deleted_at IS NULL
     AND (f.parent_file_id IS NULL OR EXISTS (SELECT 1 FROM files p WHERE p.id=f.parent_file_id AND p.status='parsed'))
@@ -50,10 +94,9 @@ BEGIN
   IF EXISTS (SELECT 1 FROM files WHERE id=p_file AND org_id=p_org AND status IN ('parsing','quarantined')) THEN RETURN true; END IF;
   IF (SELECT count(*) FROM files WHERE status IN ('parsing','quarantined')) >= 3 THEN RETURN false; END IF;
   PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
-  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND id<>p_file AND status IN ('parsing','quarantined')
-    AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN false; END IF;
+  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND id<>p_file AND status IN ('parsing','quarantined')) THEN RETURN false; END IF;
   UPDATE files SET status='quarantined',validation_status='quarantined',processing_started_at=now()
-    WHERE id=p_file AND org_id=p_org AND status='uploaded' AND error IS NULL AND deleted_at IS NULL;
+    WHERE id=p_file AND org_id=p_org;
   RETURN FOUND;
 END $$;
 

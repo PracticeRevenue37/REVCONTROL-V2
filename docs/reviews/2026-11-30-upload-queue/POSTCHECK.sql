@@ -35,12 +35,28 @@ BEGIN
     AND (tgtype::integer & 1)=0 AND tgnewtable='new_files' AND tgoldtable='old_files') THEN
     RAISE EXCEPTION 'UPLOAD_QUEUE_UPDATE_STATEMENT_TRIGGER_MISSING';
   END IF;
-  IF md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df' THEN
-    RAISE EXCEPTION 'UPLOAD_TIMEOUT_BASELINE_CHANGED';
+  SELECT pg_get_functiondef('public.upload_fail_overdue()'::regprocedure) INTO definition;
+  IF position('AND processing_started_at<=now()-interval ''10 minutes''' IN definition)=0
+    OR position('created_at' IN definition)>0 THEN
+    RAISE EXCEPTION 'UPLOAD_TIMEOUT_STILL_USES_UPLOAD_TIME';
+  END IF;
+  SELECT pg_get_functiondef('public.file_processing_guard()'::regprocedure) INTO definition;
+  IF position('OLD.processing_started_at<=now()-interval ''10 minutes''' IN definition)=0
+    OR position('NEW.status IN (''parsing'',''quarantined'')' IN definition)=0
+    OR position('OLD.created_at' IN definition)>0 THEN
+    RAISE EXCEPTION 'UPLOAD_COMPLETION_GUARD_STILL_USES_UPLOAD_TIME';
+  END IF;
+  SELECT pg_get_functiondef('public.quarantine_new_file()'::regprocedure) INTO definition;
+  IF position('NEW.validation_status:=''quarantined''' IN definition)=0
+    OR position('NEW.status:=''quarantined''' IN definition)>0 THEN
+    RAISE EXCEPTION 'UPLOAD_WAITING_STATE_INVALID';
   END IF;
   SELECT pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure) INTO definition;
   IF position('AND p.status=''parsed''' IN definition)=0 OR position('f.deleted_at IS NULL' IN definition)=0 THEN
     RAISE EXCEPTION 'UPLOAD_QUEUE_PARENT_GATE_MISSING';
+  END IF;
+  IF position('coalesce(processing_started_at' IN definition)>0 THEN
+    RAISE EXCEPTION 'UPLOAD_CLAIM_STILL_USES_UPLOAD_TIME';
   END IF;
   SELECT pg_get_functiondef('public.claim_next_background_upload()'::regprocedure) INTO definition;
   IF position('pg_try_advisory_xact_lock' IN definition)=0 OR position('public.claim_next_upload_file(v_org)' IN definition)=0 THEN
@@ -69,6 +85,7 @@ SELECT value AS uploads_accept_real FROM public.engine_settings WHERE key='uploa
 SELECT count(*) FILTER (WHERE status='uploaded' AND error IS NULL) AS waiting_files,
   count(*) FILTER (WHERE parent_file_id IS NOT NULL AND status='uploaded' AND error IS NULL) AS waiting_zip_members,
   count(*) FILTER (WHERE status IN ('parsing','quarantined')) AS active_files,
+  count(*) FILTER (WHERE status='uploaded' AND processing_started_at IS NOT NULL) AS waiting_with_processing_clock,
   count(*) FILTER (WHERE parent_file_id IS NOT NULL AND status='failed') AS failed_zip_members
 FROM public.files WHERE deleted_at IS NULL;
 COMMIT;

@@ -1,5 +1,12 @@
 # Upload defects — 30 November 2026
 
+## 13:54 processing-start deadline follow-up
+- Root cause: both `upload_fail_overdue()` and `file_processing_guard()` used `coalesce(processing_started_at,created_at)`, so an old upload timestamp could expire work that had only waited in line. The registration trigger also changed new files to `quarantined`, making waiting rows look active.
+- The proposal now keeps registered work `uploaded` with `validation_status='quarantined'` until a worker claims it. Claiming starts `processing_started_at`; both active states (`parsing` and `quarantined`) are covered. The timeout and late-completion guard use only that timestamp, never `created_at`.
+- `upload_fail_overdue()` selects only `parsing`/`quarantined` rows whose non-NULL processing start is at least ten minutes old. Waiting files and re-queued payments are `uploaded` with `processing_started_at=NULL`; SQL's NULL comparison is not true, so neither can expire while waiting.
+- Baseline guards and byte-exact undo now cover `upload_fail_overdue`, `file_processing_guard`, and `quarantine_new_file` as well as both claim functions. The read-only postcheck rejects any return to upload-time fallback. Direct re-read/mapping slot claims retain their existing eligibility and receive a fresh processing start.
+- Ten focused synthetic source/integrity regressions pass. Final full Vitest: **206 files, 1,457 passed, 14 skipped, zero failed**; preview build OK. No SQL was applied and nothing was published; actual PostgreSQL execution remains blocked pending a working isolated environment.
+
 ## 12:41 follow-up
 Fiza explicitly kept the database unchanged and deferred SQL activation to a separately authorized coordinated publish, so the live worker runs matching code. Added standalone transaction/preflight guards, a strictly read-only postcheck, and seven synthetic HTTP regressions proving queued requests do not download/parse files and retain sign-in/tenant refusals. No publication is authorized now.
 
@@ -44,4 +51,4 @@ Fiza explicitly kept the database unchanged and deferred SQL activation to a sep
 ## Safeguards and next step
 Read-only checks confirmed `uploads.accept_real=false` and `upload_background_ready()` is absent. No SQL, schema, RLS, upload switches/limits, audit engines, calculations, Summit TEST rows, secrets or publication were changed.
 
-Before activation: fresh backup, explicit approval of proposed SQL/undo, a verified worker destination running the changed code, and disposable database role/concurrency acceptance. Do not install against an old published worker. No new secrets are required. The existing ten-minute per-file deadline remains intact; no new recurring schedule is proposed.
+Before activation: fresh backup, explicit approval of proposed SQL/undo, a verified worker destination running the changed code, and disposable database role/concurrency acceptance. Do not install against an old published worker. No new secrets are required. The ten-minute deadline remains, but starts only when processing starts; queue waiting never counts. No new recurring schedule is proposed.

@@ -1,6 +1,8 @@
 # Requested code-only changes
 
 ## Upload defects — 30 November 12:29 UTC
+- [x] Start each file's ten-minute deadline at actual processing, never upload/queue waiting; revised apply/postcheck/undo and ten synthetic regressions. Full Vitest 206 files, 1,457 passed/14 skipped; build OK. No apply or publish.
+- [x] Showed the exact upload_fail_overdue body and verified queued/re-queued payment files with NULL processing_started_at cannot expire; baseline guards and exact undo cover all replaced functions.
 - [x] 12:51 revised proposal/code: three practices in parallel/one file per practice, statement wakes, overdue baseline guard, final-charge payment replay, exact undo hashes and synthetic timings; full Vitest 1,450 passed/14 skipped. No apply or publish.
 - [ ] Isolated PostgreSQL concurrency/trigger/undo acceptance blocked: local setup lacked a non-root service account; stopped without database initialization or live fallback. Hosted per-file/100-file completion timing remains unmeasured.
 - [x] 12:41 follow-up: database unchanged; full apply/postcheck/undo scripts prepared for chat review, with seven additional queue-only HTTP/security regressions. Final Vitest 204 files, 1,444 passed/14 skipped/0 failed. SQL activation remains deferred to a separately authorized coordinated publish.
