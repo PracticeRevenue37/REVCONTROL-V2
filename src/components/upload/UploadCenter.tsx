@@ -93,7 +93,9 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   } | null>(null);
 
   const active =
-    (files.data ?? []).some((f) => ["parsing", "quarantined"].includes(f.status)) ||
+    (files.data ?? []).some(
+      (f) => ["parsing", "quarantined"].includes(f.status) || (f.status === "uploaded" && !f.error),
+    ) ||
     busy.length > 0;
   useInterval(
     () => {
@@ -164,6 +166,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     setProgress(null);
   };
   const reparse = async (id: string) => {
+    setErr(null);
     await invoke("parse-file", { file_id: id }).catch((e) => setErr(errorText(e)));
     files.reload(true);
     checklist.reload(true);

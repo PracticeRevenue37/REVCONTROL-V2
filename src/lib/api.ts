@@ -203,7 +203,7 @@ export const startUploadBatch = (files: File[]) =>
     p_bytes: files.reduce((n, f) => n + f.size, 0),
   });
 
-/** Upload into the batch folder, register the file, then wait while the practice queue reads it (one file at a time). */
+/** Upload into the batch folder, register the file, then wake the practice upload queue once. */
 export async function uploadAndParse(
   orgId: string,
   file: File,
@@ -226,11 +226,7 @@ export async function uploadAndParse(
     await supabase.storage.from("uploads").remove([path]);
     throw error;
   }
-  // shortcut: polls up to ~11 min (stuck files fail at 10 min server-side); status is shown from the files table.
-  for (let i = 0; i < 220; i++) {
-    const r = await invoke<{ status: string }>("parse-file", { file_id: fileId }).catch(() => null);
-    if (r && r.status !== "queued") break;
-    await new Promise((res) => setTimeout(res, 3000));
-  }
+  // Status updates come from reading the files table; never poll the rate-limited parse-file endpoint.
+  await invoke<{ status: string }>("parse-file", { file_id: fileId });
   return fileId;
 }
