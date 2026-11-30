@@ -6312,6 +6312,23 @@ html.dark .auth-shell {
     border: 1px solid var(--ctl-line) !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08) !important;
     padding: 6px;
+    max-height: min(17rem, var(--radix-select-content-available-height, 17rem));
+    overflow: hidden;
+  }
+  .ui-select-content [data-radix-select-viewport] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ctl-muted) transparent;
+  }
+  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+  }
+  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ctl-muted) 45%, transparent);
+    border-radius: 999px;
+  }
+  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar-track {
+    background: transparent;
   }
   .ui-select-content [role="option"] {
     border-radius: 12px;
