@@ -3,7 +3,16 @@ import { toast } from "sonner";
 import { Link } from "@/lib/router-compat";
 import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { errorText, invoke, rpc, startUploadBatch, uploadAndParse } from "@/lib/api";
+import {
+  errorText,
+  invoke,
+  rateLimitSeconds,
+  rpc,
+  shouldPollUploads,
+  startUploadBatch,
+  uploadAndParse,
+  uploadLimitMessage,
+} from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
 import { SOURCE_LABEL } from "@/lib/connections";
 import { useAuth } from "@/lib/auth";
@@ -72,6 +81,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
   const [busy, setBusy] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [rateLimitedUntil, setRateLimitedUntil] = useState<number | null>(null);
+  const [backoffStep, setBackoffStep] = useState(0);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [connect, setConnect] = useState(false);
   const [helpSystem, setHelpSystem] = useState<string | null>(null);
@@ -92,11 +103,28 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     resolve: (choice: "replace" | "keep" | "cancel") => void;
   } | null>(null);
 
-  const active =
-    (files.data ?? []).some(
-      (f) => ["parsing", "quarantined"].includes(f.status) || (f.status === "uploaded" && !f.error),
-    ) ||
-    busy.length > 0;
+  const rateLimited = rateLimitedUntil !== null && rateLimitedUntil > Date.now();
+  useEffect(() => {
+    if (!rateLimitedUntil) return;
+    const ms = Math.max(0, rateLimitedUntil - Date.now());
+    const t = setTimeout(() => {
+      setRateLimitedUntil(null);
+      setBackoffStep(0);
+    }, ms);
+    return () => clearTimeout(t);
+  }, [rateLimitedUntil]);
+
+  const applyRateBackoff = (error: unknown): boolean => {
+    const fallbackSec = Math.min(3600, 60 * 2 ** backoffStep);
+    const sec = rateLimitSeconds(error, fallbackSec);
+    if (sec === null) return false;
+    setRateLimitedUntil(Date.now() + sec * 1000);
+    setBackoffStep((n) => Math.min(n + 1, 6));
+    setErr(uploadLimitMessage(sec));
+    return true;
+  };
+
+  const active = shouldPollUploads(files.data ?? [], busy.length, rateLimited);
   useInterval(
     () => {
       files.reload(true);
@@ -110,6 +138,10 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     setRejected(bad);
     setErr(null);
     if (!ctx?.org_id || !list.length) return;
+    if (rateLimitedUntil && rateLimitedUntil > Date.now()) {
+      setErr(uploadLimitMessage(Math.ceil((rateLimitedUntil - Date.now()) / 1000)));
+      return;
+    }
     let batchId: string;
     try {
       batchId = await startUploadBatch(list);
@@ -155,6 +187,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
             (z.status === "parsed" ? toast.success : toast.error)(`${f.name}: ${z.error.message}`);
         }
       } catch (e) {
+        if (applyRateBackoff(e)) break;
         setErr(`${f.name}: ${e instanceof Error ? e.message : String(e)}`);
       } finally {
         setBusy((b) => b.filter((x) => x !== f.name));
@@ -166,8 +199,14 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     setProgress(null);
   };
   const reparse = async (id: string) => {
+    if (rateLimitedUntil && rateLimitedUntil > Date.now()) {
+      setErr(uploadLimitMessage(Math.ceil((rateLimitedUntil - Date.now()) / 1000)));
+      return;
+    }
     setErr(null);
-    await invoke("parse-file", { file_id: id }).catch((e) => setErr(errorText(e)));
+    await invoke("parse-file", { file_id: id }).catch((e) => {
+      if (!applyRateBackoff(e)) setErr(errorText(e));
+    });
     files.reload(true);
     checklist.reload(true);
   };
@@ -378,6 +417,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                             <Button
                               variant="ghost"
                               className="!px-2 !py-1"
+                              disabled={rateLimited}
                               onClick={() => reparse(f.id)}
                             >
                               Retry

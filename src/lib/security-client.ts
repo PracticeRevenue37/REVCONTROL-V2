@@ -25,10 +25,20 @@ export async function securityRequest(action: string, body: Record<string, unkno
     body: JSON.stringify({ action, ...body }),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok)
+  if (!response.ok) {
+    const headerSec = Number(response.headers.get("Retry-After"));
+    const retryAfterSeconds =
+      typeof result.retry_after_seconds === "number" && result.retry_after_seconds > 0
+        ? result.retry_after_seconds
+        : Number.isFinite(headerSec) && headerSec > 0
+          ? headerSec
+          : undefined;
     throw Object.assign(new Error(result.error ?? "Please try again later."), {
       code: `HTTP_${response.status}`,
       stage: "response",
+      status: response.status,
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
     });
+  }
   return result;
 }

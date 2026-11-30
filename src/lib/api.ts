@@ -154,6 +154,37 @@ async function call(fn: string, body: Record<string, unknown>): Promise<Response
   }
 }
 
+/** User-facing message for upload/parse 429 responses. */
+export function uploadLimitMessage(retryAfterSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return `Upload limit reached, try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+
+/** Returns remaining backoff seconds when an error is an HTTP 429 rate limit, else null. */
+export function rateLimitSeconds(err: unknown, fallbackSeconds = 60): number | null {
+  if (!err || typeof err !== "object") return null;
+  const e = err as { status?: number; code?: string; retryAfterSeconds?: number };
+  if (e.status !== 429 && e.code !== "HTTP_429") return null;
+  return typeof e.retryAfterSeconds === "number" && e.retryAfterSeconds > 0
+    ? e.retryAfterSeconds
+    : fallbackSeconds;
+}
+
+/** Poll the files table only while at least one file is still queued/parsing and not backed off. */
+export function shouldPollUploads(
+  rows: { status: string; error?: unknown }[],
+  busyCount: number,
+  rateLimited: boolean,
+): boolean {
+  if (rateLimited) return false;
+  return (
+    busyCount > 0 ||
+    rows.some(
+      (f) => ["parsing", "quarantined"].includes(f.status) || (f.status === "uploaded" && !f.error),
+    )
+  );
+}
+
 /** Call a backend service (served by this app) with the signed-in user's token. */
 export async function invoke<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {
   const res = await call(fn, body);
@@ -165,16 +196,35 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
   }
   const err = data && typeof data === "object" ? (data as { error?: string }).error : undefined;
   const details =
-    data && typeof data === "object" ? (data as { code?: unknown; stage?: unknown }) : {};
+    data && typeof data === "object"
+      ? (data as { code?: unknown; stage?: unknown; retry_after_seconds?: unknown })
+      : {};
   const code = fixedCallCode(details, res.ok ? "APP_ERROR" : `HTTP_${res.status}`);
   const stage: CallStage = ["input", "query", "server"].includes(String(details.stage))
     ? (details.stage as CallStage)
     : "response";
+  const headerRetry = Number(res.headers.get("Retry-After"));
+  const retryAfterSeconds =
+    typeof details.retry_after_seconds === "number" && details.retry_after_seconds > 0
+      ? details.retry_after_seconds
+      : Number.isFinite(headerRetry) && headerRetry > 0
+        ? headerRetry
+        : undefined;
   if (sessionRefusal({ code, status: res.status }))
     throw Object.assign(new Error("Please sign in again"), { code, stage });
   if (!res.ok || err) reportCallError("service", fn, code, stage);
-  if (!res.ok || err)
-    throw Object.assign(new Error(err ?? `Request failed (${res.status})`), { code, stage });
+  if (!res.ok || err) {
+    const msg =
+      res.status === 429 && fn === "parse-file" && (!err || err === "Please try again later.")
+        ? uploadLimitMessage(retryAfterSeconds ?? 60)
+        : (err ?? `Request failed (${res.status})`);
+    throw Object.assign(new Error(msg), {
+      code,
+      stage,
+      status: res.status,
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
+    });
+  }
   return data as T;
 }
 

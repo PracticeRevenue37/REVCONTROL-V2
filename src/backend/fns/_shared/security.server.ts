@@ -64,6 +64,37 @@ export async function takeRate(bucket: string, limit: number, window: number) {
   });
   return !error && data === true;
 }
+export function formatUploadLimitMessage(retryAfterSeconds: number) {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return `Upload limit reached, try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+export async function uploadRateLimitResponse(bucket: string, fallbackSeconds = 3600) {
+  let retryAfter = fallbackSeconds;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("security_rate_buckets")
+      .select("reset_at")
+      .eq("bucket", bucket)
+      .maybeSingle();
+    const resetMs = data?.reset_at ? Date.parse(String(data.reset_at)) : Number.NaN;
+    if (Number.isFinite(resetMs))
+      retryAfter = Math.max(1, Math.ceil((resetMs - Date.now()) / 1000));
+  } catch {
+    /* fall back to window length */
+  }
+  return Response.json(
+    {
+      error: formatUploadLimitMessage(retryAfter),
+      code: "HTTP_429",
+      retry_after_seconds: retryAfter,
+    },
+    {
+      status: 429,
+      headers: { "Cache-Control": "no-store", "Retry-After": String(retryAfter) },
+    },
+  );
+}
 export async function sensitiveServiceGuard(name: string, request: Request) {
   const protectedServices = [
     "plan-interest",
@@ -156,6 +187,6 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
     if (error) return safeSecurityError();
   }
   if (name === "parse-file" && !(await takeRate(`parse:${auth.user.id}`, 60, 3600)))
-    return safeSecurityError(429);
+    return uploadRateLimitResponse(`parse:${auth.user.id}`, 3600);
   return null;
 }

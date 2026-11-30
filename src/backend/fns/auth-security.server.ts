@@ -6,6 +6,7 @@ import {
   securityClient,
   securityHash,
   takeRate,
+  uploadRateLimitResponse,
 } from "./_shared/security.server";
 
 const json = (data: unknown, status = 200) =>
@@ -32,7 +33,9 @@ export async function handleAuthSecurity(request: Request) {
           b.action === "upload" ? 3600 : 900,
         ))
       )
-        return safeSecurityError(429);
+        return b.action === "upload"
+          ? uploadRateLimitResponse(`upload:${auth.user.id}`, 3600)
+          : safeSecurityError(429);
       if (b.action === "upload") return json({ ok: true });
       let verified = false;
       if (b.code && /^\d{6}$/.test(b.code)) {
