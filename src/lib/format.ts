@@ -25,6 +25,29 @@ export function dateTime(v: string | null | undefined, timeZone?: string) {
   });
 }
 
+/** Timestamp formatted in the practice time zone (or UTC) with an explicit time zone label. */
+export function dateTimeWithZone(v: string | null | undefined, timeZone?: string | null) {
+  if (!v) return "-";
+  const at = new Date(v);
+  if (Number.isNaN(at.getTime())) return "-";
+  const zone = timeZone?.trim() || "UTC";
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(at);
+  try {
+    return format(zone);
+  } catch {
+    return format("UTC");
+  }
+}
+
 export const ENGINE_LABEL: Record<string, string> = {
   denials: "Denials",
   ar: "A/R and collections",

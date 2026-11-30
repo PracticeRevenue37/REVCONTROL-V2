@@ -166,6 +166,23 @@ describe("signed BAA portal download", () => {
     expect(res.status).toBe(400);
     expect(fixtures.rpc).not.toHaveBeenCalled();
   });
+  it("rejects a single-word signer name before any acceptance write", async () => {
+    const res = await handleBaaDownload(
+      request({
+        action: "accept",
+        entity: "Synthetic Practice LLC",
+        address: "1 Test Way",
+        signer_name: "Abdul",
+        signer_title: "Owner",
+        npi_tin: "123456789",
+        signature: "Abdul",
+        agree: true,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Enter your first and last name." });
+    expect(fixtures.rpc).not.toHaveBeenCalled();
+  });
   it("requires a valid login before any storage access", async () => {
     fixtures.auth.mockResolvedValue(null);
     expect((await handleBaaDownload(request())).status).toBe(401);

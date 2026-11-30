@@ -91,23 +91,27 @@ export function StaffEditor() {
         )}
       </Loadable>
       {owner && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-5">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Input
+            className="min-w-[140px] flex-1 sm:max-w-[180px]"
             placeholder="First name"
             value={f.first_name}
             onChange={(e) => setF({ ...f, first_name: e.target.value })}
           />
           <Input
+            className="min-w-[140px] flex-1 sm:max-w-[180px]"
             placeholder="Last name"
             value={f.last_name}
             onChange={(e) => setF({ ...f, last_name: e.target.value })}
           />
           <Input
+            className="min-w-[140px] flex-1 sm:max-w-[180px]"
             placeholder="Role"
             value={f.role}
             onChange={(e) => setF({ ...f, role: e.target.value })}
           />
           <Input
+            className="min-w-[140px] flex-1 sm:max-w-[170px]"
             placeholder="NPI (optional)"
             value={f.npi}
             maxLength={10}

@@ -6,6 +6,7 @@ import { authenticatedSecurity, takeRate } from "./_shared/security.server";
 import { connectorFor } from "./connectors/sources.server";
 import { detectX12, type ConnectionRow } from "./connectors/types";
 import { inspectUpload } from "@/lib/file-security";
+import { BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -40,6 +41,26 @@ export async function syncConnection(
     err: string | null = null,
     connStatus = c.status;
   try {
+    const { data: baaRow } = await db
+      .from("baa_agreements")
+      .select("id")
+      .eq("org_id", c.org_id)
+      .eq("baa_version", BAA_20261110_VERSION)
+      .not("signed_at", "is", null)
+      .not("signed_ip", "is", null)
+      .limit(1)
+      .maybeSingle();
+    const { data: baaDetail } = baaRow?.id
+      ? await db
+          .from("baa_acceptance_details")
+          .select("agreement_id")
+          .eq("agreement_id", baaRow.id)
+          .maybeSingle()
+      : { data: null };
+    if (!baaRow?.id || !baaDetail?.agreement_id) {
+      status = "skipped";
+      err = "BAA_REQUIRED";
+    } else {
     const conn = connectorFor(db, c);
     const t = await conn.test();
     if (!t.ok) {
@@ -127,6 +148,7 @@ export async function syncConnection(
         }
       }
       if (failed) status = files ? "partial" : "failed";
+    }
     }
   } catch (e) {
     status = "failed";

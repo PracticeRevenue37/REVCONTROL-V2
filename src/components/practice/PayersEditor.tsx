@@ -58,7 +58,7 @@ export function PayersEditor({ onChange }: { onChange?: () => void }) {
           <Table
             rows={rows}
             rowKey={(r) => r.id}
-            empty="No payers yet. Add your main payers, or they will be added from your uploads."
+            empty="No payers yet."
             columns={[
               { key: "name", header: "Payer" },
               {

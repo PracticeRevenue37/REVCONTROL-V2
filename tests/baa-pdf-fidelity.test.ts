@@ -35,7 +35,8 @@ describe("signed BAA PDF fidelity", () => {
     for (const value of Object.values(baaSample.details))
       expect(extracted).toContain(layoutOnly(value));
     expect(text).toContain("§ 160.103");
-    expect(text).toContain("— UControl Billing");
+    expect(text).toContain("— RevControl");
+    expect(text).toContain("Version date: November 10, 2026");
     expect(text).toContain("164.514(a)–");
   }, 20_000);
 

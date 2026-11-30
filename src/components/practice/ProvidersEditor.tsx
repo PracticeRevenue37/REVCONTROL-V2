@@ -38,12 +38,18 @@ export { validNpi };
 export function npiProblem(
   npi: string | null,
   isBilling: boolean,
-  others: { npi: string | null; active: boolean }[],
+  others: { npi: string | null; active: boolean; full_name?: string | null }[],
 ): { error?: string; warning?: string } {
   const v = (npi ?? "").trim();
   if (!v) return isBilling ? { error: "An NPI is required for every billing provider." } : {};
   if (!/^\d{10}$/.test(v)) return { error: "NPI must be 10 digits." };
-  if (others.some((o) => o.active && o.npi === v)) return { error: `${NPI_DUPLICATE}.` };
+  const dup = others.find((o) => o.active && o.npi === v);
+  if (dup) {
+    const existing = dup.full_name?.trim();
+    return {
+      error: existing ? `This NPI is already assigned to ${existing}.` : `${NPI_DUPLICATE}.`,
+    };
+  }
   if (!validNpi(v)) {
     if (!IS_PRODUCTION && TEST_NPIS.includes(v))
       return { warning: "This is a known test NPI. It is accepted on staging only." };
@@ -94,14 +100,31 @@ export function ProvidersEditor({
       : null,
   );
   const [err, setErr] = useState<string | null>(null);
+  const [npiErr, setNpiErr] = useState<string | null>(null);
   const [warn, setWarn] = useState<string | null>(null);
+  const openEdit = (provider: Provider | null) => {
+    setErr(null);
+    setNpiErr(null);
+    setEdit(provider);
+  };
+  const others = (state.data?.providers ?? []).filter((p) => p.id !== edit?.id);
+  const liveDuplicateErr = (() => {
+    const digits = (edit?.npi ?? "").trim();
+    if (!edit || !/^\d{10}$/.test(digits)) return null;
+    const dup = others.find((o) => o.active && o.npi === digits);
+    if (!dup) return null;
+    const existing = dup.full_name?.trim();
+    return existing ? `This NPI is already assigned to ${existing}.` : `${NPI_DUPLICATE}.`;
+  })();
+  const shownNpiErr = npiErr ?? liveDuplicateErr;
 
   const save = async () => {
     if (!edit) return;
+    setErr(null);
+    setNpiErr(null);
     if (!edit.full_name.trim()) return setErr("Name is required.");
-    const others = (state.data?.providers ?? []).filter((p) => p.id !== edit.id);
     const check = npiProblem(edit.npi, edit.is_billing !== false, others);
-    if (check.error) return setErr(check.error);
+    if (check.error) return setNpiErr(check.error);
     setWarn(check.warning ?? null);
     const { locations, ...row } = edit;
     const res = edit.id
@@ -116,10 +139,16 @@ export function ProvidersEditor({
           .insert({ ...row, org_id: ctx!.org_id })
           .select("id")
           .single();
-    if (res.error)
-      return setErr(
-        /already added/i.test(res.error.message) ? `${NPI_DUPLICATE}.` : errorText(res.error),
-      );
+    if (res.error) {
+      if (/already added/i.test(res.error.message)) {
+        const digits = (edit.npi ?? "").trim();
+        const existing = others.find((o) => o.active && o.npi === digits)?.full_name?.trim();
+        return setNpiErr(
+          existing ? `This NPI is already assigned to ${existing}.` : `${NPI_DUPLICATE}.`,
+        );
+      }
+      return setErr(errorText(res.error));
+    }
     const id = (res.data as { id: string }).id;
     await supabase.from("provider_locations").delete().eq("provider_id", id);
     if (locations?.length) {
@@ -128,8 +157,7 @@ export function ProvidersEditor({
         .insert(locations.map((l) => ({ provider_id: id, location_id: l })));
       if (r2.error) return setErr(errorText(r2.error));
     }
-    setEdit(null);
-    setErr(null);
+    openEdit(null);
     state.reload(true);
     onChange?.();
   };
@@ -148,9 +176,21 @@ export function ProvidersEditor({
               rowKey={(r) => r.id!}
               empty="No providers yet."
               columns={[
-                { key: "full_name", header: "Name" },
-                { key: "npi", header: "NPI" },
-                { key: "specialty", header: "Specialty" },
+                { key: "full_name", header: "Name", className: "whitespace-nowrap" },
+                {
+                  key: "credential",
+                  header: "Credential",
+                  className: "whitespace-nowrap",
+                  render: (r) => r.credential?.trim() || "-",
+                },
+                { key: "npi", header: "NPI", className: "whitespace-nowrap" },
+                { key: "specialty", header: "Specialty", className: "whitespace-nowrap" },
+                {
+                  key: "is_billing",
+                  header: "Billing provider",
+                  className: "whitespace-nowrap",
+                  render: (r) => (r.is_billing === false ? "No" : "Yes"),
+                },
                 {
                   key: "loc",
                   header: "Locations",
@@ -178,7 +218,7 @@ export function ProvidersEditor({
                           <Button
                             variant="ghost"
                             className="!px-2 !py-1"
-                            onClick={() => setEdit(r)}
+                            onClick={() => openEdit(r)}
                           >
                             Edit
                           </Button>
@@ -193,12 +233,13 @@ export function ProvidersEditor({
                 variant="secondary"
                 className="mt-3"
                 onClick={() =>
-                  setEdit({
+                  openEdit({
                     full_name: "",
                     npi: "",
                     specialty: "Dermatology",
                     credential: "",
                     active: true,
+                    is_billing: true,
                     locations: [],
                   })
                 }
@@ -208,11 +249,11 @@ export function ProvidersEditor({
             )}
             <Modal
               open={!!edit}
-              onClose={() => setEdit(null)}
+              onClose={() => openEdit(null)}
               title={edit?.id ? "Edit provider" : "Add provider"}
               footer={
                 <>
-                  <Button variant="secondary" onClick={() => setEdit(null)}>
+                  <Button variant="secondary" noArrow onClick={() => openEdit(null)}>
                     Cancel
                   </Button>
                   <Button onClick={save}>Save</Button>
@@ -233,13 +274,15 @@ export function ProvidersEditor({
                       label="Individual NPI"
                       required={edit.is_billing !== false}
                       hint="Used to match claims to this provider"
+                      error={shownNpiErr}
                     >
                       <Input
                         value={edit.npi ?? ""}
                         maxLength={10}
-                        onChange={(e) =>
-                          setEdit({ ...edit, npi: e.target.value.replace(/\D/g, "") })
-                        }
+                        onChange={(e) => {
+                          setNpiErr(null);
+                          setEdit({ ...edit, npi: e.target.value.replace(/\D/g, "") });
+                        }}
                       />
                     </Field>
                     <Field label="Specialty">
@@ -265,21 +308,23 @@ export function ProvidersEditor({
                   {locations.length > 0 && (
                     <div>
                       <div className="label">Locations served</div>
-                      {locations.map((l) => (
-                        <Checkbox
-                          key={l.id}
-                          label={l.name}
-                          checked={!!edit.locations?.includes(l.id)}
-                          onChange={(e) =>
-                            setEdit({
-                              ...edit,
-                              locations: e.target.checked
-                                ? [...(edit.locations ?? []), l.id]
-                                : (edit.locations ?? []).filter((x) => x !== l.id),
-                            })
-                          }
-                        />
-                      ))}
+                      <div className="mt-1 flex flex-col items-start gap-1">
+                        {locations.map((l) => (
+                          <Checkbox
+                            key={l.id}
+                            label={l.name}
+                            checked={!!edit.locations?.includes(l.id)}
+                            onChange={(e) =>
+                              setEdit({
+                                ...edit,
+                                locations: e.target.checked
+                                  ? [...(edit.locations ?? []), l.id]
+                                  : (edit.locations ?? []).filter((x) => x !== l.id),
+                              })
+                            }
+                          />
+                        ))}
+                      </div>
                     </div>
                   )}
                   <Checkbox

@@ -1810,7 +1810,8 @@ html.dark .landing-closing h2 {
     box-shadow: 0 0 0 3px rgb(241 90 36 / 0.15);
   }
   [aria-invalid="true"] {
-    border-color: var(--color-accent-600) !important;
+    border-color: var(--control-bad, var(--color-accent-600)) !important;
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--control-bad, var(--color-accent-600)) 18%, transparent);
   }
   [role="tab"][aria-selected="true"] {
     border-bottom-color: var(--color-brand-700);
@@ -6089,6 +6090,11 @@ html.dark {
   .flow-button:not(:disabled):hover .flow-label {
     transform: translateX(6px);
   }
+  .flow-button.flow-no-icon .flow-label,
+  .flow-button.flow-no-icon:not(:disabled):hover .flow-label {
+    margin-inline: 2px;
+    transform: none;
+  }
   .flow-button:not(:disabled):hover .flow-icon-left {
     transform: translateX(0);
     opacity: 1;
@@ -6768,6 +6774,9 @@ html.dark .workspace-shell .baa-signing .ui-secondary {
   border-radius: 8px !important;
   font-size: 16px;
   min-height: 46px;
+}
+.baa-signing input.input[aria-invalid="true"] {
+  border-color: var(--control-bad) !important;
 }
 .baa-signing input:focus-visible,
 .baa-signing button:focus-visible,

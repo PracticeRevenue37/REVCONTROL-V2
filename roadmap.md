@@ -420,3 +420,9 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 
 ## Remove harsh black focus outline — 24 November
 - [x] Replaced black focus outlines (global rules + dashboard `--ui-action` rule + landing hero) with soft orange `rgb(241 90 36 / 0.55)`; added `--color-ring` token; mouse-focus reset; borderless Spotlight search input (specificity-safe); inputs get soft orange border+ring on focus. Verified by Tab-through in browser: all 14 focused elements show orange; search input shows no outline/shadow. Full suite 198/198 files pass; build OK.
+
+## Onboarding & BAA fixes — 30 November
+- [x] Add provider modal: stacked Locations served checkboxes with gap, removed forward arrow from Cancel (kept on Save), highlighted duplicate NPI inline naming the existing provider.
+- [x] Providers step: matched Staff Add button size/style to Add payer, added Credential and Billing provider columns, removed repeated Main payers empty-state copy.
+- [x] BAA step: server UTC timestamp with practice time zone or UTC label (removed browser clock preview), Version date label, Practice address pre-fill from primary location, dynamic missing-fields status including Title and Signature, required first and last name (client + server), legal entity helper text, unwrapped hard PDF line breaks, verified pre-BAA upload blocks (UI, Dropzone, ClaimScrubber, connectors, storage RLS, RPCs, files trigger).
+- [x] BAA content (Fiza-approved): updated product name/domain to RevControl / revcontrolai.com and Privacy Officer notice email to privacy@revcontrolai.com, synced canonical hash and tests.

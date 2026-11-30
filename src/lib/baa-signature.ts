@@ -1,5 +1,15 @@
 const collapseSpaces = (value: string) => value.trim().replace(/\s+/g, " ");
 
+/** Require at least a first and last name (two word parts containing letters). */
+export function hasFirstAndLastName(name: string): boolean {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter((part) => /\p{L}/u.test(part)).length >= 2
+  );
+}
+
 /** Match the entered name (with or without a /s/ prefix), persisting the signer's spelling in the standard form. */
 export function normalizeBaaSignature(signature: string, name: string): string | null {
   const signer = name.trim();
@@ -9,4 +19,75 @@ export function normalizeBaaSignature(signature: string, name: string): string |
     collapseSpaces(signedName).toLowerCase() === collapseSpaces(signer).toLowerCase()
     ? `/s/ ${signer}`
     : null;
+}
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+/** Build a helper message listing only the fields and steps that are actually missing. */
+export function baaMissingMessage(input: {
+  read: boolean;
+  entity: string;
+  address: string;
+  npiTin: string;
+  name: string;
+  title: string;
+  signature: string;
+  agree: boolean;
+}): string | null {
+  const npiDigits = input.npiTin.replace(/[\s-]/g, "");
+  const fullNameOk = hasFirstAndLastName(input.name);
+  const sigOk = fullNameOk && Boolean(normalizeBaaSignature(input.signature, input.name));
+  const fields: string[] = [];
+  if (!input.entity.trim()) fields.push("Practice legal name");
+  if (!/^[0-9]{9,10}$/.test(npiDigits)) fields.push("a 10-digit NPI or 9-digit Tax ID");
+  if (!input.address.trim()) fields.push("Practice address");
+  if (!fullNameOk) fields.push(input.name.trim() ? "your first and last name" : "Your full name");
+  if (!input.title.trim()) fields.push("Title");
+  if (!sigOk) fields.push("Signature");
+
+  if (input.read && input.agree && fields.length === 1 && fields[0] === "Signature") {
+    return `Type ${input.name.trim()} in the Signature box`;
+  }
+  const parts: string[] = [];
+  if (!input.read) parts.push("scroll to the end of the agreement");
+  if (fields.length > 0) parts.push(`enter ${joinList(fields)}`);
+  if (!input.agree) parts.push("tick the agreement box");
+  if (parts.length === 0) return null;
+  const sentence = parts.join("; ");
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
+/** Format a practice location into a single-line street address for the BAA form. */
+export function formatLocationAddress(loc: {
+  address1?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip?: string | null;
+}): string {
+  const streetAndCity = [loc.address1?.trim(), loc.city?.trim()].filter(Boolean).join(", ");
+  const stateAndZip = [loc.state?.trim(), loc.zip?.trim()].filter(Boolean).join(" ");
+  return [streetAndCity, stateAndZip].filter(Boolean).join(", ");
+}
+
+const BAA_PARAGRAPH_START =
+  /^(?:\d+\.\s|Business Associate:|Covered Entity:|WHEREAS,|NOW, THEREFORE,|If Client is itself|UControl will not Use)/;
+
+/** Unwrap hard PDF line breaks into logical paragraphs while preserving canonical wording. */
+export function reflowBaaSection(raw: string): string[] {
+  const paragraphs: string[] = [];
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (paragraphs.length === 0 || BAA_PARAGRAPH_START.test(trimmed)) {
+      paragraphs.push(trimmed);
+    } else {
+      const prev = paragraphs[paragraphs.length - 1] ?? "";
+      paragraphs[paragraphs.length - 1] = /[–-]$/.test(prev) ? `${prev}${trimmed}` : `${prev} ${trimmed}`;
+    }
+  }
+  return paragraphs;
 }

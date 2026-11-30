@@ -156,7 +156,7 @@ export function ClaimScrubber({ orgId }: { orgId: string }) {
           <>
             <Button
               variant="secondary"
-              disabled={busy || Boolean(uploadBlockedReason)}
+              disabled={busy || baa.data !== true || open.data !== true}
               hint={busy ? undefined : uploadBlockedReason}
               onClick={() => file.current?.click()}
             >

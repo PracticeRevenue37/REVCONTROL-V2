@@ -6,9 +6,15 @@ import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
-import { dateTime } from "@/lib/format";
+import { dateTimeWithZone } from "@/lib/format";
 import { baaText } from "@/data/baa";
-import { normalizeBaaSignature } from "@/lib/baa-signature";
+import {
+  baaMissingMessage,
+  formatLocationAddress,
+  hasFirstAndLastName,
+  normalizeBaaSignature,
+  reflowBaaSection,
+} from "@/lib/baa-signature";
 import { currentBaa } from "@/lib/baa-current";
 import { Brand } from "@/components/layout/Brand";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
@@ -26,11 +32,15 @@ export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
   return (
     <div className="baa-document space-y-4 leading-relaxed">
       <h2 className="text-lg">{doc.title}</h2>
-      {doc.date && <p>{doc.date}</p>}
+      {doc.date && <p>Version date: {doc.date}</p>}
       {doc.sections.map(([h, t]) => (
         <div key={h}>
           <div className="baa-section-heading font-semibold">{h}</div>
-          <p className="whitespace-pre-line">{t}</p>
+          <div className="space-y-2">
+            {reflowBaaSection(t).map((paragraph, idx) => (
+              <p key={idx}>{paragraph}</p>
+            ))}
+          </div>
         </div>
       ))}
       {doc.signatureRows && (
@@ -94,12 +104,33 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   }, [reloadSigned]);
   const org = useAsync(async () => {
     if (!ctx?.org_id) return null;
-    const { data } = await supabase
-      .from("organizations")
-      .select("name,group_npi")
-      .eq("id", ctx.org_id)
-      .maybeSingle();
-    return data as { name: string | null; group_npi: string | null } | null;
+    const [orgRes, locRes] = await Promise.all([
+      supabase
+        .from("organizations")
+        .select("name,group_npi,timezone")
+        .eq("id", ctx.org_id)
+        .maybeSingle(),
+      supabase
+        .from("locations")
+        .select("address1,city,state,zip")
+        .eq("org_id", ctx.org_id)
+        .order("name"),
+    ]);
+    const orgRow = orgRes.data as {
+      name: string | null;
+      group_npi: string | null;
+      timezone: string | null;
+    } | null;
+    const primaryAddress =
+      ((locRes.data ?? []) as {
+        address1: string | null;
+        city: string | null;
+        state: string | null;
+        zip: string | null;
+      }[])
+        .map(formatLocationAddress)
+        .find(Boolean) ?? "";
+    return orgRow ? { ...orgRow, primaryAddress } : null;
   }, [ctx?.org_id]);
   const [email, setEmail] = useState("");
   useEffect(() => {
@@ -112,8 +143,10 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   useEffect(() => {
     const practiceName = org.data?.name;
     const groupNpi = org.data?.group_npi;
+    const primaryAddress = org.data?.primaryAddress;
     if (practiceName) setEntity((v) => v || practiceName);
     if (groupNpi) setNpiTin((v) => v || groupNpi);
+    if (primaryAddress) setAddress((v) => v || primaryAddress);
   }, [org.data]);
   const [name, setName] = useState(ctx?.full_name ?? "");
   const [title, setTitle] = useState("");
@@ -122,11 +155,6 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [redirectIn, setRedirectIn] = useState<number | null>(null);
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     if (redirectIn === null) return;
     if (redirectIn <= 0) {
@@ -169,26 +197,26 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const current = signed.data?.accepted ? currentBaa(agreements) : undefined;
   const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
   const npiDigits = npiTin.replace(/[\s-]/g, "");
-  const normalizedSignature = normalizeBaaSignature(signature, name);
+  const fullNameOk = hasFirstAndLastName(name);
+  const normalizedSignature = fullNameOk ? normalizeBaaSignature(signature, name) : null;
   const signatureMissing =
     read &&
     Boolean(entity.trim() && address.trim()) &&
     /^[0-9]{9,10}$/.test(npiDigits) &&
-    Boolean(name.trim() && title.trim()) &&
+    fullNameOk &&
+    Boolean(title.trim()) &&
     !normalizedSignature;
-  const missing = !read
-    ? "Read the agreement to the end"
-    : !entity.trim() || !address.trim()
-      ? "Enter the practice name and address"
-      : !/^[0-9]{9,10}$/.test(npiDigits)
-        ? "Enter a 10-digit NPI or 9-digit Tax ID"
-        : !name.trim() || !title.trim()
-          ? "Enter your name and title"
-          : !normalizedSignature
-            ? `Type ${name.trim()} in the Signature box`
-            : !agree
-              ? "Tick the agreement box"
-              : null;
+  const missing = baaMissingMessage({
+    read,
+    entity,
+    address,
+    npiTin,
+    name,
+    title,
+    signature,
+    agree,
+  });
+  const displayZone = org.data?.timezone || "UTC";
   const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
   const [downloading, setDownloading] = useState(false);
   const download = async () => {
@@ -237,7 +265,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 <Alert kind="success" title={`Signed version ${current.baa_version}`}>
                   {current.signer_name}
                   {current.signer_title ? `, ${current.signer_title}` : ""} signed on{" "}
-                  {dateTime(current.signed_at)}.
+                  {dateTimeWithZone(current.signed_at, displayZone)}.
                 </Alert>
                 {redirectIn !== null && (
                   <div
@@ -289,7 +317,11 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                   </p>
                 )}
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Field label="Practice legal name" required>
+                  <Field
+                    label="Practice legal name"
+                    hint="Use your registered legal entity name (e.g., LLC, PC, or Inc.), not a display or DBA name."
+                    required
+                  >
                     <Input value={entity} onChange={(e) => setEntity(e.target.value)} />
                   </Field>
                   <Field label="NPI or Tax ID" required>
@@ -305,7 +337,12 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                       <Input value={address} onChange={(e) => setAddress(e.target.value)} />
                     </Field>
                   </div>
-                  <Field label="Your full name" required>
+                  <Field
+                    label="Your full name"
+                    hint="First and last name required."
+                    error={name.trim() && !fullNameOk ? "Enter your first and last name." : null}
+                    required
+                  >
                     <Input value={name} onChange={(e) => setName(e.target.value)} />
                   </Field>
                   <Field label="Title" required>
@@ -361,7 +398,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                     <div>
                       <dt className="text-slate-600">Signing time</dt>
                       <dd className="font-semibold text-slate-900">
-                        {dateTime(now.toISOString())}
+                        Recorded by server in UTC when you sign
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
@@ -404,7 +441,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
             {history.map((agreement) => (
               <p key={agreement.id} className="mt-2 text-sm">
                 Version {agreement.baa_version} signed by {agreement.signer_name} on{" "}
-                {dateTime(agreement.signed_at)}. Historical acceptance only.
+                {dateTimeWithZone(agreement.signed_at, displayZone)}. Historical acceptance only.
               </p>
             ))}
           </details>

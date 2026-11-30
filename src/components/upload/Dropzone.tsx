@@ -18,7 +18,7 @@ export function Dropzone({
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const take = (list: FileList | null) => {
-    if (!list) return;
+    if (disabled || !list) return;
     const ok: File[] = [],
       bad: string[] = [];
     for (const f of Array.from(list)) {
@@ -69,6 +69,7 @@ export function Dropzone({
         type="file"
         multiple
         hidden
+        disabled={disabled}
         accept=".csv,.xlsx,.xls,.txt,.tsv,.dat,.edi,.835,.837,.x12,.zip"
         onChange={(e) => {
           take(e.target.files);

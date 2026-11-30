@@ -25,6 +25,7 @@ export function Button({
   loading?: boolean;
   hint?: string;
   hintFor?: string;
+  noArrow?: boolean;
 }) {
   const id = useId();
   if (!hint || !props.disabled || props.loading) return <BaseButton {...props} />;
@@ -45,10 +46,15 @@ export function Button({
 function BaseButton({
   variant = "primary",
   loading,
+  noArrow,
   children,
   className = "",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  loading?: boolean;
+  noArrow?: boolean;
+}) {
   const dashboard = useContext(DashboardFlowContext);
   const parts = Children.toArray(children);
   const iconOnly = parts.length === 1 && isFlowIcon(parts[0]) && Boolean(rest["aria-label"]);
@@ -75,12 +81,14 @@ function BaseButton({
   return (
     <button
       {...rest}
-      className={`${base} ${styles[variant]} ${flow ? `flow-button flow-${variant === "secondary" ? "secondary" : "primary"}` : ""} ${className}`}
+      className={`${base} ${styles[variant]} ${flow ? `flow-button flow-${variant === "secondary" ? "secondary" : "primary"}${noArrow ? " flow-no-icon" : ""}` : ""} ${className}`}
       disabled={loading || rest.disabled}
       aria-busy={loading || undefined}
     >
       {flow ? (
-        <FlowContent loading={loading}>{children}</FlowContent>
+        <FlowContent loading={loading} noArrow={noArrow}>
+          {children}
+        </FlowContent>
       ) : (
         <>
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}

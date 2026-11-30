@@ -7,6 +7,7 @@ import regularFont from "./fonts/baa-regular";
 import boldFont from "./fonts/baa-bold";
 import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
+import { reflowBaaSection } from "@/lib/baa-signature";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
@@ -324,12 +325,12 @@ export async function baaPdf(sig: {
     y -= 6;
   };
   para(text.title, bold, 14);
-  if (text.date) para(text.date);
+  if (text.date) para(`Version date: ${text.date}`);
   para(`Practice: ${sig.practice}`);
   for (const [h, body] of text.sections) {
     if (y < footerTop + 5 * lh) newPage();
     para(h, bold);
-    for (const p of body.split("\n")) para(p);
+    for (const p of reflowBaaSection(body)) para(p);
   }
   if (text.signatureRows) {
     const at = new Date(sig.signedAt);

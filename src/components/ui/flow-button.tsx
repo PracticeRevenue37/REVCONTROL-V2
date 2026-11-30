@@ -21,10 +21,12 @@ export function FlowContent({
   children,
   icon: Icon,
   loading,
+  noArrow,
 }: {
   children?: React.ReactNode;
   icon?: LucideIcon;
   loading?: boolean;
+  noArrow?: boolean;
 }) {
   const parts = React.Children.toArray(children);
   const existingIcon = parts.find(isFlowIcon);
@@ -33,9 +35,11 @@ export function FlowContent({
   return (
     <>
       <span className="flow-fill" aria-hidden="true" />
-      <span className="flow-icon flow-icon-left" aria-hidden="true">
-        {symbol}
-      </span>
+      {!noArrow && (
+        <span className="flow-icon flow-icon-left" aria-hidden="true">
+          {symbol}
+        </span>
+      )}
       <span className="flow-label">
         {loading ? (
           <>
@@ -46,9 +50,11 @@ export function FlowContent({
           label
         )}
       </span>
-      <span className="flow-icon flow-icon-right" aria-hidden="true">
-        {symbol}
-      </span>
+      {!noArrow && (
+        <span className="flow-icon flow-icon-right" aria-hidden="true">
+          {symbol}
+        </span>
+      )}
     </>
   );
 }

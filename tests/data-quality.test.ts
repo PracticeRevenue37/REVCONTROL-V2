@@ -24,6 +24,12 @@ describe("provider NPI rules", () => {
   const others = [{ npi: "1245319599", active: true }];
   it("refuses a duplicate NPI in the practice", () =>
     expect(npiProblem("1245319599", true, others).error).toBe("This NPI is already added."));
+  it("names the existing provider on duplicate NPI", () =>
+    expect(
+      npiProblem("1245319599", true, [
+        { npi: "1245319599", active: true, full_name: "Dr. Sarah Mitchell" },
+      ]).error,
+    ).toBe("This NPI is already assigned to Dr. Sarah Mitchell."));
   it("refuses a bad check digit", () =>
     expect(npiProblem("1245319598", true, []).error).toMatch(/check digit/));
   it("requires an NPI for billing providers", () =>
