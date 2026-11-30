@@ -4,19 +4,19 @@ import { currentBaa } from "../src/lib/baa-current";
 const old = { id: "old", baa_version: "2026-09", signed_at: "2026-10-23T15:01:56Z" };
 const current = {
   id: "current",
-  baa_version: "2026-11-10",
-  signed_at: "2026-11-12T12:01:19Z",
+  baa_version: "2026-11-30",
+  signed_at: "2026-11-30T12:01:19Z",
 };
 
 describe("current BAA identity", () => {
-  it("selects the November 10 agreement and its actual signing date in either order", () => {
+  it("selects the November 30 agreement and its actual signing date in either order", () => {
     for (const rows of [
       [old, current],
       [current, old],
     ]) {
       expect(currentBaa(rows)).toEqual(current);
       expect(currentBaa(rows)?.id).toBe("current");
-      expect(currentBaa(rows)?.signed_at).toBe("2026-11-12T12:01:19Z");
+      expect(currentBaa(rows)?.signed_at).toBe("2026-11-30T12:01:19Z");
     }
   });
   it("does not accept September history as current", () => {

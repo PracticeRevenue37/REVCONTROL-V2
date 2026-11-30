@@ -145,9 +145,10 @@ describe("signed BAA portal download", () => {
       req.headers.set("cf-connecting-ip", "192.0.2.1");
       expect((await handleBaaDownload(req)).status).toBe(200);
       expect(fixtures.rpc).toHaveBeenCalledWith(
-        "baa_accept_v20261110",
+        "baa_accept_v20261130",
         expect.objectContaining({
           p_signer: "Synthetic Owner",
+          p_hash: "3a76423288d1101c105e75a3c087d53ecc0cdfd92731682f9f56381c0039de6f",
         }),
       );
     },
@@ -205,7 +206,7 @@ describe("signed BAA portal download", () => {
     req.headers.set("cf-connecting-ip", "203.0.113.9");
     expect((await handleBaaDownload(req)).status).toBe(200);
     expect(fixtures.rpc).toHaveBeenCalledWith(
-      "baa_accept_v20261110",
+      "baa_accept_v20261130",
       expect.objectContaining({ p_ip: "203.0.113.9" }),
     );
   });

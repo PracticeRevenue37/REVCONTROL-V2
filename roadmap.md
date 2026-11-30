@@ -1,5 +1,11 @@
 # Requested code-only changes
 
+## BAA 2026-11-30 rollout — 30 November
+- [x] Applied approved migration 0175 unchanged after backup/go confirmation; mirrored it byte-for-byte.
+- [x] Switched signing, connector gates and current-version synthetic fixtures to 2026-11-30; retained immutable 2026-11-10 text and rows.
+- [x] Added the previous-signer re-signing banner and service-role isolation assertion.
+- [x] Read-only fingerprints unchanged; full Vitest 1,427 passed/14 skipped; six synthetic viewport/theme browser checks passed. No publish or live signing performed.
+
 ## Appeal download without linked provider — 24 November
 - [x] Reproduced five failures and fixed shared individual-NPI validation; synthetic PDF/ZIP handler tests now pass without linked provider, preserve download logging/non-persistence, and still reject group NPI and missing identity.
 - [x] Full Vitest suite: 1,385 passed, 14 skipped, zero failed; preview build OK. No SQL, real data or publishing; genuine signed-in browser download remains unverified.

@@ -10,9 +10,9 @@ BEGIN
  INSERT INTO public.profiles(id,org_id,role) VALUES(r,o,'practice_owner')
    ON CONFLICT (id) DO UPDATE SET org_id=EXCLUDED.org_id, role=EXCLUDED.role;
  INSERT INTO public.baa_agreements(id,org_id,baa_version,signer_id,signer_name,signer_title,signed_ip,signed_at)
-   VALUES(d,o,'2026-11-10',r,'Synthetic Owner','Owner','192.0.2.10',now());
+   VALUES(d,o,'2026-11-30',r,'Synthetic Owner','Owner','192.0.2.10',now());
  INSERT INTO public.baa_acceptance_details(agreement_id,text_sha256,client_entity_name,client_address,client_npi_tin,client_signature,signer_email,authority_confirmed)
-   VALUES(d,'91de0aff019b9bca64466509b1c2bbae2a421f3ba0f50af76df6657b5e177bb0','Synthetic Preservation Fixture','1 Synthetic Way','123456789','/s/ Synthetic Owner','preservation-owner@ci-test.invalid',true);
+   VALUES(d,'3a76423288d1101c105e75a3c087d53ecc0cdfd92731682f9f56381c0039de6f','Synthetic Preservation Fixture','1 Synthetic Way','123456789','/s/ Synthetic Owner','preservation-owner@ci-test.invalid',true);
  d:=gen_random_uuid(); r:=gen_random_uuid();
  INSERT INTO public.files(id,org_id,storage_path,original_name) VALUES(f,o,o::text||'/synthetic','synthetic.csv');
  INSERT INTO public.denials(id,org_id,source_file_id,denied_amount) VALUES(d,o,f,25);

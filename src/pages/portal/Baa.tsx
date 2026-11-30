@@ -393,7 +393,13 @@ export default function Baa({
                 The practice owner needs to sign the BAA before files can be uploaded.
               </Alert>
             ) : (
-              <Card className="baa-email-card">
+              <>
+                {history.length > 0 && (
+                  <Alert kind="warning" title={`Please sign BAA version ${BAA_VERSION}`}>
+                    Your previous agreement is kept as history. Your profile, locations and providers are unchanged.
+                  </Alert>
+                )}
+                <Card className="baa-email-card">
                 <div
                   data-tour="baa-text"
                   className="baa-agreement-scroll overflow-y-auto"
@@ -527,7 +533,8 @@ export default function Baa({
                 >
                   I Agree
                 </Button>
-              </Card>
+                </Card>
+              </>
             )
           }
         </Loadable>

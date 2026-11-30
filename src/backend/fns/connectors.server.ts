@@ -6,7 +6,7 @@ import { authenticatedSecurity, takeRate } from "./_shared/security.server";
 import { connectorFor } from "./connectors/sources.server";
 import { detectX12, type ConnectionRow } from "./connectors/types";
 import { inspectUpload } from "@/lib/file-security";
-import { BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
+import { BAA_20261130_VERSION } from "@/data/baa/2026-11-30";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -45,7 +45,7 @@ export async function syncConnection(
       .from("baa_agreements")
       .select("id")
       .eq("org_id", c.org_id)
-      .eq("baa_version", BAA_20261110_VERSION)
+      .eq("baa_version", BAA_20261130_VERSION)
       .not("signed_at", "is", null)
       .not("signed_ip", "is", null)
       .limit(1)

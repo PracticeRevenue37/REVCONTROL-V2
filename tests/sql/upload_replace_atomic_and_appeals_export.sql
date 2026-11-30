@@ -10,9 +10,9 @@ begin
   -- In-transaction current-version BAA (agreement + details) so file inserts pass; always rolled back,
   -- never a real acceptance on the owner's behalf.
   with a as (insert into baa_agreements (org_id, baa_version, signer_id, signer_name, signer_title, signed_ip, signed_at)
-    values (v_org, '2026-11-10', v_admin, 'Synthetic Fixture', 'Owner', '192.0.2.10', now()) returning id)
+    values (v_org, '2026-11-30', v_admin, 'Synthetic Fixture', 'Owner', '192.0.2.10', now()) returning id)
   insert into baa_acceptance_details (agreement_id, text_sha256, client_entity_name, client_address, client_npi_tin, client_signature, signer_email, authority_confirmed)
-    select id, '91de0aff019b9bca64466509b1c2bbae2a421f3ba0f50af76df6657b5e177bb0', 'Synthetic Fixture', '1 Synthetic Way', '123456789', '/s/ Synthetic Fixture', 'fixture@ci-test.invalid', true from a;
+    select id, '3a76423288d1101c105e75a3c087d53ecc0cdfd92731682f9f56381c0039de6f', 'Synthetic Fixture', '1 Synthetic Way', '123456789', '/s/ Synthetic Fixture', 'fixture@ci-test.invalid', true from a;
   insert into files (org_id, storage_path, original_name, status) values (v_org, 'zztest/old1.csv', 'zztest_roster.csv', 'parsed') returning id into v_old1;
   insert into files (org_id, storage_path, original_name, status) values (v_org, 'zztest/old2.csv', 'zztest_roster.csv', 'parsed') returning id into v_old2;
   insert into files (org_id, storage_path, original_name, status) values (v_org, 'zztest/new.csv', 'zztest_roster.csv', 'parsed') returning id into v_new;

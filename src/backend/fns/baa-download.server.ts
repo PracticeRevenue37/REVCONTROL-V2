@@ -1,8 +1,8 @@
 import { authenticatedSecurity } from "./_shared/security.server";
 import { baaPdf } from "./email-delivery.server";
 import { OPEN_LINK_SECONDS } from "@/lib/file-security";
-import { BAA_20261110_TEXT_SHA256, BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
-import { BAA_20261130_VERSION } from "@/data/baa/2026-11-30";
+import { BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
+import { BAA_20261130_TEXT_SHA256, BAA_20261130_VERSION } from "@/data/baa/2026-11-30";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
 import { hasFirstAndLastName, normalizeBaaSignature } from "@/lib/baa-signature";
@@ -204,7 +204,7 @@ async function acceptCurrentBaa(
   if (!email) return reply({ error: "Your account has no email address." }, 400);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.rpc(
-    "baa_accept_v20261110" as never,
+    "baa_accept_v20261130" as never,
     {
       p_org: auth.ctx.org_id,
       p_actor: auth.user.id,
@@ -214,7 +214,7 @@ async function acceptCurrentBaa(
       p_signer: signer,
       p_title: title,
       p_email: email,
-      p_hash: BAA_20261110_TEXT_SHA256,
+      p_hash: BAA_20261130_TEXT_SHA256,
       p_ip: ip,
       p_agree: true,
     } as never,

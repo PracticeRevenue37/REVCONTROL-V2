@@ -6810,6 +6810,22 @@ export type Database = {
         }
         Returns: string
       }
+      baa_accept_v20261130: {
+        Args: {
+          p_actor: string
+          p_address: string
+          p_agree: boolean
+          p_email: string
+          p_entity: string
+          p_hash: string
+          p_ip: unknown
+          p_npi_tin: string
+          p_org: string
+          p_signer: string
+          p_title: string
+        }
+        Returns: string
+      }
       baa_record_pdf: {
         Args: { p_agreement: string; p_path: string }
         Returns: undefined

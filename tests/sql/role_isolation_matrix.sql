@@ -495,6 +495,11 @@ begin
  insert into iso_results select r2, 'grant:fn ' || fn, 'privilege', 'executable', 'none', 'FAIL'
   from unnest(array['support_touch_ticket()','validate_provider()','audit_chain_insert()']) fn, unnest(array['anon','authenticated']) r2
   where has_function_privilege(r2, 'public.' || fn, 'execute');
+ insert into iso_results select r2, 'grant:fn baa_accept_v20261130', 'privilege', 'executable', 'none', 'FAIL'
+  from unnest(array['anon','authenticated']) r2
+  where has_function_privilege(r2, 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
+ insert into iso_results select 'service_role', 'grant:fn baa_accept_v20261130', 'privilege', 'not executable', 'allowed', 'FAIL'
+  where not has_function_privilege('service_role', 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
 end $$;
 
 -- Plan probes: practice A is on Free (default plan). Free must not reach Essentials/Complete data or functions.
