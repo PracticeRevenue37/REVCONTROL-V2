@@ -26,9 +26,9 @@ WHERE (engine = 'specialty' AND category = '*')
    OR category IN ('ptp_paid_bundled','dx_procedure_mismatch','unspecified_primary_dx','charge_lag_spike','unresponded_claims')
 ORDER BY engine, category;
 
-SELECT proname, (pg_get_functiondef(oid) ILIKE '%Dermatology procedure coding%') AS has_hardcoded_derm
+SELECT p.proname, (pg_get_functiondef(p.oid) ILIKE '%Dermatology procedure coding%') AS has_hardcoded_derm
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname = 'public' AND proname IN ('build_report_payload', 'score_audit');
+WHERE n.nspname = 'public' AND p.proname IN ('build_report_payload', 'score_audit');
 
 -- 5. Confirm all 9 updated function hashes changed cleanly and no privilege widened
 SELECT p.proname, md5(pg_get_functiondef(p.oid)) AS fn_md5, p.proacl
