@@ -1,7 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
-import { inspectUpload } from "@/lib/file-security";
+import { inspectUpload, MAX_UPLOAD_BYTES } from "@/lib/file-security";
 import { isLeieReference } from "@/lib/reference-upload";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { activeUpload, practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
@@ -84,25 +84,177 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** First worksheet of an Excel file as rows of strings (dates as YYYY-MM-DD). */
-export function readSpreadsheet(bytes: Uint8Array): string[][] {
+/** Plain-language reasons for each Excel rejection code (no cell values or PHI). */
+export const EXCEL_ERROR_TEXT: Record<string, string> = {
+  EXCEL_SIZE_REJECTED:
+    "This Excel file is empty or larger than 50 MB. Split the report or use Save as CSV and upload again.",
+  EXCEL_MACRO_REJECTED:
+    "This Excel file contains macros (.xlsm or VBA), which are not allowed. Use Save as CSV (or save as a macro-free .xlsx) and upload again.",
+  EXCEL_EXTERNAL_LINK_REJECTED:
+    "This Excel file contains external links, which are not allowed. Remove external links or use Save as CSV and upload again.",
+  EXCEL_DDE_REJECTED:
+    "This Excel file contains DDE or external command formulas, which are not allowed. Use Save as CSV and upload again.",
+  EXCEL_OLE_REJECTED:
+    "This Excel file contains embedded OLE objects or ActiveX controls, which are not allowed. Use Save as CSV and upload again.",
+  EXCEL_ENCRYPTED:
+    "This Excel file is password-protected or encrypted. Remove the password or use Save as CSV and upload again.",
+  EXCEL_XML_UNSAFE:
+    "This Excel file contains disallowed XML declarations (DOCTYPE/ENTITY). Re-export it or use Save as CSV and upload again.",
+  EXCEL_LEGACY_FORMAT:
+    "This file uses the older binary .xls format, which cannot be safely inspected. Save it as .xlsx or use Save as CSV and upload again.",
+  EXCEL_CONTENT_REJECTED:
+    "This file is not a valid .xlsx workbook or is damaged. Re-export it or use Save as CSV and upload again.",
+  ZIP_ENCRYPTED:
+    "This Excel file is password-protected or encrypted. Remove the password or use Save as CSV and upload again.",
+  ZIP_SIZE_REJECTED:
+    "This Excel file is empty or larger than 50 MB. Split the report or use Save as CSV and upload again.",
+  ZIP_TOO_MANY_MEMBERS:
+    "This Excel workbook has too many internal parts (over 100). Use Save as CSV and upload again.",
+  ZIP_EXPANDED_SIZE_REJECTED:
+    "This Excel workbook unpacks to more than 500 MB. Split the report or use Save as CSV and upload again.",
+  ZIP_RATIO_REJECTED:
+    "This Excel workbook has an unsafe compression ratio (over 100:1). Re-save the file or use Save as CSV and upload again.",
+  ZIP_PATH_REJECTED:
+    "This Excel workbook contains an unsafe internal file path. Re-export it or use Save as CSV and upload again.",
+};
+
+export function excelErrorMessage(err: unknown): string {
+  const code = err instanceof Error ? err.message : "";
+  return EXCEL_ERROR_TEXT[code] ?? EXCEL_ERROR_TEXT["EXCEL_CONTENT_REJECTED"]!;
+}
+
+const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+const isOle2 = (b: Uint8Array) =>
+  b.length >= 8 &&
+  b[0] === 0xd0 &&
+  b[1] === 0xcf &&
+  b[2] === 0x11 &&
+  b[3] === 0xe0 &&
+  b[4] === 0xa1 &&
+  b[5] === 0xb1 &&
+  b[6] === 0x1a &&
+  b[7] === 0xe1;
+const isXlsx = (name: string, b: Uint8Array) =>
+  /\.xls[xm]?$/i.test(name) || (isZip(b) && /\.xls/i.test(name));
+
+function hasBinaryMarker(bytes: Uint8Array, marker: string): boolean {
+  const ascii = new TextDecoder("latin1").decode(bytes);
+  if (ascii.includes(marker)) return true;
+  const utf16 = marker.split("").join("\x00");
+  return ascii.includes(utf16);
+}
+
+function decodeXmlEntities(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'");
+}
+
+function assertSafeFormulaBody(rawBody: string) {
+  const body = decodeXmlEntities(rawBody).trim();
+  if (!body) return;
+  if (
+    /\|[^!]{1,200}!/.test(body) ||
+    /\b(?:EXEC|CALL|REGISTER\.ID|CMD|POWERSHELL|MSHTA)\s*\(/i.test(body)
+  )
+    throw new Error("EXCEL_DDE_REJECTED");
+  if (
+    /\b(?:WEBSERVICE|RTD|SQL\.REQUEST|IMPORTXML|IMPORTDATA|IMPORTRANGE|IMPORTHTML|FILTERXML)\s*\(/i.test(
+      body,
+    ) ||
+    /\[[^\]]+\.(?:xlsx?|xlsm|xlsb|csv|ods)\]/i.test(body) ||
+    /\[\d+\][^!\s]+!/.test(body) ||
+    /(?:https?|ftp|file):\/\/|\\\\[^\\\s]+\\/i.test(body)
+  )
+    throw new Error("EXCEL_EXTERNAL_LINK_REJECTED");
+}
+
+/** First worksheet of an Excel file as rows of strings (cached formula values only; never evaluates). */
+export function readSpreadsheet(bytes: Uint8Array, filename = ""): string[][] {
+  if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) throw new Error("EXCEL_SIZE_REJECTED");
+  if (/\.xlsm$/i.test(filename)) throw new Error("EXCEL_MACRO_REJECTED");
+  if (isOle2(bytes)) {
+    if (hasBinaryMarker(bytes, "EncryptionInfo") || hasBinaryMarker(bytes, "EncryptedPackage"))
+      throw new Error("EXCEL_ENCRYPTED");
+    if (hasBinaryMarker(bytes, "_VBA_PROJECT_CUR") || hasBinaryMarker(bytes, "VBA_PROJECT"))
+      throw new Error("EXCEL_MACRO_REJECTED");
+    throw new Error("EXCEL_LEGACY_FORMAT");
+  }
   if (isZip(bytes)) {
     // Office relationship files include _rels/.rels, which ordinary upload ZIPs hide.
     const members = readUploadArchive(bytes, true);
-    const names = members.map((m) => m.name);
-    if (!names.includes("[Content_Types].xml") || !names.includes("xl/workbook.xml") ||
-        !names.some((n) => /^xl\/worksheets\/sheet[^/]*\.xml$/.test(n)))
+    const lowerNames = members.map((m) => m.name.toLowerCase());
+    if (
+      lowerNames.some(
+        (n) =>
+          n === "encryptioninfo" ||
+          n === "encryptedpackage" ||
+          n.endsWith("/encryptioninfo") ||
+          n.endsWith("/encryptedpackage"),
+      )
+    )
+      throw new Error("EXCEL_ENCRYPTED");
+    if (
+      !lowerNames.includes("[content_types].xml") ||
+      !lowerNames.includes("xl/workbook.xml") ||
+      !lowerNames.some((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n))
+    )
       throw new Error("EXCEL_CONTENT_REJECTED");
     for (const member of members) {
-      if (member.status || !member.read ||
-          /vba|macrosheet|externalLinks|embeddings|activeX|\.(?:bin|exe|dll|js|vbs|ole)$/i.test(member.name))
-        throw new Error("EXCEL_ACTIVE_REJECTED");
+      if (member.status || !member.read) throw new Error("EXCEL_CONTENT_REJECTED");
+      if (/(?:^|\/)(?:vba|macrosheet|dialogsheet)|vbaProject|vbaData/i.test(member.name))
+        throw new Error("EXCEL_MACRO_REJECTED");
+      if (/(?:^|\/)externalLinks(?:\/|$)/i.test(member.name))
+        throw new Error("EXCEL_EXTERNAL_LINK_REJECTED");
+      if (
+        /(?:^|\/)(?:embeddings|activeX)(?:\/|$)|\.(?:bin|exe|dll|js|vbs|ole|ocx|scr|bat|ps1)$/i.test(
+          member.name,
+        )
+      )
+        throw new Error("EXCEL_OLE_REJECTED");
       const content = decode(member.read());
-      if (/TargetMode\s*=\s*["'](?!Internal["'])|<!DOCTYPE|<!ENTITY|<Override\b[^>]*ContentType\s*=\s*["'][^"']*macroEnabled|<\s*(?:\w+:)?f(?:\s|\/?>)/i.test(content))
-        throw new Error("EXCEL_ACTIVE_REJECTED");
+      if (/<!DOCTYPE|<!ENTITY/i.test(content)) throw new Error("EXCEL_XML_UNSAFE");
+      if (
+        /<Override\b[^>]*ContentType\s*=\s*["'][^"']*macroEnabled/i.test(content) ||
+        /<\s*(?:\w+:)?(?:macrosheet|dialogsheet)\b/i.test(content)
+      )
+        throw new Error("EXCEL_MACRO_REJECTED");
+      if (/<\s*(?:\w+:)?(?:ddeLink|ddeItems|ddeService)\b/i.test(content))
+        throw new Error("EXCEL_DDE_REJECTED");
+      if (/<\s*(?:\w+:)?(?:oleObjects|oleObject|oleLink|controlPr|activeX)\b/i.test(content))
+        throw new Error("EXCEL_OLE_REJECTED");
+      if (
+        /TargetMode\s*=\s*["'](?!Internal["'])/i.test(content) ||
+        /<\s*(?:\w+:)?(?:externalReferences|externalReference|externalBook|externalLink)\b/i.test(
+          content,
+        )
+      )
+        throw new Error("EXCEL_EXTERNAL_LINK_REJECTED");
+      for (const m of content.matchAll(
+        /<\s*(?:\w+:)?(?:f|definedName)\b[^>]*>([\s\S]*?)<\/\s*(?:\w+:)?(?:f|definedName)\s*>/gi,
+      )) {
+        assertSafeFormulaBody(m[1] ?? "");
+      }
     }
-  } else inspectUpload(bytes);
-  const wb = XLSX.read(bytes, { type: "array", cellDates: true });
+  } else {
+    try {
+      inspectUpload(bytes);
+    } catch (e) {
+      if ((e as Error).message === "FILE_SIZE_REJECTED") throw new Error("EXCEL_SIZE_REJECTED");
+      throw new Error("EXCEL_CONTENT_REJECTED");
+    }
+  }
+  let wb: XLSX.WorkBook;
+  try {
+    wb = XLSX.read(bytes, { type: "array", cellDates: true, cellFormula: false });
+  } catch {
+    throw new Error("EXCEL_CONTENT_REJECTED");
+  }
   const first = wb.SheetNames[0];
   const ws = first ? wb.Sheets[first] : undefined;
   if (!ws) throw new Error("EXCEL_CONTENT_REJECTED");
@@ -115,10 +267,6 @@ export function readSpreadsheet(bytes: Uint8Array): string[][] {
     }) as unknown[][]
   ).map((r) => r.map((c) => String(c ?? "")));
 }
-
-const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
-const isXlsx = (name: string, b: Uint8Array) =>
-  /\.xlsx?$/i.test(name) || (isZip(b) && /\.xls/i.test(name));
 const decode = (b: Uint8Array) => new TextDecoder().decode(b).replace(/^\uFEFF/, "");
 
 // ---------------------------------------------------------------------
@@ -1982,7 +2130,7 @@ export async function processFile(
         const payload = member.read();
         if (/\.zip$/i.test(member.name)) readUploadArchive(payload);
       }
-    } else if (isXlsx(name, bytes)) spreadsheetRows = readSpreadsheet(bytes);
+    } else if (isXlsx(name, bytes)) spreadsheetRows = readSpreadsheet(bytes, name);
     else inspectUpload(bytes);
   } catch (e) {
     const zipText = isZip(bytes) && !isXlsx(name, bytes)
@@ -1993,7 +2141,7 @@ export async function processFile(
       validation_status: "rejected",
       error: {
         message: zipText ?? (isXlsx(name, bytes)
-          ? "This Excel file could not be safely opened. Use a valid workbook without macros, formulas or external links."
+          ? excelErrorMessage(e)
           : "File content was rejected. Upload an 837P, 835 or CSV export."),
       },
     });
@@ -2041,19 +2189,24 @@ export async function processFile(
       const base = member.name.split("/").pop() || member.name;
       if (member.status?.startsWith("ignored:")) continue; // folders' hidden/system files are not reported
       let data: Uint8Array | null = null;
+      let rejectReason: string | null = null;
       if (member.read && !member.status)
         try {
           data = member.read();
-          if (isXlsx(base, data)) readSpreadsheet(data);
+          if (isXlsx(base, data)) readSpreadsheet(data, base);
           else {
             if (isZip(data)) throw new Error("nested");
             inspectUpload(data);
           }
-        } catch {
+        } catch (e) {
+          if (data && isXlsx(base, data)) rejectReason = `Skipped: ${excelErrorMessage(e)}`;
           data = null;
         }
       if (!data) {
-        summary.push({ name: base, status: member.status ?? "Skipped: not a supported report" });
+        summary.push({
+          name: base,
+          status: member.status ?? rejectReason ?? "Skipped: not a supported report",
+        });
         continue;
       }
       const hash = await uploadContentHash(data.slice().buffer);
@@ -2081,7 +2234,9 @@ export async function processFile(
         storage_path: path,
         original_name: base,
         detected_type: x12Type(decode(data.slice(0, 4096))) ??
-          detectSpreadsheetType(isXlsx(base, data) ? readSpreadsheet(data) : parseCsv(decode(data))),
+          detectSpreadsheetType(
+            isXlsx(base, data) ? readSpreadsheet(data, base) : parseCsv(decode(data)),
+          ),
         status: "uploaded",
         parent_file_id: fileId,
         size_bytes: data.length,
@@ -2217,10 +2372,31 @@ export async function processFile(
       return { status: "failed" };
     }
 
-    // Resolve report type before reusing a mapping; ambiguous exports still need confirmation.
-    const sigRow = rows.find((r) => r.filter((c) => String(c).trim()).length >= 3) ?? [];
-    const signature = headerSignature(sigRow);
+    // Resolve report type before reusing a mapping; skip title/filter rows above the real header.
     if (!type) type = detectSpreadsheetType(rows);
+    const detectedHeader = type ? mapColumns(rows, type) : null;
+    const sigRow = (() => {
+      if (detectedHeader && detectedHeader.headerIndex >= 0) return detectedHeader.headers;
+      const top = rows.slice(0, 30);
+      let bestRec: string[] | null = null;
+      let bestRecCount = 1;
+      let bestWide: string[] | null = null;
+      let bestWideCount = 2;
+      for (const r of top) {
+        const rec = recognizedHeaders(r).length;
+        if (rec > bestRecCount) {
+          bestRecCount = rec;
+          bestRec = r;
+        }
+        const nonEmpty = r.filter((c) => String(c).trim()).length;
+        if (nonEmpty > bestWideCount) {
+          bestWideCount = nonEmpty;
+          bestWide = r;
+        }
+      }
+      return bestRec ?? bestWide ?? [];
+    })();
+    const signature = headerSignature(sigRow);
     if (!type) {
       await setStatus("needs_mapping", {
         error: {

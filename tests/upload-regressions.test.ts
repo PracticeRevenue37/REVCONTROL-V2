@@ -3,7 +3,7 @@ import { zipSync, strToU8 } from "fflate";
 import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  chargeRowsToClaims, detectSpreadsheetType, mapColumns, paymentRowsToRecords,
+  chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage, mapColumns, paymentRowsToRecords,
   parse837P, processFile, readSpreadsheet, recognizedHeaders,
 } from "@/backend/fns/parse-file.server";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
@@ -288,19 +288,125 @@ describe("reported upload regressions", () => {
     expect(fake.calls).toContain("upload_refresh_archive");
     expect(fake.calls).not.toContain("upload_wake_worker");
   });
-  it("rejects renamed ZIPs, damaged Excel, formulas, macros and external links", () => {
+  it("rejects renamed ZIPs, damaged Excel, macros, external links, DDE, OLE and encryption with exact reasons", () => {
     expect(() => readSpreadsheet(zipSync({ "a.csv": strToU8("a,b\n1,2") }))).toThrow("EXCEL_CONTENT_REJECTED");
     const base = {
       "[Content_Types].xml": strToU8("<Types/>"), "xl/workbook.xml": strToU8("<workbook/>"),
       "xl/worksheets/sheet1.xml": strToU8("<worksheet/>"),
     };
-    for (const extra of [
-      { "xl/vbaProject.bin": strToU8("macro") },
-      { "xl/worksheets/sheet1.xml": strToU8("<worksheet><f>WEBSERVICE()</f></worksheet>") },
-      { "_rels/.rels": strToU8('<Relationship TargetMode="External"/>') },
-      { "_rels/.rels": strToU8('<Relationship TargetMode="&#69;xternal"/>') },
-    ]) expect(() => readSpreadsheet(zipSync({ ...base, ...extra }))).toThrow("EXCEL_ACTIVE_REJECTED");
+    const cases: [Record<string, Uint8Array>, string, string, RegExp][] = [
+      [{ "xl/vbaProject.bin": strToU8("macro") }, "test.xlsx", "EXCEL_MACRO_REJECTED", /macro/i],
+      [{}, "test.xlsm", "EXCEL_MACRO_REJECTED", /macro/i],
+      [{ "[Content_Types].xml": strToU8('<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.ms-excel.sheet.macroEnabled.main+xml"/></Types>') }, "test.xlsx", "EXCEL_MACRO_REJECTED", /macro/i],
+      [{ "xl/externalLinks/externalLink1.xml": strToU8("<externalLink/>") }, "test.xlsx", "EXCEL_EXTERNAL_LINK_REJECTED", /external link/i],
+      [{ "_rels/.rels": strToU8('<Relationship TargetMode="External"/>') }, "test.xlsx", "EXCEL_EXTERNAL_LINK_REJECTED", /external link/i],
+      [{ "_rels/.rels": strToU8('<Relationship TargetMode="&#69;xternal"/>') }, "test.xlsx", "EXCEL_EXTERNAL_LINK_REJECTED", /external link/i],
+      [{ "xl/worksheets/sheet1.xml": strToU8("<worksheet><sheetData><row r='1'><c r='A1'><f>WEBSERVICE(\"https://example.com\")</f></c></row></sheetData></worksheet>") }, "test.xlsx", "EXCEL_EXTERNAL_LINK_REJECTED", /external link/i],
+      [{ "xl/worksheets/sheet1.xml": strToU8("<worksheet><sheetData><row r='1'><c r='A1'><f>[1]Sheet1!A1</f></c></row></sheetData></worksheet>") }, "test.xlsx", "EXCEL_EXTERNAL_LINK_REJECTED", /external link/i],
+      [{ "xl/worksheets/sheet1.xml": strToU8("<worksheet><ddeLink/></worksheet>") }, "test.xlsx", "EXCEL_DDE_REJECTED", /DDE/i],
+      [{ "xl/worksheets/sheet1.xml": strToU8("<worksheet><sheetData><row r='1'><c r='A1'><f>cmd|'/C calc'!A0</f></c></row></sheetData></worksheet>") }, "test.xlsx", "EXCEL_DDE_REJECTED", /DDE/i],
+      [{ "xl/embeddings/oleObject1.bin": strToU8("ole") }, "test.xlsx", "EXCEL_OLE_REJECTED", /OLE|ActiveX/i],
+      [{ "xl/worksheets/sheet1.xml": strToU8("<worksheet><oleObjects><oleObject/></oleObjects></worksheet>") }, "test.xlsx", "EXCEL_OLE_REJECTED", /OLE|ActiveX/i],
+      [{ "xl/workbook.xml": strToU8("<!DOCTYPE foo><workbook/>") }, "test.xlsx", "EXCEL_XML_UNSAFE", /XML/i],
+    ];
+    for (const [extra, fname, code, pattern] of cases) {
+      let thrown: unknown;
+      try { readSpreadsheet(zipSync({ ...base, ...extra }), fname); } catch (e) { thrown = e; }
+      expect((thrown as Error)?.message).toBe(code);
+      const msg = excelErrorMessage(thrown);
+      expect(msg).toMatch(pattern);
+      expect(msg).toContain("Save as CSV");
+    }
+    // Encrypted OLE2 .xlsx container (D0 CF 11 E0 ... + UTF-16LE EncryptionInfo)
+    const encHeader = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+    const encBody = strToU8("E\x00n\x00c\x00r\x00y\x00p\x00t\x00i\x00o\x00n\x00I\x00n\x00f\x00o\x00");
+    const encrypted = new Uint8Array(encHeader.length + encBody.length);
+    encrypted.set(encHeader, 0);
+    encrypted.set(encBody, encHeader.length);
+    expect(() => readSpreadsheet(encrypted, "protected.xlsx")).toThrow("EXCEL_ENCRYPTED");
+    expect(excelErrorMessage(new Error("EXCEL_ENCRYPTED"))).toMatch(/encrypted.*Save as CSV/i);
+    // Legacy binary .xls (OLE2 without encryption or VBA)
+    expect(() => readSpreadsheet(encHeader, "legacy.xls")).toThrow("EXCEL_LEGACY_FORMAT");
+    expect(excelErrorMessage(new Error("EXCEL_LEGACY_FORMAT"))).toMatch(/\.xls.*Save as CSV/i);
+    // Empty file and corrupt ZIP
+    expect(() => readSpreadsheet(new Uint8Array(), "empty.xlsx")).toThrow("EXCEL_SIZE_REJECTED");
     expect(() => readSpreadsheet(strToU8("PK\x03\x04broken"))).toThrow();
+  });
+  it("accepts case-insensitive Sheet1.xml, cached plain formulas without evaluating, defined names, merged cells, styles and title rows", async () => {
+    const pmWorkbook = zipSync({
+      "[Content_Types].xml": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+        `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+        `<Default Extension="xml" ContentType="application/xml"/>` +
+        `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+        `<Override PartName="/xl/worksheets/Sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+        `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+        `</Types>`,
+      ),
+      "_rels/.rels": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
+        `</Relationships>`,
+      ),
+      "xl/_rels/workbook.xml.rels": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/Sheet1.xml"/>` +
+        `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+        `</Relationships>`,
+      ),
+      "xl/styles.xml": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>`,
+      ),
+      "xl/workbook.xml": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+        `<sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets>` +
+        `<definedNames><definedName name="_xlnm.Print_Area">Report!$A$1:$C$6</definedName></definedNames>` +
+        `</workbook>`,
+      ),
+      "xl/worksheets/Sheet1.xml": strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>` +
+        `<row r="1"><c r="A1" t="inlineStr"><is><t>SAMPLE-TEST PM Export</t></is></c></row>` +
+        `<row r="2"><c r="A2" t="inlineStr"><is><t>Run Date</t></is></c><c r="B2" t="inlineStr"><is><t>2026-11-30</t></is></c><c r="C2" t="inlineStr"><is><t>All Payers</t></is></c></row>` +
+        `<row r="3"><c r="A3" t="inlineStr"><is><t>Payer</t></is></c><c r="B3" t="inlineStr"><is><t>CPT</t></is></c><c r="C3" t="inlineStr"><is><t>Allowed Amount</t></is></c></row>` +
+        `<row r="4"><c r="A4" t="inlineStr"><is><t>SAMPLE-TEST Payer</t></is></c><c r="B4" t="inlineStr"><is><t>99213</t></is></c><c r="C4"><v>85.5</v></c></row>` +
+        `<row r="5"><c r="A5" t="inlineStr"><is><t>Total</t></is></c><c r="B5"><f>1+1</f><v>999</v></c><c r="C5"><f>SUM(C4:C4)</f></c></row>` +
+        `</sheetData><mergeCells count="1"><mergeCell ref="A1:C1"/></mergeCells></worksheet>`,
+      ),
+    });
+    const rows = readSpreadsheet(pmWorkbook, "361.03 - Payments at Claim Level.xlsx");
+    expect(rows[2]).toEqual(["Payer", "CPT", "Allowed Amount"]);
+    // Cached value (999) is read verbatim without evaluating 1+1; uncached formula reads as empty string.
+    expect(rows[4]).toEqual(["Total", "999", ""]);
+    expect(detectSpreadsheetType(rows)).toBe("fee_schedule");
+    // Title/filter rows above an unrecognized table header still pick the real header row for mapping.
+    const titledWb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      titledWb,
+      XLSX.utils.aoa_to_sheet([
+        ["SAMPLE-TEST Custom Report"],
+        ["Run Date", "2026-11-30", "Filter: All"],
+        ["Col One", "Col Two", "Col Three", "Col Four", "Col Five"],
+        ["a", "b", "c", "d", "e"],
+      ]),
+      "Report",
+    );
+    const titledFake = uploadDb("custom-titled.xlsx", new Uint8Array(XLSX.write(titledWb, { type: "array", bookType: "xlsx" })));
+    expect((await processFile(titledFake.db, "parent")).status).toBe("needs_mapping");
+    expect((titledFake.updates.at(-1)?.["error"] as { headers?: string[] } | undefined)?.headers).toEqual([
+      "Col One", "Col Two", "Col Three", "Col Four", "Col Five",
+    ]);
+    // processFile surfaces exact reason + Save as CSV on a rejected macro workbook
+    const macroBytes = zipSync({
+      "[Content_Types].xml": strToU8("<Types/>"),
+      "xl/workbook.xml": strToU8("<workbook/>"),
+      "xl/worksheets/Sheet1.xml": strToU8("<worksheet/>"),
+      "xl/vbaProject.bin": strToU8("macro"),
+    });
+    const fake = uploadDb("macro-report.xlsx", macroBytes);
+    expect((await processFile(fake.db, "parent")).status).toBe("failed");
+    const errMsg = (fake.updates.at(-1)?.["error"] as { message?: string } | undefined)?.message ?? "";
+    expect(errMsg).toMatch(/macro/i);
+    expect(errMsg).toContain("Save as CSV");
   });
   it.each([85, 100])("extracts %i mixed ZIP members without parsing any child inline", async (members) => {
     const isa = "ISA*00*          *00*          *ZZ*SAMPLE-TEST    *ZZ*RECEIVER       *261101*1200*^*00501*000000001*0*T*:~";
