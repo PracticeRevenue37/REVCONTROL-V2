@@ -6777,6 +6777,11 @@ html.dark .workspace-shell .baa-signing .baa-agreement-scroll {
 html.dark .workspace-shell .baa-signing .mt-1 {
   color: var(--baa-muted);
 }
+html.dark .workspace-shell .baa-signing span.ui-error,
+.baa-signing span.ui-error {
+  background: transparent;
+  color: #b91c1c;
+}
 html.dark .workspace-shell .baa-signing :is(.text-slate-500, .text-slate-600, .text-slate-700, .label) {
   color: var(--baa-muted);
 }
@@ -6817,6 +6822,32 @@ html.dark .workspace-shell .baa-signing .ui-secondary {
   border-radius: 8px;
   background: var(--baa-paper);
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--baa-muted) var(--baa-cream);
+}
+.baa-agreement-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.baa-agreement-scroll::-webkit-scrollbar-track {
+  background: var(--baa-cream);
+  border-radius: 999px;
+}
+.baa-agreement-scroll::-webkit-scrollbar-thumb {
+  background: var(--baa-muted);
+  border-radius: 999px;
+  border: 2px solid var(--baa-cream);
+}
+.baa-signing .baa-scroll-status {
+  color: var(--baa-ink);
+}
+.baa-signing .baa-scroll-status.is-read {
+  color: #166534;
+}
+html.dark .workspace-shell .baa-signing .baa-scroll-status {
+  color: var(--baa-ink);
+}
+html.dark .workspace-shell .baa-signing .baa-scroll-status.is-read {
+  color: #166534;
 }
 .baa-signing .baa-document {
   color: var(--baa-ink);
@@ -6872,6 +6903,11 @@ html.dark .workspace-shell .baa-signing .ui-secondary {
   padding: 13px 28px;
   font-size: 16px;
   min-width: 140px;
+}
+:is(html, html.dark) .workspace-shell .baa-signing .baa-agree-button,
+:is(html, html.dark) .workspace-shell .baa-signing .baa-agree-button:not(:disabled):hover {
+  background: var(--baa-ink);
+  color: var(--baa-paper);
 }
 .baa-email-footer {
   background: var(--baa-cream);

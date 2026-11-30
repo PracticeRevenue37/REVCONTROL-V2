@@ -61,6 +61,31 @@ export function baaMissingMessage(input: {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
+/** Element id of the first unfinished BAA requirement so clicking a disabled I Agree jumps straight to it. */
+export function baaFirstMissingTarget(input: {
+  read: boolean;
+  entity: string;
+  address: string;
+  npiTin: string;
+  name: string;
+  title: string;
+  signature: string;
+  agree: boolean;
+}): string | undefined {
+  if (!input.read) return "baa-agreement-scroll";
+  const npiDigits = input.npiTin.replace(/[\s-]/g, "");
+  const fullNameOk = hasFirstAndLastName(input.name);
+  const sigOk = fullNameOk && Boolean(normalizeBaaSignature(input.signature, input.name));
+  if (!input.entity.trim()) return "baa-entity";
+  if (!/^[0-9]{9,10}$/.test(npiDigits)) return "baa-npi-tin";
+  if (!input.address.trim()) return "baa-address";
+  if (!fullNameOk) return "baa-full-name";
+  if (!input.title.trim()) return "baa-title";
+  if (!sigOk) return "baa-signature";
+  if (!input.agree) return "baa-agree-checkbox";
+  return undefined;
+}
+
 /** Format a practice location into a single-line street address for the BAA form. */
 export function formatLocationAddress(loc: {
   address1?: string | null;

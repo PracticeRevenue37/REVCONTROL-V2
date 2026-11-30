@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  baaFirstMissingTarget,
   baaMissingMessage,
   formatLocationAddress,
   hasFirstAndLastName,
@@ -119,5 +120,24 @@ describe("BAA electronic signature", () => {
     expect(formatBaaSigningDate("2026-11-30T14:22:00Z", "America/New_York", now)).toBe(
       "November 30, 2026, 9:22 AM EST",
     );
+  });
+
+  it("targets the first blocking BAA requirement when I Agree is disabled", () => {
+    const base = {
+      read: true,
+      entity: "Summit Dermatology LLC",
+      address: "100 Main St, Austin, TX 78701",
+      npiTin: "1234567890",
+      name: "Abdul Samad",
+      title: "Practice Manager",
+      signature: "Abdul Samad",
+      agree: true,
+    };
+    expect(baaFirstMissingTarget(base)).toBeUndefined();
+    expect(baaFirstMissingTarget({ ...base, read: false, signature: "" })).toBe(
+      "baa-agreement-scroll",
+    );
+    expect(baaFirstMissingTarget({ ...base, signature: "Abdul" })).toBe("baa-signature");
+    expect(baaFirstMissingTarget({ ...base, agree: false })).toBe("baa-agree-checkbox");
   });
 });

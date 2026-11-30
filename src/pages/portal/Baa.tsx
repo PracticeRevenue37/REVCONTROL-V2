@@ -9,6 +9,7 @@ import { BAA_VERSION } from "@/lib/constants";
 import { formatBaaDateTime, formatBaaSigningDate } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import {
+  baaFirstMissingTarget,
   baaMissingMessage,
   formatLocationAddress,
   hasFirstAndLastName,
@@ -208,9 +209,18 @@ export default function Baa({
     if (primaryAddress) setAddress((v) => v || primaryAddress);
   }, [org.data]);
   const [name, setName] = useState(ctx?.full_name ?? "");
+  useEffect(() => {
+    const fullName = ctx?.full_name?.trim();
+    if (fullName) setName((v) => v || fullName);
+  }, [ctx?.full_name]);
   const [title, setTitle] = useState("");
   const [agree, setAgree] = useState(false);
   const [read, setRead] = useState(false);
+  const agreementBoxRef = useRef<HTMLDivElement>(null);
+  const checkScrolledToEnd = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    if (Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight - 24) setRead(true);
+  }, []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [redirectIn, setRedirectIn] = useState<number | null>(null);
@@ -270,6 +280,9 @@ export default function Baa({
   const agreements = signed.data?.agreements ?? [];
   const current = signed.data?.accepted ? currentBaa(agreements) : undefined;
   const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
+  useEffect(() => {
+    if (!current) checkScrolledToEnd(agreementBoxRef.current);
+  }, [current, checkScrolledToEnd]);
   const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
   const signedDetails = useAsync(async () => {
     if (!current?.id || !canDownload) return null;
@@ -278,17 +291,9 @@ export default function Baa({
       agreement_id: current.id,
     }).catch(() => null);
   }, [current?.id, canDownload]);
-  const npiDigits = npiTin.replace(/[\s-]/g, "");
   const fullNameOk = hasFirstAndLastName(name);
   const normalizedSignature = fullNameOk ? normalizeBaaSignature(signature, name) : null;
-  const signatureMissing =
-    read &&
-    Boolean(entity.trim() && address.trim()) &&
-    /^[0-9]{9,10}$/.test(npiDigits) &&
-    fullNameOk &&
-    Boolean(title.trim()) &&
-    !normalizedSignature;
-  const missing = baaMissingMessage({
+  const formState = {
     read,
     entity,
     address,
@@ -297,7 +302,15 @@ export default function Baa({
     title,
     signature,
     agree,
-  });
+  };
+  const missing = baaMissingMessage(formState);
+  const missingTarget = baaFirstMissingTarget(formState);
+  const signatureError =
+    signature.trim() && !normalizedSignature
+      ? fullNameOk
+        ? `Must match your full name: ${name.trim()}`
+        : "Enter your first and last name above first."
+      : null;
   const displayZone = org.data?.timezone || "UTC";
   const currentSignedValues: BaaSignedValues | null = current
     ? {
@@ -404,33 +417,40 @@ export default function Baa({
                 )}
                 <Card className="baa-email-card">
                 <div
+                  id="baa-agreement-scroll"
+                  ref={agreementBoxRef}
                   data-tour="baa-text"
                   className="baa-agreement-scroll overflow-y-auto"
                   role="region"
                   aria-label="Business associate agreement"
                   tabIndex={0}
-                  onScroll={(e) => {
-                    const el = e.currentTarget;
-                    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);
-                  }}
+                  onScroll={(e) => checkScrolledToEnd(e.currentTarget)}
                 >
                   <BaaDocument timeZone={displayZone} />
                 </div>
-                {!read && (
-                  <p className="mt-2 text-xs text-slate-500">
-                    Scroll to the end of the agreement to sign.
-                  </p>
-                )}
+                <p
+                  className={`baa-scroll-status mt-2 text-sm font-medium ${read ? "is-read" : ""}`}
+                  role="status"
+                >
+                  {read
+                    ? "Reached the end of the agreement."
+                    : "Scroll inside the agreement box above to the bottom to unlock I Agree."}
+                </p>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Practice legal name"
                     hint="Use your registered legal entity name (e.g., LLC, PC, or Inc.), not a display or DBA name."
                     required
                   >
-                    <Input value={entity} onChange={(e) => setEntity(e.target.value)} />
+                    <Input
+                      id="baa-entity"
+                      value={entity}
+                      onChange={(e) => setEntity(e.target.value)}
+                    />
                   </Field>
                   <Field label="NPI or Tax ID" required>
                     <Input
+                      id="baa-npi-tin"
                       value={npiTin}
                       inputMode="numeric"
                       placeholder="10-digit NPI or 9-digit Tax ID"
@@ -439,7 +459,11 @@ export default function Baa({
                   </Field>
                   <div className="sm:col-span-2">
                     <Field label="Practice address" required>
-                      <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+                      <Input
+                        id="baa-address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                      />
                     </Field>
                   </div>
                   <Field
@@ -448,10 +472,15 @@ export default function Baa({
                     error={name.trim() && !fullNameOk ? "Enter your first and last name." : null}
                     required
                   >
-                    <Input value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input
+                      id="baa-full-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </Field>
                   <Field label="Title" required>
                     <Input
+                      id="baa-title"
                       value={title}
                       placeholder="Practice manager, owner physician..."
                       onChange={(e) => setTitle(e.target.value)}
@@ -463,11 +492,13 @@ export default function Baa({
                   <Field
                     label={`Signature (type ${name.trim() || "your full name"})`}
                     hint="Recorded as an electronic /s/ signature."
+                    error={signatureError}
                     required
                   >
                     <Input
                       id="baa-signature"
                       value={signature}
+                      aria-invalid={Boolean(signatureError) || undefined}
                       placeholder={
                         name.trim() ? `Type ${name.trim()} here` : "Type your full name here"
                       }
@@ -516,6 +547,7 @@ export default function Baa({
                 </div>
                 <div className="mt-4" data-tour="baa-agree">
                   <Checkbox
+                    id="baa-agree-checkbox"
                     checked={agree}
                     onChange={(e) => setAgree(e.target.checked)}
                     label="I have read and agree to this Business Associate Agreement and I am authorized to sign for this practice"
@@ -531,7 +563,7 @@ export default function Baa({
                   loading={busy}
                   disabled={!!missing}
                   hint={missing ?? undefined}
-                  hintFor={signatureMissing ? "baa-signature" : undefined}
+                  hintFor={missingTarget}
                   onClick={sign}
                 >
                   I Agree
