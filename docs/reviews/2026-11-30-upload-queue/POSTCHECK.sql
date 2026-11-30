@@ -52,7 +52,7 @@ BEGIN
     RAISE EXCEPTION 'UPLOAD_WAITING_STATE_INVALID';
   END IF;
   SELECT pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure) INTO definition;
-  IF position('AND p.status=''parsed''' IN definition)=0 OR position('f.deleted_at IS NULL' IN definition)=0 THEN
+  IF position('AND p.status=''parsed''' IN definition)=0 THEN
     RAISE EXCEPTION 'UPLOAD_QUEUE_PARENT_GATE_MISSING';
   END IF;
   IF position('coalesce(processing_started_at' IN definition)>0 THEN
@@ -87,5 +87,5 @@ SELECT count(*) FILTER (WHERE status='uploaded' AND error IS NULL) AS waiting_fi
   count(*) FILTER (WHERE status IN ('parsing','quarantined')) AS active_files,
   count(*) FILTER (WHERE status='uploaded' AND processing_started_at IS NOT NULL) AS waiting_with_processing_clock,
   count(*) FILTER (WHERE parent_file_id IS NOT NULL AND status='failed') AS failed_zip_members
-FROM public.files WHERE deleted_at IS NULL;
+FROM public.files;
 COMMIT;

@@ -57,9 +57,11 @@ describe("processing deadline starts at processing, never upload or queue waitin
       expect(proposedFunction(name)).not.toContain("coalesce(processing_started_at");
     }
   });
-  it("guards direct slot claims to waiting, clean, undeleted files while stamping their actual start", () => {
+  it("guards direct slot claims to waiting, clean files while stamping their actual start", () => {
     const claim = proposedFunction("claim_upload_slot");
-    expect(claim).toContain("WHERE id=p_file AND org_id=p_org AND status='uploaded' AND error IS NULL AND deleted_at IS NULL;");
+    expect(claim).toContain("WHERE id=p_file AND org_id=p_org AND status='uploaded' AND error IS NULL;");
     expect(claim).toContain("processing_started_at=now()");
+    expect(apply).not.toContain("deleted_at");
+    expect(postcheck).not.toContain("deleted_at");
   });
 });
