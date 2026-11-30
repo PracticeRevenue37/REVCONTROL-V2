@@ -151,11 +151,20 @@ export function x12Type(text: string): "835" | "837P" | null {
 
 const x12Date = (v?: string) =>
   v && /^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : null;
-const num = (v?: string) =>
-  v === undefined || v === "" ? null : Math.round(parseFloat(v) * 100) / 100;
+const round2 = (n: number) => {
+  const r = Math.round(n * 100) / 100;
+  return Object.is(r, -0) ? 0 : r;
+};
+const num = (v?: string) => {
+  if (v === undefined || v === "") return null;
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? round2(n) : null;
+};
 
 export type PaymentRecord = {
   remitted_modifiers?: string[];
+  clp_index?: number;
+  cas_adjustments?: { group: string; carc: string; amount: number }[];
   row: number;
   claim_number: string;
   line_no: number | null;
@@ -182,6 +191,7 @@ export function parse835(text: string): PaymentRecord[] {
     checkDate: string | null = null,
     checkNo: string | null = null;
   let clp: X12Segment | null = null,
+    clpIdx = 0,
     lineIdx = 0,
     cur: PaymentRecord | null = null,
     claimPr = 0;
@@ -203,6 +213,7 @@ export function parse835(text: string): PaymentRecord[] {
       case "CLP":
         flush();
         clp = s;
+        clpIdx++;
         lineIdx = 0;
         claimPr = num(s[5]) ?? 0;
         break;
@@ -213,6 +224,7 @@ export function parse835(text: string): PaymentRecord[] {
         const proc = (s[1] ?? "").split(component);
         cur = {
           row: i + 1,
+          clp_index: clpIdx,
           claim_number: clp[1],
           line_no: lineIdx,
           cpt: (proc[1] ?? "").toUpperCase() || null,
@@ -221,6 +233,7 @@ export function parse835(text: string): PaymentRecord[] {
             .slice(2, 6)
             .filter(Boolean)
             .map((m) => m.toUpperCase()),
+          cas_adjustments: [],
           billed: num(s[2]),
           allowed: null,
           paid: num(s[3]),
@@ -242,9 +255,10 @@ export function parse835(text: string): PaymentRecord[] {
           const code = s[k],
             amt = num(s[k + 1]) ?? 0;
           if (!code) continue;
+          cur.cas_adjustments?.push({ group: group ?? "", carc: code, amount: amt });
           if (group === "PR") {
             cur.pr_carcs.push(code);
-            cur.patient_resp = Math.round(((cur.patient_resp ?? 0) + amt) * 100) / 100;
+            cur.patient_resp = round2((cur.patient_resp ?? 0) + amt);
           } else {
             cur.carcs.push(code);
             cur.group = cur.group ?? group;
@@ -253,7 +267,15 @@ export function parse835(text: string): PaymentRecord[] {
         break;
       }
       case "REF":
-        if (cur && s[1] === "6R" && /^\d+$/.test(s[2] ?? "")) cur.line_no = parseInt(s[2], 10);
+        if (cur && s[1] === "6R" && s[2]) {
+          const ref = s[2].trim();
+          if (/^\d+$/.test(ref)) cur.line_no = parseInt(ref, 10);
+          else {
+            const suffix = ref.slice(cur.claim_number.length);
+            const m = ref.startsWith(cur.claim_number) ? /^[-_:](\d+)$/.exec(suffix) : null;
+            if (m?.[1]) cur.line_no = parseInt(m[1], 10);
+          }
+        }
         break;
       case "AMT":
         if (cur && s[1] === "B6") cur.allowed = num(s[2]);
@@ -271,7 +293,7 @@ export function parse835(text: string): PaymentRecord[] {
   // allowed not sent: paid + patient responsibility (PR) is the allowed amount
   for (const r of out)
     if (r.allowed === null && r.paid !== null)
-      r.allowed = Math.round((r.paid + (r.patient_resp ?? 0)) * 100) / 100;
+      r.allowed = round2(r.paid + (r.patient_resp ?? 0));
   void claimPr;
   return out;
 }
@@ -899,7 +921,9 @@ export function isDenied(
   carcs: string[],
   status: string | null | undefined,
 ): boolean {
-  if ((status ?? "").trim() === "4") return true;
+  const code = (status ?? "").trim();
+  if (code === "22") return false;
+  if (code === "4") return true;
   return (paid ?? 0) === 0 && carcs.some((c) => !NON_DENIAL_CARC.has(c));
 }
 export const denialCategory = (carcs: string[]) =>
@@ -1279,6 +1303,40 @@ async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineInd
   return { byLine, byCpt };
 }
 
+type ExistingRemit = {
+  claim_line_id: string;
+  source_file_id: string | null;
+  claim_status_code: string | null;
+  billed: number | null;
+  allowed: number | null;
+  paid: number | null;
+  patient_resp: number | null;
+  check_date: string | null;
+  check_number: string | null;
+};
+const toNum = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? round2(n) : null;
+};
+const isReversalRecord = (r: PaymentRecord) =>
+  (r.status ?? "").trim() === "22" || (r.paid !== null && r.paid < 0);
+const sumPaymentField = (
+  list: PaymentRecord[],
+  field: "paid" | "allowed" | "patient_resp",
+): number | null => {
+  let seen = false,
+    total = 0;
+  for (const item of list) {
+    const v = item[field];
+    if (v !== null) {
+      seen = true;
+      total += v;
+    }
+  }
+  return seen ? round2(total) : null;
+};
+
 /** Remits + denials from payment detail or 835; returns "waiting" when charges are not loaded yet. */
 export async function applyPayments(
   db: SupabaseClient,
@@ -1293,26 +1351,46 @@ export async function applyPayments(
   const sources = await loadUploadSources(db, orgId);
   const incoming = sources.get(fileId);
   if (!incoming) throw new Error("SOURCE_NOT_FOUND");
-  const existingRemits = new Map<string, string>();
+  const existingRemits = new Map<string, ExistingRemit>();
   for (let from = 0; ; from += 1000) {
     const rows = must(
       await db
         .from("remits")
-        .select("claim_line_id,source_file_id")
+        .select(
+          "claim_line_id,source_file_id,claim_status_code,billed,allowed,paid,patient_resp,check_date,check_number",
+        )
         .eq("org_id", orgId)
         .order("id")
         .range(from, from + 999),
       "load payment sources",
-    ) as { claim_line_id: string; source_file_id: string }[];
-    for (const row of rows) existingRemits.set(row.claim_line_id, row.source_file_id);
+    ) as Record<string, unknown>[];
+    for (const row of rows) {
+      const id = String(row["claim_line_id"] ?? "");
+      if (!id) continue;
+      existingRemits.set(id, {
+        claim_line_id: id,
+        source_file_id: row["source_file_id"] ? String(row["source_file_id"]) : null,
+        claim_status_code: row["claim_status_code"] ? String(row["claim_status_code"]) : null,
+        billed: toNum(row["billed"]),
+        allowed: toNum(row["allowed"]),
+        paid: toNum(row["paid"]),
+        patient_resp: toNum(row["patient_resp"]),
+        check_date: row["check_date"] ? String(row["check_date"]) : null,
+        check_number: row["check_number"] ? String(row["check_number"]) : null,
+      });
+    }
     if (rows.length < 1000) break;
   }
   const payerId = await payerResolver(db, orgId);
-  const used = new Set<string>();
-  const remitsBy = new Map<string, Record<string, unknown>>(),
-    denialsBy = new Map<string, Record<string, unknown>>();
-  const lineUpdates: Record<string, unknown>[] = [];
+  const usedByClp = new Map<number, Set<string>>();
+  const grouped = new Map<string, { line: LineRef; records: PaymentRecord[] }>();
   for (const r of recs) {
+    const clpKey = r.clp_index ?? 0;
+    let used = usedByClp.get(clpKey);
+    if (!used) {
+      used = new Set<string>();
+      usedByClp.set(clpKey, used);
+    }
     let line = r.line_no !== null ? idx.byLine.get(`${r.claim_number}|${r.line_no}`) : undefined;
     if (line && r.cpt && line.cpt !== r.cpt) line = undefined;
     if (!line && r.cpt)
@@ -1322,68 +1400,187 @@ export async function applyPayments(
       continue;
     }
     used.add(line.id);
-    const previous = sources.get(existingRemits.get(line.id) ?? "");
+    const entry = grouped.get(line.id);
+    if (entry) entry.records.push(r);
+    else grouped.set(line.id, { line, records: [r] });
+  }
+  const remitsBy = new Map<string, Record<string, unknown>>(),
+    denialsBy = new Map<string, Record<string, unknown>>(),
+    lineUpdatesBy = new Map<string, Record<string, unknown>>();
+  for (const { line, records } of grouped.values()) {
+    const firstRec = records[0],
+      lastRec = records[records.length - 1];
+    if (!firstRec || !lastRec) continue;
+    const existing = existingRemits.get(line.id);
+    const previous = sources.get(existing?.source_file_id ?? "");
     const chosen = chooseUploadSource(incoming, previous);
-    if (previous && previous.id !== fileId)
+    const sameTierExisting = Boolean(
+      existing &&
+        existing.source_file_id &&
+        existing.source_file_id !== fileId &&
+        previous &&
+        (previous.detected_type === "835") === (incoming.detected_type === "835"),
+    );
+    const hasReversal = records.some(isReversalRecord);
+    const nonReversals = records.filter((r) => !isReversalRecord(r));
+    const incomingDate =
+      records
+        .map((r) => r.check_date)
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .at(-1) ?? null;
+    if (
+      previous &&
+      previous.id !== fileId &&
+      !hasReversal &&
+      (!sameTierExisting || !incomingDate || !existing?.check_date || incomingDate === existing.check_date)
+    ) {
       overlap.set(previous.original_name, chosen.original_name);
+    }
     if (chosen.id !== fileId) continue;
-    const billed = r.billed ?? line.charge;
-    const pId = r.payer ? await payerId(r.payer) : line.payer_id;
-    const adjustments = [
-      ...r.carcs.map((c) => ({
-        group: r.group,
-        carc: c,
-        amount:
-          c === "45" && r.allowed != null ? Math.round((billed - r.allowed) * 100) / 100 : null,
-      })),
-      ...r.pr_carcs.map((c) => ({ group: "PR", carc: c, amount: r.patient_resp })),
-    ];
+    let paid: number | null = null;
+    let allowed: number | null = null;
+    let patientResp: number | null = null;
+    let win: PaymentRecord = lastRec;
+    let sourceFileId = fileId;
+    let checkDate = lastRec.check_date;
+    let checkNumber = lastRec.check_number;
+    let status = lastRec.status;
+    if (sameTierExisting && existing?.check_date && incomingDate && incomingDate < existing.check_date) {
+      // An older 835 must not overwrite a newer 835; only net once into an un-netted newer standalone reversal.
+      if (existing.claim_status_code === "22" && (existing.paid ?? 0) < 0 && !hasReversal) {
+        const incPaid = sumPaymentField(records, "paid") ?? 0;
+        const incAllowed = sumPaymentField(records, "allowed");
+        const incPr = sumPaymentField(records, "patient_resp") ?? 0;
+        paid = round2((existing.paid ?? 0) + incPaid);
+        allowed =
+          existing.allowed !== null || incAllowed !== null
+            ? round2((existing.allowed ?? 0) + (incAllowed ?? 0))
+            : null;
+        patientResp = round2((existing.patient_resp ?? 0) + incPr);
+        sourceFileId = existing.source_file_id ?? fileId;
+        checkDate = existing.check_date;
+        checkNumber = existing.check_number;
+        status = "22";
+      } else {
+        continue;
+      }
+    } else if (!hasReversal) {
+      win = lastRec;
+      paid = records.length === 1 ? win.paid : sumPaymentField(records, "paid");
+      allowed = records.length === 1 ? win.allowed : sumPaymentField(records, "allowed");
+      patientResp =
+        records.length === 1 ? win.patient_resp : sumPaymentField(records, "patient_resp");
+      checkDate = win.check_date;
+      checkNumber = win.check_number;
+      status = win.status;
+    } else if (sameTierExisting && existing) {
+      const deltaPaid = sumPaymentField(records, "paid") ?? 0;
+      const deltaAllowed = sumPaymentField(records, "allowed");
+      const deltaPr = sumPaymentField(records, "patient_resp") ?? 0;
+      paid = round2((existing.paid ?? 0) + deltaPaid);
+      allowed =
+        existing.allowed !== null || deltaAllowed !== null
+          ? round2((existing.allowed ?? 0) + (deltaAllowed ?? 0))
+          : null;
+      patientResp = round2((existing.patient_resp ?? 0) + deltaPr);
+      const lastNonRev = nonReversals[nonReversals.length - 1];
+      win = lastNonRev && !(isReversalRecord(lastRec) && paid === 0) ? lastNonRev : lastRec;
+      checkDate = win.check_date ?? incomingDate;
+      checkNumber = win.check_number;
+      status = win.status;
+    } else if (nonReversals.length === 0) {
+      win = lastRec;
+      if (existing && existing.source_file_id === fileId) {
+        // Replaying a standalone reversal from the same file keeps the already-netted amounts.
+        paid = existing.paid;
+        allowed = existing.allowed;
+        patientResp = existing.patient_resp;
+      } else {
+        paid = sumPaymentField(records, "paid");
+        allowed = sumPaymentField(records, "allowed");
+        patientResp = sumPaymentField(records, "patient_resp");
+      }
+      checkDate = win.check_date;
+      checkNumber = win.check_number;
+      status = win.status;
+    } else {
+      const totalPaid = sumPaymentField(records, "paid");
+      const useFullSum = !isReversalRecord(firstRec) && (totalPaid ?? 0) >= 0;
+      const active = useFullSum ? records : nonReversals;
+      paid = sumPaymentField(active, "paid");
+      allowed = sumPaymentField(active, "allowed");
+      patientResp = sumPaymentField(active, "patient_resp");
+      const lastNonRev = nonReversals[nonReversals.length - 1] ?? lastRec;
+      win = isReversalRecord(lastRec) && paid === 0 ? lastRec : lastNonRev;
+      checkDate = win.check_date ?? incomingDate;
+      checkNumber = win.check_number;
+      status = win.status;
+    }
+    const billed =
+      win.billed !== null && win.billed > 0
+        ? win.billed
+        : existing?.billed !== null && (existing?.billed ?? 0) > 0
+          ? (existing?.billed ?? line.charge)
+          : line.charge;
+    const pId = win.payer ? await payerId(win.payer) : line.payer_id;
+    const adjustments = win.cas_adjustments?.length
+      ? win.cas_adjustments
+      : [
+          ...win.carcs.map((c) => ({
+            group: win.group,
+            carc: c,
+            amount: c === "45" && allowed != null ? round2(billed - allowed) : null,
+          })),
+          ...win.pr_carcs.map((c) => ({ group: "PR", carc: c, amount: patientResp })),
+        ];
     remitsBy.set(line.id, {
       org_id: orgId,
       claim_line_id: line.id,
-      source_file_id: fileId,
+      source_file_id: sourceFileId,
       payer_id: pId,
-      ...(r.remitted_modifiers ? { remitted_modifiers: r.remitted_modifiers } : {}),
-      claim_status_code: r.status,
+      ...(win.remitted_modifiers ? { remitted_modifiers: win.remitted_modifiers } : {}),
+      claim_status_code: status,
       billed,
-      allowed: r.allowed,
-      paid: r.paid,
-      patient_resp: r.patient_resp,
+      allowed,
+      paid,
+      patient_resp: patientResp,
       adjustments,
-      rarc: r.rarc,
-      check_date: r.check_date,
-      check_number: r.check_number,
+      rarc: win.rarc,
+      check_date: checkDate,
+      check_number: checkNumber,
     });
-    lineUpdates.push({
+    lineUpdatesBy.set(line.id, {
       id: line.id,
       claim_id: line.claim_id,
       org_id: orgId,
       line_no: line.line_no,
       cpt: line.cpt,
       charge: line.charge,
-      allowed: r.allowed,
-      paid: r.paid,
-      carc: [...r.carcs, ...r.pr_carcs],
-      rarc: r.rarc,
+      allowed,
+      paid,
+      carc: [...win.carcs, ...win.pr_carcs],
+      rarc: win.rarc,
     });
-    if (isDenied(r.paid, r.carcs, r.status)) {
+    if (isDenied(paid, win.carcs, status)) {
       denialsBy.set(line.id, {
         org_id: orgId,
         claim_line_id: line.id,
         payer_id: pId,
-        group_code: r.group,
-        carc: r.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? r.carcs[0] ?? null,
-        rarc: r.rarc,
-        category: denialCategory(r.carcs),
+        group_code: win.group,
+        carc: win.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? win.carcs[0] ?? null,
+        rarc: win.rarc,
+        category: denialCategory(win.carcs),
         denied_amount: billed,
-        denial_date: r.check_date,
-        source_file_id: fileId,
-        appeal_deadline: r.check_date ? addDays(r.check_date, 90) : null,
+        denial_date: checkDate,
+        source_file_id: sourceFileId,
+        appeal_deadline: checkDate ? addDays(checkDate, 90) : null,
       });
     }
   }
   const remits = [...remitsBy.values()],
-    denials = [...denialsBy.values()];
+    denials = [...denialsBy.values()],
+    lineUpdates = [...lineUpdatesBy.values()];
   await inChunks(remits, async (c) => {
     must(await db.from("remits").upsert(c, { onConflict: "claim_line_id" }), "upsert remits");
   });
