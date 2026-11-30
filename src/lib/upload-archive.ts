@@ -35,7 +35,7 @@ function crc32(bytes: Uint8Array) {
  * Reads the central directory (reliable sizes even for streamed ZIPs) and enforces all limits
  * before inflating anything. Members inflate one at a time via read(), capped at the declared size.
  */
-export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
+export function readUploadArchive(bytes: Uint8Array, includeHidden = false): ArchiveMember[] {
   if (bytes.length > MAX_UPLOAD_BYTES) throw new Error("ZIP_SIZE_REJECTED");
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
@@ -98,7 +98,7 @@ export function readUploadArchive(bytes: Uint8Array): ArchiveMember[] {
       throw new Error("ZIP_RATIO_REJECTED");
     const member: ArchiveMember = { name };
     members.push(member);
-    if (/(^|\/)(__MACOSX\/|\.)/.test(name)) {
+    if (!includeHidden && /(^|\/)(__MACOSX\/|\.)/.test(name)) {
       member.status = "ignored: hidden";
       continue;
     }

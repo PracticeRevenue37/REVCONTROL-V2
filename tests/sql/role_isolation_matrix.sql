@@ -7,6 +7,20 @@
 begin;
 set local search_path = public, extensions;
 
+-- Background uploads are worker-only; proposals are checked once installed.
+DO $$ DECLARE name text; r text; f regprocedure; BEGIN
+ FOREACH name IN ARRAY ARRAY['upload_background_ready()','claim_next_background_upload()',
+   'upload_queue_payment_relinks(uuid)','upload_refresh_archive(uuid)','upload_wake_worker()'] LOOP
+  f:=to_regprocedure('public.'||name);
+  IF f IS NOT NULL THEN
+   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'UPLOAD_QUEUE_BROWSER_EXECUTE'; END IF;
+   END LOOP;
+   IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN RAISE EXCEPTION 'UPLOAD_QUEUE_SERVER_EXECUTE_REQUIRED'; END IF;
+  END IF;
+ END LOOP;
+END $$;
+
 -- Appeals' reviewed staff-only migration must not leave RLS-bypassing table privileges.
 DO $$ DECLARE t text; r text; BEGIN
  FOREACH t IN ARRAY ARRAY['appeals','appeal_status_events'] LOOP

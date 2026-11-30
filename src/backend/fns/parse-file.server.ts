@@ -86,8 +86,26 @@ export function parseCsv(text: string): string[][] {
 
 /** First worksheet of an Excel file as rows of strings (dates as YYYY-MM-DD). */
 export function readSpreadsheet(bytes: Uint8Array): string[][] {
+  if (isZip(bytes)) {
+    // Office relationship files include _rels/.rels, which ordinary upload ZIPs hide.
+    const members = readUploadArchive(bytes, true);
+    const names = members.map((m) => m.name);
+    if (!names.includes("[Content_Types].xml") || !names.includes("xl/workbook.xml") ||
+        !names.some((n) => /^xl\/worksheets\/sheet[^/]*\.xml$/.test(n)))
+      throw new Error("EXCEL_CONTENT_REJECTED");
+    for (const member of members) {
+      if (member.status || !member.read ||
+          /vba|macrosheet|externalLinks|embeddings|activeX|\.(?:bin|exe|dll|js|vbs|ole)$/i.test(member.name))
+        throw new Error("EXCEL_ACTIVE_REJECTED");
+      const content = decode(member.read());
+      if (/TargetMode\s*=\s*["'](?!Internal["'])|<!DOCTYPE|<!ENTITY|<Override\b[^>]*ContentType\s*=\s*["'][^"']*macroEnabled|<\s*(?:\w+:)?f(?:\s|\/?>)/i.test(content))
+        throw new Error("EXCEL_ACTIVE_REJECTED");
+    }
+  } else inspectUpload(bytes);
   const wb = XLSX.read(bytes, { type: "array", cellDates: true });
-  const ws = wb.Sheets[wb.SheetNames[0]];
+  const first = wb.SheetNames[0];
+  const ws = first ? wb.Sheets[first] : undefined;
+  if (!ws) throw new Error("EXCEL_CONTENT_REJECTED");
   return (
     XLSX.utils.sheet_to_json(ws, {
       header: 1,
@@ -596,19 +614,26 @@ const HEADER_ALIASES: Record<string, string[]> = {
   dos: ["service from date", "service date from", "servicedate"],
   rendering_npi: ["rendering provider npi", "performing provider npi"],
   provider_name: ["performing provider", "servicing provider"],
-  cpt: ["procedurecode", "procedure code", "hcpcs code", "cpt hcpcs code"],
+  cpt: ["procedurecode", "procedure code", "hcpcs code", "cpt hcpcs code", "cpt hcpcs"],
   modifiers: ["mod", "modifier 1", "modifier1"],
   charge: ["billed amount", "charge total", "gross charge"],
   payer: ["insurance name", "insurance carrier", "carrier", "primary insurance name"],
   paid: ["payment amount", "insurance payment", "paid amount"],
-  denial_code: ["adjustment reason code", "carc code"],
-  icd10: ["diagnosis code 1"],
+  denial_code: ["adjustment reason code", "carc code", "denial reason carc"],
+  carc: ["adjustment reason code", "carc code", "denial reason carc"],
+  group_code: ["denial group"],
+  rarc: ["remark codes rarc"],
+  icd10: ["diagnosis code 1", "icd10 1"],
   check_number: ["check/eft #"],
 };
 for (const template of Object.values(TEMPLATES)) {
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
     if (template.fields[field]) template.fields[field].push(...aliases);
   }
+}
+for (let n = 1; n <= 4; n++) {
+  TEMPLATES.charge_detail.fields[`icd10_${n}`] = [`icd10 ${n}`, `diagnosis code ${n}`, `dx ${n}`];
+  TEMPLATES.charge_detail.fields[`modifier_${n}`] = [`modifier ${n}`, `modifier${n}`];
 }
 export const headerSignature = (headers: string[]) => headers.map(norm).join("|");
 
@@ -1053,7 +1078,7 @@ async function writeClaims(
   return { count: lineRows.length, unmatched: providers.unmatched() };
 }
 
-function chargeRowsToClaims(
+export function chargeRowsToClaims(
   rows: string[][],
   map: Mapping,
   firstDataRow: number,
@@ -1099,19 +1124,25 @@ function chargeRowsToClaims(
       });
     }
     const units = parseFloat(get(r, "units") || "1");
-    claims.get(key)!.lines.push({
+    const claim = claims.get(key);
+    if (!claim) return;
+    const codes = (field: string) => [...new Set(
+      [field, ...Array.from({ length: 4 }, (_, n) => `${field}_${n + 1}`)]
+        .flatMap((f) => splitCodes(get(r, f))),
+    )].join(";");
+    claim.lines.push({
       line_no: lineNo,
       cpt,
-      modifiers: splitCodes(get(r, "modifiers")),
+      modifiers: splitCodes([get(r, "modifiers"), codes("modifier")].join(";")),
       units: Number.isFinite(units) ? units : 1,
-      icd10: normIcd(get(r, "icd10")),
+      icd10: normIcd(codes("icd10")),
       charge,
     });
   });
   return [...claims.values()];
 }
 
-function paymentRowsToRecords(
+export function paymentRowsToRecords(
   rows: string[][],
   map: Mapping,
   firstDataRow: number,
@@ -1634,6 +1665,7 @@ const templateSummary = () =>
 export async function processFile(
   db: SupabaseClient,
   fileId: string,
+  backgroundJob = false,
 ): Promise<{ status: string; rows?: number; type?: string }> {
   const file = must(
     await db.from("files").select("*").eq("id", fileId).single(),
@@ -1670,6 +1702,7 @@ export async function processFile(
     return { status: "skipped", rows: 0 };
   }
   let archive: ReturnType<typeof readUploadArchive> | null = null;
+  let spreadsheetRows: string[][] | null = null;
   try {
     if (isZip(bytes) && !isXlsx(name, bytes)) {
       archive = readUploadArchive(bytes);
@@ -1679,16 +1712,19 @@ export async function processFile(
         const payload = member.read();
         if (/\.zip$/i.test(member.name)) readUploadArchive(payload);
       }
-    } else inspectUpload(bytes);
+    } else if (isXlsx(name, bytes)) spreadsheetRows = readSpreadsheet(bytes);
+    else inspectUpload(bytes);
   } catch (e) {
-    const zipText = isZip(bytes)
+    const zipText = isZip(bytes) && !isXlsx(name, bytes)
       ? (ZIP_ERROR_TEXT[(e as Error).message] ??
         'This ZIP could not be opened. Re-create it with your computer\'s standard "Compress" option.')
       : null;
     await setStatus("failed", {
       validation_status: "rejected",
       error: {
-        message: zipText ?? "File content was rejected. Upload an 837P, 835 or CSV export.",
+        message: zipText ?? (isXlsx(name, bytes)
+          ? "This Excel file could not be safely opened. Use a valid workbook without macros, formulas or external links."
+          : "File content was rejected. Upload an 837P, 835 or CSV export."),
       },
     });
     return { status: "failed" };
@@ -1707,6 +1743,9 @@ export async function processFile(
 
   // ZIP of many files: each member passes the single-upload content check and becomes its own file (PRD 7)
   if (archive) {
+    const ready = await db.rpc("upload_background_ready");
+    if (ready.error && ready.error.code !== "PGRST202") throw new Error("UPLOAD_QUEUE_CHECK_FAILED");
+    const background = ready.data === true;
     must(await db.from("files").update({ detected_type: "zip" }).eq("id", fileId), "record ZIP");
     const readable = archive.filter((m) => m.read && !m.status).length;
     if (
@@ -1725,7 +1764,7 @@ export async function processFile(
     }
     let total = 0,
       added = 0;
-    const summary: { name: string; status: string; rows?: number }[] = [];
+    const summary: { name: string; status: string; rows?: number; file_id?: string }[] = [];
     for (const member of archive) {
       const base = member.name.split("/").pop() || member.name;
       if (member.status?.startsWith("ignored:")) continue; // folders' hidden/system files are not reported
@@ -1733,8 +1772,11 @@ export async function processFile(
       if (member.read && !member.status)
         try {
           data = member.read();
-          if (isZip(data)) throw new Error("nested");
-          inspectUpload(data);
+          if (isXlsx(base, data)) readSpreadsheet(data);
+          else {
+            if (isZip(data)) throw new Error("nested");
+            inspectUpload(data);
+          }
         } catch {
           data = null;
         }
@@ -1772,12 +1814,18 @@ export async function processFile(
             status: "uploaded",
             parent_file_id: fileId,
             size_bytes: data.length,
+            content_sha256: hash,
           })
           .select("id")
           .single(),
         "insert zip member",
       ) as { id: string };
       added++;
+      if (background) {
+        summary.push({ name: base, status: "queued", file_id: child.id });
+        continue;
+      }
+      // shortcut: retain inline parsing until the reviewed background queue migration is installed.
       const res = await processFile(db, child.id).catch(async () => {
         await db
           .from("files")
@@ -1799,6 +1847,7 @@ export async function processFile(
       detected_type: "zip",
       error: { message, added, skipped, members: summary },
     });
+    if (background) must(await db.rpc("upload_wake_worker"), "wake upload worker");
     return { status, rows: total };
   }
 
@@ -1865,7 +1914,7 @@ export async function processFile(
     }
     let rows: string[][];
     try {
-      rows = isXlsx(name, bytes) ? readSpreadsheet(bytes) : parseCsv(decode(bytes));
+      rows = spreadsheetRows ?? parseCsv(decode(bytes));
     } catch {
       await setStatus("failed", {
         error: { message: "We couldn't open this file. Please export it as CSV or Excel." },
@@ -2033,6 +2082,10 @@ export async function processFile(
 
   // claims (re)loaded -> re-link payment, 835 and denial files of this org (idempotent upserts)
   if (type === "charge_detail" || type === "837P") {
+    if (backgroundJob) {
+      must(await db.rpc("upload_queue_payment_relinks", { p_org: file.org_id }), "queue payment relinks");
+      return { status: "parsed", rows: count, type };
+    }
     const others = must(
       await db
         .from("files")
@@ -2148,6 +2201,17 @@ async function handler(req: Request): Promise<Response> {
     .select("status,error,batch_id")
     .eq("id", fileId)
     .single();
+  const ready = await db.rpc("upload_background_ready");
+  if (ready.error && ready.error.code !== "PGRST202")
+    return json({ error: "Could not check the upload queue. Please try again." }, 503);
+  const backgroundReady = ready.data === true;
+  if (backgroundReady && target?.batch_id &&
+      ((target.status === "uploaded" && target.error == null) ||
+        target.status === "parsing" || target.status === "quarantined")) {
+    const wake = await db.rpc("upload_wake_worker");
+    if (wake.error) return json({ error: "Could not start the upload queue. Please try again." }, 503);
+    return json({ status: "queued" });
+  }
   // Batch uploads go through the one-at-a-time practice queue.
   if (target?.batch_id && target.status === "uploaded" && target.error == null)
     return json(await drainQueue(db, visible.org_id, fileId));
@@ -2158,8 +2222,9 @@ async function handler(req: Request): Promise<Response> {
       409,
     );
   try {
-    const out = await processFile(db, fileId);
-    await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null); // let waiting batch files continue
+    const out = backgroundReady ? await processFile(db, fileId, true) : await processFile(db, fileId);
+    if (backgroundReady) await db.rpc("upload_wake_worker");
+    else await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null);
     return json(out);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";

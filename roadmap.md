@@ -1,5 +1,12 @@
 # Requested code-only changes
 
+## Upload defects — 30 November 12:29 UTC
+- [x] Prepared extraction-first ZIP processing and a one-file background worker; synthetic 225 KiB/85-member regression passes with no inline child parsing.
+- [ ] Activate the reviewed background queue: blocked on fresh backup + SQL go, worker destination verification and isolated database acceptance. Existing ZIP behavior remains until installation.
+- [x] Recognize the requested CSV headers and preserve four diagnosis columns and numbered modifiers.
+- [x] Read validated XLSX workbooks as Excel, including inside ZIPs; reject damaged/active containers.
+- [x] Final full Vitest: 203 files, 1,437 passed/14 skipped/0 failed; Bun parser/server-boundary tests 6 passed; preview build OK. Uploads OFF, no database changes or publish; genuine upload/SQL acceptance not exercised.
+
 ## BAA 2026-11-30 rollout — 30 November
 - [x] Applied approved migration 0175 unchanged after backup/go confirmation; mirrored it byte-for-byte.
 - [x] Switched signing, connector gates and current-version synthetic fixtures to 2026-11-30; retained immutable 2026-11-10 text and rows.

@@ -126,6 +126,10 @@ export async function handler(req: Request): Promise<Response> {
   if (!serviceKey || token !== serviceKey)
     return Response.json(safeBody("FORBIDDEN"), { status: 403 });
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const { advanceUpload } = await import("./upload-worker.server");
+  const upload = await advanceUpload(db);
+  if (upload.status !== "idle" && upload.status !== "not_installed")
+    return Response.json({ upload });
   const result = await workOnce(db);
   const { advanceReferences } = await import("./reference-worker.server");
   await advanceReferences(db);
