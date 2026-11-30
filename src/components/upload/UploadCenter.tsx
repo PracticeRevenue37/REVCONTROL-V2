@@ -217,7 +217,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     return (
       <Card title="Uploads open soon">
         <p className="text-sm">
-          Uploads open soon — our team will contact you to schedule your audit.
+          Our team will contact you to schedule your audit and notify you as soon as file uploads
+          are ready.
         </p>
       </Card>
     );

@@ -2121,6 +2121,8 @@ html.dark .pipe-warn {
     border: 0;
     border-radius: 6px;
     font-size: 12px;
+    pointer-events: none;
+    z-index: 60;
   }
   .workspace-shortcuts { flex-shrink: 0; display: none; }
   .workspace-pages-label, .workspace-shortcuts-label { display: none; margin: 0 8px 8px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0; color: var(--portal-nav-label); }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -6,7 +6,7 @@ import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
-import { dateTimeWithZone } from "@/lib/format";
+import { formatBaaDateTime } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import {
   baaMissingMessage,
@@ -25,10 +25,56 @@ type Signed = {
   signer_name: string;
   signer_title: string | null;
   signed_at: string;
+  signed_ip: string | null;
 };
 
-export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
+type BaaDetailsResponse = {
+  entity: string | null;
+  address: string | null;
+  npi_tin: string | null;
+  signature: string | null;
+  email: string | null;
+  signed_ip: string | null;
+};
+
+export type BaaSignedValues = {
+  entity?: string | null;
+  address?: string | null;
+  signature?: string | null;
+  signerName?: string | null;
+  signerTitle?: string | null;
+  signerEmail?: string | null;
+  signedAt?: string | null;
+  npiTin?: string | null;
+  ip?: string | null;
+  timezone?: string | null;
+};
+
+export function BaaDocument({
+  version = BAA_VERSION,
+  signedValues,
+}: {
+  version?: string;
+  signedValues?: BaaSignedValues | null;
+}) {
   const doc = baaText(version);
+  const fill: Record<string, string> | null = signedValues
+    ? {
+        "{{client_entity_name}}": signedValues.entity?.trim() || "—",
+        "{{client_address}}": signedValues.address?.trim() || "—",
+        "{{client_signature}}":
+          signedValues.signature?.trim() ||
+          (signedValues.signerName?.trim() ? `/s/ ${signedValues.signerName.trim()}` : "—"),
+        "{{signer_name}}": signedValues.signerName?.trim() || "—",
+        "{{signer_title}}": signedValues.signerTitle?.trim() || "—",
+        "{{signer_email}}": signedValues.signerEmail?.trim() || "—",
+        "{{acceptance_datetime}}": signedValues.signedAt
+          ? formatBaaDateTime(signedValues.signedAt, signedValues.timezone)
+          : "—",
+        "{{client_npi_tin}}": signedValues.npiTin?.trim() || "—",
+        "{{acceptance_ip}}": signedValues.ip?.trim() || "—",
+      }
+    : null;
   return (
     <div className="baa-document space-y-4 leading-relaxed">
       <h2 className="text-lg">{doc.title}</h2>
@@ -59,13 +105,15 @@ export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
             </tr>
           </thead>
           <tbody>
-            {doc.signatureRows.map(([label, ba]) => (
+            {doc.signatureRows.map(([label, ba, ce]) => (
               <tr key={label}>
                 <th className="border border-slate-200 p-2" scope="row">
                   {label}
                 </th>
                 <td className="border border-slate-200 p-2">{ba}</td>
-                <td className="border border-slate-200 p-2">Filled in when you sign</td>
+                <td className="border border-slate-200 p-2">
+                  {fill ? (fill[ce] ?? ce) : "Filled in when you sign"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -76,14 +124,22 @@ export function BaaDocument({ version = BAA_VERSION }: { version?: string }) {
 }
 
 /** Scrollable BAA, name and title, checkbox, Sign. Uploads stay disabled until signed (PRD 12.2). */
-export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSigned?: () => void }) {
+export default function Baa({
+  embedded,
+  onSigned,
+  redirectLabel,
+}: {
+  embedded?: boolean;
+  onSigned?: () => void;
+  redirectLabel?: string;
+}) {
   const { ctx } = useAuth();
   const nav = useNavigate();
   const signed = useAsync(async () => {
     if (!ctx?.org_id) return { agreements: [] as Signed[], accepted: false };
     const { data, error } = await supabase
       .from("baa_agreements")
-      .select("id,baa_version,signer_name,signer_title,signed_at")
+      .select("id,baa_version,signer_name,signer_title,signed_at,signed_ip")
       .eq("org_id", ctx.org_id)
       .order("signed_at");
     if (error) throw error;
@@ -155,16 +211,23 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [redirectIn, setRedirectIn] = useState<number | null>(null);
+  const [justSigned, setJustSigned] = useState<BaaDetailsResponse | null>(null);
+  const onSignedRef = useRef(onSigned);
+  onSignedRef.current = onSigned;
+  const proceed = useCallback(() => {
+    setRedirectIn(null);
+    if (onSignedRef.current) onSignedRef.current();
+    else nav("/app");
+  }, [nav]);
   useEffect(() => {
     if (redirectIn === null) return;
     if (redirectIn <= 0) {
-      if (onSigned) onSigned();
-      else nav("/app/upload");
+      proceed();
       return;
     }
-    const t = setTimeout(() => setRedirectIn(redirectIn - 1), 1000);
+    const t = setTimeout(() => setRedirectIn((prev) => (prev === null ? null : prev - 1)), 1000);
     return () => clearTimeout(t);
-  }, [redirectIn]);
+  }, [redirectIn, proceed]);
   const sign = async () => {
     setBusy(true);
     setErr(null);
@@ -180,6 +243,14 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
         agree,
       });
       const agreementId = res?.agreement_id;
+      setJustSigned({
+        entity: entity.trim(),
+        address: address.trim(),
+        npi_tin: npiTin.replace(/[\s-]/g, ""),
+        signature: normalizeBaaSignature(signature, name) ?? `/s/ ${name.trim()}`,
+        email: email.trim() || null,
+        signed_ip: null,
+      });
       // Save the signed PDF in the practice's private folder and queue the signer's email copy.
       if (agreementId)
         await invoke("baa-download", { action: "store", agreement_id: agreementId }).catch(
@@ -196,6 +267,14 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
   const agreements = signed.data?.agreements ?? [];
   const current = signed.data?.accepted ? currentBaa(agreements) : undefined;
   const history = agreements.filter((s) => s.baa_version !== BAA_VERSION);
+  const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
+  const signedDetails = useAsync(async () => {
+    if (!current?.id || !canDownload) return null;
+    return invoke<BaaDetailsResponse>("baa-download", {
+      action: "details",
+      agreement_id: current.id,
+    }).catch(() => null);
+  }, [current?.id, canDownload]);
   const npiDigits = npiTin.replace(/[\s-]/g, "");
   const fullNameOk = hasFirstAndLastName(name);
   const normalizedSignature = fullNameOk ? normalizeBaaSignature(signature, name) : null;
@@ -217,7 +296,24 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
     agree,
   });
   const displayZone = org.data?.timezone || "UTC";
-  const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
+  const currentSignedValues: BaaSignedValues | null = current
+    ? {
+        entity: signedDetails.data?.entity ?? justSigned?.entity ?? org.data?.name ?? null,
+        address:
+          signedDetails.data?.address ?? justSigned?.address ?? org.data?.primaryAddress ?? null,
+        signature:
+          signedDetails.data?.signature ?? justSigned?.signature ?? `/s/ ${current.signer_name}`,
+        signerName: current.signer_name,
+        signerTitle: current.signer_title,
+        signerEmail: signedDetails.data?.email ?? justSigned?.email ?? (email || null),
+        signedAt: current.signed_at,
+        npiTin: signedDetails.data?.npi_tin ?? justSigned?.npi_tin ?? org.data?.group_npi ?? null,
+        ip: signedDetails.data?.signed_ip ?? current.signed_ip ?? justSigned?.signed_ip ?? null,
+        timezone: displayZone,
+      }
+    : null;
+  const countdownLabel =
+    redirectLabel ?? (onSigned ? "Taking you to the next step" : "Taking you to your dashboard");
   const [downloading, setDownloading] = useState(false);
   const download = async () => {
     if (!current) return;
@@ -265,7 +361,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                 <Alert kind="success" title={`Signed version ${current.baa_version}`}>
                   {current.signer_name}
                   {current.signer_title ? `, ${current.signer_title}` : ""} signed on{" "}
-                  {dateTimeWithZone(current.signed_at, displayZone)}.
+                  {formatBaaDateTime(current.signed_at, displayZone)}.
                 </Alert>
                 {redirectIn !== null && (
                   <div
@@ -274,19 +370,19 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
                     aria-live="polite"
                   >
                     <p className="text-sm text-slate-700">
-                      Taking you to the next step in {Math.max(redirectIn, 0)} second
+                      {countdownLabel} in {Math.max(redirectIn, 0)} second
                       {redirectIn === 1 ? "" : "s"}…
                     </p>
-                    <Button variant="secondary" onClick={() => setRedirectIn(0)}>
+                    <Button variant="secondary" onClick={proceed}>
                       Continue now
                     </Button>
                   </div>
                 )}
                 <div className="mt-4">
-                  <BaaDocument />
+                  <BaaDocument signedValues={currentSignedValues} />
                 </div>
                 {embedded && canDownload && (
-                  <Button variant="secondary" loading={downloading} onClick={download}>
+                  <Button className="mt-4" variant="secondary" loading={downloading} onClick={download}>
                     <Download className="h-4 w-4" />
                     Download signed BAA (PDF)
                   </Button>
@@ -441,7 +537,7 @@ export default function Baa({ embedded, onSigned }: { embedded?: boolean; onSign
             {history.map((agreement) => (
               <p key={agreement.id} className="mt-2 text-sm">
                 Version {agreement.baa_version} signed by {agreement.signer_name} on{" "}
-                {dateTimeWithZone(agreement.signed_at, displayZone)}. Historical acceptance only.
+                {formatBaaDateTime(agreement.signed_at, displayZone)}. Historical acceptance only.
               </p>
             ))}
           </details>

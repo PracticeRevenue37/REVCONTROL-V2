@@ -134,7 +134,7 @@ async function call(fn: string, body: Record<string, unknown>): Promise<Response
       ["configure", "key-create", "key-revoke"].includes(String(body.action))) ||
     (fn === "contracts" && ["save", "export", "localities"].includes(String(body.action))) ||
     (fn === "claim-scrubber" && body?.action === "export") ||
-    (fn === "baa-download" && body?.action !== "store") ||
+    (fn === "baa-download" && !["store", "details"].includes(String(body?.action))) ||
     (fn === "appeals" && body?.action === "download")
   )
     await ensureStepUp();

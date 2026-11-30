@@ -46,7 +46,9 @@ vi.mock("../src/integrations/supabase/client.server", () => ({
     auth: { admin: { getUserById: fixtures.getUser } },
   },
 }));
-const { baaRecipients, handleBaaDownload } = await import("../src/backend/fns/baa-download.server");
+const { baaRecipients, extractClientIp, handleBaaDownload } = await import(
+  "../src/backend/fns/baa-download.server"
+);
 
 const orgId = "11111111-1111-4111-8111-111111111111";
 const agreementId = "22222222-2222-4222-8222-222222222222";
@@ -182,6 +184,78 @@ describe("signed BAA portal download", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Enter your first and last name." });
     expect(fixtures.rpc).not.toHaveBeenCalled();
+  });
+  it("captures the real client IP from X-Forwarded-For instead of a reverse-proxy CF-Connecting-IP", async () => {
+    fixtures.auth.mockResolvedValue({
+      db: {},
+      user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
+      ctx: { org_id: orgId, role: "practice_owner" },
+    });
+    const req = request({
+      action: "accept",
+      entity: "Synthetic Practice LLC",
+      address: "1 Synthetic Way",
+      signer_name: "Synthetic Owner",
+      signer_title: "Owner",
+      npi_tin: "123456789",
+      signature: "Synthetic Owner",
+      agree: true,
+    });
+    req.headers.set("x-forwarded-for", "198.51.100.42, 20.124.250.143");
+    req.headers.set("cf-connecting-ip", "20.124.250.143");
+    expect((await handleBaaDownload(req)).status).toBe(200);
+    expect(fixtures.rpc).toHaveBeenCalledWith(
+      "baa_accept_v20261110",
+      expect.objectContaining({ p_ip: "198.51.100.42" }),
+    );
+  });
+  it("skips internal hops and invalid tokens in X-Forwarded-For, falling back to CF-Connecting-IP", () => {
+    const r1 = new Request("https://example.test", {
+      headers: { "x-forwarded-for": "10.0.0.5, 203.0.113.9, 20.124.250.143" },
+    });
+    expect(extractClientIp(r1)).toBe("203.0.113.9");
+    const r2 = new Request("https://example.test", {
+      headers: { "x-forwarded-for": "not-an-ip", "cf-connecting-ip": "198.51.100.7" },
+    });
+    expect(extractClientIp(r2)).toBe("198.51.100.7");
+  });
+  it("returns signed acceptance details for on-screen display without step-up or storage access", async () => {
+    lookup.mockImplementation((table: string) =>
+      table === "baa_agreements"
+        ? {
+            data: {
+              id: agreementId,
+              org_id: orgId,
+              baa_version: "2026-11-10",
+              signed_at: "2026-11-30T10:24:00Z",
+              signed_ip: "198.51.100.42",
+            },
+            error: null,
+          }
+        : { data: { name: "Synthetic Practice" }, error: null },
+    );
+    fixtures.snapshotRead.mockResolvedValue({
+      data: {
+        client_entity_name: "Synthetic Practice LLC",
+        client_address: "100 Main St, Austin, TX 78701",
+        client_npi_tin: "1234567890",
+        client_signature: "/s/ Synthetic Owner",
+        signer_email: "owner@example.test",
+      },
+      error: null,
+    });
+    const res = await handleBaaDownload(request({ action: "details" }));
+    expect(res.status).toBe(200);
+    expect(stepUp).not.toHaveBeenCalled();
+    expect(fixtures.sign).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({
+      entity: "Synthetic Practice LLC",
+      address: "100 Main St, Austin, TX 78701",
+      npi_tin: "1234567890",
+      signature: "/s/ Synthetic Owner",
+      email: "owner@example.test",
+      signed_ip: "198.51.100.42",
+    });
   });
   it("requires a valid login before any storage access", async () => {
     fixtures.auth.mockResolvedValue(null);

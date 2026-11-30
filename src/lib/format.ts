@@ -48,6 +48,32 @@ export function dateTimeWithZone(v: string | null | undefined, timeZone?: string
   }
 }
 
+/** Signed BAA timestamp in the same Month D, YYYY format as the Business Associate date, with explicit time zone and PDF-safe ASCII spaces. */
+export function formatBaaDateTime(v: string | null | undefined, timeZone?: string | null) {
+  if (!v) return "-";
+  const at = new Date(v);
+  if (Number.isNaN(at.getTime())) return v;
+  const zone = timeZone?.trim() || "UTC";
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    })
+      .format(at)
+      .replace(/[\u202f\u00a0]/g, " ")
+      .replace(" at ", ", ");
+  try {
+    return format(zone);
+  } catch {
+    return format("UTC");
+  }
+}
+
 export const ENGINE_LABEL: Record<string, string> = {
   denials: "Denials",
   ar: "A/R and collections",

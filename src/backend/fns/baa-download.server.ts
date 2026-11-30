@@ -9,10 +9,50 @@ import { hasFirstAndLastName, normalizeBaaSignature } from "@/lib/baa-signature"
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const UUID = /^[0-9a-f-]{36}$/i;
+const IPV4_OR_V6 = /^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-f:]{3,45})$/i;
+
+function isValidIp(value: string): boolean {
+  if (!IPV4_OR_V6.test(value)) return false;
+  if (value.includes(".")) {
+    const parts = value.split(".");
+    return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+  }
+  return value.includes(":");
+}
+
+function isPrivateIp(ip: string): boolean {
+  return (
+    ip === "::1" ||
+    /^127\./.test(ip) ||
+    /^10\./.test(ip) ||
+    /^192\.168\./.test(ip) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
+    /^169\.254\./.test(ip) ||
+    /^f[cd][0-9a-f]{2}:/i.test(ip) ||
+    /^fe80:/i.test(ip)
+  );
+}
+
+/** Capture the real client IP from X-Forwarded-For (skipping internal proxy hops), falling back to CF-Connecting-IP / X-Real-IP. */
+export function extractClientIp(request: Request): string {
+  const forwarded = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(isValidIp);
+  const publicForwarded = forwarded.find((ip) => !isPrivateIp(ip));
+  if (publicForwarded) return publicForwarded;
+  if (forwarded[0]) return forwarded[0];
+  for (const header of ["cf-connecting-ip", "x-real-ip"]) {
+    const candidate = request.headers.get(header)?.trim() ?? "";
+    if (isValidIp(candidate)) return candidate;
+  }
+  return "";
+}
 
 /**
  * Signed BAA PDF in the practice's private folder.
  * - action "store": owner, right after signing — saves the PDF and queues the signer's copy of the BAA email.
+ * - action "details": owner or admin — returns the signed Covered Entity fields for on-screen display.
  * - action "download" (default): owner or admin, fresh step-up — logs then returns a 60-second link opened immediately.
  */
 export async function handleBaaDownload(request: Request): Promise<Response> {
@@ -26,7 +66,8 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
     return reply({ error: "Access removed" }, 403);
   const body = await request.json().catch(() => null);
   if (body?.action === "accept") return acceptCurrentBaa(request, auth, isAdmin, body);
-  const action = body?.action === "store" ? "store" : "download";
+  const action =
+    body?.action === "store" ? "store" : body?.action === "details" ? "details" : "download";
   if (action === "store" && isAdmin) return reply({ error: "Not allowed." }, 403);
   const orgId: string = isAdmin ? body?.org_id : auth.ctx.org_id;
   if (typeof orgId !== "string" || !UUID.test(orgId))
@@ -53,6 +94,17 @@ export async function handleBaaDownload(request: Request): Promise<Response> {
       { error: isAdmin ? "Agreement not found." : "Access removed" },
       isAdmin ? 404 : 403,
     );
+  if (action === "details") {
+    const details = await acceptanceDetails(supabaseAdmin, agreement.id, agreement.baa_version);
+    return reply({
+      entity: details?.entity ?? null,
+      address: details?.address ?? null,
+      npi_tin: details?.npiTin ?? null,
+      signature: details?.signature ?? null,
+      email: details?.email ?? null,
+      signed_ip: agreement.signed_ip ? String(agreement.signed_ip) : null,
+    });
+  }
   const { data: org, error: orgError } = await reader
     .from("organizations")
     .select("name,timezone")
@@ -180,8 +232,8 @@ async function acceptCurrentBaa(
   if (!normalizeBaaSignature(signature, signer))
     return reply({ error: `Type ${signer} in the Signature box.` }, 400);
   if (body.agree !== true) return reply({ error: "Tick the box to agree." }, 400);
-  const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
-  if (!/^[0-9a-f.:]{3,45}$/i.test(ip))
+  const ip = extractClientIp(request);
+  if (!ip)
     return reply({ error: "Signing is unavailable right now. Please try again." }, 503);
   const email = auth.user.email;
   if (!email) return reply({ error: "Your account has no email address." }, 400);

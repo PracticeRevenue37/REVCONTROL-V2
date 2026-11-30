@@ -124,7 +124,16 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
             )}
           </Field>
           <div className="flex gap-2">
-            <Button type="submit" loading={busy} disabled={!value} hint="Enter your 6-digit code">
+            <Button
+              type="submit"
+              loading={busy}
+              disabled={!value}
+              hint={
+                verificationMethod === "password"
+                  ? "Enter your current password"
+                  : "Enter your 6-digit code"
+              }
+            >
               Verify and continue
             </Button>
             <Button type="button" variant="ghost" disabled={busy} onClick={close}>

@@ -111,6 +111,9 @@ export function DashboardWorkspace({
   useEffect(() => {
     setDrawer(false);
     setSearchOpen(false);
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest(".workspace-sidebar")) {
+      document.activeElement.blur();
+    }
   }, [pathname]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -194,12 +197,13 @@ export function DashboardWorkspace({
           <TooltipTrigger asChild>
             <NavLink to={item.to} end={item.to === base} className="workspace-nav-link"
               aria-label={item.label} data-tour={item.tour}
-              data-active={active?.to === item.to} onClick={() => { if (drawer) closeDrawer(); }}>
+              data-active={active?.to === item.to}
+              onClick={(e) => { e.currentTarget.blur(); if (drawer) closeDrawer(); }}>
               <span className="workspace-nav-icon"><item.icon size={18} strokeWidth={1.75} /></span>
               <span className="workspace-nav-label">{item.label}</span>
             </NavLink>
           </TooltipTrigger>
-          {showTooltips && <TooltipContent side="right" className="workspace-sidebar-tooltip">{item.label}</TooltipContent>}
+          {showTooltips && <TooltipContent side="right" sideOffset={8} className="workspace-sidebar-tooltip">{item.label}</TooltipContent>}
         </Tooltip>
       ))}
     </nav>
@@ -229,7 +233,7 @@ export function DashboardWorkspace({
   );
   return (
     <DashboardFlowContext.Provider value={true}>
-      <TooltipProvider delayDuration={200}><div className="workspace-stage">
+      <TooltipProvider delayDuration={200} disableHoverableContent><div className="workspace-stage">
         <div
           className={`workspace-shell ${area === "practice" ? "practice-shell dashboard-shell" : `admin-shell ${ctx?.role === "admin" ? "control-admin-shell" : ""}`}`}
           data-sidebar-expanded={expanded}

@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "@/lib/router-compat";
-import { CheckCircle2 } from "lucide-react";
-import { invoke, rpc } from "@/lib/api";
+import { CheckCircle2, Download } from "lucide-react";
+import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
-import { Alert, Button, Card, Loadable, PageHeader } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { currentBaa } from "@/lib/baa-current";
+import { formatBaaDateTime } from "@/lib/format";
+import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/components/ui";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
 import { LocationsEditor } from "@/components/practice/LocationsEditor";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
@@ -24,6 +27,7 @@ const STEPS = [
   ["run", "Run"],
 ] as const;
 type Step = (typeof STEPS)[number][0];
+type ActiveStep = Step | "complete";
 
 /** Setup wizard: profile -> locations -> providers -> BAA -> upload -> questionnaire -> run. Resumable (PRD 12.2). */
 export default function Onboarding() {
@@ -35,9 +39,16 @@ export default function Onboarding() {
   const closed = uploads.data === false;
   const steps = closed ? STEPS.slice(0, 4) : STEPS;
   const allDone = closed && steps.every(([k]) => status.data?.[k]);
-  const firstOpen =
-    steps.find(([k]) => status.data && !status.data[k])?.[0] ?? (closed ? "baa" : "run");
-  const step = (q.get("step") as Step | null) ?? firstOpen;
+  const firstOpen: ActiveStep =
+    steps.find(([k]) => status.data && !status.data[k])?.[0] ?? (closed ? "complete" : "run");
+  const requested = q.get("step") as ActiveStep | null;
+  const visibleKeys = new Set<string>(steps.map(([k]) => k));
+  const step: ActiveStep =
+    requested && visibleKeys.has(requested)
+      ? requested
+      : closed && allDone
+        ? "complete"
+        : firstOpen;
   const go = (s: Step) => setQ({ step: s });
   const idx = steps.findIndex(([k]) => k === step);
   const next = () => {
@@ -77,13 +88,14 @@ export default function Onboarding() {
       <Loadable state={status}>
         {(s) => (
           <>
-            {allDone && (
+            {allDone && step !== "complete" && (
               <div className="mb-4" data-onboarding-complete>
                 <Alert kind="success">
                   Setup complete. Next step: our team will contact you to schedule your audit.
                 </Alert>
               </div>
             )}
+            {step === "complete" && <OnboardingComplete />}
             {step === "profile" && (
               <Card
                 title="Practice profile"
@@ -119,7 +131,18 @@ export default function Onboarding() {
               </div>
             )}
             {step === "baa" && (
-              <Baa embedded onSigned={closed ? () => status.reload(true) : next} />
+              <Baa
+                embedded
+                redirectLabel={closed ? "Taking you to your dashboard" : undefined}
+                onSigned={
+                  closed
+                    ? () => {
+                        status.reload(true);
+                        nav("/app");
+                      }
+                    : next
+                }
+              />
             )}
             {!closed && step === "upload" && (
               <div>
@@ -138,6 +161,102 @@ export default function Onboarding() {
           </>
         )}
       </Loadable>
+    </div>
+  );
+}
+
+function OnboardingComplete() {
+  const { ctx } = useAuth();
+  const [downloading, setDownloading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const canDownload = ctx?.role === "practice_owner" || ctx?.role === "admin";
+  const details = useAsync(async () => {
+    if (!ctx?.org_id) return null;
+    const [orgRes, baaRes] = await Promise.all([
+      supabase.from("organizations").select("name,timezone").eq("id", ctx.org_id).maybeSingle(),
+      supabase
+        .from("baa_agreements")
+        .select("id,baa_version,signer_name,signer_title,signed_at")
+        .eq("org_id", ctx.org_id)
+        .order("signed_at"),
+    ]);
+    const org = orgRes.data as { name: string | null; timezone: string | null } | null;
+    const agreements = (baaRes.data ?? []) as {
+      id: string;
+      baa_version: string;
+      signer_name: string;
+      signer_title: string | null;
+      signed_at: string;
+    }[];
+    return { org, agreement: currentBaa(agreements) ?? null };
+  }, [ctx?.org_id]);
+  const agreement = details.data?.agreement ?? null;
+  const displayZone = details.data?.org?.timezone || "UTC";
+  const download = async () => {
+    if (!agreement) return;
+    setDownloading(true);
+    setErr(null);
+    try {
+      await downloadProtected("baa-download", { agreement_id: agreement.id }, "Signed-BAA.pdf");
+    } catch (e) {
+      setErr(
+        errorText(e) === "Access removed"
+          ? "Access removed"
+          : "Could not download the signed BAA. Please verify your identity and try again.",
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+  return (
+    <div data-onboarding-complete>
+      <Card
+        title="Setup complete"
+        subtitle="Your practice details and Business Associate Agreement are saved."
+      >
+        <ul className="space-y-2 text-sm">
+          <li className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              Practice profile saved
+              {details.data?.org?.name ? ` (${details.data.org.name})` : ""}
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>Locations and providers added</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              {agreement
+                ? `Business Associate Agreement (version ${agreement.baa_version}) signed by ${agreement.signer_name} on ${formatBaaDateTime(agreement.signed_at, displayZone)}`
+                : "Business Associate Agreement signed"}
+            </span>
+          </li>
+        </ul>
+        <p className="mt-4 text-sm text-ink-muted">
+          Next step: our team will contact you to schedule your audit once file uploads open.
+        </p>
+        {err && (
+          <div className="mt-3">
+            <Alert kind="error">{err}</Alert>
+          </div>
+        )}
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <LinkButton to="/app">Go to dashboard</LinkButton>
+          {canDownload && agreement ? (
+            <Button variant="secondary" loading={downloading} onClick={download}>
+              <Download className="h-4 w-4" />
+              Download signed BAA
+            </Button>
+          ) : (
+            <LinkButton to="/app/baa" variant="secondary">
+              Download signed BAA
+            </LinkButton>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

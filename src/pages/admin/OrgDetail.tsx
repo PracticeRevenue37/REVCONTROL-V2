@@ -23,7 +23,7 @@ import {
   REPORT_TYPE_LABEL,
   RUN_STATUS_LABEL,
   dateTime,
-  dateTimeWithZone,
+  formatBaaDateTime,
   usd,
 } from "@/lib/format";
 import {
@@ -413,7 +413,7 @@ export default function OrgDetail() {
                   <p key={b.version} className="text-sm">
                     Signed version {b.version} by {b.signer}
                     {b.title ? `, ${b.title}` : ""} on{" "}
-                    {dateTimeWithZone(b.signed_at, x.org.timezone)} from {b.ip ?? "unknown IP"}
+                    {formatBaaDateTime(b.signed_at, x.org.timezone)} from {b.ip ?? "unknown IP"}
                   </p>
                 ))}
               {!x.baa.some((b) => b.version === BAA_VERSION) && (
@@ -431,7 +431,7 @@ export default function OrgDetail() {
                     .map((b) => (
                       <p key={`${b.version}-${b.signed_at}`} className="mt-2 text-sm">
                         Version {b.version} signed by {b.signer} on{" "}
-                        {dateTimeWithZone(b.signed_at, x.org.timezone)}. Historical acceptance only.
+                        {formatBaaDateTime(b.signed_at, x.org.timezone)}. Historical acceptance only.
                       </p>
                     ))}
                 </details>

@@ -6,7 +6,7 @@ import {
   normalizeBaaSignature,
   reflowBaaSection,
 } from "../src/lib/baa-signature";
-import { dateTimeWithZone } from "../src/lib/format";
+import { dateTimeWithZone, formatBaaDateTime } from "../src/lib/format";
 import { BAA_20261110_SECTIONS } from "../src/data/baa/2026-11-10";
 
 describe("BAA electronic signature", () => {
@@ -106,5 +106,9 @@ describe("BAA electronic signature", () => {
     expect(dateTimeWithZone("2026-11-30T14:22:00Z", "America/New_York")).toMatch(/E[SD]T/);
     expect(dateTimeWithZone("2026-11-30T14:22:00Z", null)).toContain("UTC");
     expect(dateTimeWithZone("2026-11-30T14:22:00Z", "Invalid/Zone")).toContain("UTC");
+    const ny = formatBaaDateTime("2026-11-30T14:22:00Z", "America/New_York");
+    expect(ny).toMatch(/^November 30, 2026, 9:22 AM E[SD]T$/);
+    expect(ny).not.toMatch(/[\u202f\u00a0]/);
+    expect(formatBaaDateTime("2026-11-30T14:22:00Z", null)).toBe("November 30, 2026, 2:22 PM UTC");
   });
 });

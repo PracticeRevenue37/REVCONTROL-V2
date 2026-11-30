@@ -25,8 +25,11 @@ describe("signed BAA PDF fidelity", () => {
     expect(extracted).toContain(layoutOnly(BAA_20261110_DATE));
     const prose = BAA_20261110_SECTIONS.map(([heading, body]) => `${heading}\n${body}`).join("\n");
     const start = extracted.indexOf(layoutOnly(BAA_20261110_SECTIONS[0]?.[0] ?? ""));
-    const end = extracted.indexOf("Signatures", start + layoutOnly(prose).length);
+    const end = extracted.indexOf("FieldBusinessAssociateCoveredEntity", start);
     expect(extracted.slice(start, end)).toBe(layoutOnly(prose));
+    // "Signatures" appears only in Section 8.1 ("Electronic Signatures and Records Act") and Section 9 ("9. Signatures"), never as a duplicate heading above the table.
+    expect(text.match(/\bSignatures\b/g)).toHaveLength(2);
+    expect(text).not.toMatch(/recorded by UControl's system\.\s+Signatures\b/);
     // Every literal signature cell is retained; client placeholders are intentionally filled.
     for (const [label, businessAssociate] of BAA_20261110_SIGNATURE_ROWS) {
       expect(extracted).toContain(layoutOnly(label));
@@ -37,6 +40,9 @@ describe("signed BAA PDF fidelity", () => {
     expect(text).toContain("§ 160.103");
     expect(text).toContain("— RevControl");
     expect(text).toContain("Version date: November 10, 2026");
+    // Both Business Associate and Covered Entity use the Month D, YYYY format, with explicit time zone on Covered Entity acceptance.
+    expect(text).toContain("November 12, 2026");
+    expect(text).toMatch(/November 12, 2026,\s+\d{1,2}:\d{2}\s+[AP]M\s+(?:UTC|E[SD]T)/);
     expect(text).toContain("164.514(a)–");
   }, 20_000);
 

@@ -8,6 +8,7 @@ import boldFont from "./fonts/baa-bold";
 import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
 import { reflowBaaSection } from "@/lib/baa-signature";
+import { formatBaaDateTime } from "@/lib/format";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
@@ -333,7 +334,6 @@ export async function baaPdf(sig: {
     for (const p of reflowBaaSection(body)) para(p);
   }
   if (text.signatureRows) {
-    const at = new Date(sig.signedAt);
     const fill: Record<string, string> = {
       "{{client_entity_name}}": sig.details?.entity ?? "",
       "{{client_address}}": sig.details?.address ?? "",
@@ -341,15 +341,12 @@ export async function baaPdf(sig: {
       "{{signer_name}}": sig.signer,
       "{{signer_title}}": sig.title ?? "",
       "{{signer_email}}": sig.details?.email ?? "",
-      "{{acceptance_datetime}}": isNaN(+at)
-        ? sig.signedAt
-        : `${at.toISOString().replace("T", " ").slice(0, 19)} UTC`,
+      "{{acceptance_datetime}}": formatBaaDateTime(sig.signedAt, sig.timezone),
       "{{client_npi_tin}}": sig.details?.npiTin ?? "",
       "{{acceptance_ip}}": sig.ip ?? "",
     };
     y -= 6;
     if (y < footerTop + 5 * lh) newPage();
-    para("Signatures", bold);
     const widths = [96, 204, 204];
     const cellLines = (value: string, width: number) => {
       const lines: string[] = [];
