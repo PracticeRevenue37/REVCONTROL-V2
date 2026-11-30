@@ -132,9 +132,9 @@ export async function handler(req: Request): Promise<Response> {
   const types = new Set(
     (files ?? []).map((f: { detected_type: string | null }) => f.detected_type),
   );
-  if (!types.has("835") && !types.has("payment_detail"))
+  if (!types.has("835") && !types.has("payment_detail") && !types.has("charge_payment"))
     return fail("missing_835", MESSAGES.missing_835, 409);
-  if (!types.has("837P") && !types.has("charge_detail"))
+  if (!types.has("837P") && !types.has("charge_detail") && !types.has("charge_payment"))
     return fail("missing_claims_file", MESSAGES.missing_claims_file, 409);
 
   const { count } = await db

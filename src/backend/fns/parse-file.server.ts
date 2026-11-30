@@ -312,7 +312,7 @@ const num = (v?: string) => {
 export type PaymentRecord = {
   remitted_modifiers?: string[];
   clp_index?: number;
-  cas_adjustments?: { group: string; carc: string; amount: number }[];
+  cas_adjustments?: { group: string; carc: string; amount: number; kind?: string }[];
   row: number;
   claim_number: string;
   line_no: number | null;
@@ -636,15 +636,21 @@ export const TEMPLATES: Record<
         "acct #",
         "mrn",
       ],
-      patient_name: ["patient name", "patient"],
       dos: ["dos", "date of service", "service date", "from date"],
+      dos_start: [
+        "start date of service",
+        "start/end date of service",
+        "service start date",
+        "start dos",
+      ],
+      dos_end: ["end date of service", "service end date", "end dos"],
       rendering_npi: ["rendering npi", "provider npi", "npi"],
       provider_name: ["rendering provider", "provider", "provider name"],
       payer: ["primary payer", "payer", "insurance", "payer name", "primary insurance"],
       pos: ["pos", "place of service", "facility pos"],
       cpt: ["cpt", "cpt code", "procedure", "procedure code", "hcpcs", "cpt/hcpcs"],
       modifiers: ["modifiers", "modifier", "mods"],
-      units: ["units", "unit", "qty", "cpt units", "service units"],
+      units: ["units", "unit", "qty", "cpt units", "service units", "billed units", "billed unit"],
       icd10: ["dx codes", "diagnosis", "diagnosis codes", "icd10", "icd-10", "dx"],
       charge: ["charge amt", "charge", "charges", "billed", "charge amount"],
       claim_created: [
@@ -658,6 +664,89 @@ export const TEMPLATES: Record<
         "post date",
       ],
       billing_npi: ["billing npi", "practice npi", "group npi", "organization npi"],
+      claim_voided: ["claim voided", "voided", "is voided", "void flag"],
+    },
+  },
+  charge_payment: {
+    label: "Financial analysis (charges + payments)",
+    required: [
+      "claim_number",
+      "line_no",
+      "dos",
+      "rendering_npi",
+      "payer",
+      "cpt",
+      "charge",
+      "paid",
+    ],
+    fields: {
+      claim_number: ["claim #", "claim number", "claim no", "claim id", "claimid", "encounter id"],
+      line_no: ["line #", "line number", "line no", "line", "seq", "service line", "detail id"],
+      patient_account: [
+        "patient acct",
+        "patient account",
+        "account #",
+        "account number",
+        "acct #",
+        "mrn",
+      ],
+      dos: ["dos", "date of service", "service date", "from date"],
+      dos_start: [
+        "start date of service",
+        "start/end date of service",
+        "service start date",
+        "start dos",
+      ],
+      dos_end: ["end date of service", "service end date", "end dos"],
+      rendering_npi: ["rendering npi", "provider npi", "npi"],
+      provider_name: ["rendering provider", "provider", "provider name"],
+      payer: ["primary payer", "payer", "insurance", "payer name", "primary insurance"],
+      pos: ["pos", "place of service", "facility pos"],
+      cpt: ["cpt", "cpt code", "procedure", "procedure code", "hcpcs", "cpt/hcpcs"],
+      modifiers: ["modifiers", "modifier", "mods"],
+      units: ["units", "unit", "qty", "cpt units", "service units", "billed units", "billed unit"],
+      icd10: ["dx codes", "diagnosis", "diagnosis codes", "icd10", "icd-10", "dx"],
+      charge: ["charge amt", "charge", "charges", "billed", "charge amount"],
+      paid: ["paid", "paid amt", "payment", "insurance paid", "payer payment"],
+      patient_resp: ["patient resp", "patient responsibility", "pt resp", "patient payment"],
+      contractual_adj: ["contractual adjustment", "contractual adj"],
+      payer_withheld: ["payer withheld", "withheld", "payer withhold", "withhold"],
+      writeoff_adj: [
+        "writeoff adjustment",
+        "write-off adjustment",
+        "write off adjustment",
+        "writeoff",
+        "write-off",
+      ],
+      refund: ["refund", "refunds", "payer refund", "patient refund"],
+      fee_schedule_allowed: ["fee schedule allowed fee", "fee schedule allowed", "fee schedule fee"],
+      allowed: ["payment allowed", "allowed", "allowed amt", "allowed amount"],
+      claim_status: ["claim status code", "claim status", "status code", "clp02"],
+      claim_voided: ["claim voided", "voided", "is voided", "void flag"],
+      claim_created: [
+        "claim created",
+        "claim date",
+        "created date",
+        "entry date",
+        "posted date",
+        "submission date",
+        "submit date",
+        "post date",
+      ],
+      billing_npi: ["billing npi", "practice npi", "group npi", "organization npi"],
+      group_code: ["adj group", "group code", "adjustment group"],
+      carc: ["carc", "reason code", "adj reason", "adjustment reason"],
+      rarc: ["rarc", "remark code", "remark codes"],
+      check_date: [
+        "check date",
+        "payment check date",
+        "payment date",
+        "paid date",
+        "eft date",
+        "remit date",
+        "remittance date",
+      ],
+      check_number: ["check #", "check number", "eft #", "trace number"],
     },
   },
   payment_detail: {
@@ -668,8 +757,8 @@ export const TEMPLATES: Record<
       line_no: ["line #", "line number", "line no", "line"],
       cpt: ["cpt", "cpt code", "procedure code"],
       payer: ["payer", "payer name", "insurance"],
-      billed: ["billed", "charge", "charge amt", "billed charges", "claim charges"],
-      allowed: ["allowed", "allowed amt", "allowed amount"],
+      billed: ["billed", "charge", "charge amt", "billed charge", "billed charges", "claim charges"],
+      allowed: ["payment allowed", "allowed", "allowed amt", "allowed amount"],
       paid: ["paid", "paid amt", "payment", "insurance paid"],
       patient_resp: ["patient resp", "patient responsibility", "pt resp", "patient payment"],
       contractual_adj: ["contractual adjustment", "contractual adj"],
@@ -677,7 +766,7 @@ export const TEMPLATES: Record<
       carc: ["carc", "reason code", "adj reason", "adjustment reason"],
       pr_carc: ["patient resp carc", "pr carc"],
       rarc: ["rarc", "remark code", "remark codes"],
-      claim_status: ["claim status", "status code", "clp02"],
+      claim_status: ["claim status code", "claim status", "status code", "clp02"],
       check_date: [
         "check date",
         "payment check date",
@@ -718,6 +807,8 @@ export const TEMPLATES: Record<
     required: ["payer", "b0_30", "b31_60", "b61_90", "b91_120", "b120"],
     fields: {
       payer: ["payer", "insurance", "payer name"],
+      claim_number: ["claim #", "claim number", "claim no", "claim id"],
+      dos: ["dos", "date of service", "service date", "from date"],
       as_of: ["as of", "as of date", "as-of date", "report date", "aging date", "run date"],
       b0_30: [
         "0-30",
@@ -771,7 +862,6 @@ export const TEMPLATES: Record<
       ],
       days_outstanding: [
         "days outstanding",
-        "age",
         "age days",
         "age (days)",
         "days in ar",
@@ -889,10 +979,129 @@ for (const template of Object.values(TEMPLATES)) {
   }
 }
 for (let n = 1; n <= 4; n++) {
-  TEMPLATES.charge_detail.fields[`icd10_${n}`] = [`icd10 ${n}`, `diagnosis code ${n}`, `dx ${n}`];
-  TEMPLATES.charge_detail.fields[`modifier_${n}`] = [`modifier ${n}`, `modifier${n}`];
+  const icdAliases = [
+    `icd${n} code`,
+    `icd ${n} code`,
+    `icd-${n} code`,
+    `icd${n}`,
+    `icd ${n}`,
+    `icd-${n}`,
+    `icd10 ${n}`,
+    `icd-10 ${n}`,
+    `diagnosis code ${n}`,
+    `dx ${n}`,
+    `dx${n}`,
+  ];
+  const modAliases = [`modifier ${n}`, `modifier${n}`, `mod ${n}`, `mod${n}`];
+  TEMPLATES.charge_detail.fields[`icd10_${n}`] = icdAliases;
+  TEMPLATES.charge_detail.fields[`modifier_${n}`] = modAliases;
+  TEMPLATES.charge_payment.fields[`icd10_${n}`] = [...icdAliases];
+  TEMPLATES.charge_payment.fields[`modifier_${n}`] = [...modAliases];
 }
 export const headerSignature = (headers: string[]) => headers.map(norm).join("|");
+
+/** Summary/calculated eCW columns like "Total(Billed Charge)" are never mapped. */
+export function isTotalHeader(h: string): boolean {
+  return /^total\s*\(/i.test(h.trim());
+}
+
+const TOTAL_LABEL_RE =
+  /^(?:(?:grand|report|overall|group|payer|provider|facility|practice|location|claim)\s+|sub[\s-]?)?totals?(?:\s*[:(\-].*)?$|^(?:summary|sub[\s-]?total)\b|\b(?:grand|report|overall|sub[\s-]?)\s*totals?\b|(?:^|\s|[-:])totals?$/i;
+/** Unambiguous total/subtotal row markers (never matches payers like "Total Health Plan"). */
+export function isTotalLabel(v: string): boolean {
+  const s = v.trim();
+  return Boolean(s && TOTAL_LABEL_RE.test(s));
+}
+
+const IGNORED_PATIENT_HEADERS = new Set([
+  "patient",
+  "patient name",
+  "patient full name",
+  "patient first name",
+  "patient last name",
+  "patient middle name",
+  "patient dob",
+  "dob",
+  "date of birth",
+  "birth date",
+  "patient birth date",
+  "age",
+  "patient age",
+  "gender",
+  "patient gender",
+  "sex",
+  "patient sex",
+  "race",
+  "patient race",
+  "ethnicity",
+  "patient ethnicity",
+  "address",
+  "patient address",
+  "address 1",
+  "address 2",
+  "address line 1",
+  "address line 2",
+  "patient address 1",
+  "patient address 2",
+  "street",
+  "street address",
+  "patient street",
+  "city",
+  "patient city",
+  "state",
+  "patient state",
+  "zip",
+  "zip code",
+  "patient zip",
+  "patient zip code",
+  "postal code",
+  "phone",
+  "phone no",
+  "phone number",
+  "patient phone",
+  "patient phone no",
+  "patient phone number",
+  "home phone",
+  "home phone no",
+  "home phone number",
+  "work phone",
+  "work phone no",
+  "work phone number",
+  "mobile phone",
+  "mobile phone no",
+  "mobile phone number",
+  "cell phone",
+  "cell phone no",
+  "cell phone number",
+  "telephone",
+  "telephone number",
+  "subscriber no",
+  "subscriber number",
+  "subscriber id",
+  "primary subscriber no",
+  "primary subscriber id",
+  "secondary subscriber no",
+  "secondary subscriber id",
+  "patient subscriber no",
+  "member id",
+  "policy no",
+  "policy number",
+]);
+/** Patient demographic headers ignored and never stored (Patient Acct No stays allowed for hashing). */
+export function isIgnoredPatientHeader(h: string): boolean {
+  const n = norm(h);
+  if (IGNORED_PATIENT_HEADERS.has(n)) return true;
+  if (
+    /^patient\s+(?:dob|birth|age|gender|sex|race|ethnicity|address|street|city|state|zip|postal|phone|home|work|mobile|cell|subscriber)/.test(
+      n,
+    )
+  )
+    return true;
+  if (/^(?:home|work|mobile|cell|day|evening|primary|secondary)\s+(?:phone|tel|telephone)\b/.test(n))
+    return true;
+  if (/^(?:primary|secondary|tertiary)?\s*subscriber\s+(?:no|number|id)\b/.test(n)) return true;
+  return false;
+}
 
 const normalizedPm = (value: string | null) => {
   const pm = value?.trim().toLowerCase() ?? "";
@@ -949,7 +1158,13 @@ export function mapColumns(
   if (!t) throw new Error(`Unsupported report type: ${reportType}`);
   const known = new Set(Object.values(t.fields).flat().map(norm));
   let headerIndex = rows.findIndex(
-    (r) => r.filter((c) => known.has(norm(c))).length >= Math.min(3, t.required.length),
+    (r) =>
+      r.filter(
+        (c) =>
+          !isTotalHeader(c) &&
+          (reportType === "staff_roster" || !isIgnoredPatientHeader(c)) &&
+          known.has(norm(c)),
+      ).length >= Math.min(3, t.required.length),
   );
   if (saved) {
     const savedIdx = rows.findIndex((r) => r.filter((c) => saved[c] !== undefined).length >= 2);
@@ -960,6 +1175,8 @@ export function mapColumns(
   const headers = rows[headerIndex];
   const map: Mapping = {};
   headers.forEach((h, i) => {
+    if (isTotalHeader(h)) return;
+    if (reportType !== "staff_roster" && isIgnoredPatientHeader(h)) return;
     if (saved && saved[h] && saved[h] !== "ignore") {
       map[saved[h]] = i;
       return;
@@ -973,6 +1190,19 @@ export function mapColumns(
     }
   });
   let required = t.required;
+  if (reportType === "charge_detail" || reportType === "charge_payment") {
+    required = required.filter(
+      (f) =>
+        !(f === "rendering_npi" && map.provider_name !== undefined) &&
+        !(f === "dos" && (map.dos_start !== undefined || map.dos_end !== undefined)) &&
+        !(
+          f === "patient_account" &&
+          map.patient_account === undefined &&
+          map.claim_number !== undefined &&
+          map.cpt !== undefined
+        ),
+    );
+  }
   if (
     reportType === "ar_aging" &&
     map.balance !== undefined &&
@@ -1013,6 +1243,7 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     const score = Object.keys(map).length;
     const minimum =
       type === "charge_detail" ||
+      type === "charge_payment" ||
       (["payment_detail", "denial_report"].includes(type) && map.cpt !== undefined)
         ? missing.filter((f) => f !== "line_no")
         : missing;
@@ -1023,14 +1254,41 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
         ? ["payer", "balance"]
         : type === "staff_roster" && map.full_name !== undefined
           ? ["full_name"]
-          : TEMPLATES[type].required;
+          : type === "charge_detail" || type === "charge_payment"
+            ? TEMPLATES[type].required.filter(
+                (f) =>
+                  !(f === "rendering_npi" && map.provider_name !== undefined) &&
+                  !(f === "dos" && (map.dos_start !== undefined || map.dos_end !== undefined)) &&
+                  !(
+                    f === "patient_account" &&
+                    map.patient_account === undefined &&
+                    map.claim_number !== undefined &&
+                    map.cpt !== undefined
+                  ),
+              )
+            : TEMPLATES[type].required;
+    // Combined charge+payment exports (e.g. eCW 371.05) carry clinical/charge + financial columns,
+    // never explicit denial headers or pure check-level remittance layouts without 371.05 columns.
+    const isCombinedChargePayment =
+      type === "charge_payment" &&
+      !headers.some((h) => EXPLICIT_DENIAL_HEADERS.has(norm(h))) &&
+      (map.icd10 !== undefined ||
+        map.icd10_1 !== undefined ||
+        map.fee_schedule_allowed !== undefined ||
+        map.payer_withheld !== undefined ||
+        map.writeoff_adj !== undefined ||
+        map.refund !== undefined ||
+        map.claim_voided !== undefined ||
+        map.dos_end !== undefined ||
+        (map.check_date === undefined && map.check_number === undefined && map.carc === undefined));
     const transactional =
-      ["payment_detail", "denial_report"].includes(type) && map.claim_number !== undefined;
+      (["payment_detail", "denial_report"].includes(type) || isCombinedChargePayment) &&
+      map.claim_number !== undefined;
     candidates.push({
       type,
       required: required.filter((f) => map[f] !== undefined).length,
       score,
-      complete: minimum.length === 0,
+      complete: minimum.length === 0 && (type !== "charge_payment" || isCombinedChargePayment),
       transactional,
       map,
       headers,
@@ -1039,6 +1297,8 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
   // Missing mandatory columns cannot outrank a valid export of another type.
   const valid = candidates.filter((c) => c.complete && c.required > 0);
   const transactional = valid.filter((c) => c.transactional);
+  const combinedCand = transactional.find((c) => c.type === "charge_payment");
+  if (combinedCand) return "charge_payment";
   const payCand = transactional.find((c) => c.type === "payment_detail");
   const denCand = transactional.find((c) => c.type === "denial_report");
   if (
@@ -1061,7 +1321,7 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     best.type === "cpt_frequency" &&
     candidates.some(
       (c) =>
-        ["charge_detail", "payment_detail", "denial_report"].includes(c.type) &&
+        ["charge_detail", "charge_payment", "payment_detail", "denial_report"].includes(c.type) &&
         c.score > best.score,
     )
   )
@@ -1114,7 +1374,7 @@ export function recognizedHeaders(headers: string[]) {
       .flatMap((t) => Object.values(t.fields).flat())
       .map(norm),
   );
-  return headers.filter((h) => known.has(norm(h)));
+  return headers.filter((h) => !isTotalHeader(h) && known.has(norm(h)));
 }
 
 // ---------------------------------------------------------------------
@@ -1142,12 +1402,12 @@ export function parseMoney(v: string | undefined): number | null {
 export function parseDate(v: string | undefined): string | null {
   if (!v) return null;
   const s = v.trim();
-  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
-  if (m) return `20${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*(?:-|to)\s*\d{1,2}\/\d{1,2}\/\d{2,4})?$/i);
+  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})(?:\s*(?:-|to)\s*\d{1,2}\/\d{1,2}\/\d{2,4})?$/i);
+  if (m) return `20${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   return null;
@@ -1360,6 +1620,41 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
   };
 }
 
+const PROVIDER_TITLES = new Set(["dr", "doctor", "mr", "mrs", "ms", "miss"]);
+const PROVIDER_CREDS = new Set([
+  "md", "do", "np", "pa", "pac", "fnp", "fnpc", "aprn", "arnp", "rn", "bsn", "msn",
+  "dnp", "dpm", "dds", "dmd", "od", "aud", "phd", "psyd", "lcsw", "lpc", "lmft",
+  "pt", "dpt", "ot", "slp", "crna", "cnm", "mbbs", "facp", "facs", "faad",
+  "ccca", "faaa", "bchis", "his", "jr", "sr", "ii", "iii", "iv",
+]);
+const stripProviderDecorators = (seg: string): string[] =>
+  seg
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(/[^a-z0-9'-]+/)
+    .map((t) => t.replace(/^['-]+|['-]+$/g, ""))
+    .filter((t) => {
+      if (!t) return false;
+      const compact = t.replace(/-/g, "");
+      return !PROVIDER_TITLES.has(compact) && !PROVIDER_CREDS.has(compact);
+    });
+/** Normalized provider name keys handling "Dr. First Last", "Last, First", and credentials. */
+export function providerNameKeys(raw: string): string[] {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return [];
+  const segments = trimmed
+    .split(",")
+    .map((s) => stripProviderDecorators(s))
+    .filter((tokens) => tokens.length > 0);
+  if (!segments.length) return [];
+  const ordered =
+    segments.length >= 2 ? [...segments.slice(1).flat(), ...segments[0]!] : segments[0]!;
+  if (!ordered.length) return [];
+  const keys = new Set<string>([ordered.join(" ")]);
+  if (ordered.length >= 3) keys.add(`${ordered[0]} ${ordered[ordered.length - 1]}`);
+  return [...keys];
+}
+
 async function providerResolver(db: SupabaseClient, orgId: string) {
   const provs = must(
     await db.from("providers").select("id,npi,full_name").eq("org_id", orgId),
@@ -1368,11 +1663,31 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
   const byNpi = new Map(provs.filter((p) => p.npi).map((p) => [p.npi!.trim(), p.id]));
   const byLower = new Map(provs.map((p) => [p.full_name.trim().toLowerCase(), p.id]));
   const byName = new Map(provs.map((p) => [norm(p.full_name), p.id]));
+  const byCanonical = new Map<string, string | null>();
+  for (const p of provs) {
+    for (const key of providerNameKeys(p.full_name)) {
+      const prev = byCanonical.get(key);
+      if (prev === undefined) byCanonical.set(key, p.id);
+      else if (prev !== p.id) byCanonical.set(key, null);
+    }
+  }
   const unmatched = new Map<string, { npi: string; name: string; rows: number }>();
   const find = (npi: string, name: string) => {
+    let canonicalHit: string | undefined;
+    if (name) {
+      for (const key of providerNameKeys(name)) {
+        const hit = byCanonical.get(key);
+        if (hit) {
+          canonicalHit = hit;
+          break;
+        }
+      }
+    }
     const id =
       byNpi.get(npi.trim()) ??
-      (name ? (byLower.get(name.trim().toLowerCase()) ?? byName.get(norm(name))) : undefined) ??
+      (name
+        ? (byLower.get(name.trim().toLowerCase()) ?? byName.get(norm(name)) ?? canonicalHit)
+        : undefined) ??
       null;
     if (!id) {
       const k = npi || name || "blank";
@@ -1440,7 +1755,9 @@ async function writeClaims(
     if (!providerId)
       errors.push({
         row: c.row,
-        reason: `Provider not found (NPI ${c.rendering_npi || "blank"}); add them in Settings > Providers`,
+        reason: c.rendering_npi
+          ? `Provider not found (NPI ${c.rendering_npi}); add them in Settings > Providers`
+          : `Provider not found (${c.provider_name || "blank"}); add them in Settings > Providers`,
       });
     valid.push(c);
     claimRows.push({
@@ -1496,26 +1813,41 @@ async function writeClaims(
   return { count: lineRows.length, unmatched: providers.unmatched() };
 }
 
-export function chargeRowsToClaims(
+const isVoidedFlag = (v: string) => /^(y|yes|true|1|void|voided)$/i.test(v.trim());
+
+export function chargePaymentRowsToRecords(
   rows: string[][],
   map: Mapping,
   firstDataRow: number,
   errors: RowError[],
-): ClaimRecord[] {
+): { claims: ClaimRecord[]; payments: PaymentRecord[] } {
   const get = (r: string[], f: string) => (map[f] !== undefined ? (r[map[f]] ?? "").trim() : "");
   const claims = new Map<string, ClaimRecord>();
+  const payments: PaymentRecord[] = [];
   rows.forEach((r, i) => {
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
-    const claimNo = get(r, "claim_number"),
-      dos = parseDate(get(r, "dos")),
-      cpt = get(r, "cpt").toUpperCase();
-    const charge = parseMoney(get(r, "charge")),
-      lineNo =
-        map.line_no === undefined
-          ? (claims.get(`${claimNo}|${dos}`)?.lines.length ?? 0) + 1
-          : parseInt(get(r, "line_no"), 10),
-      acct = get(r, "patient_account");
+    const claimNo = get(r, "claim_number");
+    const cpt = get(r, "cpt").toUpperCase();
+    const payer = get(r, "payer");
+    const providerName = get(r, "provider_name");
+    if (
+      isTotalLabel(claimNo) ||
+      isTotalLabel(cpt) ||
+      isTotalLabel(payer) ||
+      isTotalLabel(providerName) ||
+      ((!claimNo || !/^[A-Z0-9]{5}$/.test(cpt)) && r.some((c) => isTotalLabel(String(c ?? ""))))
+    )
+      return;
+    if (isVoidedFlag(get(r, "claim_voided"))) return;
+    const dos =
+      parseDate(get(r, "dos")) ?? parseDate(get(r, "dos_start")) ?? parseDate(get(r, "dos_end"));
+    const charge = parseMoney(get(r, "charge"));
+    const lineNo =
+      map.line_no === undefined
+        ? (claims.get(`${claimNo}|${dos}`)?.lines.length ?? 0) + 1
+        : parseInt(get(r, "line_no"), 10);
+    const acct = get(r, "patient_account");
     if (!claimNo) return errors.push({ row: rowNo, reason: "Missing claim number" });
     if (!dos) return errors.push({ row: rowNo, reason: "Missing or invalid date of service" });
     if (!/^[A-Z0-9]{5}$/.test(cpt))
@@ -1523,19 +1855,18 @@ export function chargeRowsToClaims(
     if (charge === null || Number.isNaN(charge))
       return errors.push({ row: rowNo, reason: "Invalid charge amount" });
     if (!Number.isFinite(lineNo)) return errors.push({ row: rowNo, reason: "Invalid line number" });
-    if (!acct) return errors.push({ row: rowNo, reason: "Missing patient account" });
     const key = `${claimNo}|${dos}`;
     if (!claims.has(key)) {
       claims.set(key, {
         row: rowNo,
         claim_number: claimNo,
         dos,
-        acct,
-        patient_name: get(r, "patient_name"),
-        patient_key: acct,
+        acct: "",
+        patient_name: "",
+        patient_key: acct || `claim:${claimNo}`,
         rendering_npi: get(r, "rendering_npi"),
-        provider_name: get(r, "provider_name"),
-        payer: get(r, "payer"),
+        provider_name: providerName,
+        payer,
         pos: get(r, "pos"),
         created: parseDate(get(r, "claim_created")),
         lines: [],
@@ -1544,20 +1875,100 @@ export function chargeRowsToClaims(
     const units = parseFloat(get(r, "units") || "1");
     const claim = claims.get(key);
     if (!claim) return;
-    const codes = (field: string) => [...new Set(
-      [field, ...Array.from({ length: 4 }, (_, n) => `${field}_${n + 1}`)]
-        .flatMap((f) => splitCodes(get(r, f))),
-    )].join(";");
+    const codes = (field: string) =>
+      [
+        ...new Set(
+          [field, ...Array.from({ length: 4 }, (_, n) => `${field}_${n + 1}`)].flatMap((f) =>
+            splitCodes(get(r, f)),
+          ),
+        ),
+      ].join(";");
     claim.lines.push({
       line_no: lineNo,
       cpt,
-      modifiers: splitCodes([get(r, "modifiers"), codes("modifier")].join(";")),
+      modifiers: [...new Set(splitCodes([get(r, "modifiers"), codes("modifier")].join(";")))],
       units: Number.isFinite(units) ? units : 1,
       icd10: normIcd(codes("icd10")),
       charge,
     });
+
+    if (map.paid === undefined) return;
+    const paid = parseMoney(get(r, "paid"));
+    const patientResp = parseMoney(get(r, "patient_resp"));
+    const paymentAllowed = parseMoney(get(r, "allowed"));
+    const feeSchedAllowed = parseMoney(get(r, "fee_schedule_allowed"));
+    const contractualAdj = parseMoney(get(r, "contractual_adj"));
+    const payerWithheld = parseMoney(get(r, "payer_withheld"));
+    const writeoffAdj = parseMoney(get(r, "writeoff_adj"));
+    const refund = parseMoney(get(r, "refund"));
+    const status = get(r, "claim_status") || null;
+    const parsedCas = parseCasCodes(get(r, "carc"), get(r, "group_code"));
+    if (paid !== null && Number.isNaN(paid))
+      return errors.push({ row: rowNo, reason: "Invalid paid amount" });
+    const nonZero = (n: number | null) => n !== null && !Number.isNaN(n) && n !== 0;
+    const hasPaymentActivity =
+      nonZero(paid) ||
+      nonZero(patientResp) ||
+      nonZero(paymentAllowed) ||
+      nonZero(contractualAdj) ||
+      nonZero(payerWithheld) ||
+      nonZero(writeoffAdj) ||
+      nonZero(refund) ||
+      Boolean(status) ||
+      parsedCas.carcs.length > 0;
+    if (!hasPaymentActivity) return;
+    const cleanNum = (n: number | null) => (n !== null && !Number.isNaN(n) ? n : null);
+    const cleanPaid = cleanNum(paid) ?? 0;
+    const cleanPr = cleanNum(patientResp) ?? 0;
+    const cleanAllowed =
+      cleanNum(paymentAllowed) ??
+      (cleanPaid !== 0 || cleanPr !== 0 ? round2(cleanPaid + cleanPr) : null);
+    const adjustments: { group: string; carc: string; amount: number; kind?: string }[] = [];
+    if (nonZero(contractualAdj))
+      adjustments.push({ group: "CO", carc: "45", amount: contractualAdj! });
+    if (nonZero(payerWithheld))
+      adjustments.push({ group: "OA", carc: "", kind: "payer_withheld", amount: payerWithheld! });
+    if (nonZero(writeoffAdj))
+      adjustments.push({ group: "OA", carc: "", kind: "writeoff_adjustment", amount: writeoffAdj! });
+    if (nonZero(refund))
+      adjustments.push({ group: "OA", carc: "", kind: "refund", amount: refund! });
+    if (nonZero(feeSchedAllowed))
+      adjustments.push({
+        group: "INFO",
+        carc: "",
+        kind: "fee_schedule_allowed",
+        amount: feeSchedAllowed!,
+      });
+    payments.push({
+      row: rowNo,
+      claim_number: claimNo,
+      line_no: lineNo,
+      cpt,
+      payer: payer || null,
+      billed: charge,
+      allowed: cleanAllowed,
+      paid: cleanPaid,
+      patient_resp: cleanPr,
+      cas_adjustments: adjustments,
+      group: parsedCas.group,
+      carcs: parsedCas.carcs,
+      pr_carcs: [],
+      rarc: splitCodes(get(r, "rarc")),
+      status,
+      check_date: parseDate(get(r, "check_date")),
+      check_number: get(r, "check_number") || null,
+    });
   });
-  return [...claims.values()];
+  return { claims: [...claims.values()], payments };
+}
+
+export function chargeRowsToClaims(
+  rows: string[][],
+  map: Mapping,
+  firstDataRow: number,
+  errors: RowError[],
+): ClaimRecord[] {
+  return chargePaymentRowsToRecords(rows, map, firstDataRow, errors).claims;
 }
 
 export function paymentRowsToRecords(
@@ -1571,6 +1982,13 @@ export function paymentRowsToRecords(
   rows.forEach((r, i) => {
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
+    const claimNo = get(r, "claim_number");
+    if (
+      isTotalLabel(claimNo) ||
+      isTotalLabel(get(r, "payer")) ||
+      (!claimNo && r.some((c) => isTotalLabel(String(c ?? ""))))
+    )
+      return;
     const paid = parseMoney(get(r, "paid"));
     if (paid === null || Number.isNaN(paid))
       return errors.push({ row: rowNo, reason: "Invalid paid amount" });
@@ -1578,7 +1996,7 @@ export function paymentRowsToRecords(
     const parsedCas = parseCasCodes(get(r, "carc"), get(r, "group_code"));
     out.push({
       row: rowNo,
-      claim_number: get(r, "claim_number"),
+      claim_number: claimNo,
       line_no: Number.isFinite(lineNo) ? lineNo : null,
       cpt: get(r, "cpt").toUpperCase() || null,
       payer: get(r, "payer") || null,
@@ -1993,9 +2411,16 @@ async function writeDenialReport(
   rows.forEach((r, i) => {
     const rowNo = firstDataRow + i + 1;
     if (r.every((c) => !String(c).trim())) return;
-    let line = idx.byLine.get(`${get(r, "claim_number")}|${parseInt(get(r, "line_no"), 10)}`);
+    const claimNo = get(r, "claim_number");
+    if (
+      isTotalLabel(claimNo) ||
+      isTotalLabel(get(r, "payer")) ||
+      (!claimNo && r.some((c) => isTotalLabel(String(c ?? ""))))
+    )
+      return;
+    let line = idx.byLine.get(`${claimNo}|${parseInt(get(r, "line_no"), 10)}`);
     if (!line && get(r, "cpt"))
-      line = (idx.byCpt.get(`${get(r, "claim_number")}|${get(r, "cpt").toUpperCase()}`) ?? [])[0];
+      line = (idx.byCpt.get(`${claimNo}|${get(r, "cpt").toUpperCase()}`) ?? [])[0];
     if (!line)
       return errors.push({ row: rowNo, reason: "No matching charge line (claim # + line #)" });
     if (existing.has(line.id)) return;
@@ -2043,14 +2468,37 @@ async function writeArAging(
     ["b91_120", "91-120"],
     ["b120", "120+"],
   ];
+  const allWideBucketsMapped = buckets.every(([f]) => map[f] !== undefined);
+  const hasClaimCol = map.claim_number !== undefined;
+  let lastPayer = "";
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.every((c) => !String(c).trim())) continue;
-    const payer = get(r, "payer");
-    if (!payer || /^(grand |report |sub\s?)?totals?\b/i.test(payer)) continue;
+    const rawPayer = get(r, "payer");
+    const claimNo = get(r, "claim_number");
+    const dos = get(r, "dos");
+    const daysOut = get(r, "days_outstanding");
+    if (
+      isTotalLabel(rawPayer) ||
+      isTotalLabel(claimNo) ||
+      r.some((c) => isTotalLabel(String(c ?? "")))
+    )
+      continue;
+    // In claim-level aging reports (e.g. eCW 31.09), rows without claim/DOS/aging days are payer subtotals.
+    if (hasClaimCol && !claimNo && !dos && !daysOut) continue;
+    const payer = rawPayer || (hasClaimCol && claimNo ? lastPayer : "");
+    if (!payer) continue;
+    if (rawPayer) lastPayer = rawPayer;
     const asOf = parseDate(get(r, "as_of")) ?? new Date().toISOString().slice(0, 10);
     const pId = await payerId(payer);
+    const hasNumericBucket =
+      allWideBucketsMapped &&
+      buckets.some(([f]) => {
+        const n = parseMoney(get(r, f));
+        return n !== null && !Number.isNaN(n);
+      });
     const longFormat =
+      !hasNumericBucket &&
       map.balance !== undefined &&
       (map.days_outstanding !== undefined || map.aging_bucket !== undefined);
     if (longFormat) {
@@ -2072,10 +2520,6 @@ async function writeArAging(
       });
       continue;
     }
-    const hasNumericBucket = buckets.some(([f]) => {
-      const n = parseMoney(get(r, f));
-      return n !== null && !Number.isNaN(n);
-    });
     for (const [f, label] of buckets) {
       const rawVal = get(r, f);
       const bal =
@@ -2084,12 +2528,14 @@ async function writeArAging(
         errors.push({ row: firstDataRow + i + 1, reason: `Invalid ${label} balance` });
         continue;
       }
-      out.set(`${asOf}|${pId}|${label}`, {
+      const key = `${asOf}|${pId}|${label}`;
+      const previous = out.get(key);
+      out.set(key, {
         org_id: orgId,
         as_of: asOf,
         payer_id: pId,
         bucket: label,
-        balance: bal,
+        balance: Math.round((Number(previous?.balance ?? 0) + bal) * 100) / 100,
         source_file_id: fileId,
       });
     }
@@ -2492,6 +2938,7 @@ export async function processFile(
     ) as { npi: string | null; full_name: string }[];
     const knownNames = new Set(providers.map((p) => norm(p.full_name)));
     const knownLower = new Set(providers.map((p) => p.full_name.trim().toLowerCase()));
+    const knownCanonical = new Set(providers.flatMap((p) => providerNameKeys(p.full_name)));
     mismatch =
       practiceMismatch(
         org.group_npi,
@@ -2500,7 +2947,14 @@ export async function processFile(
         npis,
       ) ||
       (knownNames.size > 0 &&
-        names.some((n) => n && !knownLower.has(n.trim().toLowerCase()) && !knownNames.has(norm(n))));
+        names.some(
+          (n) =>
+            n &&
+            !isTotalLabel(n) &&
+            !knownLower.has(n.trim().toLowerCase()) &&
+            !knownNames.has(norm(n)) &&
+            !providerNameKeys(n).some((k) => knownCanonical.has(k)),
+        ));
   };
 
   if (x12) {
@@ -2613,6 +3067,7 @@ export async function processFile(
     const { headerIndex, map, headers } = mapping;
     const missing =
       type === "charge_detail" ||
+      type === "charge_payment" ||
       (["payment_detail", "denial_report"].includes(type) && map.cpt !== undefined)
         ? mapping.missing.filter((f) => f !== "line_no")
         : mapping.missing;
@@ -2676,6 +3131,16 @@ export async function processFile(
         );
         count = r.count;
         unmatched = r.unmatched;
+        break;
+      }
+      case "charge_payment": {
+        const parsed = chargePaymentRowsToRecords(data, map, first, errors);
+        const r = await writeClaims(db, file.org_id, fileId, parsed.claims, errors, overlap);
+        count = r.count;
+        unmatched = r.unmatched;
+        if (parsed.payments.length && r.count > 0) {
+          await applyPayments(db, file.org_id, fileId, parsed.payments, errors, overlap);
+        }
         break;
       }
       case "payment_detail":
@@ -2749,7 +3214,7 @@ export async function processFile(
     .insert({ org_id: file.org_id, action: "parse_file", entity: "files", entity_id: fileId });
 
   // claims (re)loaded -> re-link payment, 835 and denial files of this org (idempotent upserts)
-  if (type === "charge_detail" || type === "837P") {
+  if (type === "charge_detail" || type === "charge_payment" || type === "837P") {
     if (backgroundJob) {
       // The statement trigger requeues payments only when the final pending charge finishes.
       return { status: "parsed", rows: count, type };

@@ -4,8 +4,9 @@ import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CLAIM_LEVEL_SUMMARY_MESSAGE, chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage,
-  isClaimLevelSummary, mapColumns, parseCasCodes, paymentRowsToRecords,
-  parse837P, processFile, readSpreadsheet, recognizedHeaders,
+  isClaimLevelSummary, isIgnoredPatientHeader, isTotalHeader, isTotalLabel, mapColumns,
+  parseCasCodes, parseDate, paymentRowsToRecords, parse837P, processFile, providerNameKeys,
+  readSpreadsheet, recognizedHeaders,
 } from "@/backend/fns/parse-file.server";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
 import { inspectUpload } from "@/lib/file-security";
@@ -83,10 +84,13 @@ function ingestionDb(
   let racePending = opts.injectPayerRaceOnce ?? null;
   const claimsUpserted: Record<string, unknown>[] = [];
   const linesUpserted: Record<string, unknown>[] = [];
+  const remitsUpserted: Record<string, unknown>[] = [];
   const denialsUpserted: Record<string, unknown>[] = [];
   const arUpserted: Record<string, unknown>[] = [];
   const feesInserted: Record<string, unknown>[] = [];
   const fileUpdates: Record<string, unknown>[] = [];
+  const storedClaims = new Map<string, { claim_number: string; payer_id: string | null }>();
+  const storedLines = [...existingLines];
   let payerInsertAttempts = 0;
   const db = {
     from(table: string) {
@@ -147,19 +151,44 @@ function ingestionDb(
             const chunk = payload as Record<string, unknown>[];
             claimsUpserted.push(...chunk);
             return {
-              data: chunk.map((c, idx) => ({
-                id: `claim-${claimsUpserted.length - chunk.length + idx + 1}`,
-                claim_number: c["claim_number"],
-                dos: c["dos"],
-              })),
+              data: chunk.map((c, idx) => {
+                const id = `claim-${claimsUpserted.length - chunk.length + idx + 1}`;
+                storedClaims.set(id, {
+                  claim_number: String(c["claim_number"] ?? ""),
+                  payer_id: (c["payer_id"] as string | null) ?? null,
+                });
+                return { id, claim_number: c["claim_number"], dos: c["dos"] };
+              }),
               error: null,
             };
           }
           return { data: [], error: null };
         }
         if (table === "claim_lines") {
-          if (action === "upsert") linesUpserted.push(...(payload as Record<string, unknown>[]));
-          if (action === "select") return { data: rangeStart > 0 ? [] : existingLines, error: null };
+          if (action === "upsert") {
+            const chunk = payload as Record<string, unknown>[];
+            linesUpserted.push(...chunk);
+            for (const l of chunk) {
+              if (l["id"]) continue;
+              const claimId = String(l["claim_id"] ?? "");
+              const cl = storedClaims.get(claimId);
+              if (!cl) continue;
+              storedLines.push({
+                id: `line-${storedLines.length + 1}`,
+                claim_id: claimId,
+                line_no: Number(l["line_no"]),
+                cpt: String(l["cpt"] ?? ""),
+                charge: Number(l["charge"] ?? 0),
+                claims: cl,
+              });
+            }
+          }
+          if (action === "select") return { data: rangeStart > 0 ? [] : storedLines, error: null };
+          return { data: null, error: null };
+        }
+        if (table === "remits") {
+          if (action === "upsert") remitsUpserted.push(...(payload as Record<string, unknown>[]));
+          if (action === "select") return { data: [], error: null };
           return { data: null, error: null };
         }
         if (table === "denials") {
@@ -206,6 +235,7 @@ function ingestionDb(
     payers,
     claimsUpserted,
     linesUpserted,
+    remitsUpserted,
     denialsUpserted,
     arUpserted,
     feesInserted,
@@ -755,5 +785,344 @@ describe("reported upload regressions", () => {
       ["CLM-2", "2026-10-01", "ACCT-2", "Aetna", "99213", "165.00"],
     ];
     expect(isClaimLevelSummary(missingNpiRows)).toBe(false);
+  });
+
+  it("parses eCW 371.05 Financial Analysis at CPT Level - Detail as charges + payments, matches provider by name, strips demographics, skips totals and voids", async () => {
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const rows37105 = [
+      ["eClinicalWorks 371.05 Financial Analysis at CPT Level - Detail"],
+      [
+        "Claim No", "Service Date", "Start/End Date of Service", "Primary Payer", "Rendering Provider",
+        "Patient Name", "Patient DOB", "Age", "Gender", "Race", "Ethnicity",
+        "Address", "Home Phone", "Mobile Phone", "Subscriber No", "Patient Acct No",
+        "CPT Code", "Modifier 1", "Modifier 2", "Modifier 3", "Modifier 4",
+        "ICD1 Code", "ICD2 Code", "ICD3 Code", "ICD4 Code",
+        "Billed Units", "Billed Charge", "Payer Payment", "Patient Payment",
+        "Contractual Adjustment", "Payer Withheld", "Writeoff Adjustment", "Refund",
+        "Fee Schedule Allowed Fee", "Payment Allowed", "Claim Status Code", "Claim Voided",
+        "Total(Billed Charge)", "Total(Payer Payment)",
+      ],
+      [
+        "ECW-37105-1", "10/01/2026", "10/01/2026 - 10/01/2026", "Aetna", "Carter, James, MD",
+        "SYNTH-NAME-DO-NOT-STORE", "1980-05-12", "46", "F", "Other", "Not Hispanic",
+        "123 Synthetic Ave", "555-0100", "555-0101", "SUB-999999", "ACCT-SYNTH-101",
+        "99214", "25", "59", "", "",
+        "E11.9", "I10", "Z79.899", "",
+        "1", "220.00", "125.00", "25.00",
+        "60.00", "5.00", "3.00", "2.00",
+        "160.00", "150.00", "1", "N",
+        "220.00", "125.00",
+      ],
+      [
+        "ECW-37105-2", "", "10/05/2026 - 10/05/2026", "Aetna", "Dr. James Carter",
+        "SYNTH-NAME-2", "1975-01-01", "51", "M", "White", "Non-Hispanic",
+        "456 Synthetic Rd", "555-0102", "555-0103", "SUB-888888", "ACCT-SYNTH-102",
+        "92557", "", "", "", "",
+        "H90.3", "", "", "",
+        "1", "150.00", "0.00", "0.00",
+        "0.00", "0.00", "0.00", "0.00",
+        "95.00", "0.00", "4", "No",
+        "150.00", "0.00",
+      ],
+      [
+        "ECW-37105-3", "10/08/2026", "10/08/2026 - 10/08/2026", "Aetna", "James Carter MD",
+        "SYNTH-NAME-3", "1990-02-02", "36", "F", "Asian", "Non-Hispanic",
+        "789 Synthetic Ln", "555-0104", "555-0105", "SUB-777777", "ACCT-SYNTH-103",
+        "99213", "", "", "", "",
+        "J06.9", "", "", "",
+        "1", "130.00", "0.00", "0.00",
+        "0.00", "0.00", "0.00", "0.00",
+        "95.00", "", "", "N",
+        "130.00", "0.00",
+      ],
+      [
+        "ECW-37105-VOID", "10/09/2026", "10/09/2026 - 10/09/2026", "Aetna", "Carter, James",
+        "SYNTH-VOID", "1985-03-03", "41", "M", "Other", "Other",
+        "999 Void St", "555-0199", "555-0198", "SUB-000000", "ACCT-SYNTH-VOID",
+        "99215", "", "", "", "",
+        "I10", "", "", "",
+        "1", "300.00", "0.00", "0.00",
+        "0.00", "0.00", "0.00", "0.00",
+        "200.00", "0.00", "", "Y",
+        "300.00", "0.00",
+      ],
+      [
+        "Grand Total", "", "", "", "",
+        "", "", "", "", "", "",
+        "", "", "", "", "",
+        "", "", "", "", "",
+        "", "", "", "",
+        "4", "800.00", "125.00", "25.00",
+        "60.00", "5.00", "3.00", "2.00",
+        "550.00", "150.00", "", "",
+        "800.00", "125.00",
+      ],
+    ];
+
+    expect(detectSpreadsheetType(rows37105)).toBe("charge_payment");
+    expect(isClaimLevelSummary(rows37105)).toBe(false);
+    const mapped = mapColumns(rows37105, "charge_payment");
+    expect(mapped.missing).toEqual(["line_no"]);
+    // Total(...) columns and patient demographics are never mapped
+    expect(Object.values(mapped.map)).not.toContain(5);  // Patient Name
+    expect(Object.values(mapped.map)).not.toContain(6);  // Patient DOB
+    expect(Object.values(mapped.map)).not.toContain(7);  // Age
+    expect(Object.values(mapped.map)).not.toContain(8);  // Gender
+    expect(Object.values(mapped.map)).not.toContain(9);  // Race
+    expect(Object.values(mapped.map)).not.toContain(10); // Ethnicity
+    expect(Object.values(mapped.map)).not.toContain(11); // Address
+    expect(Object.values(mapped.map)).not.toContain(12); // Home Phone
+    expect(Object.values(mapped.map)).not.toContain(13); // Mobile Phone
+    expect(Object.values(mapped.map)).not.toContain(14); // Subscriber No
+    expect(Object.values(mapped.map)).not.toContain(37); // Total(Billed Charge)
+    expect(Object.values(mapped.map)).not.toContain(38); // Total(Payer Payment)
+    expect(recognizedHeaders(rows37105[1]!)).not.toContain("Total(Billed Charge)");
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows37105), "FinancialAnalysis");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const fake = ingestionDb(
+      { id: "file-ecw-37105", original_name: "371.05 Financial Analysis at CPT Level - Detail.xlsx", detected_type: null, bytes },
+      {
+        payers: [{ id: "payer-aetna", name: "Aetna" }],
+        providers: [{ id: "prov-1", npi: "1111111111", full_name: "Dr. James Carter" }],
+      },
+    );
+    expect(await processFile(fake.db, "file-ecw-37105", true)).toEqual({
+      status: "parsed", rows: 3, type: "charge_payment",
+    });
+    expect(fake.fileUpdates.at(-1)).toMatchObject({ status: "parsed", error: null });
+
+    // 3 non-voided claims written; demographics never stored; Patient Acct No hashed only
+    expect(fake.claimsUpserted).toHaveLength(3);
+    for (const c of fake.claimsUpserted) {
+      expect(c["provider_id"]).toBe("prov-1");
+      expect(c["patient_name_enc"]).toBeNull();
+      expect(c["patient_account_enc"]).toBeNull();
+      expect(String(c["patient_hash"])).toMatch(/^[a-f0-9]{64}$/);
+      expect(JSON.stringify(c)).not.toContain("SYNTH-NAME");
+      expect(JSON.stringify(c)).not.toContain("ACCT-SYNTH");
+      expect(JSON.stringify(c)).not.toContain("SUB-999999");
+    }
+    expect(fake.claimsUpserted.map((c) => [c["claim_number"], c["dos"]])).toEqual([
+      ["ECW-37105-1", "2026-10-01"],
+      ["ECW-37105-2", "2026-10-05"],
+      ["ECW-37105-3", "2026-10-08"],
+    ]);
+    expect(fake.linesUpserted[0]).toMatchObject({
+      cpt: "99214", modifiers: ["25", "59"], icd10: ["E119", "I10", "Z79899"], units: 1, charge: 220,
+    });
+
+    // 2 remits (paid line + denied line; unpaid open line skipped; voided line skipped)
+    expect(fake.remitsUpserted).toHaveLength(2);
+    expect(fake.remitsUpserted[0]).toMatchObject({
+      billed: 220, allowed: 150, paid: 125, patient_resp: 25, claim_status_code: "1",
+      adjustments: [
+        { group: "CO", carc: "45", amount: 60 },
+        { group: "OA", carc: "", kind: "payer_withheld", amount: 5 },
+        { group: "OA", carc: "", kind: "writeoff_adjustment", amount: 3 },
+        { group: "OA", carc: "", kind: "refund", amount: 2 },
+        { group: "INFO", carc: "", kind: "fee_schedule_allowed", amount: 160 },
+      ],
+    });
+    expect(fake.denialsUpserted).toHaveLength(1);
+    expect(fake.denialsUpserted[0]).toMatchObject({ denied_amount: 150 });
+  });
+
+  it("parses eCW 371.02 Charges at CPT Level without NPI, matches provider by name, strips demographics, skips totals", async () => {
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const rows37102 = [
+      [
+        "Claim No", "Service Date", "Primary Payer Name", "Rendering Provider Name",
+        "Patient", "Patient DOB", "Age", "Gender", "Race", "Ethnicity", "Patient Address",
+        "Work Phone", "Subscriber No", "Patient Acct No",
+        "CPT Code", "Modifier 1", "Modifier 2", "Modifier 3", "Modifier 4",
+        "ICD1 Code", "ICD2 Code", "ICD3 Code", "ICD4 Code",
+        "Units", "Billed Charges", "Total(Units)", "Total(Billed Charges)",
+      ],
+      [
+        "ECW-37102-1", "2026-10-12", "UnitedHealthcare", "Shah, Priya, Au.D.",
+        "SYNTH-PATIENT-X", "1968-09-09", "58", "F", "Asian", "Non-Hispanic", "12 Main St",
+        "555-0200", "SUB-111111", "ACCT-37102-1",
+        "92557", "LT", "", "", "",
+        "H90.5", "H91.90", "", "",
+        "2", "180.00", "2", "180.00",
+      ],
+      [
+        "Subtotal", "", "", "",
+        "", "", "", "", "", "", "",
+        "", "", "",
+        "", "", "", "", "",
+        "", "", "", "",
+        "2", "180.00", "2", "180.00",
+      ],
+      [
+        "Total", "", "", "",
+        "", "", "", "", "", "", "",
+        "", "", "",
+        "", "", "", "", "",
+        "", "", "", "",
+        "2", "180.00", "2", "180.00",
+      ],
+    ];
+    expect(detectSpreadsheetType(rows37102)).toBe("charge_detail");
+    expect(isClaimLevelSummary(rows37102)).toBe(false);
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows37102), "Charges");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const fake = ingestionDb(
+      { id: "file-ecw-37102", original_name: "371.02 Charges at CPT Level.xlsx", detected_type: null, bytes },
+      {
+        payers: [{ id: "payer-uhc", name: "UnitedHealthcare" }],
+        providers: [{ id: "prov-priya", npi: "2222222222", full_name: "Priya Shah, AuD" }],
+      },
+    );
+    expect(await processFile(fake.db, "file-ecw-37102", true)).toEqual({
+      status: "parsed", rows: 1, type: "charge_detail",
+    });
+    expect(fake.fileUpdates.at(-1)).toMatchObject({ status: "parsed", error: null });
+    expect(fake.claimsUpserted[0]).toMatchObject({
+      claim_number: "ECW-37102-1",
+      provider_id: "prov-priya",
+      patient_name_enc: null,
+      patient_account_enc: null,
+    });
+    expect(String(fake.claimsUpserted[0]?.["patient_hash"])).toMatch(/^[a-f0-9]{64}$/);
+    expect(fake.linesUpserted[0]).toMatchObject({
+      cpt: "92557", modifiers: ["LT"], icd10: ["H905", "H9190"], units: 2, charge: 180,
+    });
+
+    // Also works when Patient Acct No column is omitted completely
+    const noAcctRows = [
+      ["Claim No", "Service Date", "Primary Payer Name", "Rendering Provider Name", "CPT Code", "ICD1 Code", "Units", "Billed Charges"],
+      ["ECW-37102-2", "2026-10-13", "UnitedHealthcare", "Shah, Priya", "92567", "H90.5", "1", "65.00"],
+    ];
+    expect(detectSpreadsheetType(noAcctRows)).toBe("charge_detail");
+    expect(chargeRowsToClaims(noAcctRows.slice(1), mapColumns(noAcctRows, "charge_detail").map, 1, [])[0]).toMatchObject({
+      claim_number: "ECW-37102-2",
+      acct: "",
+      patient_name: "",
+      patient_key: "claim:ECW-37102-2",
+    });
+  });
+
+  it("parses eCW 31.09 Payer Claim Aging rolled up by payer, ignores patient Age/demographics, skips Total(...) columns and subtotals", async () => {
+    const rows3109 = [
+      ["eClinicalWorks 31.09 Payer Claim Aging"],
+      [
+        "Payer Name", "Patient Name", "Patient DOB", "Age", "Gender", "Address", "Phone Number", "Subscriber No",
+        "Claim No", "Service Date", "Aging Days", "Current", "31-60", "61-90", "91-120", "> 120", "Balance", "Total(Balance)",
+      ],
+      [
+        "Aetna", "SYNTH-P1", "1972-04-04", "54", "F", "1 Oak St", "555-0301", "SUB-A1",
+        "CLM-AR-1", "2026-11-15", "15", "200.00", "0.00", "0.00", "0.00", "0.00", "200.00", "200.00",
+      ],
+      [
+        "Aetna", "SYNTH-P2", "1960-06-06", "66", "M", "2 Pine St", "555-0302", "SUB-A2",
+        "CLM-AR-2", "2026-08-25", "97", "0.00", "0.00", "0.00", "350.50", "0.00", "350.50", "350.50",
+      ],
+      [
+        "", "SYNTH-P3", "1955-07-07", "71", "F", "3 Elm St", "555-0303", "SUB-A3",
+        "CLM-AR-3", "2026-06-01", "182", "", "", "", "", "125.25", "125.25", "125.25",
+      ],
+      // Per-payer subtotal row (blank Claim No / Service Date / Aging Days) must not double-count
+      [
+        "Aetna", "", "", "", "", "", "", "",
+        "", "", "", "200.00", "0.00", "0.00", "350.50", "125.25", "675.75", "675.75",
+      ],
+      [
+        "Aetna Total", "", "", "", "", "", "", "",
+        "", "", "", "200.00", "0.00", "0.00", "350.50", "125.25", "675.75", "675.75",
+      ],
+      // Real payer name starting with "Total" must be preserved
+      [
+        "Total Health Plan", "SYNTH-P4", "1981-08-08", "45", "M", "4 Maple St", "555-0304", "SUB-T1",
+        "CLM-AR-4", "2026-10-15", "46", "0.00", "410.00", "0.00", "0.00", "0.00", "410.00", "410.00",
+      ],
+      [
+        "Grand Total", "", "", "", "", "", "", "",
+        "", "", "", "200.00", "410.00", "0.00", "350.50", "125.25", "1085.75", "1085.75",
+      ],
+    ];
+
+    expect(detectSpreadsheetType(rows3109)).toBe("ar_aging");
+    expect(isClaimLevelSummary(rows3109)).toBe(false);
+    const mapped = mapColumns(rows3109, "ar_aging");
+    expect(mapped.map.days_outstanding).toBe(10); // Aging Days, NOT patient Age (col 3)
+    expect(Object.values(mapped.map)).not.toContain(3);  // patient Age
+    expect(Object.values(mapped.map)).not.toContain(17); // Total(Balance)
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows3109), "PayerAging");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const fake = ingestionDb(
+      { id: "file-ecw-3109", original_name: "31.09 Payer Claim Aging.xlsx", detected_type: null, bytes },
+      { payers: [{ id: "payer-aetna", name: "Aetna" }, { id: "payer-total", name: "Total Health Plan" }] },
+    );
+    expect(await processFile(fake.db, "file-ecw-3109", true)).toEqual({
+      status: "parsed", rows: 10, type: "ar_aging",
+    });
+    expect(fake.fileUpdates.at(-1)).toMatchObject({ status: "parsed", error: null });
+    const byPayer = (pid: string) =>
+      fake.arUpserted.filter((r) => r["payer_id"] === pid).map((r) => [r["bucket"], r["balance"]]);
+    expect(byPayer("payer-aetna")).toEqual([
+      ["0-30", 200],
+      ["31-60", 0],
+      ["61-90", 0],
+      ["91-120", 350.5],
+      ["120+", 125.25],
+    ]);
+    expect(byPayer("payer-total")).toEqual([
+      ["0-30", 0],
+      ["31-60", 410],
+      ["61-90", 0],
+      ["91-120", 0],
+      ["120+", 0],
+    ]);
+  });
+
+  it("normalizes provider names safely across formats and guards ambiguous names, totals, dates and demographics", async () => {
+    expect(providerNameKeys("Dr. James Carter")).toEqual(["james carter"]);
+    expect(providerNameKeys("Carter, James, MD")).toEqual(["james carter"]);
+    expect(providerNameKeys("Carter, James A., DO")).toEqual(["james a carter", "james carter"]);
+    expect(providerNameKeys("Priya Shah, Au.D., CCC-A")).toEqual(["priya shah"]);
+    expect(isTotalHeader("Total(Billed Charge)")).toBe(true);
+    expect(isTotalHeader("Total (Units)")).toBe(true);
+    expect(isTotalHeader("Total Balance")).toBe(false);
+    expect(isTotalLabel("Grand Total")).toBe(true);
+    expect(isTotalLabel("Aetna - Total")).toBe(true);
+    expect(isTotalLabel("Total Health Plan")).toBe(false);
+    expect(isIgnoredPatientHeader("Patient DOB")).toBe(true);
+    expect(isIgnoredPatientHeader("Age")).toBe(true);
+    expect(isIgnoredPatientHeader("Subscriber No")).toBe(true);
+    expect(isIgnoredPatientHeader("Patient Acct No")).toBe(false);
+    expect(parseDate("10/01/2026 - 10/05/2026")).toBe("2026-10-01");
+    expect(parseDate("2026-10-01 - 2026-10-05")).toBe("2026-10-01");
+
+    // Ambiguous provider match ("James Carter" when both "James A. Carter" and "James B. Carter" exist) must stay unmatched
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const ambigRows = [
+      ["Claim No", "Service Date", "Primary Payer Name", "Rendering Provider Name", "CPT Code", "Billed Charges"],
+      ["CLM-AMB-1", "2026-10-14", "Aetna", "Carter, James", "99213", "120.00"],
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ambigRows), "Sheet1");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const fake = ingestionDb(
+      { id: "file-ambig", original_name: "ambig.xlsx", detected_type: null, bytes },
+      {
+        payers: [{ id: "payer-aetna", name: "Aetna" }],
+        providers: [
+          { id: "prov-a", npi: "1111111111", full_name: "Dr. James A. Carter" },
+          { id: "prov-b", npi: "2222222222", full_name: "Dr. James B. Carter" },
+        ],
+      },
+    );
+    await processFile(fake.db, "file-ambig", true);
+    expect(fake.claimsUpserted[0]?.["provider_id"]).toBeNull();
+    expect(fake.fileUpdates.at(-1)?.["error"]).toMatchObject({
+      unmatched_providers: [{ npi: "", name: "Carter, James", rows: 1 }],
+    });
   });
 });

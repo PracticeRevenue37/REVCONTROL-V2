@@ -146,6 +146,7 @@ export const REPORT_TYPE_LABEL: Record<string, string> = {
   payment_detail: "Payment detail",
   "835": "835 remittance (ERA)",
   charge_detail: "Charge detail",
+  charge_payment: "Financial analysis (charges + payments)",
   "837P": "837P claims",
   ar_aging: "A/R aging",
   denial_report: "Denial report",
