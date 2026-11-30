@@ -96,7 +96,7 @@ BEGIN
   PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
   IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND id<>p_file AND status IN ('parsing','quarantined')) THEN RETURN false; END IF;
   UPDATE files SET status='quarantined',validation_status='quarantined',processing_started_at=now()
-    WHERE id=p_file AND org_id=p_org;
+    WHERE id=p_file AND org_id=p_org AND status='uploaded' AND error IS NULL AND deleted_at IS NULL;
   RETURN FOUND;
 END $$;
 

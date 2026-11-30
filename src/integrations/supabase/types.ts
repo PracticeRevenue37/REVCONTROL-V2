@@ -6850,6 +6850,7 @@ export type Database = {
         Returns: boolean
       }
       check_staff_mfa_removals: { Args: never; Returns: number }
+      claim_next_background_upload: { Args: never; Returns: string }
       claim_next_chart_visit: { Args: never; Returns: string }
       claim_next_upload_file: { Args: { p_org: string }; Returns: string }
       claim_ops_alert: {
@@ -7657,6 +7658,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      upload_background_ready: { Args: never; Returns: boolean }
       upload_batch_open: {
         Args: { p_batch: string; p_org: string }
         Returns: boolean
@@ -7673,6 +7675,12 @@ export type Database = {
           used_today: number
         }[]
       }
+      upload_queue_payment_relinks: {
+        Args: { p_org: string }
+        Returns: undefined
+      }
+      upload_refresh_archive: { Args: { p_file: string }; Returns: undefined }
+      upload_wake_worker: { Args: never; Returns: boolean }
       upload_zip_members_allowed: {
         Args: { p_file: string; p_members: number }
         Returns: boolean
