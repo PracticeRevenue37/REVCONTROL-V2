@@ -4,7 +4,7 @@ import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CLAIM_LEVEL_SUMMARY_MESSAGE, chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage,
-  isClaimLevelSummary, mapColumns, paymentRowsToRecords,
+  isClaimLevelSummary, mapColumns, parseCasCodes, paymentRowsToRecords,
   parse837P, processFile, readSpreadsheet, recognizedHeaders,
 } from "@/backend/fns/parse-file.server";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
@@ -66,14 +66,24 @@ function ingestionDb(
   opts: {
     payers?: { id: string; name: string }[];
     providers?: { id: string; npi: string | null; full_name: string }[];
+    existingLines?: {
+      id: string;
+      claim_id: string;
+      line_no: number;
+      cpt: string;
+      charge: number;
+      claims: { claim_number: string; payer_id: string | null };
+    }[];
     injectPayerRaceOnce?: { name: string; existingId: string };
   } = {},
 ) {
   const payers = [...(opts.payers ?? [])];
   const providers = [...(opts.providers ?? [{ id: "prov-1", npi: "1111111111", full_name: "Dr. James Carter" }])];
+  const existingLines = opts.existingLines ?? [];
   let racePending = opts.injectPayerRaceOnce ?? null;
   const claimsUpserted: Record<string, unknown>[] = [];
   const linesUpserted: Record<string, unknown>[] = [];
+  const denialsUpserted: Record<string, unknown>[] = [];
   const arUpserted: Record<string, unknown>[] = [];
   const feesInserted: Record<string, unknown>[] = [];
   const fileUpdates: Record<string, unknown>[] = [];
@@ -149,6 +159,12 @@ function ingestionDb(
         }
         if (table === "claim_lines") {
           if (action === "upsert") linesUpserted.push(...(payload as Record<string, unknown>[]));
+          if (action === "select") return { data: rangeStart > 0 ? [] : existingLines, error: null };
+          return { data: null, error: null };
+        }
+        if (table === "denials") {
+          if (action === "upsert") denialsUpserted.push(...(payload as Record<string, unknown>[]));
+          if (action === "select") return { data: [], error: null };
           return { data: null, error: null };
         }
         if (table === "ar_snapshots") {
@@ -166,6 +182,7 @@ function ingestionDb(
         eq() { return q; },
         or() { return q; },
         in() { return q; },
+        is() { return q; },
         order() { return q; },
         range(from: number) { rangeStart = from; return q; },
         update(v: unknown) { action = "update"; payload = v; return q; },
@@ -189,6 +206,7 @@ function ingestionDb(
     payers,
     claimsUpserted,
     linesUpserted,
+    denialsUpserted,
     arUpserted,
     feesInserted,
     fileUpdates,
@@ -603,6 +621,93 @@ describe("reported upload regressions", () => {
       claim_number: "ECW-CLM-1", cpt: "99213", paid: 110, patient_resp: 20,
       check_date: "2026-10-20", check_number: "CHK-9001", carcs: ["45"],
     });
+    expect(parseCasCodes("CO-45; CO-97")).toEqual({ group: "CO", carcs: ["45", "97"] });
+    expect(parseCasCodes("PR-96")).toEqual({ group: "PR", carcs: ["96"] });
+  });
+  it("auto-detects and parses eClinicalWorks service-line denials and A/R aging by payer", async () => {
+    // 1. eCW service-line denial export (including 36.22-style columns + CPT and CO-97 CAS Code)
+    const denialRows = [
+      [
+        "Facility", "Claim Date", "Service Date", "Primary Payer Name",
+        "Rendering Provider Name", "Patient Acct No", "Claim No", "CPT Code",
+        "CAS Code", "Remark Code", "Billed Charges", "Payment",
+        "Contractual Adjustment", "Denial Amount",
+      ],
+      [
+        "SAMPLE-TEST Clinic", "2026-10-03", "2026-10-01", "Aetna",
+        "Dr. Sample Provider", "ACCT-1001", "ECW-CLM-1", "99213",
+        "CO-97", "N115", "165.00", "0.00", "0.00", "165.00",
+      ],
+    ];
+    expect(detectSpreadsheetType(denialRows)).toBe("denial_report");
+    expect(isClaimLevelSummary(denialRows)).toBe(false);
+    const denialWb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(denialWb, XLSX.utils.aoa_to_sheet(denialRows), "Denials");
+    const denialBytes = new Uint8Array(XLSX.write(denialWb, { type: "array", bookType: "xlsx" }));
+    const denialFake = ingestionDb(
+      { id: "file-ecw-den", original_name: "ecw-service-line-denials.xlsx", detected_type: null, bytes: denialBytes },
+      {
+        payers: [{ id: "payer-aetna", name: "Aetna" }],
+        existingLines: [
+          {
+            id: "line-1",
+            claim_id: "claim-1",
+            line_no: 1,
+            cpt: "99213",
+            charge: 165,
+            claims: { claim_number: "ECW-CLM-1", payer_id: "payer-aetna" },
+          },
+        ],
+      },
+    );
+    expect(await processFile(denialFake.db, "file-ecw-den", true)).toEqual({
+      status: "parsed", rows: 1, type: "denial_report",
+    });
+    expect(denialFake.denialsUpserted).toEqual([
+      expect.objectContaining({
+        claim_line_id: "line-1",
+        group_code: "CO",
+        carc: "97",
+        rarc: ["N115"],
+        category: "coding_bundling",
+        denied_amount: 165,
+      }),
+    ]);
+
+    // 2. eCW A/R Aging by Payer (wide 5-bucket with title row, spaced headers, blank/dash zeros, Grand Total)
+    const arWideRows = [
+      ["eClinicalWorks A/R Aging Summary by Payer"],
+      ["Primary Payer Name", "Run Date", "0 - 30 Days", "31 - 60 Days", "61 - 90 Days", "91 - 120 Days", "121+ Days", "Total Insurance Balance"],
+      ["Aetna", "2026-11-30", "$1,250.00", "400.00", "", "-", "310.50", "$1,960.50"],
+      ["Grand Total", "2026-11-30", "$1,250.00", "400.00", "$0.00", "$0.00", "310.50", "$1,960.50"],
+    ];
+    expect(detectSpreadsheetType(arWideRows)).toBe("ar_aging");
+    expect(isClaimLevelSummary(arWideRows)).toBe(false);
+    const arWb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(arWb, XLSX.utils.aoa_to_sheet(arWideRows), "Aging");
+    const arBytes = new Uint8Array(XLSX.write(arWb, { type: "array", bookType: "xlsx" }));
+    const arFake = ingestionDb(
+      { id: "file-ecw-ar", original_name: "ecw-ar-aging-by-payer.xlsx", detected_type: null, bytes: arBytes },
+      { payers: [{ id: "payer-aetna", name: "Aetna" }] },
+    );
+    expect(await processFile(arFake.db, "file-ecw-ar", true)).toEqual({
+      status: "parsed", rows: 5, type: "ar_aging",
+    });
+    expect(arFake.arUpserted.map((r) => [r["bucket"], r["balance"]])).toEqual([
+      ["0-30", 1250],
+      ["31-60", 400],
+      ["61-90", 0],
+      ["91-120", 0],
+      ["120+", 310.5],
+    ]);
+
+    // 3. eCW A/R Aging by Payer (long claim-row format without CPT must NOT be rejected as claim-level summary)
+    const arLongRows = [
+      ["Claim No", "Primary Payer Name", "Run Date", "Insurance Balance", "Claim Age"],
+      ["ECW-CLM-1", "Aetna", "2026-11-30", "165.00", "95"],
+    ];
+    expect(detectSpreadsheetType(arLongRows)).toBe("ar_aging");
+    expect(isClaimLevelSummary(arLongRows)).toBe(false);
   });
   it("rejects claim-level eClinicalWorks summaries without CPT with the exact message and inserts no placeholder CPTs", async () => {
     const claimLevelCases: [string, string[][]][] = [

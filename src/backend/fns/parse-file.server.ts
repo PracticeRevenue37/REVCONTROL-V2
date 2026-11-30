@@ -702,7 +702,14 @@ export const TEMPLATES: Record<
       denial_code: ["denial code", "carc", "reason code", "denial reason code"],
       rarc: ["rarc", "remark code", "remark codes"],
       amount: ["denied amount", "amount", "denial amount", "billed"],
-      denial_date: ["denial date", "date denied", "remit date"],
+      denial_date: [
+        "denial date",
+        "date denied",
+        "remit date",
+        "remittance date",
+        "payment check date",
+        "check date",
+      ],
       appeal_deadline: ["appeal deadline", "appeal by", "appeal due"],
     },
   },
@@ -711,22 +718,76 @@ export const TEMPLATES: Record<
     required: ["payer", "b0_30", "b31_60", "b61_90", "b91_120", "b120"],
     fields: {
       payer: ["payer", "insurance", "payer name"],
-      as_of: ["as of", "as of date", "report date"],
-      b0_30: ["0-30", "0 - 30", "current", "0-30 days", "0 30 days"],
-      b31_60: ["31-60", "31 - 60", "31-60 days", "31 60 days"],
-      b61_90: ["61-90", "61 - 90", "61-90 days", "61 90 days"],
-      b91_120: ["91-120", "91 - 120", "91-120 days", "91 120 days"],
-      b120: ["120+", "121+", "over 120", "120+ days", ">120", "over 120 days"],
+      as_of: ["as of", "as of date", "as-of date", "report date", "aging date", "run date"],
+      b0_30: [
+        "0-30",
+        "0 - 30",
+        "current",
+        "0-30 days",
+        "0 - 30 days",
+        "0 30 days",
+        "0 to 30",
+        "0 to 30 days",
+        "current (0-30)",
+        "0-30 (current)",
+      ],
+      b31_60: ["31-60", "31 - 60", "31-60 days", "31 - 60 days", "31 60 days", "31 to 60", "31 to 60 days"],
+      b61_90: ["61-90", "61 - 90", "61-90 days", "61 - 90 days", "61 90 days", "61 to 90", "61 to 90 days"],
+      b91_120: [
+        "91-120",
+        "91 - 120",
+        "91-120 days",
+        "91 - 120 days",
+        "91 120 days",
+        "91 to 120",
+        "91 to 120 days",
+      ],
+      b120: [
+        "120+",
+        "121+",
+        "over 120",
+        "120+ days",
+        "121+ days",
+        ">120",
+        "> 120",
+        ">120 days",
+        "> 120 days",
+        "over 120 days",
+        "120+ (over 120)",
+      ],
       balance: [
         "balance",
         "outstanding balance",
         "ar balance",
+        "a/r balance",
         "amount due",
         "insurance balance",
+        "ins balance",
         "total balance",
+        "total ar",
+        "total a/r",
+        "total insurance balance",
+        "payer balance",
       ],
-      days_outstanding: ["days outstanding", "age", "age days", "days in ar"],
-      aging_bucket: ["aging bucket", "age bucket", "aging category"],
+      days_outstanding: [
+        "days outstanding",
+        "age",
+        "age days",
+        "age (days)",
+        "days in ar",
+        "days in a/r",
+        "claim age",
+        "aging days",
+        "days old",
+      ],
+      aging_bucket: [
+        "aging bucket",
+        "age bucket",
+        "aging category",
+        "aging period",
+        "ar bucket",
+        "a/r bucket",
+      ],
       claim_count: ["claim count"],
       financial_class: ["financial class"],
     },
@@ -808,6 +869,9 @@ const HEADER_ALIASES: Record<string, string[]> = {
     "insurance name",
     "insurance carrier",
     "carrier",
+    "primary payer",
+    "primary insurance",
+    "insurance payer",
     "primary insurance name",
     "primary payer name",
   ],
@@ -920,6 +984,20 @@ export function mapColumns(
 }
 
 /** Required-column evidence outranks incidental columns; close matches need confirmation. */
+const EXPLICIT_DENIAL_HEADERS = new Set([
+  "denial amount",
+  "denied amount",
+  "denial code",
+  "denial reason code",
+  "denial reason carc",
+  "denial date",
+  "date denied",
+  "denial group",
+  "appeal deadline",
+  "appeal by",
+  "appeal due",
+]);
+
 export function detectSpreadsheetType(rows: string[][]): string | null {
   const candidates: {
     type: string;
@@ -927,9 +1005,11 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
     score: number;
     complete: boolean;
     transactional: boolean;
+    map: Mapping;
+    headers: string[];
   }[] = [];
   for (const type of Object.keys(TEMPLATES)) {
-    const { missing, map } = mapColumns(rows, type);
+    const { missing, map, headers } = mapColumns(rows, type);
     const score = Object.keys(map).length;
     const minimum =
       type === "charge_detail" ||
@@ -952,11 +1032,26 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
       score,
       complete: minimum.length === 0,
       transactional,
+      map,
+      headers,
     });
   }
   // Missing mandatory columns cannot outrank a valid export of another type.
   const valid = candidates.filter((c) => c.complete && c.required > 0);
   const transactional = valid.filter((c) => c.transactional);
+  const payCand = transactional.find((c) => c.type === "payment_detail");
+  const denCand = transactional.find((c) => c.type === "denial_report");
+  if (
+    payCand &&
+    denCand &&
+    denCand.headers.some((h) => EXPLICIT_DENIAL_HEADERS.has(norm(h))) &&
+    payCand.map.check_date === undefined &&
+    payCand.map.check_number === undefined &&
+    payCand.map.patient_resp === undefined &&
+    payCand.map.allowed === undefined
+  ) {
+    return "denial_report";
+  }
   const [best, next] = (transactional.length ? transactional : valid).sort(
     (a, b) => b.required - a.required || b.score - a.score,
   );
@@ -1063,6 +1158,44 @@ export const splitCodes = (v: string | undefined) =>
     .split(/[;,\s|]+/)
     .map((x) => x.trim().toUpperCase())
     .filter(Boolean);
+/** Splits eCW CAS strings like "CO-97", "CO 16", or "CO-45; CO-97" into group + plain CARCs. */
+export function parseCasCodes(
+  raw: string | undefined,
+  explicitGroup?: string,
+): { group: string | null; carcs: string[] } {
+  const carcs: string[] = [];
+  let firstGroup: string | null = null;
+  let denialGroup: string | null = null;
+  for (const segment of (raw ?? "").split(/[;,|]+/)) {
+    const s = segment.trim();
+    if (!s) continue;
+    const paired = s.match(/^(CO|PR|OA|PI|CR)[-\s:]+([A-Z0-9]+)$/i);
+    if (paired) {
+      const grp = paired[1].toUpperCase();
+      const code = paired[2].toUpperCase();
+      firstGroup ??= grp;
+      if (!NON_DENIAL_CARC.has(code)) denialGroup ??= grp;
+      carcs.push(code);
+      continue;
+    }
+    for (const token of s.split(/\s+/)) {
+      const t = token.trim();
+      if (!t) continue;
+      const m = t.match(/^(CO|PR|OA|PI|CR)[-:]([A-Z0-9]+)$/i);
+      if (m) {
+        const grp = m[1].toUpperCase();
+        const code = m[2].toUpperCase();
+        firstGroup ??= grp;
+        if (!NON_DENIAL_CARC.has(code)) denialGroup ??= grp;
+        carcs.push(code);
+      } else {
+        carcs.push(t.toUpperCase());
+      }
+    }
+  }
+  const explicit = explicitGroup?.trim().toUpperCase() || null;
+  return { group: explicit ?? denialGroup ?? firstGroup, carcs };
+}
 export const normIcd = (v: string | undefined) => splitCodes(v).map((c) => c.replace(/\./g, ""));
 
 export function guessPayerType(name: string): string {
@@ -1442,6 +1575,7 @@ export function paymentRowsToRecords(
     if (paid === null || Number.isNaN(paid))
       return errors.push({ row: rowNo, reason: "Invalid paid amount" });
     const lineNo = parseInt(get(r, "line_no"), 10);
+    const parsedCas = parseCasCodes(get(r, "carc"), get(r, "group_code"));
     out.push({
       row: rowNo,
       claim_number: get(r, "claim_number"),
@@ -1452,8 +1586,8 @@ export function paymentRowsToRecords(
       allowed: parseMoney(get(r, "allowed")),
       paid,
       patient_resp: parseMoney(get(r, "patient_resp")),
-      group: get(r, "group_code").toUpperCase() || null,
-      carcs: splitCodes(get(r, "carc")),
+      group: parsedCas.group,
+      carcs: parsedCas.carcs,
       pr_carcs: splitCodes(get(r, "pr_carc")),
       rarc: splitCodes(get(r, "rarc")),
       status: get(r, "claim_status") || null,
@@ -1865,7 +1999,7 @@ async function writeDenialReport(
     if (!line)
       return errors.push({ row: rowNo, reason: "No matching charge line (claim # + line #)" });
     if (existing.has(line.id)) return;
-    const carcs = splitCodes(get(r, "denial_code"));
+    const parsedCas = parseCasCodes(get(r, "denial_code"), get(r, "group_code"));
     const amt = parseMoney(get(r, "amount"));
     const date = parseDate(get(r, "denial_date"));
     out.set(line.id, {
@@ -1873,10 +2007,10 @@ async function writeDenialReport(
       claim_line_id: line.id,
       payer_id: line.payer_id,
       source_file_id: fileId,
-      group_code: get(r, "group_code").toUpperCase() || "CO",
-      carc: carcs[0] ?? null,
+      group_code: parsedCas.group || "CO",
+      carc: parsedCas.carcs[0] ?? null,
       rarc: splitCodes(get(r, "rarc")),
-      category: denialCategory(carcs),
+      category: denialCategory(parsedCas.carcs),
       denied_amount: amt !== null && !Number.isNaN(amt) ? amt : line.charge,
       denial_date: date,
       appeal_deadline: parseDate(get(r, "appeal_deadline")) ?? (date ? addDays(date, 90) : null),
@@ -1913,7 +2047,7 @@ async function writeArAging(
     const r = rows[i];
     if (r.every((c) => !String(c).trim())) continue;
     const payer = get(r, "payer");
-    if (!payer || /^(grand )?total/i.test(payer)) continue;
+    if (!payer || /^(grand |report |sub\s?)?totals?\b/i.test(payer)) continue;
     const asOf = parseDate(get(r, "as_of")) ?? new Date().toISOString().slice(0, 10);
     const pId = await payerId(payer);
     const longFormat =
@@ -1938,8 +2072,14 @@ async function writeArAging(
       });
       continue;
     }
+    const hasNumericBucket = buckets.some(([f]) => {
+      const n = parseMoney(get(r, f));
+      return n !== null && !Number.isNaN(n);
+    });
     for (const [f, label] of buckets) {
-      const bal = parseMoney(get(r, f));
+      const rawVal = get(r, f);
+      const bal =
+        hasNumericBucket && (rawVal === "" || rawVal === "-") ? 0 : parseMoney(rawVal);
       if (bal === null || Number.isNaN(bal)) {
         errors.push({ row: firstDataRow + i + 1, reason: `Invalid ${label} balance` });
         continue;
