@@ -124,8 +124,9 @@ export function PublicLayout() {
         </header>
       )}
       {bare && !document && !auth && (
-        <div className="no-print mx-auto w-full max-w-6xl px-4 pt-5">
+        <div className="no-print mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4">
           <Brand />
+          <ThemeToggle />
         </div>
       )}
       <main id="public-main" tabIndex={-1} className="flex-1">

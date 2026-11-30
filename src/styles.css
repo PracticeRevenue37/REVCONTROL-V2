@@ -6315,20 +6315,28 @@ html.dark .auth-shell {
     max-height: min(17rem, var(--radix-select-content-available-height, 17rem));
     overflow: hidden;
   }
-  .ui-select-content [data-radix-select-viewport] {
-    scrollbar-width: thin;
-    scrollbar-color: var(--ctl-muted) transparent;
-  }
-  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar {
-    display: block;
-    width: 6px;
-  }
-  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--ctl-muted) 45%, transparent);
+  .ui-select-scrollbar {
+    position: relative;
+    flex-shrink: 0;
+    width: 10px;
+    margin: 4px 2px 4px 4px;
     border-radius: 999px;
+    background: var(--ctl-bg);
+    border: 1px solid var(--ctl-line);
+    cursor: pointer;
+    touch-action: none;
   }
-  .ui-select-content [data-radix-select-viewport]::-webkit-scrollbar-track {
-    background: transparent;
+  .ui-select-scrollbar-thumb {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ctl-muted) 80%, transparent);
+    transition: background-color 0.15s;
+  }
+  .ui-select-scrollbar-thumb:hover,
+  .ui-select-scrollbar-thumb:active {
+    background: var(--ctl-ink);
   }
   .ui-select-content [role="option"] {
     border-radius: 12px;
