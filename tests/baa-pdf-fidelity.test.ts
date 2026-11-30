@@ -45,14 +45,15 @@ describe("signed BAA PDF fidelity", () => {
       expect(extracted).toContain(layoutOnly(value));
     expect(text).toContain("§ 160.103");
     expect(text).toContain("— UControl Billing Practice");
-    expect(text).toContain("Version date: November 10, 2026");
+    expect(text).not.toContain("Version date:");
+    expect(text).toContain("Version 2026-11-10");
     // Both Business Associate and Covered Entity use the Month D, YYYY format, with explicit time zone on Covered Entity acceptance.
     expect(text).toContain("November 12, 2026");
     expect(text).toMatch(/November 12, 2026,\s+\d{1,2}:\d{2}\s+[AP]M\s+(?:UTC|E[SD]T)/);
     expect(text).toContain("164.514(a)–");
   }, 20_000);
 
-  it("renders version 2026-11-30 with RevControl, November 30, 2026, and privacy@revcontrolai.com", async () => {
+  it("renders version 2026-11-30 with the signing date and RevControl privacy contact", async () => {
     const bytes = Uint8Array.from(
       atob(await baaPdf({ ...baaSample, version: "2026-11-30" })),
       (c) => c.charCodeAt(0),
@@ -75,7 +76,9 @@ describe("signed BAA PDF fidelity", () => {
       expect(extracted).toContain(layoutOnly(businessAssociate));
     }
     expect(text).toContain("— RevControl");
-    expect(text).toContain("Version date: November 30, 2026");
+    expect(text).not.toContain("Version date:");
+    expect(text).toContain("Version 2026-11-30");
+    expect(text).toMatch(/November 12, 2026,\s+\d{1,2}:\d{2}\s+[AP]M\s+(?:UTC|E[SD]T)/);
     expect(text).toContain("privacy@revcontrolai.com");
   }, 20_000);
 

@@ -48,6 +48,28 @@ export function dateTimeWithZone(v: string | null | undefined, timeZone?: string
   }
 }
 
+/** Before signing show today's date; afterward show the saved signing date and time. */
+export function formatBaaSigningDate(
+  signedAt?: string | null,
+  timeZone?: string | null,
+  now: Date = new Date(),
+) {
+  if (signedAt) return formatBaaDateTime(signedAt, timeZone);
+  const zone = timeZone?.trim() || "UTC";
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(now);
+  try {
+    return format(zone);
+  } catch {
+    return format("UTC");
+  }
+}
+
 /** Signed BAA timestamp in the same Month D, YYYY format as the Business Associate date, with explicit time zone and PDF-safe ASCII spaces. */
 export function formatBaaDateTime(v: string | null | undefined, timeZone?: string | null) {
   if (!v) return "-";

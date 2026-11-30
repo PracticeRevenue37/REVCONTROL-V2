@@ -6,7 +6,7 @@ import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { BAA_VERSION } from "@/lib/constants";
-import { formatBaaDateTime } from "@/lib/format";
+import { formatBaaDateTime, formatBaaSigningDate } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import {
   baaMissingMessage,
@@ -53,9 +53,11 @@ export type BaaSignedValues = {
 export function BaaDocument({
   version = BAA_VERSION,
   signedValues,
+  timeZone,
 }: {
   version?: string;
   signedValues?: BaaSignedValues | null;
+  timeZone?: string | null;
 }) {
   const doc = baaText(version);
   const fill: Record<string, string> | null = signedValues
@@ -78,7 +80,8 @@ export function BaaDocument({
   return (
     <div className="baa-document space-y-4 leading-relaxed">
       <h2 className="text-lg">{doc.title}</h2>
-      {doc.date && <p>Version date: {doc.date}</p>}
+      <p>{formatBaaSigningDate(signedValues?.signedAt, signedValues?.timezone ?? timeZone)}</p>
+      <p className="text-xs text-slate-500">Version {version}</p>
       {doc.sections.map(([h, t]) => (
         <div key={h}>
           <div className="baa-section-heading font-semibold">{h}</div>
@@ -411,7 +414,7 @@ export default function Baa({
                     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setRead(true);
                   }}
                 >
-                  <BaaDocument />
+                  <BaaDocument timeZone={displayZone} />
                 </div>
                 {!read && (
                   <p className="mt-2 text-xs text-slate-500">

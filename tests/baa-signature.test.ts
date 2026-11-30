@@ -6,7 +6,7 @@ import {
   normalizeBaaSignature,
   reflowBaaSection,
 } from "../src/lib/baa-signature";
-import { dateTimeWithZone, formatBaaDateTime } from "../src/lib/format";
+import { dateTimeWithZone, formatBaaDateTime, formatBaaSigningDate } from "../src/lib/format";
 import { BAA_20261110_SECTIONS } from "../src/data/baa/2026-11-10";
 
 describe("BAA electronic signature", () => {
@@ -110,5 +110,14 @@ describe("BAA electronic signature", () => {
     expect(ny).toMatch(/^November 30, 2026, 9:22 AM E[SD]T$/);
     expect(ny).not.toMatch(/[\u202f\u00a0]/);
     expect(formatBaaDateTime("2026-11-30T14:22:00Z", null)).toBe("November 30, 2026, 2:22 PM UTC");
+  });
+
+  it("shows today's date before signing and the actual signed date and time afterward", () => {
+    const now = new Date("2026-12-01T01:30:00Z");
+    expect(formatBaaSigningDate(null, "America/New_York", now)).toBe("November 30, 2026");
+    expect(formatBaaSigningDate(undefined, "UTC", now)).toBe("December 1, 2026");
+    expect(formatBaaSigningDate("2026-11-30T14:22:00Z", "America/New_York", now)).toBe(
+      "November 30, 2026, 9:22 AM EST",
+    );
   });
 });

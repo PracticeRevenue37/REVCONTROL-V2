@@ -8,7 +8,7 @@ import boldFont from "./fonts/baa-bold";
 import logoBytes from "./fonts/baa-logo";
 import { baaText } from "@/data/baa";
 import { reflowBaaSection } from "@/lib/baa-signature";
-import { formatBaaDateTime } from "@/lib/format";
+import { formatBaaDateTime, formatBaaSigningDate } from "@/lib/format";
 import { guardDisclosure } from "./_shared/disclosure.server";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
@@ -326,7 +326,8 @@ export async function baaPdf(sig: {
     y -= 6;
   };
   para(text.title, bold, 14);
-  if (text.date) para(`Version date: ${text.date}`);
+  para(formatBaaSigningDate(sig.signedAt, sig.timezone));
+  para(`Version ${sig.version}`, font, 8);
   para(`Practice: ${sig.practice}`);
   for (const [h, body] of text.sections) {
     if (y < footerTop + 5 * lh) newPage();
