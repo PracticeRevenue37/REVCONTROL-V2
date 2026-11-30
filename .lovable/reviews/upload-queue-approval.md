@@ -1,19 +1,34 @@
-# Upload queue change — approval required
+# Revised upload queue — review only
 
-The current queue excludes ZIP members. The preview code is ready to extract first and process one stored file per background call, including deferred payment relinking. Until this SQL is installed, ZIP uploads retain the existing inline behavior.
+Three practice slots globally; one active file per practice. Background ZIP members insert together, statement triggers send one wake per scheduling pass, and the final pending charge completion requeues payments once. Existing ten-minute deadlines, limits, RLS and audit math remain unchanged.
 
-No new tables, RLS changes, audit math changes, upload-limit changes, or switch changes are proposed. Real uploads stay OFF. The existing ten-minute deadline applies to each claimed file, not the whole ZIP. Existing minute reconciliation is extended; no extra recurring schedule is added.
+Database activation is deferred to a separately approved coordinated release of matching worker code. Real uploads remain OFF; no application or publication is authorized now.
 
-**Before applying:** take a fresh backup and approve the SQL below. Verify that the configured worker destination runs the new code; an old published worker cannot drain the new queue. No publication is authorized by this request. Installation and disposable-database acceptance remain blocked until these requirements are satisfied.
+Full Vitest: 1,450 passed, 14 skipped. Two-line 835 replay retained two payments/$80 and one denial/$100 across 100 reads. Timings use mocked storage/database, not hosted throughput. Isolated PostgreSQL acceptance stopped before initialization because the sandbox lacked a non-root service account.
 
-**Rollback:** wait for the queue to drain; undo refuses while active or unprocessed members exist. It preserves all stored files and ingested records, and adds a separate audit-log entry.
-
-## Proposed SQL (not applied)
+## Apply
 
 ```sql
 -- PROPOSAL ONLY: do not apply before backup + explicit approval and worker deployment verification.
 -- No new tables, RLS, upload switch, limits, audit engines or financial calculations.
+-- Standalone review script; migration execution must omit BEGIN/COMMIT when the tool wraps the transaction.
+BEGIN;
 SET LOCAL lock_timeout = '5s';
+
+DO $$ BEGIN
+  IF (SELECT value FROM public.engine_settings WHERE key='uploads.accept_real') IS DISTINCT FROM 'false'::jsonb THEN
+    RAISE EXCEPTION 'REAL_UPLOADS_MUST_REMAIN_OFF';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.files WHERE status IN ('parsing','quarantined')) THEN
+    RAISE EXCEPTION 'WAIT_FOR_ACTIVE_UPLOADS_TO_FINISH';
+  END IF;
+  IF md5(pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure)) <> 'f57905e91b687bf60ef348ad56211b2d'
+    OR md5(pg_get_functiondef('public.claim_upload_slot(uuid,uuid)'::regprocedure)) <> 'afcaa4da025e57cd31868913ae672477'
+    OR md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df'
+    OR md5(pg_get_functiondef('public.audit_wake_worker()'::regprocedure)) <> '1d5ce0fbac2ac36bca7504808a426942' THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_BASELINE_CHANGED_REVIEW_REQUIRED';
+  END IF;
+END $$;
 
 CREATE FUNCTION public.upload_background_ready() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT true $$;
@@ -22,26 +37,34 @@ CREATE OR REPLACE FUNCTION public.claim_next_upload_file(p_org uuid) RETURNS uui
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_id uuid;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('upload-background-worker',0));
+  PERFORM public.upload_fail_overdue();
+  IF (SELECT count(*) FROM files WHERE status IN ('parsing','quarantined')) >= 3 THEN RETURN NULL; END IF;
   PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
   IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND status IN ('parsing','quarantined')
     AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN NULL; END IF;
   SELECT f.id INTO v_id FROM files f WHERE f.org_id=p_org AND f.status='uploaded'
     AND f.error IS NULL AND f.deleted_at IS NULL
     AND (f.parent_file_id IS NULL OR EXISTS (SELECT 1 FROM files p WHERE p.id=f.parent_file_id AND p.status='parsed'))
-    ORDER BY CASE WHEN f.detected_type IN ('835','payment_detail','denial_report') THEN 1 ELSE 0 END,
+    ORDER BY CASE WHEN f.detected_type IN ('835','payment_detail','denial_report') THEN 2
+      WHEN f.detected_type IN ('837P','charge_detail') THEN 1 ELSE 0 END,
       f.created_at,f.id LIMIT 1 FOR UPDATE SKIP LOCKED;
-  IF v_id IS NOT NULL THEN UPDATE files SET status='quarantined',validation_status='quarantined' WHERE id=v_id; END IF;
+  IF v_id IS NOT NULL THEN UPDATE files SET status='quarantined',validation_status='quarantined',processing_started_at=now() WHERE id=v_id; END IF;
   RETURN v_id;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.claim_upload_slot(p_org uuid,p_file uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('upload-background-worker',0));
+  PERFORM public.upload_fail_overdue();
+  IF EXISTS (SELECT 1 FROM files WHERE id=p_file AND org_id=p_org AND status IN ('parsing','quarantined')) THEN RETURN true; END IF;
+  IF (SELECT count(*) FROM files WHERE status IN ('parsing','quarantined')) >= 3 THEN RETURN false; END IF;
   PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
   IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND id<>p_file AND status IN ('parsing','quarantined')
     AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN false; END IF;
   UPDATE files SET status='quarantined',validation_status='quarantined',processing_started_at=now()
-    WHERE id=p_file AND org_id=p_org;
+    WHERE id=p_file AND org_id=p_org AND status='uploaded' AND error IS NULL AND deleted_at IS NULL;
   RETURN FOUND;
 END $$;
 
@@ -51,9 +74,11 @@ DECLARE v_org uuid; v_file uuid;
 BEGIN
   IF NOT pg_try_advisory_xact_lock(hashtextextended('upload-background-worker',0)) THEN RETURN NULL; END IF;
   PERFORM public.upload_fail_overdue();
-  IF EXISTS (SELECT 1 FROM files WHERE status IN ('parsing','quarantined')) THEN RETURN NULL; END IF;
+  IF (SELECT count(*) FROM files WHERE status IN ('parsing','quarantined')) >= 3 THEN RETURN NULL; END IF;
   FOR v_org IN SELECT org_id FROM files WHERE status='uploaded' AND error IS NULL AND deleted_at IS NULL
-    GROUP BY org_id ORDER BY min(created_at) LIMIT 100 LOOP
+    AND NOT EXISTS (SELECT 1 FROM files active WHERE active.org_id=files.org_id
+      AND active.status IN ('parsing','quarantined'))
+    GROUP BY org_id ORDER BY min(created_at) LOOP
     v_file:=public.claim_next_upload_file(v_org);
     IF v_file IS NOT NULL THEN RETURN v_file; END IF;
   END LOOP;
@@ -63,7 +88,11 @@ END $$;
 CREATE FUNCTION public.upload_queue_payment_relinks(p_org uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
-  UPDATE files SET status='uploaded',error=NULL WHERE org_id=p_org AND deleted_at IS NULL
+  PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND deleted_at IS NULL
+    AND status IN ('uploaded','parsing','quarantined')
+    AND (detected_type IS NULL OR detected_type IN ('zip','837P','charge_detail'))) THEN RETURN; END IF;
+  UPDATE files SET status='uploaded',error=NULL,processing_started_at=NULL WHERE org_id=p_org AND deleted_at IS NULL
     AND detected_type IN ('835','payment_detail','denial_report')
     AND (status='parsed' OR (status='uploaded' AND error->>'message'=
       'Waiting for the charge detail / 837P file. This file will be read automatically after it.'));
@@ -86,24 +115,48 @@ END $$;
 
 CREATE FUNCTION public.upload_wake_worker() RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE available integer; runnable integer;
 BEGIN
-  IF EXISTS (SELECT 1 FROM files WHERE status IN ('parsing','quarantined')) THEN RETURN false; END IF;
-  IF EXISTS (SELECT 1 FROM files f WHERE f.status='uploaded' AND f.error IS NULL AND f.deleted_at IS NULL
-    AND (f.parent_file_id IS NULL OR EXISTS (SELECT 1 FROM files p WHERE p.id=f.parent_file_id AND p.status='parsed')))
-  THEN PERFORM public.call_app_job('audit-worker'); RETURN true; END IF;
-  RETURN false;
+  SELECT greatest(0,3-count(*)) INTO available FROM files WHERE status IN ('parsing','quarantined');
+  IF available=0 THEN RETURN false; END IF;
+  SELECT count(DISTINCT f.org_id) INTO runnable FROM files f
+    WHERE f.status='uploaded' AND f.error IS NULL AND f.deleted_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM files active WHERE active.org_id=f.org_id AND active.status IN ('parsing','quarantined'))
+    AND (f.parent_file_id IS NULL OR EXISTS (SELECT 1 FROM files p WHERE p.id=f.parent_file_id AND p.status='parsed'));
+  IF runnable=0 THEN RETURN false; END IF;
+  PERFORM public.call_app_job('audit-worker');
+  RETURN true;
 END $$;
 
 CREATE FUNCTION public.upload_queue_wake_trigger() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE v_org uuid;
 BEGIN
-  IF (NEW.status='uploaded' AND NEW.error IS NULL) OR NEW.status='parsed' THEN
-    PERFORM public.upload_wake_worker();
+  IF TG_OP='INSERT' THEN
+    IF EXISTS (SELECT 1 FROM new_files f WHERE f.status='uploaded' AND f.error IS NULL
+      AND f.deleted_at IS NULL AND (f.parent_file_id IS NULL OR EXISTS
+        (SELECT 1 FROM files p WHERE p.id=f.parent_file_id AND p.status='parsed'))) THEN
+      PERFORM public.upload_wake_worker();
+    END IF;
+  ELSE
+    FOR v_org IN SELECT DISTINCT n.org_id FROM new_files n JOIN old_files o USING(id)
+      WHERE n.status IS DISTINCT FROM o.status AND n.status IN ('parsed','failed')
+        AND n.detected_type IN ('837P','charge_detail') LOOP
+      PERFORM public.upload_queue_payment_relinks(v_org);
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM new_files n JOIN old_files o USING(id)
+      WHERE n.status IS DISTINCT FROM o.status AND n.status IN ('uploaded','quarantined','parsed','failed','needs_mapping')) THEN
+      PERFORM public.upload_wake_worker();
+    END IF;
   END IF;
-  RETURN NEW;
+  RETURN NULL;
 END $$;
-CREATE TRIGGER upload_queue_wake AFTER INSERT OR UPDATE OF status ON public.files
-FOR EACH ROW EXECUTE FUNCTION public.upload_queue_wake_trigger();
+CREATE TRIGGER upload_queue_insert_wake AFTER INSERT ON public.files
+REFERENCING NEW TABLE AS new_files
+FOR EACH STATEMENT EXECUTE FUNCTION public.upload_queue_wake_trigger();
+CREATE TRIGGER upload_queue_update_wake AFTER UPDATE ON public.files
+REFERENCING OLD TABLE AS old_files NEW TABLE AS new_files
+FOR EACH STATEMENT EXECUTE FUNCTION public.upload_queue_wake_trigger();
 
 -- Extend the existing minute reconciliation without changing its audit/reference/Tier 2 conditions.
 DO $$ DECLARE definition text;
@@ -126,12 +179,91 @@ GRANT EXECUTE ON FUNCTION public.upload_background_ready(),public.claim_next_bac
   public.claim_next_upload_file(uuid),public.claim_upload_slot(uuid,uuid) TO service_role;
 
 INSERT INTO public.audit_log(action,entity) VALUES ('install_upload_background_queue','files');
-```
+COMMIT;```
 
-## Undo SQL (not applied)
+## Read-only postcheck
+
+```sql
+-- Read-only: checks definitions and privileges; never claims work or wakes a worker.
+BEGIN TRANSACTION READ ONLY;
+DO $$ DECLARE name text; r text; f regprocedure; definition text;
+BEGIN
+  IF (SELECT value FROM public.engine_settings WHERE key='uploads.accept_real') IS DISTINCT FROM 'false'::jsonb THEN
+    RAISE EXCEPTION 'REAL_UPLOADS_NOT_OFF';
+  END IF;
+  FOREACH name IN ARRAY ARRAY['upload_background_ready()','claim_next_background_upload()',
+    'upload_queue_payment_relinks(uuid)','upload_refresh_archive(uuid)','upload_wake_worker()',
+    'claim_next_upload_file(uuid)','claim_upload_slot(uuid,uuid)'] LOOP
+    f:=to_regprocedure('public.'||name);
+    IF f IS NULL THEN RAISE EXCEPTION 'UPLOAD_QUEUE_FUNCTION_MISSING:%',name; END IF;
+    FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+      IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'UPLOAD_QUEUE_BROWSER_EXECUTE:%:%',name,r; END IF;
+    END LOOP;
+    IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN
+      RAISE EXCEPTION 'UPLOAD_QUEUE_WORKER_EXECUTE_MISSING:%',name;
+    END IF;
+    IF (SELECT prosecdef AND 'search_path=public'=ANY(proconfig) FROM pg_proc WHERE oid=f) IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'UPLOAD_QUEUE_FUNCTION_BOUNDARY_INVALID:%',name;
+    END IF;
+  END LOOP;
+  f:=to_regprocedure('public.upload_queue_wake_trigger()');
+  IF f IS NULL THEN RAISE EXCEPTION 'UPLOAD_QUEUE_TRIGGER_FUNCTION_MISSING'; END IF;
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'UPLOAD_QUEUE_TRIGGER_BROWSER_EXECUTE'; END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.files'::regclass
+    AND tgname='upload_queue_insert_wake' AND NOT tgisinternal AND tgenabled='O' AND tgfoid=f
+    AND (tgtype::integer & 1)=0 AND tgnewtable='new_files') THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_WAKE_TRIGGER_MISSING';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.files'::regclass
+    AND tgname='upload_queue_update_wake' AND NOT tgisinternal AND tgenabled='O' AND tgfoid=f
+    AND (tgtype::integer & 1)=0 AND tgnewtable='new_files' AND tgoldtable='old_files') THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_UPDATE_STATEMENT_TRIGGER_MISSING';
+  END IF;
+  IF md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df' THEN
+    RAISE EXCEPTION 'UPLOAD_TIMEOUT_BASELINE_CHANGED';
+  END IF;
+  SELECT pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure) INTO definition;
+  IF position('AND p.status=''parsed''' IN definition)=0 OR position('f.deleted_at IS NULL' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_PARENT_GATE_MISSING';
+  END IF;
+  SELECT pg_get_functiondef('public.claim_next_background_upload()'::regprocedure) INTO definition;
+  IF position('pg_try_advisory_xact_lock' IN definition)=0 OR position('public.claim_next_upload_file(v_org)' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_CLAIM_GUARD_MISSING';
+  END IF;
+  IF position('>= 3' IN definition)=0 OR position('active.org_id=files.org_id' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_THREE_PRACTICE_GUARD_MISSING';
+  END IF;
+  SELECT pg_get_functiondef('public.upload_queue_payment_relinks(uuid)'::regprocedure) INTO definition;
+  IF position('detected_type IS NULL' IN definition)=0 OR position('''zip'',''837P'',''charge_detail''' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_FINAL_CHARGE_GUARD_MISSING';
+  END IF;
+  SELECT pg_get_functiondef('public.audit_wake_worker()'::regprocedure) INTO definition;
+  definition:=replace(definition,'IF public.upload_wake_worker() THEN RETURN true; END IF; ','');
+  IF md5(definition)<>'1d5ce0fbac2ac36bca7504808a426942' THEN
+    RAISE EXCEPTION 'EXISTING_AUDIT_WAKE_BEHAVIOR_CHANGED';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.audit_log WHERE action='install_upload_background_queue'
+    AND entity='files' AND row_hash IS NOT NULL AND previous_hash IS NOT NULL) THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_INSTALL_LOG_MISSING';
+  END IF;
+END $$;
+
+SELECT 'queue_definition_and_privilege_checks_passed' AS result;
+SELECT value AS uploads_accept_real FROM public.engine_settings WHERE key='uploads.accept_real';
+SELECT count(*) FILTER (WHERE status='uploaded' AND error IS NULL) AS waiting_files,
+  count(*) FILTER (WHERE parent_file_id IS NOT NULL AND status='uploaded' AND error IS NULL) AS waiting_zip_members,
+  count(*) FILTER (WHERE status IN ('parsing','quarantined')) AS active_files,
+  count(*) FILTER (WHERE parent_file_id IS NOT NULL AND status='failed') AS failed_zip_members
+FROM public.files WHERE deleted_at IS NULL;
+COMMIT;```
+
+## Undo
 
 ```sql
 -- Run only after workers have drained; preserve all stored files and completed ingestion.
+BEGIN;
 SET LOCAL lock_timeout='5s';
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM public.files WHERE status IN ('parsing','quarantined') OR
@@ -139,7 +271,8 @@ DO $$ BEGIN
     RAISE EXCEPTION 'UPLOAD_QUEUE_MUST_DRAIN_BEFORE_UNDO';
   END IF;
 END $$;
-DROP TRIGGER upload_queue_wake ON public.files;
+DROP TRIGGER upload_queue_insert_wake ON public.files;
+DROP TRIGGER upload_queue_update_wake ON public.files;
 DROP FUNCTION public.upload_queue_wake_trigger();
 DO $$ DECLARE definition text;
 BEGIN
@@ -147,29 +280,46 @@ BEGIN
   definition:=replace(definition,'IF public.upload_wake_worker() THEN RETURN true; END IF; ','');
   EXECUTE definition;
 END $$;
-CREATE OR REPLACE FUNCTION public.claim_next_upload_file(p_org uuid) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.claim_next_upload_file(p_org uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 DECLARE v_id uuid;
 BEGIN
-  PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
-  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND parent_file_id IS NULL AND status IN ('parsing','quarantined')
-    AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN NULL; END IF;
-  SELECT id INTO v_id FROM files WHERE org_id=p_org AND parent_file_id IS NULL AND status='uploaded' AND error IS NULL
-    ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED;
-  IF v_id IS NOT NULL THEN UPDATE files SET status='quarantined',validation_status='quarantined' WHERE id=v_id; END IF;
+  PERFORM 1 FROM organizations WHERE id = p_org FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM files WHERE org_id = p_org AND parent_file_id IS NULL AND status IN ('parsing','quarantined')
+             AND coalesce(processing_started_at, created_at) > now() - interval '10 minutes') THEN RETURN NULL; END IF;
+  SELECT id INTO v_id FROM files WHERE org_id = p_org AND parent_file_id IS NULL AND status = 'uploaded' AND error IS NULL
+    ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED;
+  IF v_id IS NOT NULL THEN UPDATE files SET status = 'quarantined', validation_status = 'quarantined' WHERE id = v_id; END IF;
   RETURN v_id;
-END $$;
-CREATE OR REPLACE FUNCTION public.claim_upload_slot(p_org uuid,p_file uuid) RETURNS boolean
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+END $function$;
+CREATE OR REPLACE FUNCTION public.claim_upload_slot(p_org uuid, p_file uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 BEGIN
-  PERFORM 1 FROM organizations WHERE id=p_org FOR UPDATE;
-  IF EXISTS (SELECT 1 FROM files WHERE org_id=p_org AND parent_file_id IS NULL AND id<>p_file AND status IN ('parsing','quarantined')
-    AND coalesce(processing_started_at,created_at)>now()-interval '10 minutes') THEN RETURN false; END IF;
-  UPDATE files SET status='quarantined',validation_status='quarantined',processing_started_at=now()
-    WHERE id=p_file AND org_id=p_org;
+  PERFORM 1 FROM organizations WHERE id = p_org FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM files WHERE org_id = p_org AND parent_file_id IS NULL AND id <> p_file AND status IN ('parsing','quarantined')
+             AND coalesce(processing_started_at, created_at) > now() - interval '10 minutes') THEN RETURN false; END IF;
+  UPDATE files SET status = 'quarantined', validation_status = 'quarantined', processing_started_at = now()
+   WHERE id = p_file AND org_id = p_org;
   RETURN FOUND;
+END $function$;
+DO $$ BEGIN
+  IF md5(pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure)) <> 'f57905e91b687bf60ef348ad56211b2d'
+    OR md5(pg_get_functiondef('public.claim_upload_slot(uuid,uuid)'::regprocedure)) <> 'afcaa4da025e57cd31868913ae672477'
+    OR md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df'
+    OR md5(pg_get_functiondef('public.audit_wake_worker()'::regprocedure)) <> '1d5ce0fbac2ac36bca7504808a426942' THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_UNDO_BASELINE_HASH_MISMATCH';
+  END IF;
 END $$;
 DROP FUNCTION public.upload_background_ready(),public.claim_next_background_upload(),
   public.upload_queue_payment_relinks(uuid),public.upload_refresh_archive(uuid),public.upload_wake_worker();
 INSERT INTO public.audit_log(action,entity) VALUES ('remove_upload_background_queue','files');
-```
+COMMIT;```
+

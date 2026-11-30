@@ -26,8 +26,17 @@ BEGIN
     IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'UPLOAD_QUEUE_TRIGGER_BROWSER_EXECUTE'; END IF;
   END LOOP;
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.files'::regclass
-    AND tgname='upload_queue_wake' AND NOT tgisinternal AND tgenabled='O' AND tgfoid=f) THEN
+    AND tgname='upload_queue_insert_wake' AND NOT tgisinternal AND tgenabled='O' AND tgfoid=f
+    AND (tgtype::integer & 1)=0 AND tgnewtable='new_files') THEN
     RAISE EXCEPTION 'UPLOAD_QUEUE_WAKE_TRIGGER_MISSING';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.files'::regclass
+    AND tgname='upload_queue_update_wake' AND NOT tgisinternal AND tgenabled='O' AND tgfoid=f
+    AND (tgtype::integer & 1)=0 AND tgnewtable='new_files' AND tgoldtable='old_files') THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_UPDATE_STATEMENT_TRIGGER_MISSING';
+  END IF;
+  IF md5(pg_get_functiondef('public.upload_fail_overdue()'::regprocedure)) <> '6c5a573d34efd022fb3d2a5e2130f1df' THEN
+    RAISE EXCEPTION 'UPLOAD_TIMEOUT_BASELINE_CHANGED';
   END IF;
   SELECT pg_get_functiondef('public.claim_next_upload_file(uuid)'::regprocedure) INTO definition;
   IF position('AND p.status=''parsed''' IN definition)=0 OR position('f.deleted_at IS NULL' IN definition)=0 THEN
@@ -35,7 +44,14 @@ BEGIN
   END IF;
   SELECT pg_get_functiondef('public.claim_next_background_upload()'::regprocedure) INTO definition;
   IF position('pg_try_advisory_xact_lock' IN definition)=0 OR position('public.claim_next_upload_file(v_org)' IN definition)=0 THEN
-    RAISE EXCEPTION 'UPLOAD_QUEUE_SINGLE_CLAIM_GUARD_MISSING';
+    RAISE EXCEPTION 'UPLOAD_QUEUE_CLAIM_GUARD_MISSING';
+  END IF;
+  IF position('>= 3' IN definition)=0 OR position('active.org_id=files.org_id' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_THREE_PRACTICE_GUARD_MISSING';
+  END IF;
+  SELECT pg_get_functiondef('public.upload_queue_payment_relinks(uuid)'::regprocedure) INTO definition;
+  IF position('detected_type IS NULL' IN definition)=0 OR position('''zip'',''837P'',''charge_detail''' IN definition)=0 THEN
+    RAISE EXCEPTION 'UPLOAD_QUEUE_FINAL_CHARGE_GUARD_MISSING';
   END IF;
   SELECT pg_get_functiondef('public.audit_wake_worker()'::regprocedure) INTO definition;
   definition:=replace(definition,'IF public.upload_wake_worker() THEN RETURN true; END IF; ','');

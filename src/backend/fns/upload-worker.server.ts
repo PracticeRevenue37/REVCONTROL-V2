@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { processFile } from "./parse-file.server";
 
-/** Advance one persisted upload; the existing worker wake handles the next file. */
+/** Advance one persisted upload; terminal status statement triggers wake the next file. */
 export async function advanceUpload(db: SupabaseClient) {
   const claim = await db.rpc("claim_next_background_upload");
   if (claim.error?.code === "PGRST202") return { status: "not_installed" };
@@ -24,7 +24,5 @@ export async function advanceUpload(db: SupabaseClient) {
   }
   const refreshed = await db.rpc("upload_refresh_archive", { p_file: fileId });
   if (refreshed.error) console.error("UPLOAD_QUEUE_SUMMARY_FAILED");
-  const wake = await db.rpc("upload_wake_worker");
-  if (wake.error) console.error("UPLOAD_QUEUE_WAKE_FAILED");
   return { status };
 }

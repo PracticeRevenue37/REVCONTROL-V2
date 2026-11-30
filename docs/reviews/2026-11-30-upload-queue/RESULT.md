@@ -3,6 +3,16 @@
 ## 12:41 follow-up
 Fiza explicitly kept the database unchanged and deferred SQL activation to a separately authorized coordinated publish, so the live worker runs matching code. Added standalone transaction/preflight guards, a strictly read-only postcheck, and seven synthetic HTTP regressions proving queued requests do not download/parse files and retain sign-in/tenant refusals. No publication is authorized now.
 
+## 12:51 revised review
+- Proposed global reservation cap: three files in different practices, one active file per practice. All reservation entry points share a transaction advisory lock; existing ten-minute deadlines remain unchanged, and claims set their processing start time.
+- INSERT and UPDATE use transition tables and statement triggers, not row triggers. Each scheduling pass sends one wake; reserving a slot can wake the next different practice until three are active. Background ZIP children use one bulk INSERT, with duplicate byte hashes also checked within the unstored batch. The parent gate prevents children running before extraction finishes. Removed redundant explicit parser/worker completion wakes.
+- Relinking is owned by the status statement trigger, not each background parser call. Charge/unknown/ZIP work precedes payment work; the relink function returns without changing payments while any charge, unknown or archive remains pending. The final charge completion requeues existing payments in one UPDATE. A subsequent new charge batch is a separate relinking wave.
+- Apply guards include the exact upload_fail_overdue hash. Undo restores byte-exact function definitions and verifies both claim baseline hashes, the timeout hash and the original audit wake hash before commit.
+- Full Vitest: **206 files, 1,450 passed, 14 skipped, zero failed**. A real 835 parser plus the actual payment-writing function replayed two synthetic lines 100 times against an in-memory canonical store: always two remits, $80 paid, one $100 denial and $80 on charge lines. This validates replacement/upsert behaviour, not live database recovery triggers.
+- Measured during that full-suite run: 85-member/225 KiB extraction **1,307 ms**; 100-member extraction **1,622 ms** (**16.22 ms/member**). Two-line 835 parsing plus replay: mean **0.124 ms/file**, p95 **0.254 ms**, 100 replays **12.380 ms**. Storage/database calls were mocked; these are NOT hosted throughput numbers or a complete ZIP completion estimate.
+- A 100-file ZIP for one practice remains serial. Hosted completion is extraction/storage time + all member parser/database time + worker delivery overhead + any final payment replay wave. The local extraction measurement is about 1.62 seconds; no responsible hosted completion estimate is available before isolated storage/worker measurements.
+- Disposable local database setup stopped before initialization because the sandbox lacked the requested non-root service account. No retry or live fallback was attempted. PostgreSQL concurrency, statement-trigger execution, live recovery side effects and transactional postcheck/undo execution remain **blocked/unverified**. No database SQL was applied, and nothing was published.
+
 ## Cause and changes
 - ZIP extraction previously awaited `processFile` for every member. Charge imports also recursively re-read payment files, making mixed archives increasingly expensive. The installed queue excludes `parent_file_id` members, so simply removing recursion would strand them.
 - Prepared extraction-first processing, individual queued member outcomes, deferred payment relinking and a one-file worker. Activation checks the new server-only capability RPC; absent installation preserves legacy behavior. **The ZIP background fix is not activated.**
@@ -25,10 +35,11 @@ Fiza explicitly kept the database unchanged and deferred SQL activation to a sep
 - `src/lib/upload-archive.ts`
 - `tests/upload-regressions.test.ts`
 - `tests/upload-queue-handler.test.ts`
+- `tests/upload-payment-replay.test.ts`, `tests/upload-queue-rollback.test.ts`
 - `tests/sql/role_isolation_matrix.sql`
 - `docs/reviews/2026-11-30-upload-queue/{PROPOSED.sql,POSTCHECK.sql,UNDO.sql,RESULT.md}`
 - `.lovable/reviews/upload-queue-approval.md`
-- `AGENTS.md`, `roadmap.md`
+- `AGENTS.md`, `src/backend/fns/AGENTS.md`, `roadmap.md`
 
 ## Safeguards and next step
 Read-only checks confirmed `uploads.accept_real=false` and `upload_background_ready()` is absent. No SQL, schema, RLS, upload switches/limits, audit engines, calculations, Summit TEST rows, secrets or publication were changed.

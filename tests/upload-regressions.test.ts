@@ -12,6 +12,7 @@ function uploadDb(name: string, bytes: Uint8Array) {
   const children: Record<string, unknown>[] = [];
   const updates: Record<string, unknown>[] = [];
   const calls: string[] = [];
+  let insertStatements = 0;
   const db = {
     from(table: string) {
       if (table !== "files") throw new Error(`Unexpected ingestion during extraction: ${table}`);
@@ -26,7 +27,11 @@ function uploadDb(name: string, bytes: Uint8Array) {
         eq(field: string) { if (field === "content_sha256") contentLookup = true; return query; },
         in() { return query; },
         update(value: Record<string, unknown>) { action = "update"; updates.push(value); return query; },
-        insert(value: Record<string, unknown>) { action = "insert"; inserted = value; children.push(inserted); return query; },
+        insert(value: Record<string, unknown> | Record<string, unknown>[]) {
+          insertStatements++;
+          action = "insert"; inserted = Array.isArray(value) ? (value[0] ?? {}) : value;
+          children.push(...(Array.isArray(value) ? value : [value])); return query;
+        },
         single: async () => result(),
         then(resolve: (r: ReturnType<typeof result>) => unknown) { return Promise.resolve(result()).then(resolve); },
       };
@@ -44,7 +49,7 @@ function uploadDb(name: string, bytes: Uint8Array) {
       upload: async () => ({ error: null }),
     }) },
   } as unknown as SupabaseClient;
-  return { db, children, updates, calls };
+  return { db, children, updates, calls, insertStatements: () => insertStatements };
 }
 
 describe("reported upload regressions", () => {
@@ -94,7 +99,7 @@ describe("reported upload regressions", () => {
     expect(await advanceUpload(fake.db)).toEqual({ status: "needs_mapping" });
     expect(fake.calls.filter((fn) => fn === "bind_upload_content")).toHaveLength(1);
     expect(fake.calls).toContain("upload_refresh_archive");
-    expect(fake.calls).toContain("upload_wake_worker");
+    expect(fake.calls).not.toContain("upload_wake_worker");
   });
   it("rejects renamed ZIPs, damaged Excel, formulas, macros and external links", () => {
     expect(() => readSpreadsheet(zipSync({ "a.csv": strToU8("a,b\n1,2") }))).toThrow("EXCEL_CONTENT_REJECTED");
@@ -110,9 +115,9 @@ describe("reported upload regressions", () => {
     ]) expect(() => readSpreadsheet(zipSync({ ...base, ...extra }))).toThrow("EXCEL_ACTIVE_REJECTED");
     expect(() => readSpreadsheet(strToU8("PK\x03\x04broken"))).toThrow();
   });
-  it("extracts an exact 225 KiB ZIP with 85 mixed members without parsing any child inline", async () => {
+  it.each([85, 100])("extracts %i mixed ZIP members without parsing any child inline", async (members) => {
     const isa = "ISA*00*          *00*          *ZZ*SAMPLE-TEST    *ZZ*RECEIVER       *261101*1200*^*00501*000000001*0*T*:~";
-    const entries = Object.fromEntries(Array.from({ length: 85 }, (_, i) => {
+    const entries = Object.fromEntries(Array.from({ length: members }, (_, i) => {
       const kind = i % 3;
       const content = kind === 0 ? `${isa}ST*835*${i}~SE*2*${i}~IEA*1*000000001~` : kind === 1 ?
         `${isa}GS*HC*S*R*20261101*1200*1*X*005010X222A1~ST*837*${i}~SE*2*${i}~GE*1*1~IEA*1*000000001~` :
@@ -120,18 +125,20 @@ describe("reported upload regressions", () => {
       return [`sample-test-${i}.${kind === 2 ? "csv" : "txt"}`, strToU8(content + " ".repeat(2400))];
     }));
     const zip = zipSync(entries, { level: 0 });
-    const size = 225 * 1024;
+    const size = Math.max(225 * 1024, zip.length);
     const padded = new Uint8Array(size);
     padded.set(zip);
     new DataView(padded.buffer).setUint16(zip.length - 2, size - zip.length, true);
-    const fake = uploadDb("sample-test-85.zip", padded);
+    const fake = uploadDb(`sample-test-${members}.zip`, padded);
     const start = Date.now();
     expect(await processFile(fake.db, "parent")).toMatchObject({ status: "parsed" });
     expect(Date.now() - start).toBeLessThan(10_000);
-    expect(fake.children).toHaveLength(85);
+    expect(fake.children).toHaveLength(members);
+    expect(fake.insertStatements()).toBe(1);
+    console.info(`SAMPLE-TEST ZIP extraction: ${Date.now() - start} ms / ${members} members (mock storage/database)`);
     expect(fake.children.every((c) => c['status'] === "uploaded" && c['parent_file_id'] === "parent")).toBe(true);
-    expect(fake.calls).toContain("upload_wake_worker");
-    expect(fake.updates.at(-1)?.['error']).toMatchObject({ added: 85, skipped: 0 });
+    expect(fake.calls).not.toContain("upload_wake_worker");
+    expect(fake.updates.at(-1)?.['error']).toMatchObject({ added: members, skipped: 0 });
   });
   it("stores no members when the last ZIP member has a corrupt CRC", async () => {
     const zip = zipSync({ "first.csv": strToU8("a,b\n1,2"), "last.csv": strToU8("c,d\n3,4") }, { level: 0 });
@@ -144,6 +151,14 @@ describe("reported upload regressions", () => {
     const fake = uploadDb("sample-test-corrupt.zip", zip);
     expect((await processFile(fake.db, "parent")).status).toBe("failed");
     expect(fake.children).toEqual([]);
+  });
+  it("skips identical ZIP members before the single bulk insert", async () => {
+    const bytes = strToU8("claim_id,cpt_hcpcs,charge\nSAMPLE-TEST-1,99213,100\n");
+    const fake = uploadDb("sample-test-duplicate.zip", zipSync({ "a.csv": bytes, "b.csv": bytes }));
+    expect((await processFile(fake.db, "parent")).status).toBe("parsed");
+    expect(fake.children).toHaveLength(1);
+    expect(fake.insertStatements()).toBe(1);
+    expect(fake.updates.at(-1)?.['error']).toMatchObject({ added: 1, skipped: 1 });
   });
   it("does not spin or swallow nonempty queue RPC failures", async () => {
     const calls: string[] = [];

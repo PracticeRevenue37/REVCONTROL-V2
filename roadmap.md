@@ -1,6 +1,8 @@
 # Requested code-only changes
 
 ## Upload defects — 30 November 12:29 UTC
+- [x] 12:51 revised proposal/code: three practices in parallel/one file per practice, statement wakes, overdue baseline guard, final-charge payment replay, exact undo hashes and synthetic timings; full Vitest 1,450 passed/14 skipped. No apply or publish.
+- [ ] Isolated PostgreSQL concurrency/trigger/undo acceptance blocked: local setup lacked a non-root service account; stopped without database initialization or live fallback. Hosted per-file/100-file completion timing remains unmeasured.
 - [x] 12:41 follow-up: database unchanged; full apply/postcheck/undo scripts prepared for chat review, with seven additional queue-only HTTP/security regressions. Final Vitest 204 files, 1,444 passed/14 skipped/0 failed. SQL activation remains deferred to a separately authorized coordinated publish.
 - [x] Prepared extraction-first ZIP processing and a one-file background worker; synthetic 225 KiB/85-member regression passes with no inline child parsing.
 - [ ] Activate the reviewed background queue: blocked on fresh backup + SQL go, worker destination verification and isolated database acceptance. Existing ZIP behavior remains until installation.

@@ -1,4 +1,5 @@
 # Backend functions rules
+- Background upload slots cap at three practices/one file each; statement wakes and final-charge replay prevent floods and double work.
 - Paubox uses shared delivery and an approved-recipient admin test; activation requires independently confirmed inbox delivery. Never resend uncertain delivery through Gmail. Why: fallback must not duplicate mail.
 - Booking intake requires a verified signed-in session, not booking CAPTCHA; fixed team notices use registered managed templates with the existing atomic lease/event key. Why: preserve immediate delivery and retry deduplication without CRM/applicant mail or contact-text disclosure.
 - Booking intake attempts only its own durable outbox item immediately after saving; failures retain the existing leased retry path. Why: hourly dispatch must not delay a newly saved call request or send unrelated queued mail.

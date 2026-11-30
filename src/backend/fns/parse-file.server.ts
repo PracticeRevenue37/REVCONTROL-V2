@@ -1244,7 +1244,7 @@ async function loadLineIndex(db: SupabaseClient, orgId: string): Promise<LineInd
 }
 
 /** Remits + denials from payment detail or 835; returns "waiting" when charges are not loaded yet. */
-async function applyPayments(
+export async function applyPayments(
   db: SupabaseClient,
   orgId: string,
   fileId: string,
@@ -1765,6 +1765,8 @@ export async function processFile(
     let total = 0,
       added = 0;
     const summary: { name: string; status: string; rows?: number; file_id?: string }[] = [];
+    const queued: Record<string, unknown>[] = [];
+    const queuedHashes = new Set<string>();
     for (const member of archive) {
       const base = member.name.split("/").pop() || member.name;
       if (member.status?.startsWith("ignored:")) continue; // folders' hidden/system files are not reported
@@ -1794,37 +1796,43 @@ export async function processFile(
           .in("status", ["uploaded", "quarantined", "parsing", "parsed", "needs_mapping"]),
         "check member content",
       ) as { id: string; status: string; deleted_at?: string | null }[];
-      if (same.some(activeUpload)) {
+      if (same.some(activeUpload) || queuedHashes.has(hash)) {
         summary.push({ name: base, status: "Skipped: Same file already uploaded" });
         continue;
       }
       const path = `${file.org_id}/${fileId}/${crypto.randomUUID()}-${base.replace(/[^\w.-]/g, "_")}`;
       const up = await db.storage.from("uploads").upload(path, data, { upsert: false });
       if (up.error) throw new Error(`store zip member: ${up.error.message}`);
+      const childRow = {
+        id: crypto.randomUUID(),
+        batch_id: file.batch_id ?? null,
+        org_id: file.org_id,
+        uploaded_by: file.uploaded_by,
+        storage_path: path,
+        original_name: base,
+        detected_type: x12Type(decode(data.slice(0, 4096))) ??
+          detectSpreadsheetType(isXlsx(base, data) ? readSpreadsheet(data) : parseCsv(decode(data))),
+        status: "uploaded",
+        parent_file_id: fileId,
+        size_bytes: data.length,
+        content_sha256: hash,
+      };
+      if (background) {
+        queued.push(childRow);
+        queuedHashes.add(hash);
+        added++;
+        summary.push({ name: base, status: "queued", file_id: childRow.id });
+        continue;
+      }
       const child = must(
         await db
           .from("files")
-          .insert({
-            batch_id: file.batch_id ?? null,
-            org_id: file.org_id,
-            uploaded_by: file.uploaded_by,
-            storage_path: path,
-            original_name: base,
-            detected_type: null,
-            status: "uploaded",
-            parent_file_id: fileId,
-            size_bytes: data.length,
-            content_sha256: hash,
-          })
+          .insert(childRow)
           .select("id")
           .single(),
         "insert zip member",
       ) as { id: string };
       added++;
-      if (background) {
-        summary.push({ name: base, status: "queued", file_id: child.id });
-        continue;
-      }
       // shortcut: retain inline parsing until the reviewed background queue migration is installed.
       const res = await processFile(db, child.id).catch(async () => {
         await db
@@ -1836,6 +1844,7 @@ export async function processFile(
       total += res.rows ?? 0;
       summary.push({ name: base, status: res.status, rows: res.rows });
     }
+    if (queued.length) must(await db.from("files").insert(queued), "insert queued ZIP members");
     const skipped = summary.length - added;
     const message = `${added} file${added === 1 ? "" : "s"} added, ${skipped} skipped`;
     const status =
@@ -1847,7 +1856,6 @@ export async function processFile(
       detected_type: "zip",
       error: { message, added, skipped, members: summary },
     });
-    if (background) must(await db.rpc("upload_wake_worker"), "wake upload worker");
     return { status, rows: total };
   }
 
@@ -2083,7 +2091,7 @@ export async function processFile(
   // claims (re)loaded -> re-link payment, 835 and denial files of this org (idempotent upserts)
   if (type === "charge_detail" || type === "837P") {
     if (backgroundJob) {
-      must(await db.rpc("upload_queue_payment_relinks", { p_org: file.org_id }), "queue payment relinks");
+      // The statement trigger requeues payments only when the final pending charge finishes.
       return { status: "parsed", rows: count, type };
     }
     const others = must(
