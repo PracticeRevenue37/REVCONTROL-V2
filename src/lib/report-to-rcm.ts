@@ -451,7 +451,10 @@ export function buildRcmReport(
     en = p.compliance?.enrollment;
   const comp: RcmBlock[] = [];
   const compF = findings.filter(
-    (f) => f.direction === "compliance" || ["exclusion", "enrollment"].includes(f.engine),
+    (f) =>
+      f.direction === "compliance" ||
+      f.direction === "overcode" ||
+      ["exclusion", "enrollment"].includes(f.engine),
   );
   compF.slice(0, 6).forEach((f) =>
     comp.push({

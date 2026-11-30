@@ -910,6 +910,8 @@ const CARC_CATEGORY: Record<string, string> = {
   "252": "missing_info",
   "18": "duplicate",
   "29": "timely_filing",
+  "96": "non_covered",
+  "204": "non_covered",
   "22": "cob",
   "23": "cob",
   B7: "credentialing",
@@ -928,6 +930,23 @@ export function isDenied(
 }
 export const denialCategory = (carcs: string[]) =>
   carcs.map((c) => CARC_CATEGORY[c]).find(Boolean) ?? "other";
+
+/** Normalized payer alias key for matching equivalent carrier names across 837P, 835, and fee schedules. */
+export function canonicalPayerAlias(name: string): string {
+  let s = (name || "")
+    .toLowerCase()
+    .replace(/\bbcbs\b/g, "blue cross blue shield")
+    .replace(/\bbc\/bs\b/g, "blue cross blue shield")
+    .replace(/\buhc\b/g, "united healthcare")
+    .replace(/\bmedicare\s+part\s+b\b.*$/g, "medicare part b")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  s = s
+    .replace(/\b(inc|incorporated|llc|ltd|corp|corporation|co|company|plan|health|healthcare|insurance|new york|ny|ngs|mac)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s.replace(/\s+/g, "");
+}
 const addDays = (d: string, n: number) =>
   new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
@@ -969,10 +988,17 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
   ) as { id: string; name: string }[];
   const byLower = new Map<string, string>();
   const byNorm = new Map<string, string>();
+  const byAlias = new Map<string, string | null>();
   const remember = (p: { id: string; name: string }) => {
     byLower.set(p.name.toLowerCase(), p.id);
     byLower.set(p.name.trim().toLowerCase(), p.id);
     byNorm.set(norm(p.name), p.id);
+    const alias = canonicalPayerAlias(p.name);
+    if (alias.length >= 4) {
+      const prev = byAlias.get(alias);
+      if (prev === undefined) byAlias.set(alias, p.id);
+      else if (prev !== p.id) byAlias.set(alias, null);
+    }
   };
   existing.forEach(remember);
   return async (name: string): Promise<string | null> => {
@@ -980,7 +1006,9 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
     if (!trimmed) return null;
     const lower = trimmed.toLowerCase();
     const key = norm(trimmed);
-    const hit = byLower.get(lower) ?? byNorm.get(key);
+    const alias = canonicalPayerAlias(trimmed);
+    const hit =
+      byLower.get(lower) ?? byNorm.get(key) ?? (alias.length >= 4 ? (byAlias.get(alias) ?? undefined) : undefined);
     if (hit) return hit;
     const res = await db
       .from("payers")
@@ -993,7 +1021,8 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
         "reload payers",
       ) as { id: string; name: string }[];
       latest.forEach(remember);
-      const found = byLower.get(lower) ?? byNorm.get(key);
+      const found =
+        byLower.get(lower) ?? byNorm.get(key) ?? (alias.length >= 4 ? (byAlias.get(alias) ?? undefined) : undefined);
       if (found) return found;
     }
     const ins = must(res, "insert payer") as { id: string };
@@ -1563,14 +1592,22 @@ export async function applyPayments(
       rarc: win.rarc,
     });
     if (isDenied(paid, win.carcs, status)) {
+      const primaryCarcs = win.carcs.length ? win.carcs : win.pr_carcs;
+      const denialGroup = win.group ?? (win.pr_carcs.length ? "PR" : null);
+      const denialCarc =
+        win.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ??
+        win.carcs[0] ??
+        win.pr_carcs.find((c) => !NON_DENIAL_CARC.has(c)) ??
+        win.pr_carcs[0] ??
+        null;
       denialsBy.set(line.id, {
         org_id: orgId,
         claim_line_id: line.id,
         payer_id: pId,
-        group_code: win.group,
-        carc: win.carcs.find((c) => !NON_DENIAL_CARC.has(c)) ?? win.carcs[0] ?? null,
+        group_code: denialGroup,
+        carc: denialCarc,
         rarc: win.rarc,
-        category: denialCategory(win.carcs),
+        category: denialCategory(primaryCarcs),
         denied_amount: billed,
         denial_date: checkDate,
         source_file_id: sourceFileId,

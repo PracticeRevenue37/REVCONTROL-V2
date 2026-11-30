@@ -12,6 +12,7 @@ import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/compone
 import { checkOverdue } from "@/lib/run-progress";
 import { partialLabel } from "@/lib/run-partial";
 import { documentationProgress } from "@/lib/documentation-progress";
+import { runningOpportunityTotal } from "@/lib/headline";
 
 const STALL_MS = 3 * 60 * 1000;
 
@@ -137,7 +138,7 @@ export default function RunStatus() {
                 {progress.failed > 0 && <p>{progress.failed} AI {progress.failed === 1 ? "review unavailable" : "reviews unavailable"}; coder review required.</p>}
                 <LinkButton to={`/app/audits/${run.id}/sample`} variant="secondary">Open the sample</LinkButton>
               </div>
-            ) : <OpportunityCard jobs={jobs} findings={findings} />}
+            ) : <OpportunityCard run={run} jobs={jobs} findings={findings} />}
             {partialLabel(run.status, jobs) && (
               <p className="text-sm font-medium">{partialLabel(run.status, jobs)}</p>
             )}
@@ -268,18 +269,18 @@ export default function RunStatus() {
 
 const TOTAL_CHECKS = 12;
 function OpportunityCard({
+  run,
   jobs,
   findings,
 }: {
+  run: AuditRun;
   jobs: Job[];
   findings: { engine: string; dollar_impact: number | null; direction: string | null }[];
 }) {
   const doneSet = new Set(
     jobs.filter((j) => j.status === "done" || j.status === "skipped").map((j) => j.engine),
   );
-  const found = findings
-    .filter((f) => doneSet.has(f.engine) && f.direction !== "info")
-    .reduce((s, f) => s + Math.max(0, Number(f.dollar_impact) || 0), 0);
+  const found = runningOpportunityTotal(run.totals, doneSet, findings);
   const total = Math.max(TOTAL_CHECKS, jobs.length);
   const done = doneSet.size;
   const r = 34,

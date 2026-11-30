@@ -132,12 +132,13 @@ const ymd = (v?: string) => {
   if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 };
-const inScope = (code: string) => {
+export const isReferenceCptInScope = (code: string) => {
   if ((Deno.env.get("REFERENCE_CPT_SCOPE") ?? "specialty") === "all") return true;
-  return /^(1[0-7]\d{3}|88[0-3]\d{2}|992\d{2}|993\d{2}|994\d{2}|G\d{4}|J\d{4}|96[34]\d{2})$/.test(
+  return /^(1[0-7]\d{3}|69\d{3}|88[0-3]\d{2}|92[56]\d{2}|96[34]\d{2}|992\d{2}|993\d{2}|994\d{2}|G\d{4}|J\d{4}|V5\d{3})$/.test(
     code,
   );
 };
+const inScope = isReferenceCptInScope;
 
 // ---------- dataset definitions ----------
 type Def = {
