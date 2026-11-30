@@ -146,8 +146,9 @@ export function DashboardWorkspace({
   const accountMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="workspace-account" aria-label="Open account menu">
-          <span className="workspace-avatar">{initials}</span>
+        <Button variant="ghost" className="workspace-account">
+          <span className="sr-only">Open account menu: </span>
+          <span className="workspace-avatar" aria-hidden="true">{initials}</span>
           <span className="workspace-account-copy">
             <strong>
               {name}
@@ -159,7 +160,7 @@ export function DashboardWorkspace({
             </strong>
             <small>{session?.user.email || ctx?.role?.replaceAll("_", " ")}</small>
           </span>
-          <ChevronDown size={14} />
+          <ChevronDown size={14} aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="workspace-popover" align="end" sideOffset={10}>

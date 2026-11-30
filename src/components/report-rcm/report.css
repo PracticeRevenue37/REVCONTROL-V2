@@ -218,7 +218,8 @@
   color: var(--rcm-rust);
   margin: 0 0 7px;
 }
-.rcm-page h1 {
+.rcm-page h1,
+.rcm-page h2.rcm-page-title {
   font-size: 34px;
   line-height: 1.15;
   margin: 0 0 19px;
@@ -585,6 +586,10 @@
   margin-top: 8px;
 }
 .rcm-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 0;
   font-size: 12px;
   text-decoration: underline;
 }
@@ -610,9 +615,15 @@
 .rcm-cta > div:last-child {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
   text-align: right;
 }
 .rcm-cta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 0;
   color: white;
   text-decoration: underline;
 }
@@ -795,7 +806,8 @@
     margin-bottom: 12px;
     box-shadow: none;
   }
-  .rcm-page h1 {
+  .rcm-page h1,
+  .rcm-page h2.rcm-page-title {
     font-size: 26px;
   }
   .rcm-page-header {
@@ -841,6 +853,7 @@
     align-items: stretch;
   }
   .rcm-cta > div:last-child {
+    align-items: flex-start;
     text-align: left;
   }
   .rcm-toolbar {
@@ -983,7 +996,8 @@
   .rcm-page-body {
     padding-top: 14px;
   }
-  .rcm-page h1 {
+  .rcm-page h1,
+  .rcm-page h2.rcm-page-title {
     font-size: 25px;
     margin-bottom: 9px;
   }
@@ -1277,7 +1291,7 @@
   .rcm-print-copy .rcm-page-footer {
     break-before: avoid-page;
   }
-  .rcm-print-copy :is(.rcm-eyebrow, .rcm-page h1, .rcm-subhead) {
+  .rcm-print-copy :is(.rcm-eyebrow, .rcm-page h1, .rcm-page h2.rcm-page-title, .rcm-subhead) {
     break-after: avoid-page;
   }
   .rcm-print-copy .rcm-cover-band {

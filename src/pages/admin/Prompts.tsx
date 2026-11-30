@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
+import { QA_EMPTY_AGREEMENT_STATS, loadQaRpc } from "@/lib/qa-read";
 import { useAsync } from "@/lib/hooks";
 import { dateTime, pct } from "@/lib/format";
 import {
@@ -81,7 +82,7 @@ export default function Prompts() {
     if (error) throw error;
     return data as Pv[];
   }, []);
-  const stats = useAsync(() => rpc<Stats>("qa_agreement_stats"), []);
+  const stats = useAsync(() => loadQaRpc<Stats>("qa_agreement_stats", QA_EMPTY_AGREEMENT_STATS), []);
   const summaryTests = useAsync(async () => {
     const r = await supabase
       .from("summary_prompt_tests")
@@ -104,7 +105,7 @@ export default function Prompts() {
     if (r.error) throw r.error;
     return (r.data?.value ?? {}) as Record<string, string>;
   }, []);
-  const learning = useAsync(() => rpc<Learning[]>("qa_prompt_learning"), []);
+  const learning = useAsync(() => loadQaRpc<Learning[]>("qa_prompt_learning", []), []);
   const regressions = useAsync(async () => {
     const r = await supabase
       .from("prompt_regressions")
@@ -392,6 +393,7 @@ export default function Prompts() {
               <Table
                 rows={s.by_category}
                 rowKey={(r) => r.category}
+                empty="No coder decisions yet."
                 columns={[
                   { key: "category", header: "Category" },
                   { key: "decisions", header: "Decisions" },
@@ -407,6 +409,7 @@ export default function Prompts() {
               <Table
                 rows={s.by_coder}
                 rowKey={(r) => r.coder}
+                empty="No coder decisions yet."
                 columns={[
                   { key: "coder", header: "Coder" },
                   { key: "decisions", header: "Decisions" },

@@ -32,6 +32,10 @@ const ROLES: [string, string][] = [
   ["sales", "Sales"],
   ["admin", "Admin"],
 ];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function isValidEmail(value: string): boolean {
+  return EMAIL_RE.test(value.trim());
+}
 
 /** Invite internal staff, assign roles, MFA status (MFA is enforced for every internal role). */
 export default function Users() {
@@ -81,7 +85,9 @@ export default function Users() {
     }
   };
   const [resetEmail, setResetEmail] = useState("");
+  const resetEmailValid = isValidEmail(resetEmail);
   const doReset = async (label: string, target: { user_id?: string; email?: string }) => {
+    if (target.email !== undefined && !isValidEmail(target.email)) return;
     if (
       !confirm(
         `Reset two-step sign-in for ${label}? Their authenticator and recovery codes stop working, all their sessions end, and they get an email.`,
@@ -103,7 +109,9 @@ export default function Users() {
   };
   const resetMfa = (u: U) => doReset(u.email, { user_id: u.user_id });
   const [unlockEmail, setUnlockEmail] = useState("");
+  const unlockEmailValid = isValidEmail(unlockEmail);
   const unlock = async (label: string, target: { user_id?: string; email?: string }) => {
+    if (target.email !== undefined && !isValidEmail(target.email)) return;
     if (
       !confirm(`Unlock sign-in for ${label}? Use this only after confirming the person's identity.`)
     )
@@ -182,8 +190,8 @@ export default function Users() {
           <div className="self-end">
             <Button
               variant="secondary"
-              disabled={!resetEmail}
-              hint="Enter the user's email"
+              disabled={!resetEmailValid}
+              hint="Enter a valid email address"
               onClick={() => doReset(resetEmail.trim(), { email: resetEmail.trim() })}
             >
               Reset two-step
@@ -209,8 +217,8 @@ export default function Users() {
           <div className="self-end">
             <Button
               variant="secondary"
-              disabled={!unlockEmail}
-              hint="Enter the user's email"
+              disabled={!unlockEmailValid}
+              hint="Enter a valid email address"
               onClick={() => unlock(unlockEmail.trim(), { email: unlockEmail.trim() })}
             >
               Unlock

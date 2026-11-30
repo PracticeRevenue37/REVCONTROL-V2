@@ -408,7 +408,7 @@ function Page({
         {page.number !== 1 && (
           <>
             <div className="rcm-eyebrow">{page.eyebrow}</div>
-            <h1>{page.title}</h1>
+            <h2 className="rcm-page-title">{page.title}</h2>
           </>
         )}
         {renderBlocks()}

@@ -56,7 +56,7 @@ function FlagEditor({ value, reload }: { value: FeatureFlag; reload: () => void 
   };
   return (
     <div className="space-y-3 border-b border-line py-5">
-      <h3 className="font-semibold">{value.flag.replaceAll("_", " ")}</h3>
+      <h2 className="text-base font-semibold">{value.flag.replaceAll("_", " ")}</h2>
       <div className="grid gap-4 md:grid-cols-3">
         <Checkbox
           label="Enabled"

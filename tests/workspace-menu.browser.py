@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import json
+import re
 import time
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -174,7 +175,7 @@ async def main():
                     if width < 768:
                         assert await page.get_by_role("dialog", name="Navigation").count() == 0
 
-                    await page.get_by_role("button", name="Open account menu", exact=True).click()
+                    await page.get_by_role("button", name=re.compile(r"^Open account menu")).click()
                     await page.get_by_role("group", name="Color theme").wait_for()
                     assert await page.get_by_role("menuitem", name="Sign out", exact=True).count() == 1
                     await page.get_by_role("menuitem", name="Sign out", exact=True).click()

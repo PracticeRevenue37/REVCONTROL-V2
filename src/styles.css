@@ -4050,6 +4050,13 @@ html[data-density="compact"] {
   html.dark .rcm-report :is(.rcm-stat, .rcm-info-grid > div, .rcm-recommendation) {
     background: var(--control-card);
   }
+  html.dark .rcm-report :is(.rcm-approach, .rcm-action) {
+    background: var(--control-card);
+    color: var(--control-ink);
+  }
+  html.dark .rcm-report :is(.rcm-approach, .rcm-action) h3 {
+    color: var(--control-ink);
+  }
   html.dark .public-shell footer {
     background: var(--control-dark-icon);
     color: var(--control-on-icon);
@@ -4078,6 +4085,7 @@ html[data-density="compact"] {
       .rcm-score-box strong,
       .rcm-score-row b,
       .rcm-page h1,
+      .rcm-page h2.rcm-page-title,
       .rcm-subhead,
       .rcm-table .rcm-first-cell
     ) {
@@ -5564,7 +5572,7 @@ a:has(> .revcontrol-logo):focus-visible {
   font-size: 13px;
 }
 .auth-form-inner a {
-  color: var(--landing-cta);
+  color: #b43a0c;
 }
 .auth-form-inner .label {
   color: var(--auth-ink);
@@ -5628,6 +5636,13 @@ a:has(> .revcontrol-logo):focus-visible {
 /* Sign-in screens always use the light stage, even when the dark theme is on. */
 html.dark .auth-shell {
   color-scheme: light;
+  --foreground: #0a0a0a;
+  --muted-foreground: #5b6676;
+  --ink: #0a0a0a;
+  --ink-muted: #5b6676;
+  --ui-ink: #0a0a0a;
+  --ui-muted: #5b6676;
+  --ui-error: #b91c1c;
 }
 html.dark .auth-shell .auth-form-inner {
   width: 100%;
@@ -5649,9 +5664,15 @@ html.dark .auth-shell .auth-form-inner p {
   font-size: 13px;
 }
 html.dark .auth-shell .auth-form-inner a {
-  color: var(--landing-cta);
+  color: #b43a0c;
 }
 html.dark .auth-shell .auth-form-inner .ui-ghost {
+  color: var(--auth-muted);
+}
+html.dark .auth-shell .auth-form-inner :is(label, .text-foreground) {
+  color: var(--auth-ink);
+}
+html.dark .auth-shell .disabled-hint {
   color: var(--auth-muted);
 }
 html.dark .revlens-home .uh-cream :is(h1, h2, h3, a:not(.ui-control)) {
@@ -5723,7 +5744,7 @@ html.dark
   color: var(--auth-muted);
 }
 html.dark .auth-shell .input::placeholder {
-  color: #9ca3af;
+  color: var(--auth-muted);
 }
 :is(html, html.dark) .auth-shell .ui-warning :is(p, a, .ui-control) {
   color: var(--ui-warning);

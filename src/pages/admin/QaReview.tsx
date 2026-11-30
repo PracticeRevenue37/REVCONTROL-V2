@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "@/lib/router-compat";
 import { errorText, invoke, rpc } from "@/lib/api";
+import { loadQaRpc } from "@/lib/qa-read";
 import { useAsync } from "@/lib/hooks";
 import { date, usdCents } from "@/lib/format";
 import {
   Alert,
   Badge,
   Button,
+  Empty,
   Field,
   Input,
   Loadable,
@@ -84,7 +86,10 @@ export default function QaReview() {
   const nav = useNavigate();
   const timer = useQaTimer(encounterId);
   const [busy, setBusy] = useState(false);
-  const enc = useAsync(() => rpc<Enc>("qa_encounter", { p_encounter: encounterId }), [encounterId]);
+  const enc = useAsync(
+    () => loadQaRpc<Enc | null>("qa_encounter", null, { p_encounter: encounterId }),
+    [encounterId],
+  );
   const note = useAsync(
     () =>
       invoke<{ text: string | null; evidence: Record<string, unknown> }>("chart-review", {
@@ -152,7 +157,7 @@ export default function QaReview() {
           action: "tier2_publish",
           run_id: enc.data.encounter.run_id,
         });
-      const next = (await rpc<QueueRow[]>("qa_coder_queue")).find(
+      const next = (await loadQaRpc<QueueRow[]>("qa_coder_queue", [])).find(
         (q) => q.encounter_id !== encounterId,
       );
       nav(next ? `/admin/qa/${next.encounter_id}` : "/admin/qa");
@@ -212,7 +217,15 @@ export default function QaReview() {
 
   return (
     <Loadable state={enc}>
-      {(d) => (
+      {(d) =>
+        !d ? (
+          <Empty title="No encounter data">
+            <p className="mb-3">This encounter is not available for QA review.</p>
+            <Button variant="secondary" onClick={() => nav("/admin/qa")}>
+              Back to QA queue
+            </Button>
+          </Empty>
+        ) : (
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -618,7 +631,8 @@ export default function QaReview() {
             </form>
           </Modal>
         </div>
-      )}
+      )
+      }
     </Loadable>
   );
 }

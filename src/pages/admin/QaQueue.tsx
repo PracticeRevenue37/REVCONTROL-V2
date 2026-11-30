@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { useNavigate } from "@/lib/router-compat";
-import { rpc } from "@/lib/api";
+import { QA_EMPTY_METRICS, loadQaRpc } from "@/lib/qa-read";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { date, dateTime } from "@/lib/format";
@@ -28,16 +28,9 @@ export type QueueRow = {
 /** Assigned encounters, oldest run first, needs-human-attention first (PRD 9.7, 12.3). */
 export default function QaQueue() {
   const nav = useNavigate();
-  const q = useAsync(() => rpc<QueueRow[]>("qa_coder_queue"), []);
+  const q = useAsync(() => loadQaRpc<QueueRow[]>("qa_coder_queue", []), []);
   const metrics = useAsync(
-    () =>
-      rpc<{
-        days: number;
-        completed: number;
-        active_seconds: number;
-        decisions: number;
-        accepted: number;
-      }>("qa_personal_metrics"),
+    () => loadQaRpc("qa_personal_metrics", QA_EMPTY_METRICS),
     [],
   );
   // Practices assigned to this coder (own org + org_assignments), so the

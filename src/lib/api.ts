@@ -88,19 +88,22 @@ export async function rpc<T = unknown>(
     ].includes(fn)
   )
     await ensureStepUp(verification);
-  const { data, error } = await supabase.rpc(fn, args ?? {});
+  const { data, error, status } = await supabase.rpc(fn, args ?? {});
   if (error?.code === "P0402")
     throw new Error(
       'This feature is not included in your plan. Open "Unlock more" to see the options.',
     );
   // Plan limits carry a fixed, plain-language message written by the database (no data values).
   if (error?.code === "P0403") throw new Error(planLimitText(error.message));
-  if (error && sessionRefusal(error))
+  if (error && sessionRefusal({ code: error.code, status }))
     throw Object.assign(new Error("Please sign in again"), {
-      code: fixedCallCode(error, "SESSION_REQUIRED"),
+      code: fixedCallCode({ code: error.code, status }, "SESSION_REQUIRED"),
       stage: "rpc",
     });
-  if (error) reportCallError("rpc", fn, fixedCallCode(error, "RPC_UNCODED"), "rpc");
+  const fallbackCode = typeof status === "number" && status >= 400 ? `HTTP_${status}` : "RPC_UNCODED";
+  const code = error ? fixedCallCode({ code: error.code, status }, fallbackCode) : "";
+  const aborted = !!error && status === 0 && /abort/i.test(error.message ?? "");
+  if (error && !aborted) reportCallError("rpc", fn, code, "rpc");
   if (error)
     throw Object.assign(
       new Error(
@@ -118,7 +121,7 @@ export async function rpc<T = unknown>(
           ? "Please verify your identity again or try again later."
           : "Could not complete this request. Please try again.",
       ),
-      { code: fixedCallCode(error, "RPC_UNCODED"), stage: "rpc" },
+      { code, stage: "rpc" },
     );
   return data as T;
 }
