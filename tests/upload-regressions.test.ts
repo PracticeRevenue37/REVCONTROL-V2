@@ -11,7 +11,7 @@ import { inspectUpload } from "@/lib/file-security";
 
 function build120Claim837P() {
   const isa =
-    "ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *261130*1200*^*00501*000000120*0*T*:~";
+    "ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *261130*1200*^*00501*000000120*0*P*:~";
   expect(isa.length).toBe(106);
   const payers = [
     "UNITEDHEALTHCARE",
@@ -28,6 +28,7 @@ function build120Claim837P() {
     "NM1*40*2*CLEARINGHOUSE*****46*999999999",
     "HL*1**20*1",
     "NM1*85*2*SYNTHETIC PRACTICE*****XX*1234567893",
+    "PRV*BI*PXC*231H00000X",
   ];
   for (let i = 1; i <= 120; i++) {
     const payer = payers[(i - 1) % payers.length]!;
@@ -42,12 +43,16 @@ function build120Claim837P() {
       `CLM*${clm}*150.00***11:B:1*Y*A*Y*Y`,
       "HI*ABK:H903",
       "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "PRV*PE*PXC*231H00000X",
+      "NM1*77*2*SYNTHETIC CLINIC*****XX*1234567893",
       "LX*1",
       "SV1*HC:92557*100.00*UN*1***1",
       `DTP*472*D8*202601${day}`,
+      `REF*6R*${clm}L1`,
       "LX*2",
       "SV1*HC:92567*50.00*UN*1***1",
       `DTP*472*D8*202601${day}`,
+      `REF*6R*${clm}L2`,
     );
   }
   body.push(`SE*${body.length + 1}*0001`);
@@ -348,7 +353,7 @@ describe("reported upload regressions", () => {
     expect(await advanceUpload(db)).toEqual({ status: "failed" });
     expect(calls).toEqual(["claim_next_background_upload"]);
   });
-  it("ingests a 120-claim X12 837P without colliding on camelCase vs ALL-CAPS payer names or insert races", async () => {
+  it("ingests a 120-claim X12 837P (ISA15=P, PRV, NM1*77, REF*6R) without colliding on camelCase vs ALL-CAPS payer names or insert races", async () => {
     process.env["PHI_KEY"] ??= "synthetic-test-phi-key-for-unit-tests-only";
     process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
     const x12 = build120Claim837P();
