@@ -8,6 +8,12 @@ import {
   BAA_20261110_SECTIONS,
   BAA_20261110_SIGNATURE_ROWS,
 } from "../src/data/baa/2026-11-10";
+import {
+  BAA_20261130_TITLE,
+  BAA_20261130_DATE,
+  BAA_20261130_SECTIONS,
+  BAA_20261130_SIGNATURE_ROWS,
+} from "../src/data/baa/2026-11-30";
 
 const layoutOnly = (text: string) => text.replace(/\s/g, "");
 
@@ -38,12 +44,39 @@ describe("signed BAA PDF fidelity", () => {
     for (const value of Object.values(baaSample.details))
       expect(extracted).toContain(layoutOnly(value));
     expect(text).toContain("§ 160.103");
-    expect(text).toContain("— RevControl");
+    expect(text).toContain("— UControl Billing Practice");
     expect(text).toContain("Version date: November 10, 2026");
     // Both Business Associate and Covered Entity use the Month D, YYYY format, with explicit time zone on Covered Entity acceptance.
     expect(text).toContain("November 12, 2026");
     expect(text).toMatch(/November 12, 2026,\s+\d{1,2}:\d{2}\s+[AP]M\s+(?:UTC|E[SD]T)/);
     expect(text).toContain("164.514(a)–");
+  }, 20_000);
+
+  it("renders version 2026-11-30 with RevControl, November 30, 2026, and privacy@revcontrolai.com", async () => {
+    const bytes = Uint8Array.from(
+      atob(await baaPdf({ ...baaSample, version: "2026-11-30" })),
+      (c) => c.charCodeAt(0),
+    );
+    const result = await extractText(bytes, { mergePages: false });
+    const text = result.text
+      .map((page) =>
+        page.slice(0, page.indexOf("REVCONTROL by UControl Billing · Revenue Cycle Management")),
+      )
+      .join("\n");
+    const extracted = layoutOnly(text);
+    expect(extracted).toContain(layoutOnly(BAA_20261130_TITLE));
+    expect(extracted).toContain(layoutOnly(BAA_20261130_DATE));
+    const prose = BAA_20261130_SECTIONS.map(([heading, body]) => `${heading}\n${body}`).join("\n");
+    const start = extracted.indexOf(layoutOnly(BAA_20261130_SECTIONS[0]?.[0] ?? ""));
+    const end = extracted.indexOf("FieldBusinessAssociateCoveredEntity", start);
+    expect(extracted.slice(start, end)).toBe(layoutOnly(prose));
+    for (const [label, businessAssociate] of BAA_20261130_SIGNATURE_ROWS) {
+      expect(extracted).toContain(layoutOnly(label));
+      expect(extracted).toContain(layoutOnly(businessAssociate));
+    }
+    expect(text).toContain("— RevControl");
+    expect(text).toContain("Version date: November 30, 2026");
+    expect(text).toContain("privacy@revcontrolai.com");
   }, 20_000);
 
   it("refuses unsupported characters instead of deleting or replacing them", async () => {

@@ -5,6 +5,13 @@ import {
   BAA_20261110_TITLE,
   BAA_20261110_VERSION,
 } from "@/data/baa/2026-11-10";
+import {
+  BAA_20261130_DATE,
+  BAA_20261130_SECTIONS,
+  BAA_20261130_SIGNATURE_ROWS,
+  BAA_20261130_TITLE,
+  BAA_20261130_VERSION,
+} from "@/data/baa/2026-11-30";
 
 /** Historical 2026-09 draft text: kept only so agreements signed on it render unchanged. */
 const LEGACY_TITLE = "Business Associate Agreement (version 2026-09)";
@@ -69,6 +76,14 @@ export type BaaText = {
 
 /** Text for the version a practice actually signed; any non-current version keeps the old text. */
 export function baaText(version: string): BaaText {
+  if (version === BAA_20261130_VERSION) {
+    return {
+      title: BAA_20261130_TITLE,
+      date: BAA_20261130_DATE,
+      sections: BAA_20261130_SECTIONS,
+      signatureRows: BAA_20261130_SIGNATURE_ROWS,
+    };
+  }
   return version === BAA_20261110_VERSION
     ? {
         title: BAA_20261110_TITLE,

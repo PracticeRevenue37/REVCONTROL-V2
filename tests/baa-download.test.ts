@@ -185,7 +185,7 @@ describe("signed BAA portal download", () => {
     expect(await res.json()).toEqual({ error: "Enter your first and last name." });
     expect(fixtures.rpc).not.toHaveBeenCalled();
   });
-  it("captures the real client IP from X-Forwarded-For instead of a reverse-proxy CF-Connecting-IP", async () => {
+  it("prefers CF-Connecting-IP over client-supplied X-Forwarded-For entries", async () => {
     fixtures.auth.mockResolvedValue({
       db: {},
       user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
@@ -201,23 +201,31 @@ describe("signed BAA portal download", () => {
       signature: "Synthetic Owner",
       agree: true,
     });
-    req.headers.set("x-forwarded-for", "198.51.100.42, 20.124.250.143");
-    req.headers.set("cf-connecting-ip", "20.124.250.143");
+    req.headers.set("x-forwarded-for", "198.51.100.42, 203.0.113.9");
+    req.headers.set("cf-connecting-ip", "203.0.113.9");
     expect((await handleBaaDownload(req)).status).toBe(200);
     expect(fixtures.rpc).toHaveBeenCalledWith(
       "baa_accept_v20261110",
-      expect.objectContaining({ p_ip: "198.51.100.42" }),
+      expect.objectContaining({ p_ip: "203.0.113.9" }),
     );
   });
-  it("skips internal hops and invalid tokens in X-Forwarded-For, falling back to CF-Connecting-IP", () => {
+  it("takes the right-most proxy-added IP from X-Forwarded-For when CF-Connecting-IP is absent", () => {
     const r1 = new Request("https://example.test", {
-      headers: { "x-forwarded-for": "10.0.0.5, 203.0.113.9, 20.124.250.143" },
+      headers: { "x-forwarded-for": "198.51.100.42, 203.0.113.9" },
     });
     expect(extractClientIp(r1)).toBe("203.0.113.9");
     const r2 = new Request("https://example.test", {
+      headers: { "x-forwarded-for": "198.51.100.42, 203.0.113.9, 10.0.0.5" },
+    });
+    expect(extractClientIp(r2)).toBe("203.0.113.9");
+    const r3 = new Request("https://example.test", {
       headers: { "x-forwarded-for": "not-an-ip", "cf-connecting-ip": "198.51.100.7" },
     });
-    expect(extractClientIp(r2)).toBe("198.51.100.7");
+    expect(extractClientIp(r3)).toBe("198.51.100.7");
+    const r4 = new Request("https://example.test", {
+      headers: { "x-forwarded-for": "not-an-ip", "x-real-ip": "198.51.100.8" },
+    });
+    expect(extractClientIp(r4)).toBe("198.51.100.8");
   });
   it("returns signed acceptance details for on-screen display without step-up or storage access", async () => {
     lookup.mockImplementation((table: string) =>

@@ -1,4 +1,4 @@
-Business Associate Agreement — RevControl
+Business Associate Agreement — UControl Billing Practice Analysis Tool
 
 November 10, 2026
 
@@ -10,8 +10,8 @@ York corporation, 37 Grand Boulevard, Brentwood, New York 11717 ("UControl" or
 "Business Associate"); and
 Covered Entity: the healthcare provider, practice, group, or organization identified in the
 signature block or account registration ("Client" or "Covered Entity").
-WHEREAS, UControl operates RevControl, an online practice revenue and billing analysis tool,
-accessible through revcontrolai.com and related landing pages (the "Tool"), which lets
+WHEREAS, UControl operates an online practice revenue and billing analysis tool,
+accessible through ucontrolbilling.com and related landing pages (the "Tool"), which lets
 users upload or enter billing, claims, remittance, and practice performance data to receive
 analytical reports;
 WHEREAS, in providing the Tool, UControl may create, receive, maintain, or transmit
@@ -217,7 +217,7 @@ creates an agency, partnership, or joint venture, and UControl is not Client's a
 under federal common law of agency.
 7. Notices. Notices to UControl go to: Practice Revenue Management Inc. d/b/a
 UControl Billing, Attn: Privacy Officer, 37 Grand Boulevard, Brentwood, NY 11717,
-privacy@revcontrolai.com. Notices to Client go to the address and email in its
+Touseef.r@ucontrolbilling.com. Notices to Client go to the address and email in its
 account.
 8. Assignment. Client may not assign this Agreement without UControl's written
 consent. UControl may assign it to an affiliate or successor to its business.

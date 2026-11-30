@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { extractClientIp } from "@/lib/client-ip";
 
 const LIMIT = 5;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -14,12 +15,7 @@ async function sha256(text: string) {
 }
 
 function clientIp(request: Request) {
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-real-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
+  return extractClientIp(request) || "unknown";
 }
 
 export const Route = createFileRoute("/api/signup-check")({

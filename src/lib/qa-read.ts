@@ -35,8 +35,10 @@ export const QA_EMPTY_AGREEMENT_STATS = {
 };
 
 /**
- * Read-only loader for QA pages: returns the empty no-data fallback on empty/uncoded
- * responses instead of emitting RPC_UNCODED, while still enforcing auth and permission denials.
+ * Read-only loader for QA pages: returns the empty no-data fallback in the UI for empty
+ * or failing reads while still logging real RPC failures via reportCallError. Suppresses
+ * logging only for truly empty results (null data, PGRST116 0-row responses, or aborted calls),
+ * and still enforces auth and permission denials.
  */
 export async function loadQaRpc<T>(
   fn: string,
@@ -44,6 +46,7 @@ export async function loadQaRpc<T>(
   args?: Record<string, unknown>,
   callRpc: (name: string, params: Record<string, unknown>) => Promise<RpcResult> = (name, params) =>
     supabase.rpc(name, params) as unknown as Promise<RpcResult>,
+  report: typeof reportCallError = reportCallError,
 ): Promise<T> {
   let res = await callRpc(fn, args ?? {});
   if (res.error && res.status === 0 && !/abort/i.test(res.error.message ?? "")) {
@@ -58,7 +61,7 @@ export async function loadQaRpc<T>(
     });
   }
   if (error.code === "42501") {
-    reportCallError("rpc", fn, "42501", "rpc");
+    report("rpc", fn, "42501", "rpc");
     throw Object.assign(new Error("Please verify your identity again or try again later."), {
       code: "42501",
       stage: "rpc",
@@ -66,12 +69,10 @@ export async function loadQaRpc<T>(
   }
   const fallbackCode = typeof status === "number" && status >= 400 ? `HTTP_${status}` : "RPC_UNCODED";
   const code = fixedCallCode({ code: error.code, status }, fallbackCode);
-  if (code === "RPC_UNCODED" || code === "PGRST116") {
+  const aborted = status === 0 && /abort/i.test(error.message ?? "");
+  if (code === "PGRST116" || aborted) {
     return fallback;
   }
-  reportCallError("rpc", fn, code, "rpc");
-  throw Object.assign(new Error("Could not complete this request. Please try again."), {
-    code,
-    stage: "rpc",
-  });
+  report("rpc", fn, code, "rpc");
+  return fallback;
 }

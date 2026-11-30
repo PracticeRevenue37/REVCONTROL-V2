@@ -2,52 +2,17 @@ import { authenticatedSecurity } from "./_shared/security.server";
 import { baaPdf } from "./email-delivery.server";
 import { OPEN_LINK_SECONDS } from "@/lib/file-security";
 import { BAA_20261110_TEXT_SHA256, BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
+import { BAA_20261130_VERSION } from "@/data/baa/2026-11-30";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
 import { hasFirstAndLastName, normalizeBaaSignature } from "@/lib/baa-signature";
+import { extractClientIp } from "@/lib/client-ip";
+
+export { extractClientIp };
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const UUID = /^[0-9a-f-]{36}$/i;
-const IPV4_OR_V6 = /^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-f:]{3,45})$/i;
-
-function isValidIp(value: string): boolean {
-  if (!IPV4_OR_V6.test(value)) return false;
-  if (value.includes(".")) {
-    const parts = value.split(".");
-    return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
-  }
-  return value.includes(":");
-}
-
-function isPrivateIp(ip: string): boolean {
-  return (
-    ip === "::1" ||
-    /^127\./.test(ip) ||
-    /^10\./.test(ip) ||
-    /^192\.168\./.test(ip) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
-    /^169\.254\./.test(ip) ||
-    /^f[cd][0-9a-f]{2}:/i.test(ip) ||
-    /^fe80:/i.test(ip)
-  );
-}
-
-/** Capture the real client IP from X-Forwarded-For (skipping internal proxy hops), falling back to CF-Connecting-IP / X-Real-IP. */
-export function extractClientIp(request: Request): string {
-  const forwarded = (request.headers.get("x-forwarded-for") ?? "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter(isValidIp);
-  const publicForwarded = forwarded.find((ip) => !isPrivateIp(ip));
-  if (publicForwarded) return publicForwarded;
-  if (forwarded[0]) return forwarded[0];
-  for (const header of ["cf-connecting-ip", "x-real-ip"]) {
-    const candidate = request.headers.get(header)?.trim() ?? "";
-    if (isValidIp(candidate)) return candidate;
-  }
-  return "";
-}
 
 /**
  * Signed BAA PDF in the practice's private folder.
@@ -188,7 +153,7 @@ export async function acceptanceDetails(
   agreementId: string,
   version: string,
 ) {
-  if (version !== BAA_20261110_VERSION) return null;
+  if (version !== BAA_20261110_VERSION && version !== BAA_20261130_VERSION) return null;
   const { data } = await admin
     .from("baa_acceptance_details" as never)
     .select("client_entity_name,client_address,client_npi_tin,client_signature,signer_email")
