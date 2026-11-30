@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(), auth: vi.fn(), visible: vi.fn(), userRpc: vi.fn(),
-  target: vi.fn(), adminRpc: vi.fn(), download: vi.fn(),
+  target: vi.fn(), update: vi.fn(), adminRpc: vi.fn(), download: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.createClient }));
 import { handler } from "@/backend/fns/parse-file.server";
@@ -17,13 +17,24 @@ beforeEach(() => {
   mocks.visible.mockResolvedValue({ data: { id: "sample-test-file", org_id: "sample-test-org" } });
   mocks.userRpc.mockResolvedValue({ data: "sample-test-org" });
   mocks.target.mockResolvedValue({ data: { status: "uploaded", error: null, batch_id: "sample-test-batch" } });
+  mocks.update.mockResolvedValue({ error: null });
   mocks.adminRpc.mockImplementation(async (name: string) => {
     if (name === "upload_background_ready" || name === "upload_wake_worker")
       return { data: true, error: null };
     throw new Error("Unexpected inline queue operation");
   });
   const query = (single: typeof mocks.target) => {
-    const q = { select: () => q, eq: () => q, single, maybeSingle: single };
+    let updating = false;
+    const q = {
+      select: () => q,
+      update: (payload: unknown) => { updating = true; mocks.update(payload); return q; },
+      eq: () => q,
+      in: () => q,
+      single,
+      maybeSingle: single,
+      then: (resolve: (v: unknown) => unknown) =>
+        Promise.resolve(updating ? { error: null } : single()).then(resolve),
+    };
     return q;
   };
   mocks.createClient.mockReturnValueOnce({
@@ -46,6 +57,23 @@ describe("background upload HTTP requests", () => {
     const response = await handler(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "queued" });
+    expect(mocks.adminRpc.mock.calls.map(([name]) => name)).toEqual(["upload_background_ready", "upload_wake_worker"]);
+    expect(mocks.download).not.toHaveBeenCalled();
+  });
+  it.each([
+    { status: "failed", error: { message: "We couldn't read this file." } },
+    { status: "needs_mapping", error: { message: "Not used in the audit." } },
+    { status: "uploaded", error: { message: "Waiting for the charge detail / 837P file." } },
+  ])("resets and queues retry for $status files without 409 slot wait", async (state) => {
+    mocks.target.mockResolvedValue({ data: { ...state, batch_id: "sample-test-batch" } });
+    const response = await handler(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "queued" });
+    expect(mocks.update).toHaveBeenCalledWith({
+      status: "uploaded",
+      error: null,
+      processing_started_at: null,
+    });
     expect(mocks.adminRpc.mock.calls.map(([name]) => name)).toEqual(["upload_background_ready", "upload_wake_worker"]);
     expect(mocks.download).not.toHaveBeenCalled();
   });

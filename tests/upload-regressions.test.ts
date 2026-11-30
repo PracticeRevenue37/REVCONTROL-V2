@@ -4,9 +4,191 @@ import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   chargeRowsToClaims, detectSpreadsheetType, mapColumns, paymentRowsToRecords,
-  processFile, readSpreadsheet,
+  parse837P, processFile, readSpreadsheet, recognizedHeaders,
 } from "@/backend/fns/parse-file.server";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
+import { inspectUpload } from "@/lib/file-security";
+
+function build120Claim837P() {
+  const isa =
+    "ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *261130*1200*^*00501*000000120*0*T*:~";
+  expect(isa.length).toBe(106);
+  const payers = [
+    "UNITEDHEALTHCARE",
+    "EMPIRE BLUECROSS BLUESHIELD",
+    "MEDICARE PART B",
+    "AETNA",
+    "HUMANA",
+    "FIDELIS CARE",
+  ];
+  const body: string[] = [
+    "ST*837*0001*005010X222A1",
+    "BHT*0019*00*BATCH120*20261130*1200*CH",
+    "NM1*41*2*SYNTHETIC PRACTICE*****46*1234567893",
+    "NM1*40*2*CLEARINGHOUSE*****46*999999999",
+    "HL*1**20*1",
+    "NM1*85*2*SYNTHETIC PRACTICE*****XX*1234567893",
+  ];
+  for (let i = 1; i <= 120; i++) {
+    const payer = payers[(i - 1) % payers.length]!;
+    const day = String(((i - 1) % 28) + 1).padStart(2, "0");
+    const clm = `SYNTH${String(i).padStart(4, "0")}`;
+    body.push(
+      `HL*${i + 1}*1*22*0`,
+      "SBR*P*18*******CI",
+      `NM1*IL*1*TESTLAST${i}*TESTFIRST${i}****MI*MEM${String(i).padStart(6, "0")}`,
+      "DMG*D8*19800101*F",
+      `NM1*PR*2*${payer}*****PI*PAY${(i - 1) % payers.length}`,
+      `CLM*${clm}*150.00***11:B:1*Y*A*Y*Y`,
+      "HI*ABK:H903",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:92557*100.00*UN*1***1",
+      `DTP*472*D8*202601${day}`,
+      "LX*2",
+      "SV1*HC:92567*50.00*UN*1***1",
+      `DTP*472*D8*202601${day}`,
+    );
+  }
+  body.push(`SE*${body.length + 1}*0001`);
+  const segments = [isa, "GS*HC*SYNTHETIC*RECEIVER*20261130*1200*1*X*005010X222A1", ...body, "GE*1*1", "IEA*1*000000120"];
+  return segments.map((s) => (s.endsWith("~") ? s : `${s}~`)).join("\n") + "\n";
+}
+
+function ingestionDb(
+  file: { id: string; original_name: string; detected_type: string | null; bytes: Uint8Array },
+  opts: {
+    payers?: { id: string; name: string }[];
+    providers?: { id: string; npi: string | null; full_name: string }[];
+    injectPayerRaceOnce?: { name: string; existingId: string };
+  } = {},
+) {
+  const payers = [...(opts.payers ?? [])];
+  const providers = [...(opts.providers ?? [{ id: "prov-1", npi: "1111111111", full_name: "Dr. James Carter" }])];
+  let racePending = opts.injectPayerRaceOnce ?? null;
+  const claimsUpserted: Record<string, unknown>[] = [];
+  const linesUpserted: Record<string, unknown>[] = [];
+  const arUpserted: Record<string, unknown>[] = [];
+  const feesInserted: Record<string, unknown>[] = [];
+  const fileUpdates: Record<string, unknown>[] = [];
+  let payerInsertAttempts = 0;
+  const db = {
+    from(table: string) {
+      let action: "select" | "insert" | "upsert" | "update" | "delete" = "select";
+      let payload: unknown = null;
+      let isSingle = false;
+      let rangeStart = 0;
+      const exec = () => {
+        if (table === "files") {
+          if (action === "update") {
+            fileUpdates.push(payload as Record<string, unknown>);
+            return { data: null, error: null };
+          }
+          const row = {
+            id: file.id,
+            org_id: "test-org",
+            uploaded_by: "test-user",
+            storage_path: `test/${file.id}`,
+            original_name: file.original_name,
+            detected_type: file.detected_type,
+            status: "parsing",
+            parent_file_id: "parent-zip",
+            batch_id: "test-batch",
+          };
+          if (isSingle) return { data: row, error: null };
+          return { data: rangeStart > 0 ? [] : [row], error: null };
+        }
+        if (table === "organizations") return { data: { group_npi: "1234567893", pm_system: null }, error: null };
+        if (table === "providers") return { data: providers, error: null };
+        if (table === "column_mappings") return { data: [], error: null };
+        if (table === "audit_log") return { data: null, error: null };
+        if (table === "payers") {
+          if (action === "insert") {
+            payerInsertAttempts++;
+            const row = payload as { name: string };
+            if (racePending && row.name.toLowerCase() === racePending.name.toLowerCase()) {
+              payers.push({ id: racePending.existingId, name: racePending.name });
+              racePending = null;
+              return {
+                data: null,
+                error: { code: "23505", message: 'duplicate key value violates unique constraint "payers_org_name_uq"' },
+              };
+            }
+            if (payers.some((p) => p.name.toLowerCase() === row.name.toLowerCase())) {
+              return {
+                data: null,
+                error: { code: "23505", message: 'duplicate key value violates unique constraint "payers_org_name_uq"' },
+              };
+            }
+            const created = { id: `payer-${payers.length + 1}`, name: row.name };
+            payers.push(created);
+            return { data: created, error: null };
+          }
+          return { data: [...payers], error: null };
+        }
+        if (table === "claims") {
+          if (action === "upsert") {
+            const chunk = payload as Record<string, unknown>[];
+            claimsUpserted.push(...chunk);
+            return {
+              data: chunk.map((c, idx) => ({
+                id: `claim-${claimsUpserted.length - chunk.length + idx + 1}`,
+                claim_number: c["claim_number"],
+                dos: c["dos"],
+              })),
+              error: null,
+            };
+          }
+          return { data: [], error: null };
+        }
+        if (table === "claim_lines") {
+          if (action === "upsert") linesUpserted.push(...(payload as Record<string, unknown>[]));
+          return { data: null, error: null };
+        }
+        if (table === "ar_snapshots") {
+          if (action === "upsert") arUpserted.push(...(payload as Record<string, unknown>[]));
+          return { data: null, error: null };
+        }
+        if (table === "fee_schedules") {
+          if (action === "insert") feesInserted.push(...(payload as Record<string, unknown>[]));
+          return { data: null, error: null };
+        }
+        return { data: [], error: null };
+      };
+      const q = {
+        select() { return q; },
+        eq() { return q; },
+        or() { return q; },
+        in() { return q; },
+        order() { return q; },
+        range(from: number) { rangeStart = from; return q; },
+        update(v: unknown) { action = "update"; payload = v; return q; },
+        insert(v: unknown) { action = "insert"; payload = v; return q; },
+        upsert(v: unknown) { action = "upsert"; payload = v; return q; },
+        delete() { action = "delete"; return q; },
+        single: async () => { isSingle = true; return exec(); },
+        then(resolve: (r: ReturnType<typeof exec>) => unknown) { return Promise.resolve(exec()).then(resolve); },
+      };
+      return q;
+    },
+    rpc: async (fn: string) => ({ data: fn === "bind_upload_content" ? file.id : true, error: null }),
+    storage: {
+      from: () => ({
+        download: async () => ({ data: new Blob([file.bytes.slice().buffer]), error: null }),
+      }),
+    },
+  } as unknown as SupabaseClient;
+  return {
+    db,
+    payers,
+    claimsUpserted,
+    linesUpserted,
+    arUpserted,
+    feesInserted,
+    fileUpdates,
+    payerInsertAttempts: () => payerInsertAttempts,
+  };
+}
 
 function uploadDb(name: string, bytes: Uint8Array) {
   const children: Record<string, unknown>[] = [];
@@ -165,5 +347,86 @@ describe("reported upload regressions", () => {
     const db = { rpc: async (fn: string) => { calls.push(fn); return { data: null, error: { code: "42501" } }; } } as unknown as SupabaseClient;
     expect(await advanceUpload(db)).toEqual({ status: "failed" });
     expect(calls).toEqual(["claim_next_background_upload"]);
+  });
+  it("ingests a 120-claim X12 837P without colliding on camelCase vs ALL-CAPS payer names or insert races", async () => {
+    process.env["PHI_KEY"] ??= "synthetic-test-phi-key-for-unit-tests-only";
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const x12 = build120Claim837P();
+    const bytes = strToU8(x12);
+    expect(inspectUpload(bytes)).toBe("837P");
+    const parsed = parse837P(x12);
+    expect(parsed).toHaveLength(120);
+    expect(parsed.reduce((n, c) => n + c.lines.length, 0)).toBe(240);
+
+    const fake = ingestionDb(
+      { id: "file-837p-120", original_name: "837P_2026-02.837", detected_type: "837P", bytes },
+      {
+        payers: [
+          { id: "payer-uhc", name: "UnitedHealthcare" },
+          { id: "payer-bcbs", name: "Empire BlueCross BlueShield" },
+        ],
+        injectPayerRaceOnce: { name: "Aetna", existingId: "payer-aetna-race" },
+      },
+    );
+    const out = await processFile(fake.db, "file-837p-120", true);
+    expect(out).toEqual({ status: "parsed", rows: 240, type: "837P" });
+    expect(fake.claimsUpserted).toHaveLength(120);
+    expect(fake.linesUpserted).toHaveLength(240);
+    expect(fake.claimsUpserted.filter((c) => c["payer_id"] === "payer-uhc")).toHaveLength(20);
+    expect(fake.claimsUpserted.filter((c) => c["payer_id"] === "payer-bcbs")).toHaveLength(20);
+    expect(fake.claimsUpserted.filter((c) => c["payer_id"] === "payer-aetna-race")).toHaveLength(20);
+    expect(fake.payers.filter((p) => p.name.toLowerCase() === "unitedhealthcare")).toHaveLength(1);
+  });
+  it("detects and writes bucketed A/R aging with 0_30_days..over_120_days, total_balance, claim_count and financial_class", async () => {
+    const csv = [
+      "as_of_date,payer_name,financial_class,0_30_days,31_60_days,61_90_days,91_120_days,over_120_days,total_balance,claim_count",
+      "2026-11-30,Medicare Part B,Medicare,14375.00,0.00,520.00,450.00,445.00,15790.00,34",
+      "2026-11-30,UnitedHealthcare,Commercial,37065.00,380.00,585.00,0.00,295.00,38325.00,29",
+    ].join("\n");
+    const rows = csv.split("\n").map((l) => l.split(","));
+    expect(detectSpreadsheetType(rows)).toBe("ar_aging");
+    const mapped = mapColumns(rows, "ar_aging");
+    expect(mapped.missing).toEqual([]);
+    expect(recognizedHeaders(rows[0]!)).toEqual(rows[0]);
+
+    const fake = ingestionDb(
+      { id: "file-ar", original_name: "ar_aging_by_payer.csv", detected_type: null, bytes: strToU8(csv) },
+      { payers: [{ id: "payer-med", name: "Medicare Part B" }, { id: "payer-uhc", name: "UnitedHealthcare" }] },
+    );
+    const out = await processFile(fake.db, "file-ar", true);
+    expect(out).toEqual({ status: "parsed", rows: 10, type: "ar_aging" });
+    expect(fake.arUpserted).toHaveLength(10);
+    expect(fake.arUpserted.filter((r) => r["payer_id"] === "payer-uhc").map((r) => [r["bucket"], r["balance"]])).toEqual([
+      ["0-30", 37065],
+      ["31-60", 380],
+      ["61-90", 585],
+      ["91-120", 0],
+      ["120+", 295],
+    ]);
+  });
+  it("detects and writes payer_fee_schedules.xlsx with contracted_allowed, financial_class, description and effective_to", async () => {
+    const rows = [
+      ["payer_name", "financial_class", "cpt_hcpcs", "description", "contracted_allowed", "effective_from", "effective_to"],
+      ["Medicare Part B", "Medicare", "92557", "Comprehensive audiometry", "36.50", "2025-01-01", "2026-12-31"],
+      ["UnitedHealthcare", "Commercial", "92567", "Tympanometry", "14.20", "2025-01-01", "2026-12-31"],
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "FeeSchedules");
+    const bytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const parsedRows = readSpreadsheet(bytes);
+    expect(detectSpreadsheetType(parsedRows)).toBe("fee_schedule");
+    expect(mapColumns(parsedRows, "fee_schedule").missing).toEqual([]);
+    expect(recognizedHeaders(parsedRows[0]!)).toEqual(rows[0]);
+
+    const fake = ingestionDb(
+      { id: "file-fee", original_name: "payer_fee_schedules.xlsx", detected_type: null, bytes },
+      { payers: [{ id: "payer-med", name: "Medicare Part B" }, { id: "payer-uhc", name: "UnitedHealthcare" }] },
+    );
+    const out = await processFile(fake.db, "file-fee", true);
+    expect(out).toEqual({ status: "parsed", rows: 2, type: "fee_schedule" });
+    expect(fake.feesInserted).toEqual([
+      expect.objectContaining({ payer_id: "payer-med", cpt: "92557", rate: 36.5 }),
+      expect.objectContaining({ payer_id: "payer-uhc", cpt: "92567", rate: 14.2 }),
+    ]);
   });
 });

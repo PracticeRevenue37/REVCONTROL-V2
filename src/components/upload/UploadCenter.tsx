@@ -369,6 +369,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                         )}
                         {f.error?.code !== "UPLOAD_TIMEOUT" &&
                           (f.status === "failed" ||
+                            f.status === "needs_mapping" ||
                             (f.status === "uploaded" && !busy.length) ||
                             (f.error?.unmatched_providers?.length ?? 0) > 0) && (
                             <Button

@@ -539,14 +539,23 @@ export const TEMPLATES: Record<
     fields: {
       payer: ["payer", "insurance", "payer name"],
       as_of: ["as of", "as of date", "report date"],
-      b0_30: ["0-30", "0 - 30", "current", "0-30 days"],
-      b31_60: ["31-60", "31 - 60", "31-60 days"],
-      b61_90: ["61-90", "61 - 90", "61-90 days"],
-      b91_120: ["91-120", "91 - 120", "91-120 days"],
-      b120: ["120+", "121+", "over 120", "120+ days", ">120"],
-      balance: ["balance", "outstanding balance", "ar balance", "amount due", "insurance balance"],
+      b0_30: ["0-30", "0 - 30", "current", "0-30 days", "0 30 days"],
+      b31_60: ["31-60", "31 - 60", "31-60 days", "31 60 days"],
+      b61_90: ["61-90", "61 - 90", "61-90 days", "61 90 days"],
+      b91_120: ["91-120", "91 - 120", "91-120 days", "91 120 days"],
+      b120: ["120+", "121+", "over 120", "120+ days", ">120", "over 120 days"],
+      balance: [
+        "balance",
+        "outstanding balance",
+        "ar balance",
+        "amount due",
+        "insurance balance",
+        "total balance",
+      ],
       days_outstanding: ["days outstanding", "age", "age days", "days in ar"],
       aging_bucket: ["aging bucket", "age bucket", "aging category"],
+      claim_count: ["claim count"],
+      financial_class: ["financial class"],
     },
   },
   fee_schedule: {
@@ -554,7 +563,9 @@ export const TEMPLATES: Record<
     required: ["payer", "cpt", "rate"],
     fields: {
       payer: ["payer", "insurance", "payer name"],
+      financial_class: ["financial class"],
       cpt: ["cpt", "cpt code", "code"],
+      description: ["description"],
       modifier: ["modifier", "mod"],
       rate: [
         "rate",
@@ -565,8 +576,10 @@ export const TEMPLATES: Record<
         "amount",
         "fee amount",
         "contracted amount",
+        "contracted allowed",
       ],
       effective_date: ["effective date", "effective from", "start date"],
+      effective_to: ["effective to"],
     },
   },
   staff_roster: {
@@ -744,7 +757,9 @@ export function detectSpreadsheetType(rows: string[][]): string | null {
         ? missing.filter((f) => f !== "line_no")
         : missing;
     const required =
-      type === "ar_aging" && map.balance !== undefined
+      type === "ar_aging" &&
+      map.balance !== undefined &&
+      (map.days_outstanding !== undefined || map.aging_bucket !== undefined)
         ? ["payer", "balance"]
         : type === "staff_roster" && map.full_name !== undefined
           ? ["full_name"]
@@ -928,20 +943,37 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
     await db.from("payers").select("id,name").eq("org_id", orgId),
     "load payers",
   ) as { id: string; name: string }[];
-  const byName = new Map(existing.map((p) => [norm(p.name), p.id]));
+  const byLower = new Map<string, string>();
+  const byNorm = new Map<string, string>();
+  const remember = (p: { id: string; name: string }) => {
+    byLower.set(p.name.toLowerCase(), p.id);
+    byLower.set(p.name.trim().toLowerCase(), p.id);
+    byNorm.set(norm(p.name), p.id);
+  };
+  existing.forEach(remember);
   return async (name: string): Promise<string | null> => {
-    const key = norm(name || "");
-    if (!key) return null;
-    if (byName.has(key)) return byName.get(key)!;
-    const ins = must(
-      await db
-        .from("payers")
-        .insert({ org_id: orgId, name: name.trim(), payer_type: guessPayerType(name) })
-        .select("id")
-        .single(),
-      "insert payer",
-    ) as { id: string };
-    byName.set(key, ins.id);
+    const trimmed = (name || "").trim();
+    if (!trimmed) return null;
+    const lower = trimmed.toLowerCase();
+    const key = norm(trimmed);
+    const hit = byLower.get(lower) ?? byNorm.get(key);
+    if (hit) return hit;
+    const res = await db
+      .from("payers")
+      .insert({ org_id: orgId, name: trimmed, payer_type: guessPayerType(trimmed) })
+      .select("id")
+      .single();
+    if (res.error?.code === "23505") {
+      const latest = must(
+        await db.from("payers").select("id,name").eq("org_id", orgId),
+        "reload payers",
+      ) as { id: string; name: string }[];
+      latest.forEach(remember);
+      const found = byLower.get(lower) ?? byNorm.get(key);
+      if (found) return found;
+    }
+    const ins = must(res, "insert payer") as { id: string };
+    remember({ id: ins.id, name: trimmed });
     return ins.id;
   };
 }
@@ -952,10 +984,14 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
     "load providers",
   ) as { id: string; npi: string | null; full_name: string }[];
   const byNpi = new Map(provs.filter((p) => p.npi).map((p) => [p.npi!.trim(), p.id]));
+  const byLower = new Map(provs.map((p) => [p.full_name.trim().toLowerCase(), p.id]));
   const byName = new Map(provs.map((p) => [norm(p.full_name), p.id]));
   const unmatched = new Map<string, { npi: string; name: string; rows: number }>();
   const find = (npi: string, name: string) => {
-    const id = byNpi.get(npi.trim()) ?? (name ? byName.get(norm(name)) : undefined) ?? null;
+    const id =
+      byNpi.get(npi.trim()) ??
+      (name ? (byLower.get(name.trim().toLowerCase()) ?? byName.get(norm(name))) : undefined) ??
+      null;
     if (!id) {
       const k = npi || name || "blank";
       const u = unmatched.get(k) ?? { npi, name, rows: 0 };
@@ -1878,6 +1914,7 @@ export async function processFile(
       "load practice providers",
     ) as { npi: string | null; full_name: string }[];
     const knownNames = new Set(providers.map((p) => norm(p.full_name)));
+    const knownLower = new Set(providers.map((p) => p.full_name.trim().toLowerCase()));
     mismatch =
       practiceMismatch(
         org.group_npi,
@@ -1885,7 +1922,8 @@ export async function processFile(
         billing,
         npis,
       ) ||
-      (knownNames.size > 0 && names.some((n) => n && !knownNames.has(norm(n))));
+      (knownNames.size > 0 &&
+        names.some((n) => n && !knownLower.has(n.trim().toLowerCase()) && !knownNames.has(norm(n))));
   };
 
   if (x12) {
@@ -2219,6 +2257,34 @@ export async function handler(req: Request): Promise<Response> {
     const wake = await db.rpc("upload_wake_worker");
     if (wake.error) return json({ error: "Could not start the upload queue. Please try again." }, 503);
     return json({ status: "queued" });
+  }
+  const retryable =
+    target?.status === "failed" ||
+    target?.status === "needs_mapping" ||
+    (target?.status === "uploaded" && target.error != null) ||
+    (target?.status === "parsed" &&
+      Array.isArray((target.error as { unmatched_providers?: unknown[] } | null)?.unmatched_providers) &&
+      ((target.error as { unmatched_providers?: unknown[] }).unmatched_providers?.length ?? 0) > 0);
+  if (backgroundReady && retryable) {
+    const reset = await db
+      .from("files")
+      .update({ status: "uploaded", error: null, processing_started_at: null })
+      .eq("id", fileId)
+      .eq("org_id", visible.org_id)
+      .in("status", ["failed", "needs_mapping", "uploaded", "parsed"]);
+    if (reset.error) return json({ error: "Could not retry this file. Please try again." }, 503);
+    const wake = await db.rpc("upload_wake_worker");
+    if (wake.error) return json({ error: "Could not start the upload queue. Please try again." }, 503);
+    return json({ status: "queued" });
+  }
+  if (retryable) {
+    const reset = await db
+      .from("files")
+      .update({ status: "uploaded", error: null, processing_started_at: null })
+      .eq("id", fileId)
+      .eq("org_id", visible.org_id)
+      .in("status", ["failed", "needs_mapping", "uploaded", "parsed"]);
+    if (reset.error) return json({ error: "Could not retry this file. Please try again." }, 503);
   }
   // Batch uploads go through the one-at-a-time practice queue.
   if (target?.batch_id && target.status === "uploaded" && target.error == null)
