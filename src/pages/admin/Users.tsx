@@ -42,22 +42,26 @@ export default function Users() {
   const { ctx } = useAuth();
   const users = useAsync(() => rpc<U[]>("admin_list_users"), []);
   const [f, setF] = useState({ email: "", full_name: "", role: "coder" });
+  const inviteEmailValid = isValidEmail(f.email);
   const [msg, setMsg] = useState<{
     kind: "success" | "error";
     text: string;
     link?: string | null;
   } | null>(null);
   const invite = async () => {
+    if (!isValidEmail(f.email)) return;
+    const email = f.email.trim();
     setMsg(null);
     try {
       const r = await invoke<{ invited_by_email: boolean; link: string | null }>("manage-users", {
         action: "invite_staff",
         ...f,
+        email,
       });
       setMsg({
         kind: "success",
         text: r.invited_by_email
-          ? `Invitation email sent to ${f.email}.`
+          ? `Invitation email sent to ${email}.`
           : "User created. Send them this one-time link to set a password (share it securely):",
         link: r.link,
       });
@@ -170,7 +174,11 @@ export default function Users() {
             />
           </Field>
           <div className="self-end">
-            <Button onClick={invite} disabled={!f.email} hint="Enter an email to invite">
+            <Button
+              onClick={invite}
+              disabled={!inviteEmailValid}
+              hint="Enter a valid email to invite"
+            >
               Invite
             </Button>
           </div>

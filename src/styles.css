@@ -3994,6 +3994,44 @@ html[data-density="compact"] {
     --rcm-flag: var(--control-orange-soft);
     background: var(--control-bg);
   }
+  html:not(.dark) .rcm-report .rcm-toolbar-actions .ui-secondary {
+    background: #ffffff;
+    color: #0a0a0a;
+    border: 1.5px solid #3f3a36;
+    font-weight: 600;
+  }
+  html:not(.dark) .rcm-report .rcm-toolbar-actions .ui-secondary:hover {
+    background: #f3eee7;
+    border-color: #0a0a0a;
+    color: #0a0a0a;
+  }
+  html:not(.dark) .rcm-report .rcm-toolbar-actions .ui-primary {
+    background: #c4440f;
+    color: #ffffff;
+    border-color: #c4440f;
+    font-weight: 600;
+  }
+  html:not(.dark) .rcm-report .rcm-toolbar-actions .ui-primary:hover {
+    background: #a3360a;
+    border-color: #a3360a;
+    color: #ffffff;
+  }
+  html:not(.dark) .rcm-report .rcm-toc a:hover,
+  html:not(.dark) .rcm-report .rcm-toc a.active {
+    background: #ffffff;
+    color: #0a0a0a;
+    border: 1px solid #8c8277;
+    border-left: 4px solid #c4440f;
+    border-radius: 0 6px 6px 0;
+    font-weight: 700;
+  }
+  html:not(.dark) .rcm-report :is(.rcm-search select, .rcm-mobile-toc select) {
+    background: #ffffff;
+    color: #0a0a0a;
+    border: 1.5px solid #4a4540;
+    border-radius: 6px;
+    font-weight: 500;
+  }
   html.dark .rcm-report {
     --rcm-navy: var(--ui-action);
     --rcm-rust: var(--control-orange-ink);
