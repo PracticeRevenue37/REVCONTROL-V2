@@ -1275,6 +1275,13 @@
       "when": 1796126408949,
       "tag": "0181_part_b_approved_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1796128383294,
+      "tag": "0182_claim_versions_and_clfs_vaccines",
+      "breakpoints": true
     }
   ]
 }

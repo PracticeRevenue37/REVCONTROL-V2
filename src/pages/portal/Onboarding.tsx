@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { CheckCircle2, Download } from "lucide-react";
 import { downloadProtected, errorText, invoke, rpc } from "@/lib/api";
@@ -13,6 +13,7 @@ import { LocationsEditor } from "@/components/practice/LocationsEditor";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { StaffEditor } from "@/components/practice/StaffEditor";
 import { UploadCenter } from "@/components/upload/UploadCenter";
+import { TemplatesDropdown } from "@/components/upload/TemplatesDropdown";
 import { QuestionnaireForm } from "./Questionnaire";
 import Baa from "./Baa";
 
@@ -32,6 +33,8 @@ type ActiveStep = Step | "complete";
 export default function Onboarding() {
   const nav = useNavigate();
   const [q, setQ] = useSearchParams();
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const templatesTriggerRef = useRef<HTMLDivElement | null>(null);
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
   // Soft launch: while real uploads are closed, onboarding ends at the BAA.
   const uploads = useAsync(() => rpc<boolean>("uploads_open"), []);
@@ -56,6 +59,10 @@ export default function Onboarding() {
   };
   const done = steps.filter(([k]) => status.data?.[k]).length;
   const STEPS_SHOWN = steps;
+  const openTemplates = () => {
+    templatesTriggerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTemplatesOpen(true);
+  };
 
   return (
     <div data-onboarding-step={step}>
@@ -70,19 +77,28 @@ export default function Onboarding() {
             style={{ width: `${(done / STEPS_SHOWN.length) * 100}%` }}
           />
         </div>
-        <ol data-tour="setup-steps" className="mt-3 flex flex-wrap gap-2 text-sm">
-          {STEPS_SHOWN.map(([k, label], i) => (
-            <li key={k}>
-              <button
-                onClick={() => go(k)}
-                className={`flex items-center gap-1 rounded-full px-3 py-1 ${k === step ? "bg-brand-700 text-white" : status.data?.[k] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
-              >
-                {status.data?.[k] && k !== step && <CheckCircle2 className="h-3 w-3" />}
-                {i + 1}. {label}
-              </button>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <ol data-tour="setup-steps" className="flex flex-wrap gap-2 text-sm">
+            {STEPS_SHOWN.map(([k, label], i) => (
+              <li key={k}>
+                <button
+                  onClick={() => go(k)}
+                  className={`flex items-center gap-1 rounded-full px-3 py-1 ${k === step ? "bg-brand-700 text-white" : status.data?.[k] ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
+                >
+                  {status.data?.[k] && k !== step && <CheckCircle2 className="h-3 w-3" />}
+                  {i + 1}. {label}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!closed && step === "upload" && (
+            <TemplatesDropdown
+              open={templatesOpen}
+              onOpenChange={setTemplatesOpen}
+              triggerRef={templatesTriggerRef}
+            />
+          )}
+        </div>
       </div>
       <Loadable state={status}>
         {(s) => (
@@ -139,7 +155,11 @@ export default function Onboarding() {
             )}
             {!closed && step === "upload" && (
               <div>
-                <UploadCenter compact onChange={() => status.reload(true)} />
+                <UploadCenter
+                  compact
+                  onChange={() => status.reload(true)}
+                  onOpenTemplates={openTemplates}
+                />
                 <StepNav onNext={next} ok={s.upload} />
               </div>
             )}

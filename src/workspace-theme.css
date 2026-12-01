@@ -18,6 +18,9 @@
   html.dark:has(.workspace-stage) body {
     background: var(--workspace-page);
   }
+html:has(.workspace-stage) {
+  scroll-padding-top: calc(var(--workspace-bar-h, 80px) + 20px);
+}
   .workspace-shell {
     --workspace-canvas: #f4f4f4;
     --workspace-surface: #ffffff;
@@ -1745,8 +1748,8 @@ html.dark .pipe-warn {
   margin: 0;
   padding: 16px 24px;
   min-height: var(--workspace-bar-h);
-  background: color-mix(in srgb, var(--workspace-page, var(--workspace-canvas)) 80%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--workspace-page, var(--workspace-canvas));
+  backdrop-filter: none;
   border-bottom: 1px solid transparent;
   transition:
     box-shadow 200ms,
@@ -1769,6 +1772,7 @@ html.dark .pipe-warn {
   }
   .workspace-shell {
     --workspace-bar-h: 72px;
+    padding-top: calc(var(--workspace-bar-h) + 16px);
   }
   .workspace-shell .workspace-topnav {
     display: none;
@@ -2154,7 +2158,7 @@ html.dark .pipe-warn {
   .workspace-drawer { background: var(--portal-nav-page); }
   @keyframes workspace-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
   @media (max-width: 767px) {
-    .workspace-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-inline: 16px; }
+    .workspace-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-inline: 16px; padding-top: calc(var(--workspace-bar-h) + 16px); }
     .workspace-shell > .workspace-sidebar { display: none; }
     .workspace-shell > .workspace-header { left: 0; }
     .workspace-shell > .workspace-header .workspace-brand { display: flex; }

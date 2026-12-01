@@ -1043,14 +1043,139 @@ export type Database = {
           },
         ]
       }
+      claim_versions: {
+        Row: {
+          claim_created: string | null
+          claim_frequency: string
+          claim_id: string | null
+          claim_number: string
+          dos: string
+          id: string
+          lines: NonNullable<Json>
+          org_id: string
+          original_ref_number: string | null
+          patient_hash: string | null
+          payer_id: string | null
+          pos: string | null
+          provider_id: string | null
+          recorded_at: string
+          source_file_id: string | null
+          source_row: number | null
+          status: string
+          submitted_at: string | null
+          superseded_by_file_id: string | null
+          total_charge: number
+          version_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          claim_created?: string | null
+          claim_frequency?: string
+          claim_id?: string | null
+          claim_number: string
+          dos: string
+          id?: string
+          lines?: NonNullable<Json>
+          org_id: string
+          original_ref_number?: string | null
+          patient_hash?: string | null
+          payer_id?: string | null
+          pos?: string | null
+          provider_id?: string | null
+          recorded_at?: string
+          source_file_id?: string | null
+          source_row?: number | null
+          status: string
+          submitted_at?: string | null
+          superseded_by_file_id?: string | null
+          total_charge?: number
+          version_number?: number
+        }
+        Update: {
+          claim_created?: string | null
+          claim_frequency?: string
+          claim_id?: string | null
+          claim_number?: string
+          dos?: string
+          id?: string
+          lines?: NonNullable<Json>
+          org_id?: string
+          original_ref_number?: string | null
+          patient_hash?: string | null
+          payer_id?: string | null
+          pos?: string | null
+          provider_id?: string | null
+          recorded_at?: string
+          source_file_id?: string | null
+          source_row?: number | null
+          status?: string
+          submitted_at?: string | null
+          superseded_by_file_id?: string | null
+          total_charge?: number
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_versions_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_versions_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["claim_id"]
+          },
+          {
+            foreignKeyName: "claim_versions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_versions_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "payers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_versions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_versions_source_file_id_fkey"
+            columns: ["source_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_versions_superseded_by_file_id_fkey"
+            columns: ["superseded_by_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claims: {
         Row: {
           claim_created: string | null
+          claim_frequency: string
           claim_number: string | null
           demo_batch_id: string | null
           dos: string
           id: string
           org_id: string
+          original_ref_number: string | null
           patient_account_enc: string | null
           patient_hash: string | null
           patient_name_enc: string | null
@@ -1060,17 +1185,21 @@ export type Database = {
           provider_id: string | null
           source_file_id: string | null
           status: string | null
+          submitted_at: string | null
           total_charge: number | null
           total_paid: number | null
+          version_number: number
         }
         ComputedFields: never
         Insert: {
           claim_created?: string | null
+          claim_frequency?: string
           claim_number?: string | null
           demo_batch_id?: string | null
           dos: string
           id?: string
           org_id: string
+          original_ref_number?: string | null
           patient_account_enc?: string | null
           patient_hash?: string | null
           patient_name_enc?: string | null
@@ -1080,16 +1209,20 @@ export type Database = {
           provider_id?: string | null
           source_file_id?: string | null
           status?: string | null
+          submitted_at?: string | null
           total_charge?: number | null
           total_paid?: number | null
+          version_number?: number
         }
         Update: {
           claim_created?: string | null
+          claim_frequency?: string
           claim_number?: string | null
           demo_batch_id?: string | null
           dos?: string
           id?: string
           org_id?: string
+          original_ref_number?: string | null
           patient_account_enc?: string | null
           patient_hash?: string | null
           patient_name_enc?: string | null
@@ -1099,8 +1232,10 @@ export type Database = {
           provider_id?: string | null
           source_file_id?: string | null
           status?: string | null
+          submitted_at?: string | null
           total_charge?: number | null
           total_paid?: number | null
+          version_number?: number
         }
         Relationships: [
           {
@@ -4505,6 +4640,40 @@ export type Database = {
         }
         Relationships: []
       }
+      ref_clfs: {
+        Row: {
+          code: string
+          effective: string | null
+          indicator: string | null
+          modifier: string
+          rate: number | null
+          short_desc: string | null
+          version: string | null
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          effective?: string | null
+          indicator?: string | null
+          modifier?: string
+          rate?: number | null
+          short_desc?: string | null
+          version?: string | null
+          year?: number
+        }
+        Update: {
+          code?: string
+          effective?: string | null
+          indicator?: string | null
+          modifier?: string
+          rate?: number | null
+          short_desc?: string | null
+          version?: string | null
+          year?: number
+        }
+        Relationships: []
+      }
       ref_datasets: {
         Row: {
           dataset: string
@@ -5066,6 +5235,34 @@ export type Database = {
           sam_number?: string | null
           state?: string | null
           termination_date?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      ref_vaccines: {
+        Row: {
+          code: string
+          cvx_code: string | null
+          effective: string | null
+          short_desc: string | null
+          source: string | null
+          version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          cvx_code?: string | null
+          effective?: string | null
+          short_desc?: string | null
+          source?: string | null
+          version?: string | null
+        }
+        Update: {
+          code?: string
+          cvx_code?: string | null
+          effective?: string | null
+          short_desc?: string | null
+          source?: string | null
           version?: string | null
         }
         Relationships: []

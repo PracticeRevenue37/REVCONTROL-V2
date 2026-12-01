@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "@/lib/router-compat";
-import { CheckCircle2, Circle, Download, Plug, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, Plug } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   errorText,
@@ -14,7 +14,6 @@ import {
   uploadLimitMessage,
 } from "@/lib/api";
 import { useAsync, useInterval } from "@/lib/hooks";
-import { SOURCE_LABEL } from "@/lib/connections";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import {
@@ -35,14 +34,14 @@ import {
   pmExportProfile,
 } from "@/data/uploadHelp";
 import { DraftExportHelp, ExportSourceBadge } from "./DraftExportHelp";
-import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
+import { TemplatesDropdown } from "./TemplatesDropdown";
+import { YourFilesList } from "./YourFilesList";
+import { REPORT_TYPE_LABEL } from "@/lib/format";
 import type { FileRow } from "@/types";
 import {
   Alert,
-  Badge,
   Button,
   Card,
-  FileStatusChip,
   Input,
   Loadable,
   Modal,
@@ -54,9 +53,6 @@ import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
 import { activeUpload, uploadNameKey } from "@/lib/upload-checks";
 import { FEE_SCHEDULE_UPLOAD_NOTE, UPLOAD_TEMPLATES } from "@/lib/upload-templates";
-import { allTemplatesZip, saveFile, templateCsv, templateXlsx } from "@/lib/upload-template-files";
-
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 type ChecklistItem = {
   key: string;
@@ -69,8 +65,26 @@ type ChecklistItem = {
 };
 
 /** onChange fires whenever the checklist changes, so a parent (the setup wizard) can refresh its own status. */
-export function UploadCenter({ compact, onChange }: { compact?: boolean; onChange?: () => void }) {
+export function UploadCenter({
+  compact,
+  onChange,
+  onOpenTemplates,
+}: {
+  compact?: boolean;
+  onChange?: () => void;
+  onOpenTemplates?: () => void;
+}) {
   const { ctx } = useAuth();
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const templatesTriggerRef = useRef<HTMLDivElement | null>(null);
+  const openTemplates = () => {
+    if (onOpenTemplates) {
+      onOpenTemplates();
+      return;
+    }
+    templatesTriggerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTemplatesOpen(true);
+  };
   const baa = useAsync(() => rpc<boolean>("has_signed_baa"), []);
   const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
@@ -289,13 +303,13 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
         title="Upload checklist"
         subtitle="Items 1-3 are required for the Tier 1 audit; the rest unlock more findings."
         actions={
-          <Button
-            variant="secondary"
-            onClick={() => saveFile(allTemplatesZip() as BlobPart, "revcontrol-upload-templates.zip", "application/zip")}
-          >
-            <Download className="h-4 w-4" />
-            Download all templates (ZIP)
-          </Button>
+          !onOpenTemplates ? (
+            <TemplatesDropdown
+              open={templatesOpen}
+              onOpenChange={setTemplatesOpen}
+              triggerRef={templatesTriggerRef}
+            />
+          ) : undefined
         }
       >
         <div className="mb-3 max-w-sm">
@@ -314,11 +328,15 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
             <p className="text-muted-foreground">{STANDARD_EXPORT_RULE} {BEFORE_UPLOADING_RULE}</p>
           </div>
         )}
+        <p className="mb-3 text-xs text-muted-foreground">
+          {EDI_PREFERENCE_RULE} If your PM system or clearinghouse can&apos;t export 835/837P files, use our spreadsheet template instead.
+        </p>
         <Loadable state={checklist}>
           {(items) => (
             <ol className="divide-y divide-slate-100">
               {items.map((i, n) => {
                 const source = checklistItemSource(selectedSystem, i.types);
+                const hasTemplate = UPLOAD_TEMPLATES.some((t) => i.types.includes(t.type));
                 return (
                 <li key={i.key} className="flex items-start gap-3 py-3">
                   {i.done ? (
@@ -335,30 +353,23 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                         <span className="text-xs text-slate-400">optional</span>
                       )}
                       {source && <ExportSourceBadge source={source} />}
+                      {hasTemplate && (
+                        <button
+                          type="button"
+                          onClick={openTemplates}
+                          className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        >
+                          Template
+                        </button>
+                      )}
                     </div>
                     <div className="text-xs text-slate-500">
                       {i.period} · unlocks {i.unlocks}
                     </div>
                     <DraftExportHelp system={selectedSystem} types={i.types} onConnect={() => setConnect(true)} />
-                    {i.types.some((t) => t === "835" || t === "837P") && (
-                      <p className="mt-1 text-xs text-slate-600">
-                        {EDI_PREFERENCE_RULE}
-                      </p>
-                    )}
                     {i.types.includes("fee_schedule") && (
                       <p className="mt-1 text-xs text-slate-600">{FEE_SCHEDULE_UPLOAD_NOTE}</p>
                     )}
-                    {UPLOAD_TEMPLATES.filter((t) => i.types.includes(t.type)).map((t) => (
-                      <div key={t.key} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-medium text-slate-700">Download template{i.types.length > 1 ? ` (${t.label})` : ""}:</span>
-                        <Button variant="secondary" aria-label={`Download ${t.label} template as CSV`} onClick={() => saveFile(templateCsv(t), `${t.filename}.csv`, "text/csv;charset=utf-8")}>
-                          <Download className="h-4 w-4" /> CSV
-                        </Button>
-                        <Button variant="secondary" aria-label={`Download ${t.label} template as Excel`} onClick={() => saveFile(templateXlsx(t), `${t.filename}.xlsx`, XLSX_MIME)}>
-                          <Download className="h-4 w-4" /> Excel
-                        </Button>
-                      </div>
-                    ))}
                   </div>
                 </li>
                 );
@@ -420,170 +431,19 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
 
       <Card title="Your files">
         <Loadable state={files}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="text-sm text-slate-500">No files yet.</p>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {rows.map((f) => (
-                  <li key={f.id} className="py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="font-medium break-all">
-                          {f.original_name}
-                          {f.parent_file_id && <Badge>ZIP member</Badge>}
-                          {f.source && f.source !== "upload" && (
-                            <>
-                              {" "}
-                              <Badge tone="blue">
-                                {SOURCE_LABEL[f.source] ?? "Received automatically"}
-                              </Badge>
-                            </>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {f.detected_type
-                            ? (REPORT_TYPE_LABEL[f.detected_type] ?? f.detected_type)
-                            : "Type not detected yet"}{" "}
-                          · {dateTime(f.created_at)}
-                          {f.row_count ? ` · ${num(f.row_count)} rows` : ""}
-                        </div>
-                      </div>
-                      <div
-                        className="flex items-center gap-2"
-                        data-tour="file-actions"
-                        data-tour-stuck={
-                          f.status === "failed" || f.status === "needs_mapping" ? "" : undefined
-                        }
-                      >
-                        {f.status === "needs_mapping" && !f.detected_type ? (
-                          <Badge>Not used in the audit</Badge>
-                        ) : (
-                          <FileStatusChip status={f.status} />
-                        )}
-                        {f.status === "needs_mapping" && (
-                          <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium">
-                            Match columns
-                          </Link>
-                        )}
-                        {f.error?.code !== "UPLOAD_TIMEOUT" &&
-                          (f.status === "failed" ||
-                            f.status === "needs_mapping" ||
-                            (f.status === "uploaded" && !busy.length) ||
-                            (f.error?.unmatched_providers?.length ?? 0) > 0) && (
-                            <Button
-                              variant="ghost"
-                              className="!px-2 !py-1"
-                              disabled={rateLimited}
-                              onClick={() => reparse(f.id)}
-                            >
-                              Retry
-                            </Button>
-                          )}
-                        {(ctx?.role === "practice_owner" || ctx?.role === "admin") && (
-                          <Button
-                            variant="secondary"
-                            onClick={() => remove(f)}
-                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
-                            aria-label="Remove file"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                    {f.error?.message && (
-                      <p
-                        className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700" : "text-amber-700"}`}
-                      >
-                        {f.error.message}
-                      </p>
-                    )}
-                    {f.error?.reason && (
-                      <p className="mt-1 text-sm text-ink-muted">{f.error.reason}</p>
-                    )}
-                    {f.error?.practice_mismatch && (
-                      <Alert kind="warning" title="This file may belong to another practice">
-                        The practice NPI or providers do not match your organization. Check the
-                        export and your provider setup.
-                      </Alert>
-                    )}
-                    {!!f.error?.source_overlap?.length && (
-                      <Alert
-                        kind="warning"
-                        title="This looks like the same data as a file you already uploaded."
-                      >
-                        {f.error.source_overlap.map((s) => (
-                          <p key={s.other} className="break-words">
-                            Using {s.chosen};{" "}
-                            {s.chosen === f.original_name ? s.other : f.original_name} ignored as
-                            the same data for overlapping records.
-                          </p>
-                        ))}
-                      </Alert>
-                    )}
-                    {f.status === "needs_mapping" && (
-                      <div className="mt-2 text-sm break-words">
-                        Recognized headers: {f.error?.recognized_headers?.join(", ") || "None"}
-                      </div>
-                    )}
-                    {(f.error?.rows?.length ?? 0) > 0 && (
-                      <Button
-                        variant="secondary"
-                        className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-700"
-                        onClick={() => errorList(f)}
-                      >
-                        <Download className="h-3 w-3" />
-                        Download the error list (
-                        {num(f.error?.error_count ?? f.error?.rows?.length)} rows)
-                      </Button>
-                    )}
-                    {(f.error?.unmatched_providers?.length ?? 0) > 0 && (
-                      <div className="mt-2 rounded-md bg-amber-50 p-3 text-sm">
-                        <div className="font-medium text-amber-900">
-                          Providers we could not match
-                        </div>
-                        {f.error?.unmatched_providers?.map((u) => (
-                          <div
-                            key={u.npi + u.name}
-                            className="mt-1 flex items-center justify-between gap-2"
-                          >
-                            <span>
-                              {u.name || "(no name)"} · NPI {u.npi || "blank"} · {u.rows} rows
-                            </span>
-                            {ctx?.role === "practice_owner" && (
-                              <Button
-                                variant="secondary"
-                                className="!px-2 !py-1 text-xs"
-                                onClick={() => setAddProvider({ ...u, fileId: f.id })}
-                              >
-                                Add provider
-                              </Button>
-                            )}
-                          </div>
-                        ))}
-                        <p className="mt-2 text-xs text-amber-800">
-                          After adding them, the file is checked again automatically. You can also
-                          press Retry on the file.
-                        </p>
-                      </div>
-                    )}
-                    {f.error?.members && (
-                      <ul className="mt-1 text-xs text-ink-muted">
-                        {f.error.members
-                          .filter((m) => /^Skipped/.test(m.status))
-                          .map((m) => (
-                            <li key={m.name} className="break-all">
-                              {m.name} — {m.status}
-                            </li>
-                          ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )
-          }
+          {(rows) => (
+            <YourFilesList
+              rows={rows}
+              busyCount={busy.length}
+              rateLimited={rateLimited}
+              canRemove={ctx?.role === "practice_owner" || ctx?.role === "admin"}
+              canAddProvider={ctx?.role === "practice_owner"}
+              onRetry={reparse}
+              onRemove={remove}
+              onErrorList={errorList}
+              onAddProvider={setAddProvider}
+            />
+          )}
         </Loadable>
       </Card>
       <ConnectModal open={connect} onClose={() => setConnect(false)} />

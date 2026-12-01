@@ -3572,8 +3572,11 @@ export async function processFile(
       return { status: "failed" };
     }
     let rows: string[][];
+    let hadExampleRows = false;
     try {
-      rows = (spreadsheetRows ?? parseCsv(decode(bytes))).filter((r) => !isExampleRow(r));
+      const rawRows = spreadsheetRows ?? parseCsv(decode(bytes));
+      rows = rawRows.filter((r) => !isExampleRow(r));
+      hadExampleRows = rawRows.length > rows.length;
     } catch {
       await setStatus("failed", {
         error: { message: "We couldn't open this file. Please export it as CSV or Excel." },
@@ -3581,7 +3584,12 @@ export async function processFile(
       return { status: "failed" };
     }
     if (!rows.length) {
-      await setStatus("failed", { error: { message: "The file is empty." } });
+      await setStatus("failed", {
+        row_count: 0,
+        error: hadExampleRows
+          ? { code: "TEMPLATE_EXAMPLE_ONLY", message: "No data rows - fill in the template first" }
+          : { message: "The file is empty." },
+      });
       return { status: "failed" };
     }
 
@@ -3687,6 +3695,17 @@ export async function processFile(
       return { status: "needs_mapping" };
     }
     const data = rows.slice(headerIndex + 1);
+    if (hadExampleRows && data.every((r) => r.every((c) => !String(c ?? "").trim()))) {
+      await setStatus("failed", {
+        detected_type: type,
+        row_count: 0,
+        error: {
+          code: "TEMPLATE_EXAMPLE_ONLY",
+          message: "No data rows - fill in the template first",
+        },
+      });
+      return { status: "failed", rows: 0 };
+    }
     must(
       await db.from("files").update({ detected_type: type }).eq("id", fileId),
       "record CSV source",
