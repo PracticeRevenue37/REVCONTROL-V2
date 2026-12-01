@@ -1,5 +1,6 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
+import { UPLOAD_TEMPLATES, isExampleRow } from "@/lib/upload-templates";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload, MAX_UPLOAD_BYTES } from "@/lib/file-security";
 import { isLeieReference } from "@/lib/reference-upload";
@@ -997,6 +998,13 @@ for (let n = 1; n <= 4; n++) {
   TEMPLATES.charge_detail.fields[`modifier_${n}`] = modAliases;
   TEMPLATES.charge_payment.fields[`icd10_${n}`] = [...icdAliases];
   TEMPLATES.charge_payment.fields[`modifier_${n}`] = [...modAliases];
+}
+// Template headers are aliases of the parser fields they fill, so downloads never drift.
+for (const t of UPLOAD_TEMPLATES) {
+  for (const col of t.columns) {
+    const fields = TEMPLATES[t.type]?.fields;
+    if (col.field && fields?.[col.field]) fields[col.field].push(col.header.replace(/_/g, " "));
+  }
 }
 export const headerSignature = (headers: string[]) => headers.map(norm).join("|");
 
@@ -2991,7 +2999,7 @@ export async function processFile(
     }
     let rows: string[][];
     try {
-      rows = spreadsheetRows ?? parseCsv(decode(bytes));
+      rows = (spreadsheetRows ?? parseCsv(decode(bytes))).filter((r) => !isExampleRow(r));
     } catch {
       await setStatus("failed", {
         error: { message: "We couldn't open this file. Please export it as CSV or Excel." },

@@ -444,3 +444,6 @@ Deployment prerequisite (not authorized here): install reviewed monitoring dispa
 - [x] Providers step: matched Staff Add button size/style to Add payer, added Credential and Billing provider columns, removed repeated Main payers empty-state copy.
 - [x] BAA step: server UTC timestamp with practice time zone or UTC label (removed browser clock preview), Version date label, Practice address pre-fill from primary location, dynamic missing-fields status including Title and Signature, required first and last name (client + server), legal entity helper text, unwrapped hard PDF line breaks, verified pre-BAA upload blocks (UI, Dropzone, ClaimScrubber, connectors, storage RLS, RPCs, files trigger).
 - [x] BAA content (Fiza-approved): updated product name/domain to RevControl / revcontrolai.com and Privacy Officer notice email to privacy@revcontrolai.com, synced canonical hash and tests.
+
+## Upload templates — 1 December
+- [x] Download template (CSV/Excel) per checklist item, all-templates ZIP, 835/837P spreadsheet hint, Instructions sheet, example-row skip; staff roster keeps optional dob with "Do not add patient details". No SQL. Publish needed.

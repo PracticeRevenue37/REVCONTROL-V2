@@ -45,6 +45,10 @@ import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
 import { activeUpload, uploadNameKey } from "@/lib/upload-checks";
+import { UPLOAD_TEMPLATES } from "@/lib/upload-templates";
+import { allTemplatesZip, saveFile, templateCsv, templateXlsx } from "@/lib/upload-template-files";
+
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 type ChecklistItem = {
   key: string;
@@ -275,6 +279,15 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
       <Card
         title="Upload checklist"
         subtitle="Items 1-3 are required for the Tier 1 audit; the rest unlock more findings."
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => saveFile(allTemplatesZip() as BlobPart, "revcontrol-upload-templates.zip", "application/zip")}
+          >
+            <Download className="h-4 w-4" />
+            Download all templates (ZIP)
+          </Button>
+        }
       >
         <div className="mb-3 max-w-sm">
           <label className="label" htmlFor="checklist-billing-system">Your billing system</label>
@@ -303,6 +316,22 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                       {i.period} · unlocks {i.unlocks}
                     </div>
                     <DraftExportHelp system={selectedSystem} types={i.types} onConnect={() => setConnect(true)} />
+                    {i.types.some((t) => t === "835" || t === "837P") && (
+                      <p className="mt-1 text-xs text-slate-600">
+                        If your PM system or clearinghouse can't export 835/837P files, use the spreadsheet template instead.
+                      </p>
+                    )}
+                    {UPLOAD_TEMPLATES.filter((t) => i.types.includes(t.type)).map((t) => (
+                      <div key={t.key} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-medium text-slate-700">Download template{i.types.length > 1 ? ` (${t.label})` : ""}:</span>
+                        <Button variant="secondary" aria-label={`Download ${t.label} template as CSV`} onClick={() => saveFile(templateCsv(t), `${t.filename}.csv`, "text/csv;charset=utf-8")}>
+                          <Download className="h-4 w-4" /> CSV
+                        </Button>
+                        <Button variant="secondary" aria-label={`Download ${t.label} template as Excel`} onClick={() => saveFile(templateXlsx(t), `${t.filename}.xlsx`, XLSX_MIME)}>
+                          <Download className="h-4 w-4" /> Excel
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </li>
               ))}
