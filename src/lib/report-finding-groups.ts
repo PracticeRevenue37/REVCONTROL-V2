@@ -53,14 +53,25 @@ export function groupReportFindings<T extends DisplayFinding>(findings: T[], noP
     const topCo = key === "CO-11" ? co11(first) : null;
     const title = key === "CO-11"
       ? (total > 0 && topCo
-        ? `CO-11: diagnosis inconsistent with procedure (${total} ${total === 1 ? "line" : "lines"}; largest: ${topCo[1]} with ${topCo[2]}, ${topCo[3]} ${Number(topCo[3]) === 1 ? "claim" : "claims"})`
+        ? `CO-11: ${total} ${total === 1 ? "line" : "lines"}, largest ${topCo[1]} with ${topCo[2]} (${topCo[3]} ${Number(topCo[3]) === 1 ? "claim" : "claims"})`
         : "CO-11: diagnosis inconsistent with procedure")
       : `${key}: ${total} encounters (never allowed together)`;
-    const detail = sorted.map(f => `${f.provider ? `${f.provider}: ` : ""}${f.title}${key === "CO-11" && f.detail ? `. ${f.detail}` : ""}`).join("; ");
+    // Compact slice list so per-provider/per-combination wording never reads as the whole count.
+    const detail = key === "CO-11"
+      ? `By combination: ${sorted.map(f => { const m = co11(f); return m ? `${m[1]} with ${m[2]} (${m[3]})` : String(f.title); }).join("; ")}${first.detail ? `. ${first.detail}` : ""}`
+      : `By provider: ${sorted.map(f => `${f.provider ?? "Unassigned"} ${pair(f)?.[3] ?? ""}`.trim()).join("; ")}`;
     const priority = Math.max(...sorted.map(f => f.priority ?? 0));
     replacements.set(first, { ...first, title, detail, severity, priority, provider: null, provider_id: null });
     sorted.slice(1).forEach(f => removed.add(f));
   }
   return findings.filter(f => !removed.has(f)).map(f => replacements.get(f) ?? f)
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || Number(b.dollar_impact) - Number(a.dollar_impact) || (a.category ?? "").localeCompare(b.category ?? "") || String(a.title ?? "").localeCompare(String(b.title ?? "")) || (a.provider ?? "").localeCompare(b.provider ?? ""));
+}
+/** Provider-scoped wording for a single CO-11/NCCI slice, so it cannot be read as the practice total. */
+export function providerIssueTitle(title: string): string {
+  const f = { title } as DisplayFinding;
+  const m = pair(f), c = co11(f);
+  if (m) return `${m[1]} + ${m[2]} (never allowed together): ${m[3]} ${m[3] === "1" ? "encounter" : "encounters"} for this provider`;
+  if (c) return `CO-11: ${c[1]} with ${c[2]} (${c[3]} ${c[3] === "1" ? "claim" : "claims"}) for this provider`;
+  return title;
 }

@@ -2,6 +2,7 @@ import type { ReportPayload } from "@/types";
 import { reportHeadline } from "./headline";
 import { practiceScore } from "./insights";
 import { groupReportFindings } from "./report-finding-groups";
+import { reportWording } from "./report-wording";
 
 export const AR_BUCKETS = ["0-30", "31-60", "61-90", "91-120", "120+"] as const;
 export const pendingExclusionCount = (p: ReportPayload) =>
@@ -23,7 +24,7 @@ export function arSnapshot(p: ReportPayload) {
 export const reportPrintTitle = (practice: string, date: string) => `${practice} - RevControl Audit - ${date.slice(0, 10)}`;
 
 export function reportSummary(p: ReportPayload): string[] {
-  if (p.narrative?.source === "claude" && p.narrative.paragraphs?.length) return p.narrative.paragraphs;
+  if (p.narrative?.source === "claude" && p.narrative.paragraphs?.length) return p.narrative.paragraphs.map(reportWording);
   const score = practiceScore(p).total;
   const top = groupReportFindings((p.findings ?? []).filter(f => f.direction !== "info"), p.no_payer_response)
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || Number(b.dollar_impact) - Number(a.dollar_impact)).slice(0, 3);

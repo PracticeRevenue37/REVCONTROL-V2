@@ -3,6 +3,7 @@ import { Badge, SeverityBadge } from "@/components/ui";
 import { pct, usd, usdCents } from "@/lib/format";
 import { Section } from "./common";
 import { reportWording } from "@/lib/report-wording";
+import { providerIssueTitle } from "@/lib/report-finding-groups";
 
 const BAND: Record<string, "green" | "amber" | "red"> = {
   Pass: "green",
@@ -78,7 +79,7 @@ function Card({ s, tier }: { s: Scorecard; tier: number }) {
         <ul className="mt-1 space-y-1">
           {s.top_issues.map((t, i) => (
             <li key={i} className="flex items-center justify-between gap-2">
-              <span>{reportWording(t.title)}</span>
+              <span>{reportWording(providerIssueTitle(t.title))}</span>
               <SeverityBadge severity={t.severity} />
             </li>
           ))}

@@ -4,6 +4,7 @@ import latestJson from "./fixtures/az-family-report-latest.json";
 import freeJson from "./fixtures/az-family-report-free.json";
 import type { ReportPayload } from "@/types";
 import { arSnapshot, reportSummary } from "@/lib/report-display";
+import { reportWording } from "@/lib/report-wording";
 import { groupReportFindings } from "@/lib/report-finding-groups";
 import { benchmarks, practiceScore, roleActions, teamGaps } from "@/lib/insights";
 import { buildRcmReport } from "@/lib/report-to-rcm";
@@ -39,14 +40,14 @@ describe("Az latest saved report, unchanged engine figures", () => {
   it("retains the answered workflow score and seven benchmark rows", () => {
     expect(latest.workflow).toMatchObject({ source:"questionnaire", score:46 });
     expect(benchmarks(latest)).toHaveLength(7);
-    expect(reportSummary(latest)).toEqual(latest.narrative?.paragraphs);
+    expect(reportSummary(latest)).toEqual(latest.narrative?.paragraphs?.map(reportWording));
   });
   it("groups all nine CO-11 slices and retains the three F41.1 claims without altering scores", () => {
     const before = structuredClone(latest);
     const groups = groupReportFindings(latest.findings);
     const co = groups.filter(f => f.category === "dx_procedure_mismatch");
     expect(co).toHaveLength(1);
-    expect(co[0]?.detail).toContain("99213 billed with F41.1 on 3 claims");
+    expect(co[0]?.detail).toContain("99213 with F41.1 (3)");
     expect(latest).toEqual(before);
     expect(practiceScore(latest)).toEqual(practiceScore(before));
     expect(groups.reduce((s,f) => s + Math.round(f.dollar_impact*100),0)).toBe(latest.findings.reduce((s,f) => s + Math.round(f.dollar_impact*100),0));
@@ -120,11 +121,11 @@ describe("Az latest saved report, unchanged engine figures", () => {
 
     const codingCat = score.categories.find((c) => c.key === "coding");
     expect(codingCat?.evidence).toContain("12 lines");
-    expect(codingCat?.evidence).toContain("99213 with F41.1, 3 claims");
+    expect(codingCat?.evidence).toContain("largest 99213 with F41.1 (3 claims)");
 
     const clinicalGap = teamGaps(withSnapshot).find((g) => g.team === "clinical");
     expect(clinicalGap?.evidence[0]).toContain("12 lines");
-    expect(clinicalGap?.evidence[0]).toContain("99213 with F41.1, 3 claims");
+    expect(clinicalGap?.evidence[0]).toContain("largest 99213 with F41.1 (3 claims)");
 
     const actions = roleActions(withSnapshot);
     expect(actions.billing[1]?.detail).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
@@ -132,7 +133,7 @@ describe("Az latest saved report, unchanged engine figures", () => {
     expect(actions.manager[2]?.detail).toBe("96127 + G0439: 10 encounters (never allowed together)");
     const managerCo11 = actions.manager.find((a) => a.detail.includes("CO-11"));
     expect(managerCo11?.detail).toContain("12 lines");
-    expect(managerCo11?.detail).toContain("99213 with F41.1, 3 claims");
+    expect(managerCo11?.detail).toContain("largest 99213 with F41.1 (3 claims)");
 
     const rcm = buildRcmReport(withSnapshot);
     const serializedRcm = JSON.stringify(rcm);
