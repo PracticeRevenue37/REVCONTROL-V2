@@ -1,7 +1,7 @@
 import { reportHeadline } from "@/lib/headline";
 import { safeReport } from "./report-safe";
 import { dataReviewed } from "./report-data-reviewed";
-import { denialReasonLabel } from "./report-wording";
+import { denialReasonLabel, reportWording } from "./report-wording";
 import { groupReportFindings } from "./report-finding-groups";
 import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
@@ -166,7 +166,7 @@ function guidelineRows(p: ReportPayload): string[][] {
   return RULES.map((r) => {
     const pending = r.engine === "exclusion" ? pendingExclusionCount(p) : 0;
     if (pending > 0) return [r.rule, r.source, `${pending} possible matches under review`, "Under review"];
-    const fs = groupReportFindings(real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))));
+    const fs = groupReportFindings(real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))), p.no_payer_response);
     if (!ran(p, r.engine)) {
       const msg = p.checks?.find((c) => c.engine === r.engine)?.message;
       return [r.rule, r.source, msg || NA, "Not enough data"];
@@ -199,7 +199,7 @@ export function buildRcmReport(
     return x && x.value !== null ? `${x.value}${unit}` : "-";
   };
   const findings = real(p);
-  const top = groupReportFindings(findings);
+  const top = groupReportFindings(findings, p.no_payer_response);
   const period = `${p.meta.period_start} – ${p.meta.period_end}`;
   const reportDate = (p.meta.generated_at ?? "").slice(0, 10);
   type P = { nav: string; eyebrow: string; title: string; blocks: RcmBlock[] };
@@ -453,7 +453,7 @@ export function buildRcmReport(
                   [...byPayer]
                     .sort((a, b) => b[1].bal - a[1].bal)
                     .slice(0, 12)
-                    .map(([n, e]) => [n, usdCents(e.bal), usdCents(e.old)]),
+                    .map(([n, e]) => [reportWording(n), usdCents(e.bal), usdCents(e.old)]),
                 )
               : []),
           ]
@@ -489,7 +489,7 @@ export function buildRcmReport(
       { kind: "stat", value: num(response.claims), detail: `Overdue claims without an 835 as of ${response.as_of}` },
       { kind: "stat", value: usdCents(response.billed), detail: "Billed amount; not added to the opportunity" },
       { kind: "text", value: `${response.rejected_open} rejected-open claims are shown separately and excluded from no-response totals.` },
-      ...table(["Payer", "Claims", "Billed", "Follow-up days"], response.by_payer.map(r => [r.payer, num(r.claims), usdCents(r.billed), num(r.follow_up_days)])),
+      ...table(["Payer", "Claims", "Billed", "Follow-up days"], response.by_payer.map(r => [reportWording(r.payer), num(r.claims), usdCents(r.billed), num(r.follow_up_days)])),
     ]);
   }
   add("Audit criteria", "AUDIT CRITERIA", "What was checked", [
@@ -504,7 +504,7 @@ export function buildRcmReport(
   const ex = p.compliance?.exclusion,
     en = p.compliance?.enrollment;
   const comp: RcmBlock[] = [];
-  const compF = groupReportFindings(findings).filter(
+  const compF = groupReportFindings(findings, p.no_payer_response).filter(
     (f) =>
       !f.locked && (f.direction === "compliance" ||
       f.direction === "overcode" ||
@@ -709,7 +709,7 @@ export function buildRcmReport(
                   r.claim_number ?? "-",
                   r.dos ?? "-",
                   [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
-                  r.payer ?? "-",
+                  reportWording(r.payer ?? "-"),
                   money(r.billed),
                   denialReasonLabel(r.denial_category),
                   r.appeal_deadline ?? "-",
@@ -750,7 +750,7 @@ export function buildRcmReport(
                   r.claim_number ?? "-",
                   r.dos ?? "-",
                   [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
-                  r.payer ?? "-",
+                  reportWording(r.payer ?? "-"),
                   underpaymentMoney(r.paid),
                   underpaymentMoney(r.allowed),
                   underpaymentMoney(r.expected),

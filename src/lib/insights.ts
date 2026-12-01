@@ -4,6 +4,7 @@
  * Every number here comes from the rule engines' results already in the payload.
  */
 import type { Finding, Kpi, ReportPayload, Severity } from "@/types";
+import { groupReportFindings } from "./report-finding-groups";
 
 export type Status = "critical" | "watch" | "on_target" | "no_data";
 export const STATUS_LABEL: Record<Status, string> = {
@@ -65,6 +66,8 @@ export function practiceScore(p: ReportPayload): PracticeScore {
   const hygiene = byEngine(p, ["hygiene"]);
   const compliance = byEngine(p, ["exclusion", "enrollment"]);
   const under = byEngine(p, ["underpayment"]);
+  const codingDisplay = groupReportFindings(coding);
+  const hygieneDisplay = groupReportFindings(hygiene, p.no_payer_response);
   const wf = p.workflow?.score;
   const cats: ScoreCategory[] = [
     {
@@ -110,7 +113,7 @@ export function practiceScore(p: ReportPayload): PracticeScore {
       score: engineRan(p, ["em_distribution", "modifiers", "ncci", "icd10"])
         ? findingsScore(coding)
         : null,
-      evidence: list(coding),
+      evidence: list(codingDisplay),
     },
     {
       key: "frontend",
@@ -126,7 +129,7 @@ export function practiceScore(p: ReportPayload): PracticeScore {
       key: "charge",
       label: "Charge capture and claim hygiene",
       score: engineRan(p, ["hygiene"]) ? findingsScore(hygiene) : null,
-      evidence: list(hygiene),
+      evidence: list(hygieneDisplay),
     },
     {
       key: "compliance",
@@ -322,7 +325,7 @@ export type TeamGap = {
 const SEV_RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1 };
 
 export function teamGaps(p: ReportPayload): TeamGap[] {
-  const fs = (p.findings ?? []).filter((f) => f.direction !== "info");
+  const fs = groupReportFindings((p.findings ?? []).filter((f) => f.direction !== "info"), p.no_payer_response);
   return (Object.keys(TEAM_LABEL) as Team[]).map((team) => {
     const mine = fs
       .filter((f) => teamOf(f) === team)
@@ -421,8 +424,10 @@ export function timedPlan(p: ReportPayload): Record<Exclude<Timing, "Ongoing">, 
   };
   const order: Exclude<Timing, "Ongoing">[] = ["Week 1", "30 days", "60-90 days"];
   const seen = new Set<string>();
-  const fs = [...(p.findings ?? [])]
-    .filter((f) => f.direction !== "info")
+  const fs = groupReportFindings(
+    (p.findings ?? []).filter((f) => f.direction !== "info"),
+    p.no_payer_response,
+  )
     .sort(
       (a, b) =>
         SEV_RANK[b.severity] - SEV_RANK[a.severity] ||
@@ -524,8 +529,10 @@ const ROLE_STANDING: Record<Role, Action[]> = {
   ],
 };
 export function roleActions(p: ReportPayload): Record<Role, Action[]> {
-  const fs = (p.findings ?? [])
-    .filter((f) => f.direction !== "info" && f.fix)
+  const fs = groupReportFindings(
+    (p.findings ?? []).filter((f) => f.direction !== "info" && f.fix),
+    p.no_payer_response,
+  )
     .sort(
       (a, b) =>
         SEV_RANK[b.severity] - SEV_RANK[a.severity] ||

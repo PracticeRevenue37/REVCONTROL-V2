@@ -5,10 +5,11 @@ import freeJson from "./fixtures/az-family-report-free.json";
 import type { ReportPayload } from "@/types";
 import { arSnapshot, reportSummary } from "@/lib/report-display";
 import { groupReportFindings } from "@/lib/report-finding-groups";
-import { benchmarks, practiceScore } from "@/lib/insights";
+import { benchmarks, practiceScore, roleActions, teamGaps } from "@/lib/insights";
 import { buildRcmReport } from "@/lib/report-to-rcm";
 import { dataReviewed } from "@/lib/report-data-reviewed";
 import { ReportView } from "@/components/report/ReportView";
+import { RcmReport } from "@/components/report-rcm/Report";
 import { renderReportPdf } from "@/backend/fns/report-pdf-renderer.server";
 import { PDFDocument } from "pdf-lib";
 
@@ -87,5 +88,73 @@ describe("Az latest saved report, unchanged engine figures", () => {
     const rendered=buildRcmReport(p,{denials:[],underpayments:[]});
     expect(rendered.pages.filter(p=>p.title.startsWith("A.")).flatMap(p=>p.blocks.filter(b=>b.kind==="row"))).toHaveLength(1);
     expect(p.appendix_snapshot.denials[0]?.billed).toBe(150);
+  });
+  it("uses the 34-claim / $7,290 no-payer-response snapshot, 10-encounter NCCI action #3, CO-11 summary, and CIGNA casing consistently without altering scores", () => {
+    const withSnapshot: ReportPayload = {
+      ...latest,
+      no_payer_response: {
+        as_of: "2026-11-30",
+        claims: 34,
+        billed: 7290,
+        rejected_open: 11,
+        by_payer: [
+          { payer: "MEDICARE PART B NORIDIAN JF", claims: 8, billed: 1730, follow_up_days: 30 },
+          { payer: "MERCY CARE AHCCCS", claims: 7, billed: 1540, follow_up_days: 45 },
+          { payer: "AETNA", claims: 5, billed: 1045, follow_up_days: 30 },
+          { payer: "BLUE CROSS BLUE SHIELD OF ARIZONA", claims: 5, billed: 1010, follow_up_days: 30 },
+          { payer: "UNITEDHEALTHCARE", claims: 4, billed: 725, follow_up_days: 30 },
+          { payer: "HUMANA MEDICARE ADVANTAGE", claims: 3, billed: 815, follow_up_days: 30 },
+          { payer: "Cigna", claims: 2, billed: 425, follow_up_days: 30 },
+        ],
+      },
+    };
+    const baseScore = practiceScore(latest);
+    const score = practiceScore(withSnapshot);
+    expect(score.total).toBe(baseScore.total);
+    expect(score.categories.map((c) => [c.key, c.score])).toEqual(baseScore.categories.map((c) => [c.key, c.score]));
+
+    const chargeCat = score.categories.find((c) => c.key === "charge");
+    expect(chargeCat?.evidence).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
+    expect(chargeCat?.evidence).not.toContain("MEDICARE PART B NORIDIAN JF: 11 claims");
+    expect(chargeCat?.evidence).not.toContain("AETNA: 6 claims");
+
+    const codingCat = score.categories.find((c) => c.key === "coding");
+    expect(codingCat?.evidence).toContain("12 lines");
+    expect(codingCat?.evidence).toContain("99213 with F41.1, 3 claims");
+
+    const clinicalGap = teamGaps(withSnapshot).find((g) => g.team === "clinical");
+    expect(clinicalGap?.evidence[0]).toContain("12 lines");
+    expect(clinicalGap?.evidence[0]).toContain("99213 with F41.1, 3 claims");
+
+    const actions = roleActions(withSnapshot);
+    expect(actions.billing[1]?.detail).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
+    expect(actions.billing.map((a) => a.detail).join(" ")).not.toContain("MEDICARE PART B NORIDIAN JF: 11 claims");
+    expect(actions.manager[2]?.detail).toBe("96127 + G0439: 10 encounters (never allowed together)");
+    const managerCo11 = actions.manager.find((a) => a.detail.includes("CO-11"));
+    expect(managerCo11?.detail).toContain("12 lines");
+    expect(managerCo11?.detail).toContain("99213 with F41.1, 3 claims");
+
+    const rcm = buildRcmReport(withSnapshot);
+    const serializedRcm = JSON.stringify(rcm);
+    expect(serializedRcm).not.toContain("MEDICARE PART B NORIDIAN JF: 11 claims");
+    expect(serializedRcm).not.toContain("AETNA: 6 claims ($1120.00)");
+    const hygieneRows = rcm.pages
+      .filter((pg) => pg.nav === "Audit criteria" || pg.nav === "Guidelines")
+      .flatMap((pg) => pg.blocks)
+      .filter((b) => b.kind === "row" && b.cells?.[0] === "Claim hygiene");
+    expect(hygieneRows).toHaveLength(2);
+    for (const row of hygieneRows) {
+      expect(row.cells?.[2]).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
+      expect(row.cells?.[2]).not.toContain("AETNA: 6 claims");
+    }
+    const complianceText = rcm.pages.filter((pg) => pg.nav === "Compliance").flatMap((pg) => pg.blocks).map((b) => b.value ?? "").join(" ");
+    expect(complianceText).toContain("96127 + G0439: 10 encounters (never allowed together)");
+
+    const rcmHtml = renderToStaticMarkup(<RcmReport report={rcm} />);
+    expect(rcmHtml).toContain("CIGNA");
+    expect(rcmHtml).not.toMatch(/\bCigna\b/);
+    const viewHtml = renderToStaticMarkup(<ReportView p={withSnapshot} readOnly liveData={false} />);
+    expect(viewHtml).toContain("CIGNA");
+    expect(viewHtml).not.toMatch(/\bCigna\b/);
   });
 });

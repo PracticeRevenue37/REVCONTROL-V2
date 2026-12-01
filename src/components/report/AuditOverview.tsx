@@ -17,6 +17,7 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { BUCKET_LABEL, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
+import { reportWording } from "@/lib/report-wording";
 import type { ReportPayload } from "@/types";
 
 const COLORS = [
@@ -290,14 +291,14 @@ export function AuditOverview({
               key={payer.payer}
               className="grid grid-cols-[minmax(80px,1fr)_minmax(80px,2fr)_50px] items-center gap-4 text-xs"
             >
-              <span className="truncate" title={payer.payer}>
-                {payer.payer}
+              <span className="truncate" title={reportWording(payer.payer)}>
+                {reportWording(payer.payer)}
               </span>
               <progress
                 className={`dash-progress dash-progress-${i % 5}`}
                 value={payer.denial_rate_lines_pct}
                 max={100}
-                aria-label={`${payer.payer} denial rate`}
+                aria-label={`${reportWording(payer.payer)} denial rate`}
               />
               <span className="text-right tabular">{payer.denial_rate_lines_pct.toFixed(1)}%</span>
             </li>
@@ -313,7 +314,7 @@ export function AuditOverview({
             .map((f) => (
               <li key={f.id} className="flex items-start justify-between gap-3 py-3 text-xs">
                 <span className="min-w-0">
-                  <strong className="block font-medium">{f.title}</strong>
+                  <strong className="block font-medium">{reportWording(f.title)}</strong>
                   <span className="mt-1 block capitalize text-ink-muted">
                     {f.severity} priority
                   </span>

@@ -2,6 +2,7 @@ import type { ReportPayload } from "@/types";
 import { usd } from "@/lib/format";
 import { recoveryOutlook, timedPlan } from "@/lib/insights";
 import { Section } from "./common";
+import { reportWording } from "@/lib/report-wording";
 
 const LIKELY_TONE: Record<string, string> = {
   High: "text-emerald-700",
@@ -80,7 +81,7 @@ export function Recovery({ p }: { p: ReportPayload }) {
                 <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-700">
                   {plan[k].map((a) => (
                     <li key={a.title}>
-                      {a.title}
+                      {reportWording(a.title)}
                       {a.usd > 0 && (
                         <span className="text-slate-500"> (Estimate {usd(a.usd)})</span>
                       )}

@@ -89,7 +89,7 @@ function TableBlock({
                   }
                 >
                   {j === 0 ? (
-                    <strong>{cell}</strong>
+                    <strong>{reportWording(cell)}</strong>
                   ) : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? (
                     <Chip value={cell} />
                   ) : (

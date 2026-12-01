@@ -3,6 +3,7 @@ import { SeverityBadge, Stat } from "@/components/ui";
 import { num, usd } from "@/lib/format";
 import { NotEnoughData, Section } from "./common";
 import { groupReportFindings } from "@/lib/report-finding-groups";
+import { reportWording } from "@/lib/report-wording";
 
 export function Bundling({ p }: { p: ReportPayload }) {
   const b = p.bundling;
@@ -33,7 +34,7 @@ export function Bundling({ p }: { p: ReportPayload }) {
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
           {groupReportFindings(b.findings).map((f, i) => (
             <li key={i} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-              <span>{f.title}</span>
+              <span>{reportWording(f.title)}</span>
               <span className="flex items-center gap-2">
                 <SeverityBadge severity={f.severity} />
                 {Number(f.dollar_impact) > 0 && (

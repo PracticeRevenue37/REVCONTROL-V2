@@ -69,6 +69,10 @@ describe("Az synthetic source golden (no database or provider calls)",()=>{
   it("matches 82 remittance files to $102,189.95 paid",()=>{
     expect(tables["files"]?.filter(f=>f["detected_type"]==="835")).toHaveLength(82);
     expect(tables["remits"]?.reduce((s,r)=>s+Math.round(Number(r["paid"])*100),0)).toBe(10218995);
+    const parsed835 = Object.entries(zip).filter(([n])=>n.endsWith(".835")).flatMap(([,b])=>parse835(strFromU8(b)));
+    expect(parsed835).toHaveLength(1896);
+    expect(parsed835.filter(r=>(r.cas_adjustments?.length??0)>0)).toHaveLength(1896);
+    expect(tables["remits"]).toHaveLength(1804);
   });
   it("keeps 139 denied claims: 110 full and 29 partial",()=>{
     const denied=new Set(tables["denials"]?.map(d=>String(d["claim_line_id"])));

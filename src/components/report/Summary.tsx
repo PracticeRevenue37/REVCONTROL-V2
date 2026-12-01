@@ -10,12 +10,13 @@ import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
 import { reportSummary } from "@/lib/report-display";
 import { reportWording } from "@/lib/report-wording";
+import { groupReportFindings } from "@/lib/report-finding-groups";
 import { dataReviewed } from "@/lib/report-data-reviewed";
 
 /** Executive summary = page 1 of the PDF (PRD 11.1). */
 export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
   const tier2 = p.meta.tier === 2;
-  const top5 = (p.findings ?? [])
+  const top5 = groupReportFindings(p.findings ?? [], p.no_payer_response)
     .slice(0, 5)
     .map((f) => (tier2 ? { ...f, title: documentationTitle(f.title) } : f));
   const buckets = Object.entries(p.headline.buckets ?? {}).filter(([, v]) => Number(v) > 0);
@@ -36,7 +37,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
           ].map(([label, value]) => <div key={label}><dt className="text-sm text-ink-muted">{label}</dt><dd className="font-semibold text-foreground">{value}</dd></div>)}
         </dl>}
       </Section>
-      {p.meta.data_warning && <p className="mb-4 text-sm text-amber-700">{p.meta.data_warning}</p>}
+      {p.meta.data_warning && <p className="mb-4 text-sm text-amber-700">{reportWording(p.meta.data_warning)}</p>}
       {top5.length > 0 && <FixFirst findings={top5.slice(0, 3)} />}
       {p.kpis?.length > 0 && (
         <div className="report-section mb-8">
@@ -97,7 +98,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
         <Section title="Recommended next steps">
           <ol className="list-decimal space-y-1 pl-6 text-slate-700">
             {p.narrative.next_steps.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i}>{reportWording(s)}</li>
             ))}
           </ol>
         </Section>

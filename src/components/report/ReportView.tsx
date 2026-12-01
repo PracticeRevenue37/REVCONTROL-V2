@@ -197,7 +197,7 @@ export function ReportView({
           />
         );
       case "findings":
-        return <FindingsList findings={p.findings} onAction={onAction} />;
+        return <FindingsList findings={p.findings} noPayerResponse={p.no_payer_response} onAction={onAction} />;
       case "checks":
         return <Checks p={p} />;
     }

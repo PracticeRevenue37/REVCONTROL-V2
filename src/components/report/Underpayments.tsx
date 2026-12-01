@@ -3,6 +3,7 @@ import { Alert, Button, Table } from "@/components/ui";
 import { num, usd, usdCents } from "@/lib/format";
 import { Section } from "./common";
 import { UNDERPAYMENT_NOTE } from "@/lib/underpayment-presentation";
+import { reportWording } from "@/lib/report-wording";
 
 export function Underpayments({
   p,
@@ -38,7 +39,7 @@ export function Underpayments({
           rowKey={(r) => r.payer}
           empty="No underpaid lines found."
           columns={[
-            { key: "payer", header: "Payer" },
+            { key: "payer", header: "Payer", render: (r) => reportWording(r.payer) },
             { key: "lines", header: "Lines", className: "text-right" },
             {
               key: "usd",
@@ -56,7 +57,7 @@ export function Underpayments({
             rows={u.by_cpt}
             rowKey={(r) => r.payer + r.cpt}
             columns={[
-              { key: "payer", header: "Payer" },
+              { key: "payer", header: "Payer", render: (r) => reportWording(r.payer) },
               { key: "cpt", header: "CPT" },
               { key: "lines", header: "Lines", className: "text-right" },
               {
@@ -71,7 +72,7 @@ export function Underpayments({
       )}
       {u.payers_without_contract?.length > 0 && (
         <Alert kind="info" title="Commercial payers not checked">
-          Upload fee schedules for {u.payers_without_contract.join(", ")} to check their payments
+          Upload fee schedules for {u.payers_without_contract.map(reportWording).join(", ")} to check their payments
           against your contracts.
         </Alert>
       )}

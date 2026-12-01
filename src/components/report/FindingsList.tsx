@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Finding } from "@/types";
+import type { Finding, ReportPayload } from "@/types";
 import { Select, SeverityBadge } from "@/components/ui";
 import { ENGINE_LABEL, usd } from "@/lib/format";
 import { Section } from "./common";
@@ -9,16 +9,18 @@ import { groupReportFindings } from "@/lib/report-finding-groups";
 
 export function FindingsList({
   findings,
+  noPayerResponse,
   title = "All findings",
   onAction,
 }: {
   findings: Finding[];
+  noPayerResponse?: ReportPayload["no_payer_response"];
   title?: string;
   onAction?: (f: Finding) => void;
 }) {
   const [engine, setEngine] = useState("");
   const engines = useMemo(() => [...new Set(findings.map((f) => f.engine))], [findings]);
-  const rows = groupReportFindings(findings).filter((f) => !engine || f.engine === engine);
+  const rows = groupReportFindings(findings, noPayerResponse).filter((f) => !engine || f.engine === engine);
   return (
     <Section title={title} subtitle="Ranked by priority (dollar impact and compliance severity)">
       <div className="no-print mb-3 max-w-xs">

@@ -4,6 +4,7 @@ import { date, usdCents } from "@/lib/format";
 import { KpiTiles } from "./KpiTiles";
 import { Bars, Lines, NotEnoughData, Section } from "./common";
 import { arSnapshot } from "@/lib/report-display";
+import { reportWording } from "@/lib/report-wording";
 
 export function RevenueCycle({ p }: { p: ReportPayload }) {
   const rc = p.revenue_cycle;
@@ -38,7 +39,7 @@ export function RevenueCycle({ p }: { p: ReportPayload }) {
             rows={byPayer}
             rowKey={(r) => String(r.payer)}
             columns={[
-              { key: "payer", header: "Payer", className: "min-w-48" },
+              { key: "payer", header: "Payer", className: "min-w-48", render: (r) => reportWording(String(r.payer)) },
               ...["0-30", "31-60", "61-90", "91-120", "120+"].map((b) => ({
                 key: b,
                 header: `${b} days`,
