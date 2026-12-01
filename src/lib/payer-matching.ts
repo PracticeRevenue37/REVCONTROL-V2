@@ -152,7 +152,7 @@ export function inferPayerTypeFromName(name: string): DbPayerType {
   if (/medicaid/.test(n) && /mco|managed|caresource|molina|amerigroup|fidelis|healthfirst/.test(n))
     return "medicaid_mco";
   if (/\b(medicaid|medi-cal|masshealth|ahcccs|tenncare)\b/.test(n)) return "medicaid";
-  if (/self.?pay|cash|patient pay|private pay/.test(n)) return "self_pay";
+  if (/self.?pay|cash|patient\s*(pay|balance|resp)|private pay/.test(n)) return "self_pay";
   if (/workers.?comp|\bwc\b/.test(n)) return "workers_comp";
   if (
     /aetna|cigna|united|uhc|blue|bcbs|anthem|humana|kaiser|oscar|ambetter|commercial|empire|horizon|excellus|oxford|emblem|ghi|molina|centene|wellcare|fidelis|healthfirst/.test(

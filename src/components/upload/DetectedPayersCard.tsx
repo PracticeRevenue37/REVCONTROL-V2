@@ -7,6 +7,11 @@ import { STANDARD_PAYER_NAMES, suggestPayer } from "@/lib/data-quality";
 import { PAYER_TYPE_LABEL, num, usd } from "@/lib/format";
 import { Badge, Button, Card, Loadable, Select, Table } from "@/components/ui";
 
+export const PAYER_TYPE_OPTIONS: [string, string][] = Object.entries(PAYER_TYPE_LABEL);
+
+export const canEditDetectedPayers = (role: string | null | undefined): boolean =>
+  role === "practice_owner" || role === "admin";
+
 export type DetectedPayerRow = {
   id: string;
   name: string;
@@ -103,7 +108,7 @@ export function DetectedPayersCard({
 }) {
   const { ctx } = useAuth();
   const orgId = ctx?.org_id;
-  const owner = ctx?.role === "practice_owner";
+  const canEdit = canEditDetectedPayers(ctx?.role);
   const state = useAsync(async () => {
     if (!orgId) return [] as DetectedPayerRow[];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,6 +124,7 @@ export function DetectedPayersCard({
 
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyTypeId, setBusyTypeId] = useState<string | null>(null);
 
   const confirm = async (row: DetectedPayerRow, standardName: string) => {
     if (!standardName) return;
@@ -130,6 +136,28 @@ export function DetectedPayersCard({
     setBusyId(null);
     if (error) return toast.error("Could not confirm this payer. Please try again.");
     toast.success(`${row.name} confirmed as ${standardName}.`);
+    state.reload(true);
+    onChange?.();
+  };
+
+  const updatePayerType = async (row: DetectedPayerRow, nextType: string) => {
+    if (!nextType || nextType === (row.payer_type ?? "other")) return;
+    setBusyTypeId(row.id);
+    const { error } = await supabase.rpc(
+      "set_payer_type" as never,
+      { p_payer: row.id, p_payer_type: nextType } as never,
+    );
+    setBusyTypeId(null);
+    if (error) {
+      const missing =
+        error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "");
+      return toast.error(
+        missing
+          ? "Payer type editing requires the latest database update."
+          : "Could not update payer type. Please try again.",
+      );
+    }
+    toast.success(`${row.name} set to ${PAYER_TYPE_LABEL[nextType] ?? nextType}.`);
     state.reload(true);
     onChange?.();
   };
@@ -182,6 +210,26 @@ export function DetectedPayersCard({
                     r.financial_class || PAYER_TYPE_LABEL[r.payer_type ?? "other"] || "Other",
                 },
                 {
+                  key: "payer_type",
+                  header: "Payer type",
+                  className: "whitespace-nowrap",
+                  render: (r) => {
+                    const curType = r.payer_type || "other";
+                    if (!canEdit) return PAYER_TYPE_LABEL[curType] || "Other / unknown";
+                    return (
+                      <div className="w-44">
+                        <Select
+                          aria-label={`Payer type for ${r.name}`}
+                          value={curType}
+                          disabled={busyTypeId === r.id}
+                          onChange={(e) => updatePayerType(r, e.target.value)}
+                          options={PAYER_TYPE_OPTIONS}
+                        />
+                      </div>
+                    );
+                  },
+                },
+                {
                   key: "claims_count",
                   header: "Claims",
                   className: "text-right whitespace-nowrap",
@@ -208,7 +256,7 @@ export function DetectedPayersCard({
                     return (
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="amber">Please confirm</Badge>
-                        {owner && (
+                        {canEdit && (
                           <>
                             <div className="w-52">
                               <Select

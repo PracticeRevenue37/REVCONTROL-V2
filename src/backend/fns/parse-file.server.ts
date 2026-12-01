@@ -1641,18 +1641,7 @@ export function parseCasCodes(
 export const normIcd = (v: string | undefined) => splitCodes(v).map((c) => c.replace(/\./g, ""));
 
 export function guessPayerType(name: string): string {
-  const n = name.toLowerCase();
-  if (/medicare/.test(n) && /advantage|\bma\b|humana|united|aetna/.test(n))
-    return "medicare_advantage";
-  if (/medicare/.test(n)) return "medicare";
-  if (/medicaid/.test(n) && /mco|managed|caresource|molina|amerigroup/.test(n))
-    return "medicaid_mco";
-  if (/medicaid/.test(n)) return "medicaid";
-  if (/self.?pay|cash/.test(n)) return "self_pay";
-  if (/work.*comp/.test(n)) return "workers_comp";
-  if (/blue|bcbs|aetna|cigna|united|uhc|humana|anthem|commercial|kaiser|oscar|ambetter/.test(n))
-    return "commercial";
-  return "other";
+  return inferPayerTypeFromName(name);
 }
 
 /** Patient-responsibility and contractual CARCs never count as a denial (PRD 8.1). */

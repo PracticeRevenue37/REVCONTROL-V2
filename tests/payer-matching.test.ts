@@ -124,6 +124,26 @@ describe("Payer auto-detection & matching", () => {
     const claims = parse837P(edi);
     expect(claims[0]?.financial_class).toBe("Medicaid");
     expect(normalizeFinancialClass(claims[0]?.financial_class).payerType).toBe("medicaid");
+
+    const cases: [string, string][] = [
+      ["MA", "medicare"],
+      ["MB", "medicare"],
+      ["MC", "medicaid"],
+      ["16", "medicare_advantage"],
+      ["BL", "commercial"],
+      ["CI", "commercial"],
+      ["HM", "commercial"],
+      ["12", "commercial"],
+      ["13", "commercial"],
+      ["14", "commercial"],
+      ["15", "commercial"],
+      ["09", "self_pay"],
+    ];
+    for (const [code, expected] of cases) {
+      expect(normalizeFinancialClass(code).payerType).toBe(expected);
+    }
+    expect(matchStandardPayer({ name: "Patient balance" }).payerType).toBe("self_pay");
+    expect(matchStandardPayer({ name: "Patient (self-pay balance)" }).payerType).toBe("self_pay");
   });
 
   it("extracts payer ID and financial class from charge and payment spreadsheets", () => {
