@@ -13,4 +13,14 @@
 - [x] Apply approved 0184 with Medicare Advantage name precedence and Humana excluded from commercial names; preserve set_payer_type
 - [x] Mirror 0184, add payer inference SQL regressions and owner/admin isolation probes; postcheck: uploads OFF, known types 100%, paid $102,189.95, Summit types unchanged, audit chain valid
 - [x] Full offline suite: 216 files passed, 1,569 tests passed/14 skipped/0 failed; SQL fixture 21 checks passed; preview build OK; ready for Fiza to Publish with genuine browser/matrix acceptance unverified
-- [ ] Publish preview changes — held per standing rule (Fiza publishes herself)
+- [x] Publish verified 0184 preview changes — scheduled by explicit approval; domain returned HTTP 200 (deployed commit parity not independently verified)
+
+## Item 3: Test-only rejection and patient A/R reporting
+- [x] Preview: 999/277CA and Rejection report ingestion, supplied spreadsheet headers, ignored Patient Name, rejection/patient-aging templates and proposed optional checklist entries
+- [x] Preview and proposed SQL: rejection rate, top reasons, average resolution days and open/fixed-late rejections after 48 hours; 999 transaction counts separate, unavailable rate without denominator evidence
+- [x] Preview and proposed SQL: patient aging, percentages over 90/120 days and identity-withheld top balances
+- [x] Audit criteria in web/print; existing checks/math/Summit golden unchanged, no saved reports rewritten, supplemental figures appended after AI narration
+- [ ] Apply combined 0185 proposal and activate Test-only master switch — waiting for fresh backup + SQL go; real organizations always blocked
+- [x] Combined apply/undo SQL prepared in .lovable/reviews/item3-sql.md; no live SQL applied
+- [x] Full Vitest: 217 files/1,586 passed/14 skipped/0 failed; disposable SQL 15 checks; synthetic browser 7 cases at 390/1024/1440 light/dark; build OK
+- [ ] Publish Item 3 — waiting on 0185 approval/application and real signed-in acceptance; not included in earlier 0184 publication

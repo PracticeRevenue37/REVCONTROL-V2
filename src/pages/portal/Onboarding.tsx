@@ -36,6 +36,14 @@ export default function Onboarding() {
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const templatesTriggerRef = useRef<HTMLDivElement | null>(null);
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
+  const { ctx } = useAuth();
+  const supplemental = useAsync(async () => {
+    if (!ctx?.org_id || !ctx.is_test) return false;
+    const { data, error } = await supabase.rpc("supplemental_audit_enabled" as never, { p_org: ctx.org_id } as never);
+    if (error?.code === "PGRST202") return false;
+    if (error) throw error;
+    return data === true;
+  }, [ctx?.org_id,ctx?.is_test]);
   // Soft launch: while real uploads are closed, onboarding ends at the BAA.
   const uploads = useAsync(() => rpc<boolean>("uploads_open"), []);
   const closed = uploads.data === false;
@@ -96,6 +104,7 @@ export default function Onboarding() {
               open={templatesOpen}
               onOpenChange={setTemplatesOpen}
               triggerRef={templatesTriggerRef}
+              supplementalEnabled={supplemental.data === true}
             />
           )}
         </div>

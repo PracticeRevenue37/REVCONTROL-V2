@@ -14,6 +14,7 @@ import {
   normalizePayerId,
 } from "@/lib/payer-matching";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
+import { isSupplementalUpload, parseAcknowledgements, rejectionReason, type AcknowledgementRecord } from "@/lib/supplemental-audit";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -297,11 +298,11 @@ export function tokenizeX12(text: string): { segments: X12Segment[]; component: 
   return { segments, component };
 }
 
-export function x12Type(text: string): "835" | "837P" | null {
+export function x12Type(text: string): "835" | "837P" | "999" | "277CA" | null {
   if (!text.trimStart().startsWith("ISA")) return null;
-  const st = text.match(/ST.(835|837)/);
+  const st = text.match(/ST.(835|837|999|277)/);
   if (!st) return null;
-  return st[1] === "835" ? "835" : "837P";
+  return st[1] === "835" ? "835" : st[1] === "999" ? "999" : st[1] === "277" && /005010X214/.test(text) ? "277CA" : st[1] === "837" ? "837P" : null;
 }
 
 const x12Date = (v?: string) =>
@@ -1148,6 +1149,21 @@ const HEADER_ALIASES: Record<string, string[]> = {
   icd10: ["diagnosis code 1", "icd10 1"],
   check_number: ["check/eft #", "payment check no", "check no"],
 };
+TEMPLATES.rejection_report = {
+  label: "Rejection report", required: ["claim_number", "rejection_code", "rejection_status"],
+  fields: {
+    claim_number: ["claim id", "claim number", "claim #"], patient_account: ["patient acct #", "patient account", "patient acct no"],
+    payer: ["payer", "payer name"], payer_id: ["payer id"], dos: ["dos", "date of service"],
+    submitted_at: ["submission date", "submitted date"], rejected_at: ["rejection date", "rejected date"],
+    rejection_source: ["source"], rejection_code: ["rejection code"], rejection_reason: ["rejection reason"],
+    billed: ["billed", "billed amount"], rejection_status: ["status"], resubmitted_at: ["resubmission date", "fixed date"],
+    resolution_days: ["days to resolve / days open", "days to resolve", "days open"],
+  },
+};
+TEMPLATES.patient_ar = {
+  label: "Patient A/R aging", required: ["as_of", "patient_account", "b0_30", "b31_60", "b61_90", "b91_120", "b120"],
+  fields: { ...TEMPLATES.ar_aging.fields, patient_account: ["patient account", "patient acct #", "patient acct no", "account number"] },
+};
 for (const template of Object.values(TEMPLATES)) {
   for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
     if (template.fields[field]) template.fields[field].push(...aliases);
@@ -1411,6 +1427,10 @@ const EXPLICIT_DENIAL_HEADERS = new Set([
 ]);
 
 export function detectSpreadsheetType(rows: string[][]): string | null {
+  const rejection = mapColumns(rows, "rejection_report");
+  if (!rejection.missing.length) return "rejection_report";
+  const patientAr = mapColumns(rows, "patient_ar");
+  if (!patientAr.missing.length && patientAr.map.payer === undefined) return "patient_ar";
   const candidates: {
     type: string;
     required: number;
@@ -3499,6 +3519,58 @@ async function writeArAging(
   return list.length;
 }
 
+export function rejectionRowsToRecords(rows: string[][], map: Mapping, first: number, errors: RowError[]): AcknowledgementRecord[] {
+  const get = (r: string[], f: string) => map[f] === undefined ? "" : (r[map[f]] ?? "").trim();
+  const out: AcknowledgementRecord[] = [];
+  for (const [i,r] of rows.entries()) {
+    const key = get(r,"claim_number");
+    if (!key || isTotalLabel(key) || isExampleRow(r)) continue;
+    const rawStatus = get(r,"rejection_status").toLowerCase();
+    const status = /^(fixed|resolved|resubmitted|corrected|closed)$/.test(rawStatus) ? "fixed" : /^(accepted|approved)$/.test(rawStatus) ? "accepted" : /^(open|rejected|pending|unresolved)$/.test(rawStatus) ? "open" : null;
+    const code = get(r,"rejection_code").toUpperCase();
+    const rawDays = get(r,"resolution_days");
+    const days = rawDays ? Number(rawDays) : null;
+    if (!status || !/^[A-Z0-9][A-Z0-9:._/-]{0,39}$/.test(code) || (days !== null && (!Number.isFinite(days) || days < 0))) { errors.push({row:first+i+1,reason:"Invalid rejection status, code or days"}); continue; }
+    out.push({ row:first+i+1, claim_key:key, scope:"claim", status, code, reason:rejectionReason(code,get(r,"rejection_reason")), rejected_at:parseDate(get(r,"rejected_at")), submitted_at:parseDate(get(r,"submitted_at")), resubmitted_at:parseDate(get(r,"resubmitted_at")), resolution_days:days, payer:get(r,"payer") || null, payer_id:get(r,"payer_id") || null, patient_account:get(r,"patient_account") || null, billed:parseMoney(get(r,"billed")) });
+  }
+  return out;
+}
+
+async function requireSupplementalUpload(db: SupabaseClient, orgId: string) {
+  const enabled = await db.rpc("supplemental_audit_enabled", { p_org: orgId });
+  if (enabled.error || enabled.data !== true) throw new Error("Rejection and patient A/R uploads are not enabled for this practice yet.");
+}
+
+export async function writeRejections(db: SupabaseClient, orgId: string, fileId: string, records: AcknowledgementRecord[]) {
+  await requireSupplementalUpload(db,orgId);
+  const claims = new Map<string,string>();
+  await inChunks([...new Set(records.filter(r=>r.scope==="claim").map(r=>r.claim_key))], async keys => {
+    const data = must(await db.from("claims").select("id,claim_number").eq("org_id",orgId).in("claim_number",keys), "match rejection claims") as {id:string;claim_number:string}[];
+    for (const c of data) claims.set(c.claim_number,c.id);
+  });
+  const out = [];
+  for (const r of records) out.push({org_id:orgId,source_file_id:fileId,source_row:r.row,claim_id:claims.get(r.claim_key) ?? null,claim_key_hash:await hashPatient(orgId,`rejection:${r.claim_key}`),scope:r.scope,status:r.status,rejection_code:r.code,reason_category:r.reason,rejected_at:r.rejected_at,submitted_at:r.submitted_at,resubmitted_at:r.resubmitted_at,reported_days:r.resolution_days});
+  await inChunks(out,async rows=>{must(await db.from("rejection_events").upsert(rows,{onConflict:"org_id,source_file_id,source_row"}),"save rejection events");});
+  return out.length;
+}
+
+export async function writePatientAr(db: SupabaseClient, orgId: string, fileId: string, rows: string[][], map: Mapping, errors: RowError[], first: number) {
+  await requireSupplementalUpload(db,orgId);
+  const get=(r:string[],f:string)=>map[f]===undefined?"":(r[map[f]]??"").trim();
+  const out = new Map<string,Record<string,unknown>>();
+  const fields = [["b0_30","0-30"],["b31_60","31-60"],["b61_90","61-90"],["b91_120","91-120"],["b120","120+"]];
+  for (const [i,r] of rows.entries()) {
+    const account=get(r,"patient_account"),asOf=parseDate(get(r,"as_of"));
+    if (!account || isTotalLabel(account) || isExampleRow(r)) continue;
+    const balances=fields.map(([f])=>parseMoney(get(r,f??"")));
+    if (!asOf || balances.some(b=>b===null || !Number.isFinite(b) || b<0)) {errors.push({row:first+i+1,reason:"Invalid patient aging date or balance"});continue;}
+    const hash=await hashPatient(orgId,account);
+    fields.forEach(([,bucket],j)=>{const key=`${asOf}|${hash}|${bucket}`;out.set(key,{org_id:orgId,source_file_id:fileId,as_of:asOf,patient_hash:hash,bucket,balance:round2(Number(out.get(key)?.balance??0)+Number(balances[j]))});});
+  }
+  await inChunks([...out.values()],async data=>{must(await db.from("patient_ar_snapshots").upsert(data,{onConflict:"org_id,source_file_id,as_of,patient_hash,bucket"}),"save patient aging");});
+  return out.size;
+}
+
 async function writeFeeSchedule(
   db: SupabaseClient,
   orgId: string,
@@ -3937,7 +4009,10 @@ export async function processFile(
         .map((s) => (s[0] === "NM1" ? s[9] : s[4])),
       segments.filter((s) => s[0] === "NM1" && s[1] === "82" && s[8] === "XX").map((s) => s[9]),
     );
-    if (x12 === "835")
+    if (x12 === "999" || x12 === "277CA") {
+      const tokenized = tokenizeX12(text);
+      count = await writeRejections(db,file.org_id,fileId,parseAcknowledgements(tokenized.segments,tokenized.component,x12));
+    } else if (x12 === "835")
       count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
     else {
       const r = await writeClaims(
@@ -3953,7 +4028,7 @@ export async function processFile(
       unmatched = r.unmatched;
     }
   } else {
-    if (type === "835" || type === "837P") {
+    if (type === "835" || type === "837P" || type === "999" || type === "277CA") {
       await setStatus("failed", {
         error: { message: `This file does not look like an X12 ${type} file (no ISA header).` },
       });
@@ -4004,6 +4079,10 @@ export async function processFile(
       return { status: "failed" };
     }
     const detectedHeader = type ? mapColumns(rows, type) : null;
+    if (isSupplementalUpload(type) && detectedHeader && detectedHeader.headerIndex >= 0) {
+      const ignored = new Set(detectedHeader.headers.flatMap((h,i)=>isIgnoredPatientHeader(h)?[i]:[]));
+      rows = rows.map((r,index)=>index <= detectedHeader.headerIndex ? r : r.map((cell,i)=>ignored.has(i)?"":cell));
+    }
     const sigRow = (() => {
       if (detectedHeader && detectedHeader.headerIndex >= 0) return detectedHeader.headers;
       const top = rows.slice(0, 30);
@@ -4156,6 +4235,12 @@ export async function processFile(
         break;
       case "ar_aging":
         count = await writeArAging(db, file.org_id, fileId, data, map, errors, first);
+        break;
+      case "rejection_report":
+        count = await writeRejections(db,file.org_id,fileId,rejectionRowsToRecords(data,map,first,errors));
+        break;
+      case "patient_ar":
+        count = await writePatientAr(db,file.org_id,fileId,data,map,errors,first);
         break;
       case "fee_schedule":
         count = await writeFeeSchedule(db, file.org_id, fileId, data, map, errors, first);

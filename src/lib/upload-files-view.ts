@@ -8,6 +8,8 @@ export const FILE_GROUP_ORDER = [
   "837P",
   "835",
   "A/R aging",
+  "Patient A/R",
+  "Rejections",
   "Denials",
   "Fee schedule",
   "Other",
@@ -83,6 +85,8 @@ const SPREADSHEET_TYPES = new Set([
   "payment_detail",
   "charge_payment",
   "ar_aging",
+  "patient_ar",
+  "rejection_report",
   "denial_report",
   "fee_schedule",
   "staff_roster",
@@ -135,6 +139,12 @@ export function fileTypeGroup(detectedType: string | null | undefined): FileGrou
       return "835";
     case "ar_aging":
       return "A/R aging";
+    case "patient_ar":
+      return "Patient A/R";
+    case "999":
+    case "277CA":
+    case "rejection_report":
+      return "Rejections";
     case "denial_report":
       return "Denials";
     case "fee_schedule":

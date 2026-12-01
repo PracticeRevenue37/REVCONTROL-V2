@@ -25,6 +25,16 @@ const n4 = (p: string, f: string) => [1, 2, 3, 4].map((i) => c(`${p}_${i}`, `${f
 
 export const UPLOAD_TEMPLATES: UploadTemplate[] = [
   {
+    key: "rejections", type: "rejection_report", label: "Rejection report", filename: "rejection-report-template", privacyNote: PATIENT_NOTE,
+    columns: [c("Claim ID", "claim_number", true), c("Patient Acct #", "patient_account"), c("Payer", "payer"), c("Payer ID", "payer_id"), c("DOS", "dos"), c("Submission Date", "submitted_at"), c("Rejection Date", "rejected_at"), c("Source", "rejection_source"), c("Rejection Code", "rejection_code", true), c("Rejection Reason", "rejection_reason"), c("Billed", "billed"), c("Status", "rejection_status", true), c("Resubmission Date", "resubmitted_at"), c("Days to Resolve / Days Open", "resolution_days")],
+    examples: [["EX-R001", "EXACCT001", "Example Payer", "EX001", "2026-01-05", "2026-01-06", "2026-01-07", "Clearinghouse", "A7:21", "Missing claim information", "125.00", "Fixed", "2026-01-10", "3"], ["EX-R002", "EXACCT002", "Example Payer", "EX001", "2026-01-06", "2026-01-07", "2026-01-08", "Payer", "A3:21", "Invalid claim information", "80.00", "Open", "", ""]],
+  },
+  {
+    key: "patient_ar", type: "patient_ar", label: "Patient A/R aging", filename: "patient-ar-aging-template", privacyNote: PATIENT_NOTE,
+    columns: [c("as_of_date", "as_of", true), c("patient_account", "patient_account", true), c("0_30_days", "b0_30", true), c("31_60_days", "b31_60", true), c("61_90_days", "b61_90", true), c("91_120_days", "b91_120", true), c("over_120_days", "b120", true)],
+    examples: [["2026-03-31", "EXACCT001", "100.00", "50.00", "25.00", "10.00", "5.00"], ["2026-03-31", "EXACCT002", "80.00", "30.00", "0.00", "0.00", "0.00"]],
+  },
+  {
     key: "charges",
     type: "charge_detail",
     label: "Charge detail",

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UPLOAD_TEMPLATES } from "@/lib/upload-templates";
 import { allTemplatesZip, saveFile, templateCsv, templateXlsx } from "@/lib/upload-template-files";
+import { isSupplementalUpload } from "@/lib/supplemental-audit";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -16,10 +17,12 @@ export function TemplatesDropdown({
   open,
   onOpenChange,
   triggerRef,
+  supplementalEnabled = false,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   triggerRef?: RefObject<HTMLDivElement | null>;
+  supplementalEnabled?: boolean;
 }) {
   const close = () => onOpenChange?.(false);
   return (
@@ -37,7 +40,7 @@ export function TemplatesDropdown({
           Spreadsheet templates (remove example rows before uploading)
         </div>
         <ul className="space-y-1">
-          {UPLOAD_TEMPLATES.map((t) => (
+          {UPLOAD_TEMPLATES.filter(t => supplementalEnabled || !isSupplementalUpload(t.type)).map((t) => (
             <li
               key={t.key}
               className="flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-muted/50"
@@ -76,7 +79,7 @@ export function TemplatesDropdown({
           className="flex w-full items-center justify-center gap-2 rounded-sm px-2 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
           onClick={() => {
             saveFile(
-              allTemplatesZip() as BlobPart,
+              allTemplatesZip(supplementalEnabled) as BlobPart,
               "revcontrol-upload-templates.zip",
               "application/zip",
             );

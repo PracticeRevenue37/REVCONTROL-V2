@@ -3,7 +3,7 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export const PHI_URL_SECONDS = 300;
 /** File/BAA links are issued only after a live access check and opened at once. */
 export const OPEN_LINK_SECONDS = 60;
-export type UploadKind = "837P" | "835" | "CSV" | "PDF" | "PNG" | "JPEG";
+export type UploadKind = "837P" | "835" | "999" | "277CA" | "CSV" | "PDF" | "PNG" | "JPEG";
 
 /** Plain-language reasons for each fixed chart-note rejection code (no file content is ever echoed). */
 export const NOTE_REJECT_REASONS: Record<string, string> = {
@@ -173,6 +173,8 @@ export function inspectUpload(bytes: Uint8Array, chartNote = false): UploadKind 
     if (!transactions.length || !segments.some((s) => s.startsWith(`IEA${separator}`)))
       throw new Error("EDI_HEADER_REJECTED");
     if (transactions.every((t) => t === "835")) return "835";
+    if (transactions.every((t) => t === "999")) return "999";
+    if (transactions.every((t) => t === "277") && /005010X214/.test(text)) return "277CA";
     if (transactions.every((t) => t === "837") && /005010X222/.test(text.slice(0, 2048)))
       return "837P";
     throw new Error("EDI_TYPE_REJECTED");

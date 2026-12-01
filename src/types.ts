@@ -72,6 +72,7 @@ export type Narrative = {
 };
 
 export type ReportPayload = {
+  supplemental_audit?: import("@/lib/supplemental-audit").SupplementalAudit;
   /** Optional data-quality snapshot (live reports read it from the run; the sample carries it here). */
   data_quality?: import("@/lib/data-quality").DataQuality | null;
   meta: {

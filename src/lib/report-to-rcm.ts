@@ -449,6 +449,33 @@ export function buildRcmReport(
   }
 
   // 8. Compliance
+  if (!tier2 && p.supplemental_audit) {
+    const s = p.supplemental_audit, r = s.rejections, a = s.patient_ar;
+    add("Rejections", "SUBMISSION QUALITY", "Rejections before adjudication", r.status === "no_data" ? [na()] : [
+      {kind:"stat",value:pct(r.rejection_rate_pct),detail:`${r.rejected_claims} rejected / ${r.submitted_claims} submitted claims`},
+      {kind:"stat",value:r.average_days_to_fix === null ? "Not recorded" : num(r.average_days_to_fix),detail:"Average days to fix"},
+      {kind:"text",value:`${r.open} still open; ${r.open_over_48h} open over 48 hours; ${r.fixed_over_48h} fixed after 48 hours. ${r.timing_unknown} timing records unavailable. Date-only exports use calendar-day precision.`},
+      {kind:"text",value:`${r.denominator} ${r.rejected_transactions} rejected 999 transactions are separate from the claim rate.`},
+      ...table(["Rejection code","Reason category","Claims"],r.top_reasons.map(t=>[t.code,t.reason,num(t.claims)])),
+    ]);
+    add("Patient A/R", "PATIENT BALANCES", "Patient accounts receivable", a.status === "no_data" ? [na()] : [
+      {kind:"stat",value:usdCents(a.total),detail:`Patient A/R as of ${a.as_of}`},
+      {kind:"stat",value:pct(a.over_90_pct),detail:"Over 90 days"},
+      {kind:"stat",value:pct(a.over_120_pct),detail:"Over 120 days"},
+      ...table(["Aging bucket","Patient balance"],a.buckets.map(b=>[b.bucket,usdCents(b.balance)])),
+      {kind:"heading",value:"Top patient balances (identities withheld)"},
+      ...table(["Rank","Balance","Over 90 days","Over 120 days"],a.top_balances.map(b=>[num(b.rank),usdCents(b.balance),usdCents(b.over_90),usdCents(b.over_120)])),
+    ]);
+  }
+  add("Audit criteria", "AUDIT CRITERIA", "What was checked", [
+    ...table(["Criterion","Source","Recorded assessment","Status"], [
+      ...guidelineRows(p),
+      ...["ar","denials","workflow","chart_review"].filter(e=>e!=="chart_review" || tier2).map(e=>[ENGINE_LABEL[e]??e,"Uploaded data and configured rules",p.checks?.find(c=>c.engine===e)?.message??"",ran(p,e)?"Complete":"Not enough data"]),
+      ...[["Patient A/R",p.supplemental_audit?.patient_ar.status],["Rejections (999 / 277CA / reports)",p.supplemental_audit?.rejections.status],["Adjustments in payment data",p.supplemental_audit?.adjustments.status]].map(([label,status])=>[label??"","Uploaded data","",status==="ok"?"Complete":"Not enough data"]),
+    ]),
+  ]);
+
+  // 8. Compliance
   const ex = p.compliance?.exclusion,
     en = p.compliance?.enrollment;
   const comp: RcmBlock[] = [];

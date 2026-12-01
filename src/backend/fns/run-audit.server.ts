@@ -574,6 +574,10 @@ async function buildAndSave(
   if (built.error) throw new Error(codeForSqlState(built.error.code));
   const payload = built.data as Payload;
   payload.narrative = narrative ?? (await narrate(db, payload, runId));
+  // Append rules-only aggregates after narration so rejection/account data never reaches AI.
+  const supplemental = await db.rpc("build_supplemental_audit", { p_run: runId });
+  if (supplemental.error && supplemental.error.code !== "PGRST202") throw new Error(codeForSqlState(supplemental.error.code));
+  if (supplemental.data) payload.supplemental_audit = supplemental.data;
   // Quick Wins: deterministic top-5 from the same findings; flag-gated, never changes totals.
   const qwFlag = await db.rpc("feature_enabled", { p_flag: "quick_wins", p_org: run.org_id });
   const wins =

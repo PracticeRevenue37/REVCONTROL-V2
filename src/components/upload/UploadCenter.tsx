@@ -55,6 +55,7 @@ import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
 import { activeUpload, uploadNameKey } from "@/lib/upload-checks";
 import { FEE_SCHEDULE_UPLOAD_NOTE, UPLOAD_TEMPLATES } from "@/lib/upload-templates";
+import { isSupplementalUpload } from "@/lib/supplemental-audit";
 
 type ChecklistItem = {
   key: string;
@@ -90,6 +91,13 @@ export function UploadCenter({
   const baa = useAsync(() => rpc<boolean>("has_signed_baa"), []);
   const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
+  const supplemental = useAsync(async () => {
+    if (!ctx?.org_id || !ctx.is_test) return false;
+    const { data, error } = await supabase.rpc("supplemental_audit_enabled" as never, { p_org: ctx.org_id } as never);
+    if (error?.code === "PGRST202") return false;
+    if (error) throw error;
+    return data === true;
+  }, [ctx?.org_id, ctx?.is_test]);
   const files = useAsync(async () => {
     if (!ctx?.org_id) return [];
     const { data, error } = await supabase
@@ -366,6 +374,7 @@ export function UploadCenter({
               open={templatesOpen}
               onOpenChange={setTemplatesOpen}
               triggerRef={templatesTriggerRef}
+              supplementalEnabled={supplemental.data === true}
             />
           ) : undefined
         }
@@ -463,7 +472,7 @@ export function UploadCenter({
             aria-label="Report type"
             value={type}
             onChange={(e) => setType(e.target.value)}
-            options={UPLOAD_TYPES.map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])}
+            options={UPLOAD_TYPES.filter(t => supplemental.data === true || !isSupplementalUpload(t)).map((t) => [t, REPORT_TYPE_LABEL[t]] as [string, string])}
           />
         </div>
         <div data-tour="dropzone">

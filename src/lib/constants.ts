@@ -165,12 +165,16 @@ export const UPLOAD_TYPES = [
   "charge_detail",
   "837P",
   "ar_aging",
+  "patient_ar",
+  "rejection_report",
+  "999",
+  "277CA",
   "denial_report",
   "fee_schedule",
   "staff_roster",
   "cpt_frequency",
 ];
-export const ACCEPTED_EXT = /\.(csv|txt|tsv|xlsx|xls|zip|835|837|edi|x12|dat)$/i;
+export const ACCEPTED_EXT = /\.(csv|txt|tsv|xlsx|xls|zip|835|837|999|277|277ca|edi|x12|dat)$/i;
 export { MAX_UPLOAD_BYTES } from "./file-security";
 
 export const CONTACT_CONSENT_TEXT =

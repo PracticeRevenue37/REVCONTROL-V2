@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { zipSync, strToU8 } from "fflate";
 import { UPLOAD_TEMPLATES, instructionRows, templateRows, type UploadTemplate } from "./upload-templates";
+import { isSupplementalUpload } from "./supplemental-audit";
 
 const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 export const templateCsv = (t: UploadTemplate) =>
@@ -13,9 +14,10 @@ export function templateXlsx(t: UploadTemplate): ArrayBuffer {
   return XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
 }
 
-export function allTemplatesZip(): Uint8Array {
+export function allTemplatesZip(supplementalEnabled = false): Uint8Array {
   const files: Record<string, Uint8Array> = {};
   for (const t of UPLOAD_TEMPLATES) {
+    if (!supplementalEnabled && isSupplementalUpload(t.type)) continue;
     files[`${t.filename}.csv`] = strToU8(templateCsv(t));
     files[`${t.filename}.xlsx`] = new Uint8Array(templateXlsx(t));
   }

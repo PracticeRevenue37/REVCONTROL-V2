@@ -22,6 +22,7 @@ import { Approach } from "./Approach";
 import { ENGINE_LABEL } from "@/lib/format";
 import { DataQualityBox } from "@/components/quality/DataQuality";
 import type { DataQuality } from "@/lib/data-quality";
+import { SupplementalAudit } from "./SupplementalAudit";
 
 type Key =
   | "summary"
@@ -76,7 +77,7 @@ export function ReportView({
         ["compliance", "Compliance screening"],
         ["findings", "All findings"],
         ["approach", "Our approach"],
-        ["checks", "Checks run"],
+        ["checks", "Audit criteria"],
       ]
     : tier2
       ? [
@@ -89,6 +90,7 @@ export function ReportView({
           ["plan", "Action tracker"],
           ["findings", "Findings"],
           ["approach", "Our approach"],
+          ["checks", "Audit criteria"],
         ]
       : [
           ["summary", "Summary"],
@@ -107,7 +109,7 @@ export function ReportView({
           ["findings", "All findings"],
           ["plan", "Action tracker"],
           ["approach", "Our approach"],
-          ["checks", "Checks run"],
+          ["checks", "Audit criteria"],
         ];
   const onAction =
     !readOnly && runId && liveData
@@ -145,7 +147,7 @@ export function ReportView({
       case "approach":
         return <Approach cta={cta} />;
       case "revenue":
-        return <RevenueCycle p={p} />;
+        return <><RevenueCycle p={p} />{p.supplemental_audit && <SupplementalAudit value={p.supplemental_audit} />}</>;
       case "denials":
         return (
           <Denials
@@ -204,7 +206,7 @@ export function ReportView({
       {/* PDF: every section in order */}
       <div className="print-only">
         {tabs
-          .filter(([k]) => k !== "checks" && k !== "plan")
+          .filter(([k]) => k !== "plan")
           .map(([k, label], i) => (
             <div key={k} className={i > 0 ? "print-break" : ""}>
               {i > 0 && <div className="eyebrow mb-3 border-b border-brand-800 pb-2">{label}</div>}
@@ -230,6 +232,8 @@ function Checks({ p }: { p: ReportPayload }) {
           </span>
         </div>
       ))}
+      <div className="px-4 py-3 text-sm text-muted-foreground">Payments vs fee schedule; charges vs NCCI, MUE, LCD and modifier guidelines; insurance A/R and denials follow the recorded check statuses above.</div>
+      {[["Patient A/R",p.supplemental_audit?.patient_ar.status],["Rejections",p.supplemental_audit?.rejections.status],["Adjustments in payment data",p.supplemental_audit?.adjustments.status]].map(([label,status]) => <div key={label} className="flex justify-between gap-3 px-4 py-2 text-sm"><span>{label}</span><span>{status === "ok" ? "Complete" : "Not enough data to assess"}</span></div>)}
     </div>
   );
 }

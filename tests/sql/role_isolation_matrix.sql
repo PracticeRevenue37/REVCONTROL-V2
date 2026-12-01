@@ -295,7 +295,7 @@ insert into iso_hidden select p, t, 'server-only table (no read rule)' from
  unnest(array['owner_A','member_A','coder_assigned','admin']) p,
  unnest(array['report_view_receipts','baa_acceptance_details','ai_summary_calls','assistant_usage','connection_files','enterprise_webhook_deliveries','enterprise_webhook_events','enterprise_pdf_links',
    'enterprise_webhooks','organization_api_keys','mfa_pending_setups','mfa_recovery_codes','mfa_reset_approvals','ops_alert_state',
-   'ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
+   'rejection_events','patient_ar_snapshots','ref_leie_staging','ref_sam_staging','report_publish_locks','security_login_state','security_rate_buckets','security_revoked_sessions',
    'security_session_proofs','security_session_activity','monitoring_dispatch_months','signup_attempts','staff_mfa_state','overturn_rates','call_request_email_leases',
    'ref_leie','ref_mpfs','ref_ncci_mue','ref_ncci_ptp','ref_carc_rarc','ref_em_benchmarks','ref_hcpcs','ref_icd10','ref_lcd_codes','ref_clfs','ref_vaccines']) t;
 insert into iso_hidden select p, t, 'admin-only' from unnest(array['owner_A','member_A','coder_assigned']) p,
@@ -449,6 +449,7 @@ begin
    ('enterprise_findings_summary', format('select enterprise_findings_summary(%L, (select id from iso_ids where k=''report''))::text', a), array['owner_A','member_A','coder_assigned','admin']),
    ('get_setting', 'select get_setting(''uploads.max_mb'', 1)::text', array[]::text[]),
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
+   ('build_supplemental_audit', format('select build_supplemental_audit(%L)::text', run), array[]::text[]),
    ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),
    ('admin_approve_leie_activation (invalid run)', 'select admin_approve_leie_activation(gen_random_uuid(), ''Synthetic review'')::text', array[]::text[]),
    ('archive_uploaded_file (invalid file)', 'select archive_uploaded_file(gen_random_uuid(), ''synthetic.csv'', ''Duplicate'')::text', array[]::text[]),
