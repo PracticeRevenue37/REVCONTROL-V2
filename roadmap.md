@@ -58,3 +58,7 @@
 - [x] Read-only rate diagnosis: no fee_schedules rows;137.61/135.61 from national2026locality00, not verifiedAZ
 - [ ] Date/locality/setting-safe fee precedence and0underpaid acceptance — blocked by missing imported fee rows/verified Arizona rates and SQL review/go; no engine change/rerun
 - [ ] All-payer30day/Medicaid45day no-response + reject-open separation — blocked by new SQL approval; current125unmatched/$26685 includes recent/rejected claims, not claimed as overdue34/$7290
+
+## Sir Tauseef's eight requests, 1 Dec16:06UTC — review only
+- [x] Prepared complete 0186 review proposal, commented non-destructive undo, eight-part code scope and role-isolation/acceptance plan; 92 statements/functions syntax-checked only, no application/build
+- [ ] Apply/build eight requests — blocked pending Fiza's separate backup and SQL/code go after review
