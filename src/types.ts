@@ -72,6 +72,10 @@ export type Narrative = {
 };
 
 export type ReportPayload = {
+  data_reviewed?: {
+    claims: number; lines: number; billed: number; paid: number;
+    denied_claims: number; fully_denied: number; partially_denied: number;
+  };
   supplemental_audit?: import("@/lib/supplemental-audit").SupplementalAudit;
   /** Optional data-quality snapshot (live reports read it from the run; the sample carries it here). */
   data_quality?: import("@/lib/data-quality").DataQuality | null;

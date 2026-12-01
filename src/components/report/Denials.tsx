@@ -1,6 +1,7 @@
 import type { ReportPayload } from "@/types";
 import { Button, Table } from "@/components/ui";
-import { num, pct, titleCase, usd, usdCents } from "@/lib/format";
+import { num, pct, usd, usdCents } from "@/lib/format";
+import { denialReasonLabel, reportWording } from "@/lib/report-wording";
 import { Bars, NotEnoughData, Section } from "./common";
 
 export function Denials({
@@ -20,7 +21,7 @@ export function Denials({
         subtitle="Denied lines ÷ total lines, and denied dollars ÷ billed dollars"
       >
         <Bars
-          data={d.by_payer}
+          data={d.by_payer.map((r) => ({ ...r, payer: reportWording(r.payer) }))}
           x="payer"
           bars={[
             { key: "denial_rate_lines_pct", label: "Denial rate (lines) %" },
@@ -31,7 +32,7 @@ export function Denials({
           rows={d.by_payer}
           rowKey={(r) => r.payer}
           columns={[
-            { key: "payer", header: "Payer" },
+            { key: "payer", header: "Payer", render: (r) => reportWording(r.payer) },
             { key: "lines", header: "Lines", className: "text-right", render: (r) => num(r.lines) },
             {
               key: "denied_lines",
@@ -66,7 +67,7 @@ export function Denials({
           rows={d.top_reasons}
           rowKey={(r) => r.category}
           columns={[
-            { key: "category", header: "Reason category", render: (r) => titleCase(r.category) },
+            { key: "category", header: "Reason category", render: (r) => denialReasonLabel(r.category) },
             { key: "lines", header: "Lines", className: "text-right" },
             {
               key: "billed_usd",

@@ -63,7 +63,7 @@ function TableBlock({
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th scope="col" key={i} className={h === "Verdict" ? "rcm-verdict-cell" : undefined}>
+              <th scope="col" key={i} className={/^(Patient|CPT|Status)$/.test(h) ? "rcm-patient-heading" : h === "Verdict" ? "rcm-verdict-cell" : undefined}>
                 {h}
               </th>
             ))}
@@ -85,7 +85,7 @@ function TableBlock({
                 <td
                   key={j}
                   className={
-                    j === 0 ? "rcm-first-cell" : headers[j] === "Verdict" ? "rcm-verdict-cell" : ""
+                    /^(CPT|Status)$/.test(headers[j] ?? "") ? "rcm-patient-heading" : j === 0 ? "rcm-first-cell" : headers[j] === "Verdict" ? "rcm-verdict-cell" : ""
                   }
                 >
                   {j === 0 ? (

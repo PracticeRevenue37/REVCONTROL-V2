@@ -27,7 +27,7 @@ export function Table<T>({
         <thead className="bg-slate-50">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} className={`th ${c.className ?? ""}`}>
+              <th key={c.key} className={`th ${c.key === "cpt" || c.key === "status" ? "whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                 {c.header}
               </th>
             ))}
@@ -53,7 +53,7 @@ export function Table<T>({
               }
             >
               {columns.map((c) => (
-                <td key={c.key} className={`td ${c.className ?? ""}`}>
+                <td key={c.key} className={`td ${c.key === "cpt" || c.key === "status" ? "whitespace-nowrap" : ""} ${c.className ?? ""}`}>
                   {c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? "")}
                 </td>
               ))}

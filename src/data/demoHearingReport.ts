@@ -279,7 +279,7 @@ const arBuckets = {
 const over90 = arBuckets.d91 + arBuckets.old;
 const unbilled = [6320, 4185, 7094, 2867, 5512, 3946, 6718, 2259, 4863, 3184, 5927, 2468];
 const unbilledTotal = sum(unbilled, (value) => value);
-const recoverableLow = Math.round(unbilledTotal * 0.55 + paidNotPosted);
+const recoverableLow = paidNotPosted + Math.round(unbilledTotal * 0.55) + Math.round(pendingTotal * 0.12);
 const recoverableHigh = Math.round(unbilledTotal * 0.78 + paidNotPosted + pendingTotal * 0.22);
 const score = 61;
 const short = "HHC";
@@ -1026,7 +1026,7 @@ add("Our approach", "OUR APPROACH", "How REVCONTROL would take this on", [
   {
     kind: "approach",
     value: "2. Recover",
-    detail: `Post ${usd(paidNotPosted)}, verify unbilled services, then correct supported claims.`,
+    detail: "Post $13,512, verify unbilled services, then correct supported claims.",
   },
   {
     kind: "approach",
@@ -1166,6 +1166,7 @@ add("Appendix", "APPENDIX", "E. Control totals and assumptions", [
 ]);
 
 export const demoHearingFacts = {
+  recoverableLow,
   seed: SEED,
   claimCount: claimRows.length,
   claimAmounts: claimRows.map((row) => row.amount),

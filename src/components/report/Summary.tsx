@@ -10,6 +10,7 @@ import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
 import { reportSummary } from "@/lib/report-display";
 import { reportWording } from "@/lib/report-wording";
+import { dataReviewed } from "@/lib/report-data-reviewed";
 
 /** Executive summary = page 1 of the PDF (PRD 11.1). */
 export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
@@ -18,9 +19,23 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
     .slice(0, 5)
     .map((f) => (tier2 ? { ...f, title: documentationTitle(f.title) } : f));
   const buckets = Object.entries(p.headline.buckets ?? {}).filter(([, v]) => Number(v) > 0);
+  const reviewed = dataReviewed(p);
+  const count = (v: number | null) => v === null ? "Not available" : v.toLocaleString("en-US");
   return (
     <div>
       <Cover p={p} />
+      <Section title="Data reviewed">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            ["Unique claims", count(reviewed.claims)], ["Service lines", count(reviewed.lines)],
+            ["Billed", reviewed.billed === null ? "Not available" : usdCents(reviewed.billed)],
+            ["Insurance paid", reviewed.paid === null ? "Not available" : usdCents(reviewed.paid)],
+            ["Denied claims (full and partial)", count(reviewed.denied_claims)],
+            ["Fully / partially denied", `${count(reviewed.fully_denied)} / ${count(reviewed.partially_denied)}`],
+            ["Rejected claims", count(reviewed.rejections)], ["A/R as of", reviewed.ar_as_of ?? "Not available"],
+          ].map(([label, value]) => <div key={label}><dt className="text-sm text-ink-muted">{label}</dt><dd className="font-semibold text-foreground">{value}</dd></div>)}
+        </dl>
+      </Section>
       {p.meta.data_warning && <p className="mb-4 text-sm text-amber-700">{p.meta.data_warning}</p>}
       {top5.length > 0 && <FixFirst findings={top5.slice(0, 3)} />}
       {p.kpis?.length > 0 && (

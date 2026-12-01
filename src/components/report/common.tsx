@@ -35,7 +35,7 @@ export function Section({
 /** Engines without enough data say so instead of showing a zero (PRD 18.2). */
 export function NotEnoughData({ message }: { message?: string | null }) {
   return (
-    <Alert kind="info" title="Not enough data to assess">
+    <Alert kind="info" title="Not available">
       {message ?? "Upload the related report to include this check."}
     </Alert>
   );

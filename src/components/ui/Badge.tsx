@@ -20,7 +20,7 @@ export function Badge({ tone = "gray", children }: { tone?: Tone; children: Reac
 }
 
 /** Severity always shows a text label, so color is never the only signal (PRD 12.4). */
-export function SeverityBadge({ severity }: { severity: string }) {
+export function SeverityBadge({ severity }: { severity?: string | null }) {
   const tone: Tone =
     severity === "critical" || severity === "high"
       ? "red"
@@ -29,7 +29,7 @@ export function SeverityBadge({ severity }: { severity: string }) {
         : "gray";
   return (
     <Badge tone={tone}>
-      {severity === "critical" ? "Critical" : severity.charAt(0).toUpperCase() + severity.slice(1)}
+      {severity ? severity.charAt(0).toUpperCase() + severity.slice(1) : "Not available"}
     </Badge>
   );
 }

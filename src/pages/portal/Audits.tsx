@@ -81,7 +81,7 @@ export default function Audits() {
           Sample data · Harborlight Hearing Center · 23-page RCM &amp; A/R audit
         </span>
         <LinkButton to="/sample-report/hearing" variant="secondary" className="shrink-0">
-          View report
+          View sample report
         </LinkButton>
       </div>
       <Card className="audits-list-card">

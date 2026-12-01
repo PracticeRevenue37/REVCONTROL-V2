@@ -267,7 +267,7 @@ export default function Report() {
               )}
             </div>
           ) : report.template === "rcm_ar_audit" ||
-            (report.payload as RcmAuditReport).template === "rcm_ar_audit" ? (
+            (report.payload as RcmAuditReport)?.template === "rcm_ar_audit" ? (
             <>
               <RcmReport
                 report={report.payload as RcmAuditReport}
@@ -281,7 +281,7 @@ export default function Report() {
               </Modal>
             </>
           ) : !((payload: Partial<ReportPayload>) =>
-              payload.meta &&
+              payload?.meta &&
               payload.headline &&
               Array.isArray(payload.kpis) &&
               Array.isArray(payload.findings))(report.payload as Partial<ReportPayload>) ? (

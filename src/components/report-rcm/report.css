@@ -1241,6 +1241,12 @@
   hyphens: none;
   min-width: 7ch;
 }
+.rcm-table .rcm-patient-heading {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  min-width: 7ch;
+}
 
 @media print {
   body:has(.rcm-print-copy) :is(.a11y-skip-link, .workspace-content > footer),

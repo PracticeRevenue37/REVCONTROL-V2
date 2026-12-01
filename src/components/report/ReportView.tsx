@@ -23,6 +23,8 @@ import { ENGINE_LABEL } from "@/lib/format";
 import { DataQualityBox } from "@/components/quality/DataQuality";
 import type { DataQuality } from "@/lib/data-quality";
 import { SupplementalAudit } from "./SupplementalAudit";
+import { safeReport } from "@/lib/report-safe";
+import { Alert } from "@/components/ui";
 
 type Key =
   | "summary"
@@ -65,6 +67,12 @@ export function ReportView({
   dataQuality?: DataQuality | null;
   orgId?: string;
 }) {
+  const absentSections = new Set<Key>(
+    ([ ["revenue", p.revenue_cycle], ["denials", p.denials], ["underpay", p.underpayments],
+       ["coding", p.coding], ["bundling", p.bundling], ["compliance", p.compliance],
+       ["workflow", p.workflow] ] as [Key, unknown][]).filter(([, value]) => value == null).map(([key]) => key),
+  );
+  p = safeReport(p);
   const dq = dataQuality ?? p.data_quality ?? null;
   const [tab, setTab] = useState<Key>("summary");
   const [draft, setDraft] = useState<ActionDraft | null>(null);
@@ -125,6 +133,7 @@ export function ReportView({
       : undefined;
 
   const render = (k: Key) => {
+    if (absentSections.has(k)) return <Alert kind="info">Not available</Alert>;
     switch (k) {
       case "summary":
         return (
@@ -228,7 +237,7 @@ function Checks({ p }: { p: ReportPayload }) {
         >
           <span>{ENGINE_LABEL[c.engine] ?? c.engine}</span>
           <span className={c.status === "done" ? "text-emerald-700" : "text-slate-500"}>
-            {c.status === "done" ? "Complete" : (c.message ?? "Not enough data to assess")}
+            {c.status === "done" ? "Complete" : (c.message ?? "Not available")}
           </span>
         </div>
       ))}

@@ -9,7 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import workspaceCss from "../workspace-theme.css?url";
@@ -22,6 +22,8 @@ import { EnvBanner } from "@/components/layout/EnvBanner";
 import { THEME_PREPAINT_SCRIPT } from "@/lib/theme-prepaint";
 import { installBrowserErrorTracking, reportBrowserError } from "@/lib/observability/browser";
 import { enforceTagScope } from "@/lib/tracking";
+import { Button } from "@/components/ui/Button";
+import { scrubText } from "@/lib/observability/scrub";
 
 function NotFoundComponent() {
   useEffect(() => {
@@ -49,12 +51,18 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
+  const errorId = `ERR-${useId().replace(/[^a-z0-9]/gi, "").slice(-8)}`;
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    reportBrowserError(error);
-  }, [error]);
+    const safe = new Error(scrubText(error instanceof Error ? error.message : "Page request failed"));
+    if (error instanceof Error) {
+      safe.name = error.name;
+      safe.stack = scrubText(error.stack ?? error.message, 6000);
+    }
+    console.error(errorId, safe);
+    reportLovableError(safe, { boundary: "tanstack_root_error_component", error_id: errorId });
+    reportBrowserError(safe);
+  }, [error, errorId]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -65,16 +73,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">Error ID: {errorId}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
+          <Button
+            onClick={async () => {
+              await router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
-          </button>
+            Retry
+          </Button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"

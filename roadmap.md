@@ -44,3 +44,17 @@
 - [ ] Preview Az Family Health upload and new audit: verify actual requested metrics/categories through persisted report
 - [x] 0186/eight requests held for Sir Tauseef; no publication
 - [ ] Fiza will run the genuine Preview upload/new audit; read back persisted aggregate results when available
+
+## Report crash fix, 1 Dec15:47UTC
+- [x] Reproduced Free report SeverityBadge.charAt crash; fixed shared badge/PDF cap and safe arrays without SQL
+- [x] Scrubbed real console error/short ID/Retry verified; no sample substitution
+- [x] Harborlight62,839=13512+30439+18888, exact approach wording and nonwrapping Patient/CPT/Status
+- [x] Actual full/Free payload regression and PDFs;9 synthetic browsercases;full219files1614pass14skip0fail;buildOK;no publish/DB changes
+
+## Uploaded report fixes, 1 Dec15:52UTC
+- [x] View sample report label; human denial labels, CPT/status no-wrap, CIGNA presentation
+- [x] Data reviewed display reads saved totals only; current1147/2022/252315/102189.95/139=110+29 confirmed read-only
+- [ ] Persist missing Data reviewed snapshot counts and expose authorized Free totals — blocked by reviewed SQL/go; old saved/Free reports correctly say Not available
+- [x] Read-only rate diagnosis: no fee_schedules rows;137.61/135.61 from national2026locality00, not verifiedAZ
+- [ ] Date/locality/setting-safe fee precedence and0underpaid acceptance — blocked by missing imported fee rows/verified Arizona rates and SQL review/go; no engine change/rerun
+- [ ] All-payer30day/Medicaid45day no-response + reject-open separation — blocked by new SQL approval; current125unmatched/$26685 includes recent/rejected claims, not claimed as overdue34/$7290

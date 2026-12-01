@@ -1,4 +1,7 @@
 import { reportHeadline } from "@/lib/headline";
+import { safeReport } from "./report-safe";
+import { dataReviewed } from "./report-data-reviewed";
+import { denialReasonLabel } from "./report-wording";
 import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 import { recommendDenialAction } from "@/lib/denial-action";
@@ -40,15 +43,15 @@ export type AppealRow = {
 };
 export type RcmAppendix = { denials: AppealRow[]; underpayments: AppealRow[] };
 
-const NA = "Not enough data to assess";
+const NA = "Not available";
 const money = (n: unknown) =>
   n === null || n === undefined || Number.isNaN(Number(n))
-    ? "-"
+    ? "Not available"
     : `$${Math.round(Number(n)).toLocaleString("en-US")}`;
 const num = (n: unknown) =>
-  n === null || n === undefined ? "-" : Number(n).toLocaleString("en-US");
-const pct = (n: unknown) => (n === null || n === undefined ? "-" : `${n}%`);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  n === null || n === undefined ? "Not available" : Number(n).toLocaleString("en-US");
+const pct = (n: unknown) => (n === null || n === undefined ? "Not available" : `${n}%`);
+const cap = (s?: string | null) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "Not available";
 const chunk = <T>(xs: T[], n: number) => {
   const out: T[][] = [];
   for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
@@ -183,6 +186,7 @@ export function buildRcmReport(
   p: ReportPayload,
   appendix: RcmAppendix = { denials: [], underpayments: [] },
 ): RcmAuditReport {
+  p = safeReport(p);
   const tier2 = p.meta.tier === 2;
   const documentation = tier2 ? documentationCover(p) : null;
   const headline = money(reportHeadline(p));
@@ -242,6 +246,16 @@ export function buildRcmReport(
         : []),
     ],
   );
+
+  const reviewed = dataReviewed(p);
+  add("Data reviewed", "DATA REVIEWED", "Published audit inputs", table(["Measure", "Recorded value"], [
+    ["Unique claims", num(reviewed.claims)], ["Service lines", num(reviewed.lines)],
+    ["Billed", reviewed.billed === null ? NA : usdCents(reviewed.billed)],
+    ["Insurance paid", reviewed.paid === null ? NA : usdCents(reviewed.paid)],
+    ["Denied claims (full and partial)", num(reviewed.denied_claims)],
+    ["Fully / partially denied", `${num(reviewed.fully_denied)} / ${num(reviewed.partially_denied)}`],
+    ["Rejected claims", num(reviewed.rejections)], ["A/R as of", reviewed.ar_as_of ?? NA],
+  ]));
 
   // 2. Bottom line
   const biggest = top.find((f) => Number(f.dollar_impact) > 0) ?? top[0];
@@ -682,7 +696,7 @@ export function buildRcmReport(
                   [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
                   r.payer ?? "-",
                   money(r.billed),
-                  r.denial_category ?? "-",
+                  denialReasonLabel(r.denial_category),
                   r.appeal_deadline ?? "-",
                   `${rec.action} — ${rec.reason}`,
                 ];
