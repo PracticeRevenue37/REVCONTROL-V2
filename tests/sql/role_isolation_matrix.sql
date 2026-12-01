@@ -527,6 +527,15 @@ begin
   where has_function_privilege(r2, 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
  insert into iso_results select 'service_role', 'grant:fn baa_accept_v20261130', 'privilege', 'not executable', 'allowed', 'FAIL'
   where not has_function_privilege('service_role', 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
+  -- 0184: payer type overrides require the owning practice owner or admin, never other staff/members.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select set_payer_type((select id from payers where org_id=%L limit 1), ''medicaid'')::text', a));
+  expect := case when p in ('owner_A','admin') then 'allowed' else 'none' end;
+  insert into iso_results values (p, 'fn:set_payer_type (practice A)', 'execute', r, expect,
+   case when (r like 'ok:%') = (expect = 'allowed') then 'pass' else 'FAIL' end);
+ end loop;
+ insert into iso_results select 'anon', 'grant:fn set_payer_type', 'privilege', 'executable', 'none', 'FAIL'
+  where has_function_privilege('anon', 'public.set_payer_type(uuid,text)', 'execute');
  -- 0183: detected_payers_summary is org-scoped (members of A or admin only); anon holds no grant on detected_payers_summary or is_test_tax_id.
  foreach p in array personas loop
   r := pg_temp.iso_value(p, format('select count(*)::text from detected_payers_summary(%L)', a));

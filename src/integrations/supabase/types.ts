@@ -8180,6 +8180,10 @@ export type Database = {
         Args: { p_bucket: string; p_limit: number; p_window: number }
         Returns: boolean
       }
+      set_payer_type: {
+        Args: { p_payer: string; p_payer_type: string }
+        Returns: undefined
+      }
       sign_baa: {
         Args: {
           p_baa_version: string
