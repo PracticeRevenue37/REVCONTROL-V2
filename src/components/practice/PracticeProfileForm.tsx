@@ -114,7 +114,11 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
               <Field
                 label="Group NPI"
                 required
-                hint="10 digits (type 2 organization NPI)"
+                hint={
+                  ctx?.is_test
+                    ? "10 digits (Test org: any check-digit-valid NPI accepted; NPPES not checked)"
+                    : "10 digits (type 2 organization NPI)"
+                }
                 error={f.group_npi && !validNpi(f.group_npi) ? NPI_ERROR : undefined}
               >
                 <Input
@@ -124,7 +128,11 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
                   onChange={(e) => setForm({ ...f, group_npi: e.target.value.replace(/\D/g, "") })}
                 />
               </Field>
-              <Field label="Tax ID (last 4 digits)" required>
+              <Field
+                label="Tax ID (last 4 digits)"
+                required
+                hint={ctx?.is_test ? "Test org: test Tax IDs starting with 00 or 99 are allowed" : undefined}
+              >
                 <Input
                   value={f.tax_id_last4 ?? ""}
                   disabled={!owner}

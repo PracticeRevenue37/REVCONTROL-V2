@@ -6,8 +6,11 @@ import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import {
   EMPTY_TEMPLATE_MESSAGE,
   FILES_PER_SECTION,
+  collectDetectedProviders,
   isEmptyTemplateUpload,
   organizeUploadedFiles,
+  zipMemberStatusBadge,
+  type DetectedProvider,
   type FileEntry,
   type FileGroupKey,
 } from "@/lib/upload-files-view";
@@ -20,10 +23,12 @@ type Props = {
   rateLimited: boolean;
   canRemove: boolean;
   canAddProvider: boolean;
+  addingAllProviders?: boolean;
   onRetry: (id: string) => void;
   onRemove: (f: FileRow) => void;
   onErrorList: (f: FileRow) => void;
   onAddProvider: (u: { npi: string; name: string; fileId: string }) => void;
+  onAddAllProviders?: (providers: DetectedProvider[]) => void;
 };
 
 function countSummary(counts: { ready: number; needsAttention: number; failed: number }) {
@@ -40,10 +45,12 @@ export function YourFilesList({
   rateLimited,
   canRemove,
   canAddProvider,
+  addingAllProviders = false,
   onRetry,
   onRemove,
   onErrorList,
   onAddProvider,
+  onAddAllProviders,
 }: Props) {
   const [expandedSections, setExpandedSections] = useState<Partial<Record<FileGroupKey, boolean>>>({});
   const [expandedZips, setExpandedZips] = useState<Record<string, boolean>>({});
@@ -51,13 +58,23 @@ export function YourFilesList({
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No files yet.</p>;
 
   const { sections, practiceMismatchCount } = organizeUploadedFiles(rows);
+  const detectedProviders = collectDetectedProviders(rows);
+  const validDetectedCount = detectedProviders.filter((p) => p.validNpi).length;
   const anyIssueSection = sections.some((s) => s.counts.failed > 0 || s.counts.needsAttention > 0);
 
-  const renderRow = (f: FileRow, nested = false, zipChildren?: FileEntry["children"], childCounts?: FileEntry["childCounts"]) => {
+  const renderRow = (
+    f: FileRow,
+    nested = false,
+    zipChildren?: FileEntry["children"],
+    childCounts?: FileEntry["childCounts"],
+    rowKey?: string,
+  ) => {
     const emptyTemplate = isEmptyTemplateUpload(f);
     const errorCount = f.error?.error_count ?? f.error?.rows?.length ?? 0;
     const hasZipChildren = !!zipChildren?.length;
-    const zipOpen = !!expandedZips[f.id];
+    const zipStateKey = rowKey ?? f.id;
+    const zipOpen = !!expandedZips[zipStateKey];
+    const zipBadge = hasZipChildren && childCounts ? zipMemberStatusBadge(childCounts) : null;
     const showRetry =
       f.error?.code !== "UPLOAD_TIMEOUT" &&
       (f.status === "failed" ||
@@ -66,14 +83,14 @@ export function YourFilesList({
         (f.error?.unmatched_providers?.length ?? 0) > 0);
 
     return (
-      <li key={f.id} className={nested ? "py-2.5 pl-4" : "py-3"}>
+      <li key={zipStateKey} className={nested ? "py-2.5 pl-4" : "py-3"}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 font-medium break-all">
               {hasZipChildren && (
                 <button
                   type="button"
-                  onClick={() => setExpandedZips((z) => ({ ...z, [f.id]: !z[f.id] }))}
+                  onClick={() => setExpandedZips((z) => ({ ...z, [zipStateKey]: !z[zipStateKey] }))}
                   aria-expanded={zipOpen}
                   aria-label={`${zipOpen ? "Collapse" : "Expand"} ${f.original_name} files`}
                   className="inline-flex items-center text-muted-foreground hover:text-foreground"
@@ -106,7 +123,7 @@ export function YourFilesList({
               {hasZipChildren && childCounts && (
                 <button
                   type="button"
-                  onClick={() => setExpandedZips((z) => ({ ...z, [f.id]: !z[f.id] }))}
+                  onClick={() => setExpandedZips((z) => ({ ...z, [zipStateKey]: !z[zipStateKey] }))}
                   className="font-medium text-foreground underline underline-offset-2"
                 >
                   {zipChildren.length} {zipChildren.length === 1 ? "file" : "files"} ({countSummary(childCounts)})
@@ -132,6 +149,8 @@ export function YourFilesList({
           >
             {emptyTemplate ? (
               <Badge tone="amber">{EMPTY_TEMPLATE_MESSAGE}</Badge>
+            ) : zipBadge ? (
+              <Badge tone={zipBadge.tone}>{zipBadge.label}</Badge>
             ) : f.status === "needs_mapping" && !f.detected_type ? (
               <Badge>Not used in the audit</Badge>
             ) : (
@@ -233,6 +252,43 @@ export function YourFilesList({
           </Link>
         </Alert>
       )}
+      {detectedProviders.length > 0 && (
+        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-medium text-foreground">
+                Detected providers not in your roster ({detectedProviders.length})
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Unknown rendering providers stay an audit finding unless you add them.
+              </p>
+            </div>
+            {canAddProvider && onAddAllProviders && (
+              <Button
+                variant="secondary"
+                className="!px-3 !py-1.5 text-xs"
+                loading={addingAllProviders}
+                disabled={validDetectedCount === 0 || addingAllProviders}
+                onClick={() => onAddAllProviders(detectedProviders)}
+              >
+                Add all detected providers
+              </Button>
+            )}
+          </div>
+          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+            {detectedProviders.map((p) => (
+              <li key={p.npi || p.name}>
+                <span className="font-medium text-foreground">{p.name || "(no name)"}</span>
+                {" · NPI "}
+                {p.npi || "blank"}
+                {!p.validNpi && " (invalid NPI — fix manually)"}
+                {" · "}
+                {num(p.rows)} rows
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sections.map((section, idx) => {
         const defaultOpen = anyIssueSection
           ? section.counts.failed > 0 || section.counts.needsAttention > 0
@@ -260,7 +316,13 @@ export function YourFilesList({
             </summary>
             <ul className="mt-2 divide-y divide-border/60">
               {visible.map((entry) =>
-                renderRow(entry.file, false, entry.children, entry.childCounts),
+                renderRow(
+                  entry.file,
+                  false,
+                  entry.children,
+                  entry.childCounts,
+                  `${section.key}:${entry.file.id}`,
+                ),
               )}
             </ul>
             {section.entries.length > FILES_PER_SECTION && (

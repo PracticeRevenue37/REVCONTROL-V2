@@ -69,7 +69,9 @@ export async function loadQaRpc<T>(
   }
   const fallbackCode = typeof status === "number" && status >= 400 ? `HTTP_${status}` : "RPC_UNCODED";
   const code = fixedCallCode({ code: error.code, status }, fallbackCode);
-  const aborted = status === 0 && /abort/i.test(error.message ?? "");
+  const hiddenDisconnect =
+    status === 0 && typeof document !== "undefined" && document.visibilityState === "hidden";
+  const aborted = status === 0 && (/abort/i.test(error.message ?? "") || hiddenDisconnect);
   if (code === "PGRST116" || aborted) {
     return fallback;
   }

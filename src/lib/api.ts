@@ -89,41 +89,66 @@ export async function rpc<T = unknown>(
   )
     await ensureStepUp(verification);
   const { data, error, status } = await supabase.rpc(fn, args ?? {});
-  if (error?.code === "P0402")
+  // Retry once on transient transport drops (status 0) for safe read-only checklist polls.
+  let finalData = data;
+  let finalError = error;
+  let finalStatus = status;
+  if (
+    fn === "upload_checklist" &&
+    finalError &&
+    finalStatus === 0 &&
+    !/abort/i.test(finalError.message ?? "") &&
+    (typeof document === "undefined" || document.visibilityState === "visible")
+  ) {
+    await new Promise((r) => setTimeout(r, 200));
+    const retry = await supabase.rpc(fn, args ?? {});
+    finalData = retry.data;
+    finalError = retry.error;
+    finalStatus = retry.status;
+  }
+  if (finalError?.code === "P0402")
     throw new Error(
       'This feature is not included in your plan. Open "Unlock more" to see the options.',
     );
   // Plan limits carry a fixed, plain-language message written by the database (no data values).
-  if (error?.code === "P0403") throw new Error(planLimitText(error.message));
-  if (error && sessionRefusal({ code: error.code, status }))
+  if (finalError?.code === "P0403") throw new Error(planLimitText(finalError.message));
+  if (finalError && sessionRefusal({ code: finalError.code, status: finalStatus }))
     throw Object.assign(new Error("Please sign in again"), {
-      code: fixedCallCode({ code: error.code, status }, "SESSION_REQUIRED"),
+      code: fixedCallCode({ code: finalError.code, status: finalStatus }, "SESSION_REQUIRED"),
       stage: "rpc",
     });
-  const fallbackCode = typeof status === "number" && status >= 400 ? `HTTP_${status}` : "RPC_UNCODED";
-  const code = error ? fixedCallCode({ code: error.code, status }, fallbackCode) : "";
-  const aborted = !!error && status === 0 && /abort/i.test(error.message ?? "");
-  if (error && !aborted) reportCallError("rpc", fn, code, "rpc");
-  if (error)
+  const fallbackCode =
+    typeof finalStatus === "number" && finalStatus >= 400 ? `HTTP_${finalStatus}` : "RPC_UNCODED";
+  const code = finalError
+    ? fixedCallCode({ code: finalError.code, status: finalStatus }, fallbackCode)
+    : "";
+  const hiddenDisconnect =
+    finalStatus === 0 && typeof document !== "undefined" && document.visibilityState === "hidden";
+  const aborted =
+    !!finalError &&
+    finalStatus === 0 &&
+    (/abort/i.test(finalError.message ?? "") || hiddenDisconnect);
+  if (finalError && !aborted) reportCallError("rpc", fn, code, "rpc");
+  if (finalError)
     throw Object.assign(
       new Error(
-        fn === "admin_activate_prompt" && error.code === "P0001" &&
+        fn === "admin_activate_prompt" && finalError.code === "P0001" &&
         [
           "Regression required: E/M 90% and procedures 95%, complete current fixture",
           "Create a new prompt version instead of editing",
-        ].includes(error.message)
-          ? error.message
+        ].includes(finalError.message)
+          ? finalError.message
           : ["start_upload_batch", "register_file", "register_scrub_file"].includes(fn) &&
-              error.code === "P0001" &&
-              isKnownUploadRefusal(error.message)
-            ? error.message
-          : error.code === "42501"
+              finalError.code === "P0001" &&
+              isKnownUploadRefusal(finalError.message)
+            ? finalError.message
+          : finalError.code === "42501"
           ? "Please verify your identity again or try again later."
           : "Could not complete this request. Please try again.",
       ),
       { code, stage: "rpc" },
     );
-  return data as T;
+  return finalData as T;
 }
 
 async function call(fn: string, body: Record<string, unknown>): Promise<Response> {

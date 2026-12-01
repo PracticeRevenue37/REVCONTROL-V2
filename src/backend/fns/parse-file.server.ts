@@ -7,6 +7,7 @@ import { isLeieReference } from "@/lib/reference-upload";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { activeUpload, practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
 import { chooseUploadSource, type UploadSource } from "@/lib/upload-source";
+import { matchStandardPayer, normalizeFinancialClass, normalizePayerId } from "@/lib/payer-matching";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -320,6 +321,8 @@ export type PaymentRecord = {
   line_no: number | null;
   cpt: string | null;
   payer: string | null;
+  payer_id_edi?: string | null;
+  financial_class?: string | null;
   billed: number | null;
   allowed: number | null;
   paid: number | null;
@@ -338,6 +341,8 @@ export function parse835(text: string): PaymentRecord[] {
   const { segments, component } = tokenizeX12(text);
   const out: PaymentRecord[] = [];
   let payer: string | null = null,
+    payerIdEdi: string | null = null,
+    inPayerLoop = false,
     checkDate: string | null = null,
     checkNo: string | null = null;
   let clp: X12Segment | null = null,
@@ -358,10 +363,15 @@ export function parse835(text: string): PaymentRecord[] {
         checkNo = s[2] ?? null;
         break;
       case "N1":
-        if (s[1] === "PR") payer = s[2] ?? null;
+        inPayerLoop = s[1] === "PR";
+        if (s[1] === "PR") {
+          payer = s[2] ?? null;
+          if (s[4]) payerIdEdi = normalizePayerId(s[4]);
+        }
         break;
       case "CLP":
         flush();
+        inPayerLoop = false;
         clp = s;
         clpIdx++;
         lineIdx = 0;
@@ -372,6 +382,7 @@ export function parse835(text: string): PaymentRecord[] {
         if (!clp) break;
         lineIdx++;
         const proc = (s[1] ?? "").split(component);
+        const clpFiling = normalizeFinancialClass(clp[6]).financialClass;
         cur = {
           row: i + 1,
           clp_index: clpIdx,
@@ -379,6 +390,8 @@ export function parse835(text: string): PaymentRecord[] {
           line_no: lineIdx,
           cpt: (proc[1] ?? "").toUpperCase() || null,
           payer,
+          payer_id_edi: payerIdEdi,
+          financial_class: clpFiling,
           remitted_modifiers: proc
             .slice(2, 6)
             .filter(Boolean)
@@ -417,6 +430,10 @@ export function parse835(text: string): PaymentRecord[] {
         break;
       }
       case "REF":
+        if (!clp && s[1] === "2U" && s[2] && (inPayerLoop || !payerIdEdi)) {
+          payerIdEdi = normalizePayerId(s[2]);
+          break;
+        }
         if (cur && s[1] === "6R" && s[2]) {
           const ref = s[2].trim();
           if (/^\d+$/.test(ref)) cur.line_no = parseInt(ref, 10);
@@ -458,6 +475,8 @@ export type ClaimRecord = {
   rendering_npi: string;
   provider_name: string;
   payer: string;
+  payer_id_edi?: string | null;
+  financial_class?: string | null;
   pos: string;
   created: string | null;
   frequency_code?: string;
@@ -577,6 +596,8 @@ export function parse837P(text: string): ClaimRecord[] {
     submittedAt: string | null = null,
     isaSubmittedAt: string | null = null,
     payer = "",
+    payerIdEdi: string | null = null,
+    financialClass: string | null = null,
     billingNpi = "",
     subscriber = { name: "", id: "", dob: "" };
   let patient: { name: string; dob: string } | null = null;
@@ -622,7 +643,15 @@ export function parse837P(text: string): ClaimRecord[] {
       }
       case "HL":
         finishClaim();
-        if (s[3] === "22") patient = null;
+        if (s[3] === "22") {
+          patient = null;
+          payer = "";
+          payerIdEdi = null;
+          financialClass = null;
+        }
+        break;
+      case "SBR":
+        if (s[9]) financialClass = normalizeFinancialClass(s[9]).financialClass;
         break;
       case "NM1": {
         lastNm1 = s[1];
@@ -630,7 +659,10 @@ export function parse837P(text: string): ClaimRecord[] {
         if (s[1] === "85" && s[8] === "XX") billingNpi = s[9] ?? "";
         if (s[1] === "IL") subscriber = { name, id: s[9] ?? "", dob: "" };
         if (s[1] === "QC") patient = { name, dob: "" };
-        if (s[1] === "PR") payer = s[3] ?? "";
+        if (s[1] === "PR") {
+          payer = s[3] ?? "";
+          if (s[9]) payerIdEdi = normalizePayerId(s[9]);
+        }
         if (s[1] === "82") {
           if (line) {
             lineNpi = s[9] ?? "";
@@ -662,6 +694,8 @@ export function parse837P(text: string): ClaimRecord[] {
           rendering_npi: "",
           provider_name: "",
           payer,
+          payer_id_edi: payerIdEdi,
+          financial_class: financialClass,
           pos,
           created,
           frequency_code: frequencyCode,
@@ -763,6 +797,8 @@ export const TEMPLATES: Record<
       rendering_npi: ["rendering npi", "provider npi", "npi"],
       provider_name: ["rendering provider", "provider", "provider name"],
       payer: ["primary payer", "payer", "insurance", "payer name", "primary insurance"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type", "filing indicator"],
       pos: ["pos", "place of service", "facility pos"],
       cpt: ["cpt", "cpt code", "procedure", "procedure code", "hcpcs", "cpt/hcpcs"],
       modifiers: ["modifiers", "modifier", "mods"],
@@ -817,6 +853,8 @@ export const TEMPLATES: Record<
       rendering_npi: ["rendering npi", "provider npi", "npi"],
       provider_name: ["rendering provider", "provider", "provider name"],
       payer: ["primary payer", "payer", "insurance", "payer name", "primary insurance"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type", "filing indicator"],
       pos: ["pos", "place of service", "facility pos"],
       cpt: ["cpt", "cpt code", "procedure", "procedure code", "hcpcs", "cpt/hcpcs"],
       modifiers: ["modifiers", "modifier", "mods"],
@@ -873,6 +911,8 @@ export const TEMPLATES: Record<
       line_no: ["line #", "line number", "line no", "line"],
       cpt: ["cpt", "cpt code", "procedure code"],
       payer: ["payer", "payer name", "insurance"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type", "filing indicator"],
       billed: ["billed", "charge", "charge amt", "billed charge", "billed charges", "claim charges"],
       allowed: ["payment allowed", "allowed", "allowed amt", "allowed amount"],
       paid: ["paid", "paid amt", "payment", "insurance paid"],
@@ -913,6 +953,8 @@ export const TEMPLATES: Record<
       line_no: ["line #", "line number", "line no", "line"],
       cpt: ["cpt", "cpt code", "procedure code"],
       payer: ["payer", "payer name", "insurance"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type", "filing indicator"],
       group_code: ["group code", "adj group", "group"],
       denial_code: ["denial code", "carc", "reason code", "denial reason code"],
       rarc: ["rarc", "remark code", "remark codes"],
@@ -933,6 +975,7 @@ export const TEMPLATES: Record<
     required: ["payer", "b0_30", "b31_60", "b61_90", "b91_120", "b120"],
     fields: {
       payer: ["payer", "insurance", "payer name"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
       claim_number: ["claim #", "claim number", "claim no", "claim id"],
       dos: ["dos", "date of service", "service date", "from date"],
       as_of: ["as of", "as of date", "as-of date", "report date", "aging date", "run date"],
@@ -1005,7 +1048,7 @@ export const TEMPLATES: Record<
         "a/r bucket",
       ],
       claim_count: ["claim count"],
-      financial_class: ["financial class"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type"],
     },
   },
   fee_schedule: {
@@ -1013,7 +1056,8 @@ export const TEMPLATES: Record<
     required: ["payer", "cpt", "rate"],
     fields: {
       payer: ["payer", "insurance", "payer name"],
-      financial_class: ["financial class"],
+      payer_id: ["payer id", "payer_id", "edi payer id", "electronic payer id", "insurance id", "plan id", "carrier id", "payor id"],
+      financial_class: ["financial class", "fin class", "payer type", "insurance type", "plan type", "payer class", "coverage type"],
       cpt: ["cpt", "cpt code", "code"],
       description: ["description"],
       modifier: ["modifier", "mod"],
@@ -1703,15 +1747,47 @@ function must<T>(res: { data: T; error: { message: string } | null }, what: stri
   return res.data;
 }
 
+type PayerMeta = { payerIdEdi?: string | null; financialClass?: string | null };
+type PayerCacheRow = {
+  id: string;
+  name: string;
+  payer_id_edi?: string | null;
+  financial_class?: string | null;
+  payer_type?: string | null;
+  standard_name?: string | null;
+  standard_confirmed?: boolean | null;
+  confirmed?: boolean | null;
+};
+
 async function payerResolver(db: SupabaseClient, orgId: string) {
-  const existing = must(
-    await db.from("payers").select("id,name").eq("org_id", orgId),
-    "load payers",
-  ) as { id: string; name: string }[];
+  let hasFinancialClassCol = true;
+  const queryPayers = async (withFc: boolean) =>
+    (await db
+      .from("payers")
+      .select(
+        withFc
+          ? "id,name,payer_id_edi,financial_class,payer_type,standard_name,standard_confirmed,confirmed"
+          : "id,name,payer_id_edi,payer_type,standard_name,standard_confirmed,confirmed",
+      )
+      .eq("org_id", orgId)) as unknown as {
+      data: PayerCacheRow[] | null;
+      error: { code?: string; message: string } | null;
+    };
+  let loadRes = await queryPayers(true);
+  if (loadRes.error?.code === "42703") {
+    hasFinancialClassCol = false;
+    loadRes = await queryPayers(false);
+  }
+  const existing = must(loadRes, "load payers") ?? [];
+  const byId = new Map<string, PayerCacheRow>();
+  const byEdiId = new Map<string, string>();
   const byLower = new Map<string, string>();
   const byNorm = new Map<string, string>();
   const byAlias = new Map<string, string | null>();
-  const remember = (p: { id: string; name: string }) => {
+  const remember = (p: PayerCacheRow) => {
+    byId.set(p.id, p);
+    const edi = normalizePayerId(p.payer_id_edi);
+    if (edi) byEdiId.set(edi, p.id);
     byLower.set(p.name.toLowerCase(), p.id);
     byLower.set(p.name.trim().toLowerCase(), p.id);
     byNorm.set(norm(p.name), p.id);
@@ -1723,32 +1799,103 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
     }
   };
   existing.forEach(remember);
-  return async (name: string): Promise<string | null> => {
+  const enrichIfNeeded = async (id: string, name: string, meta?: PayerMeta) => {
+    const cur = byId.get(id);
+    if (!cur) return;
+    const edi = normalizePayerId(meta?.payerIdEdi);
+    const fc = normalizeFinancialClass(meta?.financialClass).financialClass;
+    const patch: Record<string, unknown> = {};
+    if (edi && !cur.payer_id_edi) patch.payer_id_edi = edi;
+    if (hasFinancialClassCol && fc && !cur.financial_class) patch.financial_class = fc;
+    if (!cur.standard_confirmed) {
+      const match = matchStandardPayer({
+        name: cur.name || name,
+        payerIdEdi: edi ?? cur.payer_id_edi ?? null,
+        financialClass: fc ?? cur.financial_class ?? null,
+      });
+      if (match.confirmed && match.standardName) {
+        patch.standard_name = match.standardName;
+        patch.standard_confirmed = true;
+        patch.confirmed = true;
+        if (!cur.payer_type || cur.payer_type === "other") patch.payer_type = match.payerType;
+      } else if (hasFinancialClassCol && match.financialClass && !cur.financial_class && !patch.financial_class) {
+        patch.financial_class = match.financialClass;
+      }
+    }
+    if (Object.keys(patch).length === 0) return;
+    const payersTable = db.from("payers") as unknown as {
+      update?: (
+        v: Record<string, unknown>,
+      ) => { eq: (c: string, val: string) => Promise<{ error: { code?: string } | null }> };
+    };
+    if (typeof payersTable.update !== "function") return;
+    const upd = await payersTable.update(patch).eq("id", id);
+    if (upd.error?.code === "42703" && "financial_class" in patch) {
+      hasFinancialClassCol = false;
+      delete patch.financial_class;
+      if (Object.keys(patch).length > 0) await payersTable.update(patch).eq("id", id);
+    }
+    remember({ ...cur, ...patch } as PayerCacheRow);
+  };
+  return async (name: string, meta?: PayerMeta): Promise<string | null> => {
     const trimmed = (name || "").trim();
-    if (!trimmed) return null;
-    const lower = trimmed.toLowerCase();
-    const key = norm(trimmed);
-    const alias = canonicalPayerAlias(trimmed);
+    const edi = normalizePayerId(meta?.payerIdEdi);
+    if (!trimmed && !edi) return null;
+    const displayName = trimmed || `Payer ${edi}`;
+    const lower = displayName.toLowerCase();
+    const key = norm(displayName);
+    const alias = canonicalPayerAlias(displayName);
     const hit =
+      (edi ? byEdiId.get(edi) : undefined) ??
       byLower.get(lower) ?? byNorm.get(key) ?? (alias.length >= 4 ? (byAlias.get(alias) ?? undefined) : undefined);
-    if (hit) return hit;
-    const res = await db
-      .from("payers")
-      .insert({ org_id: orgId, name: trimmed, payer_type: guessPayerType(trimmed) })
-      .select("id")
-      .single();
+    if (hit) {
+      await enrichIfNeeded(hit, displayName, meta);
+      return hit;
+    }
+    const match = matchStandardPayer({
+      name: displayName,
+      payerIdEdi: edi,
+      financialClass: meta?.financialClass ?? null,
+    });
+    const row: Record<string, unknown> = {
+      org_id: orgId,
+      name: displayName,
+      payer_type: match.payerType || guessPayerType(displayName),
+      payer_id_edi: edi,
+      standard_name: match.standardName,
+      standard_confirmed: match.confirmed,
+      confirmed: match.confirmed,
+    };
+    if (hasFinancialClassCol && match.financialClass) row.financial_class = match.financialClass;
+    let res = await db.from("payers").insert(row).select("id").single();
+    if (res.error?.code === "42703" && "financial_class" in row) {
+      hasFinancialClassCol = false;
+      delete row.financial_class;
+      res = await db.from("payers").insert(row).select("id").single();
+    }
     if (res.error?.code === "23505") {
-      const latest = must(
-        await db.from("payers").select("id,name").eq("org_id", orgId),
-        "reload payers",
-      ) as { id: string; name: string }[];
+      const reload = await queryPayers(hasFinancialClassCol);
+      const latest = must(reload, "reload payers") ?? [];
       latest.forEach(remember);
       const found =
+        (edi ? byEdiId.get(edi) : undefined) ??
         byLower.get(lower) ?? byNorm.get(key) ?? (alias.length >= 4 ? (byAlias.get(alias) ?? undefined) : undefined);
-      if (found) return found;
+      if (found) {
+        await enrichIfNeeded(found, displayName, meta);
+        return found;
+      }
     }
     const ins = must(res, "insert payer") as { id: string };
-    remember({ id: ins.id, name: trimmed });
+    remember({
+      id: ins.id,
+      name: displayName,
+      payer_id_edi: edi,
+      financial_class: hasFinancialClassCol ? match.financialClass : null,
+      payer_type: String(row.payer_type),
+      standard_name: match.standardName,
+      standard_confirmed: match.confirmed,
+      confirmed: match.confirmed,
+    });
     return ins.id;
   };
 }
@@ -2041,7 +2188,10 @@ async function writeClaims(
         dos: h.claim.dos,
         pos: h.claim.pos || null,
         provider_id: hProviderId,
-        payer_id: await payerId(h.claim.payer),
+        payer_id: await payerId(h.claim.payer, {
+          payerIdEdi: h.claim.payer_id_edi ?? null,
+          financialClass: h.claim.financial_class ?? null,
+        }),
         patient_hash: await hashPatient(orgId, h.claim.patient_key || h.claim.acct),
         total_charge: sumCharge(h.claim),
         claim_created: h.claim.created,
@@ -2086,7 +2236,10 @@ async function writeClaims(
           dos: winner.dos,
           pos: winner.pos || null,
           provider_id: wProv,
-          payer_id: await payerId(winner.payer),
+          payer_id: await payerId(winner.payer, {
+            payerIdEdi: winner.payer_id_edi ?? null,
+            financialClass: winner.financial_class ?? null,
+          }),
           patient_hash: await hashPatient(orgId, winner.patient_key || winner.acct),
           total_charge: sumCharge(winner),
           claim_created: winner.created,
@@ -2122,7 +2275,10 @@ async function writeClaims(
           dos: winner.dos,
           pos: winner.pos || null,
           provider_id: wProv,
-          payer_id: await payerId(winner.payer),
+          payer_id: await payerId(winner.payer, {
+            payerIdEdi: winner.payer_id_edi ?? null,
+            financialClass: winner.financial_class ?? null,
+          }),
           patient_hash: await hashPatient(orgId, winner.patient_key || winner.acct),
           total_charge: sumCharge(winner),
           claim_created: winner.created,
@@ -2150,7 +2306,10 @@ async function writeClaims(
           ? `Provider not found (NPI ${winner.rendering_npi}); add them in Settings > Providers`
           : `Provider not found (${winner.provider_name || "blank"}); add them in Settings > Providers`,
       });
-    const resolvedPayerId = await payerId(winner.payer);
+    const resolvedPayerId = await payerId(winner.payer, {
+      payerIdEdi: winner.payer_id_edi ?? null,
+      financialClass: winner.financial_class ?? null,
+    });
     const patientHash = await hashPatient(orgId, winner.patient_key || winner.acct);
 
     if (voided) {
@@ -2413,6 +2572,8 @@ export function chargePaymentRowsToRecords(
         rendering_npi: get(r, "rendering_npi"),
         provider_name: providerName,
         payer,
+        payer_id_edi: normalizePayerId(get(r, "payer_id")),
+        financial_class: normalizeFinancialClass(get(r, "financial_class")).financialClass,
         pos: get(r, "pos"),
         created: parseDate(get(r, "claim_created")),
         lines: [],
@@ -2557,6 +2718,8 @@ export function paymentRowsToRecords(
       line_no: Number.isFinite(lineNo) ? lineNo : null,
       cpt: get(r, "cpt").toUpperCase() || null,
       payer: get(r, "payer") || null,
+      payer_id_edi: normalizePayerId(get(r, "payer_id")),
+      financial_class: normalizeFinancialClass(get(r, "financial_class")).financialClass,
       billed: parseMoney(get(r, "billed")),
       allowed: parseMoney(get(r, "allowed")),
       paid,
@@ -2859,7 +3022,13 @@ export async function applyPayments(
         : existing?.billed !== null && (existing?.billed ?? 0) > 0
           ? (existing?.billed ?? line.charge)
           : line.charge;
-    const pId = win.payer ? await payerId(win.payer) : line.payer_id;
+    const pId =
+      win.payer || win.payer_id_edi
+        ? await payerId(win.payer ?? "", {
+            payerIdEdi: win.payer_id_edi ?? null,
+            financialClass: win.financial_class ?? null,
+          })
+        : line.payer_id;
     const adjustments = win.cas_adjustments?.length
       ? win.cas_adjustments
       : [
@@ -3072,7 +3241,10 @@ async function writeArAging(
     if (!payer) continue;
     if (rawPayer) lastPayer = rawPayer;
     const asOf = parseDate(get(r, "as_of")) ?? new Date().toISOString().slice(0, 10);
-    const pId = await payerId(payer);
+    const pId = await payerId(payer, {
+      payerIdEdi: normalizePayerId(get(r, "payer_id")),
+      financialClass: normalizeFinancialClass(get(r, "financial_class")).financialClass,
+    });
     const hasNumericBucket =
       allWideBucketsMapped &&
       buckets.some(([f]) => {
@@ -3153,7 +3325,10 @@ async function writeFeeSchedule(
       errors.push({ row: firstDataRow + i + 1, reason: "Invalid CPT or rate" });
       continue;
     }
-    const pId = await payerId(get(r, "payer"));
+    const pId = await payerId(get(r, "payer"), {
+      payerIdEdi: normalizePayerId(get(r, "payer_id")),
+      financialClass: normalizeFinancialClass(get(r, "financial_class")).financialClass,
+    });
     if (pId) payerIds.add(pId);
     out.push({
       org_id: orgId,
@@ -3371,6 +3546,14 @@ export async function processFile(
   ) {
     await setStatus("failed", {
       error: { message: "This looks like a PDF of the report. Please export it as Excel or CSV." },
+    });
+    return { status: "failed" };
+  }
+  if (/\.xml$/i.test(name) || /^\s*<\?xml\b/i.test(decode(bytes.slice(0, 256)))) {
+    await setStatus("failed", {
+      error: {
+        message: "This looks like an XML file. Please export it as Excel, CSV, or X12 (835/837P).",
+      },
     });
     return { status: "failed" };
   }

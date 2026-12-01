@@ -88,7 +88,11 @@ export default function Prompts() {
       .from("summary_prompt_tests")
       .select("prompt_version_id,working_key,checked_cases,failed_cases,created_at")
       .order("created_at", { ascending: false });
-    if (r.error) throw r.error;
+    if (r.error) {
+      // Table is optional until the summary-prompt test migration is installed.
+      if (r.error.code === "42P01" || r.error.code === "PGRST205" || r.status === 404) return [];
+      throw r.error;
+    }
     return r.data as {
       prompt_version_id: string;
       working_key: boolean;

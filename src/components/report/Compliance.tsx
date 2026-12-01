@@ -62,11 +62,19 @@ export function Compliance({ p }: { p: ReportPayload }) {
               header: "NPPES",
               render: (r) => (
                 <Badge
-                  tone={r.nppes === "A" ? "green" : r.nppes === "not_checked" ? "gray" : "red"}
+                  tone={
+                    r.nppes === "A"
+                      ? "green"
+                      : r.nppes === "not_checked" || r.nppes === "not_checked_test"
+                        ? "gray"
+                        : "red"
+                  }
                 >
                   {r.nppes === "A"
                     ? "Active"
-                    : r.nppes === "not_checked"
+                    : r.nppes === "not_checked_test"
+                      ? "Not checked (test)"
+                      : r.nppes === "not_checked"
                       ? "Not checked"
                       : r.nppes === "not_found"
                         ? "Not found"
@@ -84,7 +92,10 @@ export function Compliance({ p }: { p: ReportPayload }) {
             {
               key: "issues",
               header: "Issues",
-              render: (r) => r.issues.filter((i) => i !== "NPPES not checked").join("; ") || "None",
+              render: (r) =>
+                r.issues
+                  .filter((i) => i !== "NPPES not checked" && i !== "Not checked (test)")
+                  .join("; ") || "None",
             },
           ]}
         />

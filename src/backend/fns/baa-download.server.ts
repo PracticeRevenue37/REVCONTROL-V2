@@ -6,6 +6,7 @@ import { BAA_20261130_TEXT_SHA256, BAA_20261130_VERSION } from "@/data/baa/2026-
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
 import { hasFirstAndLastName, normalizeBaaSignature } from "@/lib/baa-signature";
+import { isTestTaxId, isValidNpiOrTaxId } from "@/lib/npi";
 import { extractClientIp } from "@/lib/client-ip";
 
 export { extractClientIp };
@@ -199,6 +200,18 @@ async function acceptCurrentBaa(
   if (!hasFirstAndLastName(signer))
     return reply({ error: "Enter your first and last name." }, 400);
   if (!npiTin) return reply({ error: "Enter a 10-digit NPI or a 9-digit Tax ID." }, 400);
+  const isTestOrg = auth.ctx.is_test === true;
+  if (!isValidNpiOrTaxId(npiTin, isTestOrg)) {
+    return reply(
+      {
+        error:
+          npiTin.length === 9 && isTestTaxId(npiTin)
+            ? "Test Tax IDs starting with 00 or 99 are accepted for Test organizations only."
+            : "Enter a valid 10-digit NPI or 9-digit Tax ID.",
+      },
+      400,
+    );
+  }
   if (!normalizeBaaSignature(signature, signer))
     return reply({ error: `Type ${signer} in the Signature box.` }, 400);
   if (body.agree !== true) return reply({ error: "Tick the box to agree." }, 400);

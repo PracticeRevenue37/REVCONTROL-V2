@@ -26,6 +26,10 @@ export function Dropzone({
         bad.push(
           `${f.name}: this looks like a PDF of the report. Please export it as Excel or CSV.`,
         );
+      else if (/\.xml$/i.test(f.name) && !accept.test(f.name))
+        bad.push(
+          `${f.name}: this looks like an XML file. Please export it as Excel, CSV, or X12 (835/837P).`,
+        );
       else if (!accept.test(f.name)) bad.push(`${f.name}: file type not supported`);
       else if (f.size > maxBytes)
         bad.push(`${f.name}: larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);

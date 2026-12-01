@@ -1,4 +1,5 @@
 import type { FileRow } from "@/types";
+import { validNpi } from "./npi";
 
 export const EMPTY_TEMPLATE_MESSAGE = "No data rows - fill in the template first";
 export const FILES_PER_SECTION = 20;
@@ -28,6 +29,54 @@ export type FileSection = {
   entries: FileEntry[];
   counts: { ready: number; needsAttention: number; failed: number; total: number };
 };
+
+export type DetectedProvider = {
+  npi: string;
+  name: string;
+  rows: number;
+  fileIds: string[];
+  validNpi: boolean;
+};
+
+/** Derive the primary status badge for a ZIP row directly from its member files. */
+export function zipMemberStatusBadge(counts: {
+  ready: number;
+  needsAttention: number;
+  failed: number;
+}): { tone: "red" | "amber" | "green"; label: string } {
+  if (counts.failed > 0) return { tone: "red", label: `${counts.failed} failed` };
+  if (counts.needsAttention > 0)
+    return { tone: "amber", label: `${counts.needsAttention} needs attention` };
+  return { tone: "green", label: `${counts.ready} ready` };
+}
+
+/** Deduplicate unmatched rendering providers across uploaded files without adding them automatically. */
+export function collectDetectedProviders(rows: FileRow[]): DetectedProvider[] {
+  const byKey = new Map<string, DetectedProvider>();
+  for (const f of rows) {
+    for (const u of f.error?.unmatched_providers ?? []) {
+      const npi = (u.npi ?? "").replace(/\D/g, "");
+      const name = (u.name ?? "").trim();
+      const key = npi || `name:${name.toLowerCase()}`;
+      if (!key || key === "name:") continue;
+      const prev = byKey.get(key);
+      if (prev) {
+        prev.rows += u.rows ?? 0;
+        if (!prev.name && name) prev.name = name;
+        if (!prev.fileIds.includes(f.id)) prev.fileIds.push(f.id);
+      } else {
+        byKey.set(key, {
+          npi,
+          name,
+          rows: u.rows ?? 0,
+          fileIds: [f.id],
+          validNpi: validNpi(npi),
+        });
+      }
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.rows - a.rows || a.name.localeCompare(b.name));
+}
 
 const SPREADSHEET_TYPES = new Set([
   "charge_detail",
@@ -144,20 +193,41 @@ export function organizeUploadedFiles(rows: FileRow[]): {
     }
 
     const ownBucket = fileBucket(file);
+    if (file.detected_type === "zip" && children.length > 0) {
+      const byGroup = new Map<FileGroupKey, { file: FileRow; bucket: FileBucket }[]>();
+      for (const child of children) {
+        const g = fileTypeGroup(child.file.detected_type);
+        const list = byGroup.get(g) ?? [];
+        list.push(child);
+        byGroup.set(g, list);
+      }
+      for (const [groupKey, slice] of byGroup.entries()) {
+        const sliceCounts = { ready: 0, needsAttention: 0, failed: 0 };
+        for (const c of slice) {
+          if (c.bucket === "failed") sliceCounts.failed += 1;
+          else if (c.bucket === "needs_attention") sliceCounts.needsAttention += 1;
+          else sliceCounts.ready += 1;
+        }
+        const slicePriority = slice.reduce(
+          (min, c) => Math.min(min, BUCKET_PRIORITY[c.bucket]),
+          BUCKET_PRIORITY[ownBucket],
+        );
+        grouped.get(groupKey)!.push({
+          file,
+          bucket: ownBucket,
+          children: slice,
+          childCounts: sliceCounts,
+          priority: slicePriority,
+        });
+      }
+      continue;
+    }
+
     const priority = children.reduce(
       (min, c) => Math.min(min, BUCKET_PRIORITY[c.bucket]),
       BUCKET_PRIORITY[ownBucket],
     );
-
-    let group = fileTypeGroup(file.detected_type);
-    if (file.detected_type === "zip" && children.length > 0) {
-      const childGroups = new Set(children.map((c) => fileTypeGroup(c.file.detected_type)));
-      if (childGroups.size === 1) {
-        const only = [...childGroups][0];
-        if (only) group = only;
-      }
-    }
-
+    const group = fileTypeGroup(file.detected_type);
     grouped.get(group)!.push({ file, bucket: ownBucket, children, childCounts, priority });
   }
 

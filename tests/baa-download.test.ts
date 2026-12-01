@@ -186,6 +186,48 @@ describe("signed BAA portal download", () => {
     expect(await res.json()).toEqual({ error: "Enter your first and last name." });
     expect(fixtures.rpc).not.toHaveBeenCalled();
   });
+  it("accepts 00/99 test Tax IDs for Test organizations only and rejects them for real orgs", async () => {
+    fixtures.auth.mockResolvedValue({
+      db: {},
+      user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
+      ctx: { org_id: orgId, role: "practice_owner", is_test: false },
+    });
+    const realReq = request({
+      action: "accept",
+      entity: "Real Practice LLC",
+      address: "1 Main St",
+      signer_name: "Synthetic Owner",
+      signer_title: "Owner",
+      npi_tin: "00-1234567",
+      signature: "Synthetic Owner",
+      agree: true,
+    });
+    realReq.headers.set("cf-connecting-ip", "192.0.2.1");
+    const realRes = await handleBaaDownload(realReq);
+    expect(realRes.status).toBe(400);
+    expect(await realRes.json()).toEqual({
+      error: "Test Tax IDs starting with 00 or 99 are accepted for Test organizations only.",
+    });
+    expect(fixtures.rpc).not.toHaveBeenCalled();
+
+    fixtures.auth.mockResolvedValue({
+      db: {},
+      user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
+      ctx: { org_id: orgId, role: "practice_owner", is_test: true },
+    });
+    const testReq = request({
+      action: "accept",
+      entity: "Test Practice LLC",
+      address: "1 Test Way",
+      signer_name: "Synthetic Owner",
+      signer_title: "Owner",
+      npi_tin: "99-1234567",
+      signature: "Synthetic Owner",
+      agree: true,
+    });
+    testReq.headers.set("cf-connecting-ip", "192.0.2.1");
+    expect((await handleBaaDownload(testReq)).status).toBe(200);
+  });
   it("prefers CF-Connecting-IP over client-supplied X-Forwarded-For entries", async () => {
     fixtures.auth.mockResolvedValue({
       db: {},

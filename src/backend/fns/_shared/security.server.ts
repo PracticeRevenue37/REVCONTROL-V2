@@ -47,7 +47,12 @@ export async function authenticatedSecurity(request: Request) {
   ]);
   const sessionId = claims?.claims?.session_id;
   if (!valid || typeof sessionId !== "string") return null;
-  const ctx = context as { role?: string; org_id?: string; mfa_required?: boolean } | null;
+  const ctx = context as {
+    role?: string;
+    org_id?: string;
+    mfa_required?: boolean;
+    is_test?: boolean;
+  } | null;
   if (
     !ctx ||
     (requiresInternalMfa(ctx.role) && ctx.mfa_required !== false && claims?.claims?.aal !== "aal2")

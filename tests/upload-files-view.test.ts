@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_TEMPLATE_MESSAGE,
   FILES_PER_SECTION,
+  collectDetectedProviders,
   fileBucket,
   isEmptyTemplateUpload,
   organizeUploadedFiles,
+  zipMemberStatusBadge,
 } from "@/lib/upload-files-view";
 import { UPLOAD_TEMPLATES } from "@/lib/upload-templates";
 import { templateCsv } from "@/lib/upload-template-files";
@@ -62,6 +64,68 @@ describe("Your files organization", () => {
     expect(remits.entries[0]!.file.id).toBe("z1");
     expect(remits.entries[0]!.children.map((c) => c.file.id)).toEqual(["z1-b", "z1-a"]);
     expect(remits.counts).toEqual({ ready: 0, needsAttention: 1, failed: 1, total: 2 });
+  });
+
+  it("groups mixed ZIP members by their own type instead of Other and derives ZIP status from members", () => {
+    const rows: FileRow[] = [
+      makeFile({ id: "z-mix", original_name: "bundle.zip", detected_type: "zip", status: "parsed", row_count: 0 }),
+      ...Array.from({ length: 11 }, (_, i) =>
+        makeFile({
+          id: `c-fail-${i}`,
+          original_name: `claim_${i}.837`,
+          detected_type: "837P",
+          status: "failed",
+          parent_file_id: "z-mix",
+        }),
+      ),
+      makeFile({ id: "c-ok", original_name: "claim_ok.837", detected_type: "837P", status: "parsed", parent_file_id: "z-mix" }),
+      makeFile({ id: "r-ok", original_name: "era.835", detected_type: "835", status: "parsed", parent_file_id: "z-mix" }),
+      makeFile({ id: "ar-ok", original_name: "aging.csv", detected_type: "ar_aging", status: "parsed", parent_file_id: "z-mix" }),
+      makeFile({ id: "den-ok", original_name: "denials.csv", detected_type: "denial_report", status: "parsed", parent_file_id: "z-mix" }),
+    ];
+
+    const { sections } = organizeUploadedFiles(rows);
+    expect(sections.map((s) => s.key)).toEqual(["837P", "835", "A/R aging", "Denials"]);
+
+    const claims = sections.find((s) => s.key === "837P")!;
+    expect(claims.entries).toHaveLength(1);
+    expect(claims.entries[0]!.childCounts).toEqual({ ready: 1, needsAttention: 0, failed: 11 });
+    expect(zipMemberStatusBadge(claims.entries[0]!.childCounts)).toEqual({
+      tone: "red",
+      label: "11 failed",
+    });
+
+    const remits = sections.find((s) => s.key === "835")!;
+    expect(remits.entries[0]!.childCounts).toEqual({ ready: 1, needsAttention: 0, failed: 0 });
+    expect(zipMemberStatusBadge(remits.entries[0]!.childCounts)).toEqual({
+      tone: "green",
+      label: "1 ready",
+    });
+  });
+
+  it("collects deduplicated unmatched providers across files with NPI validation", () => {
+    const rows: FileRow[] = [
+      makeFile({
+        id: "f1",
+        error: {
+          unmatched_providers: [
+            { npi: "1234567893", name: "Dr. Jane Test", rows: 12 },
+            { npi: "1234567890", name: "Bad Check Digit", rows: 3 },
+          ],
+        },
+      }),
+      makeFile({
+        id: "f2",
+        error: {
+          unmatched_providers: [{ npi: "1234567893", name: "Dr. Jane Test", rows: 8 }],
+        },
+      }),
+    ];
+    const detected = collectDetectedProviders(rows);
+    expect(detected).toEqual([
+      { npi: "1234567893", name: "Dr. Jane Test", rows: 20, fileIds: ["f1", "f2"], validNpi: true },
+      { npi: "1234567890", name: "Bad Check Digit", rows: 3, fileIds: ["f1"], validNpi: false },
+    ]);
   });
 
   it("marks zero-row spreadsheet templates as needs attention instead of Ready, while leaving ZIP parents alone", () => {

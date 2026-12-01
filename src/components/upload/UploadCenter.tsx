@@ -36,6 +36,8 @@ import {
 import { DraftExportHelp, ExportSourceBadge } from "./DraftExportHelp";
 import { TemplatesDropdown } from "./TemplatesDropdown";
 import { YourFilesList } from "./YourFilesList";
+import { DetectedPayersCard } from "./DetectedPayersCard";
+import type { DetectedProvider } from "@/lib/upload-files-view";
 import { REPORT_TYPE_LABEL } from "@/lib/format";
 import type { FileRow } from "@/types";
 import {
@@ -125,6 +127,7 @@ export function UploadCenter({
     name: string;
     fileId: string;
   } | null>(null);
+  const [addingAllProviders, setAddingAllProviders] = useState(false);
   const [duplicate, setDuplicate] = useState<{
     name: string;
     resolve: (choice: "replace" | "keep" | "cancel") => void;
@@ -154,6 +157,7 @@ export function UploadCenter({
   const active = shouldPollUploads(files.data ?? [], busy.length, rateLimited);
   useInterval(
     () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       files.reload(true);
       checklist.reload(true);
     },
@@ -281,6 +285,60 @@ export function UploadCenter({
       ["row", "reason"],
     );
   };
+  const addAllDetectedProviders = async (detected: DetectedProvider[]) => {
+    if (!ctx?.org_id || ctx.role !== "practice_owner") return;
+    setAddingAllProviders(true);
+    setErr(null);
+    try {
+      const { data: existing, error: loadErr } = await supabase
+        .from("providers")
+        .select("npi")
+        .eq("org_id", ctx.org_id);
+      if (loadErr) throw loadErr;
+      const existingNpis = new Set(
+        ((existing ?? []) as { npi: string | null }[])
+          .map((p) => (p.npi ?? "").trim())
+          .filter(Boolean),
+      );
+      const toInsert = detected.filter((p) => p.validNpi && !existingNpis.has(p.npi));
+      if (!toInsert.length) {
+        toast.info("All detected providers with valid NPIs are already in your roster.");
+        return;
+      }
+      const { data: orgRow } = await supabase
+        .from("organizations")
+        .select("specialty")
+        .eq("id", ctx.org_id)
+        .maybeSingle();
+      const defaultSpecialty = (orgRow as { specialty?: string | null } | null)?.specialty || "Dermatology";
+      let added = 0;
+      for (const p of toInsert) {
+        const res = await supabase.from("providers").insert({
+          org_id: ctx.org_id,
+          full_name: p.name || `Provider ${p.npi}`,
+          npi: p.npi,
+          specialty: defaultSpecialty,
+          credential: "",
+          active: true,
+          is_billing: true,
+        });
+        if (!res.error) added += 1;
+      }
+      const skipped = detected.length - added;
+      toast.success(
+        skipped > 0
+          ? `Added ${added} provider${added === 1 ? "" : "s"} (${skipped} skipped). Retry affected files to re-match.`
+          : `Added ${added} provider${added === 1 ? "" : "s"}. Retry affected files to re-match.`,
+      );
+      files.reload(true);
+      checklist.reload(true);
+      onChange?.();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setAddingAllProviders(false);
+    }
+  };
 
   if (open.data === false)
     return (
@@ -380,6 +438,13 @@ export function UploadCenter({
       </Card>
 
       <DataQualityPanel key={(files.data ?? []).map((f) => `${f.id}:${f.status}`).join(",")} />
+      <DetectedPayersCard
+        key={`payers:${(files.data ?? []).map((f) => `${f.id}:${f.status}`).join(",")}`}
+        onChange={() => {
+          checklist.reload(true);
+          onChange?.();
+        }}
+      />
 
       {!compact && !(DRAFT_SYSTEMS as readonly string[]).includes(selectedSystem) && <ExportHelp system={selectedSystem} />}
 
@@ -438,10 +503,12 @@ export function UploadCenter({
               rateLimited={rateLimited}
               canRemove={ctx?.role === "practice_owner" || ctx?.role === "admin"}
               canAddProvider={ctx?.role === "practice_owner"}
+              addingAllProviders={addingAllProviders}
               onRetry={reparse}
               onRemove={remove}
               onErrorList={errorList}
               onAddProvider={setAddProvider}
+              onAddAllProviders={addAllDetectedProviders}
             />
           )}
         </Loadable>

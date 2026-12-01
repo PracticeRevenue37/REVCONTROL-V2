@@ -57,6 +57,15 @@ async function fetchJson<T>(url: string, ms = 10000): Promise<T> {
 }
 
 export async function refreshNpiLookups(db: SupabaseClient, orgId: string) {
+  const { data: org } = await db
+    .from("organizations")
+    .select("is_test")
+    .eq("id", orgId)
+    .maybeSingle();
+  if ((org as { is_test?: boolean } | null)?.is_test === true) {
+    // Test organizations use synthetic check-digit-valid NPIs; skip live CMS NPPES/PECOS calls.
+    return;
+  }
   const { data: provs } = await db
     .from("providers")
     .select("npi")
