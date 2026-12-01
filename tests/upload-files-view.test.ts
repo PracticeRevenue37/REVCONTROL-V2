@@ -136,6 +136,16 @@ describe("Your files organization", () => {
     expect(isEmptyTemplateUpload(zipParent)).toBe(false);
     expect(fileBucket(zipParent)).toBe("ready");
     expect(FILES_PER_SECTION).toBe(20);
+
+    const versioned837P = makeFile({
+      id: "837p-jan",
+      original_name: "837P_2026-01.837",
+      detected_type: "837P",
+      status: "parsed",
+      row_count: 176,
+      error: { replaced_by_newer: [{ file: "837P_2026-02.837", count: 6 }] },
+    });
+    expect(fileBucket(versioned837P)).toBe("ready");
   });
 
   it("fails an uploaded template that contains only example rows with the exact message", async () => {

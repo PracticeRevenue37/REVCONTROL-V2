@@ -193,6 +193,15 @@ export function YourFilesList({
             ))}
           </Alert>
         )}
+        {!!f.error?.replaced_by_newer?.length && (
+          <Alert kind="info" title="Newer claim versions used">
+            {f.error.replaced_by_newer.map((r) => (
+              <p key={r.file} className="break-words">
+                {num(r.count)} {r.count === 1 ? "claim" : "claims"} replaced by newer versions in {r.file}
+              </p>
+            ))}
+          </Alert>
+        )}
         {f.status === "needs_mapping" && (
           <div className="mt-2 text-sm break-words">
             Recognized headers: {f.error?.recognized_headers?.join(", ") || "None"}

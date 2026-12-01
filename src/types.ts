@@ -293,6 +293,7 @@ export type FileRow = {
     error_count?: number;
     missing_fields?: string[];
     source_overlap?: { other: string; chosen: string }[];
+    replaced_by_newer?: { file: string; count: number }[];
     headers?: string[];
     recognized_headers?: string[];
     practice_mismatch?: boolean;

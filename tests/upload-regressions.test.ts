@@ -1454,4 +1454,251 @@ describe("reported upload regressions", () => {
     expect(sql0182).toContain("NOT EXISTS (SELECT 1 FROM ref_clfs l WHERE l.code = upper(m.cpt))");
     expect(sql0182).toContain("NOT EXISTS (SELECT 1 FROM ref_vaccines v WHERE v.code = upper(m.cpt))");
   });
+
+  it("lets 837P claim versioning win when monthly files are processed out of order and records replaced_by_newer instead of source_overlap", async () => {
+    const make837P = (
+      bhtDate: string,
+      isaDate: string,
+      claimBlocks: { no: string; freq: "1" | "7" | "8"; dos: string; charge: string; cpt?: string }[],
+    ) => {
+      const body: string[] = [
+        "ST*837*0001*005010X222A1",
+        `BHT*0019*00*BATCH*${bhtDate}*0800*CH`,
+        "HL*1**20*1",
+        "NM1*85*2*SYNTHETIC FAMILY*****XX*1234567893",
+      ];
+      claimBlocks.forEach((c, idx) => {
+        body.push(
+          `HL*${idx + 2}*1*22*0`,
+          "SBR*P*18*******CI",
+          `NM1*IL*1*DOE*PAT${idx}****MI*MEM00${idx}`,
+          "DMG*D8*19850101*F",
+          "NM1*PR*2*AETNA*****PI*60054",
+          `CLM*${c.no}*${c.charge}***11:B:${c.freq}*Y*A*Y*Y`,
+          "HI*ABK:J069",
+          "NM1*82*1*CARTER*JAMES****XX*1111111111",
+          "LX*1",
+          `SV1*HC:${c.cpt ?? "99213"}*${c.charge}*UN*1***1`,
+          `DTP*472*D8*${c.dos}`,
+        );
+      });
+      return [
+        `ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *${isaDate}*0800*^*00501*000000199*0*P*:`,
+        `GS*HC*SYNTH*RECV*${bhtDate}*0800*1*X*005010X222A1`,
+        ...body,
+        `SE*${body.length + 1}*0001`,
+        "GE*1*1",
+        "IEA*1*000000199",
+      ]
+        .map((s) => `${s}~`)
+        .join("\n");
+    };
+
+    // Jan: C1 ($100, freq 1), C2 ($110, freq 1), C3 ($120, freq 1)
+    // Feb: C1 replaced ($150, freq 7), C2 replaced ($160, freq 7), C4 ($130, freq 1)
+    // Mar: C2 replaced again ($200, freq 7), C5 ($140, freq 1)
+    // Expected active regardless of processing order: C1=$150 (Feb), C2=$200 (Mar), C3=$120 (Jan), C4=$130 (Feb), C5=$140 (Mar) => 5 claims, 5 lines, $740
+    const fileBytes: Record<string, Uint8Array> = {
+      "t/jan": new TextEncoder().encode(
+        make837P("20260101", "260101", [
+          { no: "CLM-1", freq: "1", dos: "20251220", charge: "100.00" },
+          { no: "CLM-2", freq: "1", dos: "20251221", charge: "110.00" },
+          { no: "CLM-3", freq: "1", dos: "20251222", charge: "120.00" },
+        ]),
+      ),
+      "t/feb": new TextEncoder().encode(
+        make837P("20260201", "260201", [
+          { no: "CLM-1", freq: "7", dos: "20251220", charge: "150.00" },
+          { no: "CLM-2", freq: "7", dos: "20251221", charge: "160.00" },
+          { no: "CLM-4", freq: "1", dos: "20260115", charge: "130.00" },
+        ]),
+      ),
+      "t/mar": new TextEncoder().encode(
+        make837P("20260301", "260301", [
+          { no: "CLM-2", freq: "7", dos: "20251221", charge: "200.00" },
+          { no: "CLM-5", freq: "1", dos: "20260215", charge: "140.00" },
+        ]),
+      ),
+      "t/csv": new TextEncoder().encode(
+        [
+          "Claim Number,Date of Service,CPT,Charge,Payer,Rendering Provider NPI,Patient Account",
+          "CLM-3,2025-12-22,99213,999.00,Aetna,1111111111,ACCT-3",
+        ].join("\n"),
+      ),
+    };
+
+    const runInOrder = async (order: string[]) => {
+      const activeClaims = new Map<string, Record<string, unknown>>();
+      const activeLines = new Map<string, Record<string, unknown>>();
+      const versions: Record<string, unknown>[] = [];
+      const files: Record<string, Record<string, unknown>> = {
+        "f-jan": { id: "f-jan", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/jan", original_name: "837P_2026-01.837", detected_type: "837P", status: "parsing", error: null, batch_id: "b-1" },
+        "f-feb": { id: "f-feb", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/feb", original_name: "837P_2026-02.837", detected_type: "837P", status: "parsing", error: null, batch_id: "b-1" },
+        "f-mar": { id: "f-mar", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/mar", original_name: "837P_2026-03.837", detected_type: "837P", status: "parsing", error: null, batch_id: "b-1" },
+        "f-csv": { id: "f-csv", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/csv", original_name: "charges_dup.csv", detected_type: null, status: "parsing", error: null, batch_id: "b-1" },
+      };
+      let seq = 0;
+      const db = {
+        from(table: string) {
+          let action: "select" | "insert" | "upsert" | "update" | "delete" = "select";
+          let payload: unknown = null;
+          let isSingle = false;
+          let rangeStart = 0;
+          const eqs: Record<string, unknown> = {};
+          const ins: Record<string, unknown[]> = {};
+          const exec = () => {
+            if (table === "files") {
+              const id = eqs["id"] as string | undefined;
+              if (action === "update") {
+                if (id && files[id]) Object.assign(files[id]!, payload as Record<string, unknown>);
+                return { data: null, error: null };
+              }
+              if (isSingle) return { data: id ? files[id] ?? null : null, error: null };
+              return { data: rangeStart > 0 ? [] : Object.values(files), error: null };
+            }
+            if (table === "organizations") return { data: { group_npi: "1234567893", pm_system: null }, error: null };
+            if (table === "providers") return { data: [{ id: "prov-1", npi: "1111111111", full_name: "Dr. James Carter" }], error: null };
+            if (table === "payers") return { data: [{ id: "payer-aet", name: "Aetna", payer_id_edi: "60054", payer_type: "commercial", standard_name: "Aetna", standard_confirmed: true, confirmed: true }], error: null };
+            if (table === "audit_log" || table === "column_mappings") return { data: [], error: null };
+            if (table === "claim_versions") {
+              if (action === "insert") {
+                versions.push(...(payload as Record<string, unknown>[]));
+                return { data: null, error: null };
+              }
+              return { data: rangeStart > 0 ? [] : [...versions], error: null };
+            }
+            if (table === "claims") {
+              if (action === "select") return { data: rangeStart > 0 ? [] : [...activeClaims.values()], error: null };
+              if (action === "upsert") {
+                const ret: Record<string, unknown>[] = [];
+                for (const row of payload as Record<string, unknown>[]) {
+                  const id = `clm-${++seq}`;
+                  activeClaims.set(id, { ...row, id });
+                  ret.push({ id, claim_number: row["claim_number"], dos: row["dos"] });
+                }
+                return { data: ret, error: null };
+              }
+              if (action === "update") {
+                const id = String(eqs["id"]);
+                const prev = activeClaims.get(id);
+                if (prev) activeClaims.set(id, { ...prev, ...(payload as Record<string, unknown>), id });
+                return { data: null, error: null };
+              }
+              if (action === "delete") {
+                for (const id of (ins["id"] ?? []) as string[]) {
+                  activeClaims.delete(id);
+                  for (const [lk, lv] of activeLines) if (lv["claim_id"] === id) activeLines.delete(lk);
+                }
+                return { data: null, error: null };
+              }
+            }
+            if (table === "claim_lines") {
+              if (action === "upsert") {
+                for (const row of payload as Record<string, unknown>[]) {
+                  const k = `${row["claim_id"]}|${row["line_no"]}`;
+                  const existing = activeLines.get(k);
+                  activeLines.set(k, { ...row, id: existing?.["id"] ?? `ln-${++seq}` });
+                }
+                return { data: null, error: null };
+              }
+              if (action === "select") {
+                const cidFilter = ins["claim_id"] as string[] | undefined;
+                return { data: [...activeLines.values()].filter((l) => !cidFilter || cidFilter.includes(String(l["claim_id"]))), error: null };
+              }
+            }
+            return { data: [], error: null };
+          };
+          const q = {
+            select() { return q; },
+            eq(col: string, val: unknown) { eqs[col] = val; return q; },
+            in(col: string, vals: unknown[]) { ins[col] = vals; return q; },
+            or() { return q; },
+            is() { return q; },
+            order() { return q; },
+            limit() { return q; },
+            range(from: number) { rangeStart = from; return q; },
+            update(v: unknown) { action = "update"; payload = v; return q; },
+            insert(v: unknown) { action = "insert"; payload = v; return q; },
+            upsert(v: unknown) { action = "upsert"; payload = v; return q; },
+            delete() { action = "delete"; return q; },
+            single() { isSingle = true; return Promise.resolve(exec()); },
+            maybeSingle() { isSingle = true; return Promise.resolve(exec()); },
+            then(onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) {
+              return Promise.resolve(exec()).then(onFulfilled, onRejected);
+            },
+          };
+          return q;
+        },
+        storage: {
+          from() {
+            return {
+              async download(path: string) {
+                const b = fileBytes[path]!;
+                return { data: { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }, error: null };
+              },
+            };
+          },
+        },
+        rpc(_fn: string, args?: Record<string, unknown>) {
+          return Promise.resolve({ data: args?.["p_file"] ?? "f-jan", error: null });
+        },
+      } as unknown as SupabaseClient;
+
+      for (const id of order) {
+        const res = await processFile(db, id, true);
+        expect(res.status).toBe("parsed");
+      }
+      const byNo = Object.fromEntries(
+        [...activeClaims.values()].map((c) => [String(c["claim_number"]), Number(c["total_charge"])]),
+      );
+      const totalCharge = [...activeLines.values()].reduce((s, l) => s + Number(l["charge"]), 0);
+      return { activeClaims, activeLines, totalCharge, byNo, files };
+    };
+
+    // Out-of-order: Mar -> Jan -> Feb -> CSV duplicate
+    const outOfOrder = await runInOrder(["f-mar", "f-jan", "f-feb", "f-csv"]);
+    expect(outOfOrder.activeClaims.size).toBe(5);
+    expect(outOfOrder.activeLines.size).toBe(5);
+    expect(outOfOrder.totalCharge).toBe(740);
+    expect(outOfOrder.byNo).toEqual({
+      "CLM-1": 150,
+      "CLM-2": 200,
+      "CLM-3": 120,
+      "CLM-4": 130,
+      "CLM-5": 140,
+    });
+
+    // No 837P file gets a bogus "same data / ignored" source_overlap from another 837P
+    for (const id of ["f-jan", "f-feb", "f-mar"]) {
+      const err = outOfOrder.files[id]?.["error"] as Record<string, unknown> | null;
+      expect(err?.["source_overlap"]).toBeUndefined();
+    }
+    // Older 837P files get exact replaced_by_newer counts pointing to the newer 837P files
+    expect((outOfOrder.files["f-jan"]?.["error"] as Record<string, unknown>)?.["replaced_by_newer"]).toEqual([
+      { file: "837P_2026-02.837", count: 1 },
+      { file: "837P_2026-03.837", count: 1 },
+    ]);
+    expect((outOfOrder.files["f-feb"]?.["error"] as Record<string, unknown>)?.["replaced_by_newer"]).toEqual([
+      { file: "837P_2026-03.837", count: 1 },
+    ]);
+    expect((outOfOrder.files["f-mar"]?.["error"] as Record<string, unknown> | null)?.["replaced_by_newer"]).toBeUndefined();
+
+    // CSV overlapping an 837P still triggers source_overlap and never overwrites X12 ($120 stays, not $999)
+    expect((outOfOrder.files["f-csv"]?.["error"] as Record<string, unknown>)?.["source_overlap"]).toEqual([
+      { other: "837P_2026-01.837", chosen: "837P_2026-01.837" },
+    ]);
+
+    // Chronological order: Jan -> Feb -> Mar produces identical active claims & totals
+    const inOrder = await runInOrder(["f-jan", "f-feb", "f-mar"]);
+    expect(inOrder.activeClaims.size).toBe(5);
+    expect(inOrder.activeLines.size).toBe(5);
+    expect(inOrder.totalCharge).toBe(740);
+    expect(inOrder.byNo).toEqual(outOfOrder.byNo);
+    expect((inOrder.files["f-jan"]?.["error"] as Record<string, unknown>)?.["replaced_by_newer"]).toEqual([
+      { file: "837P_2026-02.837", count: 2 },
+    ]);
+    expect((inOrder.files["f-feb"]?.["error"] as Record<string, unknown>)?.["replaced_by_newer"]).toEqual([
+      { file: "837P_2026-03.837", count: 1 },
+    ]);
+  });
 });

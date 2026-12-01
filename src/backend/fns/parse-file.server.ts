@@ -1742,9 +1742,45 @@ const CHUNK = 500;
 async function inChunks<T>(items: T[], fn: (chunk: T[]) => Promise<void>) {
   for (let i = 0; i < items.length; i += CHUNK) await fn(items.slice(i, i + CHUNK));
 }
-function must<T>(res: { data: T; error: { message: string } | null }, what: string): T {
-  if (res.error) throw new Error(`${what}: ${res.error.message}`);
+function must<T>(
+  res: { data: T; error: { message: string; code?: string | null } | null },
+  what: string,
+): T {
+  if (res.error) {
+    const err = new Error(`${what}: ${res.error.message}`) as Error & {
+      stage?: string;
+      pgCode?: string;
+    };
+    err.stage = what;
+    if (res.error.code) err.pgCode = res.error.code;
+    throw err;
+  }
   return res.data;
+}
+
+/** PHI-safe diagnostic code from an unexpected parse error (fixed stage/SQLSTATE only). */
+export function safeParseFailureCode(err: unknown): string | undefined {
+  if (!err || typeof err !== "object") return undefined;
+  const e = err as { pgCode?: unknown; stage?: unknown; message?: unknown };
+  const stage =
+    typeof e.stage === "string" && e.stage.trim()
+      ? e.stage
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, "_")
+          .slice(0, 32)
+      : "";
+  const pgCode =
+    typeof e.pgCode === "string" && /^[A-Z0-9]{3,12}$/i.test(e.pgCode.trim())
+      ? e.pgCode.trim().toUpperCase()
+      : "";
+  if (pgCode && stage) return `${stage}_${pgCode}`;
+  if (pgCode) return `PG_${pgCode}`;
+  if (stage) return stage;
+  if (typeof e.message === "string" && /^[A-Z0-9_]{3,40}$/.test(e.message.trim())) {
+    return e.message.trim();
+  }
+  return undefined;
 }
 
 type PayerMeta = { payerIdEdi?: string | null; financialClass?: string | null };
@@ -1988,6 +2024,7 @@ async function writeClaims(
   claims: ClaimRecord[],
   errors: RowError[],
   overlap: Map<string, string>,
+  replacedByNewer: Map<string, number>,
 ) {
   const sources = await loadUploadSources(db, orgId);
   const incoming = sources.get(fileId);
@@ -2165,14 +2202,17 @@ async function writeClaims(
   const claimsToDelete: string[] = [];
   const claimsToUpdate: { id: string; row: Record<string, unknown>; claim: ClaimRecord }[] = [];
   const claimsToInsert: { row: Record<string, unknown>; claim: ClaimRecord }[] = [];
+  const supersededPrevFiles = new Map<string, number>();
 
   for (const group of resolved) {
     const { claim_number, winner, history, voided } = group;
     const existing = existingByNumber.get(claim_number);
     const existingVoid = latestVoidByNumber.get(claim_number);
     const prevSource = sources.get(existing?.source_file_id ?? "");
+    const is837PTo837P =
+      incoming.detected_type === "837P" && prevSource?.detected_type === "837P";
     const chosenTier = chooseUploadSource(incoming, prevSource);
-    if (prevSource && prevSource.id !== fileId)
+    if (prevSource && prevSource.id !== fileId && !is837PTo837P)
       overlap.set(prevSource.original_name, chosenTier.original_name);
 
     for (const h of history) {
@@ -2204,7 +2244,7 @@ async function writeClaims(
     }
 
     // X12 beats CSV on overlapping claim numbers.
-    if (prevSource && chosenTier.id !== fileId) continue;
+    if (prevSource && !is837PTo837P && chosenTier.id !== fileId) continue;
 
     const incomingMeta: ClaimSubmissionMeta = {
       submitted_at: winner.submitted_at,
@@ -2224,6 +2264,12 @@ async function writeClaims(
         source_order: voidSource?.original_name ?? "",
       });
       if (vsVoid <= 0) {
+        if (incoming.detected_type === "837P" && voidSource?.detected_type === "837P") {
+          replacedByNewer.set(
+            voidSource.original_name,
+            (replacedByNewer.get(voidSource.original_name) ?? 0) + 1,
+          );
+        }
         const wProv = providers.find(winner.rendering_npi, winner.provider_name);
         queueVersionRow({
           org_id: orgId,
@@ -2263,6 +2309,12 @@ async function writeClaims(
       });
       if (vsExisting < 0) {
         // Existing claim is newer: archive older incoming version as history only.
+        if (is837PTo837P && prevSource) {
+          replacedByNewer.set(
+            prevSource.original_name,
+            (replacedByNewer.get(prevSource.original_name) ?? 0) + 1,
+          );
+        }
         const wProv = providers.find(winner.rendering_npi, winner.provider_name);
         queueVersionRow({
           org_id: orgId,
@@ -2296,6 +2348,9 @@ async function writeClaims(
         status: voided ? "voided" : "superseded",
         supersededBy: fileId,
       });
+      if (is837PTo837P && prevSource) {
+        supersededPrevFiles.set(prevSource.id, (supersededPrevFiles.get(prevSource.id) ?? 0) + 1);
+      }
     }
 
     const providerId = providers.find(winner.rendering_npi, winner.provider_name);
@@ -2439,12 +2494,18 @@ async function writeClaims(
   }
 
   const idByClaimNo = new Map<string, string>();
-  for (const item of claimsToUpdate) {
-    must(
-      await db.from("claims").update(item.row).eq("id", item.id).eq("org_id", orgId),
-      "update claim",
+  const UPDATE_CONCURRENCY = 6;
+  for (let i = 0; i < claimsToUpdate.length; i += UPDATE_CONCURRENCY) {
+    const batch = claimsToUpdate.slice(i, i + UPDATE_CONCURRENCY);
+    await Promise.all(
+      batch.map(async (item) => {
+        must(
+          await db.from("claims").update(item.row).eq("id", item.id).eq("org_id", orgId),
+          "update claim",
+        );
+        idByClaimNo.set(item.claim.claim_number, item.id);
+      }),
     );
-    idByClaimNo.set(item.claim.claim_number, item.id);
   }
 
   await inChunks(claimsToInsert.map((x) => x.row), async (chunk) => {
@@ -2512,6 +2573,40 @@ async function writeClaims(
           "delete stale claim lines",
         );
       });
+    }
+  }
+
+  // Record newer-version replacement notices on older 837P files processed earlier.
+  if (supersededPrevFiles.size > 0) {
+    for (const [prevFileId, replacedCount] of supersededPrevFiles) {
+      const prevRes = await db
+        .from("files")
+        .select("error")
+        .eq("id", prevFileId)
+        .eq("org_id", orgId)
+        .single();
+      if (prevRes.error) continue;
+      const prevErr =
+        (prevRes.data as { error?: Record<string, unknown> | null } | null)?.error ?? {};
+      const prevReplaced = Array.isArray(prevErr["replaced_by_newer"])
+        ? (prevErr["replaced_by_newer"] as { file: string; count: number }[]).filter(
+            (r) => r && r.file !== incoming.original_name,
+          )
+        : [];
+      prevReplaced.push({ file: incoming.original_name, count: replacedCount });
+      prevReplaced.sort((a, b) => a.file.localeCompare(b.file));
+      const prevOverlap = Array.isArray(prevErr["source_overlap"])
+        ? (prevErr["source_overlap"] as { other: string; chosen: string }[]).filter(
+            (s) => s && s.other !== incoming.original_name && s.chosen !== incoming.original_name,
+          )
+        : undefined;
+      const nextErr: Record<string, unknown> = {
+        ...prevErr,
+        replaced_by_newer: prevReplaced,
+      };
+      if (prevOverlap && prevOverlap.length > 0) nextErr["source_overlap"] = prevOverlap;
+      else delete nextErr["source_overlap"];
+      await db.from("files").update({ error: nextErr }).eq("id", prevFileId).eq("org_id", orgId);
     }
   }
 
@@ -3692,6 +3787,7 @@ export async function processFile(
     unmatched: { npi: string; name: string; rows: number }[] = [];
   let mismatch = false;
   const overlap = new Map<string, string>();
+  const replacedByNewer = new Map<string, number>();
   const checkPractice = async (billing: string[], npis: string[], names: string[] = []) => {
     const org = must(
       await db.from("organizations").select("group_npi").eq("id", file.org_id).single(),
@@ -3743,7 +3839,15 @@ export async function processFile(
     if (x12 === "835")
       count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
     else {
-      const r = await writeClaims(db, file.org_id, fileId, parse837P(text), errors, overlap);
+      const r = await writeClaims(
+        db,
+        file.org_id,
+        fileId,
+        parse837P(text),
+        errors,
+        overlap,
+        replacedByNewer,
+      );
       count = r.count;
       unmatched = r.unmatched;
     }
@@ -3912,6 +4016,7 @@ export async function processFile(
           chargeRowsToClaims(data, map, first, errors),
           errors,
           overlap,
+          replacedByNewer,
         );
         count = r.count;
         unmatched = r.unmatched;
@@ -3919,7 +4024,15 @@ export async function processFile(
       }
       case "charge_payment": {
         const parsed = chargePaymentRowsToRecords(data, map, first, errors);
-        const r = await writeClaims(db, file.org_id, fileId, parsed.claims, errors, overlap);
+        const r = await writeClaims(
+          db,
+          file.org_id,
+          fileId,
+          parsed.claims,
+          errors,
+          overlap,
+          replacedByNewer,
+        );
         count = r.count;
         unmatched = r.unmatched;
         if (parsed.payments.length && r.count > 0) {
@@ -3974,13 +4087,19 @@ export async function processFile(
     });
     return { status: "waiting", type: type ?? undefined };
   }
+  const replacedList = [...replacedByNewer]
+    .map(([file, count]) => ({ file, count }))
+    .sort((a, b) => a.file.localeCompare(b.file));
   await setStatus("parsed", {
     detected_type: type,
     row_count: count,
     error:
-      errors.length || unmatched.length || mismatch || overlap.size
+      errors.length || unmatched.length || mismatch || overlap.size || replacedList.length
         ? {
-            source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })),
+            ...(overlap.size
+              ? { source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })) }
+              : {}),
+            ...(replacedList.length ? { replaced_by_newer: replacedList } : {}),
             practice_mismatch: mismatch,
             message: errors.length
               ? `${errors.length} row(s) need attention (download the error list)`
@@ -4046,13 +4165,17 @@ export async function drainQueue(
       "claim next file",
     ) as string | null;
     if (!next) break;
-    await processFile(db, next).catch(async () => {
+    await processFile(db, next).catch(async (e) => {
+      const code = safeParseFailureCode(e);
       console.error("PARSE_FILE_FAILED");
       await db
         .from("files")
         .update({
           status: "failed",
-          error: { message: "We couldn't read this file. Please check the export and try again." },
+          error: {
+            ...(code ? { code } : {}),
+            message: "We couldn't read this file. Please check the export and try again.",
+          },
         })
         .eq("id", next);
     });
@@ -4172,13 +4295,16 @@ export async function handler(req: Request): Promise<Response> {
     else await drainQueue(db, visible.org_id, fileId, 20_000).catch(() => null);
     return json(out);
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
+    const code = safeParseFailureCode(e);
     console.error("PARSE_FILE_FAILED");
     await db
       .from("files")
       .update({
         status: "failed",
-        error: { message: "We couldn't read this file. Please check the export and try again." },
+        error: {
+          ...(code ? { code } : {}),
+          message: "We couldn't read this file. Please check the export and try again.",
+        },
       })
       .eq("id", fileId);
     return json(
