@@ -1,4 +1,5 @@
 -- UNDO ONLY AFTER SEPARATE APPROVAL. Disables the extension and retains uploaded evidence.
+-- Baselines captured from live pg_get_functiondef on 2026-12-01.
 
 UPDATE public.feature_flags SET enabled=false WHERE flag='supplemental_audit';
 

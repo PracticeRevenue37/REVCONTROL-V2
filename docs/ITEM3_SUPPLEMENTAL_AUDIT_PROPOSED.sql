@@ -1,25 +1,35 @@
--- Proposed 0185. NOT APPLIED. Backup + explicit approval required.
+-- Proposed 0185 v2. NOT APPLIED. Fresh backup + explicit approval required.
+-- Upload/checklist baselines captured from live pg_get_functiondef on 2026-12-01.
+-- Parser changes, HMAC and feature-off handling are deferred until approval.
 -- Test organizations only. Existing engines, RLS, totals and Summit golden are untouched.
+CREATE OR REPLACE FUNCTION public._supplemental_enabled(p_org uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT p_org IS NOT NULL
+    AND EXISTS(SELECT 1 FROM public.organizations o WHERE o.id=p_org AND o.is_test)
+    AND EXISTS(SELECT 1 FROM public.feature_flags f WHERE f.flag='supplemental_audit' AND f.enabled)
+$$;
+REVOKE ALL ON FUNCTION public._supplemental_enabled(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public._supplemental_enabled(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.supplemental_audit_enabled(p_org uuid)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
 BEGIN
  IF auth.role() IS DISTINCT FROM 'service_role' AND NOT (public.security_session_valid() AND (public.is_member(p_org) OR public.is_admin())) THEN
   RAISE EXCEPTION 'Not allowed' USING ERRCODE='42501';
  END IF;
- RETURN EXISTS(SELECT 1 FROM public.organizations o WHERE o.id=p_org AND o.is_test)
-    AND EXISTS(SELECT 1 FROM public.feature_flags f WHERE f.flag='supplemental_audit' AND f.enabled);
+ RETURN public._supplemental_enabled(p_org);
 END $$;
 REVOKE ALL ON FUNCTION public.supplemental_audit_enabled(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.supplemental_audit_enabled(uuid) TO authenticated,service_role;
 
 CREATE TABLE public.rejection_events (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), org_id uuid NOT NULL REFERENCES public.organizations(id),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), org_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
  source_file_id uuid NOT NULL REFERENCES public.files(id) ON DELETE CASCADE, source_row integer NOT NULL CHECK(source_row>0),
  claim_id uuid REFERENCES public.claims(id) ON DELETE SET NULL, claim_key_hash text NOT NULL CHECK(claim_key_hash ~ '^[0-9a-f]{64}$'),
  scope text NOT NULL CHECK(scope IN ('claim','transaction')), status text NOT NULL CHECK(status IN ('rejected','accepted','fixed','open')),
  rejection_code text NOT NULL CHECK(length(rejection_code) BETWEEN 1 AND 40),
  reason_category text NOT NULL CHECK(reason_category IN ('Duplicate submission','Eligibility or subscriber information','Provider identification','Diagnosis information','Procedure or modifier information','Missing or invalid claim information','Transaction syntax or implementation error','Claim rejected before adjudication')),
- submitted_at timestamptz, rejected_at timestamptz, resubmitted_at timestamptz, reported_days numeric CHECK(reported_days>=0),
+ submitted_at timestamptz, rejected_at timestamptz, resubmitted_at timestamptz, accepted_at timestamptz, reported_days numeric CHECK(reported_days>=0),
  UNIQUE(org_id,source_file_id,source_row)
 );
 GRANT ALL ON public.rejection_events TO service_role;
@@ -31,7 +41,7 @@ CREATE INDEX rejection_events_source ON public.rejection_events(source_file_id);
 CREATE INDEX rejection_events_claim ON public.rejection_events(claim_id);
 
 CREATE TABLE public.patient_ar_snapshots (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), org_id uuid NOT NULL REFERENCES public.organizations(id),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), org_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
  source_file_id uuid NOT NULL REFERENCES public.files(id) ON DELETE CASCADE, as_of date NOT NULL,
  patient_hash text NOT NULL CHECK(patient_hash ~ '^[0-9a-f]{64}$'),
  bucket text NOT NULL CHECK(bucket IN ('0-30','31-60','61-90','91-120','120+')), balance numeric(14,2) NOT NULL CHECK(balance>=0),
@@ -44,9 +54,14 @@ CREATE POLICY patient_ar_worker ON public.patient_ar_snapshots FOR ALL TO servic
 CREATE INDEX patient_ar_org_date ON public.patient_ar_snapshots(org_id,as_of DESC);
 CREATE INDEX patient_ar_source ON public.patient_ar_snapshots(source_file_id);
 
-CREATE FUNCTION public.supplemental_input_guard() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
+CREATE FUNCTION public.supplemental_input_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 BEGIN
- IF NOT public.supplemental_audit_enabled(NEW.org_id) THEN RAISE EXCEPTION 'Supplemental audit is not enabled for this practice'; END IF;
+ -- Allow FK-only claim unlinking during purge, even while the feature is off.
+ IF TG_OP='UPDATE' AND TG_TABLE_NAME='rejection_events' THEN
+  IF OLD.claim_id IS NOT NULL AND NEW.claim_id IS NULL
+     AND (to_jsonb(OLD)-'claim_id')=(to_jsonb(NEW)-'claim_id') THEN RETURN NEW; END IF;
+ END IF;
+ IF NOT public._supplemental_enabled(NEW.org_id) THEN RAISE EXCEPTION 'Supplemental audit is not enabled for this practice'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.files f WHERE f.id=NEW.source_file_id AND f.org_id=NEW.org_id) THEN RAISE EXCEPTION 'Invalid source file'; END IF;
  IF TG_TABLE_NAME='rejection_events' THEN
   IF NEW.claim_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.claims c WHERE c.id=NEW.claim_id AND c.org_id=NEW.org_id) THEN RAISE EXCEPTION 'Invalid claim'; END IF;
@@ -63,10 +78,10 @@ DECLARE r public.audit_runs; rej jsonb; pat jsonb; at_time timestamptz; adj bigi
 BEGIN
  IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'Not allowed' USING ERRCODE='42501'; END IF;
  SELECT * INTO r FROM public.audit_runs WHERE id=p_run;
- IF r.id IS NULL OR NOT public.supplemental_audit_enabled(r.org_id) THEN RETURN NULL; END IF;
+ IF r.id IS NULL OR NOT public._supplemental_enabled(r.org_id) THEN RETURN NULL; END IF;
  at_time:=coalesce(r.finished_at,now());
  WITH events AS (
-  SELECT e.*,f.created_at,coalesce(e.resubmitted_at,e.rejected_at,e.submitted_at,f.created_at) event_at,
+  SELECT e.*,f.created_at,coalesce(e.accepted_at,e.resubmitted_at,e.rejected_at,e.submitted_at,f.created_at) event_at,
     e.claim_key_hash k
   FROM public.rejection_events e JOIN public.files f ON f.id=e.source_file_id AND f.org_id=e.org_id
   WHERE e.org_id=r.org_id AND f.status='parsed'
@@ -79,7 +94,8 @@ BEGIN
  ), cohort AS (
   SELECT x.k,x.rejection_code,x.reason_category,
    l.status IN ('fixed','accepted') fixed,
-   CASE WHEN l.status IN ('fixed','accepted') THEN coalesce(l.reported_days,extract(epoch FROM (l.resubmitted_at-x.rejected_at))/86400)
+   CASE WHEN l.status IN ('fixed','accepted') THEN coalesce(l.reported_days,extract(epoch FROM (l.resubmitted_at-x.rejected_at))/86400,
+          CASE WHEN l.status='accepted' THEN extract(epoch FROM (l.accepted_at-x.rejected_at))/86400 END)
         ELSE coalesce(extract(epoch FROM (at_time-x.rejected_at))/86400,l.reported_days+greatest(extract(epoch FROM (at_time-l.created_at))/86400,0)) END days
   FROM rejected x JOIN last_event l USING(k)
  ), submitted AS (
@@ -140,7 +156,7 @@ begin
       'cpt_frequency','835','837P','unknown','999','277CA','rejection_report','patient_ar') then
     raise exception 'Unknown report type: %', p_report_type;
   end if;
-  IF p_report_type IN ('999','277CA','rejection_report','patient_ar') AND NOT public.supplemental_audit_enabled(v_org) THEN RAISE EXCEPTION 'Supplemental audit is not enabled for this practice'; END IF;
+  IF p_report_type IN ('999','277CA','rejection_report','patient_ar') AND NOT public._supplemental_enabled(v_org) THEN RAISE EXCEPTION 'Supplemental audit is not enabled for this practice'; END IF;
   select * into b from upload_batches where id::text = split_part(p_storage_path, '/', 2) and org_id = v_org for update;
   if not found or b.closes_at <= now() then raise exception 'This upload has expired. Please start the upload again.'; end if;
   if b.registered_files >= b.planned_files or b.registered_bytes + p_size_bytes > b.planned_bytes then
@@ -188,10 +204,11 @@ AS $function$
     jsonb_build_object('key','staff_roster','label','Staff roster','period','Current',
       'unlocks','Exclusion screening for non-provider staff','required',false,'types', jsonb_build_array('staff_roster'),
       'done', exists (select 1 from parsed where detected_type = 'staff_roster')
-              or exists (select 1 from staff_roster s, o where s.org_id = o.id))) || CASE WHEN public.supplemental_audit_enabled(public.my_org_id()) THEN jsonb_build_array(
+              or exists (select 1 from staff_roster s, o where s.org_id = o.id))) || CASE WHEN public._supplemental_enabled(public.my_org_id()) THEN jsonb_build_array(
     jsonb_build_object('key','rejections','label','999 / 277CA files or Rejection report','period','Same period','unlocks','Rejection rate, reasons and 48-hour follow-up','required',false,'types',jsonb_build_array('999','277CA','rejection_report'),'done',exists(select 1 from parsed where detected_type IN ('999','277CA','rejection_report'))),
     jsonb_build_object('key','patient_ar','label','Patient A/R aging','period','Current','unlocks','Patient balances over 90 / 120 days','required',false,'types',jsonb_build_array('patient_ar'),'done',exists(select 1 from parsed where detected_type='patient_ar'))) ELSE '[]'::jsonb END
 $function$;
 
-INSERT INTO public.feature_flags(flag,enabled,rollout_percent,organization_allow_list) VALUES('supplemental_audit',true,0,'{}');
+INSERT INTO public.feature_flags(flag,enabled,rollout_percent,organization_allow_list) VALUES('supplemental_audit',true,0,'{}')
+ON CONFLICT (flag) DO UPDATE SET enabled = true;
 INSERT INTO public.audit_log(actor_id,org_id,action,entity) VALUES(NULL,NULL,'enable_test_supplemental_audit','feature_flags');
