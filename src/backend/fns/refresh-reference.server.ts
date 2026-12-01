@@ -248,6 +248,57 @@ const DEFS: Record<string, Def> = {
         : null;
     },
   },
+  clfs: {
+    table: "ref_clfs",
+    required: ["code"],
+    conflict: "year,code,modifier",
+    fields: {
+      year: ["year"],
+      code: ["hcpcs", "cpt", "code"],
+      modifier: ["mod", "modifier"],
+      effective: ["eff date", "effective date", "effective"],
+      indicator: ["indicator"],
+      rate: ["rate", "payment limit", "fee"],
+      short_desc: ["shortdesc", "short desc", "description"],
+    },
+    row: (g) => {
+      const c = g("code").trim().toUpperCase();
+      if (!/^[A-Z0-9]{5}$/.test(c)) return null;
+      const rateNum = parseFloat(g("rate").replace(/[$,]/g, ""));
+      return {
+        year: parseInt(g("year"), 10) || new Date().getFullYear(),
+        code: c,
+        modifier: g("modifier").trim().toUpperCase(),
+        effective: ymd(g("effective")),
+        indicator: g("indicator").trim() || null,
+        rate: Number.isFinite(rateNum) ? rateNum : null,
+        short_desc: g("short_desc").trim().slice(0, 160) || null,
+      };
+    },
+  },
+  vaccines: {
+    table: "ref_vaccines",
+    required: ["code"],
+    conflict: "code",
+    fields: {
+      code: ["code", "cpt", "hcpcs", "cpt code"],
+      short_desc: ["short desc", "shortdesc", "short description", "description", "vaccine"],
+      cvx_code: ["cvx", "cvx code"],
+      source: ["source"],
+      effective: ["effective", "eff date", "effective date"],
+    },
+    row: (g) => {
+      const c = g("code").trim().toUpperCase();
+      if (!/^[A-Z0-9]{5}$/.test(c)) return null;
+      return {
+        code: c,
+        short_desc: g("short_desc").trim().slice(0, 160) || null,
+        cvx_code: g("cvx_code").trim() || null,
+        source: g("source").trim() || null,
+        effective: ymd(g("effective")),
+      };
+    },
+  },
   carc_rarc: {
     table: "ref_carc_rarc",
     required: ["code", "code_type"],
@@ -460,13 +511,7 @@ export async function refresh(
     const version = versionIn ?? `${name} (${today})`;
     const def = DEFS[dataset];
     if (!def) throw new Error(`Unknown dataset ${dataset}`);
-    const rows = readRows(name, bytes);
-    const { start, map } = locate(rows, def.fields, def.required);
-    const out: Record<string, unknown>[] = [];
-    for (const r of rows.slice(start)) {
-      const v = def.row((f) => (map[f] !== undefined ? String(r[map[f]] ?? "") : ""));
-      if (v) out.push(v);
-    }
+    const out = parseReferenceDatasetRows(dataset, name, bytes);
     return await load(db, dataset, def.table, out, version, def.conflict);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -475,6 +520,24 @@ export async function refresh(
       .upsert({ dataset, status: "failed", error: msg }, { onConflict: "dataset" });
     throw e;
   }
+}
+
+/** Parse an uploaded reference dataset file into canonical table rows without DB I/O. */
+export function parseReferenceDatasetRows(
+  dataset: string,
+  name: string,
+  bytes: Uint8Array,
+): Record<string, unknown>[] {
+  const def = DEFS[dataset];
+  if (!def) throw new Error(`Unknown dataset ${dataset}`);
+  const rows = readRows(name, bytes);
+  const { start, map } = locate(rows, def.fields, def.required);
+  const out: Record<string, unknown>[] = [];
+  for (const r of rows.slice(start)) {
+    const v = def.row((f) => (map[f] !== undefined ? String(r[map[f]] ?? "") : ""));
+    if (v) out.push(v);
+  }
+  return out;
 }
 
 // ---------- staged LEIE reload (each step fits in one short request) ----------

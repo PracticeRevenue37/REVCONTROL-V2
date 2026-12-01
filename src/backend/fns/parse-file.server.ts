@@ -460,6 +460,9 @@ export type ClaimRecord = {
   payer: string;
   pos: string;
   created: string | null;
+  frequency_code?: string;
+  original_ref?: string | null;
+  submitted_at?: string | null;
   lines: {
     line_no: number;
     cpt: string;
@@ -471,11 +474,108 @@ export type ClaimRecord = {
   }[];
 };
 
+const x12Time = (v?: string): string => {
+  const digits = (v ?? "").replace(/\D/g, "");
+  if (!digits) return "000000";
+  return digits.slice(0, 6).padEnd(6, "0");
+};
+const x12ShortDate = (v?: string): string | null => {
+  const s = (v ?? "").trim();
+  if (!/^\d{6}$/.test(s)) return null;
+  const yy = parseInt(s.slice(0, 2), 10);
+  const yyyy = yy >= 70 ? 1900 + yy : 2000 + yy;
+  return `${yyyy}-${s.slice(2, 4)}-${s.slice(4, 6)}`;
+};
+
+/** Rank X12 837P CLM05-3 claim frequency codes on equal timestamps: 8 (void) > 7 (replacement) > 1 (original). */
+export function claimFrequencyRank(code?: string | null): number {
+  const c = (code ?? "1").trim().toUpperCase();
+  if (c === "8") return 3;
+  if (c === "7") return 2;
+  return 1;
+}
+
+export type ClaimSubmissionMeta = {
+  submitted_at?: string | null;
+  created?: string | null;
+  frequency_code?: string | null;
+  row?: number | null;
+  source_order?: string | null;
+};
+
+/** Positive if incoming is newer/supersedes existing; negative if existing is newer; 0 if tied. */
+export function compareClaimSubmissions(
+  incoming: ClaimSubmissionMeta,
+  existing: ClaimSubmissionMeta,
+): number {
+  const inStamp = (incoming.submitted_at ?? (incoming.created ? `${incoming.created}T000000` : "")) || "";
+  const exStamp = (existing.submitted_at ?? (existing.created ? `${existing.created}T000000` : "")) || "";
+  if (inStamp && exStamp && inStamp !== exStamp) {
+    const inDate = inStamp.slice(0, 10);
+    const exDate = exStamp.slice(0, 10);
+    if (inDate !== exDate) return inDate > exDate ? 1 : -1;
+    const inHasTime = inStamp.length > 10 && !inStamp.endsWith("T000000");
+    const exHasTime = exStamp.length > 10 && !exStamp.endsWith("T000000");
+    if (inHasTime && exHasTime) return inStamp > exStamp ? 1 : -1;
+  }
+  const freqDiff = claimFrequencyRank(incoming.frequency_code) - claimFrequencyRank(existing.frequency_code);
+  if (freqDiff !== 0) return freqDiff;
+  if (inStamp !== exStamp) return inStamp > exStamp ? 1 : -1;
+  if (
+    incoming.source_order &&
+    existing.source_order &&
+    incoming.source_order !== existing.source_order
+  )
+    return incoming.source_order > existing.source_order ? 1 : -1;
+  if (
+    typeof incoming.row === "number" &&
+    typeof existing.row === "number" &&
+    incoming.row !== existing.row
+  )
+    return incoming.row > existing.row ? 1 : -1;
+  return 0;
+}
+
+export type ResolvedClaimGroup = {
+  claim_number: string;
+  winner: ClaimRecord;
+  history: { claim: ClaimRecord; status: "superseded" | "voided" }[];
+  voided: boolean;
+};
+
+/** Collapse repeated claim numbers inside one file: latest submission wins, earlier versions become history. */
+export function resolveClaimVersions(claims: ClaimRecord[]): ResolvedClaimGroup[] {
+  const grouped = new Map<string, ClaimRecord[]>();
+  for (const c of claims) {
+    const key = c.claim_number.trim();
+    const list = grouped.get(key);
+    if (list) list.push(c);
+    else grouped.set(key, [c]);
+  }
+  const resolved: ResolvedClaimGroup[] = [];
+  for (const [claim_number, list] of grouped) {
+    const ordered = [...list].sort((a, b) => {
+      const cmp = compareClaimSubmissions(a, b);
+      return cmp !== 0 ? cmp : a.row - b.row;
+    });
+    const winner = ordered[ordered.length - 1]!;
+    const voided = (winner.frequency_code ?? "1").trim() === "8";
+    const history = ordered.slice(0, -1).map((claim) => ({
+      claim,
+      status: (voided ? "voided" : "superseded") as "superseded" | "voided",
+    }));
+    resolved.push({ claim_number, winner, history, voided });
+  }
+  return resolved;
+}
+
 /** 837P: one ClaimRecord per CLM (lines from SV1, diagnoses from HI pointers). */
 export function parse837P(text: string): ClaimRecord[] {
   const { segments, component } = tokenizeX12(text);
   const out: ClaimRecord[] = [];
   let created: string | null = null,
+    submittedAt: string | null = null,
+    isaSubmittedAt: string | null = null,
     payer = "",
     billingNpi = "",
     subscriber = { name: "", id: "", dob: "" };
@@ -510,9 +610,16 @@ export function parse837P(text: string): ClaimRecord[] {
   };
   segments.forEach((s, i) => {
     switch (s[0]) {
-      case "BHT":
-        created = x12Date(s[4]);
+      case "ISA": {
+        const d = x12ShortDate(s[9]);
+        isaSubmittedAt = d ? `${d}T${x12Time(s[10])}` : null;
         break;
+      }
+      case "BHT": {
+        created = x12Date(s[4]);
+        submittedAt = created ? `${created}T${x12Time(s[5])}` : isaSubmittedAt;
+        break;
+      }
       case "HL":
         finishClaim();
         if (s[3] === "22") patient = null;
@@ -540,13 +647,16 @@ export function parse837P(text: string): ClaimRecord[] {
         break;
       case "CLM": {
         finishClaim();
-        const pos = (s[5] ?? "").split(component)[0] ?? "";
+        const clm05 = (s[5] ?? "").split(component);
+        const pos = clm05[0] ?? "";
+        const frequencyCode = (clm05[2] ?? "1").trim() || "1";
         const who = patient ?? { name: subscriber.name, dob: subscriber.dob };
+        const claimNo = (s[1] ?? "").trim();
         claim = {
           row: i + 1,
-          claim_number: s[1] ?? "",
+          claim_number: claimNo,
           dos: "",
-          acct: s[1] ?? "",
+          acct: claimNo,
           patient_name: who.name,
           patient_key: `${subscriber.id}|${who.name.toLowerCase()}|${who.dob}`,
           rendering_npi: "",
@@ -554,12 +664,16 @@ export function parse837P(text: string): ClaimRecord[] {
           payer,
           pos,
           created,
+          frequency_code: frequencyCode,
+          original_ref: null,
+          submitted_at: submittedAt ?? isaSubmittedAt,
           lines: [],
         };
         break;
       }
       case "REF":
         if (claim && !line && s[1] === "EA" && s[2]) claim.acct = s[2];
+        if (claim && !line && s[1] === "F8" && s[2]) claim.original_ref = s[2].trim();
         break;
       case "HI": {
         for (const el of s.slice(1)) {
@@ -1719,7 +1833,7 @@ async function providerResolver(db: SupabaseClient, orgId: string) {
   return { find, unmatched: () => [...unmatched.values()] };
 }
 
-/** Claims + lines from charge detail rows or 837P (same claim number + DOS replaces, PRD 7 step 8). */
+/** Claims + lines from charge detail rows or 837P (one active claim per claim_number; latest version wins, earlier/voided versions saved as history). */
 async function writeClaims(
   db: SupabaseClient,
   orgId: string,
@@ -1731,34 +1845,128 @@ async function writeClaims(
   const sources = await loadUploadSources(db, orgId);
   const incoming = sources.get(fileId);
   if (!incoming) throw new Error("SOURCE_NOT_FOUND");
-  const existingClaims = new Map<string, string>();
+
+  type ExistingClaim = {
+    id: string;
+    claim_number: string;
+    dos: string;
+    pos: string | null;
+    provider_id: string | null;
+    payer_id: string | null;
+    total_charge: number | null;
+    claim_created: string | null;
+    source_file_id: string | null;
+    patient_hash: string | null;
+    claim_frequency?: string | null;
+    original_ref_number?: string | null;
+    submitted_at?: string | null;
+    version_number?: number | null;
+  };
+  type ExistingVersion = {
+    claim_number: string;
+    version_number: number;
+    status: string;
+    claim_frequency: string | null;
+    claim_created: string | null;
+    submitted_at: string | null;
+    source_file_id: string | null;
+    source_row: number | null;
+  };
+
+  let hasVersionCols = true;
+  const existingByNumber = new Map<string, ExistingClaim>();
   for (let from = 0; ; from += 1000) {
-    const rows = must(
-      await db
+    const baseCols: string =
+      "id,claim_number,dos,pos,provider_id,payer_id,total_charge,claim_created,source_file_id,patient_hash";
+    const selectCols: string = hasVersionCols
+      ? `${baseCols},claim_frequency,original_ref_number,submitted_at,version_number`
+      : baseCols;
+    let res = await db
+      .from("claims")
+      .select(selectCols)
+      .eq("org_id", orgId)
+      .order("id")
+      .range(from, from + 999);
+    if (res.error && hasVersionCols && res.error.code === "42703") {
+      hasVersionCols = false;
+      res = await db
         .from("claims")
-        .select("claim_number,dos,source_file_id")
+        .select(baseCols)
         .eq("org_id", orgId)
         .order("id")
-        .range(from, from + 999),
-      "load claim sources",
-    ) as { claim_number: string; dos: string; source_file_id: string }[];
-    for (const row of rows)
-      existingClaims.set(`${row.claim_number}|${row.dos}`, row.source_file_id);
+        .range(from, from + 999);
+    }
+    const rows = must(res, "load claim sources") as unknown as ExistingClaim[];
+    for (const row of rows) {
+      const key = (row.claim_number ?? "").trim();
+      if (key) existingByNumber.set(key, row);
+    }
     if (rows.length < 1000) break;
   }
-  claims = claims.filter((c) => {
-    const previous = sources.get(existingClaims.get(`${c.claim_number}|${c.dos}`) ?? "");
-    const chosen = chooseUploadSource(incoming, previous);
-    if (previous && previous.id !== fileId)
-      overlap.set(previous.original_name, chosen.original_name);
-    return chosen.id === fileId;
-  });
-  const providers = await providerResolver(db, orgId);
-  const payerId = await payerResolver(db, orgId);
-  const claimRows: Record<string, unknown>[] = [];
-  const valid: ClaimRecord[] = [];
+
+  let hasVersionsTable = true;
+  const maxVersionByNumber = new Map<string, number>();
+  const latestVoidByNumber = new Map<string, ExistingVersion>();
+  const seenVersionKeys = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const res = await db
+      .from("claim_versions")
+      .select(
+        "claim_number,version_number,status,claim_frequency,claim_created,submitted_at,source_file_id,source_row",
+      )
+      .eq("org_id", orgId)
+      .order("id")
+      .range(from, from + 999);
+    if (res.error) {
+      if (res.error.code === "42P01" || res.error.code === "PGRST205") {
+        hasVersionsTable = false;
+        break;
+      }
+      must(res, "load claim versions");
+    }
+    const rows = (res.data ?? []) as ExistingVersion[];
+    for (const row of rows) {
+      const key = (row.claim_number ?? "").trim();
+      if (!key) continue;
+      maxVersionByNumber.set(key, Math.max(maxVersionByNumber.get(key) ?? 0, row.version_number ?? 1));
+      if (row.source_file_id && row.source_row != null)
+        seenVersionKeys.add(`${key}|${row.source_file_id}|${row.source_row}`);
+      if (row.status === "voided") {
+        const cur = latestVoidByNumber.get(key);
+        if (
+          !cur ||
+          compareClaimSubmissions(
+            {
+              submitted_at: row.submitted_at,
+              created: row.claim_created,
+              frequency_code: row.claim_frequency,
+            },
+            {
+              submitted_at: cur.submitted_at,
+              created: cur.claim_created,
+              frequency_code: cur.claim_frequency,
+            },
+          ) > 0
+        )
+          latestVoidByNumber.set(key, row);
+      }
+    }
+    if (rows.length < 1000) break;
+  }
+
+  const nextVersionNo = (claimNumber: string, existing?: ExistingClaim) => {
+    const cur = Math.max(
+      maxVersionByNumber.get(claimNumber) ?? 0,
+      existing?.version_number ?? 0,
+    );
+    const next = cur + 1;
+    maxVersionByNumber.set(claimNumber, next);
+    return next;
+  };
+
+  const validIncoming: ClaimRecord[] = [];
   for (const c of claims) {
-    if (!c.claim_number) {
+    if (!c.claim_number.trim()) {
       errors.push({ row: c.row, reason: "Missing claim number" });
       continue;
     }
@@ -1766,37 +1974,321 @@ async function writeClaims(
       errors.push({ row: c.row, reason: "Missing or invalid date of service" });
       continue;
     }
-    if (!c.lines.length) {
+    if (!c.lines.length && (c.frequency_code ?? "1").trim() !== "8") {
       errors.push({ row: c.row, reason: "Claim has no valid service lines" });
       continue;
     }
-    const providerId = providers.find(c.rendering_npi, c.provider_name);
-    if (!providerId)
-      errors.push({
-        row: c.row,
-        reason: c.rendering_npi
-          ? `Provider not found (NPI ${c.rendering_npi}); add them in Settings > Providers`
-          : `Provider not found (${c.provider_name || "blank"}); add them in Settings > Providers`,
+    validIncoming.push({ ...c, claim_number: c.claim_number.trim() });
+  }
+
+  const resolved = resolveClaimVersions(validIncoming);
+  const providers = await providerResolver(db, orgId);
+  const payerId = await payerResolver(db, orgId);
+  const incomingSourceOrder = incoming.original_name ?? "";
+  const lineSnapshot = (c: ClaimRecord) =>
+    c.lines.map((l) => ({
+      line_no: l.line_no,
+      cpt: l.cpt,
+      modifiers: l.modifiers,
+      units: l.units,
+      icd10: l.icd10,
+      charge: l.charge,
+      ...(l.dos ? { dos: l.dos } : {}),
+    }));
+  const sumCharge = (c: ClaimRecord) =>
+    Math.round(c.lines.reduce((s, l) => s + l.charge, 0) * 100) / 100;
+
+  const versionRows: Record<string, unknown>[] = [];
+  const queueVersionRow = (row: Record<string, unknown>) => {
+    if (!hasVersionsTable) return;
+    const key = `${row["claim_number"]}|${row["source_file_id"] ?? ""}|${row["source_row"] ?? ""}`;
+    if (row["source_file_id"] && row["source_row"] != null) {
+      if (seenVersionKeys.has(key)) return;
+      seenVersionKeys.add(key);
+    }
+    versionRows.push(row);
+  };
+
+  const toSnapshotClaimIds = new Set<string>();
+  const existingSnapshotsToWrite: {
+    existing: ExistingClaim;
+    status: "superseded" | "voided";
+    supersededBy: string;
+  }[] = [];
+  const claimsToDelete: string[] = [];
+  const claimsToUpdate: { id: string; row: Record<string, unknown>; claim: ClaimRecord }[] = [];
+  const claimsToInsert: { row: Record<string, unknown>; claim: ClaimRecord }[] = [];
+
+  for (const group of resolved) {
+    const { claim_number, winner, history, voided } = group;
+    const existing = existingByNumber.get(claim_number);
+    const existingVoid = latestVoidByNumber.get(claim_number);
+    const prevSource = sources.get(existing?.source_file_id ?? "");
+    const chosenTier = chooseUploadSource(incoming, prevSource);
+    if (prevSource && prevSource.id !== fileId)
+      overlap.set(prevSource.original_name, chosenTier.original_name);
+
+    for (const h of history) {
+      const hProviderId = providers.find(h.claim.rendering_npi, h.claim.provider_name);
+      queueVersionRow({
+        org_id: orgId,
+        claim_id: existing?.id ?? null,
+        claim_number,
+        version_number: nextVersionNo(claim_number, existing),
+        status: h.status,
+        claim_frequency: (h.claim.frequency_code ?? "1").trim() || "1",
+        original_ref_number: h.claim.original_ref ?? null,
+        dos: h.claim.dos,
+        pos: h.claim.pos || null,
+        provider_id: hProviderId,
+        payer_id: await payerId(h.claim.payer),
+        patient_hash: await hashPatient(orgId, h.claim.patient_key || h.claim.acct),
+        total_charge: sumCharge(h.claim),
+        claim_created: h.claim.created,
+        submitted_at: h.claim.submitted_at ?? null,
+        source_file_id: fileId,
+        source_row: h.claim.row,
+        superseded_by_file_id: fileId,
+        lines: lineSnapshot(h.claim),
       });
-    valid.push(c);
-    claimRows.push({
+    }
+
+    // X12 beats CSV on overlapping claim numbers.
+    if (prevSource && chosenTier.id !== fileId) continue;
+
+    const incomingMeta: ClaimSubmissionMeta = {
+      submitted_at: winner.submitted_at,
+      created: winner.created,
+      frequency_code: winner.frequency_code ?? "1",
+      row: winner.row,
+      source_order: incomingSourceOrder,
+    };
+
+    // Never let an older file resurrect a claim already voided by a newer file.
+    if (existingVoid && existingVoid.source_file_id !== fileId) {
+      const voidSource = sources.get(existingVoid.source_file_id ?? "");
+      const vsVoid = compareClaimSubmissions(incomingMeta, {
+        submitted_at: existingVoid.submitted_at,
+        created: existingVoid.claim_created,
+        frequency_code: existingVoid.claim_frequency ?? "8",
+        source_order: voidSource?.original_name ?? "",
+      });
+      if (vsVoid <= 0) {
+        const wProv = providers.find(winner.rendering_npi, winner.provider_name);
+        queueVersionRow({
+          org_id: orgId,
+          claim_id: null,
+          claim_number,
+          version_number: nextVersionNo(claim_number),
+          status: "superseded",
+          claim_frequency: (winner.frequency_code ?? "1").trim() || "1",
+          original_ref_number: winner.original_ref ?? null,
+          dos: winner.dos,
+          pos: winner.pos || null,
+          provider_id: wProv,
+          payer_id: await payerId(winner.payer),
+          patient_hash: await hashPatient(orgId, winner.patient_key || winner.acct),
+          total_charge: sumCharge(winner),
+          claim_created: winner.created,
+          submitted_at: winner.submitted_at ?? null,
+          source_file_id: fileId,
+          source_row: winner.row,
+          superseded_by_file_id: existingVoid.source_file_id,
+          lines: lineSnapshot(winner),
+        });
+        continue;
+      }
+    }
+
+    const sameFileReprocess = Boolean(existing && existing.source_file_id === fileId);
+    if (existing && !sameFileReprocess) {
+      const vsExisting = compareClaimSubmissions(incomingMeta, {
+        submitted_at: existing.submitted_at,
+        created: existing.claim_created,
+        frequency_code: existing.claim_frequency ?? "1",
+        source_order: prevSource?.original_name ?? "",
+      });
+      if (vsExisting < 0) {
+        // Existing claim is newer: archive older incoming version as history only.
+        const wProv = providers.find(winner.rendering_npi, winner.provider_name);
+        queueVersionRow({
+          org_id: orgId,
+          claim_id: existing.id,
+          claim_number,
+          version_number: nextVersionNo(claim_number, existing),
+          status: "superseded",
+          claim_frequency: (winner.frequency_code ?? "1").trim() || "1",
+          original_ref_number: winner.original_ref ?? null,
+          dos: winner.dos,
+          pos: winner.pos || null,
+          provider_id: wProv,
+          payer_id: await payerId(winner.payer),
+          patient_hash: await hashPatient(orgId, winner.patient_key || winner.acct),
+          total_charge: sumCharge(winner),
+          claim_created: winner.created,
+          submitted_at: winner.submitted_at ?? null,
+          source_file_id: fileId,
+          source_row: winner.row,
+          superseded_by_file_id: existing.source_file_id,
+          lines: lineSnapshot(winner),
+        });
+        continue;
+      }
+      toSnapshotClaimIds.add(existing.id);
+      existingSnapshotsToWrite.push({
+        existing,
+        status: voided ? "voided" : "superseded",
+        supersededBy: fileId,
+      });
+    }
+
+    const providerId = providers.find(winner.rendering_npi, winner.provider_name);
+    if (!providerId && !voided)
+      errors.push({
+        row: winner.row,
+        reason: winner.rendering_npi
+          ? `Provider not found (NPI ${winner.rendering_npi}); add them in Settings > Providers`
+          : `Provider not found (${winner.provider_name || "blank"}); add them in Settings > Providers`,
+      });
+    const resolvedPayerId = await payerId(winner.payer);
+    const patientHash = await hashPatient(orgId, winner.patient_key || winner.acct);
+
+    if (voided) {
+      queueVersionRow({
+        org_id: orgId,
+        claim_id: null,
+        claim_number,
+        version_number: nextVersionNo(claim_number, existing),
+        status: "voided",
+        claim_frequency: "8",
+        original_ref_number: winner.original_ref ?? null,
+        dos: winner.dos,
+        pos: winner.pos || null,
+        provider_id: providerId,
+        payer_id: resolvedPayerId,
+        patient_hash: patientHash,
+        total_charge: sumCharge(winner),
+        claim_created: winner.created,
+        submitted_at: winner.submitted_at ?? null,
+        source_file_id: fileId,
+        source_row: winner.row,
+        superseded_by_file_id: fileId,
+        lines: lineSnapshot(winner),
+      });
+      if (existing) claimsToDelete.push(existing.id);
+      continue;
+    }
+
+    const nextVer = sameFileReprocess
+      ? (existing?.version_number ?? 1)
+      : nextVersionNo(claim_number, existing);
+    const baseRow: Record<string, unknown> = {
       org_id: orgId,
       source_file_id: fileId,
-      claim_number: c.claim_number,
-      dos: c.dos,
-      pos: c.pos || null,
-      patient_account_enc: await encryptPhi(c.acct),
-      patient_name_enc: await encryptPhi(c.patient_name),
+      claim_number,
+      dos: winner.dos,
+      pos: winner.pos || null,
+      patient_account_enc: await encryptPhi(winner.acct),
+      patient_name_enc: await encryptPhi(winner.patient_name),
       phi_key_id: currentKeyId(),
-      patient_hash: await hashPatient(orgId, c.patient_key || c.acct),
+      patient_hash: patientHash,
       provider_id: providerId,
-      payer_id: await payerId(c.payer),
-      claim_created: c.created,
-      total_charge: Math.round(c.lines.reduce((s, l) => s + l.charge, 0) * 100) / 100,
+      payer_id: resolvedPayerId,
+      claim_created: winner.created,
+      total_charge: sumCharge(winner),
+      ...(hasVersionCols
+        ? {
+            claim_frequency: (winner.frequency_code ?? "1").trim() || "1",
+            original_ref_number: winner.original_ref ?? null,
+            submitted_at: winner.submitted_at ?? null,
+            version_number: nextVer,
+          }
+        : {}),
+    };
+
+    if (existing) claimsToUpdate.push({ id: existing.id, row: baseRow, claim: winner });
+    else claimsToInsert.push({ row: baseRow, claim: winner });
+  }
+
+  // Snapshot existing claim lines for superseded/voided claims before mutating them.
+  const linesByExistingClaim = new Map<string, Record<string, unknown>[]>();
+  if (hasVersionsTable && toSnapshotClaimIds.size > 0) {
+    const ids = [...toSnapshotClaimIds];
+    await inChunks(ids, async (chunk) => {
+      const rows = must(
+        await db
+          .from("claim_lines")
+          .select("claim_id,line_no,cpt,modifiers,units,icd10,charge")
+          .in("claim_id", chunk)
+          .order("line_no"),
+        "load replaced claim lines",
+      ) as Record<string, unknown>[];
+      for (const r of rows) {
+        const cid = String(r["claim_id"] ?? "");
+        const arr = linesByExistingClaim.get(cid) ?? [];
+        arr.push({
+          line_no: r["line_no"],
+          cpt: r["cpt"],
+          modifiers: r["modifiers"],
+          units: r["units"],
+          icd10: r["icd10"],
+          charge: r["charge"],
+        });
+        linesByExistingClaim.set(cid, arr);
+      }
+    });
+    for (const snap of existingSnapshotsToWrite) {
+      const e = snap.existing;
+      queueVersionRow({
+        org_id: orgId,
+        claim_id: snap.status === "voided" ? null : e.id,
+        claim_number: e.claim_number,
+        version_number: e.version_number ?? 1,
+        status: snap.status,
+        claim_frequency: e.claim_frequency ?? "1",
+        original_ref_number: e.original_ref_number ?? null,
+        dos: e.dos,
+        pos: e.pos,
+        provider_id: e.provider_id,
+        payer_id: e.payer_id,
+        patient_hash: e.patient_hash,
+        total_charge: e.total_charge ?? 0,
+        claim_created: e.claim_created,
+        submitted_at: e.submitted_at ?? null,
+        source_file_id: e.source_file_id,
+        source_row: null,
+        superseded_by_file_id: snap.supersededBy,
+        lines: linesByExistingClaim.get(e.id) ?? [],
+      });
+    }
+  }
+
+  if (hasVersionsTable && versionRows.length) {
+    await inChunks(versionRows, async (chunk) => {
+      const res = await db.from("claim_versions").insert(chunk);
+      if (res.error && res.error.code !== "23505") must(res, "insert claim_versions");
     });
   }
-  const idByKey = new Map<string, string>();
-  await inChunks(claimRows, async (chunk) => {
+
+  if (claimsToDelete.length) {
+    await inChunks(claimsToDelete, async (chunk) => {
+      must(
+        await db.from("claims").delete().eq("org_id", orgId).in("id", chunk),
+        "delete voided claims",
+      );
+    });
+  }
+
+  const idByClaimNo = new Map<string, string>();
+  for (const item of claimsToUpdate) {
+    must(
+      await db.from("claims").update(item.row).eq("id", item.id).eq("org_id", orgId),
+      "update claim",
+    );
+    idByClaimNo.set(item.claim.claim_number, item.id);
+  }
+
+  await inChunks(claimsToInsert.map((x) => x.row), async (chunk) => {
     const data = must(
       await db
         .from("claims")
@@ -1804,12 +2296,21 @@ async function writeClaims(
         .select("id,claim_number,dos"),
       "upsert claims",
     ) as { id: string; claim_number: string; dos: string }[];
-    data.forEach((d) => idByKey.set(`${d.claim_number}|${d.dos}`, d.id));
+    data.forEach((d) => idByClaimNo.set(d.claim_number, d.id));
   });
+
+  const activeWinners = [
+    ...claimsToUpdate.map((x) => ({ claim: x.claim, replaced: true })),
+    ...claimsToInsert.map((x) => ({ claim: x.claim, replaced: false })),
+  ];
   const lineByKey = new Map<string, Record<string, unknown>>(); // last row wins on duplicate claim + line
-  for (const c of valid) {
-    const claimId = idByKey.get(`${c.claim_number}|${c.dos}`);
+  const validLineNosByClaim = new Map<string, Set<number>>();
+  for (const { claim: c, replaced } of activeWinners) {
+    const claimId = idByClaimNo.get(c.claim_number);
+    if (!claimId) continue;
+    const lineNos = new Set<number>();
     for (const l of c.lines) {
+      lineNos.add(l.line_no);
       lineByKey.set(`${claimId}|${l.line_no}`, {
         claim_id: claimId,
         org_id: orgId,
@@ -1821,6 +2322,7 @@ async function writeClaims(
         charge: l.charge,
       });
     }
+    if (replaced) validLineNosByClaim.set(claimId, lineNos);
   }
   const lineRows = [...lineByKey.values()];
   await inChunks(lineRows, async (chunk) => {
@@ -1829,6 +2331,31 @@ async function writeClaims(
       "upsert claim_lines",
     );
   });
+
+  // Remove stale lines when a replacement claim has fewer lines than the superseded version.
+  if (validLineNosByClaim.size > 0) {
+    const replacedIds = [...validLineNosByClaim.keys()];
+    const staleLineIds: string[] = [];
+    await inChunks(replacedIds, async (chunk) => {
+      const rows = must(
+        await db.from("claim_lines").select("id,claim_id,line_no").in("claim_id", chunk),
+        "check stale claim lines",
+      ) as { id: string; claim_id: string; line_no: number }[];
+      for (const r of rows) {
+        const keep = validLineNosByClaim.get(r.claim_id);
+        if (keep && !keep.has(r.line_no)) staleLineIds.push(r.id);
+      }
+    });
+    if (staleLineIds.length) {
+      await inChunks(staleLineIds, async (chunk) => {
+        must(
+          await db.from("claim_lines").delete().eq("org_id", orgId).in("id", chunk),
+          "delete stale claim lines",
+        );
+      });
+    }
+  }
+
   return { count: lineRows.length, unmatched: providers.unmatched() };
 }
 

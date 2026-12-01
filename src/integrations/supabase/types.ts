@@ -92,6 +92,59 @@ export type Database = {
           },
         ]
       }
+      adjustment_reviews: {
+        Row: {
+          id: string
+          marked_for_reversal: boolean
+          note: string | null
+          org_id: string
+          remit_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          marked_for_reversal?: boolean
+          note?: string | null
+          org_id: string
+          remit_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          marked_for_reversal?: boolean
+          note?: string | null
+          org_id?: string
+          remit_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adjustment_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustment_reviews_remit_id_fkey"
+            columns: ["remit_id"]
+            isOneToOne: true
+            referencedRelation: "remits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustment_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_reviews: {
         Row: {
           created_at: string | null
@@ -3379,6 +3432,8 @@ export type Database = {
       }
       organizations: {
         Row: {
+          avg_patients_per_month: number | null
+          avg_patients_per_year: number | null
           call_booked_at: string | null
           contact_consent: boolean | null
           contact_consent_at: string | null
@@ -3406,6 +3461,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avg_patients_per_month?: number | null
+          avg_patients_per_year?: number | null
           call_booked_at?: string | null
           contact_consent?: boolean | null
           contact_consent_at?: string | null
@@ -3432,6 +3489,8 @@ export type Database = {
           utm?: Json | null
         }
         Update: {
+          avg_patients_per_month?: number | null
+          avg_patients_per_year?: number | null
           call_booked_at?: string | null
           contact_consent?: boolean | null
           contact_consent_at?: string | null
@@ -3726,6 +3785,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          certified_rcm_specialist: boolean
+          cpc_certified_coder: boolean
           created_at: string | null
           deactivated_at: string | null
           full_name: string | null
@@ -3736,6 +3797,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          certified_rcm_specialist?: boolean
+          cpc_certified_coder?: boolean
           created_at?: string | null
           deactivated_at?: string | null
           full_name?: string | null
@@ -3745,6 +3808,8 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
         }
         Update: {
+          certified_rcm_specialist?: boolean
+          cpc_certified_coder?: boolean
           created_at?: string | null
           deactivated_at?: string | null
           full_name?: string | null
@@ -5032,6 +5097,7 @@ export type Database = {
       }
       remits: {
         Row: {
+          adjustment_amount: number | null
           adjustments: Json | null
           allowed: number | null
           billed: number | null
@@ -5050,6 +5116,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          adjustment_amount?: number | null
           adjustments?: Json | null
           allowed?: number | null
           billed?: number | null
@@ -5067,6 +5134,7 @@ export type Database = {
           source_file_id?: string | null
         }
         Update: {
+          adjustment_amount?: number | null
           adjustments?: Json | null
           allowed?: number | null
           billed?: number | null
@@ -6497,6 +6565,34 @@ export type Database = {
     Functions: {
       _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
+      adjustment_log_list: {
+        Args: { p_org: string }
+        Returns: {
+          adjustment_amount: number
+          allowed: number
+          appeal_deadline: string
+          billed: number
+          carc: string
+          check_date: string
+          claim_ref: string
+          contracted_allowed: number
+          cpt: string
+          dos: string
+          group_code: string
+          marked_for_reversal: boolean
+          paid: number
+          payer: string
+          payer_type: string
+          provider: string
+          remit_id: string
+          reversal_note: string
+          reversal_updated_at: string
+        }[]
+      }
+      adjustment_mark_reversal: {
+        Args: { p_marked: boolean; p_note: string; p_remit: string }
+        Returns: undefined
+      }
       admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
       admin_alert_v2_candidates: {
         Args: { p_after: string; p_kind: string }
@@ -6611,6 +6707,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           assignments: number
+          certified_rcm_specialist: boolean
+          cpc_certified_coder: boolean
           created_at: string
           email: string
           full_name: string
@@ -6780,6 +6878,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_user_certifications: {
+        Args: {
+          p_cpc_coder: boolean
+          p_rcm_specialist: boolean
+          p_user: string
+        }
+        Returns: undefined
+      }
       admin_set_user_role: {
         Args: { p_role: string; p_user: string }
         Returns: undefined
@@ -6841,6 +6947,7 @@ export type Database = {
         Args: { p_denial_category: string }
         Returns: string
       }
+      appeal_letter_editable: { Args: { p_appeal: string }; Returns: Json }
       appeal_letter_source: { Args: { p_appeal: string }; Returns: Json }
       appeal_link_remit: {
         Args: { p_appeal: string; p_remit: string }
@@ -6858,6 +6965,10 @@ export type Database = {
       }
       appeal_save_letter: {
         Args: { p_ai: boolean; p_appeal: string; p_text: string }
+        Returns: undefined
+      }
+      appeal_save_letter_edit: {
+        Args: { p_appeal: string; p_category?: string; p_text: string }
         Returns: undefined
       }
       appeal_set_attachment: {
@@ -6912,12 +7023,14 @@ export type Database = {
           has_letter: boolean
           letter_ai: boolean
           letter_category: string
+          modifiers: string
           payer: string
           pending_at: string
           rarc: string[]
           rate: number
           rate_basis: number
           recovered_amount: number
+          reviewed_by_certified: boolean
           sent_at: string
           standard_estimate: number
           status: string
@@ -7911,6 +8024,8 @@ export type Database = {
       tier2_payload: { Args: { p_run: string }; Returns: Json }
       update_practice_profile: {
         Args: {
+          p_avg_patients_per_month?: number
+          p_avg_patients_per_year?: number
           p_group_npi: string
           p_pm_system: string
           p_specialty: string

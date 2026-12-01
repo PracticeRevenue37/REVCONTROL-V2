@@ -25,6 +25,8 @@ const FORMAT: Record<string, string> = {
   mpfs: "CSV: year, locality, cpt, modifier, nonfacility rate, facility rate, global days, mult proc indicator.",
   icd10: "CMS ICD-10-CM order file (fixed width), or CSV with code, description, billable.",
   hcpcs: "CSV: HCPC (code), status, add dt, term dt.",
+  clfs: "CMS CLFS public use file (CSV/XLSX): YEAR, HCPCS, MOD, EFF_DATE, INDICATOR, RATE, SHORTDESC.",
+  vaccines: "CSV/XLSX: code (CPT/HCPCS), short_desc, cvx_code, source, effective.",
   carc_rarc: "CSV: code, code type (CARC/RARC), description, category, preventable.",
   em_benchmarks: "CSV: year, specialty, cpt, share pct (CMS Part B utilization).",
   lcd: "CSV: lcd id, cpt, icd10, covered, effective.",
@@ -95,6 +97,18 @@ export const REF_SOURCES: Record<
     site: "CMS HCPCS quarterly update",
     schedule: "Quarterly (Jan, Apr, Jul, Oct)",
     how: "Download the quarterly HCPCS file, save as the CSV below and upload.",
+  },
+  clfs: {
+    url: "https://www.cms.gov/medicare/payment/fee-schedules/clinical-laboratory-fee-schedule-clfs/files",
+    site: "CMS Clinical Laboratory Fee Schedule (CLFS)",
+    schedule: "Quarterly (Jan, Apr, Jul, Oct)",
+    how: "Download the quarterly CLFS public use CSV (e.g. PUF_CLFS_CY2026_Q4V1.csv) and upload it.",
+  },
+  vaccines: {
+    url: "https://www.cms.gov/medicare/payment/part-b-drugs/vaccine-pricing",
+    site: "CMS Vaccine Pricing & CDC IIS CPT-CVX",
+    schedule: "Yearly (Aug/Oct)",
+    how: "Upload the combined vaccine CPT code CSV (code, short_desc, cvx_code, source, effective).",
   },
   lcd: {
     url: "https://www.cms.gov/medicare-coverage-database/downloads/downloads.aspx",

@@ -3,11 +3,13 @@ import { zipSync, strToU8 } from "fflate";
 import * as XLSX from "xlsx";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  CLAIM_LEVEL_SUMMARY_MESSAGE, chargeRowsToClaims, detectSpreadsheetType, excelErrorMessage,
-  isClaimLevelSummary, isIgnoredPatientHeader, isTotalHeader, isTotalLabel, mapColumns,
-  parseCasCodes, parseDate, paymentRowsToRecords, parse837P, processFile, providerNameKeys,
-  readSpreadsheet, recognizedHeaders,
+  CLAIM_LEVEL_SUMMARY_MESSAGE, chargeRowsToClaims, compareClaimSubmissions, detectSpreadsheetType,
+  excelErrorMessage, isClaimLevelSummary, isIgnoredPatientHeader, isTotalHeader, isTotalLabel,
+  mapColumns, parseCasCodes, parseDate, paymentRowsToRecords, parse837P, processFile,
+  providerNameKeys, readSpreadsheet, recognizedHeaders, resolveClaimVersions,
 } from "@/backend/fns/parse-file.server";
+import { parseReferenceDatasetRows } from "@/backend/fns/refresh-reference.server";
+import { readFileSync } from "node:fs";
 import { advanceUpload } from "@/backend/fns/upload-worker.server";
 import { inspectUpload } from "@/lib/file-security";
 
@@ -1124,5 +1126,332 @@ describe("reported upload regressions", () => {
     expect(fake.fileUpdates.at(-1)?.["error"]).toMatchObject({
       unmatched_providers: [{ npi: "", name: "Carter, James", rows: 1 }],
     });
+  });
+
+  it("supports 837P resubmissions, frequency-7 replacements and frequency-8 voids within a file without double-counting", async () => {
+    process.env["PHI_SALT"] ??= "synthetic-test-phi-salt-for-unit-tests-only";
+    const isa =
+      "ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *260115*1200*^*00501*000000182*0*P*:~";
+    const body = [
+      "ST*837*0001*005010X222A1",
+      "BHT*0019*00*BATCHV1*20260115*1200*CH",
+      "HL*1**20*1",
+      "NM1*85*2*SYNTHETIC FAMILY*****XX*1234567893",
+      // Claim 1 original (rejected) then resubmitted (CLM05-3 = 1) with corrected charge
+      "HL*2*1*22*0",
+      "SBR*P*18*******CI",
+      "NM1*IL*1*DOE*JANE****MI*MEM001",
+      "DMG*D8*19850101*F",
+      "NM1*PR*2*AETNA*****PI*AET",
+      "CLM*CLM-RESUB-01*120.00***11:B:1*Y*A*Y*Y",
+      "HI*ABK:J069",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99213*120.00*UN*1***1",
+      "DTP*472*D8*20260105",
+      "CLM*CLM-RESUB-01*145.00***11:B:1*Y*A*Y*Y",
+      "HI*ABK:J069",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99213*145.00*UN*1***1",
+      "DTP*472*D8*20260105",
+      // Claim 2 original (2 lines, $210) then frequency-7 replacement with REF*F8 (1 line, $185)
+      "HL*3*1*22*0",
+      "SBR*P*18*******CI",
+      "NM1*IL*1*SMITH*JOHN****MI*MEM002",
+      "DMG*D8*19790304*M",
+      "NM1*PR*2*AETNA*****PI*AET",
+      "CLM*CLM-REPL-02*210.00***11:B:1*Y*A*Y*Y",
+      "HI*ABK:E119",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99214*175.00*UN*1***1",
+      "DTP*472*D8*20260106",
+      "LX*2",
+      "SV1*HC:36415*35.00*UN*1***1",
+      "DTP*472*D8*20260106",
+      "CLM*CLM-REPL-02*185.00***11:B:7*Y*A*Y*Y",
+      "REF*F8*PAYER-ICN-7702",
+      "HI*ABK:E119",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99214*185.00*UN*1***1",
+      "DTP*472*D8*20260106",
+      // Claim 3 original then frequency-8 void with REF*F8
+      "HL*4*1*22*0",
+      "SBR*P*18*******CI",
+      "NM1*IL*1*LEE*SAM****MI*MEM003",
+      "DMG*D8*19900405*M",
+      "NM1*PR*2*AETNA*****PI*AET",
+      "CLM*CLM-VOID-03*95.00***11:B:1*Y*A*Y*Y",
+      "HI*ABK:R519",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99212*95.00*UN*1***1",
+      "DTP*472*D8*20260107",
+      "CLM*CLM-VOID-03*95.00***11:B:8*Y*A*Y*Y",
+      "REF*F8*PAYER-ICN-8803",
+      "HI*ABK:R519",
+      "NM1*82*1*CARTER*JAMES****XX*1111111111",
+      "LX*1",
+      "SV1*HC:99212*95.00*UN*1***1",
+      "DTP*472*D8*20260107",
+    ];
+    const x12 = [isa, "GS*HC*SYNTH*RECV*20260115*1200*1*X*005010X222A1", ...body, `SE*${body.length + 1}*0001`, "GE*1*1", "IEA*1*000000182"]
+      .map((s) => (s.endsWith("~") ? s : `${s}~`))
+      .join("\n");
+
+    const parsed = parse837P(x12);
+    expect(parsed).toHaveLength(6);
+    const repl = parsed.find((c) => c.claim_number === "CLM-REPL-02" && c.frequency_code === "7");
+    expect(repl?.original_ref).toBe("PAYER-ICN-7702");
+    const voided = parsed.find((c) => c.claim_number === "CLM-VOID-03" && c.frequency_code === "8");
+    expect(voided?.original_ref).toBe("PAYER-ICN-8803");
+
+    const resolved = resolveClaimVersions(parsed);
+    expect(resolved).toHaveLength(3);
+    expect(resolved.find((g) => g.claim_number === "CLM-RESUB-01")?.winner.lines[0]?.charge).toBe(145);
+    expect(resolved.find((g) => g.claim_number === "CLM-RESUB-01")?.history).toHaveLength(1);
+    expect(resolved.find((g) => g.claim_number === "CLM-REPL-02")?.winner.lines).toHaveLength(1);
+    expect(resolved.find((g) => g.claim_number === "CLM-REPL-02")?.winner.lines[0]?.charge).toBe(185);
+    expect(resolved.find((g) => g.claim_number === "CLM-VOID-03")?.voided).toBe(true);
+
+    // Stateful mock DB verifying one active claim per claim_number, history preservation, and no double-count
+    const activeClaims = new Map<string, Record<string, unknown>>();
+    const activeLines = new Map<string, Record<string, unknown>>();
+    const versions: Record<string, unknown>[] = [];
+    const files = [
+      { id: "f-jan", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/f-jan", original_name: "837P_2026-01.837", detected_type: "837P", status: "parsing", batch_id: "b-1" },
+      { id: "f-feb", org_id: "org-1", uploaded_by: "u-1", storage_path: "t/f-feb", original_name: "837P_2026-02.837", detected_type: "837P", status: "parsing", batch_id: "b-1" },
+    ];
+    const fileBytes: Record<string, Uint8Array> = {
+      "t/f-jan": new TextEncoder().encode(x12),
+      // Feb file replaces CLM-RESUB-01 (freq 7, new DOS, $160) and voids CLM-REPL-02 (freq 8)
+      "t/f-feb": new TextEncoder().encode(
+        [
+          "ISA*00*          *00*          *ZZ*SYNTHETIC      *ZZ*RECEIVER       *260215*1200*^*00501*000000183*0*P*:~",
+          "GS*HC*SYNTH*RECV*20260215*1200*1*X*005010X222A1~",
+          "ST*837*0001*005010X222A1~",
+          "BHT*0019*00*BATCHV2*20260215*1200*CH~",
+          "HL*1**20*1~",
+          "NM1*85*2*SYNTHETIC FAMILY*****XX*1234567893~",
+          "HL*2*1*22*0~",
+          "SBR*P*18*******CI~",
+          "NM1*IL*1*DOE*JANE****MI*MEM001~",
+          "DMG*D8*19850101*F~",
+          "NM1*PR*2*AETNA*****PI*AET~",
+          "CLM*CLM-RESUB-01*160.00***11:B:7*Y*A*Y*Y~",
+          "REF*F8*PAYER-ICN-9901~",
+          "HI*ABK:J069~",
+          "NM1*82*1*CARTER*JAMES****XX*1111111111~",
+          "LX*1~",
+          "SV1*HC:99214*160.00*UN*1***1~",
+          "DTP*472*D8*20260106~",
+          "HL*3*1*22*0~",
+          "SBR*P*18*******CI~",
+          "NM1*IL*1*SMITH*JOHN****MI*MEM002~",
+          "DMG*D8*19790304*M~",
+          "NM1*PR*2*AETNA*****PI*AET~",
+          "CLM*CLM-REPL-02*185.00***11:B:8*Y*A*Y*Y~",
+          "REF*F8*PAYER-ICN-7702~",
+          "HI*ABK:E119~",
+          "NM1*82*1*CARTER*JAMES****XX*1111111111~",
+          "LX*1~",
+          "SV1*HC:99214*185.00*UN*1***1~",
+          "DTP*472*D8*20260106~",
+          "SE*28*0001~",
+          "GE*1*1~",
+          "IEA*1*000000183~",
+        ].join("\n"),
+      ),
+    };
+    let seq = 0;
+    const makeStatefulDb = () => {
+      const db = {
+        from(table: string) {
+          let action: "select" | "insert" | "upsert" | "update" | "delete" = "select";
+          let payload: unknown = null;
+          let isSingle = false;
+          let rangeStart = 0;
+          const eqs: Record<string, unknown> = {};
+          const ins: Record<string, unknown[]> = {};
+          const exec = () => {
+            if (table === "files") {
+              if (action === "update") return { data: null, error: null };
+              const id = eqs["id"] as string | undefined;
+              if (isSingle) return { data: files.find((f) => f.id === id) ?? files[0], error: null };
+              return { data: rangeStart > 0 ? [] : files, error: null };
+            }
+            if (table === "organizations") return { data: { group_npi: "1234567893", pm_system: null }, error: null };
+            if (table === "providers") return { data: [{ id: "prov-1", npi: "1111111111", full_name: "Dr. James Carter" }], error: null };
+            if (table === "payers") return { data: [{ id: "payer-aet", name: "Aetna" }], error: null };
+            if (table === "audit_log") return { data: null, error: null };
+            if (table === "claim_versions") {
+              if (action === "insert") {
+                versions.push(...(payload as Record<string, unknown>[]));
+                return { data: null, error: null };
+              }
+              return { data: rangeStart > 0 ? [] : [...versions], error: null };
+            }
+            if (table === "claims") {
+              if (action === "select") return { data: rangeStart > 0 ? [] : [...activeClaims.values()], error: null };
+              if (action === "upsert") {
+                const chunk = payload as Record<string, unknown>[];
+                const seen = new Set<string>();
+                const ret: Record<string, unknown>[] = [];
+                for (const row of chunk) {
+                  const cn = String(row["claim_number"]);
+                  if (seen.has(cn)) {
+                    return { data: null, error: { code: "21000", message: "ON CONFLICT DO UPDATE command cannot affect row a second time" } };
+                  }
+                  seen.add(cn);
+                  const id = `clm-${++seq}`;
+                  const stored = { ...row, id };
+                  activeClaims.set(id, stored);
+                  ret.push({ id, claim_number: cn, dos: row["dos"] });
+                }
+                return { data: ret, error: null };
+              }
+              if (action === "update") {
+                const id = String(eqs["id"]);
+                const prev = activeClaims.get(id);
+                if (prev) activeClaims.set(id, { ...prev, ...(payload as Record<string, unknown>), id });
+                return { data: null, error: null };
+              }
+              if (action === "delete") {
+                for (const id of (ins["id"] ?? []) as string[]) {
+                  activeClaims.delete(id);
+                  for (const [lk, lv] of activeLines) {
+                    if (lv["claim_id"] === id) activeLines.delete(lk);
+                  }
+                }
+                return { data: null, error: null };
+              }
+            }
+            if (table === "claim_lines") {
+              if (action === "upsert") {
+                for (const row of payload as Record<string, unknown>[]) {
+                  const k = `${row["claim_id"]}|${row["line_no"]}`;
+                  const existing = activeLines.get(k);
+                  activeLines.set(k, { ...row, id: existing?.["id"] ?? `ln-${++seq}` });
+                }
+                return { data: null, error: null };
+              }
+              if (action === "select") {
+                const cidFilter = ins["claim_id"] as string[] | undefined;
+                const list = [...activeLines.values()].filter((l) => !cidFilter || cidFilter.includes(String(l["claim_id"])));
+                return { data: list, error: null };
+              }
+              if (action === "delete") {
+                const delIds = new Set((ins["id"] ?? []) as string[]);
+                for (const [lk, lv] of activeLines) if (delIds.has(String(lv["id"]))) activeLines.delete(lk);
+                return { data: null, error: null };
+              }
+            }
+            return { data: [], error: null };
+          };
+          const q = {
+            select() { return q; },
+            eq(col: string, val: unknown) { eqs[col] = val; return q; },
+            in(col: string, vals: unknown[]) { ins[col] = vals; return q; },
+            or() { return q; },
+            is() { return q; },
+            order() { return q; },
+            range(from: number) { rangeStart = from; return q; },
+            update(v: unknown) { action = "update"; payload = v; return q; },
+            insert(v: unknown) { action = "insert"; payload = v; return q; },
+            upsert(v: unknown) { action = "upsert"; payload = v; return q; },
+            delete() { action = "delete"; return q; },
+            single() { isSingle = true; return Promise.resolve(exec()); },
+            then(onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) {
+              return Promise.resolve(exec()).then(onFulfilled, onRejected);
+            },
+          };
+          return q;
+        },
+        storage: {
+          from() {
+            return {
+              async download(path: string) {
+                const b = fileBytes[path];
+                return { data: { arrayBuffer: async () => b!.buffer.slice(b!.byteOffset, b!.byteOffset + b!.byteLength) }, error: null };
+              },
+            };
+          },
+        },
+        rpc(_fn: string, args?: Record<string, unknown>) {
+          return Promise.resolve({ data: args?.["p_file"] ?? "f-jan", error: null });
+        },
+      };
+      return db as unknown as SupabaseClient;
+    };
+
+    const db = makeStatefulDb();
+    // 1. Parse Jan file: 2 active claims (CLM-RESUB-01 $145 + CLM-REPL-02 $185 = $330), CLM-VOID-03 voided, 2 lines
+    const r1 = await processFile(db, "f-jan", true);
+    expect(r1.status).toBe("parsed");
+    expect(activeClaims.size).toBe(2);
+    expect(activeLines.size).toBe(2);
+    const janCharges = [...activeLines.values()].reduce((s, l) => s + Number(l["charge"]), 0);
+    expect(janCharges).toBe(330);
+    expect(versions.filter((v) => v["claim_number"] === "CLM-RESUB-01")).toHaveLength(1);
+    expect(versions.filter((v) => v["claim_number"] === "CLM-REPL-02")).toHaveLength(1);
+    expect(versions.filter((v) => v["claim_number"] === "CLM-VOID-03")).toHaveLength(2);
+
+    // 2. Parse Feb file: CLM-RESUB-01 replaced (freq 7, DOS changed, $160), CLM-REPL-02 voided (freq 8)
+    const r2 = await processFile(db, "f-feb", true);
+    expect(r2.status).toBe("parsed");
+    expect(activeClaims.size).toBe(1);
+    expect(activeLines.size).toBe(1);
+    const febClaim = [...activeClaims.values()][0]!;
+    expect(febClaim["claim_number"]).toBe("CLM-RESUB-01");
+    expect(febClaim["dos"]).toBe("2026-01-06");
+    expect(febClaim["claim_frequency"]).toBe("7");
+    expect(febClaim["original_ref_number"]).toBe("PAYER-ICN-9901");
+    expect(febClaim["total_charge"]).toBe(160);
+
+    // 3. Re-processing older Jan file out of order must NOT overwrite Feb replacement or resurrect voided claims
+    const r3 = await processFile(db, "f-jan", true);
+    expect(r3.status).toBe("parsed");
+    expect(activeClaims.size).toBe(1);
+    expect(activeLines.size).toBe(1);
+    expect([...activeClaims.values()][0]?.["total_charge"]).toBe(160);
+    expect(
+      compareClaimSubmissions(
+        { submitted_at: "2026-02-15T120000", frequency_code: "7" },
+        { submitted_at: "2026-01-15T120000", frequency_code: "1" },
+      ),
+    ).toBeGreaterThan(0);
+  });
+
+  it("parses CMS CLFS and vaccine reference datasets and includes lab/vaccine codes 36415, 80053, 85025, 81002 and 90686", () => {
+    const clfsCsv = [
+      "2026 Clinical Diagnostic Laboratory Fee Schedule",
+      "",
+      "YEAR,HCPCS,MOD,EFF_DATE,INDICATOR,RATE,SHORTDESC",
+      "2026,36415,,20260101,N,9.34,Coll venous bld venipuncture",
+      "2026,80053,,20260101,N,10.56,Comprehen metabolic panel",
+      "2026,85025,,20260101,N,7.77,Complete cbc w/auto diff wbc",
+      "2026,81002,,20260101,N,3.48,Urinalysis nonauto w/o scope",
+    ].join("\n");
+    const clfsRows = parseReferenceDatasetRows("clfs", "PUF_CLFS_CY2026_Q4V1.csv", new TextEncoder().encode(clfsCsv));
+    expect(clfsRows.map((r) => r["code"])).toEqual(["36415", "80053", "85025", "81002"]);
+    expect(clfsRows.find((r) => r["code"] === "36415")?.["rate"]).toBe(9.34);
+
+    const vaxCsv = [
+      "code,short_desc,cvx_code,source,effective",
+      "90686,Influenza split virus quadrivalent PF,150,CDC IIS CPT-CVX,2024-06-13",
+      "90662,Influenza high-dose quadrivalent PF,197,CDC IIS CPT-CVX,2024-06-13",
+    ].join("\n");
+    const vaxRows = parseReferenceDatasetRows("vaccines", "vaccines_2026.csv", new TextEncoder().encode(vaxCsv));
+    expect(vaxRows.map((r) => r["code"])).toEqual(["90686", "90662"]);
+
+    // Verify proposed 0182 SQL carries all 5 flagged lab/vaccine codes and wires ref_clfs + ref_vaccines into data_quality_issues
+    const sql0182 = readFileSync("docs/CLAIM_VERSIONS_AND_CLFS_VACCINES_PROPOSED_2026-12-01.sql", "utf8");
+    for (const code of ["36415", "80053", "85025", "81002", "90686"]) {
+      expect(sql0182).toContain(`'${code}'`);
+    }
+    expect(sql0182).toContain("NOT EXISTS (SELECT 1 FROM ref_clfs l WHERE l.code = upper(m.cpt))");
+    expect(sql0182).toContain("NOT EXISTS (SELECT 1 FROM ref_vaccines v WHERE v.code = upper(m.cpt))");
   });
 });
