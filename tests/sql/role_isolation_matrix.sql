@@ -380,6 +380,10 @@ begin
   insert into iso_results values (p, 'support_tickets (subject)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
   r := pg_temp.iso_probe(p, format('update support_tickets set created_by = auth.uid() where id = %L', tk));
   insert into iso_results values (p, 'support_tickets (created_by)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+  r := pg_temp.iso_probe(p, format('update support_tickets set assigned_to = auth.uid() where id = %L', tk));
+  insert into iso_results values (p, 'support_tickets (assigned_to)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
+  r := pg_temp.iso_probe(p, format('update support_tickets set priority = ''urgent'' where id = %L', tk));
+  insert into iso_results values (p, 'support_tickets (priority)', 'update', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
   r := pg_temp.iso_probe(p, format('update support_tickets set status = ''resolved'' where id = %L', tk));
   insert into iso_results values (p, 'support_tickets (status)', 'update', r, case when p like '%_A' then 'allowed' else 'none' end,
    case when p like '%_A' then case when r ~ '^[1-9]' then 'pass' else 'info: blocked (' || r || ')' end else case when r ~ '^[1-9]' then 'FAIL' else 'pass' end end);

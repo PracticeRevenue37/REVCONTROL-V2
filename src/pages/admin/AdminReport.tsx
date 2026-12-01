@@ -18,6 +18,8 @@ import {
   Checkbox,
 } from "@/components/ui";
 import { ReportView } from "@/components/report/ReportView";
+import { RcmReport } from "@/components/report-rcm/Report";
+import type { RcmAuditReport } from "@/data/demoHearingReport";
 import { useRcmPdf } from "@/components/report-rcm/RcmPrintCopy";
 import { Printer } from "lucide-react";
 
@@ -143,7 +145,11 @@ export default function AdminReport() {
                     </ul>
                   </details>
                 )}
-                <ReportView p={r.payload} runId={runId} readOnly />
+                {(r.payload as unknown as Partial<RcmAuditReport>)?.template === "rcm_ar_audit" ? (
+                  <RcmReport report={r.payload as unknown as RcmAuditReport} />
+                ) : (
+                  <ReportView p={r.payload} runId={runId} readOnly />
+                )}
               </div>
             )
           }

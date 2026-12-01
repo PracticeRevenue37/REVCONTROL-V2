@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 import { BOOKING_URL } from "@/lib/constants";
@@ -10,6 +10,7 @@ import { ensureStepUp } from "@/lib/security-client";
 import { validatedBrand, type PartnerBrand } from "@/lib/enterprise";
 import { reportWording } from "@/lib/report-wording";
 import { reportPrintTitle } from "@/lib/report-display";
+import { buildTocEntries, pickActiveTocSection } from "@/lib/report-toc";
 
 function Rich({ text = "" }: { text?: string }) {
   return (
@@ -364,6 +365,7 @@ function Page({
     <article
       className={`rcm-page ${page.number === 1 ? "rcm-cover" : ""}`}
       id={`rcm-page-${page.number}`}
+      data-rcm-page={page.number}
     >
       {page.number === 1 ? (
         <div className="rcm-cover-band">
@@ -440,16 +442,108 @@ export function RcmReport({
   isTest?: boolean;
 }) {
   const brand = sample ? null : validatedBrand(partner);
-  const [section, setSection] = useState("2");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const toc = useMemo(
-    () =>
-      report.pages
-        .filter((page, i) => i > 0 && report.pages[i - 1]?.nav !== page.nav)
-        .map((p) => ({ nav: p.nav, number: p.number })),
+  const { entries: toc, pageToSection } = useMemo(
+    () => buildTocEntries(report.pages),
     [report],
   );
+  const defaultSection = toc[0] ? String(toc[0].number) : "2";
+  const [section, setSection] = useState(defaultSection);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const lockTargetRef = useRef<string | null>(null);
+  const lockTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    setSection(defaultSection);
+  }, [defaultSection]);
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    if (brand) {
+      node.style.setProperty("--rcm-partner-primary", brand.primary_color);
+      node.style.setProperty("--rcm-partner-accent", brand.accent_color);
+      node.dataset.partner = "true";
+    } else {
+      node.style.removeProperty("--rcm-partner-primary");
+      node.style.removeProperty("--rcm-partner-accent");
+      delete node.dataset.partner;
+    }
+  }, [brand]);
+  const syncActiveSection = useCallback(() => {
+    if (lockTargetRef.current) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-rcm-page]"));
+    const positions = nodes
+      .map((el) => ({
+        number: Number(el.dataset.rcmPage),
+        top: el.getBoundingClientRect().top,
+      }))
+      .filter((p) => Number.isFinite(p.number) && p.number > 1);
+    const doc = document.documentElement;
+    const atBottom =
+      window.innerHeight + window.scrollY >=
+      Math.max(doc.scrollHeight, document.body.scrollHeight) - 24;
+    const next = pickActiveTocSection(positions, pageToSection, 140, atBottom, defaultSection);
+    setSection((prev) => (prev === next ? prev : next));
+  }, [pageToSection, defaultSection]);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || toc.length === 0) return;
+    let raf = 0;
+    const schedule = () => {
+      if (lockTargetRef.current) {
+        if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+        lockTimerRef.current = window.setTimeout(() => {
+          lockTargetRef.current = null;
+          lockTimerRef.current = null;
+          syncActiveSection();
+        }, 160);
+        return;
+      }
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        syncActiveSection();
+      });
+    };
+    const onScrollEnd = () => {
+      if (!lockTargetRef.current) return;
+      if (lockTimerRef.current) {
+        window.clearTimeout(lockTimerRef.current);
+        lockTimerRef.current = null;
+      }
+      lockTargetRef.current = null;
+      syncActiveSection();
+    };
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(schedule, {
+            rootMargin: "-96px 0px -55% 0px",
+            threshold: [0, 0.1, 0.25, 0.5],
+          })
+        : null;
+    if (observer) {
+      for (const el of root.querySelectorAll<HTMLElement>("[data-rcm-page]")) {
+        if (Number(el.dataset.rcmPage) > 1) observer.observe(el);
+      }
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("scrollend", onScrollEnd, { passive: true });
+    schedule();
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      if (lockTimerRef.current) {
+        window.clearTimeout(lockTimerRef.current);
+        lockTimerRef.current = null;
+      }
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scrollend", onScrollEnd);
+    };
+  }, [syncActiveSection, toc.length]);
   const [mask, setMask] = useState(true);
   const [securityError, setSecurityError] = useState<string | null>(null);
   const [unmaskUntil, setUnmaskUntil] = useState(0);
@@ -512,26 +606,26 @@ export function RcmReport({
   }, [report]);
   function jump(v: string) {
     setSection(v);
-    document
-      .getElementById(`rcm-page-${v}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    lockTargetRef.current = v;
+    if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+    const target =
+      rootRef.current?.querySelector<HTMLElement>(`#rcm-page-${v}`) ??
+      document.getElementById(`rcm-page-${v}`);
+    target?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    lockTimerRef.current = window.setTimeout(
+      () => {
+        lockTargetRef.current = null;
+        lockTimerRef.current = null;
+        syncActiveSection();
+      },
+      reduced ? 120 : 1800,
+    );
   }
   return (
-    <div
-      className="rcm-report"
-      ref={(node) => {
-        if (!node) return;
-        if (brand) {
-          node.style.setProperty("--rcm-partner-primary", brand.primary_color);
-          node.style.setProperty("--rcm-partner-accent", brand.accent_color);
-          node.dataset.partner = "true";
-        } else {
-          node.style.removeProperty("--rcm-partner-primary");
-          node.style.removeProperty("--rcm-partner-accent");
-          delete node.dataset.partner;
-        }
-      }}
-    >
+    <div className="rcm-report" ref={rootRef}>
       <div className="rcm-toolbar no-print">
         <div>
           <strong>{report.reportTitle}</strong>
@@ -566,7 +660,11 @@ export function RcmReport({
               <a
                 key={number}
                 href={`#rcm-page-${number}`}
-                onClick={() => setSection(String(number))}
+                onClick={(e) => {
+                  e.preventDefault();
+                  jump(String(number));
+                }}
+                aria-current={section === String(number) ? "location" : undefined}
                 className={section === String(number) ? "active" : ""}
               >
                 {nav}

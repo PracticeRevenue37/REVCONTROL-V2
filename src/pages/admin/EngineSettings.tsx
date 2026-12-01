@@ -1,8 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { errorText, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { dateTime } from "@/lib/format";
+import {
+  DEFAULT_BUSINESS_HOURS,
+  DEFAULT_FEDERAL_HOLIDAYS,
+  validateBusinessHours,
+  validateFederalHolidays,
+  type BusinessHoursConfig,
+} from "@/lib/support-sla";
 import {
   Alert,
   Badge,
@@ -33,7 +40,7 @@ type Rule = {
 
 /** Thresholds, benchmarks, overturn / collectability rates, fix templates and specialty rules (PRD 8, 8.12, 10.5, 12.3). */
 export default function EngineSettings() {
-  const [tab, setTab] = useState<"settings" | "fixes" | "rules" | "rates">("settings");
+  const [tab, setTab] = useState<"settings" | "fixes" | "rules" | "rates" | "support">("settings");
   return (
     <div>
       <PageHeader
@@ -48,12 +55,14 @@ export default function EngineSettings() {
           ["fixes", "Fix templates"],
           ["rules", "Specialty rules"],
           ["rates", "Win rates"],
+          ["support", "Support hours"],
         ]}
       />
       {tab === "settings" && <Settings />}
       {tab === "fixes" && <Fixes />}
       {tab === "rules" && <Rules />}
       {tab === "rates" && <WinRates />}
+      {tab === "support" && <SupportHoursSettings />}
     </div>
   );
 }
@@ -239,7 +248,13 @@ function Settings() {
     const { data, error } = await supabase.from("engine_settings").select("*").order("key");
     if (error) throw error;
     return (data as Setting[]).filter(
-      (row) => !["retention.days_after_release", "uploads.accept_real"].includes(row.key),
+      (row) =>
+        ![
+          "retention.days_after_release",
+          "uploads.accept_real",
+          "support.business_hours",
+          "support.federal_holidays",
+        ].includes(row.key),
     );
   }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -333,6 +348,224 @@ function Settings() {
         )}
       </Loadable>
     </Card>
+  );
+}
+
+const WEEKDAYS: [number, string][] = [
+  [1, "Mon"],
+  [2, "Tue"],
+  [3, "Wed"],
+  [4, "Thu"],
+  [5, "Fri"],
+  [6, "Sat"],
+  [7, "Sun"],
+];
+const TIMEZONE_OPTIONS: [string, string][] = [
+  ["America/New_York", "US Eastern (America/New_York)"],
+  ["America/Chicago", "US Central (America/Chicago)"],
+  ["America/Denver", "US Mountain (America/Denver)"],
+  ["America/Los_Angeles", "US Pacific (America/Los_Angeles)"],
+];
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function SupportHoursSettings() {
+  const loaded = useAsync(async () => {
+    const { data, error } = await supabase
+      .from("engine_settings")
+      .select("key,value,updated_at")
+      .in("key", ["support.business_hours", "support.federal_holidays"]);
+    if (error) throw error;
+    const rows = (data ?? []) as Setting[];
+    const hoursRow = rows.find((r) => r.key === "support.business_hours");
+    const holidaysRow = rows.find((r) => r.key === "support.federal_holidays");
+    return {
+      hours: validateBusinessHours(hoursRow?.value) ?? DEFAULT_BUSINESS_HOURS,
+      holidays: validateFederalHolidays(holidaysRow?.value) ?? DEFAULT_FEDERAL_HOLIDAYS,
+      installed: Boolean(hoursRow && holidaysRow),
+    };
+  }, []);
+  const [hours, setHours] = useState<BusinessHoursConfig>(DEFAULT_BUSINESS_HOURS);
+  const [holidays, setHolidays] = useState<string[]>(DEFAULT_FEDERAL_HOLIDAYS);
+  const [newDate, setNewDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!loaded.data) return;
+    setHours(loaded.data.hours);
+    setHolidays(loaded.data.holidays);
+  }, [loaded.data]);
+
+  const toggleDay = (day: number) => {
+    const next = hours.days.includes(day)
+      ? hours.days.filter((d) => d !== day)
+      : [...hours.days, day].sort((a, b) => a - b);
+    setHours({ ...hours, days: next });
+  };
+  const setTime = (which: "start" | "end", val: string) => {
+    const [h, m] = val.split(":").map(Number);
+    if (!Number.isInteger(h) || !Number.isInteger(m)) return;
+    setHours(
+      which === "start"
+        ? { ...hours, start_hour: h, start_minute: m }
+        : { ...hours, end_hour: h, end_minute: m },
+    );
+  };
+  const addHoliday = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return;
+    setHolidays([...new Set([...holidays, newDate])].sort());
+    setNewDate("");
+  };
+  const saveKey = async (key: "support.business_hours" | "support.federal_holidays") => {
+    setMsg(null);
+    if (!reason.trim()) return setMsg({ kind: "error", text: "Enter a reason for this change." });
+    const payload =
+      key === "support.business_hours"
+        ? validateBusinessHours(hours)
+        : validateFederalHolidays(holidays);
+    if (!payload)
+      return setMsg({
+        kind: "error",
+        text:
+          key === "support.business_hours"
+            ? "Choose at least one working day and ensure end time is after start time."
+            : "Every holiday must be a valid YYYY-MM-DD date.",
+      });
+    setBusy(true);
+    try {
+      await rpc("admin_set_setting", { p_key: key, p_value: payload }, { authenticatorOnly: true });
+      setMsg({
+        kind: "success",
+        text:
+          key === "support.business_hours"
+            ? "Support business hours saved."
+            : "US federal holidays saved.",
+      });
+      loaded.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Loadable state={loaded}>
+      {() => (
+        <div className="space-y-4">
+          <Card
+            title="Support ticket business hours & US federal holidays"
+            subtitle="Used to calculate Urgent (4 business hours), High (1 day), Normal (3 days) and Low (5 days) due times."
+          >
+            <div className="space-y-4">
+              <div>
+                <label className="label" htmlFor="support-hours-reason">
+                  Reason (no patient information or secrets)
+                </label>
+                <Input
+                  id="support-hours-reason"
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </div>
+              {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="label" htmlFor="support-tz">
+                    Timezone
+                  </label>
+                  <Select
+                    id="support-tz"
+                    value={hours.timezone}
+                    onChange={(e) => setHours({ ...hours, timezone: e.target.value })}
+                    options={TIMEZONE_OPTIONS}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="support-start">
+                    Start time
+                  </label>
+                  <Input
+                    id="support-start"
+                    type="time"
+                    value={`${pad2(hours.start_hour)}:${pad2(hours.start_minute)}`}
+                    onChange={(e) => setTime("start", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="support-end">
+                    End time
+                  </label>
+                  <Input
+                    id="support-end"
+                    type="time"
+                    value={`${pad2(hours.end_hour)}:${pad2(hours.end_minute)}`}
+                    onChange={(e) => setTime("end", e.target.value)}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="label mb-1">Business days</div>
+                <div className="flex flex-wrap gap-3">
+                  {WEEKDAYS.map(([d, label]) => (
+                    <Checkbox
+                      key={d}
+                      label={label}
+                      checked={hours.days.includes(d)}
+                      onChange={() => toggleDay(d)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <Button onClick={() => saveKey("support.business_hours")} loading={busy}>
+                Save business hours
+              </Button>
+            </div>
+          </Card>
+          <Card title="US federal holidays" subtitle="Excluded from support due-time calculations.">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end gap-2">
+                <div>
+                  <label className="label" htmlFor="support-holiday-date">
+                    Add holiday date
+                  </label>
+                  <Input
+                    id="support-holiday-date"
+                    type="date"
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                  />
+                </div>
+                <Button variant="secondary" onClick={addHoliday} disabled={!newDate}>
+                  Add date
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {holidays.map((d) => (
+                  <span
+                    key={d}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-mono"
+                  >
+                    {d}
+                    <button
+                      type="button"
+                      aria-label={`Remove holiday ${d}`}
+                      onClick={() => setHolidays(holidays.filter((x) => x !== d))}
+                      className="text-ink-muted hover:text-ink-heading"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <Button onClick={() => saveKey("support.federal_holidays")} loading={busy}>
+                Save holidays
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+    </Loadable>
   );
 }
 

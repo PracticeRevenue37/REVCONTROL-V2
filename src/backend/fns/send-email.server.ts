@@ -27,12 +27,24 @@ import { renderEmail } from "@/lib/email-templates";
 import type { PartnerBrand } from "@/lib/enterprise";
 
 
+function templateFields(t: Outbox): Record<string, string | undefined> {
+  if (t.template === "invite") return { path: t.data?.path };
+  if (t.template === "support_ticket_overdue") {
+    return {
+      ticket_number: t.data?.ticket_number,
+      ticket_subject: t.data?.ticket_subject,
+      due_at: t.data?.due_at,
+    };
+  }
+  return {};
+}
+
 export function render(
   t: Outbox,
   base: string,
   brand?: PartnerBrand | null,
 ): { subject: string; html: string; text: string } {
-  return renderEmail(t.template, t.template === "invite" ? { path: t.data?.path } : {}, base, brand);
+  return renderEmail(t.template, templateFields(t), base, brand);
 }
 
 export async function processOutbox(db: SupabaseClient, callRequestId?: string) {
@@ -127,7 +139,7 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
     const r = await deliver({
       to: row.template === "call_request_team" || row.template.startsWith("admin_") ? "info@revcontrolai.com" : row.to_email,
       template: row.template,
-      templateData: row.template === "invite" ? { path: row.data?.path } : {},
+      templateData: templateFields(row),
       subject,
       html,
       text,

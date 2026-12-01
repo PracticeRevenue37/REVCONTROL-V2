@@ -4,6 +4,7 @@
 export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
+import { looksLikePatientDetails } from "./phi-hint";
 
 import revcontrolLogo from "../../public/brand/revcontrol-logo.png.asset.json";
 export const EMAIL_LOGO_URL = new URL(revcontrolLogo.url, "https://revcontrolai.com").href;
@@ -127,6 +128,7 @@ export const EMAIL_NOTICES = {
   appeal_deadline: ["An appeal deadline needs attention", "An appeal deadline needs attention. Sign in to review it.", "/app/appeals"],
   monitoring_summary: ["Your monitoring update is ready", "Your monitoring update is ready. Sign in to view it.", "/app/trends"],
   admin_monitoring_review: ["A monthly audit needs review", "A monthly audit needs staff review. Sign in to review it.", "/admin/exclusions"],
+  support_ticket_overdue: ["Support ticket overdue", "A support ticket is past its due time. Sign in to review it.", "/admin/support"],
 } as const;
 export type EmailTemplate = keyof typeof EMAIL_NOTICES;
 export const SECURITY_EMAIL_NOTICE = "If this wasn't you, reset your password right away and contact info@revcontrolai.com.";
@@ -138,8 +140,25 @@ const EMAIL_ACTIONS: Record<EmailTemplate, string> = {
   mfa_enabled: "Secure my account", mfa_disabled: "Secure my account", mfa_reset: "Secure my account",
   mfa_recovery_used: "Secure my account", password_changed: "Secure my account", admin_alert: "Review alert",
   admin_new_signup: "View signup", appeal_deadline: "View appeals", monitoring_summary: "View monitoring update",
-  admin_monitoring_review: "Review monthly audit",
+  admin_monitoring_review: "Review monthly audit", support_ticket_overdue: "View support ticket",
 };
+function sanitizeTicketOverdue(data: EmailData) {
+  const num = /^TKT-\d{1,10}$/.test(data.ticket_number ?? "") ? data.ticket_number! : "";
+  const rawSubj = (data.ticket_subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200);
+  const subj = rawSubj && !looksLikePatientDetails(rawSubj) ? rawSubj : "";
+  const due = /^[A-Za-z0-9, :./-]{4,48}$/.test((data.due_at ?? "").trim())
+    ? (data.due_at ?? "").trim()
+    : "";
+  if (!num && !subj && !due) return null;
+  const label = num || "Support ticket";
+  const subject = `${label} is overdue`;
+  const parts = [
+    num ? `Ticket: ${num}` : null,
+    subj ? `Subject: ${subj}` : null,
+    due ? `Due: ${due}` : null,
+  ].filter(Boolean);
+  return { subject, message: parts.join(" · ") };
+}
 export function emailNotice(template: string, data: EmailData = {}, base = "https://revcontrolai.com") {
   const notice = EMAIL_NOTICES[template as EmailTemplate];
   if (!notice) throw new Error("EMAIL_TEMPLATE_UNKNOWN");
@@ -148,7 +167,14 @@ export function emailNotice(template: string, data: EmailData = {}, base = "http
   const security = template === "password_changed" || template === "security_lockout" || template.startsWith("mfa_");
   const path = security ? "/reset" : template === "invite" && /^\/accept-invite\?token=[0-9a-f]{64}$/i.test(data.path ?? "")
     ? data.path : notice[2];
-  return { subject: notice[0], message: security ? notice[1].replace(/ If this was not you, contact support\./, "") : notice[1], security, action: EMAIL_ACTIONS[template as EmailTemplate], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : notice[1], href: `${origin.origin}${path}`, team: template === "call_request_team" || template.startsWith("admin_") };
+  const overdue = template === "support_ticket_overdue" ? sanitizeTicketOverdue(data) : null;
+  const subject = overdue ? overdue.subject : notice[0];
+  const message = overdue
+    ? overdue.message
+    : security
+      ? notice[1].replace(/ If this was not you, contact support\./, "")
+      : notice[1];
+  return { subject, message, security, action: EMAIL_ACTIONS[template as EmailTemplate], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : message, href: `${origin.origin}${path}`, team: template === "call_request_team" || template === "support_ticket_overdue" || template.startsWith("admin_") };
 }
 export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
   const notice = emailNotice(template, data, base);
@@ -185,6 +211,7 @@ export const EMAIL_TEMPLATES = [
   "appeal_deadline",
   "monitoring_summary",
   "admin_monitoring_review",
+  "support_ticket_overdue",
 ] as const;
 export const SAMPLE_DATA: EmailData = {
   practice: "Harborlight Hearing Center",

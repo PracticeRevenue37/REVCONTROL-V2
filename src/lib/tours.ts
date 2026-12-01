@@ -182,7 +182,7 @@ export const TOURS: Record<string, Tour> = {
     name: "Workflow questions",
     steps: [
       {
-        title: "Ten quick questions",
+        title: "Workflow questions",
         body: "About how your front desk and billing team work. About 3 minutes.",
         tour: "question-first",
       },

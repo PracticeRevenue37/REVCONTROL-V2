@@ -12,7 +12,7 @@ type Q = {
   options: { value: string; label: string; points: number }[];
 };
 
-/** 10-question workflow questionnaire (Appendix A). */
+/** Workflow questionnaire (Appendix A + revenue-cycle operations). */
 export function QuestionnaireForm({ onDone }: { onDone?: () => void }) {
   const { ctx } = useAuth();
   const qs = useAsync(async () => {
@@ -103,7 +103,7 @@ export default function Questionnaire() {
     <div>
       <PageHeader
         title="Workflow questions"
-        subtitle="10 quick questions about eligibility, prior authorization, credentialing and coding"
+        subtitle="Quick questions about eligibility, prior authorization, rejections, fee schedules, A/R, write-offs, credentialing and coding"
       />
       <Card>
         <QuestionnaireForm />

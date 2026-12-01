@@ -23,8 +23,23 @@ export interface TemplateEntry {
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'invitation-test': invitationTest,
   ...Object.fromEntries(EMAIL_TEMPLATES.map((name) => [name, {
-    component: (data: { path?: string }) => AppNotice({ template: name, ...(data.path ? { path: data.path } : {}) }),
-    subject: emailNotice(name).subject,
+    component: (data: {
+      path?: string;
+      ticket_number?: string;
+      ticket_subject?: string;
+      due_at?: string;
+    }) =>
+      AppNotice({
+        template: name,
+        ...(data.path ? { path: data.path } : {}),
+        ...(data.ticket_number ? { ticket_number: data.ticket_number } : {}),
+        ...(data.ticket_subject ? { ticket_subject: data.ticket_subject } : {}),
+        ...(data.due_at ? { due_at: data.due_at } : {}),
+      }),
+    subject:
+      name === "support_ticket_overdue"
+        ? (data: Record<string, string | undefined>) => emailNotice(name, data).subject
+        : emailNotice(name).subject,
     displayName: emailNotice(name).subject,
     previewData: {},
   }])),

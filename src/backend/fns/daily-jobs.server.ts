@@ -14,6 +14,7 @@ export { getHandler };
 //   { action: "process_deletions" }  admin: run approved deletions now
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { formatTicketDue, formatTicketNumber } from "@/lib/support-sla";
 
 const url = () => Deno.env.get("SUPABASE_URL")!;
 const serviceKey = () => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -304,6 +305,45 @@ export async function queueUploadReminders(db: SupabaseClient) {
   return reminders;
 }
 
+export async function queueOverdueSupportReminders(db: SupabaseClient) {
+  const { data, error } = await db.rpc("support_overdue_for_reminder");
+  if (error) {
+    if (error.code === "PGRST202") return { checked: 0, queued: 0, skipped: "not_installed" };
+    console.error(JSON.stringify({ fn: "daily-jobs", step: "support_overdue_for_reminder", code: error.code }));
+    return { checked: 0, queued: 0, error: error.code ?? "RPC_FAILED" };
+  }
+  const rows = (data ?? []) as {
+    id: string;
+    org_id: string;
+    ticket_number: number;
+    subject: string;
+    due_at: string;
+    recipient_email: string | null;
+    timezone: string | null;
+  }[];
+  let queued = 0;
+  for (const r of rows) {
+    const to = r.recipient_email?.trim() || "info@revcontrolai.com";
+    const ticketNumber = formatTicketNumber(r.ticket_number);
+    const dueAt = formatTicketDue(r.due_at, r.timezone || "America/New_York");
+    const q = await db.rpc("queue_email", {
+      p_org: r.org_id,
+      p_template: "support_ticket_overdue",
+      p_data: {
+        ticket_number: ticketNumber,
+        ticket_subject: r.subject,
+        due_at: dueAt,
+      },
+      p_dedupe: `support-overdue:${r.id}:${r.due_at}`,
+      p_to: to,
+    });
+    if (q.error) continue;
+    const marked = await db.rpc("support_mark_overdue_reminded", { p_ticket: r.id });
+    if (!marked.error) queued++;
+  }
+  return { checked: rows.length, queued };
+}
+
 async function hourly(db: SupabaseClient) {
   const res: Record<string, unknown> = {};
   // Drafts have no report-release date: expire after the configured retention period from receipt.
@@ -407,6 +447,7 @@ async function hourly(db: SupabaseClient) {
   res.retention_held = (dueOrgs ?? []).length;
   res.retention_dry_run = await logRetentionDryRun(db, (dueOrgs ?? []).length);
   res.deletions = await processDeletions(db);
+  res.support_overdue_reminders = await queueOverdueSupportReminders(db);
   await call("send-email", {});
   return res;
 }

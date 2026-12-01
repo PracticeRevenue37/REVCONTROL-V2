@@ -155,6 +155,7 @@
   position: relative;
   max-width: 900px;
   min-height: 970px;
+  scroll-margin-top: 96px;
   margin: 0 auto 24px;
   background: white;
   box-shadow: 0 3px 18px #19253a10;
