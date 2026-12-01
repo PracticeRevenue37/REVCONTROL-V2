@@ -1,6 +1,6 @@
 import type { ReportPayload } from "@/types";
 import { Table } from "@/components/ui";
-import { date, usd, usdCents } from "@/lib/format";
+import { date, usdCents } from "@/lib/format";
 import { KpiTiles } from "./KpiTiles";
 import { Bars, Lines, NotEnoughData, Section } from "./common";
 import { arSnapshot } from "@/lib/report-display";
@@ -26,7 +26,7 @@ export function RevenueCycle({ p }: { p: ReportPayload }) {
       ) : (
         <Section
           title="A/R aging"
-          subtitle={`As of ${date(rc.ar_as_of)} · total ${usd(rc.total_ar)}`}
+          subtitle={`As of ${date(rc.ar_as_of)} · total ${usdCents(rc.total_ar)}`}
         >
           <Bars
             data={buckets}
@@ -38,11 +38,11 @@ export function RevenueCycle({ p }: { p: ReportPayload }) {
             rows={byPayer}
             rowKey={(r) => String(r.payer)}
             columns={[
-              { key: "payer", header: "Payer" },
+              { key: "payer", header: "Payer", className: "min-w-48" },
               ...["0-30", "31-60", "61-90", "91-120", "120+"].map((b) => ({
                 key: b,
                 header: `${b} days`,
-                className: "text-right",
+                className: "min-w-24 whitespace-nowrap text-right",
                 render: (r: Record<string, unknown>) => usdCents(r[b]),
               })),
             ]}

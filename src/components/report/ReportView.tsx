@@ -23,6 +23,7 @@ import { ENGINE_LABEL } from "@/lib/format";
 import { DataQualityBox } from "@/components/quality/DataQuality";
 import type { DataQuality } from "@/lib/data-quality";
 import { SupplementalAudit } from "./SupplementalAudit";
+import { NoPayerResponse } from "./NoPayerResponse";
 import { safeReport } from "@/lib/report-safe";
 import { Alert } from "@/components/ui";
 
@@ -156,7 +157,7 @@ export function ReportView({
       case "approach":
         return <Approach cta={cta} />;
       case "revenue":
-        return <><RevenueCycle p={p} />{p.supplemental_audit && <SupplementalAudit value={p.supplemental_audit} />}</>;
+        return <><RevenueCycle p={p} />{p.supplemental_audit && <SupplementalAudit value={p.supplemental_audit} />}{p.no_payer_response && <NoPayerResponse value={p.no_payer_response} />}</>;
       case "denials":
         return (
           <Denials
@@ -242,7 +243,7 @@ function Checks({ p }: { p: ReportPayload }) {
         </div>
       ))}
       <div className="px-4 py-3 text-sm text-muted-foreground">Payments vs fee schedule; charges vs NCCI, MUE, LCD and modifier guidelines; insurance A/R and denials follow the recorded check statuses above.</div>
-      {[["Patient A/R",p.supplemental_audit?.patient_ar.status],["Rejections",p.supplemental_audit?.rejections.status],["Adjustments in payment data",p.supplemental_audit?.adjustments.status]].map(([label,status]) => <div key={label} className="flex justify-between gap-3 px-4 py-2 text-sm"><span>{label}</span><span>{status === "ok" ? "Complete" : "Not enough data to assess"}</span></div>)}
+      {[["Patient A/R",p.supplemental_audit?.patient_ar.status],["Rejections",p.supplemental_audit?.rejections.status],["Adjustments in payment data",p.supplemental_audit?.adjustments.status]].map(([label,status]) => <div key={label} className="flex justify-between gap-3 px-4 py-2 text-sm"><span>{label}</span><span>{p.plan_locked ? "Included in paid plans" : status === "ok" ? "Complete" : "Not enough data to assess"}</span></div>)}
     </div>
   );
 }

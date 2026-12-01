@@ -1,5 +1,17 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## Az Family Health Preview report, 1 Dec16:29UTC
+- [x] Diagnosed: Free redaction removes existing A/R/supplemental/workflow/narrative; Data reviewed/no-response snapshots were never saved; six-item compliance truncation and tied provider slices hid evidence. Engines/$0/$12,747.33 unchanged.
+- [x] Presentation fixes: grouped zero-dollar CO-11/NCCI, full paged compliance, exact A/R cents, explicit empty Appendix B, saved appendix support, paid-plan labels and duplicate/busy refusal wording.
+- [x] Full proposed 0187/access/snapshot/undo block shown for review; no hosted SQL applied. Isolated v2-derived numeric snapshot/date/34/$7,290/version-reuse/real-org proofs passed and rolled back.
+- [x] Hash-sealed v2 ZIP + both original workbooks + corrected A/R/README; production parser/payment/denial writer offline golden passes. Existing offline CI includes the new tests.
+- [x] Client/admin synthetic UI eight cases at390/1024/1440 light/dark; latest PDF/full suite1,632pass14skip; Bun6pass5skip; preview buildOK. Not genuine hosted/session acceptance.
+- [x] 0186/eight requests held; no publication.
+- [ ] Apply proposed0187 Test-only full report/appendix access and future per-run snapshots — waits for fresh backup + explicit SQL go; preserve real Free restrictions.
+- [ ] Start and read back new genuine Preview audit after approved SQL — blocked by unapplied SQL and minted-session guard; Fiza's normal session required.
+- [x] Use Synthetic_PreRun_Ready_v2.zip, not obsolete v1 ($46,011.90); all revised v2 source targets pass.
+- [x] Approved later submission/DOS rule +30days/45Medicaid, rejected-open separate; actual local/read-only34/$7,290+11 verified. No engine date change.
+
 - [x] Precheck: verified `uploads.accept_real = false`, read `docs/PROJECT_RECORD.md`
 - [x] Item 2: Code vs database drift audit (221 RPCs / 90 tables checked; fixed unconditional `summary_prompt_tests` read in `Prompts.tsx`)
 - [x] Item 3: `upload_checklist` & QA RPCs `RPC_UNCODED` diagnosed (status 0 browser disconnect/poll; 0 HTTP 4xx/5xx in edge logs) — added hidden-tab pause/suppression, checklist transient retry, and SQL `qa_due_at(NULL)` guard

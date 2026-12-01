@@ -4,6 +4,7 @@ export type Severity = "low" | "medium" | "high" | "critical";
 export type Direction = "overcode" | "undercode" | "lost_revenue" | "compliance" | "info";
 
 export type Finding = {
+  locked?: boolean;
   id: string;
   engine: string;
   category: string;
@@ -72,6 +73,12 @@ export type Narrative = {
 };
 
 export type ReportPayload = {
+  plan_locked?: boolean;
+  appendix_snapshot?: import("@/lib/report-to-rcm").RcmAppendix;
+  no_payer_response?: {
+    as_of: string; claims: number; billed: number; rejected_open: number;
+    by_payer: { payer: string; claims: number; billed: number; follow_up_days: number }[];
+  };
   data_reviewed?: {
     claims: number; lines: number; billed: number; paid: number;
     denied_claims: number; fully_denied: number; partially_denied: number;

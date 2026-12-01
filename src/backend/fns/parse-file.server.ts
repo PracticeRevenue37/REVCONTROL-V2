@@ -3802,7 +3802,7 @@ export async function processFile(
     "bind upload content",
   ) as string;
   if (bound !== fileId) {
-    await setStatus("failed", { row_count: 0, error: { message: "Same file already uploaded" } });
+    await setStatus("failed", { row_count: 0, error: { message: "This file is already uploaded" } });
     return { status: "skipped", rows: 0 };
   }
   let archive: ReturnType<typeof readUploadArchive> | null = null;
@@ -4508,7 +4508,7 @@ export async function handler(req: Request): Promise<Response> {
   // Re-reads and mapping wait for the same practice slot, so only one file is read at a time.
   if (!(await waitForSlot(db, visible.org_id, fileId)))
     return json(
-      { status: "busy", message: "Another file is being read — try again in a minute." },
+      { status: "busy", error: "Another file is being read — try again in a minute." },
       409,
     );
   try {

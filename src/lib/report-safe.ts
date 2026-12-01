@@ -37,6 +37,7 @@ export function safeReport(p: ReportPayload): ReportPayload {
       enrollment: { note: null, ...en, providers: rows(en?.providers).map((v) => ({ ...v, issues: rows(v.issues) })) },
     },
     workflow: p.workflow ?? {},
+    ...(p.no_payer_response ? { no_payer_response: { ...p.no_payer_response, by_payer: rows(p.no_payer_response.by_payer) } } : {}),
     ...(p.quick_wins ? { quick_wins: { ...p.quick_wins, items: rows(p.quick_wins.items) } } : {}),
     ...(s ? { supplemental_audit: { ...s,
       rejections: { ...s.rejections, status: s.rejections?.status ?? "no_data", top_reasons: rows(s.rejections?.top_reasons) },

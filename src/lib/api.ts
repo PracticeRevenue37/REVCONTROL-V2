@@ -54,6 +54,8 @@ const isKnownUploadRefusal = (msg: string) =>
 /** Friendly text for private storage upload failures without exposing raw RLS policy wording. */
 export function storageUploadError(e: unknown): string {
   const text = errorText(e);
+  if (/^(?:The resource already exists|Resource already exists|Duplicate)$/.test(text))
+    return "This file is already uploaded";
   if (/row-level security|permission denied|not authorized|unauthorized/i.test(text))
     return "Upload unavailable. Check the BAA and practice upload permissions.";
   return text;
@@ -142,6 +144,9 @@ export async function rpc<T = unknown>(
               finalError.code === "P0001" &&
               isKnownUploadRefusal(finalError.message)
             ? finalError.message
+          : fn === "register_file" && finalError.code === "P0001" &&
+              /^(Same file already uploaded|File already uploaded|This file is already uploaded)$/.test(finalError.message)
+            ? "This file is already uploaded"
           : finalError.code === "42501"
           ? "Please verify your identity again or try again later."
           : "Could not complete this request. Please try again.",
@@ -224,6 +229,8 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
     data && typeof data === "object"
       ? (data as { code?: unknown; stage?: unknown; retry_after_seconds?: unknown })
       : {};
+  const uploadBusy = fn === "parse-file" && res.status === 409 &&
+    data !== null && typeof data === "object" && "status" in data && data.status === "busy";
   const code = fixedCallCode(details, res.ok ? "APP_ERROR" : `HTTP_${res.status}`);
   const stage: CallStage = ["input", "query", "server"].includes(String(details.stage))
     ? (details.stage as CallStage)
@@ -242,6 +249,7 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
     const msg =
       res.status === 429 && fn === "parse-file" && (!err || err === "Please try again later.")
         ? uploadLimitMessage(retryAfterSeconds ?? 60)
+        : uploadBusy ? "Another file is being read — try again in a minute."
         : (err ?? `Request failed (${res.status})`);
     throw Object.assign(new Error(msg), {
       code,

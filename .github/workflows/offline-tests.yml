@@ -34,7 +34,7 @@ jobs:
       - run: bun install --frozen-lockfile
       # A fresh network namespace has no network interfaces/routes or database services.
       - name: Vitest (network disabled)
-        run: sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bunx --no-install vitest run
+        run: sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bunx --no-install vitest run --maxWorkers=2
       - name: Bun suites (network disabled)
         if: ${{ !cancelled() }}
         run: sudo unshare --net -- env PATH="$PATH" RUN_STAGING_TESTS=0 bun test tests/parsers.test.ts tests/no-client-run-audit.test.ts tests/engine_golden.test.ts

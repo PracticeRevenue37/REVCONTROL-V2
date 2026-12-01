@@ -2,6 +2,7 @@ import { reportHeadline } from "@/lib/headline";
 import { safeReport } from "./report-safe";
 import { dataReviewed } from "./report-data-reviewed";
 import { denialReasonLabel } from "./report-wording";
+import { groupReportFindings } from "./report-finding-groups";
 import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 import { recommendDenialAction } from "@/lib/denial-action";
@@ -165,7 +166,7 @@ function guidelineRows(p: ReportPayload): string[][] {
   return RULES.map((r) => {
     const pending = r.engine === "exclusion" ? pendingExclusionCount(p) : 0;
     if (pending > 0) return [r.rule, r.source, `${pending} possible matches under review`, "Under review"];
-    const fs = real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category)));
+    const fs = groupReportFindings(real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))));
     if (!ran(p, r.engine)) {
       const msg = p.checks?.find((c) => c.engine === r.engine)?.message;
       return [r.rule, r.source, msg || NA, "Not enough data"];
@@ -187,6 +188,7 @@ export function buildRcmReport(
   appendix: RcmAppendix = { denials: [], underpayments: [] },
 ): RcmAuditReport {
   p = safeReport(p);
+  if (!p.plan_locked && p.appendix_snapshot) appendix = p.appendix_snapshot;
   const tier2 = p.meta.tier === 2;
   const documentation = tier2 ? documentationCover(p) : null;
   const headline = money(reportHeadline(p));
@@ -197,10 +199,7 @@ export function buildRcmReport(
     return x && x.value !== null ? `${x.value}${unit}` : "-";
   };
   const findings = real(p);
-  const top = [...findings].sort(
-    (a, b) =>
-      (b.priority ?? 0) - (a.priority ?? 0) || Number(b.dollar_impact) - Number(a.dollar_impact),
-  );
+  const top = groupReportFindings(findings);
   const period = `${p.meta.period_start} – ${p.meta.period_end}`;
   const reportDate = (p.meta.generated_at ?? "").slice(0, 10);
   type P = { nav: string; eyebrow: string; title: string; blocks: RcmBlock[] };
@@ -420,11 +419,11 @@ export function buildRcmReport(
       "A/R snapshot",
       "A/R SNAPSHOT",
       "Accounts receivable today",
-      total
+      total !== null
         ? [
             {
               kind: "stat",
-              value: money(total),
+              value: usdCents(total),
               detail: `Total A/R${rc.ar_as_of ? ` as of ${rc.ar_as_of}` : ""}`,
               tone: "navy",
             },
@@ -445,7 +444,7 @@ export function buildRcmReport(
               items: buckets
                 .map((b) => {
                   const v = Math.round((Number(b.balance) / total) * 1000) / 10;
-                  return { label: `${b.bucket}: ${money(b.balance)}`, text: `${v}%`, value: v };
+                  return { label: `${b.bucket}: ${usdCents(b.balance)}`, text: `${v}%`, value: v };
                 }),
             },
             ...(byPayer.size
@@ -454,7 +453,7 @@ export function buildRcmReport(
                   [...byPayer]
                     .sort((a, b) => b[1].bal - a[1].bal)
                     .slice(0, 12)
-                    .map(([n, e]) => [n, money(e.bal), money(e.old)]),
+                    .map(([n, e]) => [n, usdCents(e.bal), usdCents(e.old)]),
                 )
               : []),
           ]
@@ -468,7 +467,7 @@ export function buildRcmReport(
     add("Rejections", "SUBMISSION QUALITY", "Rejections before adjudication", r.status === "no_data" ? [na()] : [
       {kind:"stat",value:pct(r.rejection_rate_pct),detail:`${r.rejected_claims} rejected / ${r.submitted_claims} submitted claims`},
       {kind:"stat",value:r.average_days_to_fix === null ? "Not recorded" : num(r.average_days_to_fix),detail:"Average days to fix"},
-      {kind:"text",value:`${r.open} still open; ${r.open_over_48h} open over 48 hours; ${r.fixed_over_48h} fixed after 48 hours. ${r.timing_unknown} timing records unavailable. Date-only exports use calendar-day precision.`},
+      {kind:"text",value:`${r.open} still open; ${r.rejected_claims - r.open} fixed; ${r.open_over_48h} open over 48 hours; ${r.fixed_over_48h} fixed after 48 hours. ${r.timing_unknown} timing records unavailable. Date-only exports use calendar-day precision.`},
       {kind:"text",value:`${r.denominator} ${r.rejected_transactions} rejected 999 transactions are separate from the claim rate.`},
       ...table(["Rejection code","Reason category","Claims"],r.top_reasons.map(t=>[t.code,t.reason,num(t.claims)])),
     ]);
@@ -479,6 +478,18 @@ export function buildRcmReport(
       ...table(["Aging bucket","Patient balance"],a.buckets.map(b=>[b.bucket,usdCents(b.balance)])),
       {kind:"heading",value:"Top patient balances (identities withheld)"},
       ...table(["Rank","Balance","Over 90 days","Over 120 days"],a.top_balances.map(b=>[num(b.rank),usdCents(b.balance),usdCents(b.over_90),usdCents(b.over_120)])),
+    ]);
+    add("Adjustments", "PAYMENT ADJUSTMENTS", "Adjustments in payment data", s.adjustments.status === "ok"
+      ? [{ kind: "stat", value: num(s.adjustments.records), detail: "Remittance records with adjustments; not a write-off assessment" }]
+      : [na()]);
+  }
+  if (!tier2 && p.no_payer_response) {
+    const response = p.no_payer_response;
+    add("No payer response", "PAYER FOLLOW-UP", "No payer response", [
+      { kind: "stat", value: num(response.claims), detail: `Overdue claims without an 835 as of ${response.as_of}` },
+      { kind: "stat", value: usdCents(response.billed), detail: "Billed amount; not added to the opportunity" },
+      { kind: "text", value: `${response.rejected_open} rejected-open claims are shown separately and excluded from no-response totals.` },
+      ...table(["Payer", "Claims", "Billed", "Follow-up days"], response.by_payer.map(r => [r.payer, num(r.claims), usdCents(r.billed), num(r.follow_up_days)])),
     ]);
   }
   add("Audit criteria", "AUDIT CRITERIA", "What was checked", [
@@ -493,14 +504,14 @@ export function buildRcmReport(
   const ex = p.compliance?.exclusion,
     en = p.compliance?.enrollment;
   const comp: RcmBlock[] = [];
-  const compF = findings.filter(
+  const compF = groupReportFindings(findings).filter(
     (f) =>
-      f.direction === "compliance" ||
+      !f.locked && (f.direction === "compliance" ||
       f.direction === "overcode" ||
-      ["exclusion", "enrollment"].includes(f.engine),
+      ["exclusion", "enrollment"].includes(f.engine)),
   );
-  compF.slice(0, 6).forEach((f) =>
-    comp.push({
+  const complianceFindings = compF.map((f): RcmBlock =>
+    ({
       kind: "callout",
       value: `${cap(f.severity)}: ${f.title}`,
       detail: f.detail ?? f.fix ?? "",
@@ -536,7 +547,11 @@ export function buildRcmReport(
           ]),
     );
   else comp.push({ kind: "text", value: en?.note || NA });
-  if (!tier2) add("Compliance", "COMPLIANCE", "Compliance risks", comp);
+  if (!tier2) {
+    chunk(complianceFindings, 5).filter(part => part.length).forEach((part,i,all) =>
+      add("Compliance", "COMPLIANCE", `Compliance risks${all.length > 1 ? ` (${i+1}/${all.length})` : ""}`, part));
+    add("Compliance", "COMPLIANCE", "Exclusion screening and enrollment", comp);
+  }
 
   // 9. Guideline review
   if (!tier2)
@@ -744,7 +759,9 @@ export function buildRcmReport(
               ),
               { kind: "text", value: UNDERPAYMENT_NOTE },
             ]
-          : [na()],
+          : [p.underpayments.lines === 0 && p.underpayments.period_usd === 0
+            ? { kind: "text", value: "No underpayments found" }
+            : na()],
       ),
     );
   }
@@ -770,6 +787,10 @@ export function buildRcmReport(
     reportTitle: tier2 ? "Documentation audit report" : "Revenue Cycle & A/R Audit",
     banner: "",
     pdfName: `${reportPrintTitle(p.meta.practice, reportDate)}.pdf`,
-    pages: pages.map((pg, i) => ({ number: i + 1, ...pg })),
+    pages: pages.map((pg, i) => ({ number: i + 1, ...pg,
+      ...(p.plan_locked && ["Data reviewed", "Summary", "A/R snapshot", "Rejections", "Patient A/R", "Adjustments", "No payer response", "Appendix"].includes(pg.nav)
+        ? { blocks: [{ kind: "callout" as const, value: "Included in paid plans", detail: "", tone: "info" as const }] }
+        : {}),
+    })),
   };
 }

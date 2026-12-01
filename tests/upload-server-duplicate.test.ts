@@ -45,7 +45,7 @@ describe("server identical-content skip", () => {
     expect(writes.at(-1)).toEqual({
       status: "failed",
       row_count: 0,
-      error: { message: "Same file already uploaded" },
+      error: { message: "This file is already uploaded" },
     });
   });
 });

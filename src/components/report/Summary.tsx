@@ -25,7 +25,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
     <div>
       <Cover p={p} />
       <Section title="Data reviewed">
-        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {p.plan_locked ? <p className="text-muted-foreground">Included in paid plans</p> : <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             ["Unique claims", count(reviewed.claims)], ["Service lines", count(reviewed.lines)],
             ["Billed", reviewed.billed === null ? "Not available" : usdCents(reviewed.billed)],
@@ -34,7 +34,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
             ["Fully / partially denied", `${count(reviewed.fully_denied)} / ${count(reviewed.partially_denied)}`],
             ["Rejected claims", count(reviewed.rejections)], ["A/R as of", reviewed.ar_as_of ?? "Not available"],
           ].map(([label, value]) => <div key={label}><dt className="text-sm text-ink-muted">{label}</dt><dd className="font-semibold text-foreground">{value}</dd></div>)}
-        </dl>
+        </dl>}
       </Section>
       {p.meta.data_warning && <p className="mb-4 text-sm text-amber-700">{p.meta.data_warning}</p>}
       {top5.length > 0 && <FixFirst findings={top5.slice(0, 3)} />}
@@ -47,7 +47,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
       {(
         <Section title="The bottom line">
           <div className="space-y-3 text-slate-700">
-            {reportSummary(p).map((t, i) => (
+            {(p.plan_locked ? ["Included in paid plans"] : reportSummary(p)).map((t, i) => (
               <p key={i}>{reportWording(t)}</p>
             ))}
           </div>
@@ -78,7 +78,7 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
                 </div>
               </div>
               <div className="flex flex-none items-center gap-2">
-                <SeverityBadge severity={f.severity} />
+                {f.severity && <SeverityBadge severity={f.severity} />}
                 {Number(f.dollar_impact) > 0 && (
                   <span className="font-semibold text-brand-800">
                     {f.engine === "denials" ? "Estimate " : ""}

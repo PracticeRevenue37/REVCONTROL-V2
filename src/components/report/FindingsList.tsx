@@ -5,6 +5,7 @@ import { ENGINE_LABEL, usd } from "@/lib/format";
 import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
 import { reportWording } from "@/lib/report-wording";
+import { groupReportFindings } from "@/lib/report-finding-groups";
 
 export function FindingsList({
   findings,
@@ -17,7 +18,7 @@ export function FindingsList({
 }) {
   const [engine, setEngine] = useState("");
   const engines = useMemo(() => [...new Set(findings.map((f) => f.engine))], [findings]);
-  const rows = findings.filter((f) => !engine || f.engine === engine);
+  const rows = groupReportFindings(findings).filter((f) => !engine || f.engine === engine);
   return (
     <Section title={title} subtitle="Ranked by priority (dollar impact and compliance severity)">
       <div className="no-print mb-3 max-w-xs">
@@ -56,7 +57,7 @@ export function FindingsList({
             </div>
             {(f as { locked?: boolean }).locked && (
               <p className="mt-1 text-sm text-slate-600">
-                Details locked —{" "}
+                Included in paid plans —{" "}
                 <a className="font-medium text-brand-700 hover:underline" href="/app/unlock">
                   Unlock with Essentials
                 </a>

@@ -62,8 +62,10 @@ export function useRcmPdf(runId: string | undefined, payload: ReportPayload | nu
         return data as AppealRow[];
       };
       // Free plan: no claim-level appendix (the server also refuses the list).
-      const [denials, underpayments] =
-        payload.meta.tier === 1 && !(payload as { plan_locked?: boolean }).plan_locked
+      const savedAppendix = !payload.plan_locked ? payload.appendix_snapshot : undefined;
+      const [denials, underpayments] = savedAppendix
+        ? [savedAppendix.denials, savedAppendix.underpayments]
+        : payload.meta.tier === 1 && !payload.plan_locked
           ? await Promise.all([load("denials"), load("underpayments")])
           : [[], []];
       setCopy({

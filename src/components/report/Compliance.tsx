@@ -2,6 +2,7 @@ import type { ReportPayload } from "@/types";
 import { Badge, Table } from "@/components/ui";
 import { date } from "@/lib/format";
 import { NotEnoughData, Section } from "./common";
+import { FindingsList } from "./FindingsList";
 
 const RESULT: Record<string, ["green" | "red" | "amber" | "gray", string]> = {
   clear: ["green", "Clear"],
@@ -14,6 +15,7 @@ export function Compliance({ p }: { p: ReportPayload }) {
     en = p.compliance.enrollment;
   return (
     <div>
+      <FindingsList title="Compliance findings" findings={p.findings.filter(f => !f.locked && (f.direction === "compliance" || f.direction === "overcode" || ["enrollment", "exclusion"].includes(f.engine)))} />
       <Section
         title="Exclusion screening (OIG LEIE and SAM.gov)"
         subtitle={ex.leie_version ? `List version: ${ex.leie_version}` : undefined}
