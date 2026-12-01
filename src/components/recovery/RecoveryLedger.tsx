@@ -100,7 +100,7 @@ export function RecoveryCharts({ s }: { s: RecoverySummary }) {
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">No ledger lines yet.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">No claim lines yet.</p>
         )}
       </Card>
       <Card title="By category">
@@ -132,7 +132,7 @@ export function RecoveryCharts({ s }: { s: RecoverySummary }) {
             </table>
           </div>
         ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">No ledger lines yet.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">No claim lines yet.</p>
         )}
       </Card>
     </div>
@@ -142,7 +142,7 @@ export function RecoveryCharts({ s }: { s: RecoverySummary }) {
 export function RecoveryStats({ s }: { s: RecoverySummary }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Stat label="Identified" value={usdCents(s.identified)} hint={`${s.lines} ledger lines`} />
+      <Stat label="Identified" value={usdCents(s.identified)} hint={`${s.lines} claim lines`} />
       <Stat
         label="Recovered"
         value={usdCents(s.recovered)}
@@ -189,17 +189,17 @@ export function Reconciliation({ orgId }: { orgId: string }) {
   const x = r.data;
   return (
     <p className="text-sm text-muted-foreground" data-testid="recovery-reconciliation">
-      Latest-run ledger vs report estimates: recoverable denials {usdCents(x.denials_ledger)} in
-      this run's ledger; report estimate {usdCents(x.denials_report)} · underpayments{" "}
-      {usdCents(x.underpay_ledger)} in this run's ledger; report period estimate{" "}
+      Latest-run claims vs report estimates: recoverable denials {usdCents(x.denials_ledger)} in
+      this run's claims; report estimate {usdCents(x.denials_report)} · underpayments{" "}
+      {usdCents(x.underpay_ledger)} in this run's claims; report period estimate{" "}
       {usdCents(x.underpay_period)}, annual estimate {usdCents(x.underpay_report)} · aged A/R{" "}
-      {usdCents(x.ar_ledger)} in this run's ledger; report estimate {usdCents(x.ar_report)} ·
-      correctable bundling {usdCents(x.bundling_ledger)} in this run's ledger; report estimate{" "}
+      {usdCents(x.ar_ledger)} in this run's claims; report estimate {usdCents(x.ar_report)} ·
+      correctable bundling {usdCents(x.bundling_ledger)} in this run's claims; report estimate{" "}
       {usdCents(x.bundling_report)}. These scopes may differ; matching lines can remain linked to an
       earlier audit. Preventable future denials ({usdCents(x.prevention)}) are prevention estimates,
       tracked in Trends, not here.
       {Number(x.ledger_other_runs) > 0
-        ? ` Earlier-audit ledger entries total ${usdCents(x.ledger_other_runs)}; they are not additional opportunity from this report.`
+        ? ` Earlier-audit claim entries total ${usdCents(x.ledger_other_runs)}; they are not additional opportunity from this report.`
         : ""}
     </p>
   );
@@ -295,7 +295,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
     run("csv", async () => {
       const rows = activeLedgerRows(list.data ?? []);
       downloadCsv(
-        "recovery-ledger.csv",
+        "recovery-claims.csv",
         rows.map((r) => ({ ...r, status: recoveryStatusText(r, usdCents) })),
         [
           "claim_ref",
@@ -316,7 +316,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
           "notes",
         ],
       );
-      return `Exported ${rows.length} ledger lines.`;
+      return `Exported ${rows.length} claim lines.`;
     });
   const exportPdf = () =>
     run("pdf", async () => {
@@ -352,12 +352,12 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
         </p>
       )}
       <Card
-        title="Recovery ledger"
+        title="Claims"
         subtitle="Lines appear when an audit report is published. A later payment file (835) that pays a denied or underpaid line marks it recovered automatically; part-payments stay in progress."
         actions={
           <div className="flex flex-wrap gap-2">
             <Input
-              aria-label="Search ledger"
+              aria-label="Search claims"
               placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -393,7 +393,7 @@ export function RecoveryLedger({ orgId }: { orgId: string }) {
           {() =>
             shown.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No ledger lines in this view.
+                No claim lines in this view.
               </p>
             ) : (
               <div className="ui-table-scroll overflow-x-auto">

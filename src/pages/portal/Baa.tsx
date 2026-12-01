@@ -9,11 +9,9 @@ import { BAA_VERSION } from "@/lib/constants";
 import { formatBaaDateTime, formatBaaSigningDate } from "@/lib/format";
 import { baaText } from "@/data/baa";
 import {
-  baaFirstMissingTarget,
-  baaMissingMessage,
+  baaSimpleFirstMissingTarget,
+  baaSimpleMissingMessage,
   formatLocationAddress,
-  hasFirstAndLastName,
-  normalizeBaaSignature,
   reflowBaaSection,
 } from "@/lib/baa-signature";
 import { currentBaa } from "@/lib/baa-current";
@@ -196,24 +194,14 @@ export default function Baa({
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
   }, []);
-  const [entity, setEntity] = useState("");
-  const [address, setAddress] = useState("");
-  const [npiTin, setNpiTin] = useState("");
-  const [signature, setSignature] = useState("");
-  useEffect(() => {
-    const practiceName = org.data?.name;
-    const groupNpi = org.data?.group_npi;
-    const primaryAddress = org.data?.primaryAddress;
-    if (practiceName) setEntity((v) => v || practiceName);
-    if (groupNpi) setNpiTin((v) => v || groupNpi);
-    if (primaryAddress) setAddress((v) => v || primaryAddress);
-  }, [org.data]);
-  const [name, setName] = useState(ctx?.full_name ?? "");
-  useEffect(() => {
-    const fullName = ctx?.full_name?.trim();
-    if (fullName) setName((v) => v || fullName);
-  }, [ctx?.full_name]);
-  const [title, setTitle] = useState("");
+  const entity = org.data?.name?.trim() ?? "";
+  const address = org.data?.primaryAddress?.trim() ?? "";
+  const npiTin = org.data?.group_npi?.trim() ?? "";
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
+  const signature = name ? `/s/ ${name}` : "";
+  const title = "Authorized representative";
   const [agree, setAgree] = useState(false);
   const [read, setRead] = useState(false);
   const agreementBoxRef = useRef<HTMLDivElement>(null);
@@ -260,7 +248,7 @@ export default function Baa({
         entity: entity.trim(),
         address: address.trim(),
         npi_tin: npiTin.replace(/[\s-]/g, ""),
-        signature: normalizeBaaSignature(signature, name) ?? `/s/ ${name.trim()}`,
+        signature: `/s/ ${name.trim()}`,
         email: email.trim() || null,
         signed_ip: null,
       });
@@ -291,26 +279,18 @@ export default function Baa({
       agreement_id: current.id,
     }).catch(() => null);
   }, [current?.id, canDownload]);
-  const fullNameOk = hasFirstAndLastName(name);
-  const normalizedSignature = fullNameOk ? normalizeBaaSignature(signature, name) : null;
   const formState = {
     read,
     entity,
     address,
     npiTin,
-    name,
-    title,
-    signature,
+    firstName,
+    lastName,
     agree,
   };
-  const missing = baaMissingMessage(formState);
-  const missingTarget = baaFirstMissingTarget(formState);
-  const signatureError =
-    signature.trim() && !normalizedSignature
-      ? fullNameOk
-        ? `Must match your full name: ${name.trim()}`
-        : "Enter your first and last name above first."
-      : null;
+  const missing = baaSimpleMissingMessage(formState);
+  const missingTarget = baaSimpleFirstMissingTarget(formState);
+  const normalizedSignature = firstName.trim() && lastName.trim() ? `/s/ ${name}` : null;
   const displayZone = org.data?.timezone || "UTC";
   const currentSignedValues: BaaSignedValues | null = current
     ? {
@@ -439,71 +419,41 @@ export default function Baa({
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Practice legal name"
-                    hint="Use your registered legal entity name (e.g., LLC, PC, or Inc.), not a display or DBA name."
-                    required
+                    hint="Pre-filled from your practice profile."
                   >
-                    <Input
-                      id="baa-entity"
-                      value={entity}
-                      onChange={(e) => setEntity(e.target.value)}
-                    />
+                    <Input id="baa-entity" value={entity} readOnly aria-readonly="true" />
                   </Field>
-                  <Field label="NPI or Tax ID" required>
+                  <Field label="NPI or Tax ID" hint="Pre-filled from your practice profile.">
                     <Input
                       id="baa-npi-tin"
                       value={npiTin}
-                      inputMode="numeric"
-                      placeholder="10-digit NPI or 9-digit Tax ID"
-                      onChange={(e) => setNpiTin(e.target.value)}
+                      readOnly
+                      aria-readonly="true"
                     />
                   </Field>
                   <div className="sm:col-span-2">
-                    <Field label="Practice address" required>
-                      <Input
-                        id="baa-address"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                      />
+                    <Field label="Practice address" hint="Pre-filled from your primary location.">
+                      <Input id="baa-address" value={address} readOnly aria-readonly="true" />
                     </Field>
                   </div>
-                  <Field
-                    label="Your full name"
-                    hint="First and last name required."
-                    error={name.trim() && !fullNameOk ? "Enter your first and last name." : null}
-                    required
-                  >
+                  <Field label="First name" required>
                     <Input
-                      id="baa-full-name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      id="baa-first-name"
+                      autoComplete="given-name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
                     />
                   </Field>
-                  <Field label="Title" required>
+                  <Field label="Last name" required>
                     <Input
-                      id="baa-title"
-                      value={title}
-                      placeholder="Practice manager, owner physician..."
-                      onChange={(e) => setTitle(e.target.value)}
+                      id="baa-last-name"
+                      autoComplete="family-name"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
                     />
                   </Field>
                   <Field label="Account email">
                     <Input value={email} readOnly aria-readonly="true" />
-                  </Field>
-                  <Field
-                    label={`Signature (type ${name.trim() || "your full name"})`}
-                    hint="Recorded as an electronic /s/ signature."
-                    error={signatureError}
-                    required
-                  >
-                    <Input
-                      id="baa-signature"
-                      value={signature}
-                      aria-invalid={Boolean(signatureError) || undefined}
-                      placeholder={
-                        name.trim() ? `Type ${name.trim()} here` : "Type your full name here"
-                      }
-                      onChange={(e) => setSignature(e.target.value)}
-                    />
                   </Field>
                 </div>
                 <div
@@ -519,12 +469,6 @@ export default function Baa({
                       <dt className="text-slate-600">Signer</dt>
                       <dd className="font-semibold text-slate-900">
                         {name.trim() || "Not entered yet"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-600">Title</dt>
-                      <dd className="font-semibold text-slate-900">
-                        {title.trim() || "Not entered yet"}
                       </dd>
                     </div>
                     <div>

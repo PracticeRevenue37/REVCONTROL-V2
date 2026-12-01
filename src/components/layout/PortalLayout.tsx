@@ -13,6 +13,7 @@ import {
   ListTodo,
   Megaphone,
   Network,
+  Scale,
   Settings,
   Sparkles,
   UploadCloud,
@@ -21,7 +22,7 @@ import { useAuth } from "@/lib/auth";
 import { canOpen, featureFor, planNeeded, PLAN_LABEL, type PlanGrid } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
-import { invoke } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
 import { ENTERPRISE_AVAILABLE, canOpenEnterprise, type EnterpriseAccount } from "@/lib/enterprise";
 import { PageHeader } from "@/components/ui";
 import { UnlockMore } from "@/components/practice/UnlockMore";
@@ -44,7 +45,8 @@ const NAV: WorkspaceItem[] = [
     tour: "nav-audits",
   },
   { to: "/app/claims", label: "Claim scrubber", icon: ListChecks, group: "Review" },
-  { to: "/app/recovery", label: "Recovery", icon: HandCoins, group: "Operations" },
+  { to: "/app/recovery", label: "Claims", icon: HandCoins, group: "Operations" },
+  { to: "/app/adjustments", label: "Adjustments", icon: Scale, group: "Operations" },
   { to: "/app/trends", label: "Trends", icon: TrendIcon, group: "Operations" },
   { to: "/app/alerts", label: "Alerts", icon: BellRing, group: "Operations" },
   { to: "/app/contracts", label: "Payer contracts", icon: FileSignature, group: "Data" },
@@ -97,9 +99,18 @@ export function PortalLayout() {
         : Promise.resolve({ accounts: [] }),
     [ctx?.user_id],
   );
+  const adjustmentsFlag = useAsync(
+    () =>
+      ctx?.org_id
+        ? rpc<boolean>("feature_enabled", { p_flag: "adjustments_log", p_org: ctx.org_id })
+        : Promise.resolve(false),
+    [ctx?.org_id],
+  );
   const available = NAV.filter(
     (i) =>
-      i.to !== "/app/enterprise" || (ENTERPRISE_AVAILABLE && canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? [])),
+      (i.to !== "/app/enterprise" ||
+        (ENTERPRISE_AVAILABLE && canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? []))) &&
+      (i.to !== "/app/adjustments" || adjustmentsFlag.data === true),
   );
   const open = available.filter((i) => canOpen(ctx, i.to, grid.data));
   const items = open.length === available.length ? open : [...open, UNLOCK];

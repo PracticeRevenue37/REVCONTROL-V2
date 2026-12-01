@@ -9,13 +9,16 @@ import {
   isAuthorizationBasis,
 } from "@/lib/appeals/authorization";
 import {
+  buildAppealSummaryBox,
   deadlineSafeLetter,
   fillLetter,
   TEMPLATES,
   verifyLetter,
+  type AppealSummaryBox,
   type LetterCategory,
   type LetterData,
 } from "@/lib/appeals/letters";
+import { printedDenialReason } from "@/lib/appeals/correspondence";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -48,7 +51,12 @@ async function source(
   return s;
 }
 
-export async function letterPdf(_title: string, body: string, logo?: string): Promise<Uint8Array> {
+export async function letterPdf(
+  _title: string,
+  body: string,
+  logo?: string,
+  summaryBox?: AppealSummaryBox,
+): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const { default: fontkit } = await import("@pdf-lib/fontkit");
   const { default: regular } = await import("./fonts/baa-regular");
@@ -93,10 +101,61 @@ export async function letterPdf(_title: string, body: string, logo?: string): Pr
   const lastBodyRow = closing;
   while (closing > 0 && rows[closing - 1]?.trim()) closing--;
   let inTable = false;
+  let summaryDrawn = false;
+  const drawSummaryBox = () => {
+    if (!summaryBox || summaryDrawn) return;
+    summaryDrawn = true;
+    const pairs: [string, string][] = [
+      ["Claim ID", summaryBox.claimId],
+      ["Date of service", summaryBox.dos],
+      ["Payer", summaryBox.payer],
+      ["Denied amount", summaryBox.deniedAmount],
+      ["Denial code & reason", summaryBox.denialCodeReason],
+    ];
+    const argLines = wrap(summaryBox.argument, font, 9.5, width - 20);
+    const boxLines = pairs.reduce(
+      (n, [, v]) => n + Math.max(1, wrap(v, font, 9.5, width - 150).length),
+      0,
+    );
+    const boxHeight = 24 + boxLines * 12 + 16 + argLines.length * 12 + 12;
+    if (y - boxHeight < bottom) newPage();
+    const topY = y + 4;
+    page.drawRectangle({
+      x: margin,
+      y: topY - boxHeight,
+      width,
+      height: boxHeight,
+      color: rgb(0.97, 0.97, 0.97),
+      borderColor: rgb(0.45, 0.45, 0.45),
+      borderWidth: 0.75,
+    });
+    let cy = topY - 15;
+    page.drawText("APPEAL SUMMARY", { x: margin + 10, y: cy, size: 9.5, font: bold });
+    cy -= 14;
+    for (const [k, v] of pairs) {
+      const vLines = wrap(v, font, 9.5, width - 150);
+      page.drawText(`${k}:`, { x: margin + 10, y: cy, size: 9, font: bold });
+      vLines.forEach((ln, idx) =>
+        page.drawText(ln, { x: margin + 140, y: cy - idx * 12, size: 9.5, font }),
+      );
+      cy -= Math.max(1, vLines.length) * 12;
+    }
+    cy -= 4;
+    page.drawText("Summary argument:", { x: margin + 10, y: cy, size: 9, font: bold });
+    cy -= 12;
+    for (const ln of argLines) {
+      page.drawText(ln, { x: margin + 10, y: cy, size: 9.5, font });
+      cy -= 12;
+    }
+    y = topY - boxHeight - 12;
+  };
   for (const [i, row] of rows.entries()) {
     if (signature >= 0 && (i === closing || i === lastBodyRow || i === signature)) {
       const height = rows.slice(i).reduce((sum, r) => sum + (r.trim() ? wrap(r).length * gap : 6), 0);
       if (height <= 684 && y - height < bottom) newPage();
+    }
+    if (summaryBox && !summaryDrawn && row.startsWith("Re:")) {
+      drawSummaryBox();
     }
     if (!row.trim()) {
       if (i === headerEnd && headerEnd > 0) { y -= 3; page.drawLine({ start: { x: margin, y }, end: { x: 540, y }, thickness: 0.6, color: rgb(0.35, 0.35, 0.35) }); y -= 12; }
@@ -143,7 +202,6 @@ export async function handleAppeals(request: Request): Promise<Response> {
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
   const auth = await authenticatedSecurity(request);
   if (!auth) return reply({ error: "Please sign in again." }, 401);
-  if (!canUseAppeals(auth.ctx.role)) return reply({ error: "Not allowed." }, 403);
   const body = (await request.json().catch(() => null)) as {
     action?: string;
     appeal_id?: string;
@@ -151,7 +209,101 @@ export async function handleAppeals(request: Request): Promise<Response> {
     use_ai?: boolean;
     authorization_basis?: unknown;
     correspondence?: Record<string, unknown>;
+    text?: unknown;
+    letter_category?: unknown;
   } | null;
+  const isPracticeRole =
+    auth.ctx.role === "practice_owner" || auth.ctx.role === "practice_member";
+  const providerEditAction = body?.action === "get_letter" || body?.action === "save_edit";
+  if (!canUseAppeals(auth.ctx.role) && !(providerEditAction && isPracticeRole))
+    return reply({ error: "Not allowed." }, 403);
+
+  if (body?.action === "get_letter") {
+    const id = body.appeal_id;
+    if (typeof id !== "string" || !UUID.test(id)) return reply({ error: "Invalid request." }, 400);
+    const res = await auth.db.rpc("appeal_letter_editable", { p_appeal: id } as never);
+    if (res.error || !res.data) {
+      try {
+        const s = await source(auth, id, false);
+        return reply({
+          appeal_id: s.appeal_id,
+          letter_category: s.letter_category,
+          letter_text: s.letter_text ?? TEMPLATES[s.letter_category],
+          editable: true,
+          summary: buildAppealSummaryBox(
+            s.letter_category,
+            s,
+            printedDenialReason(s),
+          ),
+        });
+      } catch {
+        return reply({ error: "Not allowed." }, 403);
+      }
+    }
+    const d = res.data as Source & { status?: string };
+    const cat = (d.letter_category in TEMPLATES ? d.letter_category : "medical_necessity") as LetterCategory;
+    return reply({
+      appeal_id: d.appeal_id,
+      letter_category: cat,
+      letter_text: d.letter_text ?? TEMPLATES[cat],
+      editable: d.status === "draft" || d.status === "not_started",
+      summary: buildAppealSummaryBox(cat, d, printedDenialReason(d)),
+    });
+  }
+
+  if (body?.action === "save_edit") {
+    const id = body.appeal_id;
+    if (typeof id !== "string" || !UUID.test(id) || typeof body.text !== "string")
+      return reply({ error: "Invalid request." }, 400);
+    const rawText = body.text.trim();
+    if (rawText.length < 200 || rawText.length > 8000)
+      return reply({ error: "Letter wording must be between 200 and 8,000 characters." }, 400);
+    const cat =
+      typeof body.letter_category === "string" && body.letter_category in TEMPLATES
+        ? (body.letter_category as LetterCategory)
+        : null;
+    let s: Source;
+    try {
+      const editable = await auth.db.rpc("appeal_letter_editable", { p_appeal: id } as never);
+      if (!editable.error && editable.data) {
+        s = editable.data as Source;
+      } else {
+        s = await source(auth, id, false);
+      }
+    } catch {
+      return reply({ error: "Not allowed." }, 403);
+    }
+    const safe = deadlineSafeLetter(documentReferenceSafeLetter(rawText), s.appeal_deadline);
+    const problems = verifyLetter(safe, fillLetter(safe, s), s);
+    if (problems.length) return reply({ error: `The letter was rejected: ${problems[0]}` }, 422);
+    const rpcRes = await auth.db.rpc("appeal_save_letter_edit", {
+      p_appeal: id,
+      p_text: safe,
+      p_category: cat ?? s.letter_category,
+    } as never);
+    if (rpcRes.error) {
+      if (rpcRes.error.code === "PGRST202" && canUseAppeals(auth.ctx.role)) {
+        const fallback = await auth.db.rpc("appeal_save_letter", {
+          p_appeal: id,
+          p_text: safe,
+          p_ai: false,
+        } as never);
+        if (!fallback.error) return reply({ ok: true });
+      }
+      const msg =
+        rpcRes.error.code === "P0001" &&
+        [
+          "Letter wording may not contain numbers",
+          "Letter text is not valid",
+          "Only draft letters can be edited before sending",
+          "Not allowed",
+        ].includes(rpcRes.error.message)
+          ? rpcRes.error.message
+          : "Could not save the edited letter.";
+      return reply({ error: msg }, 400);
+    }
+    return reply({ ok: true });
+  }
 
   if (body?.action === "readiness") {
     const id = body.appeal_id;
@@ -283,8 +435,18 @@ export async function handleAppeals(request: Request): Promise<Response> {
       if (!downloadIdentityValid(contact) || appealLetterWarnings(downloadLetterData(s, contact)).length)
         return reply({ error: "Enter Member ID, a valid patient date of birth and the signing provider’s individual NPI for every letter. A group NPI cannot be used. These details are used for this download only." }, 400);
       try {
+        const summary = buildAppealSummaryBox(
+          s.letter_category,
+          downloadLetterData(s, contact),
+          printedDenialReason(s),
+        );
         files[`appeal-${String(n + 1).padStart(3, "0")}-${s.letter_category}.pdf`] =
-          await letterPdf("Practice appeal letter", practiceLetter(safeText, s, contact), contact.practice_logo);
+          await letterPdf(
+            "Practice appeal letter",
+            practiceLetter(safeText, s, contact),
+            contact.practice_logo,
+            summary,
+          );
       } catch (e) {
         return reply(
           {

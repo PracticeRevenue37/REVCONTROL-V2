@@ -9,7 +9,7 @@ function PortalRecovery() {
   return (
     <div>
       <PageHeader
-        title="Recovery"
+        title="Claims"
         subtitle="Every dollar your audits found, and the payments that prove it came back."
       />
       {ctx?.org_id && <DemoNotice orgId={ctx.org_id} />}
@@ -18,7 +18,7 @@ function PortalRecovery() {
   );
 }
 
-const T = "Recovery · REVCONTROL",
+const T = "Claims · REVCONTROL",
   D = "REVCONTROL: track identified, recovered and open dollars with payment evidence.";
 export const Route = createFileRoute("/app/recovery")({
   head: () => ({

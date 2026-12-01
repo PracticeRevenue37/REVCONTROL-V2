@@ -11,7 +11,6 @@ import { Alert, Button, Card, LinkButton, Loadable, PageHeader } from "@/compone
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
 import { LocationsEditor } from "@/components/practice/LocationsEditor";
 import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
-import { PayersEditor } from "@/components/practice/PayersEditor";
 import { StaffEditor } from "@/components/practice/StaffEditor";
 import { UploadCenter } from "@/components/upload/UploadCenter";
 import { QuestionnaireForm } from "./Questionnaire";
@@ -114,12 +113,6 @@ export default function Onboarding() {
               <div className="space-y-6">
                 <Card title="Providers" subtitle="Name, NPI and specialty for everyone who bills">
                   <ProvidersEditor onChange={() => status.reload(true)} />
-                </Card>
-                <Card
-                  title="Main payers"
-                  subtitle="Add your main payers, or they will be added from your uploads"
-                >
-                  <PayersEditor />
                 </Card>
                 <Card
                   title="Staff (optional)"

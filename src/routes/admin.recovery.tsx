@@ -15,7 +15,7 @@ function AdminRecovery() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Recovery across clients"
+        title="Claims across clients"
         subtitle="Aggregate totals for case studies. No practice names, claims or patient details."
       />
       <Checkbox
@@ -27,7 +27,7 @@ function AdminRecovery() {
         {(s) => (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Stat label="Clients with ledger lines" value={String(s.clients ?? 0)} />
+              <Stat label="Clients with claim lines" value={String(s.clients ?? 0)} />
               <Stat
                 label="Clients with recoveries"
                 value={String(s.clients_with_recoveries ?? 0)}

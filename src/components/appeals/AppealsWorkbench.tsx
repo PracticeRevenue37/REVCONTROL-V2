@@ -3,7 +3,16 @@ import { errorText, invoke, rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { downloadCsv } from "@/lib/csv";
 import { date, pct, usdCents } from "@/lib/format";
-import { deadlinePassed, LETTER_LABELS, type LetterCategory } from "@/lib/appeals/letters";
+import {
+  APPEAL_TEMPLATE_CATEGORIES,
+  deadlinePassed,
+  LETTER_LABELS,
+  TEMPLATES,
+  type AppealSummaryBox,
+  type LetterCategory,
+} from "@/lib/appeals/letters";
+import { recommendDenialAction } from "@/lib/denial-action";
+import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
 import { CorrespondenceModal } from "./CorrespondenceModal";
@@ -20,6 +29,7 @@ import {
   Modal,
   Select,
   Stat,
+  Textarea,
 } from "@/components/ui";
 import { FeatureGate } from "@/components/product/FeatureGate";
 import {
@@ -56,6 +66,8 @@ type Row = {
   recovered_amount: number | null;
   attachments: { key: string; label: string; done: boolean }[];
   updated_at: string | null;
+  modifiers?: string | null;
+  reviewed_by_certified?: boolean;
 };
 
 const STATUS: Record<string, [string, "gray" | "blue" | "amber" | "green" | "red"]> = {
@@ -108,6 +120,49 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
   const [writeOff, setWriteOff] = useState<Row | null>(null);
   const [authorizationRow, setAuthorizationRow] = useState<Row | null>(null);
   const [authorizationBasis, setAuthorizationBasis] = useState("");
+  const [editLetter, setEditLetter] = useState<{
+    appealId: string;
+    claimRef: string | null;
+    category: LetterCategory;
+    text: string;
+    summary: AppealSummaryBox | null;
+    editable: boolean;
+  } | null>(null);
+
+  const openEditor = (r: Row) => {
+    if (!r.appeal_id) return;
+    return run(`edit:${r.appeal_id}`, async () => {
+      const res = await invoke<{
+        appeal_id: string;
+        letter_category: LetterCategory;
+        letter_text: string;
+        editable: boolean;
+        summary: AppealSummaryBox;
+      }>("appeals", { action: "get_letter", appeal_id: r.appeal_id });
+      setEditLetter({
+        appealId: res.appeal_id,
+        claimRef: r.claim_ref,
+        category: res.letter_category,
+        text: res.letter_text,
+        summary: res.summary ?? null,
+        editable: res.editable,
+      });
+    });
+  };
+
+  const saveEditedLetter = () => {
+    if (!editLetter) return;
+    return run(`save:${editLetter.appealId}`, async () => {
+      await invoke("appeals", {
+        action: "save_edit",
+        appeal_id: editLetter.appealId,
+        letter_category: editLetter.category,
+        text: editLetter.text,
+      });
+      setEditLetter(null);
+      return "Appeal letter updated and verified against claim data.";
+    });
+  };
 
   const run = async (key: string, fn: () => Promise<string | void>) => {
     setBusy(key);
@@ -335,6 +390,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                         <th className="th">Payer</th>
                         <th className="th">CARC / RARC</th>
                         <th className="th">Category</th>
+                        <th className="th">Recommended action</th>
                         <th className="th text-right">Amount</th>
                         <th className="th text-right">Estimate</th>
                         <th className="th">Status</th>
@@ -344,6 +400,15 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                     <tbody>
                       {shown.map((r) => {
                         const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
+                        const rec = recommendDenialAction({
+                          carc: r.carc,
+                          category: r.category,
+                          appeal_deadline: r.appeal_deadline,
+                          modifiers: r.modifiers,
+                          has_timely_filing_proof: r.attachments?.some(
+                            (a) => a.done && /proof|submission|clearinghouse/i.test(a.label),
+                          ),
+                        });
                         return (
                           <tr key={r.denial_id}>
                             <td className="td">
@@ -401,6 +466,10 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 r.category.replace(/_/g, " ")
                               )}
                             </td>
+                            <td className="td">
+                              <Badge tone={rec.tone}>{rec.action}</Badge>
+                              <div className="mt-1 text-xs text-ink-muted">{rec.reason}</div>
+                            </td>
                             <td className="td text-right">{usdCents(r.amount)}</td>
                             <td className="td text-right">
                               {r.standard_estimate === null ? (
@@ -431,6 +500,11 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                             </td>
                             <td className="td">
                               <Badge tone={tone}>{label}</Badge>
+                              {r.reviewed_by_certified === true && (
+                                <div className="mt-1">
+                                  <Badge tone="green">{CERTIFIED_REVIEWER_LABEL}</Badge>
+                                </div>
+                              )}
                               {r.recovered_amount !== null &&
                                 ["won", "partly_won", "lost"].includes(r.status) && (
                                   <div className="text-xs">
@@ -457,12 +531,23 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                     </Button>
                                   )}
                                 {r.has_letter && r.appeal_id && (
+                                  <>
+                                    {r.status === "draft" && (
+                                      <Button
+                                        variant="secondary"
+                                        loading={busy === `edit:${r.appeal_id}`}
+                                        onClick={() => openEditor(r)}
+                                      >
+                                        Edit letter
+                                      </Button>
+                                    )}
                                   <Button
                                     variant="secondary"
                                     onClick={() => downloadLetters([r.appeal_id!])}
                                   >
                                     PDF
                                   </Button>
+                                  </>
                                 )}
                                 {r.appeal_id && (
                                   <Button variant="ghost" onClick={() => setOpen(r)}>
@@ -501,6 +586,99 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           )}
         </Card>
         {current && current.appeal_id && <TrackModal row={current} onClose={() => setOpen(null)} />}
+        {editLetter && (
+          <Modal
+            open
+            wide
+            onClose={() => setEditLetter(null)}
+            title={`Edit appeal letter${editLetter.claimRef ? ` — Claim ${editLetter.claimRef}` : ""}`}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setEditLetter(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  loading={busy === `save:${editLetter.appealId}`}
+                  disabled={!editLetter.editable || !editLetter.text.trim()}
+                  onClick={saveEditedLetter}
+                >
+                  Save letter
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-4">
+              {editLetter.summary && (
+                <div className="rounded-md border border-line bg-slate-50 p-3 text-sm">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Page 1 summary box (included automatically in PDF)
+                  </div>
+                  <dl className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs text-ink-muted">Claim ID</dt>
+                      <dd className="font-medium">{editLetter.summary.claimId}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-muted">Date of service</dt>
+                      <dd className="font-medium">{editLetter.summary.dos}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-muted">Payer</dt>
+                      <dd className="font-medium">{editLetter.summary.payer}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-ink-muted">Denied amount</dt>
+                      <dd className="font-medium">{editLetter.summary.deniedAmount}</dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-ink-muted">Denial code &amp; reason</dt>
+                      <dd className="font-medium">{editLetter.summary.denialCodeReason}</dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-ink-muted">Summary argument</dt>
+                      <dd>{editLetter.summary.argument}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[220px] flex-1">
+                  <Field label="Template by denial type">
+                    <Select
+                      aria-label="Template by denial type"
+                      value={editLetter.category}
+                      disabled={!editLetter.editable}
+                      onChange={(e) =>
+                        setEditLetter({ ...editLetter, category: e.target.value as LetterCategory })
+                      }
+                      options={APPEAL_TEMPLATE_CATEGORIES.map((k) => [k, LETTER_LABELS[k]])}
+                    />
+                  </Field>
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={!editLetter.editable}
+                  onClick={() =>
+                    setEditLetter({ ...editLetter, text: TEMPLATES[editLetter.category] })
+                  }
+                >
+                  Load template
+                </Button>
+              </div>
+              <Field
+                label="Letter wording (editable before sending)"
+                hint="Keep {{PLACEHOLDERS}} intact — claim amounts, dates, codes and patient details are inserted automatically and verified."
+              >
+                <Textarea
+                  rows={12}
+                  disabled={!editLetter.editable}
+                  value={editLetter.text}
+                  onChange={(e) => setEditLetter({ ...editLetter, text: e.target.value })}
+                />
+              </Field>
+            </div>
+          </Modal>
+        )}
         {writeOff && (
           <Modal
             open
@@ -565,6 +743,15 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     onTrack: (r: Row) => void;
   }) {
     const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
+    const rec = recommendDenialAction({
+      carc: r.carc,
+      category: r.category,
+      appeal_deadline: r.appeal_deadline,
+      modifiers: r.modifiers,
+      has_timely_filing_proof: r.attachments?.some(
+        (a) => a.done && /proof|submission|clearinghouse/i.test(a.label),
+      ),
+    });
     const facts: [string, ReactNode][] = [
       [
         "Payer",
@@ -589,6 +776,13 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           : r.letter_category
             ? LETTER_LABELS[r.letter_category]
             : r.category.replace(/_/g, " "),
+      ],
+      [
+        "Recommended action",
+        <>
+          <Badge tone={rec.tone}>{rec.action}</Badge>
+          <div className="mt-1 text-xs text-ink-muted">{rec.reason}</div>
+        </>,
       ],
       ["Amount", usdCents(r.amount)],
       [

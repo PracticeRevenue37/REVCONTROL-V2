@@ -4,6 +4,7 @@ import { Badge, Loadable } from "@/components/ui";
 import { date, usd } from "@/lib/format";
 import { Section } from "./common";
 import { documentationTitle } from "@/lib/documentation-report";
+import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 
 type Enc = {
   encounter_id: string;
@@ -12,6 +13,7 @@ type Enc = {
   stratum: string;
   note_status: string;
   billed: string;
+  reviewed_by_certified?: boolean;
   findings: {
     title: string;
     direction: string;
@@ -49,6 +51,9 @@ export function Tier2Encounters({ runId }: { runId: string }) {
                       <Badge tone="green">Supported as billed</Badge>
                     ) : (
                       <Badge tone="amber">{e.findings.length} finding(s)</Badge>
+                    )}
+                    {e.reviewed_by_certified === true && (
+                      <Badge tone="green">{CERTIFIED_REVIEWER_LABEL}</Badge>
                     )}
                   </div>
                 </div>

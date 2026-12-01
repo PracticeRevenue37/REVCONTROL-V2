@@ -397,6 +397,15 @@ begin
  insert into iso_results values ('sales', 'support_messages (staff reply)', 'insert', r, 'none', case when r ~ '^[1-9]' then 'FAIL' else 'pass' end);
  r := pg_temp.iso_probe('admin', format('select 1 from support_tickets where id = %L', tk));
  insert into iso_results values ('admin', 'support_tickets (read)', 'select', r, 'rows', case when r ~ '^[1-9]' then 'pass' else 'FAIL' end);
+ -- Part B: only admins can set reviewer certifications; adjustments log & reversal stay org-scoped.
+ foreach p in array array['owner_A','member_A','owner_B','coder_assigned','sales','anon'] loop
+  r := pg_temp.iso_value(p, format('select admin_set_user_certifications(%L::uuid, true, true)::text', (select id from iso_p where label='owner_A')));
+  insert into iso_results values (p, 'fn:admin_set_user_certifications', 'execute', r, 'none', case when r like 'ERR:%' then 'pass' else 'FAIL' end);
+ end loop;
+ foreach p in array array['owner_B','anon'] loop
+  r := pg_temp.iso_value(p, format('select count(*)::text from adjustment_log_list(%L::uuid)', (select id from iso_org where label='A')));
+  insert into iso_results values (p, 'fn:adjustment_log_list (other org)', 'execute', r, 'none', case when r like 'ERR:%' or r = '0' then 'pass' else 'FAIL' end);
+ end loop;
 end $$;
 
 -- Storage: no user reads files; uploads only by practice users into their own folder; reference only by admin.

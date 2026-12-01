@@ -34,7 +34,7 @@ const NAV: [string, string, typeof Gauge, Role[]][] = [
   ["/admin", "Dashboard", Gauge, ["admin", "sales"]],
   ["/admin/orgs", "Organizations", Building2, ["admin", "sales"]],
   ["/admin/support", "Support inbox", LifeBuoy, ["admin"]],
-  ["/admin/recovery", "Recovery totals", HandCoins, ["admin", "sales"]],
+  ["/admin/recovery", "Claims totals", HandCoins, ["admin", "sales"]],
   [CODER_WORK_PATHS[0], "QA queue", ClipboardCheck, ["admin", "coder"]],
   [CODER_WORK_PATHS[1], "Appeals", Gavel, ["admin", "coder"]],
   [CODER_WORK_PATHS[2], "Claim scrubber", ListChecks, ["admin", "coder"]],

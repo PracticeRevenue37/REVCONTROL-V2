@@ -26,7 +26,7 @@ export const ESSENTIALS_EXTRAS = [
 ];
 export const COMPLETE_EXTRAS = [
   "Monthly monitoring with trends and alerts",
-  "Recovery ledger with recovered vs fee view",
+  "Claims tracking with recovered vs fee view",
   "Payer contracts and underpayment detection",
   "Tier 2 chart review (charts per quarter)",
   "Provider scorecards and education log",

@@ -314,6 +314,7 @@ export type PaymentRecord = {
   remitted_modifiers?: string[];
   clp_index?: number;
   cas_adjustments?: { group: string; carc: string; amount: number; kind?: string }[];
+  adjustment_amount?: number | null;
   row: number;
   claim_number: string;
   line_no: number | null;
@@ -763,6 +764,16 @@ export const TEMPLATES: Record<
       paid: ["paid", "paid amt", "payment", "insurance paid"],
       patient_resp: ["patient resp", "patient responsibility", "pt resp", "patient payment"],
       contractual_adj: ["contractual adjustment", "contractual adj"],
+      adjustment_amount: [
+        "adjustment amount",
+        "adjustment_amount",
+        "adj amount",
+        "adj amt",
+        "writeoff",
+        "write-off",
+        "write off",
+        "adjustment",
+      ],
       group_code: ["adj group", "group code", "adjustment group"],
       carc: ["carc", "reason code", "adj reason", "adjustment reason"],
       pr_carc: ["patient resp carc", "pr carc"],
@@ -2002,6 +2013,17 @@ export function paymentRowsToRecords(
       return errors.push({ row: rowNo, reason: "Invalid paid amount" });
     const lineNo = parseInt(get(r, "line_no"), 10);
     const parsedCas = parseCasCodes(get(r, "carc"), get(r, "group_code"));
+    const adjAmt = parseMoney(get(r, "adjustment_amount")) ?? parseMoney(get(r, "contractual_adj"));
+    const casAdjustments =
+      adjAmt !== null
+        ? parsedCas.carcs.length
+          ? parsedCas.carcs.map((c, idx) => ({
+              group: parsedCas.group ?? "",
+              carc: c,
+              amount: idx === 0 ? adjAmt : 0,
+            }))
+          : [{ group: parsedCas.group ?? "", carc: "", amount: adjAmt }]
+        : undefined;
     out.push({
       row: rowNo,
       claim_number: claimNo,
@@ -2012,6 +2034,8 @@ export function paymentRowsToRecords(
       allowed: parseMoney(get(r, "allowed")),
       paid,
       patient_resp: parseMoney(get(r, "patient_resp")),
+      adjustment_amount: adjAmt,
+      ...(casAdjustments ? { cas_adjustments: casAdjustments } : {}),
       group: parsedCas.group,
       carcs: parsedCas.carcs,
       pr_carcs: splitCodes(get(r, "pr_carc")),
@@ -2319,6 +2343,18 @@ export async function applyPayments(
           })),
           ...win.pr_carcs.map((c) => ({ group: "PR", carc: c, amount: patientResp })),
         ];
+    const nonPrAdjSum = adjustments
+      .filter((a) => String(a.group ?? "").toUpperCase() !== "PR" && typeof a.amount === "number")
+      .reduce((s, a) => s + Number(a.amount), 0);
+    const hasNonPrAdj = adjustments.some(
+      (a) => String(a.group ?? "").toUpperCase() !== "PR" && typeof a.amount === "number",
+    );
+    const adjustmentAmount =
+      win.adjustment_amount != null
+        ? round2(win.adjustment_amount)
+        : hasNonPrAdj
+          ? round2(nonPrAdjSum)
+          : null;
     remitsBy.set(line.id, {
       org_id: orgId,
       claim_line_id: line.id,
@@ -2331,6 +2367,7 @@ export async function applyPayments(
       paid,
       patient_resp: patientResp,
       adjustments,
+      adjustment_amount: adjustmentAmount,
       rarc: win.rarc,
       check_date: checkDate,
       check_number: checkNumber,
@@ -2375,7 +2412,17 @@ export async function applyPayments(
     denials = [...denialsBy.values()],
     lineUpdates = [...lineUpdatesBy.values()];
   await inChunks(remits, async (c) => {
-    must(await db.from("remits").upsert(c, { onConflict: "claim_line_id" }), "upsert remits");
+    const res = await db.from("remits").upsert(c, { onConflict: "claim_line_id" });
+    if (
+      res.error &&
+      (res.error.code === "PGRST204" || res.error.code === "42703") &&
+      /adjustment_amount/i.test(res.error.message ?? "")
+    ) {
+      const fallback = c.map(({ adjustment_amount: _ignored, ...rest }) => rest);
+      must(await db.from("remits").upsert(fallback, { onConflict: "claim_line_id" }), "upsert remits");
+    } else {
+      must(res, "upsert remits");
+    }
   });
   await inChunks(denials, async (c) => {
     must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials");

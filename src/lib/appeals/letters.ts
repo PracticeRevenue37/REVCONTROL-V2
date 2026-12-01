@@ -3,15 +3,31 @@
  * every amount, code, date and claim number comes from claim data and is verified after filling.
  */
 export type LetterCategory =
-  "medical_necessity" | "bundling_modifier" | "timely_filing" | "missing_info" | "authorization";
+  | "medical_necessity"
+  | "timely_filing"
+  | "authorization"
+  | "coding"
+  | "bundling"
+  | "bundling_modifier"
+  | "missing_info";
 
 export const LETTER_LABELS: Record<LetterCategory, string> = {
   medical_necessity: "Medical necessity",
-  bundling_modifier: "Bundling / modifier",
   timely_filing: "Timely filing (proof of submission)",
-  missing_info: "Missing information",
   authorization: "Authorization",
+  coding: "Coding",
+  bundling: "Bundling",
+  bundling_modifier: "Bundling / modifier",
+  missing_info: "Missing information",
 };
+
+export const APPEAL_TEMPLATE_CATEGORIES: readonly LetterCategory[] = [
+  "medical_necessity",
+  "timely_filing",
+  "authorization",
+  "coding",
+  "bundling",
+];
 
 export type LetterData = {
   practice: string;
@@ -107,7 +123,64 @@ export const TEMPLATES: Record<LetterCategory, string> = {
     HEAD +
     `We are writing to appeal the denial of this service for lack of prior authorization. We request reconsideration of the authorization denial. Please advise what authorization information is required to review this claim.` +
     TAIL,
+  coding:
+    HEAD +
+    `We are writing to appeal the coding denial of procedure {{CPT}}. The enclosed clinical documentation confirms that the procedure code, modifier and diagnosis {{ICD10}} accurately reflect the service performed on {{DOS}} under current procedure and diagnosis coding guidelines. We request that the claim be reprocessed and paid as billed.` +
+    TAIL,
+  bundling:
+    HEAD +
+    `We are writing to appeal the bundling denial of procedure {{CPT}}. The enclosed documentation demonstrates that this service was distinct and separately identifiable from other procedures billed on {{DOS}}, performed at a separate site or for a distinct clinical indication in accordance with NCCI bundling policy. We request separate reimbursement for this service.` +
+    TAIL,
 };
+
+export interface AppealSummaryBox {
+  claimId: string;
+  dos: string;
+  payer: string;
+  deniedAmount: string;
+  denialCodeReason: string;
+  argument: string;
+}
+
+/** Concise 2-3 sentence argument for page 1 summary box, derived strictly from denial type and claim data. */
+export function summaryBoxArgument(category: LetterCategory, d: LetterData): string {
+  const cpt = d.cpt || "the billed service";
+  const dos = usDate(d.dos) || "the date of service";
+  const carc = d.carc ? `CARC ${d.carc}` : "this denial";
+  switch (category) {
+    case "medical_necessity":
+      return `We request reconsideration of ${carc} for procedure ${cpt} rendered on ${dos}. The clinical record documents the patient's presentation, objective findings, and medical rationale supporting the service under published coverage criteria. Enclosed chart notes confirm the service was reasonable and necessary.`;
+    case "timely_filing":
+      return `We request reconsideration of the timely filing denial (${carc}) for procedure ${cpt} on ${dos}. Our billing records confirm the claim was originally transmitted on ${usDate(d.submitted) || "the initial submission date"}, within the payer's filing limit. The enclosed clearinghouse acceptance report provides proof of timely submission.`;
+    case "authorization":
+      return `We request reconsideration of the authorization denial (${carc}) for procedure ${cpt} performed on ${dos}. Clinical and administrative records supporting coverage for this encounter are enclosed for review. Please reprocess the claim in accordance with plan authorization rules.`;
+    case "coding":
+      return `We request reconsideration of the coding denial (${carc}) for procedure ${cpt} on ${dos}. The billed CPT, modifier, and diagnosis codes accurately reflect the documented encounter under current CPT and ICD-10-CM coding standards. Supporting clinical records are enclosed to verify accurate coding.`;
+    case "bundling":
+    case "bundling_modifier":
+      return `We request reconsideration of the bundling denial (${carc}) for procedure ${cpt} on ${dos}. Documentation confirms this was a separately identifiable, distinct service supported by clinical findings and correct coding guidance. We ask that the service be unbundled and reimbursed per contracted rates.`;
+    default:
+      return `We request reconsideration of ${carc} for procedure ${cpt} rendered on ${dos}. The requested claim details and supporting documentation are enclosed so the claim is complete. Please reprocess and remit payment for the covered service.`;
+  }
+}
+
+export function buildAppealSummaryBox(
+  category: LetterCategory,
+  d: LetterData,
+  denialReasonText?: string,
+): AppealSummaryBox {
+  const denialCodeReason =
+    denialReasonText ??
+    `${d.carc ? `CARC ${d.carc}` : "Not on file"}${d.rarc && !/^none$/i.test(d.rarc.trim()) ? ` / RARC ${d.rarc}` : ""} (${LETTER_LABELS[category] ?? category})`;
+  return {
+    claimId: d.claim_number?.trim() || "Not on file",
+    dos: usDate(d.dos) || "Not on file",
+    payer: d.payer?.trim() || "Not on file",
+    deniedAmount: money(d.denied_amount) || "Not on file",
+    denialCodeReason,
+    argument: summaryBoxArgument(category, d),
+  };
+}
 
 export const PLACEHOLDERS = [
   "PRACTICE",

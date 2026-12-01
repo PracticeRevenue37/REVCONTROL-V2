@@ -186,10 +186,15 @@ async function acceptCurrentBaa(
   const entity = text(body.entity, 300);
   const address = text(body.address, 1000);
   const signer = text(body.signer_name, 300);
-  const title = text(body.signer_title, 200);
+  const title = text(body.signer_title, 200) ?? "Authorized representative";
   const npiTin = normalizeNpiTin(body.npi_tin);
-  const signature = typeof body.signature === "string" ? body.signature.trim() : "";
-  if (!entity || !address || !signer || !title)
+  const signature =
+    typeof body.signature === "string" && body.signature.trim()
+      ? body.signature.trim()
+      : signer
+        ? `/s/ ${signer}`
+        : "";
+  if (!entity || !address || !signer)
     return reply({ error: "Please complete every field." }, 400);
   if (!hasFirstAndLastName(signer))
     return reply({ error: "Enter your first and last name." }, 400);

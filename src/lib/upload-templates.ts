@@ -14,6 +14,8 @@ export type UploadTemplate = {
 };
 
 const PATIENT_NOTE = "Do not add patient names, DOB or member IDs.";
+export const FEE_SCHEDULE_UPLOAD_NOTE =
+  "Upload your contracted rates or fee schedule (Excel or CSV). You don't need to upload the full payer contract.";
 const c = (header: string, field: string | null, required = false): TemplateColumn => ({
   header,
   field,
@@ -70,7 +72,7 @@ export const UPLOAD_TEMPLATES: UploadTemplate[] = [
       c("group_code", "group_code"),
       c("carc", "carc"),
       c("rarc", "rarc"),
-      c("adjustment_amount", null),
+      c("adjustment_amount", "adjustment_amount"),
     ],
     examples: [
       ["EX-0001", "1", "99213", "2026-01-05", "Example Payer", "EXCHK001", "2026-02-01", "125.00", "90.00", "70.00", "20.00", "CO", "45", "", "35.00"],

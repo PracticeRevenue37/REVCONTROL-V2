@@ -52,6 +52,7 @@ import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiSignupCheckRouteImport } from './routes/api/signup-check'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAdjustmentsRouteImport } from './routes/app.adjustments'
 import { Route as AppAlertsRouteImport } from './routes/app.alerts'
 import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
@@ -311,6 +312,11 @@ const ApiSignupCheckRoute = ApiSignupCheckRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdjustmentsRoute = AppAdjustmentsRouteImport.update({
+  id: '/adjustments',
+  path: '/adjustments',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAlertsRoute = AppAlertsRouteImport.update({
@@ -589,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/adjustments': typeof AppAdjustmentsRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
@@ -675,6 +682,7 @@ export interface FileRoutesByTo {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/adjustments': typeof AppAdjustmentsRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
@@ -767,6 +775,7 @@ export interface FileRoutesById {
   '/api/assistant': typeof ApiAssistantRoute
   '/api/health': typeof ApiHealthRoute
   '/api/signup-check': typeof ApiSignupCheckRoute
+  '/app/adjustments': typeof AppAdjustmentsRoute
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
@@ -860,6 +869,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/health'
     | '/api/signup-check'
+    | '/app/adjustments'
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
@@ -946,6 +956,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/health'
     | '/api/signup-check'
+    | '/app/adjustments'
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
@@ -1037,6 +1048,7 @@ export interface FileRouteTypes {
     | '/api/assistant'
     | '/api/health'
     | '/api/signup-check'
+    | '/app/adjustments'
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
@@ -1414,6 +1426,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/adjustments': {
+      id: '/app/adjustments'
+      path: '/adjustments'
+      fullPath: '/app/adjustments'
+      preLoaderRoute: typeof AppAdjustmentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/alerts': {
@@ -1868,6 +1887,7 @@ const AppUploadRouteWithChildren = AppUploadRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAdjustmentsRoute: typeof AppAdjustmentsRoute
   AppAlertsRoute: typeof AppAlertsRoute
   AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
@@ -1893,6 +1913,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdjustmentsRoute: AppAdjustmentsRoute,
   AppAlertsRoute: AppAlertsRoute,
   AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,

@@ -1,6 +1,7 @@
 import { reportHeadline } from "@/lib/headline";
 import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
+import { recommendDenialAction } from "@/lib/denial-action";
 import { arSnapshot, pendingExclusionCount, reportPrintTitle, reportSummary } from "./report-display";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
@@ -33,6 +34,7 @@ export type AppealRow = {
   paid: number | null;
   expected: number | null;
   variance: number | null;
+  carc?: string | null;
   denial_category: string | null;
   appeal_deadline: string | null;
 };
@@ -638,16 +640,26 @@ export function buildRcmReport(
                 "Billed ($)",
                 "Denial reason",
                 "Appeal by",
+                "Recommended action",
               ],
-              part.map((r) => [
-                r.claim_number ?? "-",
-                r.dos ?? "-",
-                [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
-                r.payer ?? "-",
-                money(r.billed),
-                r.denial_category ?? "-",
-                r.appeal_deadline ?? "-",
-              ]),
+              part.map((r) => {
+                const rec = recommendDenialAction({
+                  carc: r.carc,
+                  category: r.denial_category,
+                  appeal_deadline: r.appeal_deadline,
+                  modifiers: r.modifiers,
+                });
+                return [
+                  r.claim_number ?? "-",
+                  r.dos ?? "-",
+                  [r.cpt, r.modifiers].filter(Boolean).join("-") || "-",
+                  r.payer ?? "-",
+                  money(r.billed),
+                  r.denial_category ?? "-",
+                  r.appeal_deadline ?? "-",
+                  `${rec.action} — ${rec.reason}`,
+                ];
+              }),
             )
           : [na()],
       ),

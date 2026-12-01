@@ -61,7 +61,7 @@ describe("appeal letters", () => {
     expect(fillLetter(late, data)).toContain("$180.25");
   });
   it("templates contain no digits outside placeholders (one per category)", () => {
-    expect(Object.keys(TEMPLATES)).toHaveLength(5);
+    expect(Object.keys(TEMPLATES)).toHaveLength(7);
     for (const t of Object.values(TEMPLATES))
       expect(/[0-9]/.test(t.replace(/\{\{[A-Z0-9_]+\}\}/g, ""))).toBe(false);
   });

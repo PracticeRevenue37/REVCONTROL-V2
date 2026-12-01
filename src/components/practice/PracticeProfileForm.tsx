@@ -15,37 +15,84 @@ type Org = {
   tax_id_last4: string | null;
   pm_system: string | null;
   timezone: string | null;
+  avg_patients_per_month?: number | null;
+  avg_patients_per_year?: number | null;
 };
+
+const EXT_COLS =
+  "id,name,specialty,group_npi,tax_id_last4,pm_system,timezone,avg_patients_per_month,avg_patients_per_year";
+const BASE_COLS = "id,name,specialty,group_npi,tax_id_last4,pm_system,timezone";
+
+export function parseOptionalNonNegInt(raw: string): { value: number | null; error?: string } {
+  const s = raw.trim();
+  if (!s) return { value: null };
+  if (!/^\d+$/.test(s)) return { value: null, error: "Enter a whole number (0 or more)." };
+  const n = Number(s);
+  if (!Number.isSafeInteger(n) || n < 0 || n > 10_000_000) {
+    return { value: null, error: "Enter a number between 0 and 10,000,000." };
+  }
+  return { value: n };
+}
 
 export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
   const { ctx } = useAuth();
   const owner = ctx?.role === "practice_owner";
   const state = useAsync(async () => {
-    const { data, error } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let res = await (supabase as any)
       .from("organizations")
-      .select("id,name,specialty,group_npi,tax_id_last4,pm_system,timezone")
+      .select(EXT_COLS)
       .eq("id", ctx!.org_id)
       .single();
-    if (error) throw error;
-    return data as Org;
+    if (res.error?.code === "42703") {
+      res = await supabase
+        .from("organizations")
+        .select(BASE_COLS)
+        .eq("id", ctx!.org_id)
+        .single();
+    }
+    if (res.error) throw res.error;
+    return res.data as Org;
   }, [ctx?.org_id]);
   const [form, setForm] = useState<Org | null>(null);
+  const [monthText, setMonthText] = useState<string | null>(null);
+  const [yearText, setYearText] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const f = form ?? state.data;
+  const monthStr = monthText ?? (f?.avg_patients_per_month != null ? String(f.avg_patients_per_month) : "");
+  const yearStr = yearText ?? (f?.avg_patients_per_year != null ? String(f.avg_patients_per_year) : "");
+  const monthParsed = parseOptionalNonNegInt(monthStr);
+  const yearParsed = parseOptionalNonNegInt(yearStr);
   const save = async () => {
     if (!f) return;
     if (f.group_npi && !validNpi(f.group_npi)) return setMsg({ kind: "error", text: NPI_ERROR });
+    if (monthParsed.error) return setMsg({ kind: "error", text: `Average patients per month: ${monthParsed.error}` });
+    if (yearParsed.error) return setMsg({ kind: "error", text: `Average patients per year: ${yearParsed.error}` });
     setBusy(true);
     setMsg(null);
     try {
-      await rpc("update_practice_profile", {
-        p_group_npi: f.group_npi || null,
-        p_tax_id_last4: f.tax_id_last4 || null,
-        p_specialty: f.specialty,
-        p_pm_system: f.pm_system,
-        p_timezone: f.timezone,
-      });
+      try {
+        await rpc("update_practice_profile", {
+          p_group_npi: f.group_npi || null,
+          p_tax_id_last4: f.tax_id_last4 || null,
+          p_specialty: f.specialty,
+          p_pm_system: f.pm_system,
+          p_timezone: f.timezone,
+          p_avg_patients_per_month: monthParsed.value,
+          p_avg_patients_per_year: yearParsed.value,
+        });
+      } catch (e) {
+        const m = e instanceof Error ? e.message : String(e);
+        if (!/PGRST202|Could not find the function/i.test(m)) throw e;
+        await rpc("update_practice_profile", {
+          p_group_npi: f.group_npi || null,
+          p_tax_id_last4: f.tax_id_last4 || null,
+          p_specialty: f.specialty,
+          p_pm_system: f.pm_system,
+          p_timezone: f.timezone,
+        });
+      }
       setMsg({ kind: "success", text: "Practice profile saved." });
       onSaved?.();
     } catch (e) {
@@ -110,6 +157,32 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
                   disabled={!owner}
                   onChange={(e) => setForm({ ...f, timezone: e.target.value })}
                   options={TIMEZONES}
+                />
+              </Field>
+              <Field
+                label="Average patients per month"
+                hint="Optional — kept in your practice profile only (not in the BAA)"
+                error={monthParsed.error}
+              >
+                <Input
+                  inputMode="numeric"
+                  value={monthStr}
+                  disabled={!owner}
+                  placeholder="e.g. 450"
+                  onChange={(e) => setMonthText(e.target.value.replace(/[^\d]/g, ""))}
+                />
+              </Field>
+              <Field
+                label="Average patients per year"
+                hint="Optional — kept in your practice profile only (not in the BAA)"
+                error={yearParsed.error}
+              >
+                <Input
+                  inputMode="numeric"
+                  value={yearStr}
+                  disabled={!owner}
+                  placeholder="e.g. 5400"
+                  onChange={(e) => setYearText(e.target.value.replace(/[^\d]/g, ""))}
                 />
               </Field>
             </div>

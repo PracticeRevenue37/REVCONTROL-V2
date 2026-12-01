@@ -45,7 +45,7 @@ import { ProvidersEditor } from "@/components/practice/ProvidersEditor";
 import { Dropzone } from "./Dropzone";
 import { DataQualityPanel } from "@/components/quality/DataQuality";
 import { activeUpload, uploadNameKey } from "@/lib/upload-checks";
-import { UPLOAD_TEMPLATES } from "@/lib/upload-templates";
+import { FEE_SCHEDULE_UPLOAD_NOTE, UPLOAD_TEMPLATES } from "@/lib/upload-templates";
 import { allTemplatesZip, saveFile, templateCsv, templateXlsx } from "@/lib/upload-template-files";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -320,6 +320,9 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                       <p className="mt-1 text-xs text-slate-600">
                         If your PM system or clearinghouse can't export 835/837P files, use the spreadsheet template instead.
                       </p>
+                    )}
+                    {i.types.includes("fee_schedule") && (
+                      <p className="mt-1 text-xs text-slate-600">{FEE_SCHEDULE_UPLOAD_NOTE}</p>
                     )}
                     {UPLOAD_TEMPLATES.filter((t) => i.types.includes(t.type)).map((t) => (
                       <div key={t.key} className="mt-2 flex flex-wrap items-center gap-2 text-xs">

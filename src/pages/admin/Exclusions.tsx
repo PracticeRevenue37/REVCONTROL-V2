@@ -101,7 +101,7 @@ function useReportRelease() {
       <div className="space-y-3 text-sm">
         <p>Confirming will publish these reports and release them to the client:</p>
         <ul className="list-disc pl-5 break-words">{pending.map(p => <li key={p.run}>{p.name}</li>)}</ul>
-        <p>Do not release a report while its ledger fix or other required work is pending.</p>
+        <p>Do not release a report while its claims fix or other required work is pending.</p>
         {error && <Alert kind="error">{error}</Alert>}
       </div>
     </Modal>

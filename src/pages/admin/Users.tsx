@@ -10,6 +10,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Field,
   Input,
   Loadable,
@@ -26,6 +27,8 @@ type U = {
   mfa_enrolled: boolean;
   last_sign_in_at: string | null;
   assignments: number;
+  certified_rcm_specialist?: boolean;
+  cpc_certified_coder?: boolean;
 };
 const ROLES: [string, string][] = [
   ["coder", "Coder"],
@@ -71,6 +74,20 @@ export default function Users() {
   const setRole = async (u: U, role: string) => {
     try {
       await rpc("admin_set_user_role", { p_user: u.user_id, p_role: role });
+      users.reload(true);
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    }
+  };
+  const setCerts = async (u: U, rcm: boolean, cpc: boolean) => {
+    setMsg(null);
+    try {
+      await rpc(
+        "admin_set_user_certifications",
+        { p_user: u.user_id, p_rcm_specialist: rcm, p_cpc_coder: cpc },
+        { authenticatorOnly: true },
+      );
+      setMsg({ kind: "success", text: `Updated certifications for ${u.full_name || u.email}.` });
       users.reload(true);
     } catch (e) {
       setMsg({ kind: "error", text: errorText(e) });
@@ -271,6 +288,28 @@ export default function Users() {
                     <Badge tone={r.mfa_enrolled ? "green" : "amber"}>
                       {r.mfa_enrolled ? "Enrolled" : "Not yet"}
                     </Badge>
+                  ),
+                },
+                {
+                  key: "certifications",
+                  header: "Certifications",
+                  render: (r) => (
+                    <div className="space-y-1">
+                      <Checkbox
+                        label="Certified RCM Specialist"
+                        checked={Boolean(r.certified_rcm_specialist)}
+                        onChange={(e) =>
+                          setCerts(r, e.target.checked, Boolean(r.cpc_certified_coder))
+                        }
+                      />
+                      <Checkbox
+                        label="CPC-certified coder"
+                        checked={Boolean(r.cpc_certified_coder)}
+                        onChange={(e) =>
+                          setCerts(r, Boolean(r.certified_rcm_specialist), e.target.checked)
+                        }
+                      />
+                    </div>
                   ),
                 },
                 { key: "assignments", header: "Assigned practices" },

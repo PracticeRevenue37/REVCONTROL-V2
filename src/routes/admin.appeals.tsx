@@ -55,9 +55,17 @@ export const Route = createFileRoute("/admin/appeals")({
   head: () => ({
     meta: [
       { title: "Appeals · REVCONTROL" },
-      { name: "description", content: "REVCONTROL: appeals workbench for internal billers." },
+      {
+        name: "description",
+        content:
+          "REVCONTROL: appeals workbench for Certified RCM Specialists and CPC-certified coders.",
+      },
       { property: "og:title", content: "Appeals · REVCONTROL" },
-      { property: "og:description", content: "REVCONTROL: appeals workbench for internal billers." },
+      {
+        property: "og:description",
+        content:
+          "REVCONTROL: appeals workbench for Certified RCM Specialists and CPC-certified coders.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

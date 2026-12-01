@@ -86,6 +86,47 @@ export function baaFirstMissingTarget(input: {
   return undefined;
 }
 
+export interface SimpleBaaInput {
+  read: boolean;
+  entity: string;
+  address: string;
+  npiTin: string;
+  firstName: string;
+  lastName: string;
+  agree: boolean;
+}
+
+const hasLetters = (s: string) => /\p{L}/u.test(s.trim());
+
+export function baaSimpleMissingMessage(input: SimpleBaaInput): string | null {
+  const npiDigits = input.npiTin.replace(/[\s-]/g, "");
+  const profileMissing: string[] = [];
+  if (!input.entity.trim()) profileMissing.push("Practice legal name");
+  if (!/^[0-9]{9,10}$/.test(npiDigits)) profileMissing.push("Group NPI");
+  if (!input.address.trim()) profileMissing.push("Practice address");
+  const signerMissing: string[] = [];
+  if (!hasLetters(input.firstName)) signerMissing.push("First name");
+  if (!hasLetters(input.lastName)) signerMissing.push("Last name");
+
+  const parts: string[] = [];
+  if (!input.read) parts.push("scroll to the end of the agreement");
+  if (profileMissing.length > 0)
+    parts.push(`complete ${joinList(profileMissing)} in Practice profile/Locations`);
+  if (signerMissing.length > 0) parts.push(`enter your ${joinList(signerMissing)}`);
+  if (!input.agree) parts.push("tick the agreement box");
+  if (parts.length === 0) return null;
+  const sentence = parts.join("; ");
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
+export function baaSimpleFirstMissingTarget(input: SimpleBaaInput): string | undefined {
+  if (!input.read) return "baa-agreement-scroll";
+  if (!hasLetters(input.firstName)) return "baa-first-name";
+  if (!hasLetters(input.lastName)) return "baa-last-name";
+  if (!input.agree) return "baa-agree-checkbox";
+  return undefined;
+}
+
 /** Format a practice location into a single-line street address for the BAA form. */
 export function formatLocationAddress(loc: {
   address1?: string | null;
