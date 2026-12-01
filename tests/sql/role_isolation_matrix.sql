@@ -7,6 +7,16 @@
 begin;
 set local search_path = public, extensions;
 
+-- Supplemental records and private helper remain worker-only, including for staff.
+DO $$ DECLARE r text; t text; BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+  IF to_regprocedure('public._supplemental_enabled(uuid)') IS NOT NULL AND has_function_privilege(r,'public._supplemental_enabled(uuid)','EXECUTE') THEN RAISE EXCEPTION 'SUPPLEMENTAL_HELPER_BROWSER_EXECUTE'; END IF;
+  FOREACH t IN ARRAY ARRAY['rejection_events','patient_ar_snapshots'] LOOP
+   IF to_regclass('public.'||t) IS NOT NULL AND has_table_privilege(r,'public.'||t,'SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'SUPPLEMENTAL_BROWSER_ACCESS'; END IF;
+  END LOOP;
+ END LOOP;
+END $$;
+
 -- Background uploads are worker-only; proposals are checked once installed.
 DO $$ DECLARE name text; r text; f regprocedure; BEGIN
  FOREACH name IN ARRAY ARRAY['upload_background_ready()','claim_next_background_upload()',
@@ -450,6 +460,7 @@ begin
    ('get_setting', 'select get_setting(''uploads.max_mb'', 1)::text', array[]::text[]),
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
    ('build_supplemental_audit', format('select build_supplemental_audit(%L)::text', run), array[]::text[]),
+   ('_supplemental_enabled', format('select _supplemental_enabled(%L)::text', a), array[]::text[]),
    ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),
    ('admin_approve_leie_activation (invalid run)', 'select admin_approve_leie_activation(gen_random_uuid(), ''Synthetic review'')::text', array[]::text[]),
    ('archive_uploaded_file (invalid file)', 'select archive_uploaded_file(gen_random_uuid(), ''synthetic.csv'', ''Duplicate'')::text', array[]::text[]),

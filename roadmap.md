@@ -20,18 +20,27 @@
 - [x] Preview and proposed SQL: rejection rate, top reasons, average resolution days and open/fixed-late rejections after 48 hours; 999 transaction counts separate, unavailable rate without denominator evidence
 - [x] Preview and proposed SQL: patient aging, percentages over 90/120 days and identity-withheld top balances
 - [x] Audit criteria in web/print; existing checks/math/Summit golden unchanged, no saved reports rewritten, supplemental figures appended after AI narration
-- [ ] Apply revised 0185 v2 and activate Test-only master switch — explicitly NOT APPROVED; waiting for fresh backup + SQL go; real organizations remain off
-- [x] Combined apply/undo SQL prepared in .lovable/reviews/item3-sql.md; no live SQL applied
+- [x] Applied exact 0185 v2 after Fiza's 15:32UTC backup/go; mirrored exactly, undo not run, real organizations OFF
+- [x] Combined apply/undo SQL reviewed; approved v2 applied later, undo never executed
 - [x] Full Vitest: 217 files/1,586 passed/14 skipped/0 failed; disposable SQL 15 checks; synthetic browser 7 cases at 390/1024/1440 light/dark; build OK
-- [ ] Publish Item 3 — waiting on 0185 approval/application and real signed-in acceptance; not included in earlier 0184 publication
+- [ ] Publish Item 3 — blocked until Fiza's genuine Preview audit persists matching results; no publication authorized
 
 ## 1 Dec 15:23 UTC: revision and read-only review
 - [x] Revised 0185 v2: private no-auth helper, cascading org FKs, FK-unlink cleanup guard, flag upsert and accepted_at timing fallback; no live SQL applied
 - [x] Fresh live definitions captured; original registration/checklist bodies verified identical outside reviewed additions; uploads OFF, Az Family Health is_test true, UI uses server RPC
 - [x] Eight requests reviewed without application changes; proposed 0186 needs listed separately
 - [x] Existing focused tests: 76 passed/0 failed/0 skipped; preview build OK; full suite not rerun
-- [ ] Implement deferred parser rules in the same approved build — waiting for approval, including supplemental-only server HMAC without changing legacy claim hashes
+- [x] Implemented approved parser rules and supplemental-only HMAC; existing claim hashes unchanged
 - [x] Local masked spreadsheet aggregates match all targets, including 69 distinct claims and 27 Source=999 claim rows; live denominator 1,147 confirmed
-- [ ] Verify exact spreadsheet ingestion/report through the app — waiting for approved parser build and genuine signed-in acceptance
-- [ ] Execute v2 SQL in disposable PostgreSQL before live approval/application — local test startup blocked by sandbox runuser failure; no live fallback
+- [ ] Verify exact spreadsheet ingestion/report through the app — parser build finished; waiting for Fiza's genuine Preview run
+- [x] Disposable SQL available via setpriv; 21 v2 assertions + 11 exact target assertions passed, rolled back; no live fallback
 - [x] Read supplied Rejections_Report_ABC_masked.xlsx locally without importing records; all aggregate expected targets verified
+
+## 1 Dec 15:32 UTC: approved 0185 v2 build
+- [x] Exact approved 0185 v2 applied, mirrored and postchecked; undo never run
+- [x] Implemented allowed codes, explicit categories, fixed status and accepted_at
+- [x] PHI_SALT present; supplemental HMAC, credit warning, duplicate sums and disabled inputs verified
+- [x] Full Vitest 1,608pass/14skip/0fail;32 isolated SQL checks;7 synthetic browser cases;13 checks/math/Summit unchanged; hosted role matrix unrun
+- [ ] Preview Az Family Health upload and new audit: verify actual requested metrics/categories through persisted report
+- [x] 0186/eight requests held for Sir Tauseef; no publication
+- [ ] Fiza will run the genuine Preview upload/new audit; read back persisted aggregate results when available

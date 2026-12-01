@@ -53,8 +53,26 @@ describe("synthetic rejection ingestion",()=>{
   expect(test).toContain("rejection-report-template.csv");expect(test).toContain("patient-ar-aging-template.xlsx");
   expect(isSupplementalUpload("999")).toBe(true);expect(isSupplementalUpload("835")).toBe(false);
  });
- it("maps free text to fixed reasons without patient details",()=>{
-  expect(rejectionReason("A7:21","Missing subscriber Synthetic Jane")).toBe("Eligibility or subscriber information");
+ it("maps unknown codes from free text without retaining patient details",()=>{
+  expect(rejectionReason("UNKNOWN","Missing subscriber Synthetic Jane")).toBe("Eligibility or subscriber information");
+ });
+ it.each([
+  ["A6:254", "Provider identification"],
+  ["A7:562", "Provider identification"],
+  ["A7:33", "Eligibility or subscriber information"],
+  ["A7:158", "Eligibility or subscriber information"],
+  ["IK3*NM1*8 / IK4*9*67", "Eligibility or subscriber information"],
+  ["A7:21", "Diagnosis information"],
+  ["IK5*R", "Transaction syntax or implementation error"],
+ ])("classifies %s before conflicting free text",(code,reason)=>{
+  expect(rejectionReason(code,"Missing procedure code")).toBe(reason);
+ });
+ it("keeps unknown codes without evidence unclassified",()=>{
+  expect(rejectionReason("A7:999")).toBe("Claim rejected before adjudication");
+ });
+ it("stores actual 277CA acceptance separately from resubmission",()=>{
+  const t=tokenizeX12(edi("ST*277*1*005010X214~HL*4*3*PT~TRN*2*SYN-1~STC*A2:20*20261201~SE*5*1~"));
+  expect(parseAcknowledgements(t.segments,t.component,"277CA")[0]).toMatchObject({accepted_at:"2026-12-01",resubmitted_at:null});
  });
  it("supplemental figures never change the existing 130-line $861.02 golden or AI summary",()=>{
   const p={meta:{practice:"Synthetic TEST",tier:1,period_start:"2026-11-01",period_end:"2026-11-30"},headline:{usd:861.02,buckets:{underpayments_usd:861.02},compliance:{}},underpayments:{lines:130,period_usd:861.02},findings:[],checks:[],kpis:[],revenue_cycle:{},workflow:{},compliance:{},denials:{},coding:{},bundling:{},scorecards:[]} as unknown as ReportPayload;

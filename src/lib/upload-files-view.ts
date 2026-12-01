@@ -1,5 +1,6 @@
 import type { FileRow } from "@/types";
 import { validNpi } from "./npi";
+import { PATIENT_AR_CREDITS_CODE } from "./supplemental-audit";
 
 export const EMPTY_TEMPLATE_MESSAGE = "No data rows - fill in the template first";
 export const FILES_PER_SECTION = 20;
@@ -101,6 +102,7 @@ const BUCKET_PRIORITY: Record<FileBucket, number> = {
 export function isEmptyTemplateUpload(
   f: Pick<FileRow, "status" | "detected_type" | "row_count" | "error">,
 ): boolean {
+  if (f.error?.code === PATIENT_AR_CREDITS_CODE) return false;
   if (f.error?.code === "TEMPLATE_EXAMPLE_ONLY") return true;
   if (f.error?.message === EMPTY_TEMPLATE_MESSAGE) return true;
   return (

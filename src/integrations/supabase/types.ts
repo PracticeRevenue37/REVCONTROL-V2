@@ -3756,6 +3756,52 @@ export type Database = {
           },
         ]
       }
+      patient_ar_snapshots: {
+        Row: {
+          as_of: string
+          balance: number
+          bucket: string
+          id: string
+          org_id: string
+          patient_hash: string
+          source_file_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          as_of: string
+          balance: number
+          bucket: string
+          id?: string
+          org_id: string
+          patient_hash: string
+          source_file_id: string
+        }
+        Update: {
+          as_of?: string
+          balance?: number
+          bucket?: string
+          id?: string
+          org_id?: string
+          patient_hash?: string
+          source_file_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_ar_snapshots_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_ar_snapshots_source_file_id_fkey"
+            columns: ["source_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payer_contracts: {
         Row: {
           active: boolean
@@ -5270,6 +5316,90 @@ export type Database = {
         }
         Relationships: []
       }
+      rejection_events: {
+        Row: {
+          accepted_at: string | null
+          claim_id: string | null
+          claim_key_hash: string
+          id: string
+          org_id: string
+          reason_category: string
+          rejected_at: string | null
+          rejection_code: string
+          reported_days: number | null
+          resubmitted_at: string | null
+          scope: string
+          source_file_id: string
+          source_row: number
+          status: string
+          submitted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          claim_id?: string | null
+          claim_key_hash: string
+          id?: string
+          org_id: string
+          reason_category: string
+          rejected_at?: string | null
+          rejection_code: string
+          reported_days?: number | null
+          resubmitted_at?: string | null
+          scope: string
+          source_file_id: string
+          source_row: number
+          status: string
+          submitted_at?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          claim_id?: string | null
+          claim_key_hash?: string
+          id?: string
+          org_id?: string
+          reason_category?: string
+          rejected_at?: string | null
+          rejection_code?: string
+          reported_days?: number | null
+          resubmitted_at?: string | null
+          scope?: string
+          source_file_id?: string
+          source_row?: number
+          status?: string
+          submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rejection_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rejection_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["claim_id"]
+          },
+          {
+            foreignKeyName: "rejection_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rejection_events_source_file_id_fkey"
+            columns: ["source_file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       release_notes: {
         Row: {
           body: string
@@ -6765,6 +6895,7 @@ export type Database = {
     Functions: {
       _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
+      _supplemental_enabled: { Args: { p_org: string }; Returns: boolean }
       adjustment_log_list: {
         Args: { p_org: string }
         Returns: {
@@ -7341,6 +7472,7 @@ export type Database = {
       bootstrap_admin: { Args: { p_email: string }; Returns: undefined }
       build_crm_payload: { Args: { p_org: string }; Returns: Json }
       build_report_payload: { Args: { p_run: string }; Returns: Json }
+      build_supplemental_audit: { Args: { p_run: string }; Returns: Json }
       call_app_job: { Args: { p_job: string }; Returns: number }
       call_request_email_claim: { Args: { p_id: number }; Returns: boolean }
       call_request_submit: {
@@ -8219,6 +8351,7 @@ export type Database = {
       summit_audit_context: { Args: { p_run: string }; Returns: undefined }
       summit_demo_active: { Args: { p_org: string }; Returns: boolean }
       summit_input_demo: { Args: { p_org: string }; Returns: boolean }
+      supplemental_audit_enabled: { Args: { p_org: string }; Returns: boolean }
       support_due_at: {
         Args: { p_from: string; p_priority: string }
         Returns: string

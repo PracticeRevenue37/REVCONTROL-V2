@@ -2,6 +2,9 @@
 export const SUPPLEMENTAL_UPLOAD_TYPES = ["999", "277CA", "rejection_report", "patient_ar"] as const;
 export const isSupplementalUpload = (type: string | null) =>
   type !== null && (SUPPLEMENTAL_UPLOAD_TYPES as readonly string[]).includes(type);
+export const SUPPLEMENTAL_DISABLED_CODE = "SUPPLEMENTAL_DISABLED";
+export const SUPPLEMENTAL_DISABLED_MESSAGE = "Not used - feature not enabled";
+export const PATIENT_AR_CREDITS_CODE = "PATIENT_AR_CREDITS_EXCLUDED";
 
 export type SupplementalAudit = {
   as_of: string;
@@ -41,6 +44,7 @@ export type AcknowledgementRecord = {
   rejected_at: string | null;
   submitted_at: string | null;
   resubmitted_at: string | null;
+  accepted_at: string | null;
   resolution_days: number | null;
   payer: string | null;
   payer_id: string | null;
@@ -50,14 +54,25 @@ export type AcknowledgementRecord = {
 
 /** Only fixed categories survive; free-text reasons can contain patient details. */
 export function rejectionReason(code: string, text = ""): string {
-  const value = `${code} ${text}`.toLowerCase();
+  const explicit: Record<string, string> = {
+    "A6:254": "Provider identification",
+    "A7:562": "Provider identification",
+    "A7:33": "Eligibility or subscriber information",
+    "A7:158": "Eligibility or subscriber information",
+    "IK3*NM1*8 / IK4*9*67": "Eligibility or subscriber information",
+    "A7:21": "Diagnosis information",
+    "IK5*R": "Transaction syntax or implementation error",
+  };
+  const known = explicit[code.trim().toUpperCase().replace(/\s+/g, " ")];
+  if (known) return known;
+  const value = text.toLowerCase();
   if (/duplicate/.test(value)) return "Duplicate submission";
   if (/eligib|coverage|subscriber|member id/.test(value)) return "Eligibility or subscriber information";
   if (/provider|npi|taxonomy/.test(value)) return "Provider identification";
   if (/diagnos|icd/.test(value)) return "Diagnosis information";
   if (/procedure|cpt|hcpcs|modifier/.test(value)) return "Procedure or modifier information";
-  if (/missing|required|incomplete|a6|a7/.test(value)) return "Missing or invalid claim information";
-  if (/ik3|ik4|ik5|ak9/.test(value)) return "Transaction syntax or implementation error";
+  if (/missing|required|incomplete/.test(value)) return "Missing or invalid claim information";
+  if (/syntax|implementation|transaction/.test(value)) return "Transaction syntax or implementation error";
   return "Claim rejected before adjudication";
 }
 
@@ -70,7 +85,7 @@ export function parseAcknowledgements(
   const out: AcknowledgementRecord[] = [];
   const base = (key: string, row: number, scope: "claim" | "transaction"): AcknowledgementRecord => ({
     row, claim_key: key, scope, status: "accepted", code: "", reason: "", rejected_at: null,
-    submitted_at: null, resubmitted_at: null, resolution_days: null, payer: null, payer_id: null,
+    submitted_at: null, resubmitted_at: null, accepted_at: null, resolution_days: null, payer: null, payer_id: null,
     patient_account: null, billed: null,
   });
   let key = "", payer: string | null = null, payerId: string | null = null;
@@ -85,7 +100,7 @@ export function parseAcknowledgements(
       const record = base(key || group || transaction, i + 1, "transaction");
       record.status = ["A", "E"].includes(s[1] ?? "") ? "accepted" : "rejected";
       record.code = syntax || `${tag}-${s[1] ?? "unknown"}`;
-      record.reason = rejectionReason(record.code);
+      record.reason = "Transaction syntax or implementation error";
       if (record.claim_key) out.push(record);
     }
     if (type !== "277CA") continue;
@@ -102,7 +117,7 @@ export function parseAcknowledgements(
       const rawDate = s[2] ?? "";
       const at = /^\d{8}$/.test(rawDate) ? `${rawDate.slice(0,4)}-${rawDate.slice(4,6)}-${rawDate.slice(6,8)}` : null;
       record.rejected_at = record.status === "rejected" ? at : null;
-      record.resubmitted_at = record.status === "accepted" ? at : null;
+      record.accepted_at = record.status === "accepted" ? at : null;
       record.payer = payer; record.payer_id = payerId;
       out.push(record);
     }

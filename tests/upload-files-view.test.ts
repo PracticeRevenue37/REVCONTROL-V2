@@ -30,6 +30,18 @@ function makeFile(overrides: Partial<FileRow> & { id: string }): FileRow {
 }
 
 describe("Your files organization", () => {
+  it("does not mistake excluded credit balances for an empty template", () => {
+    const file = makeFile({ id: "credits", detected_type: "patient_ar", row_count: 0,
+      error: { code: "PATIENT_AR_CREDITS_EXCLUDED", message: "5 credit balances excluded" } });
+    expect(isEmptyTemplateUpload(file)).toBe(false);
+    expect(fileBucket(file)).toBe("ready");
+  });
+  it("disabled supplemental uploads are not failed files", () => {
+    const file = makeFile({ id: "disabled", detected_type: "rejection_report", status: "needs_mapping", row_count: 0,
+      error: { code: "SUPPLEMENTAL_DISABLED", message: "Not used - feature not enabled" } });
+    expect(fileBucket(file)).toBe("needs_attention");
+    expect(isEmptyTemplateUpload(file)).toBe(false);
+  });
   it("groups files by type with counts, shows failed and needs-attention first, and collapses ZIP members", () => {
     const rows: FileRow[] = [
       makeFile({ id: "p1", original_name: "ready.837", detected_type: "837P", status: "parsed", created_at: "2026-12-01T12:00:00Z" }),

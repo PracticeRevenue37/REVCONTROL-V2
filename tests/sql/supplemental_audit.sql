@@ -27,7 +27,7 @@ CREATE FUNCTION public.is_practice_user(o uuid) RETURNS boolean LANGUAGE sql AS 
 CREATE FUNCTION public.has_signed_baa() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
 CREATE FUNCTION public.uploads_open() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
 CREATE FUNCTION public.upload_limits(o uuid) RETURNS TABLE(used_today int,reserved int,max_daily_files int) LANGUAGE sql AS $$ SELECT 0,0,100 $$;
-\ir ../../docs/ITEM3_SUPPLEMENTAL_AUDIT_PROPOSED.sql
+\ir ../../drizzle/migrations/0185_test_only_supplemental_audit_v2.sql
 INSERT INTO organizations VALUES('00000000-0000-0000-0000-000000000001',true,'baa_signed'),('00000000-0000-0000-0000-000000000002',false,'baa_signed');
 INSERT INTO files(id,org_id,status,detected_type) VALUES(md5('reject-file')::uuid,public.my_org_id(),'parsed','rejection_report'),(md5('patient-file')::uuid,public.my_org_id(),'parsed','patient_ar');
 INSERT INTO audit_runs VALUES(md5('run')::uuid,public.my_org_id(),'2026-11-30','2026-11-01','2026-11-30'),(md5('real-run')::uuid,'00000000-0000-0000-0000-000000000002','2026-11-30','2026-11-01','2026-11-30');
@@ -62,6 +62,53 @@ DO $$ DECLARE p jsonb; checks int:=0; BEGIN
  BEGIN PERFORM public.build_supplemental_audit(md5('run')::uuid); RAISE EXCEPTION 'BROWSER_SNAPSHOT_ALLOWED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; checks:=checks+1;
  PERFORM set_config('test.role','service_role',true);
  IF has_table_privilege('authenticated','public.rejection_events','SELECT') OR has_table_privilege('authenticated','public.patient_ar_snapshots','SELECT') OR has_function_privilege('anon','public.supplemental_audit_enabled(uuid)','EXECUTE') THEN RAISE EXCEPTION 'UNSAFE_GRANTS'; END IF; checks:=checks+1;
+ IF public._supplemental_enabled(NULL) THEN RAISE EXCEPTION 'NULL_HELPER_GATE'; END IF; checks:=checks+1;
+ IF has_function_privilege('authenticated','public._supplemental_enabled(uuid)','EXECUTE') OR has_function_privilege('anon','public._supplemental_enabled(uuid)','EXECUTE') THEN RAISE EXCEPTION 'PRIVATE_HELPER_GRANTS'; END IF; checks:=checks+1;
+ INSERT INTO rejection_events(org_id,source_file_id,source_row,claim_id,claim_key_hash,scope,status,rejection_code,reason_category,rejected_at,accepted_at)
+ VALUES(public.my_org_id(),md5('reject-file')::uuid,6,md5('claim5')::uuid,repeat('e',64),'claim','rejected','A7:21','Diagnosis information','2026-11-20',NULL),
+ (public.my_org_id(),md5('reject-file')::uuid,7,md5('claim5')::uuid,repeat('e',64),'claim','accepted','A2:20','Claim rejected before adjudication',NULL,'2026-11-23');
+ p:=public.build_supplemental_audit(md5('run')::uuid);
+ IF (p#>>'{rejections,average_days_to_fix}')::numeric IS DISTINCT FROM 2.67 THEN RAISE EXCEPTION 'ACCEPTANCE_DATE_FALLBACK'; END IF; checks:=checks+1;
+ UPDATE feature_flags SET enabled=false WHERE flag='supplemental_audit';
+ DELETE FROM claims WHERE id=md5('claim5')::uuid;
+ IF EXISTS(SELECT 1 FROM rejection_events WHERE source_row IN(6,7) AND claim_id IS NOT NULL) THEN RAISE EXCEPTION 'OFF_GATE_CLAIM_PURGE'; END IF; checks:=checks+1;
+ DELETE FROM files WHERE id=md5('patient-file')::uuid;
+ IF EXISTS(SELECT 1 FROM patient_ar_snapshots) THEN RAISE EXCEPTION 'SOURCE_CASCADE'; END IF; checks:=checks+1;
+ DELETE FROM organizations WHERE id=public.my_org_id();
+ IF EXISTS(SELECT 1 FROM rejection_events) THEN RAISE EXCEPTION 'ORG_CASCADE'; END IF; checks:=checks+1;
  RAISE NOTICE 'SUPPLEMENTAL SQL TESTS PASSED: % checks',checks;
+END $$;
+-- Full synthetic 69-claim rejection cohort, with the original report's dates/codes only.
+DELETE FROM claims WHERE org_id='00000000-0000-0000-0000-000000000001';
+INSERT INTO organizations VALUES('00000000-0000-0000-0000-000000000001',true,'baa_signed');
+UPDATE feature_flags SET enabled=true WHERE flag='supplemental_audit';
+INSERT INTO files(id,org_id,status,detected_type) VALUES(md5('target-file')::uuid,public.my_org_id(),'parsed','rejection_report');
+INSERT INTO claims SELECT md5('target-claim'||n)::uuid,public.my_org_id(),'2026-06-01' FROM generate_series(1,1147)n;
+INSERT INTO audit_runs VALUES(md5('target-run')::uuid,public.my_org_id(),'2026-12-01','2025-12-01','2026-11-30');
+CREATE TEMP TABLE rejection_fixture(claim_key text,submitted text,rejected text,source text,code text,reason text,status text,resubmitted text,days text);
+\copy rejection_fixture FROM 'tests/fixtures/supplemental-rejections.csv' WITH (FORMAT csv, HEADER true)
+INSERT INTO rejection_events(org_id,source_file_id,source_row,claim_id,claim_key_hash,scope,status,rejection_code,reason_category,submitted_at,rejected_at,resubmitted_at,reported_days)
+SELECT public.my_org_id(),md5('target-file')::uuid,n,md5('target-claim'||n)::uuid,encode(sha256(('synthetic-only'||n)::bytea),'hex'),'claim',
+ CASE WHEN status='Open' THEN 'open' ELSE 'fixed' END,code,
+ CASE WHEN code IN ('A6:254','A7:562') THEN 'Provider identification'
+ WHEN code IN ('A7:33','A7:158','IK3*NM1*8 / IK4*9*67') THEN 'Eligibility or subscriber information'
+ WHEN code='A7:21' THEN 'Diagnosis information' WHEN code='IK5*R' THEN 'Transaction syntax or implementation error'
+ ELSE 'Claim rejected before adjudication' END,
+ nullif(submitted,'')::timestamptz,nullif(rejected,'')::timestamptz,nullif(resubmitted,'')::timestamptz,nullif(days,'')::numeric
+FROM (SELECT row_number() OVER()::int n,* FROM rejection_fixture) f;
+DO $$ DECLARE p jsonb; BEGIN
+ p:=public.build_supplemental_audit(md5('target-run')::uuid);
+ IF (p#>>'{rejections,rejected_claims}')::int IS DISTINCT FROM 69 THEN RAISE EXCEPTION 'TARGET_REJECTED'; END IF;
+ IF (p#>>'{rejections,open}')::int IS DISTINCT FROM 11 THEN RAISE EXCEPTION 'TARGET_OPEN'; END IF;
+ IF (p#>>'{rejections,open_over_48h}')::int IS DISTINCT FROM 11 THEN RAISE EXCEPTION 'TARGET_OPEN_LATE'; END IF;
+ IF (p#>>'{rejections,fixed_over_48h}')::int IS DISTINCT FROM 53 THEN RAISE EXCEPTION 'TARGET_FIXED_LATE'; END IF;
+ IF (p#>>'{rejections,average_days_to_fix}')::numeric IS DISTINCT FROM 5.78 THEN RAISE EXCEPTION 'TARGET_MEAN'; END IF;
+ IF (p#>>'{rejections,rejection_rate_pct}')::numeric IS DISTINCT FROM 6.02 THEN RAISE EXCEPTION 'TARGET_RATE'; END IF;
+ IF (SELECT count(*) FROM rejection_events WHERE status='fixed')<>58 THEN RAISE EXCEPTION 'TARGET_FIXED'; END IF;
+ IF (SELECT count(*) FROM rejection_events WHERE reason_category='Eligibility or subscriber information')<>23 THEN RAISE EXCEPTION 'TARGET_ELIGIBILITY'; END IF;
+ IF (SELECT count(*) FROM rejection_events WHERE reason_category='Provider identification')<>20 THEN RAISE EXCEPTION 'TARGET_PROVIDER'; END IF;
+ IF (SELECT count(*) FROM rejection_events WHERE reason_category='Transaction syntax or implementation error')<>18 THEN RAISE EXCEPTION 'TARGET_SYNTAX'; END IF;
+ IF (SELECT count(*) FROM rejection_events WHERE reason_category='Diagnosis information')<>8 THEN RAISE EXCEPTION 'TARGET_DIAGNOSIS'; END IF;
+ RAISE NOTICE 'SUPPLEMENTAL TARGETS PASSED: rejected=69 open=11 open_late=11 fixed=58 fixed_late=53 mean=5.78 rate=6.02 categories=23/20/18/8 (11 checks)';
 END $$;
 ROLLBACK;

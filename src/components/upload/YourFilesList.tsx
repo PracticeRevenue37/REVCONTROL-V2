@@ -15,6 +15,7 @@ import {
   type FileGroupKey,
 } from "@/lib/upload-files-view";
 import type { FileRow } from "@/types";
+import { SUPPLEMENTAL_DISABLED_CODE, SUPPLEMENTAL_DISABLED_MESSAGE } from "@/lib/supplemental-audit";
 import { Alert, Badge, Button, FileStatusChip } from "@/components/ui";
 
 type Props = {
@@ -70,12 +71,14 @@ export function YourFilesList({
     rowKey?: string,
   ) => {
     const emptyTemplate = isEmptyTemplateUpload(f);
+    const notUsed = f.error?.code === SUPPLEMENTAL_DISABLED_CODE;
     const errorCount = f.error?.error_count ?? f.error?.rows?.length ?? 0;
     const hasZipChildren = !!zipChildren?.length;
     const zipStateKey = rowKey ?? f.id;
     const zipOpen = !!expandedZips[zipStateKey];
     const zipBadge = hasZipChildren && childCounts ? zipMemberStatusBadge(childCounts) : null;
     const showRetry =
+      !notUsed &&
       f.error?.code !== "UPLOAD_TIMEOUT" &&
       (f.status === "failed" ||
         f.status === "needs_mapping" ||
@@ -147,7 +150,9 @@ export function YourFilesList({
             data-tour="file-actions"
             data-tour-stuck={f.status === "failed" || f.status === "needs_mapping" ? "" : undefined}
           >
-            {emptyTemplate ? (
+            {notUsed ? (
+              <Badge>{SUPPLEMENTAL_DISABLED_MESSAGE}</Badge>
+            ) : emptyTemplate ? (
               <Badge tone="amber">{EMPTY_TEMPLATE_MESSAGE}</Badge>
             ) : zipBadge ? (
               <Badge tone={zipBadge.tone}>{zipBadge.label}</Badge>
@@ -156,7 +161,7 @@ export function YourFilesList({
             ) : (
               <FileStatusChip status={f.status} />
             )}
-            {f.status === "needs_mapping" && (
+            {f.status === "needs_mapping" && !notUsed && (
               <Link to={`/app/upload/${f.id}/map`} className="text-sm font-medium underline">
                 Match columns
               </Link>
@@ -178,7 +183,7 @@ export function YourFilesList({
             )}
           </div>
         </div>
-        {f.error?.message && (!emptyTemplate || f.error.message !== EMPTY_TEMPLATE_MESSAGE) && (
+        {f.error?.message && !notUsed && (!emptyTemplate || f.error.message !== EMPTY_TEMPLATE_MESSAGE) && (
           <p className={`mt-1 text-sm ${f.status === "failed" ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"}`}>
             {f.error.message}
           </p>
@@ -202,7 +207,7 @@ export function YourFilesList({
             ))}
           </Alert>
         )}
-        {f.status === "needs_mapping" && (
+        {f.status === "needs_mapping" && !notUsed && (
           <div className="mt-2 text-sm break-words">
             Recognized headers: {f.error?.recognized_headers?.join(", ") || "None"}
           </div>

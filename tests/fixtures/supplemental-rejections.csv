@@ -1,0 +1,70 @@
+Claim ID,Submission Date,Rejection Date,Source,Rejection Code,Rejection Reason,Status,Resubmission Date,Days to Resolve / Days Open
+SYN-REJ-001,2025-12-09,2025-12-10,277CA,A6:254,Synthetic rejection evidence,Open,,355
+SYN-REJ-002,2025-12-12,2025-12-15,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-23,8
+SYN-REJ-003,2025-12-16,2025-12-17,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-25,8
+SYN-REJ-004,2025-12-22,2025-12-23,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-26,3
+SYN-REJ-005,2025-12-22,2025-12-24,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-29,5
+SYN-REJ-006,2025-12-23,2025-12-24,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-29,5
+SYN-REJ-007,2025-12-22,2025-12-24,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2025-12-26,2
+SYN-REJ-008,2025-12-29,2025-12-31,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2026-01-02,2
+SYN-REJ-009,2026-01-05,2026-01-07,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-01-12,5
+SYN-REJ-010,2026-01-12,2026-01-13,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-01-19,6
+SYN-REJ-011,2026-01-20,2026-01-22,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-01-28,6
+SYN-REJ-012,2026-01-26,2026-01-27,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-04,8
+SYN-REJ-013,2026-01-29,2026-01-30,277CA,A7:21,Synthetic rejection evidence,Open,,304
+SYN-REJ-014,2026-01-30,2026-02-02,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-09,7
+SYN-REJ-015,2026-02-02,2026-02-03,277CA,A7:158,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-06,3
+SYN-REJ-016,2026-02-03,2026-02-04,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-09,5
+SYN-REJ-017,2026-02-09,2026-02-11,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-17,6
+SYN-REJ-018,2026-02-16,2026-02-18,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-23,5
+SYN-REJ-019,2026-02-16,2026-02-18,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-26,8
+SYN-REJ-020,2026-02-18,2026-02-19,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-23,4
+SYN-REJ-021,2026-02-19,2026-02-20,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-02-27,7
+SYN-REJ-022,2026-02-20,2026-02-23,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-03-03,8
+SYN-REJ-023,2026-03-02,2026-03-04,277CA,A7:562,Synthetic rejection evidence,Open,,271
+SYN-REJ-024,2026-03-06,2026-03-09,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-03-12,3
+SYN-REJ-025,2026-03-16,2026-03-18,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-03-23,5
+SYN-REJ-026,2026-03-23,2026-03-25,277CA,A7:33,Synthetic rejection evidence,Open,,250
+SYN-REJ-027,2026-03-27,2026-03-30,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-04-02,3
+SYN-REJ-028,2026-03-30,2026-04-01,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-04-06,5
+SYN-REJ-029,2026-04-14,2026-04-15,277CA,A7:158,Synthetic rejection evidence,Open,,229
+SYN-REJ-030,2026-04-20,2026-04-21,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-04-30,9
+SYN-REJ-031,2026-04-23,2026-04-27,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-04-30,3
+SYN-REJ-032,2026-04-27,2026-04-28,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Open,,216
+SYN-REJ-033,2026-04-27,2026-04-29,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-01,2
+SYN-REJ-034,2026-05-01,2026-05-04,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-13,9
+SYN-REJ-035,2026-05-04,2026-05-05,277CA,A7:158,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-08,3
+SYN-REJ-036,2026-05-04,2026-05-05,999,IK5*R,Synthetic rejection evidence,Open,,209
+SYN-REJ-037,2026-05-04,2026-05-06,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-12,6
+SYN-REJ-038,2026-05-08,2026-05-11,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-13,2
+SYN-REJ-039,2026-05-11,2026-05-13,277CA,A7:33,Synthetic rejection evidence,Open,,201
+SYN-REJ-040,2026-05-12,2026-05-13,277CA,A7:158,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-19,6
+SYN-REJ-041,2026-05-15,2026-05-18,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-25,7
+SYN-REJ-042,2026-05-25,2026-05-26,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-05-29,3
+SYN-REJ-043,2026-06-02,2026-06-03,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-06-11,8
+SYN-REJ-044,2026-06-19,2026-06-22,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-06-29,7
+SYN-REJ-045,2026-07-17,2026-07-20,277CA,A7:562,Synthetic rejection evidence,Open,,133
+SYN-REJ-046,2026-07-22,2026-07-23,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2026-08-03,11
+SYN-REJ-047,2026-07-29,2026-07-31,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-08-05,5
+SYN-REJ-048,2026-07-30,2026-08-03,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-08-12,9
+SYN-REJ-049,2026-08-10,2026-08-11,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-08-19,8
+SYN-REJ-050,2026-08-14,2026-08-17,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-08-25,8
+SYN-REJ-051,2026-08-21,2026-08-24,277CA,A7:562,Synthetic rejection evidence,Open,,98
+SYN-REJ-052,2026-08-27,2026-08-28,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-09-01,4
+SYN-REJ-053,2026-08-28,2026-08-31,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2026-09-04,4
+SYN-REJ-054,2026-08-31,2026-09-02,999,IK5*R,Synthetic rejection evidence,Open,,89
+SYN-REJ-055,2026-09-08,2026-09-09,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-09-14,5
+SYN-REJ-056,2026-09-14,2026-09-15,999,IK3*NM1*8 / IK4*9*67,Synthetic rejection evidence,Corrected & Resubmitted,2026-09-18,3
+SYN-REJ-057,2026-09-18,2026-09-21,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-09-30,9
+SYN-REJ-058,2026-09-28,2026-09-30,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-07,7
+SYN-REJ-059,2026-10-02,2026-10-05,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-07,2
+SYN-REJ-060,2026-10-05,2026-10-07,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-13,6
+SYN-REJ-061,2026-10-06,2026-10-08,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-19,11
+SYN-REJ-062,2026-10-09,2026-10-12,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-19,7
+SYN-REJ-063,2026-10-19,2026-10-20,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-26,6
+SYN-REJ-064,2026-10-23,2026-10-26,277CA,A7:21,Synthetic rejection evidence,Corrected & Resubmitted,2026-10-30,4
+SYN-REJ-065,2026-10-23,2026-10-26,277CA,A6:254,Synthetic rejection evidence,Corrected & Resubmitted,2026-11-02,7
+SYN-REJ-066,2026-11-02,2026-11-03,277CA,A7:33,Synthetic rejection evidence,Corrected & Resubmitted,2026-11-10,7
+SYN-REJ-067,2026-11-02,2026-11-04,277CA,A7:562,Synthetic rejection evidence,Corrected & Resubmitted,2026-11-12,8
+SYN-REJ-068,2026-11-09,2026-11-10,999,IK5*R,Synthetic rejection evidence,Corrected & Resubmitted,2026-11-18,8
+SYN-REJ-069,2026-11-11,2026-11-12,277CA,A7:158,Synthetic rejection evidence,Corrected & Resubmitted,2026-11-16,4

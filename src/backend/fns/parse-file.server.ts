@@ -14,7 +14,7 @@ import {
   normalizePayerId,
 } from "@/lib/payer-matching";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
-import { isSupplementalUpload, parseAcknowledgements, rejectionReason, type AcknowledgementRecord } from "@/lib/supplemental-audit";
+import { isSupplementalUpload, parseAcknowledgements, rejectionReason, SUPPLEMENTAL_DISABLED_CODE, SUPPLEMENTAL_DISABLED_MESSAGE, PATIENT_AR_CREDITS_CODE, type AcknowledgementRecord } from "@/lib/supplemental-audit";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
 
@@ -1747,6 +1747,16 @@ export async function hashPatient(orgId: string, key: string): Promise<string> {
     new TextEncoder().encode(`${salt}|${orgId}|${key.trim()}`),
   );
   return toHex(new Uint8Array(d));
+}
+
+/** Supplemental identities only: changing legacy hashes would break claim/version matching. */
+export async function hashSupplementalIdentity(orgId: string, key: string, kind: "patient" | "claim"): Promise<string> {
+  const secret = Deno.env.get("PHI_SALT");
+  if (!secret) throw new Error("SUPPLEMENTAL_KEY_MISSING");
+  const encoder = new TextEncoder();
+  const signingKey = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", signingKey, encoder.encode(JSON.stringify(["supplemental-audit", kind, orgId, key.trim()])));
+  return toHex(new Uint8Array(digest));
 }
 
 // ---------------------------------------------------------------------
@@ -3526,19 +3536,25 @@ export function rejectionRowsToRecords(rows: string[][], map: Mapping, first: nu
     const key = get(r,"claim_number");
     if (!key || isTotalLabel(key) || isExampleRow(r)) continue;
     const rawStatus = get(r,"rejection_status").toLowerCase();
-    const status = /^(fixed|resolved|resubmitted|corrected|closed)$/.test(rawStatus) ? "fixed" : /^(accepted|approved)$/.test(rawStatus) ? "accepted" : /^(open|rejected|pending|unresolved)$/.test(rawStatus) ? "open" : null;
+    const status = /^(fixed|resolved|resubmitted|corrected|corrected\s*&\s*resubmitted|closed)$/.test(rawStatus) ? "fixed" : /^(accepted|approved)$/.test(rawStatus) ? "accepted" : /^(open|rejected|pending|unresolved)$/.test(rawStatus) ? "open" : null;
     const code = get(r,"rejection_code").toUpperCase();
     const rawDays = get(r,"resolution_days");
     const days = rawDays ? Number(rawDays) : null;
-    if (!status || !/^[A-Z0-9][A-Z0-9:._/-]{0,39}$/.test(code) || (days !== null && (!Number.isFinite(days) || days < 0))) { errors.push({row:first+i+1,reason:"Invalid rejection status, code or days"}); continue; }
-    out.push({ row:first+i+1, claim_key:key, scope:"claim", status, code, reason:rejectionReason(code,get(r,"rejection_reason")), rejected_at:parseDate(get(r,"rejected_at")), submitted_at:parseDate(get(r,"submitted_at")), resubmitted_at:parseDate(get(r,"resubmitted_at")), resolution_days:days, payer:get(r,"payer") || null, payer_id:get(r,"payer_id") || null, patient_account:get(r,"patient_account") || null, billed:parseMoney(get(r,"billed")) });
+    if (!status || !/^[A-Z0-9*:/ -]{1,40}$/.test(code) || (days !== null && (!Number.isFinite(days) || days < 0))) { errors.push({row:first+i+1,reason:"Invalid rejection status, code or days"}); continue; }
+    out.push({ row:first+i+1, claim_key:key, scope:"claim", status, code, reason:rejectionReason(code,get(r,"rejection_reason")), rejected_at:parseDate(get(r,"rejected_at")), submitted_at:parseDate(get(r,"submitted_at")), resubmitted_at:parseDate(get(r,"resubmitted_at")), accepted_at:null, resolution_days:days, payer:get(r,"payer") || null, payer_id:get(r,"payer_id") || null, patient_account:get(r,"patient_account") || null, billed:parseMoney(get(r,"billed")) });
   }
   return out;
 }
 
+async function supplementalUploadEnabled(db: SupabaseClient, orgId: string) {
+  const enabled = await db.rpc("_supplemental_enabled", { p_org: orgId });
+  if (enabled.error?.code === "PGRST202") return false;
+  if (enabled.error) throw new Error("SUPPLEMENTAL_GATE_CHECK_FAILED");
+  return enabled.data === true && Boolean(Deno.env.get("PHI_SALT"));
+}
+
 async function requireSupplementalUpload(db: SupabaseClient, orgId: string) {
-  const enabled = await db.rpc("supplemental_audit_enabled", { p_org: orgId });
-  if (enabled.error || enabled.data !== true) throw new Error("Rejection and patient A/R uploads are not enabled for this practice yet.");
+  if (!await supplementalUploadEnabled(db, orgId)) throw new Error("Rejection and patient A/R uploads are not enabled for this practice yet.");
 }
 
 export async function writeRejections(db: SupabaseClient, orgId: string, fileId: string, records: AcknowledgementRecord[]) {
@@ -3549,7 +3565,7 @@ export async function writeRejections(db: SupabaseClient, orgId: string, fileId:
     for (const c of data) claims.set(c.claim_number,c.id);
   });
   const out = [];
-  for (const r of records) out.push({org_id:orgId,source_file_id:fileId,source_row:r.row,claim_id:claims.get(r.claim_key) ?? null,claim_key_hash:await hashPatient(orgId,`rejection:${r.claim_key}`),scope:r.scope,status:r.status,rejection_code:r.code,reason_category:r.reason,rejected_at:r.rejected_at,submitted_at:r.submitted_at,resubmitted_at:r.resubmitted_at,reported_days:r.resolution_days});
+  for (const r of records) out.push({org_id:orgId,source_file_id:fileId,source_row:r.row,claim_id:claims.get(r.claim_key) ?? null,claim_key_hash:await hashSupplementalIdentity(orgId,r.claim_key,"claim"),scope:r.scope,status:r.status,rejection_code:r.code,reason_category:r.reason,rejected_at:r.rejected_at,submitted_at:r.submitted_at,resubmitted_at:r.resubmitted_at,accepted_at:r.accepted_at,reported_days:r.resolution_days});
   await inChunks(out,async rows=>{must(await db.from("rejection_events").upsert(rows,{onConflict:"org_id,source_file_id,source_row"}),"save rejection events");});
   return out.length;
 }
@@ -3558,17 +3574,24 @@ export async function writePatientAr(db: SupabaseClient, orgId: string, fileId: 
   await requireSupplementalUpload(db,orgId);
   const get=(r:string[],f:string)=>map[f]===undefined?"":(r[map[f]]??"").trim();
   const out = new Map<string,Record<string,unknown>>();
+  let excludedCredits = 0;
   const fields = [["b0_30","0-30"],["b31_60","31-60"],["b61_90","61-90"],["b91_120","91-120"],["b120","120+"]];
   for (const [i,r] of rows.entries()) {
     const account=get(r,"patient_account"),asOf=parseDate(get(r,"as_of"));
     if (!account || isTotalLabel(account) || isExampleRow(r)) continue;
     const balances=fields.map(([f])=>parseMoney(get(r,f??"")));
-    if (!asOf || balances.some(b=>b===null || !Number.isFinite(b) || b<0)) {errors.push({row:first+i+1,reason:"Invalid patient aging date or balance"});continue;}
-    const hash=await hashPatient(orgId,account);
-    fields.forEach(([,bucket],j)=>{const key=`${asOf}|${hash}|${bucket}`;out.set(key,{org_id:orgId,source_file_id:fileId,as_of:asOf,patient_hash:hash,bucket,balance:round2(Number(out.get(key)?.balance??0)+Number(balances[j]))});});
+    if (!asOf || balances.some(b=>b===null || !Number.isFinite(b))) {errors.push({row:first+i+1,reason:"Invalid patient aging date or balance"});continue;}
+    const hash=await hashSupplementalIdentity(orgId,account,"patient");
+    fields.forEach(([,bucket],j)=>{
+      const balance = balances[j];
+      if (balance === null || balance === undefined) return;
+      if (balance < 0) { excludedCredits++; return; }
+      const key=`${asOf}|${hash}|${bucket}`;
+      out.set(key,{org_id:orgId,source_file_id:fileId,as_of:asOf,patient_hash:hash,bucket,balance:round2(Number(out.get(key)?.balance??0)+balance)});
+    });
   }
   await inChunks([...out.values()],async data=>{must(await db.from("patient_ar_snapshots").upsert(data,{onConflict:"org_id,source_file_id,as_of,patient_hash,bucket"}),"save patient aging");});
-  return out.size;
+  return { rows: out.size, excludedCredits };
 }
 
 async function writeFeeSchedule(
@@ -3757,6 +3780,10 @@ export async function processFile(
         .eq("id", fileId),
       "update file status",
     );
+  const notUsed = async (detectedType: string) => {
+    await setStatus("needs_mapping", { detected_type: detectedType, row_count: 0, error: { code: SUPPLEMENTAL_DISABLED_CODE, message: SUPPLEMENTAL_DISABLED_MESSAGE } });
+    return { status: "needs_mapping", rows: 0, type: detectedType };
+  };
   await setStatus("quarantined", { error: null, validation_status: "quarantined" });
   if (file.intake_purpose === "pre_submission") {
     const { processScrubFile } = await import("./claim-scrubber.server");
@@ -3958,6 +3985,7 @@ export async function processFile(
   const errors: RowError[] = [];
   let count: number | "waiting" = 0,
     unmatched: { npi: string; name: string; rows: number }[] = [];
+  let excludedCredits = 0;
   let mismatch = false;
   const overlap = new Map<string, string>();
   const replacedByNewer = new Map<string, number>();
@@ -3994,6 +4022,7 @@ export async function processFile(
   if (x12) {
     const text = decode(bytes);
     type = x12;
+    if (isSupplementalUpload(type) && !await supplementalUploadEnabled(db, file.org_id)) return notUsed(type);
     must(
       await db.from("files").update({ detected_type: type }).eq("id", fileId),
       "record X12 source",
@@ -4069,6 +4098,7 @@ export async function processFile(
 
     // Resolve report type before reusing a mapping; skip title/filter rows above the real header.
     if (!type) type = detectSpreadsheetType(rows);
+    if (type && isSupplementalUpload(type) && !await supplementalUploadEnabled(db, file.org_id)) return notUsed(type);
     if (!type && isClaimLevelSummary(rows)) {
       await setStatus("failed", {
         error: {
@@ -4239,9 +4269,12 @@ export async function processFile(
       case "rejection_report":
         count = await writeRejections(db,file.org_id,fileId,rejectionRowsToRecords(data,map,first,errors));
         break;
-      case "patient_ar":
-        count = await writePatientAr(db,file.org_id,fileId,data,map,errors,first);
+      case "patient_ar": {
+        const result = await writePatientAr(db,file.org_id,fileId,data,map,errors,first);
+        count = result.rows;
+        excludedCredits = result.excludedCredits;
         break;
+      }
       case "fee_schedule":
         count = await writeFeeSchedule(db, file.org_id, fileId, data, map, errors, first);
         break;
@@ -4280,14 +4313,17 @@ export async function processFile(
     detected_type: type,
     row_count: count,
     error:
-      errors.length || unmatched.length || mismatch || overlap.size || replacedList.length
+      errors.length || unmatched.length || mismatch || overlap.size || replacedList.length || excludedCredits
         ? {
+            ...(excludedCredits ? { code: PATIENT_AR_CREDITS_CODE, excluded_credit_balances: excludedCredits } : {}),
             ...(overlap.size
               ? { source_overlap: [...overlap].map(([other, chosen]) => ({ other, chosen })) }
               : {}),
             ...(replacedList.length ? { replaced_by_newer: replacedList } : {}),
             practice_mismatch: mismatch,
-            message: errors.length
+            message: excludedCredits
+              ? `${excludedCredits} credit balances excluded${errors.length ? `; ${errors.length} row(s) need attention (download the error list)` : ""}`
+              : errors.length
               ? `${errors.length} row(s) need attention (download the error list)`
               : unmatched.length
                 ? "Some providers were not recognized"
