@@ -63,13 +63,20 @@ export const SPECIALTIES = [
   "Other",
 ];
 export const PM_SYSTEMS = [
+  "DrChrono",
+  "Tebra (Kareo)",
+  "AdvancedMD",
+  "eClinicalWorks",
+  "SimplePractice",
+  "TherapyNotes",
+  "Valant",
+  "Office Ally PracticeMate",
+  "athenahealth",
+  "NextGen",
+  "CollaborateMD",
+  "CareTracker",
   "ModMed (EMA / PM)",
   "Nextech",
-  "eClinicalWorks",
-  "athenahealth",
-  "AdvancedMD",
-  "Kareo / Tebra",
-  "NextGen",
   "Other",
 ];
 export const PROVIDER_COUNTS = ["1", "2", "3", "4", "5", "6-10", "11-20", "20+"];

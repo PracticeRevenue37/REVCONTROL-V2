@@ -1,5 +1,41 @@
 export type ExportKind = "remittance" | "claims" | "ar_aging" | "denial_report" | "fee_schedule" | "staff_roster";
-export const DRAFT_SYSTEMS = ["ModMed (EMA / PM)", "Nextech", "athenahealth"] as const;
+export type ExportSource = "Your PM system" | "Your clearinghouse" | "Fill our template";
+
+export const STANDARD_EXPORT_RULE =
+  "Last 12 months (minimum 6) by date of service, one row per CPT line, Excel or CSV, no PDFs or screenshots.";
+export const BEFORE_UPLOADING_RULE =
+  "Before uploading, delete patient name, DOB, address, phone and member ID columns.";
+export const EDI_PREFERENCE_RULE =
+  "For 835/837P: prefer original files from your clearinghouse, then your PM's line-level report, then our template.";
+
+export const DRAFT_SYSTEMS = [
+  "DrChrono",
+  "Tebra (Kareo)",
+  "AdvancedMD",
+  "eClinicalWorks",
+  "SimplePractice",
+  "TherapyNotes",
+  "Valant",
+  "Office Ally PracticeMate",
+  "athenahealth",
+  "NextGen",
+  "CollaborateMD",
+  "CareTracker",
+  "ModMed (EMA / PM)",
+  "Nextech",
+] as const;
+
+const PM_ALIASES: Record<string, string> = {
+  "Kareo / Tebra": "Tebra (Kareo)",
+  ModMed: "ModMed (EMA / PM)",
+};
+
+export function normalizePmSystem(system: string | null | undefined): string {
+  const trimmed = system?.trim();
+  if (!trimmed) return "Other";
+  return PM_ALIASES[trimmed] ?? trimmed;
+}
+
 export const EXPORT_RULES = {
   remittance: { required: true, months: 12, minimumMonths: 6, dateBasis: "remittance/check date" },
   claims: { required: true, months: 12, minimumMonths: 6, dateBasis: "date of service" },
@@ -12,38 +48,61 @@ export const EXPORT_RULES = {
 export const EXPORT_HELP: Record<ExportKind, { title: string; range: string; settings: string[]; mistakes: string[] }> = {
   remittance: {
     title: "835 remittances / payment detail",
-    range: "Export the last 12 months (minimum 6), filtered by remittance or check date. Include all payers and all locations in this practice. Use the same coverage period as the claims export; late payments may relate to earlier services.",
-    settings: ["Download original electronic 835 files when available, not a PDF EOB or screen print. A ZIP of original files is accepted within the upload size limits.", "If original files are unavailable, export CSV or Excel payment detail with one row per service line: claim number, line number, CPT, payer, billed, allowed, paid, patient responsibility, adjustment group, CARC/RARC and check date.", "Keep denied/zero-paid lines and adjustment details. Preserve claim and line identifiers as text; do not total or pivot the export."],
+    range: "Export the last 12 months (minimum 6) by date of service, one row per CPT line, Excel or CSV, no PDFs or screenshots. Include all payers and all locations in this practice for the same coverage period as your charges.",
+    settings: [
+      EDI_PREFERENCE_RULE,
+      "Export Excel or CSV with one row per CPT line: claim number, line number, CPT, payer, billed, allowed, paid, patient responsibility, adjustment group, CARC/RARC and check date. No PDFs or screenshots.",
+      "Keep denied/zero-paid lines and adjustment details. Preserve claim and line identifiers as text; do not total or pivot the export.",
+      BEFORE_UPLOADING_RULE,
+    ],
     mistakes: ["A payment summary containing only payer totals cannot link payments to claim lines.", "Paper EOBs and payers not enrolled for electronic remittance are not included in an ERA download. Ask your biller how to cover missing payers.", "Do not submit overlapping copies of the same remittance from both the PM system and clearinghouse."],
   },
   claims: {
     title: "837P claims / charge detail",
-    range: "Export the last 12 months of service dates (minimum 6), matching the payment period. Include all billed providers, locations and payers for this practice.",
-    settings: ["Use original outbound professional 837P claim files from the claims/clearinghouse archive when available. Do not use institutional 837I files or claim acknowledgement files (999/277).", "Alternatively export CSV or Excel charge detail, one row per service line, with claim number, line number, patient account, service date, rendering NPI, payer, place of service, CPT, modifiers, units, diagnoses, charge and claim-created date.", "Include paid, unpaid and denied claims, not only open balances. Retain leading zeros, full identifiers and modifier/diagnosis fields; leave the header row intact."],
+    range: "Export the last 12 months (minimum 6) by date of service, one row per CPT line, Excel or CSV, no PDFs or screenshots. Include all billed providers, locations and payers for this practice.",
+    settings: [
+      EDI_PREFERENCE_RULE,
+      "Do not upload institutional 837I files or claim acknowledgement files (999/277) as claims. For spreadsheet exports, use Excel or CSV with one row per CPT line (claim number, line number, service date, rendering NPI, payer, place of service, CPT, modifiers, units, diagnoses, charge and claim-created date). No PDFs or screenshots.",
+      "Include paid, unpaid and denied claims, not only open balances. Retain leading zeros, full identifiers and modifier/diagnosis fields; leave the header row intact.",
+      BEFORE_UPLOADING_RULE,
+    ],
     mistakes: ["A claim-total or provider-productivity summary loses service-line detail.", "Filtering by payment/posting date instead of service date gives a different claim cohort.", "Export either 837P or equivalent charge detail for the same claims, rather than duplicate overlapping sets."],
   },
   ar_aging: {
     title: "A/R aging snapshot",
-    range: "Run a current as-of snapshot and retain its snapshot date. Do not restrict outstanding A/R to only the last 12 months: older unpaid balances must remain visible.",
-    settings: ["Export CSV or Excel insurance A/R aging grouped by payer, with the snapshot date, payer and outstanding age buckets (0–30, 31–60, 61–90, 91–120 and over 120 days).", "Include all locations in this practice and retain the report's bucket labels. Identify patient/self-pay balances separately; do not silently mix them with insurance A/R.", "Use the reporting system's existing aging definition. Do not recalculate aging in a spreadsheet or rename buckets into different ranges."],
+    range: "Run a current as-of snapshot and retain its snapshot date so older unpaid balances remain visible. Standard audit coverage: last 12 months (minimum 6) by date of service, one row per CPT line, Excel or CSV, no PDFs or screenshots.",
+    settings: [
+      "Export Excel or CSV insurance A/R aging grouped by payer, with the snapshot date, payer and outstanding age buckets (0–30, 31–60, 61–90, 91–120 and over 120 days). No PDFs or screenshots.",
+      "Include all locations in this practice and retain the report's bucket labels. Identify patient/self-pay balances separately; do not silently mix them with insurance A/R.",
+      "Use the reporting system's existing aging definition. Do not recalculate aging in a spreadsheet or rename buckets into different ranges.",
+      BEFORE_UPLOADING_RULE,
+    ],
     mistakes: ["A collections report is not an A/R snapshot.", "Omitting older balances understates aging; combining multiple snapshots duplicates the same balances.", "A/R aging does not supply service-line denial reason codes or replace 835/charge data."],
   },
   denial_report: {
     title: "Denial report (optional)",
-    range: "Use the same 12-month coverage period (minimum 6 where that is the available audit period), filtered by denial date. State the date basis if the report uses posting date instead.",
-    settings: ["Export CSV or Excel denied service lines with claim number, line number, CPT, payer, denial date, denied amount and CARC/RARC or the system's reason code.", "Retain original reasons/statuses, including subsequently appealed or resolved denials if the report supports historical events. Do not replace codes with free-text guesses.", "This report supplements incomplete 835 denial details; it is optional and does not replace the three required checklist items."],
+    range: "Export the last 12 months (minimum 6) by date of service, one row per CPT line, Excel or CSV, no PDFs or screenshots. Include the same coverage period as your claims and payments.",
+    settings: [
+      "Export Excel or CSV denied lines with one row per CPT line: claim number, line number, CPT, payer, denial date, denied amount and CARC/RARC or the system's reason code. No PDFs or screenshots.",
+      "Retain original reasons/statuses, including subsequently appealed or resolved denials if the report supports historical events. Do not replace codes with free-text guesses.",
+      "This report supplements incomplete 835 denial details; it is optional and does not replace the three required checklist items.",
+      BEFORE_UPLOADING_RULE,
+    ],
     mistakes: ["An open-denial work queue may omit resolved historical denials; tell the reviewer about that limitation.", "Clearinghouse rejections (999/277) are not payer adjudication denials.", "Payer totals, screenshots and copied narrative notes are not a line-level denial export."],
   },
   fee_schedule: {
     title: "Payer fee schedules",
     range: "Use current payer contracts.",
-    settings: ["Optional: CSV or Excel with one row per payer and CPT (plus modifier when applicable) and the contracted rate. This supports commercial underpayment checks; it does not replace the three required reports."],
+    settings: [
+      "Optional: Excel or CSV with one row per payer and CPT (plus modifier when applicable) and the contracted rate. No PDFs or screenshots. This supports commercial underpayment checks; it does not replace the three required reports.",
+      BEFORE_UPLOADING_RULE,
+    ],
     mistakes: [],
   },
   staff_roster: {
     title: "Staff roster",
     range: "Use the current staff roster.",
-    settings: ["Optional: CSV or Excel with first name, last name, role and NPI if available, used for non-provider exclusion screening. Staff can also be entered in Settings. Do not paste names or roster contents into chat."],
+    settings: ["Optional: Excel or CSV with first name, last name, role and NPI if available, used for non-provider exclusion screening. No PDFs or screenshots. Staff can also be entered in Settings. Do not paste names or roster contents into chat."],
     mistakes: [],
   },
 };
@@ -55,26 +114,117 @@ export function auditUploadKnowledge() {
   ).join("\n\n");
 }
 
-const locations: Record<string, Partial<Record<ExportKind, string[]>>> = {
-  "ModMed (EMA / PM)": {
-    remittance: ["In ModMed PM (not the EMA chart), look in Billing for the ERA/remittance workspace. Select the practice locations, payers and check-date range, then look for an original 835 download.", "If you cannot download 835s, look for a service-line payment/adjustment export in PM Financial Reporting, or request the original files from your clearinghouse or ModMed RCM/BOOST billing contact."],
-    claims: ["In PM Financial Reporting, look for service-line charge detail. Set the service-date range and export CSV or Excel. Do not use the Production Summary; it does not provide the required line detail.", "For original 837P files instead, look for submitted professional-claim batches in the claims archive or request them from your clearinghouse."],
-    ar_aging: ["In PM Financial Reporting, look for insurance aging. Set the current as-of date, group by payer, and export the aging buckets as CSV or Excel."],
-    denial_report: ["In Claim Status Sorter, look for the denied claims view. Check whether you can filter by denial date and export historical service lines, including resolved denials.", "If the view only shows current statuses, ask your billing administrator for a historical denial-detail export or use your 835 files for denial detail."],
-  },
-  Nextech: {
-    remittance: ["In your Nextech PM billing workspace, look for ERA or remittance downloads. Set the check-date range and look for an original 835 download.", "If it is unavailable, look for a line-level payment/adjustment export in PM Reports or request original 835s from your clearinghouse or Nextech billing contact."],
-    claims: ["In PM Reports or Analytics, search for charge detail or charges by service date. Set the service-date range and export service lines as CSV or Excel.", "For original 837P files instead, check the submitted claims archive or ask your clearinghouse for the professional-claim batches."],
-    ar_aging: ["In PM Financial Reports, look for insurance aged receivables. Set the current as-of date, group by payer, and export with the original age buckets."],
-    denial_report: ["Look for a denial or claim-status detail report or worklist. Filter by denial date and look for a service-line export that includes resolved denials.", "If the worklist only shows open items, note that limitation and ask for a historical detail report or use the 835s."],
-  },
-  athenahealth: {
-    remittance: ["Open Reports → Report Library. In the available Financial or Billing Operations reports, look for line-level payment or remittance detail. Set the check-date range and download CSV or Excel.", "For original 835 files instead, ask your athena billing administrator where downloads are available for your account, or request the files from your clearinghouse."],
-    claims: ["In Reports → Report Library, look in Financial or Billing Operations, or use a saved Report Builder report. Select service-line charge detail, set the service-date range, and download CSV or Excel.", "For original outbound 837P files instead, ask your billing administrator, athena support or clearinghouse for the submitted professional-claim batches."],
-    ar_aging: ["In Reports → Report Library, look in Financial for insurance A/R aging. Check that your permissions cover all practice departments and providers, then set the current as-of date and group by payer.", "Download the results. If the report runs offline or on a schedule, retrieve it from Report Inbox and confirm the snapshot date before downloading."],
-    denial_report: ["In Reports → Report Library, look in Billing Operations for denial or claim-activity detail, or ask for a saved report with denial reason codes. Set the denial-date range and look for a historical service-line export.", "If only an open worklist is available, note that it excludes resolved cases and use original 835s for historical payer denials."],
-  },
+type BillingReportKind = "remittance" | "claims" | "ar_aging" | "denial_report";
+
+export type PmExportProfile = {
+  clearinghouse: string;
+  sources: Record<ExportKind, ExportSource>;
+  rejections: ExportSource;
+  ediFromClearinghouse: ("835" | "837P")[];
+  pmReports: Partial<Record<BillingReportKind, string | true>>;
+  templateOnly?: boolean;
 };
+
+const DEFAULT_SOURCES: Record<ExportKind, ExportSource> = {
+  remittance: "Your clearinghouse",
+  claims: "Your clearinghouse",
+  ar_aging: "Your PM system",
+  denial_report: "Your PM system",
+  fee_schedule: "Fill our template",
+  staff_roster: "Fill our template",
+};
+
+function standardEdiProfile(clearinghouse: string): PmExportProfile {
+  return {
+    clearinghouse,
+    sources: { ...DEFAULT_SOURCES },
+    rejections: "Your PM system",
+    ediFromClearinghouse: ["835", "837P"],
+    pmReports: { remittance: true, claims: true, ar_aging: true, denial_report: true },
+  };
+}
+
+export const PM_EXPORT_PROFILES: Record<(typeof DRAFT_SYSTEMS)[number], PmExportProfile> = {
+  DrChrono: standardEdiProfile("Change Healthcare / TriZetto (ePS backup; Carisk for workers' comp & auto)"),
+  "Tebra (Kareo)": standardEdiProfile("TriZetto"),
+  AdvancedMD: standardEdiProfile("Waystar (preferred) / Change Healthcare"),
+  eClinicalWorks: {
+    clearinghouse: "Change Healthcare / TriZetto",
+    sources: { ...DEFAULT_SOURCES },
+    rejections: "Your clearinghouse",
+    ediFromClearinghouse: ["835", "837P"],
+    pmReports: {
+      remittance: "371.05 Financial Analysis at CPT Level - Detail",
+      claims: "371.05 Financial Analysis at CPT Level - Detail (or 371.02 Charges at CPT Level)",
+      ar_aging: "31.09 Payer Claim Aging",
+      denial_report: "36.22 Claim Level Denials",
+    },
+  },
+  SimplePractice: {
+    clearinghouse: "Stedi (built in)",
+    sources: { ...DEFAULT_SOURCES, claims: "Your PM system" },
+    rejections: "Your PM system",
+    ediFromClearinghouse: ["835"],
+    pmReports: { remittance: true, claims: true, ar_aging: true, denial_report: true },
+  },
+  TherapyNotes: {
+    clearinghouse: "CLAIM.MD (built in)",
+    sources: {
+      remittance: "Fill our template",
+      claims: "Fill our template",
+      ar_aging: "Fill our template",
+      denial_report: "Fill our template",
+      fee_schedule: "Fill our template",
+      staff_roster: "Fill our template",
+    },
+    rejections: "Fill our template",
+    ediFromClearinghouse: [],
+    pmReports: {},
+    templateOnly: true,
+  },
+  Valant: {
+    clearinghouse: "Two integrated clearinghouses",
+    sources: { ...DEFAULT_SOURCES, remittance: "Your PM system", claims: "Your PM system" },
+    rejections: "Your clearinghouse",
+    ediFromClearinghouse: [],
+    pmReports: { remittance: true, claims: true, ar_aging: true, denial_report: true },
+  },
+  "Office Ally PracticeMate": {
+    clearinghouse: "Office Ally (built in)",
+    sources: { ...DEFAULT_SOURCES, denial_report: "Fill our template" },
+    rejections: "Fill our template",
+    ediFromClearinghouse: ["835", "837P"],
+    pmReports: { remittance: true, claims: true, ar_aging: true },
+  },
+  athenahealth: standardEdiProfile("athenahealth (own)"),
+  NextGen: standardEdiProfile("NextGen EDI / partner"),
+  CollaborateMD: {
+    clearinghouse: "CollaborateMD (built in)",
+    sources: { ...DEFAULT_SOURCES, remittance: "Your PM system", claims: "Your PM system" },
+    rejections: "Your clearinghouse",
+    ediFromClearinghouse: [],
+    pmReports: { remittance: true, claims: true, ar_aging: true, denial_report: true },
+  },
+  CareTracker: standardEdiProfile("Secure Connect"),
+  "ModMed (EMA / PM)": {
+    clearinghouse: "TriZetto",
+    sources: {
+      ...DEFAULT_SOURCES,
+      remittance: "Your PM system",
+      claims: "Your PM system",
+      denial_report: "Your clearinghouse",
+    },
+    rejections: "Your clearinghouse",
+    ediFromClearinghouse: [],
+    pmReports: { remittance: true, claims: true, ar_aging: true },
+  },
+  Nextech: standardEdiProfile("Your clearinghouse"),
+};
+
+export function pmExportProfile(system: string): PmExportProfile | null {
+  const normalized = normalizePmSystem(system);
+  return (PM_EXPORT_PROFILES as Record<string, PmExportProfile>)[normalized] ?? null;
+}
 
 export function exportKind(types: string[]): ExportKind | null {
   if (types.some(t => ["835", "payment_detail"].includes(t))) return "remittance";
@@ -84,8 +234,115 @@ export function exportKind(types: string[]): ExportKind | null {
   return null;
 }
 
+export function checklistKind(types: string[]): ExportKind | null {
+  const billing = exportKind(types);
+  if (billing) return billing;
+  if (types.includes("fee_schedule")) return "fee_schedule";
+  if (types.includes("staff_roster")) return "staff_roster";
+  return null;
+}
+
+export function checklistItemSource(system: string, types: string[]): ExportSource | null {
+  const kind = checklistKind(types);
+  if (!kind) return null;
+  const profile = pmExportProfile(system);
+  return profile ? profile.sources[kind] : DEFAULT_SOURCES[kind];
+}
+
+function whereSteps(system: string, profile: PmExportProfile, kind: BillingReportKind): string[] {
+  if (profile.templateOnly) {
+    const label =
+      kind === "remittance" ? "Payments" : kind === "claims" ? "Charges" : kind === "ar_aging" ? "A/R aging" : "Denial report";
+    return [
+      `Fill our ${label} template (Excel or CSV).`,
+      `${system} uses ${profile.clearinghouse}; use our templates for all reports.`,
+    ];
+  }
+  if (kind === "remittance") {
+    const pmReport = profile.pmReports.remittance;
+    const pmFallback =
+      typeof pmReport === "string"
+        ? `export ${pmReport} from ${system}`
+        : `export your line-level payments report from ${system}`;
+    if (profile.ediFromClearinghouse.includes("835")) {
+      return [
+        `Prefer original 835 files from your clearinghouse (${profile.clearinghouse}).`,
+        `If original 835 files are unavailable, ${pmFallback}.`,
+        "If neither is available, fill our Payments template (Excel or CSV).",
+      ];
+    }
+    return [
+      `Export your line-level payments report from ${system}. ${EDI_PREFERENCE_RULE}`,
+      "If unavailable, fill our Payments template (Excel or CSV).",
+    ];
+  }
+  if (kind === "claims") {
+    const pmReport = profile.pmReports.claims;
+    const pmFallback =
+      typeof pmReport === "string"
+        ? `export ${pmReport} from ${system}`
+        : `export your line-level charges report from ${system}`;
+    if (profile.ediFromClearinghouse.includes("837P")) {
+      return [
+        `Prefer original 837P files from your clearinghouse (${profile.clearinghouse}).`,
+        `If original 837P files are unavailable, ${pmFallback}.`,
+        "If neither is available, fill our Charges template (Excel or CSV).",
+      ];
+    }
+    return [
+      `Export your line-level charges report from ${system}. ${EDI_PREFERENCE_RULE}`,
+      "If unavailable, fill our Charges template (Excel or CSV).",
+    ];
+  }
+  if (kind === "ar_aging") {
+    const pmReport = profile.pmReports.ar_aging;
+    return [
+      typeof pmReport === "string"
+        ? `Export ${pmReport} from ${system} as Excel or CSV.`
+        : `Export your A/R aging report by payer from ${system} as Excel or CSV.`,
+      "If unavailable, fill our A/R aging template (Excel or CSV).",
+    ];
+  }
+  const source = profile.sources.denial_report;
+  if (source === "Fill our template") {
+    return [
+      "Fill our Denial report template (Excel or CSV).",
+      `Claim rejections for ${system} also use our template.`,
+    ];
+  }
+  if (source === "Your clearinghouse") {
+    return [
+      `Export your line-level denials report from your clearinghouse (${profile.clearinghouse}) as Excel or CSV.`,
+      `Claim rejections for ${system} also come from ${profile.clearinghouse}. If a line-level denials export is unavailable, use 835 files or fill our Denial report template.`,
+    ];
+  }
+  const pmReport = profile.pmReports.denial_report;
+  const rejectionNote =
+    profile.rejections === "Your clearinghouse"
+      ? `Claim rejections come from your clearinghouse (${profile.clearinghouse}).`
+      : `Claim rejections are also exported from ${system}.`;
+  return [
+    typeof pmReport === "string"
+      ? `Export ${pmReport} from ${system} as Excel or CSV (one row per CPT line; if your export is claim-level without CPT codes, use 835 files or fill our Denial report template).`
+      : `Export your line-level denials report from ${system} as Excel or CSV.`,
+    rejectionNote,
+  ];
+}
+
 export function draftExportHelp(system: string, types: string[]) {
-  const kind = exportKind(types);
-  const where = kind ? locations[system]?.[kind] : undefined;
-  return kind && where ? { ...EXPORT_HELP[kind], where, kind } : null;
+  const normalized = normalizePmSystem(system);
+  const profile = pmExportProfile(normalized);
+  const kind = exportKind(types) as BillingReportKind | null;
+  if (!profile || !kind) return null;
+  return {
+    ...EXPORT_HELP[kind],
+    kind,
+    system: normalized,
+    source: profile.sources[kind],
+    clearinghouse: profile.clearinghouse,
+    rejectionsSource: profile.rejections,
+    where: whereSteps(normalized, profile, kind),
+    standardRule: STANDARD_EXPORT_RULE,
+    beforeUploading: BEFORE_UPLOADING_RULE,
+  };
 }

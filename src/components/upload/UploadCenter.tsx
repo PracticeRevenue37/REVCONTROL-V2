@@ -25,8 +25,16 @@ import {
   UPLOAD_TYPES,
 } from "@/lib/constants";
 import { PM_GUIDES } from "@/data/pmGuides";
-import { DRAFT_SYSTEMS } from "@/data/uploadHelp";
-import { DraftExportHelp } from "./DraftExportHelp";
+import {
+  BEFORE_UPLOADING_RULE,
+  DRAFT_SYSTEMS,
+  EDI_PREFERENCE_RULE,
+  STANDARD_EXPORT_RULE,
+  checklistItemSource,
+  normalizePmSystem,
+  pmExportProfile,
+} from "@/data/uploadHelp";
+import { DraftExportHelp, ExportSourceBadge } from "./DraftExportHelp";
 import { REPORT_TYPE_LABEL, dateTime, num } from "@/lib/format";
 import type { FileRow } from "@/types";
 import {
@@ -96,7 +104,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
     if (error) throw error;
     return data?.pm_system as string | null;
   }, [ctx?.org_id]);
-  const selectedSystem = helpSystem ?? practiceSystem.data ?? "Other";
+  const selectedSystem = normalizePmSystem(helpSystem ?? practiceSystem.data);
+  const systemProfile = pmExportProfile(selectedSystem);
   const [addProvider, setAddProvider] = useState<{
     npi: string;
     name: string;
@@ -293,10 +302,24 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
           <label className="label" htmlFor="checklist-billing-system">Your billing system</label>
           <Select id="checklist-billing-system" value={selectedSystem} onChange={(e) => setHelpSystem(e.target.value)} options={PM_SYSTEMS} />
         </div>
+        {systemProfile && (
+          <div className="mb-4 rounded-md border border-border bg-muted/40 p-3 text-xs text-foreground space-y-1">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span><strong>Clearinghouse:</strong> {systemProfile.clearinghouse}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <strong>Rejections:</strong> <ExportSourceBadge source={systemProfile.rejections} />
+              </span>
+              <span className="text-muted-foreground">Draft - steps may vary by version</span>
+            </div>
+            <p className="text-muted-foreground">{STANDARD_EXPORT_RULE} {BEFORE_UPLOADING_RULE}</p>
+          </div>
+        )}
         <Loadable state={checklist}>
           {(items) => (
             <ol className="divide-y divide-slate-100">
-              {items.map((i, n) => (
+              {items.map((i, n) => {
+                const source = checklistItemSource(selectedSystem, i.types);
+                return (
                 <li key={i.key} className="flex items-start gap-3 py-3">
                   {i.done ? (
                     <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-emerald-600" />
@@ -304,13 +327,14 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <Circle className="mt-0.5 h-5 w-5 flex-none text-slate-300" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium">
-                      {n + 1}. {i.label}{" "}
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                      <span>{n + 1}. {i.label}</span>
                       {i.required ? (
                         <span className="text-xs text-red-600">required</span>
                       ) : (
                         <span className="text-xs text-slate-400">optional</span>
                       )}
+                      {source && <ExportSourceBadge source={source} />}
                     </div>
                     <div className="text-xs text-slate-500">
                       {i.period} · unlocks {i.unlocks}
@@ -318,7 +342,7 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     <DraftExportHelp system={selectedSystem} types={i.types} onConnect={() => setConnect(true)} />
                     {i.types.some((t) => t === "835" || t === "837P") && (
                       <p className="mt-1 text-xs text-slate-600">
-                        If your PM system or clearinghouse can't export 835/837P files, use the spreadsheet template instead.
+                        {EDI_PREFERENCE_RULE}
                       </p>
                     )}
                     {i.types.includes("fee_schedule") && (
@@ -337,7 +361,8 @@ export function UploadCenter({ compact, onChange }: { compact?: boolean; onChang
                     ))}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
         </Loadable>
@@ -617,7 +642,10 @@ function ExportHelp({ system }: { system: string }) {
   const guide = PM_GUIDES[sys];
   const custom = (help.data?.rows ?? []).filter((r) => r.pm_system === sys);
   return (
-    <Card title="How to export your reports" subtitle={`Step-by-step guide for ${sys}`}>
+    <Card title="How to export your reports" subtitle={`Guide for ${sys} · Draft - steps may vary by version`}>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {STANDARD_EXPORT_RULE} {BEFORE_UPLOADING_RULE}
+      </p>
       <Loadable state={help}>
         {() => (
           <div className="grid gap-3 md:grid-cols-2">
