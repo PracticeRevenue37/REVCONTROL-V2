@@ -8121,6 +8121,10 @@ export type Database = {
           variance: number
         }[]
       }
+      report_follow_up_date_0187: {
+        Args: { p_created: string; p_dos: string; p_stamp: string }
+        Returns: string
+      }
       report_for_viewer: { Args: { p_run: string }; Returns: Json }
       report_free_view: { Args: { p: Json }; Returns: Json }
       report_locked_for_caller: { Args: { p_org: string }; Returns: boolean }

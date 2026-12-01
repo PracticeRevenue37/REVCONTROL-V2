@@ -11,6 +11,8 @@ set local search_path = public, extensions;
 DO $$ DECLARE r text; t text; BEGIN
  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
   IF to_regprocedure('public._supplemental_enabled(uuid)') IS NOT NULL AND has_function_privilege(r,'public._supplemental_enabled(uuid)','EXECUTE') THEN RAISE EXCEPTION 'SUPPLEMENTAL_HELPER_BROWSER_EXECUTE'; END IF;
+  IF to_regprocedure('public.report_follow_up_date_0187(text,date,date)') IS NOT NULL AND has_function_privilege(r,'public.report_follow_up_date_0187(text,date,date)','EXECUTE') THEN RAISE EXCEPTION 'REPORT_TIMING_HELPER_BROWSER_EXECUTE'; END IF;
+  IF to_regprocedure('public.report_input_snapshot_0187()') IS NOT NULL AND has_function_privilege(r,'public.report_input_snapshot_0187()','EXECUTE') THEN RAISE EXCEPTION 'REPORT_SNAPSHOT_HELPER_BROWSER_EXECUTE'; END IF;
   FOREACH t IN ARRAY ARRAY['rejection_events','patient_ar_snapshots'] LOOP
    IF to_regclass('public.'||t) IS NOT NULL AND has_table_privilege(r,'public.'||t,'SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'SUPPLEMENTAL_BROWSER_ACCESS'; END IF;
   END LOOP;
@@ -461,6 +463,8 @@ begin
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
    ('build_supplemental_audit', format('select build_supplemental_audit(%L)::text', run), array[]::text[]),
    ('_supplemental_enabled', format('select _supplemental_enabled(%L)::text', a), array[]::text[]),
+   ('report_follow_up_date_0187', 'select report_follow_up_date_0187(''2026-10-01'', date ''2026-10-01'', date ''2026-10-01'')::text', array[]::text[]),
+   ('report_input_snapshot_0187 (direct call)', 'select report_input_snapshot_0187()::text', array[]::text[]),
    ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),
    ('admin_approve_leie_activation (invalid run)', 'select admin_approve_leie_activation(gen_random_uuid(), ''Synthetic review'')::text', array[]::text[]),
    ('archive_uploaded_file (invalid file)', 'select archive_uploaded_file(gen_random_uuid(), ''synthetic.csv'', ''Duplicate'')::text', array[]::text[]),
@@ -560,11 +564,11 @@ begin
   where has_function_privilege('anon', 'public.' || fn, 'execute');
 end $$;
 
--- Plan probes: practice A is on Free (default plan). Free must not reach Essentials/Complete data or functions.
+-- Plan probes: real Free practice A (is_test=false) must not reach Essentials/Complete data or functions.
 insert into feature_flags(flag, enabled, rollout_percent) values ('free_report_trim', true, 100)
  on conflict (flag) do update set enabled = true, rollout_percent = 100;
 select set_config('app.allow_plan', 'on', true);
-update organizations set plan = 'free' where id = (select id from iso_org where label = 'A');
+update organizations set plan = 'free', is_test = false where id = (select id from iso_org where label = 'A');
 select set_config('app.allow_plan', '', true);
 do $$
 declare p text; r text; path text; expect text; a uuid := (select id from iso_org where label='A');
@@ -589,6 +593,23 @@ begin
     case when (r like 'error%') = (expect = 'none') then 'pass' else 'FAIL' end);
   end loop;
  end loop;
+ -- Test Free practice A (is_test=true): full saved report & own appendix allowed; cross-org/anon/other paid gates remain denied.
+ perform set_config('app.allow_plan', 'on', true);
+ update organizations set plan = 'free', is_test = true where id = a;
+ perform set_config('app.allow_plan', '', true);
+ foreach p in array array['owner_A','member_A','owner_B','anon'] loop
+  r := pg_temp.iso_value(p, format('select coalesce(report_for_viewer(%L)->''payload''->>''plan_locked'', ''full'')', (select id from iso_ids where k='run_pub')));
+  expect := case when p in ('owner_A','member_A') then 'full' else 'none' end;
+  insert into iso_results values (p, 'plan:report_for_viewer (Test Free)', 'execute', r, expect,
+   case when expect = 'full' then case when r = 'ok:full' then 'pass' else 'FAIL' end else case when r like 'error%' or r = 'ok:null' then 'pass' else 'FAIL' end end);
+  r := pg_temp.iso_probe(p, format('do $x$ begin perform set_config(''request.path'', ''/rpc/report_appeal_list'', true); perform set_config(''request.body'', %L, true); perform plan_pre_request(); end $x$', jsonb_build_object('p_run', (select id from iso_ids where k='run_pub'))::text));
+  expect := case when p in ('owner_A','member_A') then 'allowed' else 'none' end;
+  insert into iso_results values (p, 'plan:gate /rpc/report_appeal_list (Test Free)', 'request', r, expect,
+   case when (r like 'error%') = (expect = 'none') then 'pass' else 'FAIL' end);
+ end loop;
+ r := pg_temp.iso_probe('owner_A', 'do $x$ begin perform set_config(''request.path'', ''/rpc/appeal_start'', true); perform plan_pre_request(); end $x$');
+ insert into iso_results values ('owner_A', 'plan:gate /rpc/appeal_start (Test Free)', 'request', r, 'none',
+  case when r like 'error%' then 'pass' else 'FAIL' end);
 end $$;
 
 -- CSV mode quotes fields containing commas/quotes (e.g. JSON results), so rows never break.
