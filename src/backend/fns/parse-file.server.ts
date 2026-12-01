@@ -7,7 +7,12 @@ import { isLeieReference } from "@/lib/reference-upload";
 import { readUploadArchive, ZIP_ERROR_TEXT } from "@/lib/upload-archive";
 import { activeUpload, practiceMismatch, uploadContentHash } from "@/lib/upload-checks";
 import { chooseUploadSource, type UploadSource } from "@/lib/upload-source";
-import { matchStandardPayer, normalizeFinancialClass, normalizePayerId } from "@/lib/payer-matching";
+import {
+  inferPayerTypeFromName,
+  matchStandardPayer,
+  normalizeFinancialClass,
+  normalizePayerId,
+} from "@/lib/payer-matching";
 import { currentKeyId, encryptWithCurrent } from "./_shared/phi-keys.server";
 const { Deno, getHandler } = makeDeno();
 export { getHandler };
@@ -1839,10 +1844,23 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
     const cur = byId.get(id);
     if (!cur) return;
     const edi = normalizePayerId(meta?.payerIdEdi);
-    const fc = normalizeFinancialClass(meta?.financialClass).financialClass;
+    const fcInfo = normalizeFinancialClass(meta?.financialClass);
+    const fc = fcInfo.financialClass;
     const patch: Record<string, unknown> = {};
     if (edi && !cur.payer_id_edi) patch.payer_id_edi = edi;
-    if (hasFinancialClassCol && fc && !cur.financial_class) patch.financial_class = fc;
+    if (hasFinancialClassCol && fc && (!cur.financial_class || cur.financial_class === "Other")) {
+      patch.financial_class = fc;
+    }
+    const curUnknownType = !cur.payer_type || cur.payer_type === "other";
+    if (curUnknownType) {
+      const inferredType =
+        fcInfo.payerType && fcInfo.payerType !== "other"
+          ? fcInfo.payerType
+          : inferPayerTypeFromName(cur.name || name);
+      if (inferredType && inferredType !== "other") {
+        patch.payer_type = inferredType;
+      }
+    }
     if (!cur.standard_confirmed) {
       const match = matchStandardPayer({
         name: cur.name || name,
@@ -1853,8 +1871,11 @@ async function payerResolver(db: SupabaseClient, orgId: string) {
         patch.standard_name = match.standardName;
         patch.standard_confirmed = true;
         patch.confirmed = true;
-        if (!cur.payer_type || cur.payer_type === "other") patch.payer_type = match.payerType;
-      } else if (hasFinancialClassCol && match.financialClass && !cur.financial_class && !patch.financial_class) {
+        if (curUnknownType && !patch.payer_type && match.payerType !== "other") {
+          patch.payer_type = match.payerType;
+        }
+      }
+      if (hasFinancialClassCol && match.financialClass && !cur.financial_class && !patch.financial_class) {
         patch.financial_class = match.financialClass;
       }
     }
@@ -2907,6 +2928,7 @@ type ExistingRemit = {
   patient_resp: number | null;
   check_date: string | null;
   check_number: string | null;
+  adjustments?: { group?: string | null; carc?: string | null; amount?: number | null }[] | null;
 };
 const toNum = (v: unknown): number | null => {
   if (v === null || v === undefined || v === "") return null;
@@ -2915,6 +2937,32 @@ const toNum = (v: unknown): number | null => {
 };
 const isReversalRecord = (r: PaymentRecord) =>
   (r.status ?? "").trim() === "22" || (r.paid !== null && r.paid < 0);
+/** Resubmitted-claim $0 OA-23 carry-forward line ("already adjudicated on prior check"). */
+const isPriorAdjudicationCarryForward = (r: PaymentRecord): boolean => {
+  if (isReversalRecord(r)) return false;
+  if ((r.paid ?? 0) !== 0 || (r.allowed ?? 0) !== 0 || (r.patient_resp ?? 0) !== 0) return false;
+  if ((r.status ?? "").trim() === "4") return false;
+  const nonPr = (r.cas_adjustments ?? []).filter(
+    (a) => String(a.group ?? "").toUpperCase() !== "PR" && a.carc,
+  );
+  if (nonPr.length > 0) {
+    return nonPr.every((a) => String(a.group ?? "").toUpperCase() === "OA" && a.carc === "23");
+  }
+  return (
+    (r.group ?? "").toUpperCase() === "OA" &&
+    r.carcs.length > 0 &&
+    r.carcs.every((c) => c === "23")
+  );
+};
+const isExistingPriorAdjPlaceholder = (ex: ExistingRemit | undefined): boolean => {
+  if (!ex) return false;
+  if ((ex.paid ?? 0) !== 0 || (ex.allowed ?? 0) !== 0 || (ex.patient_resp ?? 0) !== 0) return false;
+  const st = (ex.claim_status_code ?? "").trim();
+  if (st === "4" || st === "22") return false;
+  const adj = ex.adjustments ?? [];
+  if (!adj.length) return false;
+  return adj.every((a) => String(a.group ?? "").toUpperCase() === "OA" && String(a.carc ?? "") === "23");
+};
 const sumPaymentField = (
   list: PaymentRecord[],
   field: "paid" | "allowed" | "patient_resp",
@@ -2951,7 +2999,7 @@ export async function applyPayments(
       await db
         .from("remits")
         .select(
-          "claim_line_id,source_file_id,claim_status_code,billed,allowed,paid,patient_resp,check_date,check_number",
+          "claim_line_id,source_file_id,claim_status_code,billed,allowed,paid,patient_resp,check_date,check_number,adjustments",
         )
         .eq("org_id", orgId)
         .order("id")
@@ -2971,6 +3019,9 @@ export async function applyPayments(
         patient_resp: toNum(row["patient_resp"]),
         check_date: row["check_date"] ? String(row["check_date"]) : null,
         check_number: row["check_number"] ? String(row["check_number"]) : null,
+        adjustments: Array.isArray(row["adjustments"])
+          ? (row["adjustments"] as { group?: string | null; carc?: string | null; amount?: number | null }[])
+          : null,
       });
     }
     if (rows.length < 1000) break;
@@ -3000,8 +3051,17 @@ export async function applyPayments(
   }
   const remitsBy = new Map<string, Record<string, unknown>>(),
     denialsBy = new Map<string, Record<string, unknown>>(),
-    lineUpdatesBy = new Map<string, Record<string, unknown>>();
-  for (const { line, records } of grouped.values()) {
+    lineUpdatesBy = new Map<string, Record<string, unknown>>(),
+    clearedOa23Ids = new Set<string>();
+  for (const { line, records: rawRecords } of grouped.values()) {
+    const rawHasReversal = rawRecords.some(isReversalRecord);
+    const nonCarryForward = rawRecords.filter((r) => !isPriorAdjudicationCarryForward(r));
+    const records =
+      !rawHasReversal &&
+      rawRecords.length > 1 &&
+      nonCarryForward.some((r) => (r.paid ?? 0) > 0 || (r.allowed ?? 0) > 0)
+        ? nonCarryForward
+        : rawRecords;
     const firstRec = records[0],
       lastRec = records[records.length - 1];
     if (!firstRec || !lastRec) continue;
@@ -3017,6 +3077,20 @@ export async function applyPayments(
     );
     const hasReversal = records.some(isReversalRecord);
     const nonReversals = records.filter((r) => !isReversalRecord(r));
+    const allCarryForward = !hasReversal && records.every(isPriorAdjudicationCarryForward);
+    const existingHasAdjudication = Boolean(
+      existing && ((existing.paid ?? 0) > 0 || (existing.allowed ?? 0) > 0),
+    );
+    // A resubmitted claim's $0 OA-23 carry-forward line must not overwrite an already-adjudicated check.
+    if (sameTierExisting && allCarryForward && existingHasAdjudication) {
+      continue;
+    }
+    const replacingOa23Placeholder = Boolean(
+      sameTierExisting &&
+        isExistingPriorAdjPlaceholder(existing) &&
+        !allCarryForward &&
+        records.some((r) => (r.paid ?? 0) > 0 || (r.allowed ?? 0) > 0),
+    );
     const incomingDate =
       records
         .map((r) => r.check_date)
@@ -3027,6 +3101,7 @@ export async function applyPayments(
       previous &&
       previous.id !== fileId &&
       !hasReversal &&
+      !replacingOa23Placeholder &&
       (!sameTierExisting || !incomingDate || !existing?.check_date || incomingDate === existing.check_date)
     ) {
       overlap.set(previous.original_name, chosen.original_name);
@@ -3040,7 +3115,13 @@ export async function applyPayments(
     let checkDate = lastRec.check_date;
     let checkNumber = lastRec.check_number;
     let status = lastRec.status;
-    if (sameTierExisting && existing?.check_date && incomingDate && incomingDate < existing.check_date) {
+    if (
+      sameTierExisting &&
+      existing?.check_date &&
+      incomingDate &&
+      incomingDate < existing.check_date &&
+      !replacingOa23Placeholder
+    ) {
       // An older 835 must not overwrite a newer 835; only net once into an un-netted newer standalone reversal.
       if (existing.claim_status_code === "22" && (existing.paid ?? 0) < 0 && !hasReversal) {
         const incPaid = sumPaymentField(records, "paid") ?? 0;
@@ -3197,6 +3278,8 @@ export async function applyPayments(
         source_file_id: sourceFileId,
         appeal_deadline: checkDate ? addDays(checkDate, 90) : null,
       });
+    } else if (replacingOa23Placeholder) {
+      clearedOa23Ids.add(line.id);
     }
   }
   const remits = [...remitsBy.values()],
@@ -3218,6 +3301,35 @@ export async function applyPayments(
   await inChunks(denials, async (c) => {
     must(await db.from("denials").upsert(c, { onConflict: "claim_line_id" }), "upsert denials");
   });
+  if (clearedOa23Ids.size > 0) {
+    const denialsTable = db.from("denials") as unknown as {
+      delete?: () => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => {
+            eq: (c: string, v: string) => {
+              in: (
+                c: string,
+                v: string[],
+              ) => Promise<{ data: unknown; error: { message: string; code?: string | null } | null }>;
+            };
+          };
+        };
+      };
+    };
+    if (typeof denialsTable.delete === "function") {
+      await inChunks([...clearedOa23Ids], async (chunk) => {
+        must(
+          await denialsTable
+            .delete!()
+            .eq("org_id", orgId)
+            .eq("group_code", "OA")
+            .eq("carc", "23")
+            .in("claim_line_id", chunk),
+          "clear stale OA-23 denials",
+        );
+      });
+    }
+  }
   // one bulk write per chunk instead of one request per line (large 835s took over 30 seconds)
   await inChunks(lineUpdates, async (c) => {
     must(await db.from("claim_lines").upsert(c, { onConflict: "id" }), "update claim lines");

@@ -151,7 +151,7 @@ export function inferPayerTypeFromName(name: string): DbPayerType {
   if (/medicare/.test(n)) return "medicare";
   if (/medicaid/.test(n) && /mco|managed|caresource|molina|amerigroup|fidelis|healthfirst/.test(n))
     return "medicaid_mco";
-  if (/medicaid/.test(n)) return "medicaid";
+  if (/\b(medicaid|medi-cal|masshealth|ahcccs|tenncare)\b/.test(n)) return "medicaid";
   if (/self.?pay|cash|patient pay|private pay/.test(n)) return "self_pay";
   if (/workers.?comp|\bwc\b/.test(n)) return "workers_comp";
   if (
@@ -199,10 +199,12 @@ export function matchStandardPayer(input: {
   const normId = normalizePayerId(input.payerIdEdi);
   const fc = normalizeFinancialClass(input.financialClass);
   const nameType = inferPayerTypeFromName(trimmedName);
+  const keepMoreSpecificNameType =
+    (fc.payerType === "commercial" && (nameType === "medicare_advantage" || nameType === "medicaid_mco")) ||
+    (fc.payerType === "medicare" && nameType === "medicare_advantage") ||
+    (fc.payerType === "medicaid" && nameType === "medicaid_mco");
   const resolvedType: DbPayerType =
-    fc.payerType && (fc.payerType !== "commercial" || nameType === "other" || nameType === "commercial")
-      ? fc.payerType
-      : nameType;
+    fc.payerType && fc.payerType !== "other" && !keepMoreSpecificNameType ? fc.payerType : nameType;
 
   // 1. Exact EDI payer ID match first.
   if (normId && STANDARD_PAYER_ID_MAP[normId]) {

@@ -84,6 +84,48 @@ describe("Payer auto-detection & matching", () => {
     expect(claims[0]?.financial_class).toBe("Medicare Part B");
   });
 
+  it("maps MC filing indicator to Medicaid and sets payer_type even for unknown regional payers", () => {
+    const mercy = matchStandardPayer({
+      name: "MERCY CARE AHCCCS",
+      payerIdEdi: "86052",
+      financialClass: "MC",
+    });
+    expect(mercy.financialClass).toBe("Medicaid");
+    expect(mercy.payerType).toBe("medicaid");
+    expect(mercy.standardName).toBe("Medicaid");
+    expect(mercy.confirmed).toBe(true);
+
+    const regional = matchStandardPayer({
+      name: "DESERT REGIONAL HEALTH PLAN",
+      payerIdEdi: "99123",
+      financialClass: "MC",
+    });
+    expect(regional.financialClass).toBe("Medicaid");
+    expect(regional.payerType).toBe("medicaid");
+    expect(regional.confirmed).toBe(false);
+
+    const edi = [
+      "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *261101*1200*^*00501*000000001*0*P*:~",
+      "GS*HC*SENDER*RECEIVER*20261101*1200*1*X*005010X222A1~",
+      "ST*837*0001*005010X222A1~",
+      "BHT*0019*00*1*20261101*1200*CH~",
+      "HL*1**20*1~",
+      "NM1*85*2*TEST PRACTICE*****XX*1234567893~",
+      "HL*2*1*22*0~",
+      "SBR*P*18*******MC~",
+      "NM1*IL*1*DOE*JANE****MI*SUB123~",
+      "NM1*PR*2*MERCY CARE AHCCCS*****PI*86052~",
+      "CLM*CLM-MC-1*150***11:B:1*Y*A*Y*Y~",
+      "HI*ABK:J069~",
+      "SV1*HC:99213*150*UN*1***1~",
+      "DTP*472*D8*20261015~",
+      "SE*13*0001~",
+    ].join("");
+    const claims = parse837P(edi);
+    expect(claims[0]?.financial_class).toBe("Medicaid");
+    expect(normalizeFinancialClass(claims[0]?.financial_class).payerType).toBe("medicaid");
+  });
+
   it("extracts payer ID and financial class from charge and payment spreadsheets", () => {
     const chargeRows = [
       ["Claim #", "Line #", "Patient Acct", "DOS", "Rendering NPI", "Payer", "Payer ID", "Financial Class", "CPT", "Charge"],

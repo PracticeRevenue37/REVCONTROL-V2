@@ -30,6 +30,34 @@ function paymentDb(
     if (!rows) throw new Error("Unexpected table");
     const q = {
       select() { return q; }, eq() { return q; }, order() { return q; }, range() { return q; },
+      update(patch: Record<string, unknown>) {
+        return {
+          eq: async (col: string, val: unknown) => {
+            for (let i = 0; i < rows.length; i++) {
+              if (rows[i]?.[col] === val) rows[i] = { ...rows[i], ...patch };
+            }
+            return { data: null, error: null };
+          },
+        };
+      },
+      delete() {
+        const filters: [string, unknown][] = [];
+        const chain = {
+          eq(col: string, val: unknown) {
+            filters.push([col, val]);
+            return chain;
+          },
+          async in(col: string, vals: unknown[]) {
+            const set = new Set(vals);
+            for (let i = rows.length - 1; i >= 0; i--) {
+              const r = rows[i]!;
+              if (set.has(r[col]) && filters.every(([c, v]) => r[c] === v)) rows.splice(i, 1);
+            }
+            return { data: null, error: null };
+          },
+        };
+        return chain;
+      },
       async insert(value: Record<string, unknown>) {
         const row = { id: `${table}-${rows.length + 1}`, ...value };
         rows.push(row);
@@ -305,5 +333,135 @@ describe("835 claim reversals (CLP02 = 22) and corrected re-payments", () => {
     expect(r1?.["claim_status_code"]).toBe("22");
     expect(r1?.["check_date"]).toBe("2026-04-01");
     expect(tables["claim_lines"]?.find((r) => r["id"] === "line-92557")?.["paid"]).toBe(0);
+  });
+
+  it("enriches an already-confirmed payer's payer_type and financial_class from CLP06 MC", async () => {
+    const mc835 =
+      ISA +
+      "ST*835*0010~" +
+      "BPR*I*72.00*C*ACH*CCP*01*999999999*DA*1234567890*1135555501**01*999988880*DA*5550001234*20260501~" +
+      "TRN*1*MC260501*1135555501~" +
+      "N1*PR*MERCY CARE AHCCCS~REF*2U*86052~" +
+      "CLP*SAMPLE-MC-1*1*150*72*0*MC*ICNMC1*11*1~" +
+      "SVC*HC:99213*150*72**1~CAS*CO*45*78~AMT*B6*72~" +
+      "SE*10*0010~IEA*1*000000001~";
+    const { db, tables } = paymentDb(
+      [{ id: "file-mc", original_name: "835_MercyCare_2026-05.835", detected_type: "835" }],
+      [
+        {
+          id: "line-mc-1",
+          claim_id: "claim-mc-1",
+          line_no: 1,
+          cpt: "99213",
+          charge: 150,
+          claims: { claim_number: "SAMPLE-MC-1", payer_id: "payer-mc" },
+        },
+      ],
+    );
+    tables["payers"]?.push({
+      id: "payer-mc",
+      name: "MERCY CARE AHCCCS",
+      payer_id_edi: "86052",
+      payer_type: "other",
+      financial_class: null,
+      standard_name: "Medicaid",
+      standard_confirmed: true,
+      confirmed: true,
+    });
+    const errors: { row: number; reason: string }[] = [];
+    expect(await applyPayments(db, "SAMPLE-TEST-org", "file-mc", parse835(mc835), errors, new Map())).toBe(1);
+    expect(errors).toEqual([]);
+    const p = tables["payers"]?.find((r) => r["id"] === "payer-mc");
+    expect(p?.["payer_type"]).toBe("medicaid");
+    expect(p?.["financial_class"]).toBe("Medicaid");
+  });
+
+  it("preserves prior paid/allowed adjudication when a resubmitted claim 835 sends $0 OA-23 in any order or same file", async () => {
+    const decPaid =
+      ISA +
+      "ST*835*0021~" +
+      "BPR*I*76.50*C*ACH*CCP*01*999999999*DA*1234567890*1135555501**01*999988880*DA*5550001234*20251225~" +
+      "TRN*1*EFT001*1135555501~N1*PR*AETNA~REF*2U*60054~" +
+      "CLP*SAMPLE-RESUB-1*1*165*76.50*30*CI*ICN1*11*1~" +
+      "SVC*HC:99213*150*76.50**1~CAS*CO*45*43.50~CAS*PR*3*30~AMT*B6*106.50~" +
+      "SVC*HC:81002*15*0**1~CAS*CO*4*15~" +
+      "CLP*SAMPLE-DED-1*1*150*0*106.50*CI*ICN2*11*1~" +
+      "SVC*HC:99213*150*0**1~CAS*CO*45*43.50~CAS*PR*1*106.50~AMT*B6*106.50~" +
+      "SE*16*0021~IEA*1*000000001~";
+    const janResub =
+      ISA +
+      "ST*835*0022~" +
+      "BPR*I*10.65*C*ACH*CCP*01*999999999*DA*1234567890*1135555501**01*999988880*DA*5550001234*20260115~" +
+      "TRN*1*EFT002*1135555501~N1*PR*AETNA~REF*2U*60054~" +
+      "CLP*SAMPLE-RESUB-1*1*165*10.65*0*CI*ICN3*11*1~" +
+      "SVC*HC:99213*150*0**1~CAS*OA*23*150~" +
+      "SVC*HC:81002*15*10.65**1~CAS*CO*45*4.35~AMT*B6*10.65~" +
+      "CLP*SAMPLE-DED-1*1*150*0*0*CI*ICN4*11*1~" +
+      "SVC*HC:99213*150*0**1~CAS*OA*23*150~" +
+      "SE*15*0022~IEA*1*000000001~";
+    const lines = () => [
+      { id: "l-1", claim_id: "c-1", line_no: 1, cpt: "99213", charge: 150, claims: { claim_number: "SAMPLE-RESUB-1", payer_id: "p-1" } },
+      { id: "l-2", claim_id: "c-1", line_no: 2, cpt: "81002", charge: 15, claims: { claim_number: "SAMPLE-RESUB-1", payer_id: "p-1" } },
+      { id: "l-3", claim_id: "c-2", line_no: 1, cpt: "99213", charge: 150, claims: { claim_number: "SAMPLE-DED-1", payer_id: "p-1" } },
+    ];
+    const files = [
+      { id: "f-dec", original_name: "835_Aetna_2025-12.835", detected_type: "835" },
+      { id: "f-jan", original_name: "835_Aetna_2026-01.835", detected_type: "835" },
+    ];
+
+    // 1. Chronological order (Dec then Jan)
+    const fwd = paymentDb(files, lines());
+    fwd.tables["payers"]?.push({ id: "p-1", name: "AETNA", payer_id_edi: "60054", payer_type: "commercial", standard_confirmed: true });
+    const fwdErr: { row: number; reason: string }[] = [];
+    await applyPayments(fwd.db, "SAMPLE-TEST-org", "f-dec", parse835(decPaid), fwdErr, new Map());
+    await applyPayments(fwd.db, "SAMPLE-TEST-org", "f-jan", parse835(janResub), fwdErr, new Map());
+    expect(fwdErr).toEqual([]);
+    expect(fwd.tables["remits"]?.find((r) => r["claim_line_id"] === "l-1")?.["paid"]).toBe(76.5);
+    expect(fwd.tables["remits"]?.find((r) => r["claim_line_id"] === "l-2")?.["paid"]).toBe(10.65);
+    expect(fwd.tables["remits"]?.find((r) => r["claim_line_id"] === "l-3")?.["allowed"]).toBe(106.5);
+    expect(fwd.tables["remits"]?.find((r) => r["claim_line_id"] === "l-3")?.["patient_resp"]).toBe(106.5);
+    expect(fwd.tables["denials"]?.filter((d) => d["carc"] === "23")).toHaveLength(0);
+
+    // 2. Reverse order (Jan OA-23 first, then Dec paid)
+    const rev = paymentDb(files, lines());
+    rev.tables["payers"]?.push({ id: "p-1", name: "AETNA", payer_id_edi: "60054", payer_type: "commercial", standard_confirmed: true });
+    const revErr: { row: number; reason: string }[] = [];
+    await applyPayments(rev.db, "SAMPLE-TEST-org", "f-jan", parse835(janResub), revErr, new Map());
+    await applyPayments(rev.db, "SAMPLE-TEST-org", "f-dec", parse835(decPaid), revErr, new Map());
+    expect(revErr).toEqual([]);
+    expect(rev.tables["remits"]?.find((r) => r["claim_line_id"] === "l-1")?.["paid"]).toBe(76.5);
+    expect(rev.tables["remits"]?.find((r) => r["claim_line_id"] === "l-2")?.["paid"]).toBe(10.65);
+    expect(rev.tables["remits"]?.find((r) => r["claim_line_id"] === "l-3")?.["allowed"]).toBe(106.5);
+    expect(rev.tables["remits"]?.find((r) => r["claim_line_id"] === "l-3")?.["patient_resp"]).toBe(106.5);
+    expect(rev.tables["denials"]?.filter((d) => d["carc"] === "23")).toHaveLength(0);
+
+    // 3. Both checks in the same 835 file
+    const combined =
+      ISA +
+      "ST*835*0023~" +
+      "BPR*I*87.15*C*ACH*CCP*01*999999999*DA*1234567890*1135555501**01*999988880*DA*5550001234*20261001~" +
+      "TRN*1*EFT003*1135555501~N1*PR*AETNA~REF*2U*60054~" +
+      "CLP*SAMPLE-RESUB-1*1*165*76.50*30*CI*ICN5*11*1~" +
+      "SVC*HC:99213*150*76.50**1~CAS*CO*45*43.50~CAS*PR*3*30~AMT*B6*106.50~" +
+      "SVC*HC:81002*15*0**1~CAS*CO*4*15~" +
+      "BPR*I*10.65*C*ACH*CCP*01*999999999*DA*1234567890*1135555501**01*999988880*DA*5550001234*20261029~" +
+      "TRN*1*EFT004*1135555501~N1*PR*AETNA~REF*2U*60054~" +
+      "CLP*SAMPLE-RESUB-1*1*165*10.65*0*CI*ICN6*11*1~" +
+      "SVC*HC:99213*150*0**1~CAS*OA*23*150~" +
+      "SVC*HC:81002*15*10.65**1~CAS*CO*45*4.35~AMT*B6*10.65~" +
+      "SE*18*0023~IEA*1*000000001~";
+    const same = paymentDb([{ id: "f-oct", original_name: "835_Aetna_2026-10.835", detected_type: "835" }], lines());
+    same.tables["payers"]?.push({ id: "p-1", name: "AETNA", payer_id_edi: "60054", payer_type: "commercial", standard_confirmed: true });
+    const sameErr: { row: number; reason: string }[] = [];
+    await applyPayments(same.db, "SAMPLE-TEST-org", "f-oct", parse835(combined), sameErr, new Map());
+    expect(sameErr).toEqual([]);
+    const r1 = same.tables["remits"]?.find((r) => r["claim_line_id"] === "l-1");
+    expect(r1?.["paid"]).toBe(76.5);
+    expect(r1?.["allowed"]).toBe(106.5);
+    expect(r1?.["adjustments"]).toEqual([
+      { group: "CO", carc: "45", amount: 43.5 },
+      { group: "PR", carc: "3", amount: 30 },
+    ]);
+    expect(same.tables["remits"]?.find((r) => r["claim_line_id"] === "l-2")?.["paid"]).toBe(10.65);
   });
 });
