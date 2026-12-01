@@ -1,26 +1,9 @@
-# Download templates in the Upload center
+# Management requests — plan
 
-## What the client sees
-- Each checklist item that has a spreadsheet format (Charge detail, Payment detail, A/R aging by payer, Denials, Payer fee schedule, Staff roster) gets a "Download template" button with two choices: CSV or Excel.
-- One "Download all templates (ZIP)" button at the top of the checklist (all six, both formats).
-- Next to the 835 and 837P items: "If your PM system or clearinghouse can't export 835/837P files, use the spreadsheet template instead."
-- Each file has the exact columns from the request, plus 2 fake rows whose first cell reads "EXAMPLE - delete this row" (fake names like "Example Payer", NPI 1234567893 test check digit, claim EX-0001).
-- The Excel file has a second "Instructions" sheet: required vs optional columns, dates YYYY-MM-DD, amounts as plain numbers, no formulas or merged cells, and "Do not add patient names, DOB or member IDs."
+1. Contents highlight/scroll. Exists: `src/components/report-rcm/Report.tsx` renders a contents list (report.css `toc`) shared by client, sample and admin preview; no active-section tracking. Change: IntersectionObserver in Report.tsx + active style in report.css; smooth scroll with sticky-nav offset. SQL: none. Risk: print layout (screen-only style).
+2. Workflow questions. Exists: `questionnaire_questions` (position, question, options, feeds) and `src/pages/portal/Questionnaire.tsx`; workflow_score read in `run-audit.server.ts`. Change: add 6 questions, first option = best practice. SQL: insert rows (data only). Risk: score formula is locked audit math — confirm how new answers weight in before re-scoring; old reports keep saved scores.
+3. New checks + Audit criteria. Exists: parser has no 999/277CA, patient A/R or adjustment_amount storage (template column ignored today). Change: parse-file.server.ts (999/277CA + rejection template, patient A/R, adjustment_amount), new check functions, report payload + "Audit criteria" section in Report.tsx, upload checklist/templates. SQL: new rejections table + patient A/R table with per-role RLS, adjustment_amount column, report-type lists, new engine functions; role_isolation_matrix extended. Risk: largest item; touches locked engine area (needs explicit approval), the "13 checks" count changes, Summit golden must stay 130 lines/$861.02; behind a feature flag (OFF).
+4. Support tickets. Exists: `support_tickets` (id, org_id, created_by, subject, status, dates) + `support_messages`, `SupportDesk.tsx`. Change: SupportDesk (number, category, priority, owner, statuses, overdue badge), admin assignment; reminder via managed email template + scheduled job. SQL: add ticket_no sequence, category, priority, assigned_to, due_at (business-hours calc), status check, RLS unchanged, hash-chain log on assignment. Risk: business-hours timezone/holidays need a decision; email must stay PHI-free.
 
-## Behaviour on upload
-- A filled template is recognised automatically with no "Match columns" step.
-- Example rows are skipped and never stored.
-- `patient_account` is kept only as the existing hashed key, same as today.
-- Nothing about the audit checks, audit math, BAA, upload safeguards or the real-upload switch changes. Uploads stay OFF.
-
-## Technical details
-- New shared module `src/lib/upload-templates.ts`: one list of columns per template, each column naming its parser field key and required flag. The parser alias tables in `src/backend/fns/parse-file.server.ts` import the template header names as aliases, so templates and parser cannot drift (a test fails if a template column has no parser field).
-- Parser changes (aliases only): add canonical snake_case headers (e.g. `cpt_hcpcs`, `billed_amount`, `0_30_days`, `contracted_allowed`, `hire_date`, `status`, `adjustment_amount`, `claim_created_date`); unknown informational columns (`hire_date`, `status`, `claim_created_date` if not stored) are accepted and ignored rather than forcing mapping. Add an example-row skip: any row whose first non-empty cell starts with "EXAMPLE - delete this row".
-- Template-to-type mapping: Charge detail → `charge_detail`; Payment detail → `remit_detail`; A/R aging → `ar_aging`; Denials → `denial_report`; Fee schedule → `fee_schedule`; Staff roster → `staff_roster`.
-- Files are built in the browser: CSV via Blob, Excel via the already-installed SheetJS, ZIP via the already-installed JSZip if present, otherwise SheetJS-only with a small zip dependency check first (no new package unless JSZip is missing; I will say so).
-- Tests (`tests/upload-templates.test.ts`): for each template and both formats, generate the file, replace example markers with synthetic values, run it through the parser's detection and row conversion, and assert detected type, zero missing required fields, no mapping needed, and that unmodified example rows are skipped.
-- SQL: none expected. The six types already exist in the checklist and register functions. If anything turns out to need SQL, I will show it before applying.
-- Publish: needed for clients to see the buttons and for the live parser to recognise templates and skip example rows.
-
-## Open point
-- The Staff roster template drops the parser's current optional DOB column, as the request asks. The existing roster upload still accepts DOB from other files.
+Build order: 1 (small, UI only) → 4 (independent, additive) → 2 (data + scoring approval) → 3 (largest, engine approval).
+All SQL shown before applying, after backup + go; no publish.
