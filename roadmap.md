@@ -62,3 +62,4 @@
 ## Sir Tauseef's eight requests, 1 Dec16:06UTC — review only
 - [x] Prepared complete 0186 review proposal, commented non-destructive undo, eight-part code scope and role-isolation/acceptance plan; 92 statements/functions syntax-checked only, no application/build
 - [ ] Apply/build eight requests — blocked pending Fiza's separate backup and SQL/code go after review
+- [x] Revised 0186 v2 for seven 16:19UTC corrections; isolated non-superuser BYPASSRLS reversal INSERT/UPSERT/readback and three compatibility rollbacks passed;97statements/18functions syntax-checked; hosted application not authorized
