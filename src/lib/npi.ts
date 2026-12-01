@@ -15,13 +15,13 @@ export function validNpi(npi: string): boolean {
 }
 export const NPI_ERROR = "Enter a valid 10-digit NPI (digits only; the check digit doesn't match).";
 
-/** 9-digit Tax ID starting with 00 or 99 (reserved for synthetic Test organizations only). */
+/** 9-digit Tax ID starting with 00 (not a valid IRS prefix; reserved for synthetic Test organizations only). */
 export function isTestTaxId(tin: string): boolean {
   const d = (tin || "").replace(/[\s-]/g, "");
-  return /^(00|99)\d{7}$/.test(d);
+  return /^00\d{7}$/.test(d);
 }
 
-/** Validate a 9-digit Tax ID; 00/99 prefixes are allowed only in Test organizations. */
+/** Validate a 9-digit Tax ID; 00 prefix is allowed only in Test organizations (99 is valid for real orgs; Test orgs accept any 9 digits). */
 export function isValidTaxId(tin: string, isTestOrg = false): boolean {
   const d = (tin || "").replace(/[\s-]/g, "");
   if (!/^\d{9}$/.test(d)) return false;
@@ -29,7 +29,7 @@ export function isValidTaxId(tin: string, isTestOrg = false): boolean {
   return true;
 }
 
-/** Validate a 10-digit check-digit-valid NPI or a 9-digit Tax ID (00/99 prefix Test orgs only). */
+/** Validate a 10-digit check-digit-valid NPI or a 9-digit Tax ID (00 prefix Test orgs only). */
 export function isValidNpiOrTaxId(raw: string, isTestOrg = false): boolean {
   const d = (raw || "").replace(/[\s-]/g, "");
   if (d.length === 10) return validNpi(d);

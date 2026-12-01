@@ -131,7 +131,7 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
               <Field
                 label="Tax ID (last 4 digits)"
                 required
-                hint={ctx?.is_test ? "Test org: test Tax IDs starting with 00 or 99 are allowed" : undefined}
+                hint={ctx?.is_test ? "Test org: test Tax IDs starting with 00 are allowed" : undefined}
               >
                 <Input
                   value={f.tax_id_last4 ?? ""}

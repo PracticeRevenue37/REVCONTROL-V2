@@ -527,6 +527,16 @@ begin
   where has_function_privilege(r2, 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
  insert into iso_results select 'service_role', 'grant:fn baa_accept_v20261130', 'privilege', 'not executable', 'allowed', 'FAIL'
   where not has_function_privilege('service_role', 'public.baa_accept_v20261130(uuid,uuid,text,text,text,text,text,text,text,inet,boolean)', 'execute');
+ -- 0183: detected_payers_summary is org-scoped (members of A or admin only); anon holds no grant on detected_payers_summary or is_test_tax_id.
+ foreach p in array personas loop
+  r := pg_temp.iso_value(p, format('select count(*)::text from detected_payers_summary(%L)', a));
+  expect := case when p in ('owner_A','member_A','admin') then 'allowed' else 'none' end;
+  insert into iso_results values (p, 'fn:detected_payers_summary (practice A)', 'execute', r, expect,
+   case when expect = 'none' then case when r like 'error%' then 'pass' else 'FAIL' end else case when r like 'ok:%' then 'pass' else 'FAIL' end end);
+ end loop;
+ insert into iso_results select 'anon', 'grant:fn ' || fn, 'privilege', 'executable', 'none', 'FAIL'
+  from unnest(array['detected_payers_summary(uuid)','is_test_tax_id(text)']) fn
+  where has_function_privilege('anon', 'public.' || fn, 'execute');
 end $$;
 
 -- Plan probes: practice A is on Free (default plan). Free must not reach Essentials/Complete data or functions.

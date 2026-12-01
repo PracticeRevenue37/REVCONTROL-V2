@@ -206,7 +206,7 @@ async function acceptCurrentBaa(
       {
         error:
           npiTin.length === 9 && isTestTaxId(npiTin)
-            ? "Test Tax IDs starting with 00 or 99 are accepted for Test organizations only."
+            ? "Test Tax IDs starting with 00 are accepted for Test organizations only."
             : "Enter a valid 10-digit NPI or 9-digit Tax ID.",
       },
       400,

@@ -186,7 +186,7 @@ describe("signed BAA portal download", () => {
     expect(await res.json()).toEqual({ error: "Enter your first and last name." });
     expect(fixtures.rpc).not.toHaveBeenCalled();
   });
-  it("accepts 00/99 test Tax IDs for Test organizations only and rejects them for real orgs", async () => {
+  it("rejects 00 test Tax IDs in real orgs, accepts 99 in real orgs, and accepts 00/any 9 digits in Test orgs", async () => {
     fixtures.auth.mockResolvedValue({
       db: {},
       user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
@@ -206,9 +206,22 @@ describe("signed BAA portal download", () => {
     const realRes = await handleBaaDownload(realReq);
     expect(realRes.status).toBe(400);
     expect(await realRes.json()).toEqual({
-      error: "Test Tax IDs starting with 00 or 99 are accepted for Test organizations only.",
+      error: "Test Tax IDs starting with 00 are accepted for Test organizations only.",
     });
     expect(fixtures.rpc).not.toHaveBeenCalled();
+
+    const real99Req = request({
+      action: "accept",
+      entity: "Real Practice LLC",
+      address: "1 Main St",
+      signer_name: "Synthetic Owner",
+      signer_title: "Owner",
+      npi_tin: "99-1234567",
+      signature: "Synthetic Owner",
+      agree: true,
+    });
+    real99Req.headers.set("cf-connecting-ip", "192.0.2.1");
+    expect((await handleBaaDownload(real99Req)).status).toBe(200);
 
     fixtures.auth.mockResolvedValue({
       db: {},
@@ -221,7 +234,7 @@ describe("signed BAA portal download", () => {
       address: "1 Test Way",
       signer_name: "Synthetic Owner",
       signer_title: "Owner",
-      npi_tin: "99-1234567",
+      npi_tin: "00-1234567",
       signature: "Synthetic Owner",
       agree: true,
     });

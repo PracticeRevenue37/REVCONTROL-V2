@@ -3832,6 +3832,7 @@ export type Database = {
       payers: {
         Row: {
           confirmed: boolean | null
+          financial_class: string | null
           id: string
           name: string
           org_id: string
@@ -3843,6 +3844,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           confirmed?: boolean | null
+          financial_class?: string | null
           id?: string
           name: string
           org_id: string
@@ -3853,6 +3855,7 @@ export type Database = {
         }
         Update: {
           confirmed?: boolean | null
+          financial_class?: string | null
           id?: string
           name?: string
           org_id?: string
@@ -7440,6 +7443,21 @@ export type Database = {
       }
       data_quality_report: { Args: { p_org: string }; Returns: Json }
       delete_file: { Args: { p_file_id: string }; Returns: string }
+      detected_payers_summary: {
+        Args: { p_org: string }
+        Returns: {
+          claims_count: number
+          financial_class: string
+          id: string
+          name: string
+          payer_id_edi: string
+          payer_type: string
+          standard_confirmed: boolean
+          standard_name: string
+          total_charges: number
+          total_paid: number
+        }[]
+      }
       dq_can_read: { Args: { p_org: string }; Returns: boolean }
       dq_can_read_summary: { Args: { p_org: string }; Returns: boolean }
       engine_ar: { Args: { p_run: string }; Returns: Json }
@@ -7591,6 +7609,7 @@ export type Database = {
       is_practice_user: { Args: { target_org: string }; Returns: boolean }
       is_support_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_test_npi: { Args: { p: string }; Returns: boolean }
+      is_test_tax_id: { Args: { p: string }; Returns: boolean }
       leie_activate: {
         Args: { p_total: number; p_version: string }
         Returns: number
