@@ -1,5 +1,9 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 2 Dec: Appeals workbench consistency
+- [x] CO-27 coverage review only; correct CARC 11/4 labels on desktop/mobile/CSV; estimate labelled as workbench cohort, not report parity. No financial/SQL changes.
+- [x] Full Vitest 1,689 passed/14 skipped; Az golden 9 and single-source 3 passed. Synthetic Preview 6 light/dark cases at390/1024/1440, no writes/runtime errors. No publish; genuine Az session readback remains for Fiza.
+
 ## 2 Dec09:40UTC: approved 0186 v2 and all eight code changes
 - [x] Apply reviewed 0186 v2 and mirror — 2Dec09:57UTC conditional approval: confirmed UPDATE-only plan guard and plan-independent legacy BAA; removed both fixture UPDATEs, changed only fixture INSERT Free→Complete. Single retry succeeded as 0187_eight_test_workflows_0186_v2.sql; approved block and mirror byte-identical, compatibility/ACL probes passed, audit #8620, zero fixture leftovers, uploads OFF. No undo/guard bypass/publish.
 - [x] Built all eight approved code items, including Test roster signing and admin payer deadlines. Real flows, engines/math and old BAA/PDF evidence preserved.

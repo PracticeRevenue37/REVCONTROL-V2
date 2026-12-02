@@ -28,6 +28,8 @@ export function recommendVerifiedDenialAction(input: DenialActionInput): DenialA
   const filing = validDate(input.verified_filing_deadline);
   const proof = input.submission_proof_verified;
   const result = (action: DenialActionKind, reason: string): DenialActionRecommendation => ({ action, reason, tone: action === "Adjustment required" ? "red" : action === "Appeal" ? "blue" : action === "Needs review" ? "gray" : "amber" });
+  // Coverage verification is not recorded by the current evidence RPC.
+  if (carc === "27") return result("Needs review", "Verify coverage; bill the correct payer or the patient.");
   if (appeal && appeal < today) return result("Adjustment required", "The verified appeal deadline has expired.");
   if (filing && filing < today && proof === false) return result("Adjustment required", "The verified filing deadline has expired and submission proof is verified absent.");
   const mods = (Array.isArray(input.modifiers) ? input.modifiers : (input.modifiers ?? "").split(/[\s,/-]+/)).map(m => m.trim().toUpperCase());
@@ -102,6 +104,12 @@ export function recommendDenialAction(input: DenialActionInput): DenialActionRec
   const deadline = input.appeal_deadline?.trim() ?? "";
   const pastDeadline = /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < today;
   const mods = parseModifiers(input.modifiers);
+
+  if (carc === "27") return {
+    action: "Needs review",
+    tone: "gray",
+    reason: "Verify coverage; bill the correct payer or the patient.",
+  };
 
   if (carc === "29" && !input.has_timely_filing_proof) {
     return {

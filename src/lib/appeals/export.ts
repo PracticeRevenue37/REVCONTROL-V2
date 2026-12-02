@@ -11,8 +11,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 /** Readable category text for one denial, matching the Appeals screen. */
-export function appealCategoryLabel(category: string | null, letter: string | null): string {
-  if (category === "eligibility") return "Eligibility / coverage";
+export function appealCategoryLabel(category: string | null, letter: string | null, carc?: string | null): string {
+  const code = (carc ?? "").trim().toUpperCase().replace(/^(?:CO|PR|OA|PI)[-\s]*/, "");
+  if (code === "11") return "Diagnosis / coding";
+  if (code === "4") return "Modifier";
+  if (code === "27" || category === "eligibility") return "Eligibility / coverage";
   if (letter && letter in LETTER_LABELS) return LETTER_LABELS[letter as LetterCategory];
   return (category ?? "other").replace(/_/g, " ");
 }
@@ -22,7 +25,7 @@ export function appealExportRow(r: Record<string, unknown>): Record<string, unkn
   const letter = (r.letter as string | null) ?? null;
   return {
     ...r,
-    category: appealCategoryLabel((r.category as string | null) ?? null, letter),
+    category: appealCategoryLabel((r.category as string | null) ?? null, letter, (r.carc as string | null) ?? null),
     letter:
       letter && letter in LETTER_LABELS
         ? LETTER_LABELS[letter as LetterCategory]

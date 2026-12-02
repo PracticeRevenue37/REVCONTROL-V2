@@ -18,3 +18,4 @@
 - Group zero-dollar CO-11/NCCI screening evidence only in presentation with stable title/provider ordering, compact slice details and provider-scoped scorecard titles, leaving scores/financial findings untouched; PDFs prefer version-bound masked appendix snapshots. Why: provider slices and mutable inputs must not appear to change saved audit evidence or math.
 
 - Test workflow additions use the authorized changes_0186_enabled/adjustments_log_enabled gates, verified tri-state denial evidence and the existing recovery plan key for both recovery URLs; real organizations retain legacy flows. Why: rollout percentages and missing evidence cannot authorize actions.
+- Workbench and CSV categories share appealCategoryLabel with CARC precedence; both denial guidance helpers block CO-27 appeals without supported coverage evidence. Why: a letter category or open deadline does not verify coverage.

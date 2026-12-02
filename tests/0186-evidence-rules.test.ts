@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { recommendVerifiedDenialAction as recommend } from "@/lib/denial-action";
+import { recommendDenialAction, recommendVerifiedDenialAction as recommend } from "@/lib/denial-action";
 import { validBaaRoster } from "@/lib/baa-signature";
 import { canOpen, canonicalPlanPath } from "@/lib/plans";
 import { evaluateAdjustmentFlags, type AdjustmentLogRow } from "@/lib/adjustments-log";
 const today = "2026-12-02";
 describe("0186 verified denial evidence", () => {
+  it.each(["27", "CO-27"])("%s cannot authorize an appeal without active coverage verification", carc => {
+    const input = { carc, category: "coding_bundling", appeal_deadline: "2027-01-01", verified_appeal_deadline: "2027-01-01", submission_proof_verified: true, today };
+    expect(recommend(input).action).toBe("Needs review");
+    expect(recommendDenialAction(input).action).toBe("Needs review");
+  });
+  it("CO-27 remains coverage review even with an expired deadline", () => {
+    expect(recommend({ carc: "27", verified_appeal_deadline: "2026-12-01", today }).action).toBe("Needs review");
+    expect(recommendDenialAction({ carc: "27", appeal_deadline: "2026-12-01", today }).action).toBe("Needs review");
+  });
   it("unknown deadlines never presume an appeal", () => expect(recommend({ carc: "50", appeal_deadline: "2027-01-01", today }).action).toBe("Needs review"));
   it("verified expired appeal deadline requires adjustment", () => expect(recommend({ carc: "50", verified_appeal_deadline: "2026-12-01", today }).action).toBe("Adjustment required"));
   it("expired filing and verified absent proof requires adjustment", () => expect(recommend({ carc: "29", verified_filing_deadline: "2026-12-01", submission_proof_verified: false, today }).action).toBe("Adjustment required"));

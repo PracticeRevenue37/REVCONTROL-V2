@@ -14,7 +14,7 @@ import {
 import { recommendDenialAction, recommendVerifiedDenialAction } from "@/lib/denial-action";
 import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
-import { appealExportRow } from "@/lib/appeals/export";
+import { appealCategoryLabel, appealExportRow } from "@/lib/appeals/export";
 import { CorrespondenceModal } from "./CorrespondenceModal";
 import { appealDaysLeft, type Correspondence } from "@/lib/appeals/correspondence";
 import {
@@ -193,6 +193,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     }
   };
   const generate = (r: Row, basis?: AuthorizationBasis) => {
+    if ((r.carc ?? "").trim().replace(/^CO[-\s]*/i, "") === "27") return;
     if (r.letter_category === "authorization" && !basis) {
       setAuthorizationBasis("");
       setAuthorizationRow(r);
@@ -288,12 +289,12 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             )}
           />
           <Stat
-            label="Estimated recoverable (standard)"
+            label="Open workbench estimate (standard)"
             value={usdCents(estimate)}
             hint={
               basis
-                ? `Estimate with your win rate (${basis} closed appeals): ${usdCents(learned)}. Shown here only; audit reports use the standard rate.`
-                : "Estimate using the standard overturn rate, same as your audit report"
+                ? `Estimate with your win rate (${basis} closed appeals): ${usdCents(learned)}. Open workbench cohort only; may differ from the audit report’s recoverable cohort.`
+                : "Open workbench cohort only, using standard overturn rates; may differ from the audit report’s recoverable cohort."
             }
           />
           <Stat label="Recovered from closed appeals" value={usdCents(recovered)} tone="money" />
@@ -469,18 +470,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                               {r.rarc?.length ? ` / ${r.rarc.join(", ")}` : ""}
                             </td>
                             <td className="td">
-                              {r.category === "eligibility" ? (
-                                <>
-                                  Eligibility / coverage
-                                  <div className="text-xs">
-                                    Verify coverage and bill the correct payer. No appeal letter.
-                                  </div>
-                                </>
-                              ) : r.letter_category ? (
-                                LETTER_LABELS[r.letter_category]
-                              ) : (
-                                r.category.replace(/_/g, " ")
-                              )}
+                              {appealCategoryLabel(r.category, r.letter_category, r.carc)}
                             </td>
                             <td className="td">
                               <Badge tone={rec.tone}>{rec.action}</Badge>
@@ -538,7 +528,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                               <div className="flex flex-wrap gap-2">
                                 {q.data?.extended && <Button variant="secondary" onClick={() => editEvidence(r)}>Verify evidence</Button>}
                                 {q.data?.extended && r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => run(`review:${r.appeal_id}`, async () => { await rpc("appeal_review_0186", { p_appeal: r.appeal_id }); return "Letter review recorded."; })}>Review letter</Button>}
-                                {r.category !== "eligibility" &&
+                                {r.category !== "eligibility" && (r.carc ?? "").trim().replace(/^CO[-\s]*/i, "") !== "27" &&
                                   (r.status === "not_started" || r.status === "draft") && (
                                     <Button
                                       variant="secondary"
@@ -781,11 +771,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       ],
       [
         "Category",
-        r.category === "eligibility"
-          ? "Eligibility / coverage"
-          : r.letter_category
-            ? LETTER_LABELS[r.letter_category]
-            : r.category.replace(/_/g, " "),
+        appealCategoryLabel(r.category, r.letter_category, r.carc),
       ],
       [
         "Recommended action",
@@ -865,7 +851,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         <div className="mt-3 flex flex-wrap gap-2">
           {q.data?.extended && <Button variant="secondary" onClick={() => editEvidence(r)}>Verify evidence</Button>}
           {q.data?.extended && r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => run(`review:${r.appeal_id}`, async () => { await rpc("appeal_review_0186", { p_appeal: r.appeal_id }); return "Letter review recorded."; })}>Review letter</Button>}
-          {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && (
+          {r.category !== "eligibility" && (r.carc ?? "").trim().replace(/^CO[-\s]*/i, "") !== "27" && (r.status === "not_started" || r.status === "draft") && (
             <Button
               variant="secondary"
               loading={busy === `gen:${r.denial_id}`}
