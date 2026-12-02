@@ -19,3 +19,4 @@
 
 - Test workflow additions use the authorized changes_0186_enabled/adjustments_log_enabled gates, verified tri-state denial evidence and the existing recovery plan key for both recovery URLs; real organizations retain legacy flows. Why: rollout percentages and missing evidence cannot authorize actions.
 - Workbench and CSV categories share appealCategoryLabel with CARC precedence; both denial guidance helpers block CO-27 appeals without supported coverage evidence. Why: a letter category or open deadline does not verify coverage.
+- Correspondence validates phone format through one browser-safe helper shared by the dialog and PDF download. Why: rejecting an invalid contact number must not depend only on the screen.

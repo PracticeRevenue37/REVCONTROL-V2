@@ -6,6 +6,7 @@ import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 import { Alert, Badge, Button, Card, Field, Loadable, Modal, Select, Textarea } from "@/components/ui";
 import { CorrespondenceModal } from "./CorrespondenceModal";
 import type { Correspondence } from "@/lib/appeals/correspondence";
+import { appealPayerLabel } from "@/lib/appeals/export";
 type Row = { appeal_id: string; status: string; letter_category: LetterCategory; has_letter: boolean; claim_ref: string | null; payer: string; reviewed_by_certified: boolean };
 export function PracticeLetters({ orgId }: { orgId: string }) {
   const [offset, setOffset] = useState(0);
@@ -34,7 +35,7 @@ export function PracticeLetters({ orgId }: { orgId: string }) {
     {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
     <Loadable state={state}>{page => <>
       {page.rows.length === 0 && <Alert kind="info">No appeal letters have been prepared by your review team yet.</Alert>}
-      {page.rows.map(row => <Card key={row.appeal_id} title={`${row.payer} · ${row.claim_ref ?? "Claim"}`}>
+      {page.rows.map(row => <Card key={row.appeal_id} title={<span className="break-normal whitespace-normal">{appealPayerLabel(row.payer)} · {row.claim_ref ?? "Claim"}</span>}>
         <div className="flex flex-wrap items-center gap-3"><Badge>{row.status}</Badge><span>{LETTER_LABELS[row.letter_category]}</span>{row.reviewed_by_certified && <Badge tone="green">{CERTIFIED_REVIEWER_LABEL}</Badge>}</div>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => edit(row)}>{row.status === "draft" ? "Edit draft letter" : "View letter"}</Button><Button disabled={!row.has_letter || busy} onClick={() => setDownloadRow(row)}>Download letter</Button></div>
       </Card>)}

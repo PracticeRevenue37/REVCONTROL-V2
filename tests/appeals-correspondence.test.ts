@@ -29,6 +29,16 @@ const data = {
   icd10: "L82.1",
 };
 
+it.each(["03217496541", "0125550100", "2120550100", "212555010", "21255501000", "12125550100", "+44 2125550100", "212-555-0100 x123"])("rejects invalid US correspondence phone %s", practice_phone => {
+  expect(correspondenceValid({ ...contact, practice_phone })).toBe(false);
+  expect(downloadIdentityValid({ ...contact, practice_phone })).toBe(false);
+  expect(() => practiceLetter(TEMPLATES.medical_necessity, data, { ...contact, practice_phone })).toThrow("APPEAL_DOWNLOAD_IDENTITY_REQUIRED");
+});
+it.each(["2125550100", "212-555-0100", "(212) 555-0100", "+12125550100", "+1 (212) 555-0100"])("accepts ten US digits with optional +1: %s", practice_phone => {
+  expect(correspondenceValid({ ...contact, practice_phone })).toBe(true);
+  expect(correspondenceValid({ ...contact, practice_phone: `${practice_phone}${" ".repeat(40)}` })).toBe(false);
+});
+
 it("prints L700 as L70.0 without changing the source diagnosis", () => {
   expect(printedDiagnosis("L700")).toBe("L70.0");
   expect(printedDiagnosis("L70.0, S52501A")).toBe("L70.0, S52.501A");

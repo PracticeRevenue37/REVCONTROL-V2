@@ -30,6 +30,10 @@ export const practiceLogoValid = (value: unknown): value is string => typeof val
 
 export const appealDaysLeft = (days: number | null) => days === null ? "Not stated" : days < 0 ? "Deadline passed" : `${days} ${days === 1 ? "day" : "days"} left`;
 
+// shortcut: validates US/NANP format, not whether a number is assigned or reachable.
+export const practicePhoneValid = (value: unknown): value is string => typeof value === "string" && value.length <= 40 &&
+  /^(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}$/.test(value.trim());
+
 export const signingProviderNpi = (d: LetterData) =>
   /^\d{10}$/.test(d.provider_npi ?? "") && d.provider_npi !== d.group_npi ? d.provider_npi : null;
 
@@ -77,10 +81,7 @@ export function correspondenceValid(v: unknown): v is Correspondence {
     (d.member_id === undefined || (typeof d.member_id === "string" && d.member_id.trim().length > 0 && d.member_id.length <= 100 && !controls(d.member_id) && !/[{}]/.test(d.member_id))) &&
     (d.patient_dob === undefined || (typeof d.patient_dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.patient_dob) && Number.isFinite(Date.parse(d.patient_dob)) && new Date(d.patient_dob).toISOString().slice(0, 10) === d.patient_dob && d.patient_dob <= new Date().toISOString().slice(0, 10))) &&
     (d.signer_npi === undefined || (typeof d.signer_npi === "string" && /^[12]\d{9}$/.test(d.signer_npi) && validNpi(d.signer_npi))) &&
-    typeof d.practice_phone === "string" &&
-    d.practice_phone.length <= 40 &&
-    /^[+()\d .x-]+$/.test(d.practice_phone) &&
-    (d.practice_phone.match(/\d/g)?.length ?? 0) >= 7 &&
+    practicePhoneValid(d.practice_phone) &&
     typeof d.payer === "string" &&
     d.payer.trim().length > 0 &&
     d.payer.length <= 300 &&

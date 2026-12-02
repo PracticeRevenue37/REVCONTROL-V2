@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Field, Input, Modal, Select, Textarea } from "@/components/ui";
-import { downloadIdentityValid, mailingAddressValid, practiceLogoValid, type Correspondence } from "@/lib/appeals/correspondence";
+import { downloadIdentityValid, mailingAddressValid, practiceLogoValid, practicePhoneValid, type Correspondence } from "@/lib/appeals/correspondence";
+import { appealPayerLabel } from "@/lib/appeals/export";
 import { loadPayerAddresses, savePayerAddresses, locationMailingAddress, type MailingLocation } from "@/lib/appeals/contact-preferences";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -130,7 +131,7 @@ export function CorrespondenceModal({
           const values = identity[letter.id] ?? { member_id: "", patient_dob: "", signer_npi: "" };
           const update = (key: keyof typeof values, value: string) => setIdentity({ ...identity, [letter.id]: { ...values, [key]: value } });
           return <fieldset key={letter.id} className="space-y-3">
-            {letters.length > 1 && <legend className="text-sm font-semibold">Letter {n + 1} — {letter.payer}</legend>}
+            {letters.length > 1 && <legend className="text-sm font-semibold break-normal">Letter {n + 1} — {appealPayerLabel(letter.payer)}</legend>}
             <Field label="Member ID" hint="Used for this download only; never saved."><Input autoComplete="off" maxLength={100} value={values.member_id} onChange={(e) => update("member_id", e.target.value)} /></Field>
             <Field label="Patient date of birth" hint="Used for this download only; never saved."><Input autoComplete="off" type="date" max={new Date().toISOString().slice(0, 10)} value={values.patient_dob} onChange={(e) => update("patient_dob", e.target.value)} /></Field>
             <Field label="Signing provider’s individual NPI" hint="Individual NPI only, not the group NPI. Never saved."><Input autoComplete="off" inputMode="numeric" maxLength={10} value={values.signer_npi} onChange={(e) => update("signer_npi", e.target.value)} /></Field>
@@ -151,13 +152,16 @@ export function CorrespondenceModal({
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Practice phone" required>
+          <Field label="Practice phone" required hint="10-digit US number, optionally prefixed with +1.">
             <Input
               type="tel"
+              aria-invalid={phone.length > 0 && !practicePhoneValid(phone)}
+              aria-describedby={phone.length > 0 && !practicePhoneValid(phone) ? "appeal-phone-error" : undefined}
               maxLength={40}
               value={phone}
               onChange={(e) => { touched.current.phone = true; setPhone(e.target.value); setPhoneConfirmed(false); }}
             />
+            {phone.length > 0 && !practicePhoneValid(phone) && <p id="appeal-phone-error" role="alert" className="text-sm ui-warning">Enter a valid 10-digit US phone number, optionally with +1.</p>}
           </Field>
           <Field label="Letter date" required hint="Confirm this date before downloading.">
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -165,7 +169,7 @@ export function CorrespondenceModal({
         </div>
         <Checkbox label="This is the practice phone number." checked={phoneConfirmed} onChange={(e) => setPhoneConfirmed(e.target.checked)} />
         {names.map((name) => (
-          <Field key={name} label={`${name} mailing address`} required>
+          <Field key={name} label={`${appealPayerLabel(name)} mailing address`} required>
             <Textarea
               rows={3}
               maxLength={600}

@@ -14,7 +14,7 @@ import {
 import { recommendDenialAction, recommendVerifiedDenialAction } from "@/lib/denial-action";
 import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
-import { appealCategoryLabel, appealExportRow } from "@/lib/appeals/export";
+import { appealCategoryLabel, appealExportRow, appealPayerLabel } from "@/lib/appeals/export";
 import { CorrespondenceModal } from "./CorrespondenceModal";
 import { appealDaysLeft, type Correspondence } from "@/lib/appeals/correspondence";
 import {
@@ -460,7 +460,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                               )}
                             </td>
                             <td className="td">
-                              {r.payer}
+                              <span className="block break-normal whitespace-normal">{appealPayerLabel(r.payer)}</span>
                               <div className="text-xs">
                                 Claim {r.claim_ref ?? "-"} · {r.cpt}
                               </div>
@@ -632,7 +632,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                     </div>
                     <div>
                       <dt className="text-xs text-ink-muted">Payer</dt>
-                      <dd className="font-medium">{editLetter.summary.payer}</dd>
+                      <dd className="font-medium break-normal">{appealPayerLabel(editLetter.summary.payer)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-ink-muted">Denied amount</dt>
@@ -756,7 +756,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       [
         "Payer",
         <>
-          {r.payer}
+          <span className="block break-normal whitespace-normal">{appealPayerLabel(r.payer)}</span>
           <div className="text-xs">
             Claim {r.claim_ref ?? "-"} · {r.cpt}
           </div>
@@ -900,7 +900,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       <Modal open onClose={onClose} title={`Appeal · claim ${row.claim_ref ?? ""}`}>
         <div className="space-y-4 text-sm">
           <p>
-            {row.payer} · {usdCents(row.amount)} denied · {STATUS[row.status]?.[0]}
+            {appealPayerLabel(row.payer)} · {usdCents(row.amount)} denied · {STATUS[row.status]?.[0]}
           </p>
           <dl className="grid grid-cols-3 gap-2">
             <div>
@@ -1066,7 +1066,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                       onChange={() => setPicked(m.remit_id)}
                     />
                     <span className="flex-1">
-                      {m.payer} · {m.check_date ? date(m.check_date) : "No date"}
+                      {appealPayerLabel(m.payer)} · {m.check_date ? date(m.check_date) : "No date"}
                       {m.check_number ? ` · Check ${m.check_number}` : ""}
                     </span>
                     <span className="font-medium">{usdCents(m.paid)}</span>

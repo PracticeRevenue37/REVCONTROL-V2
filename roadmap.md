@@ -1,5 +1,9 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 2 Dec: Appeals small fixes
+- [x] Readable categories, CIGNA and word-only payer wrapping; Free zero-letter message; shared US phone validation and inline rejection, no SQL/math changes.
+- [x] Full Vitest 1,702 passed/14 skipped/0 failed; Az golden9/9 + single-source3/3; six synthetic390/1024/1440light/dark Preview checks passed, invalid phone blocks download and valid +1 unlocks it. BuildOK; no publish or hosted writes.
+
 ## 2 Dec: Payer deadlines dropdowns
 - [x] Diagnose captured successful practice reads and published blank selection prompts; repair placeholders, accessible names, empty/error retry states, preserve Test gate and step-up save.
 - [x] Verify practice selection, all seven requested payer names, switching/clearing, refusal/retry and authenticator save: eight synthetic screen/theme cases passed via byte-identical /tmp script; full Vitest1689pass14skip0fail, Azgolden9/9, buildOK. Shared empty-option fix also covers Adjustments filters/Support Unassigned; docs/PAYER_DEADLINES_RESULT.md records scope and limitations.

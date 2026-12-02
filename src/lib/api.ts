@@ -35,7 +35,12 @@ export function reportCallError(
     });
 }
 
-export const planLimitText = (msg: string) => msg.replace(/^.*?PLAN_LIMIT:\s*/s, "");
+export const planLimitText = (msg: string) => {
+  const text = msg.replace(/^.*?PLAN_LIMIT:\s*/s, "");
+  return /^Your Free Audit plan includes 0 appeal letters a month(?:,|\.)/.test(text)
+    ? "Appeal letters aren't included in the Free Audit plan. Talk to us to upgrade."
+    : text;
+};
 
 const FIXED_UPLOAD_REFUSALS = new Set([
   "Only practice users can upload files",
@@ -252,7 +257,7 @@ export async function invoke<T = unknown>(fn: string, body: Record<string, unkno
       res.status === 429 && fn === "parse-file" && (!err || err === "Please try again later.")
         ? uploadLimitMessage(retryAfterSeconds ?? 60)
         : uploadBusy ? "Another file is being read — try again in a minute."
-        : (err ?? `Request failed (${res.status})`);
+        : planLimitText(err ?? `Request failed (${res.status})`);
     throw Object.assign(new Error(msg), {
       code,
       stage,

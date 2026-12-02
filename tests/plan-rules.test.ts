@@ -39,6 +39,8 @@ describe("plan rules", () => {
     expect(planLimitText("PLAN_LIMIT: Your Essentials plan includes 3 users.")).toBe(
       "Your Essentials plan includes 3 users.",
     );
+    expect(planLimitText("PLAN_LIMIT: Your Free Audit plan includes 0 appeal letters a month, and this period's are used. Talk to us to raise the limit.")).toBe("Appeal letters aren't included in the Free Audit plan. Talk to us to upgrade.");
+    expect(planLimitText("PLAN_LIMIT: Your Essentials plan includes 10 appeal letters a month, and this period's are used.")).toBe("Your Essentials plan includes 10 appeal letters a month, and this period's are used.");
   });
   it("server rules: 12-month free audit, re-audit allowance, top 3 findings, appendix gated", () => {
     expect(sql).toContain("interval '12 months'");
