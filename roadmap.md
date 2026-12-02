@@ -1,5 +1,10 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 2 Dec: Payer deadlines dropdowns
+- [x] Diagnose captured successful practice reads and published blank selection prompts; repair placeholders, accessible names, empty/error retry states, preserve Test gate and step-up save.
+- [x] Verify practice selection, all seven requested payer names, switching/clearing, refusal/retry and authenticator save: eight synthetic screen/theme cases passed via byte-identical /tmp script; full Vitest1689pass14skip0fail, Azgolden9/9, buildOK. Shared empty-option fix also covers Adjustments filters/Support Unassigned; docs/PAYER_DEADLINES_RESULT.md records scope and limitations.
+- [ ] Genuine published-account verification waits for Fiza after publication; do not publish or save live deadlines here.
+
 ## 2 Dec: Appeals workbench consistency
 - [x] Fixed screenshot button wrapping at shared CSS source and kept Appeals statuses intact; eight synthetic light/dark layouts390/942/1024/1440 pass with no hosted writes/publication. Genuine Fiza session remains unverified.
 - [x] CO-27 coverage review only; correct CARC 11/4 labels on desktop/mobile/CSV; estimate labelled as workbench cohort, not report parity. No financial/SQL changes.

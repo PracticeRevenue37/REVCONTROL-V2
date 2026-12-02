@@ -102,6 +102,7 @@ export function Select({
 }) {
   const toKey = (v: unknown) => (v === "" || v == null ? ALL : String(v));
   const items = options.map((o) => (Array.isArray(o) ? o : [o, o]) as [string, string]);
+  const emptyLabel = placeholder ?? items.find(([v]) => v === "")?.[1];
   const emit = (k: string) => {
     const v = k === ALL ? "" : k;
     onChange?.({
@@ -127,10 +128,10 @@ export function Select({
         aria-invalid={p["aria-invalid"]}
         className={`ui-select-trigger ${className}`}
       >
-        <SelectValue placeholder={placeholder ?? "Select…"} />
+        <SelectValue placeholder={emptyLabel ?? "Select…"} />
       </SelectTrigger>
       <SelectContent className="ui-select-content">
-        {placeholder !== undefined && <SelectItem value={ALL}>{placeholder}</SelectItem>}
+        {emptyLabel !== undefined && <SelectItem value={ALL}>{emptyLabel}</SelectItem>}
         {items
           .filter(([v]) => v !== "")
           .map(([v, l]) => (

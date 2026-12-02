@@ -764,7 +764,7 @@ function Rules() {
 function PayerDeadlines() {
   const practices = useAsync(async () => {
     const res = await supabase.from("organizations").select("id,name").eq("is_test", true).order("name");
-    if (res.error) throw res.error;
+    if (res.error) throw new Error("Could not load Test practices. Sign in again or retry.");
     return res.data as { id: string; name: string }[];
   }, []);
   const [orgId, setOrgId] = useState("");
@@ -777,7 +777,7 @@ function PayerDeadlines() {
     if (!orgId) return [] as { id: string; name: string }[];
     if (await rpc<boolean>("changes_0186_enabled", { p_org: orgId }) !== true) throw new Error("Not enabled for this practice.");
     const res = await supabase.from("payers").select("id,name").eq("org_id", orgId).order("name");
-    if (res.error) throw res.error;
+    if (res.error) throw new Error("Could not load this practice's payers. Sign in again or retry.");
     return res.data as { id: string; name: string }[];
   }, [orgId]);
   const settings = useAsync(async () => {
@@ -804,8 +804,8 @@ function PayerDeadlines() {
   return <Card title="Payer deadlines — Test practices">
     {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Practice"><Loadable state={practices}>{rows => <Select value={orgId} onChange={e => { setOrgId(e.target.value); setPayerId(""); setMsg(null); }} options={[["", "Choose practice"], ...rows.map(r => [r.id, r.name] as [string,string])]} />}</Loadable></Field>
-      <Field label="Payer"><Loadable state={payers}>{rows => <Select value={payerId} onChange={e => { setPayerId(e.target.value); setMsg(null); }} options={[["", "Choose payer"], ...rows.map(r => [r.id, r.name] as [string,string])]} />}</Loadable></Field>
+      <Field label="Practice"><Loadable state={practices}>{rows => <Select aria-label="Practice" placeholder={rows.length ? "Choose practice" : "No Test practices available"} disabled={!rows.length} value={orgId} onChange={e => { setOrgId(e.target.value); setPayerId(""); setMsg(null); }} options={rows.map(r => [r.id, r.name] as [string,string])} />}</Loadable>{practices.error && <Button aria-label="Retry practices" variant="ghost" onClick={() => practices.reload()}>Retry practices</Button>}</Field>
+      <Field label="Payer"><Loadable state={payers}>{rows => <Select aria-label="Payer" placeholder={!orgId ? "Choose a practice first" : rows.length ? "Choose payer" : "No payers for this practice"} disabled={!orgId || !rows.length} value={payerId} onChange={e => { setPayerId(e.target.value); setMsg(null); }} options={rows.map(r => [r.id, r.name.toUpperCase()] as [string,string])} />}</Loadable>{payers.error && <Button aria-label="Retry payers" variant="ghost" onClick={() => payers.reload()}>Retry payers</Button>}</Field>
       <Field label="Filing deadline (days)"><Input type="number" min={1} max={3660} placeholder="Unknown" value={filing} disabled={!payerId || settings.loading} onChange={e => setFiling(e.target.value)} /><Button variant="ghost" onClick={() => setFiling("")}>Unknown</Button></Field>
       <Field label="Appeal deadline (days)"><Input type="number" min={1} max={3660} placeholder="Unknown" value={appeal} disabled={!payerId || settings.loading} onChange={e => setAppeal(e.target.value)} /><Button variant="ghost" onClick={() => setAppeal("")}>Unknown</Button></Field>
     </div>
