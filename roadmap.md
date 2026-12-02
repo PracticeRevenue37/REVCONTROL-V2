@@ -1,6 +1,7 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
 ## 2 Dec: Appeals workbench consistency
+- [x] Fixed screenshot button wrapping at shared CSS source and kept Appeals statuses intact; eight synthetic light/dark layouts390/942/1024/1440 pass with no hosted writes/publication. Genuine Fiza session remains unverified.
 - [x] CO-27 coverage review only; correct CARC 11/4 labels on desktop/mobile/CSV; estimate labelled as workbench cohort, not report parity. No financial/SQL changes.
 - [x] Full Vitest 1,689 passed/14 skipped; Az golden 9 and single-source 3 passed. Synthetic Preview 6 light/dark cases at390/1024/1440, no writes/runtime errors. No publish; genuine Az session readback remains for Fiza.
 

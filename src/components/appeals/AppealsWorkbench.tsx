@@ -504,7 +504,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 </>
                               )}
                             </td>
-                            <td className="td">
+                            <td className="td whitespace-nowrap">
                               <Badge tone={tone}>{label}</Badge>
                               {q.data?.extended === true && r.reviewed_by_certified === true && (
                                 <div className="mt-1">

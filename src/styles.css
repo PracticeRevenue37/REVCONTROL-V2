@@ -3747,7 +3747,7 @@ html[data-density="compact"] {
     border-radius: 8px;
     border: 1px solid transparent;
     box-shadow: none;
-    white-space: normal;
+    white-space: nowrap;
     text-align: center;
     line-height: 1.4;
   }
@@ -6111,11 +6111,13 @@ html.dark {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-width: 0;
+    flex-shrink: 0;
+    min-width: max-content;
     margin-inline: 14px;
     transition: transform 800ms ease-out;
     transform: translateX(-6px);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
   .flow-icon {
     position: absolute;

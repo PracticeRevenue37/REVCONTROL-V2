@@ -7,7 +7,8 @@ part=lambda x:base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip('
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
-  for width in (390,1024,1440):
+  OUT.mkdir(parents=True,exist_ok=True)
+  for width in (390,942,1024,1440):
    for theme in ('light','dark'):
     for role in ('admin',):
      context=await browser.new_context(viewport={'width':width,'height':1800}); page=await context.new_page(); errors=[]; writes=[]; verified=False; reviewed=False
@@ -23,7 +24,7 @@ async def main():
        if fn=='appeal_workbench_0186':
         rows=[]
         for code,ref in [('27','••0027'),('11','••0011'),('4','••0004')]:
-         row=denial();row.update(denial_id=D[:-2]+code.zfill(2),carc=code,claim_ref=ref,has_letter=False,appeal_id=None,status='not_started',letter_category='bundling',category='coding_bundling',verified_appeal_deadline='2027-01-01')
+         row=denial();row.update(denial_id=D[:-2]+code.zfill(2),carc=code,claim_ref=ref,has_letter=False,appeal_id=None,status='not_started',letter_category='bundling',category='coding_bundling',appeal_deadline='2026-12-09',days_left=7,verified_appeal_deadline='2027-01-01')
          rows.append(row)
         values[fn]=rows
        if fn=='admin_set_payer_deadlines_0186':
@@ -69,6 +70,19 @@ async def main():
       assert await row.get_by_text('Needs review',exact=True).count()==1
       assert await row.get_by_text('Appeal',exact=True).count()==0
       assert await row.get_by_role('button',name='Generate letter',exact=True).count()==0
+     for button in await page.get_by_role('button',name='Generate letter',exact=True).all():
+      assert await button.evaluate('''(b) => {
+       const label = b.querySelector('.flow-label');
+       if (!label) return false;
+       const range = document.createRange(); range.selectNodeContents(label);
+       const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+       const rect = label.getBoundingClientRect(), parent = b.getBoundingClientRect();
+       return lines.size === 1 && getComputedStyle(label).whiteSpace === 'nowrap'
+        && rect.left >= parent.left && rect.right <= parent.right;
+      }'''), f'clipped or wrapping button {width}/{theme}'
+     if width==1440:
+      assert await page.get_by_role('row').filter(has_text='••0011').locator('td').nth(8).evaluate("e => getComputedStyle(e).whiteSpace === 'nowrap'")
+      assert await page.get_by_role('row').filter(has_text='••0011').locator('td').nth(1).evaluate("e => getComputedStyle(e).whiteSpace === 'nowrap'")
      assert len(writes)==0
      await page.screenshot(path=str(OUT/f'{width}-{theme}-appeals.png'))
      assert not errors, f'{width}/{theme}/{role}: runtime errors (count {len(errors)})'
