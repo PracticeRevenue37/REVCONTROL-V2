@@ -1,7 +1,7 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
 ## 2 Dec09:40UTC: approved 0186 v2 and all eight code changes
-- [ ] Apply exact reviewed 0186 v2 and mirror — blocked: mandatory real-classified synthetic Free-plan appeal INSERT hit P0403 (zero-letter quota); entire migration rolled back. No undo executed. Await approval of compatibility-fixture correction only.
+- [ ] Apply reviewed 0186 v2 and mirror — blocked: Fiza approved only two rollback-fixture plan updates; single retry failed 42501 at the Complete UPDATE because guard_org_plan requires an admin. Entire transaction rolled back; no undo or further retry. New table/RPC/evidence/master flag absent, zero fixture/audit leftovers, four original function hashes unchanged, uploads OFF. Needs separately reviewed correction and approval.
 - [ ] Implement all eight reviewed code changes after successful application, including Test BAA roster signing; preserve existing engines/math and real-organization restrictions.
 - [ ] Run full offline suite, isolated role matrix and Az/Summit goldens; no shared/live test fallback. Full role-matrix disposable target not yet provisioned.
 - [ ] Provide per-item Preview acceptance checks and actual test results; publication remains blocked until Fiza confirms Preview.

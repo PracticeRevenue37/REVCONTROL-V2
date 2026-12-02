@@ -778,6 +778,7 @@ BEGIN
    VALUES(v_line,v_real_org,v_claim,'99213',100,1);
    INSERT INTO public.denials(id,org_id,claim_line_id,category,denied_amount)
    VALUES(v_denial,v_real_org,v_line,'other',20);
+   UPDATE public.organizations SET plan='complete' WHERE id=v_real_org;
    INSERT INTO public.appeals(id,org_id,denial_id,letter_category,letter_text)
    VALUES(v_appeal,v_real_org,v_denial,'coding',repeat('Synthetic letter before review. ',10));
 
@@ -799,6 +800,7 @@ BEGIN
       OR (v_before-'letter_text') IS DISTINCT FROM (v_after-'letter_text')
    THEN RAISE EXCEPTION '0186_REAL_STYLE_APPEAL_UPDATE_CHANGED'; END IF;
 
+   UPDATE public.organizations SET plan='free' WHERE id=v_real_org;
    v_agreement:=public.baa_accept_v20261130(v_real_org,v_actor,
      'SAMPLE-TEST compatibility practice','Synthetic address','1290554124',
      'Synthetic Signer','Authorized representative',v_email,
