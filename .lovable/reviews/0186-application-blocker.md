@@ -51,6 +51,24 @@ Read-only postcheck again confirmed: review table, roster RPC, evidence column a
       'Synthetic Signer','Authorized representative',v_email,
 ```
 
+## 09:57 conditional correction — applied successfully
+
+Read-only inspection confirmed `organizations_guard_plan` is BEFORE UPDATE only, the Complete appeal limit is explicitly JSON-null (unlimited), and `baa_accept_v20261130` contains no plan dependency. The legacy BAA completeness trigger also has no plan dependency. No plan restore is needed.
+
+The prior two added UPDATE lines were removed. The only difference from the original reviewed v2 is:
+
+```diff
+    INSERT INTO public.organizations(id,name,is_test,is_internal,plan)
+-   VALUES(v_real_org,'SAMPLE-TEST 0186 real-classified compatibility',false,false,'free');
++   VALUES(v_real_org,'SAMPLE-TEST 0186 real-classified compatibility',false,false,'complete');
+```
+
+All remaining bytes matched the original reviewed v2. One retry succeeded as `drizzle/migrations/0187_eight_test_workflows_0186_v2.sql`, mirrored byte-identically under `supabase-source/migrations/`. The applied SQL also matched the approved apply block exactly (excluding transaction controls, postchecks and commented undo). No guard/trigger was bypassed or disabled; undo was not run.
+
+Postcheck: uploads OFF; new table has RLS/FORCE RLS, anon no access, authenticated SELECT only and service ALL; private helper/roster execution remains service-only; flags enabled with rollout0/eight Test entries and Test-only source gates; original BAA hash unchanged; zero compatibility organizations left; migration audit #8620; 4,241 audit entries with zero broken chain links. A read-tool attempt to execute the private helper was correctly denied and was not bypassed; application-time ACL/gate probes passed before commit.
+
+Existing offline suite: 222 files passed; 1,643 tests passed, 14 skipped, zero failed. Az golden: 9 passed; single-source golden: 3 passed. Preview build OK.
+
 ## Current status
 
-The eight code changes and full acceptance tests have not been run: application failed first, and the standing stop-on-failure rule applies. The full role matrix also needs a properly provisioned disposable database; it will not be run against the shared live database as a fallback. Nothing has been published. No Preview acceptance is requested yet, because the new functionality is not installed.
+Database application is complete. The eight app code changes and their signed-in acceptance remain outstanding; the existing suite is not proof of unbuilt functionality. New Test BAA signing must wait for roster-aware code. Full role matrix remains blocked by the absent disposable TEST_DATABASE_URL; no shared-live fallback. Nothing published.

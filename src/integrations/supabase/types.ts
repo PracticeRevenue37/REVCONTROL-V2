@@ -92,6 +92,65 @@ export type Database = {
           },
         ]
       }
+      adjustment_line_reviews: {
+        Row: {
+          adjustment_index: number
+          corrective_action: string | null
+          id: string
+          marked_for_reversal: boolean
+          org_id: string
+          remit_id: string
+          source_fingerprint: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_index: number
+          corrective_action?: string | null
+          id?: string
+          marked_for_reversal?: boolean
+          org_id: string
+          remit_id: string
+          source_fingerprint: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          adjustment_index?: number
+          corrective_action?: string | null
+          id?: string
+          marked_for_reversal?: boolean
+          org_id?: string
+          remit_id?: string
+          source_fingerprint?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adjustment_line_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustment_line_reviews_remit_id_fkey"
+            columns: ["remit_id"]
+            isOneToOne: false
+            referencedRelation: "remits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustment_line_reviews_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       adjustment_reviews: {
         Row: {
           id: string
@@ -345,6 +404,8 @@ export type Database = {
           pending_at: string | null
           recovered_amount: number | null
           reminded_at: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           sent_at: string | null
           status: string
           updated_at: string
@@ -365,6 +426,8 @@ export type Database = {
           pending_at?: string | null
           recovered_amount?: number | null
           reminded_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           sent_at?: string | null
           status?: string
           updated_at?: string
@@ -384,6 +447,8 @@ export type Database = {
           pending_at?: string | null
           recovered_amount?: number | null
           reminded_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           sent_at?: string | null
           status?: string
           updated_at?: string
@@ -401,6 +466,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeals_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -733,6 +805,7 @@ export type Database = {
           client_signature: string
           pdf_sha256: string | null
           signer_email: string
+          signing_roster: Json | null
           text_sha256: string
         }
         ComputedFields: never
@@ -745,6 +818,7 @@ export type Database = {
           client_signature: string
           pdf_sha256?: string | null
           signer_email: string
+          signing_roster?: Json | null
           text_sha256: string
         }
         Update: {
@@ -756,6 +830,7 @@ export type Database = {
           client_signature?: string
           pdf_sha256?: string | null
           signer_email?: string
+          signing_roster?: Json | null
           text_sha256?: string
         }
         Relationships: [
@@ -1785,12 +1860,18 @@ export type Database = {
           claim_line_id: string | null
           denial_date: string | null
           denied_amount: number | null
+          evidence_updated_at: string | null
+          evidence_updated_by: string | null
           group_code: string | null
           id: string
           org_id: string
           payer_id: string | null
           rarc: string[] | null
+          signed_waiver_verified: boolean | null
           source_file_id: string | null
+          submission_proof_verified: boolean | null
+          verified_appeal_deadline: string | null
+          verified_filing_deadline: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1800,12 +1881,18 @@ export type Database = {
           claim_line_id?: string | null
           denial_date?: string | null
           denied_amount?: number | null
+          evidence_updated_at?: string | null
+          evidence_updated_by?: string | null
           group_code?: string | null
           id?: string
           org_id: string
           payer_id?: string | null
           rarc?: string[] | null
+          signed_waiver_verified?: boolean | null
           source_file_id?: string | null
+          submission_proof_verified?: boolean | null
+          verified_appeal_deadline?: string | null
+          verified_filing_deadline?: string | null
         }
         Update: {
           appeal_deadline?: string | null
@@ -1814,12 +1901,18 @@ export type Database = {
           claim_line_id?: string | null
           denial_date?: string | null
           denied_amount?: number | null
+          evidence_updated_at?: string | null
+          evidence_updated_by?: string | null
           group_code?: string | null
           id?: string
           org_id?: string
           payer_id?: string | null
           rarc?: string[] | null
+          signed_waiver_verified?: boolean | null
           source_file_id?: string | null
+          submission_proof_verified?: boolean | null
+          verified_appeal_deadline?: string | null
+          verified_filing_deadline?: string | null
         }
         Relationships: [
           {
@@ -1835,6 +1928,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_audit_lines"
             referencedColumns: ["line_id"]
+          },
+          {
+            foreignKeyName: "denials_evidence_updated_by_fkey"
+            columns: ["evidence_updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "denials_org_id_fkey"
@@ -5440,6 +5540,9 @@ export type Database = {
           paid: number | null
           patient_resp: number | null
           payer_id: string | null
+          posted_by_name: string | null
+          posting_date: string | null
+          posting_reason: string | null
           rarc: string[] | null
           remitted_modifiers: string[] | null
           source_file_id: string | null
@@ -5459,6 +5562,9 @@ export type Database = {
           paid?: number | null
           patient_resp?: number | null
           payer_id?: string | null
+          posted_by_name?: string | null
+          posting_date?: string | null
+          posting_reason?: string | null
           rarc?: string[] | null
           remitted_modifiers?: string[] | null
           source_file_id?: string | null
@@ -5477,6 +5583,9 @@ export type Database = {
           paid?: number | null
           patient_resp?: number | null
           payer_id?: string | null
+          posted_by_name?: string | null
+          posting_date?: string | null
+          posting_reason?: string | null
           rarc?: string[] | null
           remitted_modifiers?: string[] | null
           source_file_id?: string | null
@@ -6893,6 +7002,51 @@ export type Database = {
       }
     }
     Functions: {
+      _adjustment_rows_0186: {
+        Args: { p_index?: number; p_org: string; p_remit?: string }
+        Returns: {
+          adjustment_amount: number
+          adjustment_index: number
+          allowed: number
+          appeal_deadline: string
+          billed: number
+          carc: string
+          check_date: string
+          claim_ref: string
+          co45_over_schedule: boolean
+          contracted_allowed: number
+          corrective_action: string
+          cpt: string
+          deadline_status: string
+          dos: string
+          filing_deadline: string
+          group_code: string
+          inside_window: boolean
+          marked_for_reversal: boolean
+          missing_reason_code: boolean
+          paid: number
+          patient_ref: string
+          payer: string
+          payer_id: string
+          payer_type: string
+          period_basis: string
+          period_date: string
+          posted_by: string
+          posting_date: string
+          provider: string
+          provider_id: string
+          reason: string
+          remit_id: string
+          source_fingerprint: string
+        }[]
+      }
+      _adjustments_log_enabled: { Args: { p_org: string }; Returns: boolean }
+      _baa_roster_valid_0186: { Args: { p_roster: Json }; Returns: boolean }
+      _changes_0186_enabled: { Args: { p_org: string }; Returns: boolean }
+      _payer_deadline_0186: {
+        Args: { p_anchor: string; p_kind: string; p_payer: string }
+        Returns: string
+      }
       _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       _supplemental_enabled: { Args: { p_org: string }; Returns: boolean }
@@ -6920,10 +7074,34 @@ export type Database = {
           reversal_updated_at: string
         }[]
       }
+      adjustment_log_page_0186: {
+        Args: {
+          p_carc?: string
+          p_flagged_only?: boolean
+          p_limit?: number
+          p_month?: string
+          p_offset?: number
+          p_org: string
+          p_payer?: string
+          p_provider?: string
+        }
+        Returns: Json
+      }
       adjustment_mark_reversal: {
         Args: { p_marked: boolean; p_note: string; p_remit: string }
         Returns: undefined
       }
+      adjustment_mark_reversal_0186: {
+        Args: {
+          p_corrective_action: string
+          p_fingerprint: string
+          p_index: number
+          p_marked: boolean
+          p_remit: string
+        }
+        Returns: undefined
+      }
+      adjustments_log_enabled: { Args: { p_org: string }; Returns: boolean }
       admin_activate_prompt: { Args: { p_id: string }; Returns: undefined }
       admin_alert_v2_candidates: {
         Args: { p_after: string; p_kind: string }
@@ -7185,6 +7363,10 @@ export type Database = {
         Args: { p_is_test: boolean; p_org: string }
         Returns: undefined
       }
+      admin_set_payer_deadlines_0186: {
+        Args: { p_appeal_days: number; p_filing_days: number; p_payer: string }
+        Returns: undefined
+      }
       admin_set_recovery_limits: {
         Args: {
           p_cap: number
@@ -7280,6 +7462,11 @@ export type Database = {
       }
       appeal_letter_editable: { Args: { p_appeal: string }; Returns: Json }
       appeal_letter_source: { Args: { p_appeal: string }; Returns: Json }
+      appeal_letter_source_0186: { Args: { p_appeal: string }; Returns: Json }
+      appeal_letters_0186: {
+        Args: { p_limit?: number; p_offset?: number; p_org: string }
+        Returns: Json
+      }
       appeal_link_remit: {
         Args: { p_appeal: string; p_remit: string }
         Returns: undefined
@@ -7294,6 +7481,7 @@ export type Database = {
           remit_id: string
         }[]
       }
+      appeal_review_0186: { Args: { p_appeal: string }; Returns: undefined }
       appeal_save_letter: {
         Args: { p_ai: boolean; p_appeal: string; p_text: string }
         Returns: undefined
@@ -7368,6 +7556,46 @@ export type Database = {
           updated_at: string
         }[]
       }
+      appeal_workbench_0186: {
+        Args: { p_org: string }
+        Returns: {
+          amount: number
+          appeal_deadline: string
+          appeal_id: string
+          attachments: Json
+          carc: string
+          category: string
+          claim_ref: string
+          closed_at: string
+          cpt: string
+          days_left: number
+          default_rate: number
+          denial_id: string
+          estimate: number
+          expected: number
+          has_letter: boolean
+          included_in_legacy_totals: boolean
+          letter_ai: boolean
+          letter_category: string
+          modifiers: string
+          payer: string
+          payer_type: string
+          pending_at: string
+          rarc: string[]
+          rate: number
+          rate_basis: number
+          recovered_amount: number
+          reviewed_by_certified: boolean
+          sent_at: string
+          signed_waiver_verified: boolean
+          standard_estimate: number
+          status: string
+          submission_proof_verified: boolean
+          updated_at: string
+          verified_appeal_deadline: string
+          verified_filing_deadline: string
+        }[]
+      }
       appeal_write_off_recovery: { Args: { p_appeal: string }; Returns: number }
       assistant_daily_limit: { Args: { p_user: string }; Returns: number }
       audit_alert_engine_problem: {
@@ -7429,6 +7657,23 @@ export type Database = {
       }
       audit_try_finalize: { Args: { p_run: string }; Returns: boolean }
       audit_wake_worker: { Args: Record<PropertyKey, never>; Returns: boolean }
+      baa_accept_roster_0186: {
+        Args: {
+          p_actor: string
+          p_address: string
+          p_agree: boolean
+          p_email: string
+          p_entity: string
+          p_hash: string
+          p_ip: unknown
+          p_npi_tin: string
+          p_org: string
+          p_roster: Json
+          p_signer: string
+          p_title: string
+        }
+        Returns: string
+      }
       baa_accept_v20261110: {
         Args: {
           p_actor: string
@@ -7481,6 +7726,7 @@ export type Database = {
       }
       can_manage_actions: { Args: { p_org: string }; Returns: boolean }
       can_see_phi: { Args: { target_org: string }; Returns: boolean }
+      changes_0186_enabled: { Args: { p_org: string }; Returns: boolean }
       check_repeat_free_audit: {
         Args: { p_org: string; p_run: string }
         Returns: boolean
@@ -7575,6 +7821,16 @@ export type Database = {
       }
       data_quality_report: { Args: { p_org: string }; Returns: Json }
       delete_file: { Args: { p_file_id: string }; Returns: string }
+      denial_set_evidence_0186: {
+        Args: {
+          p_appeal_deadline: string
+          p_denial: string
+          p_filing_deadline: string
+          p_signed_waiver: boolean
+          p_submission_proof: boolean
+        }
+        Returns: undefined
+      }
       detected_payers_summary: {
         Args: { p_org: string }
         Returns: {
