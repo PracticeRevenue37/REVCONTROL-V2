@@ -4481,23 +4481,29 @@ export type Database = {
       }
       questionnaire_questions: {
         Row: {
+          exclusive_values: string[]
           feeds: string | null
           id: string
+          multi_select: boolean
           options: NonNullable<Json>
           position: number
           question: string
         }
         ComputedFields: never
         Insert: {
+          exclusive_values?: string[]
           feeds?: string | null
           id: string
+          multi_select?: boolean
           options: NonNullable<Json>
           position: number
           question: string
         }
         Update: {
+          exclusive_values?: string[]
           feeds?: string | null
           id?: string
+          multi_select?: boolean
           options?: NonNullable<Json>
           position?: number
           question?: string
