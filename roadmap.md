@@ -1,5 +1,11 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 2 Dec: Workflow questionnaire multi-select (Q1, Q3, Q5)
+- [x] Reviewed all 16 questions; enabled multi-select with exclusive `none` on Q1, Q3 and Q5, kept 13 single-select, preserved scalar loading/serialization and strongest-option (MIN risk points) scoring.
+- [x] Prepared proposed migration + undo SQL in `docs/WORKFLOW_MULTISELECT_PROPOSED_0188.sql` and verified all assertions + undo in isolated temporary PostgreSQL (nothing applied to live DB).
+- [x] Six synthetic Playwright checks (390/1024/1440 light & dark) and Az golden tests passed; no publish.
+- [ ] Apply proposed `0188` SQL after Fiza's backup and explicit "go"; genuine hosted multi-select save/re-audit verification awaits apply.
+
 ## 2 Dec: Appeals small fixes
 - [x] Readable categories, CIGNA and word-only payer wrapping; Free zero-letter message; shared US phone validation and inline rejection, no SQL/math changes.
 - [x] Full Vitest 1,702 passed/14 skipped/0 failed; Az golden9/9 + single-source3/3; six synthetic390/1024/1440light/dark Preview checks passed, invalid phone blocks download and valid +1 unlocks it. BuildOK; no publish or hosted writes.
