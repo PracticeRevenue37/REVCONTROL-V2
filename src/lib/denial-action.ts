@@ -1,18 +1,56 @@
-export type DenialActionKind = "Appeal" | "Corrected claim" | "Adjustment required";
-
+export type DenialActionKind = "Appeal" | "Corrected claim" | "Adjustment required" | "Bill patient" | "Needs review";
 export interface DenialActionRecommendation {
   action: DenialActionKind;
-  tone: "blue" | "amber" | "red";
+  tone: "blue" | "amber" | "red" | "gray";
   reason: string;
 }
-
 export interface DenialActionInput {
   carc?: string | null;
   category?: string | null;
   appeal_deadline?: string | null;
+  verified_appeal_deadline?: string | null;
+  verified_filing_deadline?: string | null;
   modifiers?: string | string[] | null;
   has_timely_filing_proof?: boolean | null;
+  submission_proof_verified?: boolean | null;
+  signed_waiver_verified?: boolean | null;
+  payer_type?: string | null;
   today?: string;
+}
+const CORRECTED = new Set(["4", "5", "6", "7", "8", "9", "10", "11", "12", "16", "146", "147", "181", "182", "226", "227", "252", "B7", "M76"]);
+/** Evidence-based guidance only; neither legacy dates nor checked attachments verify evidence. */
+export function recommendVerifiedDenialAction(input: DenialActionInput): DenialActionRecommendation {
+  const carc = (input.carc ?? "").trim().toUpperCase().replace(/^(?:CO|PR|OA|PI)[-\s]*/, "");
+  const category = (input.category ?? "").toLowerCase();
+  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const validDate = (d: string | null | undefined) => d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  const appeal = validDate(input.verified_appeal_deadline);
+  const filing = validDate(input.verified_filing_deadline);
+  const proof = input.submission_proof_verified;
+  const result = (action: DenialActionKind, reason: string): DenialActionRecommendation => ({ action, reason, tone: action === "Adjustment required" ? "red" : action === "Appeal" ? "blue" : action === "Needs review" ? "gray" : "amber" });
+  if (appeal && appeal < today) return result("Adjustment required", "The verified appeal deadline has expired.");
+  if (filing && filing < today && proof === false) return result("Adjustment required", "The verified filing deadline has expired and submission proof is verified absent.");
+  const mods = (Array.isArray(input.modifiers) ? input.modifiers : (input.modifiers ?? "").split(/[\s,/-]+/)).map(m => m.trim().toUpperCase());
+  const ga = input.payer_type === "medicare" && mods.includes("GA");
+  if (["96", "204"].includes(carc) || category === "non_covered") {
+    if (ga && input.signed_waiver_verified === false) return result("Needs review", "The recorded waiver evidence conflicts with the traditional Medicare GA modifier.");
+    const waiver = input.signed_waiver_verified ?? (ga ? true : null);
+    if (waiver === true) return result("Bill patient", "A signed waiver is verified for this non-covered service.");
+    if (waiver === false) return result("Adjustment required", "The non-covered service has no signed waiver, verified by the practice.");
+    return result("Needs review", "Verify the signed waiver before choosing an action.");
+  }
+  if (CORRECTED.has(carc) || category === "missing_info") {
+    if (!filing || proof == null) return result("Needs review", "Verify the filing deadline and submission proof before correcting the claim.");
+    if (filing < today) return result("Needs review", "The filing window has expired; verify an applicable correction or appeal window.");
+    return result("Corrected claim", "Required claim information or coding needs correction within the verified filing window.");
+  }
+  if (!appeal) return result("Needs review", "Verify the payer appeal deadline before choosing an action.");
+  if (carc === "29" || category === "timely_filing") {
+    if (proof !== true) return result("Needs review", "A timely-filing appeal requires verified proof of submission.");
+    return result("Appeal", "Submission proof is verified and the verified appeal window is open.");
+  }
+  if (["medical_necessity", "prior_auth", "coding_bundling"].includes(category) || ["50", "197", "15", "97", "59"].includes(carc)) return result("Appeal", "The denial supports an appeal within the verified open appeal window.");
+  return result("Needs review", "Verify the denial basis and supporting evidence before choosing an action.");
 }
 
 const CORRECTED_CLAIM_CARCS: Record<string, string> = {
@@ -91,7 +129,7 @@ export function recommendDenialAction(input: DenialActionInput): DenialActionRec
     return {
       action: "Corrected claim",
       tone: "amber",
-      reason: CORRECTED_CLAIM_CARCS[carc]!,
+      reason: CORRECTED_CLAIM_CARCS[carc] ?? "Verify the coding information.",
     };
   }
   if (cat === "missing_info") {

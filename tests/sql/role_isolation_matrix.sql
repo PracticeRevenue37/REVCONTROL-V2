@@ -636,4 +636,36 @@ DO $$ DECLARE name text; fn regprocedure; r text; BEGIN
  IF pg_temp.iso_value('owner_A','select public.admin_alerts()::text') IS DISTINCT FROM 'ok:[]'
   THEN RAISE EXCEPTION 'PRACTICE_ADMIN_ALERT_FEED_NOT_EMPTY'; END IF;
 END $$;
+
+-- 0186: browser RPCs are auth-only, private helpers/roster acceptance service-only.
+DO $acl0186$ DECLARE f text; r text; BEGIN
+ FOREACH f IN ARRAY ARRAY['changes_0186_enabled(uuid)','adjustments_log_enabled(uuid)',
+ 'denial_set_evidence_0186(uuid,date,date,boolean,boolean)','appeal_review_0186(uuid)',
+ 'appeal_letters_0186(uuid,integer,integer)','appeal_letter_source_0186(uuid)',
+ 'appeal_workbench_0186(uuid)','adjustment_log_page_0186(uuid,integer,integer,date,uuid,uuid,text,boolean)',
+ 'adjustment_mark_reversal_0186(uuid,integer,text,boolean,text)','admin_set_payer_deadlines_0186(uuid,integer,integer)'] LOOP
+  IF has_function_privilege('anon','public.'||f,'EXECUTE') OR has_function_privilege('service_role','public.'||f,'EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.'||f,'EXECUTE') THEN RAISE EXCEPTION '0186_CLIENT_ACL:%',f; END IF;
+ END LOOP;
+ FOREACH f IN ARRAY ARRAY['_changes_0186_enabled(uuid)','_adjustments_log_enabled(uuid)',
+ '_payer_deadline_0186(uuid,text,date)','_adjustment_rows_0186(uuid,uuid,integer)','_baa_roster_valid_0186(jsonb)',
+ 'baa_accept_roster_0186(uuid,uuid,text,text,text,text,text,text,text,inet,boolean,jsonb)'] LOOP
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_function_privilege(r,'public.'||f,'EXECUTE') THEN RAISE EXCEPTION '0186_PRIVATE_ACL:%:%',r,f; END IF;
+  END LOOP;
+ END LOOP;
+ IF has_table_privilege('authenticated','public.adjustment_line_reviews','INSERT,UPDATE,DELETE')
+   OR has_table_privilege('anon','public.adjustment_line_reviews','SELECT,INSERT,UPDATE,DELETE')
+   OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='public.adjustment_line_reviews'::regclass)
+ THEN RAISE EXCEPTION '0186_REVIEW_TABLE_BOUNDARY'; END IF;
+END $acl0186$;
+DO $cross0186$ DECLARE p text; f text; result text; a uuid := (SELECT id FROM iso_org WHERE label='A'); BEGIN
+ FOREACH p IN ARRAY ARRAY['owner_B','member_B','sales','coder_unassigned','anon'] LOOP
+  FOREACH f IN ARRAY ARRAY['changes_0186_enabled','adjustments_log_enabled','appeal_letters_0186','appeal_workbench_0186','adjustment_log_page_0186'] LOOP
+   result := pg_temp.iso_value(p,format('SELECT public.%I(%L::uuid)::text',f,a));
+   IF result NOT LIKE 'ERR:%%' THEN RAISE EXCEPTION '0186_UNAUTHORIZED_RPC:%:%',p,f; END IF;
+  END LOOP;
+ END LOOP;
+END $cross0186$;
+
 rollback;

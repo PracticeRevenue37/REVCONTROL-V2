@@ -318,6 +318,9 @@ const num = (v?: string) => {
 };
 
 export type PaymentRecord = {
+  posting_date?: string | null;
+  posted_by_name?: string | null;
+  posting_reason?: string | null;
   remitted_modifiers?: string[];
   clp_index?: number;
   cas_adjustments?: { group: string; carc: string; amount: number; kind?: string }[];
@@ -1148,6 +1151,9 @@ const HEADER_ALIASES: Record<string, string[]> = {
   rarc: ["remark codes rarc"],
   icd10: ["diagnosis code 1", "icd10 1"],
   check_number: ["check/eft #", "payment check no", "check no"],
+  posting_date: ["posting date", "posted date", "adjustment posting date"],
+  posted_by_name: ["posted by", "posting user", "adjustment posted by"],
+  posting_reason: ["posting reason", "adjustment reason", "writeoff reason"],
 };
 TEMPLATES.rejection_report = {
   label: "Rejection report", required: ["claim_number", "rejection_code", "rejection_status"],
@@ -2797,6 +2803,9 @@ export function chargePaymentRowsToRecords(
       pr_carcs: [],
       rarc: splitCodes(get(r, "rarc")),
       status,
+      posting_date: parseDate(get(r, "posting_date")),
+      posted_by_name: get(r, "posted_by_name").slice(0, 200) || null,
+      posting_reason: get(r, "posting_reason").slice(0, 1000) || null,
       check_date: parseDate(get(r, "check_date")),
       check_number: get(r, "check_number") || null,
     });
@@ -2840,11 +2849,7 @@ export function paymentRowsToRecords(
     const casAdjustments =
       adjAmt !== null
         ? parsedCas.carcs.length
-          ? parsedCas.carcs.map((c, idx) => ({
-              group: parsedCas.group ?? "",
-              carc: c,
-              amount: idx === 0 ? adjAmt : 0,
-            }))
+          ? [{ group: parsedCas.group ?? "", carc: parsedCas.carcs.length === 1 ? parsedCas.carcs[0] ?? "" : "", amount: adjAmt }]
           : [{ group: parsedCas.group ?? "", carc: "", amount: adjAmt }]
         : undefined;
     out.push({
@@ -2866,6 +2871,9 @@ export function paymentRowsToRecords(
       pr_carcs: splitCodes(get(r, "pr_carc")),
       rarc: splitCodes(get(r, "rarc")),
       status: get(r, "claim_status") || null,
+      posting_date: parseDate(get(r, "posting_date")),
+      posted_by_name: get(r, "posted_by_name").slice(0, 200) || null,
+      posting_reason: get(r, "posting_reason").slice(0, 1000) || null,
       check_date: parseDate(get(r, "check_date")),
       check_number: get(r, "check_number") || null,
     });
@@ -3262,6 +3270,9 @@ export async function applyPayments(
       rarc: win.rarc,
       check_date: checkDate,
       check_number: checkNumber,
+      ...(win.posting_date ? { posting_date: win.posting_date } : {}),
+      ...(win.posted_by_name ? { posted_by_name: win.posted_by_name } : {}),
+      ...(win.posting_reason ? { posting_reason: win.posting_reason } : {}),
     });
     lineUpdatesBy.set(line.id, {
       id: line.id,

@@ -57,6 +57,7 @@ import { Route as AppAlertsRouteImport } from './routes/app.alerts'
 import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
 import { Route as AppClaimsRouteImport } from './routes/app.claims'
+import { Route as AppClaimsRecoveryRouteImport } from './routes/app.claims-recovery'
 import { Route as AppContractsRouteImport } from './routes/app.contracts'
 import { Route as AppEnterpriseRouteImport } from './routes/app.enterprise'
 import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
@@ -339,6 +340,11 @@ const AppClaimsRoute = AppClaimsRouteImport.update({
   path: '/claims',
   getParentRoute: () => AppRoute,
 } as any)
+const AppClaimsRecoveryRoute = AppClaimsRecoveryRouteImport.update({
+  id: '/claims-recovery',
+  path: '/claims-recovery',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppContractsRoute = AppContractsRouteImport.update({
   id: '/contracts',
   path: '/contracts',
@@ -600,6 +606,7 @@ export interface FileRoutesByFullPath {
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
+  '/app/claims-recovery': typeof AppClaimsRecoveryRoute
   '/app/contracts': typeof AppContractsRoute
   '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -687,6 +694,7 @@ export interface FileRoutesByTo {
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
+  '/app/claims-recovery': typeof AppClaimsRecoveryRoute
   '/app/contracts': typeof AppContractsRoute
   '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -780,6 +788,7 @@ export interface FileRoutesById {
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
   '/app/claims': typeof AppClaimsRoute
+  '/app/claims-recovery': typeof AppClaimsRecoveryRoute
   '/app/contracts': typeof AppContractsRoute
   '/app/enterprise': typeof AppEnterpriseRoute
   '/app/onboarding': typeof AppOnboardingRoute
@@ -874,6 +883,7 @@ export interface FileRouteTypes {
     | '/app/appeals'
     | '/app/baa'
     | '/app/claims'
+    | '/app/claims-recovery'
     | '/app/contracts'
     | '/app/enterprise'
     | '/app/onboarding'
@@ -961,6 +971,7 @@ export interface FileRouteTypes {
     | '/app/appeals'
     | '/app/baa'
     | '/app/claims'
+    | '/app/claims-recovery'
     | '/app/contracts'
     | '/app/enterprise'
     | '/app/onboarding'
@@ -1053,6 +1064,7 @@ export interface FileRouteTypes {
     | '/app/appeals'
     | '/app/baa'
     | '/app/claims'
+    | '/app/claims-recovery'
     | '/app/contracts'
     | '/app/enterprise'
     | '/app/onboarding'
@@ -1461,6 +1473,13 @@ declare module '@tanstack/react-router' {
       path: '/claims'
       fullPath: '/app/claims'
       preLoaderRoute: typeof AppClaimsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/claims-recovery': {
+      id: '/app/claims-recovery'
+      path: '/claims-recovery'
+      fullPath: '/app/claims-recovery'
+      preLoaderRoute: typeof AppClaimsRecoveryRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/contracts': {
@@ -1892,6 +1911,7 @@ interface AppRouteChildren {
   AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
   AppClaimsRoute: typeof AppClaimsRoute
+  AppClaimsRecoveryRoute: typeof AppClaimsRecoveryRoute
   AppContractsRoute: typeof AppContractsRoute
   AppEnterpriseRoute: typeof AppEnterpriseRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -1918,6 +1938,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,
   AppClaimsRoute: AppClaimsRoute,
+  AppClaimsRecoveryRoute: AppClaimsRecoveryRoute,
   AppContractsRoute: AppContractsRoute,
   AppEnterpriseRoute: AppEnterpriseRoute,
   AppOnboardingRoute: AppOnboardingRoute,

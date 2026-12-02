@@ -88,8 +88,9 @@ const RANK: Record<Plan, number> = { free: 0, essentials: 1, complete: 2 };
 const isStaff = (ctx: { role?: string | null }) =>
   ["admin", "coder", "sales"].includes(ctx.role ?? "");
 
+export const canonicalPlanPath = (path: string) => path.replace(/^\/app\/claims-recovery(?=\/|$)/, "/app/recovery");
 export const featureFor = (path: string) =>
-  PAID_FEATURES.find((f) => path === f.path || path.startsWith(`${f.path}/`));
+  PAID_FEATURES.find((f) => canonicalPlanPath(path) === f.path || canonicalPlanPath(path).startsWith(`${f.path}/`));
 export const isPaidPath = (path: string) => !!featureFor(path);
 
 /** Admin feature grid (plan_features rows). */

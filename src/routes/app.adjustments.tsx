@@ -10,7 +10,7 @@ function PortalAdjustments() {
   const enabled = useAsync(
     () =>
       ctx?.org_id
-        ? rpc<boolean>("feature_enabled", { p_flag: "adjustments_log", p_org: ctx.org_id })
+        ? rpc<boolean>("adjustments_log_enabled", { p_org: ctx.org_id })
         : Promise.resolve(false),
     [ctx?.org_id],
   );

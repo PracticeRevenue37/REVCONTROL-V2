@@ -27,6 +27,8 @@ export interface AdjustmentLogRow {
   carc: string | null;
   adjustment_amount: number;
   appeal_deadline: string | null;
+  filing_deadline?: string | null;
+  posting_date?: string | null;
   marked_for_reversal: boolean;
   reversal_note: string | null;
   reversal_updated_at: string | null;
@@ -43,21 +45,15 @@ export interface AdjustmentFilters {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function addDaysIso(isoDate: string, days: number): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y!, m! - 1, d! + days));
-  return dt.toISOString().slice(0, 10);
-}
-
 function twelveMonthsAgoIso(today: string): string {
   const [y, m, d] = today.split("-").map(Number);
-  const dt = new Date(Date.UTC(y! - 1, m! - 1, d!));
+  if (y == null || m == null || d == null) return "";
+  const dt = new Date(Date.UTC(y - 1, m - 1, d));
   return dt.toISOString().slice(0, 10);
 }
 
 export function adjustmentMonthKey(row: Pick<AdjustmentLogRow, "check_date" | "dos">): string {
-  const d = (row.check_date || row.dos || "").trim();
+  const d = ((row as Partial<AdjustmentLogRow>).posting_date || "").trim();
   return /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : "";
 }
 
@@ -70,6 +66,7 @@ export function evaluateAdjustmentFlags(
   const group = (row.group_code ?? "").trim().toUpperCase();
   const amt = Number(row.adjustment_amount ?? 0);
   const isCo45 = group === "CO" && carc === "45";
+  if (group === "PR" || (group === "OA" && carc === "23") || (group === "CO" && carc === "253")) return [];
 
   // 1. Adjustments with no reason code
   if (Math.abs(amt) > 0.005 && !carc) {
@@ -98,14 +95,13 @@ export function evaluateAdjustmentFlags(
   }
 
   // 3. Write-offs still inside the filing or appeal window
-  if (amt > 0.005 && (!isCo45 || co45Over)) {
+  if (amt > 0.005 && row.posting_date && (!isCo45 || co45Over)) {
     const inAppealWindow =
       !!row.appeal_deadline &&
       /^\d{4}-\d{2}-\d{2}$/.test(row.appeal_deadline) &&
-      row.appeal_deadline >= today;
-    const filingDays = (row.payer_type ?? "").toLowerCase() === "medicare" ? 365 : 90;
-    const filingCutoff = row.dos ? addDaysIso(row.dos, filingDays) : null;
-    const inFilingWindow = !!filingCutoff && filingCutoff >= today;
+      row.appeal_deadline >= row.posting_date;
+    const filingCutoff = row.filing_deadline ?? null;
+    const inFilingWindow = !!filingCutoff && filingCutoff >= row.posting_date;
     if (inAppealWindow || inFilingWindow) {
       flags.push({
         code: "inside_window",
@@ -113,7 +109,7 @@ export function evaluateAdjustmentFlags(
         tone: "amber",
         detail: inAppealWindow
           ? `Written off while still inside the appeal window (deadline ${row.appeal_deadline}).`
-          : `Written off while still inside the ${filingDays}-day timely filing window (through ${filingCutoff}).`,
+          : `Posted inside the verified filing window (through ${filingCutoff}).`,
       });
     }
   }
@@ -129,7 +125,9 @@ export function filterAdjustments(
   const cutoff = twelveMonthsAgoIso(today);
   const out: (AdjustmentLogRow & { flags: AdjustmentFlag[] })[] = [];
   for (const row of rows) {
-    const effDate = (row.check_date || row.dos || "").trim().slice(0, 10);
+    const group = (row.group_code ?? "").toUpperCase();
+    if (group === "PR" || (group === "OA" && row.carc === "23")) continue;
+    const effDate = (row.posting_date || "").trim().slice(0, 10);
     if (effDate && /^\d{4}-\d{2}-\d{2}$/.test(effDate) && effDate < cutoff) continue;
     if (filters.month && adjustmentMonthKey(row) !== filters.month) continue;
     if (filters.payer && row.payer !== filters.payer) continue;
@@ -148,3 +146,31 @@ export function filterAdjustments(
   }
   return out;
 }
+export interface AdjustmentCasRow {
+  remit_id: string;
+  adjustment_index: number;
+  source_fingerprint: string;
+  claim_ref: string | null;
+  patient_ref: string | null;
+  dos: string | null;
+  posting_date: string | null;
+  period_date: string | null;
+  period_basis: string;
+  payer: string;
+  provider: string;
+  cpt: string;
+  group_code: string | null;
+  carc: string | null;
+  adjustment_amount: number;
+  posted_by: string;
+  reason: string;
+  filing_deadline: string | null;
+  appeal_deadline: string | null;
+  deadline_status: string;
+  inside_window: boolean;
+  co45_over_schedule: boolean;
+  missing_reason_code: boolean;
+  marked_for_reversal: boolean;
+  corrective_action: string | null;
+}
+export type AdjustmentPage = { total: number; amount: number; unknown_date_rows: number; rows: AdjustmentCasRow[] };

@@ -134,6 +134,7 @@ export const TEMPLATES: Record<LetterCategory, string> = {
 };
 
 export interface AppealSummaryBox {
+  patient?: string;
   claimId: string;
   dos: string;
   payer: string;
@@ -173,6 +174,7 @@ export function buildAppealSummaryBox(
     denialReasonText ??
     `${d.carc ? `CARC ${d.carc}` : "Not on file"}${d.rarc && !/^none$/i.test(d.rarc.trim()) ? ` / RARC ${d.rarc}` : ""} (${LETTER_LABELS[category] ?? category})`;
   return {
+    patient: d.patient_name?.trim() || "Not on file",
     claimId: d.claim_number?.trim() || "Not on file",
     dos: usDate(d.dos) || "Not on file",
     payer: d.payer?.trim() || "Not on file",

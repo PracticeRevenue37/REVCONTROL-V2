@@ -11,7 +11,7 @@ import {
   type AppealSummaryBox,
   type LetterCategory,
 } from "@/lib/appeals/letters";
-import { recommendDenialAction } from "@/lib/denial-action";
+import { recommendDenialAction, recommendVerifiedDenialAction } from "@/lib/denial-action";
 import { CERTIFIED_REVIEWER_LABEL } from "@/lib/reviewer-certifications";
 import { appealTotals, pastDeadlineTotal } from "@/lib/appeals/totals";
 import { appealExportRow } from "@/lib/appeals/export";
@@ -68,6 +68,12 @@ type Row = {
   updated_at: string | null;
   modifiers?: string | null;
   reviewed_by_certified?: boolean;
+  verified_filing_deadline?: string | null;
+  verified_appeal_deadline?: string | null;
+  submission_proof_verified?: boolean | null;
+  signed_waiver_verified?: boolean | null;
+  payer_type?: string | null;
+  included_in_legacy_totals?: boolean;
 };
 
 const STATUS: Record<string, [string, "gray" | "blue" | "amber" | "green" | "red"]> = {
@@ -110,7 +116,16 @@ function download(name: string, mime: string, base64: string) {
 
 /** Recoverable denials sorted by appeal deadline, with letters, status tracking and exports. Shared by portal and admin. */
 export function AppealsWorkbench({ orgId }: { orgId: string }) {
-  const q = useAsync(() => rpc<Row[]>("appeal_workbench", { p_org: orgId }), [orgId]);
+  const q = useAsync(async () => {
+    const extended = await rpc<boolean>("changes_0186_enabled", { p_org: orgId });
+    return { extended, rows: await rpc<Row[]>(extended ? "appeal_workbench_0186" : "appeal_workbench", { p_org: orgId }) };
+  }, [orgId]);
+  const [evidence, setEvidence] = useState<Row | null>(null);
+  const [filingDate, setFilingDate] = useState("");
+  const [appealDate, setAppealDate] = useState("");
+  const [proof, setProof] = useState("unknown");
+  const [waiver, setWaiver] = useState("unknown");
+  const editEvidence = (r: Row) => { setEvidence(r); setFilingDate(r.verified_filing_deadline ?? ""); setAppealDate(r.verified_appeal_deadline ?? ""); setProof(r.submission_proof_verified == null ? "unknown" : String(r.submission_proof_verified)); setWaiver(r.signed_waiver_verified == null ? "unknown" : String(r.signed_waiver_verified)); };
   const [msg, setMsg] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -236,7 +251,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
       return `Exported ${rows.length} appeals: every open appeal (including ones with no letter yet) and every closed appeal. Claim numbers show only the last 4 digits; no patient details are included.`;
     });
 
-  return <Loadable state={q}>{(rows) => <Body rows={rows} />}</Loadable>;
+  return <Loadable state={q}>{({ rows }) => <Body rows={rows} />}</Loadable>;
 
   function Body({ rows }: { rows: Row[] }) {
     const shown = useMemo(
@@ -250,9 +265,10 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         ),
       [rows],
     );
-    const closed = rows.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
+    const cohort = rows.filter(r => r.included_in_legacy_totals !== false);
+    const closed = cohort.filter((r) => ["won", "partly_won", "lost"].includes(r.status));
     const recovered = closed.reduce((s, r) => s + Number(r.recovered_amount ?? 0), 0);
-    const openRows = rows.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
+    const openRows = cohort.filter((r) => !["won", "partly_won", "lost"].includes(r.status));
     const { standard: estimate, learned } = appealTotals(openRows);
     const pastDeadline = pastDeadlineTotal(openRows);
     const basis = Math.max(0, ...rows.map((r) => r.rate_basis));
@@ -263,11 +279,11 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     return (
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Open appeals" value={String(rows.length - closed.length)} />
+          <Stat label="Open appeals" value={String(cohort.length - closed.length)} />
           <Stat
             label="Due in 7 days"
             value={String(
-              rows.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r))
+              cohort.filter((r) => r.days_left !== null && r.days_left <= 7 && !closed.includes(r))
                 .length,
             )}
           />
@@ -286,6 +302,14 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           <p className="text-sm">Past deadline: {usdCents(pastDeadline)}, not counted</p>
         )}
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+        {evidence && <Modal open title={`Verified evidence — ${evidence.claim_ref ?? "claim"}`} onClose={() => setEvidence(null)} footer={<><Button variant="secondary" onClick={() => setEvidence(null)}>Cancel</Button><Button loading={busy === "evidence"} onClick={() => run("evidence", async () => { await rpc("denial_set_evidence_0186", { p_denial: evidence.denial_id, p_filing_deadline: filingDate || null, p_appeal_deadline: appealDate || null, p_submission_proof: proof === "unknown" ? null : proof === "true", p_signed_waiver: waiver === "unknown" ? null : waiver === "true" }); setEvidence(null); return "Verified evidence saved."; })}>Save evidence</Button></>}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Verified filing deadline"><Input type="date" value={filingDate} onChange={e => setFilingDate(e.target.value)} /></Field>
+            <Field label="Verified appeal deadline"><Input type="date" value={appealDate} onChange={e => setAppealDate(e.target.value)} /></Field>
+            <Field label="Verified submission proof"><Select value={proof} onChange={e => setProof(e.target.value)} options={[["unknown", "Unknown"], ["true", "Present — verified"], ["false", "Absent — verified"]]} /></Field>
+            <Field label="Verified signed waiver"><Select value={waiver} onChange={e => setWaiver(e.target.value)} options={[["unknown", "Unknown"], ["true", "Present — verified"], ["false", "Absent — verified"]]} /></Field>
+          </div>
+        </Modal>}
         {downloadIds && (
           <CorrespondenceModal
             orgId={orgId}
@@ -336,7 +360,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           </Modal>
         )}
         <Card
-          title="Recoverable denials"
+          title={q.data?.extended ? "Denied claims" : "Recoverable denials"}
           subtitle="Soonest appeal deadline first. Claim numbers are masked here; patient details appear only inside the letter PDF."
           actions={
             <div className="flex flex-wrap gap-2">
@@ -400,15 +424,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                     <tbody>
                       {shown.map((r) => {
                         const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
-                        const rec = recommendDenialAction({
-                          carc: r.carc,
-                          category: r.category,
-                          appeal_deadline: r.appeal_deadline,
-                          modifiers: r.modifiers,
-                          has_timely_filing_proof: r.attachments?.some(
-                            (a) => a.done && /proof|submission|clearinghouse/i.test(a.label),
-                          ),
-                        });
+                        const rec = q.data?.extended ? recommendVerifiedDenialAction(r) : recommendDenialAction(r);
                         return (
                           <tr key={r.denial_id}>
                             <td className="td">
@@ -500,7 +516,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                             </td>
                             <td className="td">
                               <Badge tone={tone}>{label}</Badge>
-                              {r.reviewed_by_certified === true && (
+                              {q.data?.extended === true && r.reviewed_by_certified === true && (
                                 <div className="mt-1">
                                   <Badge tone="green">{CERTIFIED_REVIEWER_LABEL}</Badge>
                                 </div>
@@ -520,6 +536,8 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 </p>
                               )}
                               <div className="flex flex-wrap gap-2">
+                                {q.data?.extended && <Button variant="secondary" onClick={() => editEvidence(r)}>Verify evidence</Button>}
+                                {q.data?.extended && r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => run(`review:${r.appeal_id}`, async () => { await rpc("appeal_review_0186", { p_appeal: r.appeal_id }); return "Letter review recorded."; })}>Review letter</Button>}
                                 {r.category !== "eligibility" &&
                                   (r.status === "not_started" || r.status === "draft") && (
                                     <Button
@@ -743,15 +761,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
     onTrack: (r: Row) => void;
   }) {
     const [label, tone] = STATUS[r.status] ?? [r.status, "gray"];
-    const rec = recommendDenialAction({
-      carc: r.carc,
-      category: r.category,
-      appeal_deadline: r.appeal_deadline,
-      modifiers: r.modifiers,
-      has_timely_filing_proof: r.attachments?.some(
-        (a) => a.done && /proof|submission|clearinghouse/i.test(a.label),
-      ),
-    });
+    const rec = q.data?.extended ? recommendVerifiedDenialAction(r) : recommendDenialAction(r);
     const facts: [string, ReactNode][] = [
       [
         "Payer",
@@ -807,6 +817,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
         <div className="flex min-w-0 items-start justify-between gap-3">
           <div className="min-w-0">
             <Badge tone={tone}>{label}</Badge>
+            {q.data?.extended === true && r.reviewed_by_certified === true && <Badge tone="green">{CERTIFIED_REVIEWER_LABEL}</Badge>}
             <div className="mt-1 font-medium">
               {r.appeal_deadline ? (
                 <>
@@ -852,6 +863,8 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
+          {q.data?.extended && <Button variant="secondary" onClick={() => editEvidence(r)}>Verify evidence</Button>}
+          {q.data?.extended && r.has_letter && r.appeal_id && <Button variant="secondary" onClick={() => run(`review:${r.appeal_id}`, async () => { await rpc("appeal_review_0186", { p_appeal: r.appeal_id }); return "Letter review recorded."; })}>Review letter</Button>}
           {r.category !== "eligibility" && (r.status === "not_started" || r.status === "draft") && (
             <Button
               variant="secondary"

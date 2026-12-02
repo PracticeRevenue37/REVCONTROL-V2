@@ -34,21 +34,22 @@ export function parseOptionalNonNegInt(raw: string): { value: number | null; err
   return { value: n };
 }
 
-export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
+export function PracticeProfileForm({ onSaved, volumeOnly = false }: { onSaved?: () => void; volumeOnly?: boolean }) {
   const { ctx } = useAuth();
   const owner = ctx?.role === "practice_owner";
   const state = useAsync(async () => {
+    if (!ctx?.org_id) throw new Error("Please sign in again.");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let res = await (supabase as any)
       .from("organizations")
       .select(EXT_COLS)
-      .eq("id", ctx!.org_id)
+      .eq("id", ctx?.org_id ?? "")
       .single();
     if (res.error?.code === "42703") {
       res = await supabase
         .from("organizations")
         .select(BASE_COLS)
-        .eq("id", ctx!.org_id)
+        .eq("id", ctx?.org_id ?? "")
         .single();
     }
     if (res.error) throw res.error;
@@ -108,6 +109,7 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
           <div className="space-y-4">
             {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
             <div className="grid gap-4 sm:grid-cols-2">
+              {!volumeOnly && <>
               <Field label="Practice name">
                 <Input value={f.name} disabled />
               </Field>
@@ -167,6 +169,7 @@ export function PracticeProfileForm({ onSaved }: { onSaved?: () => void }) {
                   options={TIMEZONES}
                 />
               </Field>
+              </>}
               <Field
                 label="Average patients per month"
                 hint="Optional — kept in your practice profile only (not in the BAA)"

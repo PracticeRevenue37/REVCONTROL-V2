@@ -224,7 +224,7 @@ describe("signed BAA portal download", () => {
     expect((await handleBaaDownload(real99Req)).status).toBe(200);
 
     fixtures.auth.mockResolvedValue({
-      db: {},
+      db: { rpc: async () => ({ data: false, error: null }) },
       user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
       ctx: { org_id: orgId, role: "practice_owner", is_test: true },
     });

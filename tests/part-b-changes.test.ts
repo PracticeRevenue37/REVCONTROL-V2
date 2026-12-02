@@ -169,6 +169,7 @@ describe("Part B approved changes (#1-#8)", () => {
       claim_ref: "••0001",
       dos: "2026-11-01",
       check_date: "2026-11-15",
+      posting_date: "2026-11-15",
       payer: "Aetna",
       payer_type: "commercial",
       provider: "Dr. Example",
@@ -195,7 +196,7 @@ describe("Part B approved changes (#1-#8)", () => {
     ).map((f) => f.code);
     expect(missingCarc).toContain("missing_reason_code");
 
-    const oldRow: AdjustmentLogRow = { ...base, remit_id: "3", check_date: "2025-10-01", dos: "2025-09-01" };
+    const oldRow: AdjustmentLogRow = { ...base, remit_id: "3", check_date: "2025-10-01", posting_date: "2025-10-01", dos: "2025-09-01" };
     const filtered = filterAdjustments([base, oldRow], {
       today: "2026-12-01",
       month: "2026-11",

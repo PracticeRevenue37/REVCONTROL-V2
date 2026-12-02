@@ -2,10 +2,11 @@
 
 ## 2 Dec09:40UTC: approved 0186 v2 and all eight code changes
 - [x] Apply reviewed 0186 v2 and mirror — 2Dec09:57UTC conditional approval: confirmed UPDATE-only plan guard and plan-independent legacy BAA; removed both fixture UPDATEs, changed only fixture INSERT Free→Complete. Single retry succeeded as 0187_eight_test_workflows_0186_v2.sql; approved block and mirror byte-identical, compatibility/ACL probes passed, audit #8620, zero fixture leftovers, uploads OFF. No undo/guard bypass/publish.
-- [ ] Implement all eight reviewed code changes after successful application, including Test BAA roster signing; preserve existing engines/math and real-organization restrictions.
-- [ ] Run full offline suite, isolated role matrix and Az/Summit goldens; no shared/live test fallback. Full role-matrix disposable target not yet provisioned.
+- [x] Built all eight approved code items, including Test roster signing and admin payer deadlines. Real flows, engines/math and old BAA/PDF evidence preserved.
+- [x] Full offline acceptance: Vitest225files1686pass14skip0fail; Bun6pass5skip; Python13pass; Azgolden9+single-source3 separately pass; synthetic browser12cases390/1024/1440lightdark.
+- [ ] Scoped live rollback-only RPC execution BLOCKED: available query/DML tools cannot run DO/role-switch transactions; sandbox connection is read-restricted. Read-only live ACL16functions/RLS/FORCE checks passed. No fixture writes, migration or permission bypass used; full disposable matrix still unavailable.
 - [x] Post-apply existing offline regression suite: 222 files, 1,643 passed/14 skipped/0 failed; Az golden 9 passed, golden single-source 3 passed. These are not acceptance of the eight unbuilt code changes. Isolated role matrix remains blocked: TEST_DATABASE_URL absent.
-- [ ] Provide per-item Preview acceptance checks and actual test results; publication remains blocked until Fiza confirms Preview.
+- [x] Provided per-item Preview checklist and actual results in docs/0186_CODE_BUILD_RESULT.md; genuine hosted Preview persistence/roster/PDF acceptance awaits Fiza. No publication.
 
 ## Az Family Health Preview report, 1 Dec16:29UTC
 - [x] Diagnosed: Free redaction removes existing A/R/supplemental/workflow/narrative; Data reviewed/no-response snapshots were never saved; six-item compliance truncation and tied provider slices hid evidence. Engines/$0/$12,747.33 unchanged.

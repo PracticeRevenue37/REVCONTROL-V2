@@ -76,12 +76,13 @@ export function PortalLayout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const { ctx } = useAuth();
+  const changes = useAsync(() => ctx?.org_id ? rpc<boolean>("changes_0186_enabled", { p_org: ctx.org_id }) : Promise.resolve(false), [ctx?.org_id]);
   useEffect(() => {
-    if (pathname === "/app/appeals" || pathname.startsWith("/app/appeals/")) {
+    if ((pathname === "/app/appeals" || pathname.startsWith("/app/appeals/")) && changes.data === false) {
       toast.info("Appeals are handled by your review team.");
       nav("/app", { replace: true });
     }
-  }, [pathname, nav]);
+  }, [pathname, nav, changes.data]);
   useEffect(() => {
     dropTagsForPrivateArea();
   }, []);
@@ -102,19 +103,21 @@ export function PortalLayout() {
   const adjustmentsFlag = useAsync(
     () =>
       ctx?.org_id
-        ? rpc<boolean>("feature_enabled", { p_flag: "adjustments_log", p_org: ctx.org_id })
+        ? rpc<boolean>("adjustments_log_enabled", { p_org: ctx.org_id })
         : Promise.resolve(false),
     [ctx?.org_id],
   );
-  const available = NAV.filter(
+  const navItems = changes.data === true ? [...NAV.map(i => i.to === "/app/recovery" ? { ...i, to: "/app/claims-recovery" } : i), { to: "/app/appeals", label: "Appeal letters", icon: FileSignature, group: "Review" }] : NAV;
+  const available = navItems.filter(
     (i) =>
       (i.to !== "/app/enterprise" ||
         (ENTERPRISE_AVAILABLE && canOpenEnterprise(ctx?.role, enterprise.data?.accounts ?? []))) &&
       (i.to !== "/app/adjustments" || adjustmentsFlag.data === true),
   );
-  const open = available.filter((i) => canOpen(ctx, i.to, grid.data));
+  const testLetters = (path: string) => changes.data === true && path === "/app/appeals";
+  const open = available.filter((i) => testLetters(i.to) || canOpen(ctx, i.to, grid.data));
   const items = open.length === available.length ? open : [...open, UNLOCK];
-  const lockedBy = canOpen(ctx, pathname, grid.data) ? null : featureFor(pathname);
+  const lockedBy = testLetters(pathname) || canOpen(ctx, pathname, grid.data) ? null : featureFor(pathname);
   const need = lockedBy ? planNeeded(pathname, grid.data) : null;
   const needLabel = need ? PLAN_LABEL[need] : "a custom plan";
   return (
@@ -123,7 +126,7 @@ export function PortalLayout() {
       <DashboardWorkspace area="practice" items={items}>
         <TestOrgBanner />
         <MfaRecommendation />
-        {pathname.startsWith("/app/appeals") ? null : lockedBy ? (
+        {pathname.startsWith("/app/appeals") && changes.data !== true ? null : lockedBy ? (
           <div>
             <PageHeader
               title={need ? `Unlock with ${needLabel}` : "Not on your plan"}

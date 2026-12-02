@@ -13,8 +13,11 @@ import {
   baaSimpleMissingMessage,
   formatLocationAddress,
   reflowBaaSection,
+  validBaaRoster,
+  type BaaRosterName,
 } from "@/lib/baa-signature";
 import { currentBaa } from "@/lib/baa-current";
+import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
 import { Brand } from "@/components/layout/Brand";
 import { Alert, Button, Card, Checkbox, Field, Input, Loadable, PageHeader } from "@/components/ui";
 
@@ -190,6 +193,12 @@ export default function Baa({
         .find(Boolean) ?? "";
     return orgRow ? { ...orgRow, primaryAddress } : null;
   }, [ctx?.org_id]);
+  const changes = useAsync(() => ctx?.org_id ? rpc<boolean>("changes_0186_enabled", { p_org: ctx.org_id }) : Promise.resolve(false), [ctx?.org_id]);
+  const [providerName, setProviderName] = useState<BaaRosterName>({ first_name: "", last_name: "" });
+  const [staffNames, setStaffNames] = useState<BaaRosterName[]>([]);
+  const [noStaff, setNoStaff] = useState(false);
+  const roster = { provider: providerName, staff: staffNames };
+  const rosterError = changes.data === true && (!validBaaRoster(roster) || (!staffNames.length && !noStaff)) ? "Enter the provider and every staff signer’s first and last name, or confirm there are no staff." : null;
   const [email, setEmail] = useState("");
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
@@ -233,6 +242,8 @@ export default function Baa({
     setBusy(true);
     setErr(null);
     try {
+      if (changes.loading || changes.error) throw new Error("Signing availability could not be verified. Please reload.");
+      if (rosterError) throw new Error(rosterError);
       const res = await invoke<{ agreement_id: string }>("baa-download", {
         action: "accept",
         entity,
@@ -242,6 +253,7 @@ export default function Baa({
         signer_title: title,
         signature,
         agree,
+        ...(changes.data === true ? { signing_roster: roster, no_staff: noStaff } : {}),
       });
       const agreementId = res?.agreement_id;
       setJustSigned({
@@ -288,7 +300,7 @@ export default function Baa({
     lastName,
     agree,
   };
-  const missing = baaSimpleMissingMessage(formState);
+  const missing = baaSimpleMissingMessage(formState) ?? rosterError ?? (changes.loading || changes.error ? "Checking signing availability." : null);
   const missingTarget = baaSimpleFirstMissingTarget(formState);
   const normalizedSignature = firstName.trim() && lastName.trim() ? `/s/ ${name}` : null;
   const displayZone = org.data?.timezone || "UTC";
@@ -345,6 +357,7 @@ export default function Baa({
         />
       )}
       {err && current && <Alert kind="error">{err}</Alert>}
+      {ctx?.role === "practice_owner" && <section className="mb-4" aria-label="Practice patient volume"><h2 className="mb-3 text-lg">Practice patient volume</h2><PracticeProfileForm volumeOnly /></section>}
       <div className="baa-email-frame">
         <header className="baa-email-header">
           <Brand />
@@ -456,6 +469,20 @@ export default function Baa({
                     <Input value={email} readOnly aria-readonly="true" />
                   </Field>
                 </div>
+                {changes.data === true && <section className="mt-4 space-y-3" aria-label="Provider and staff signers">
+                  <h2 className="text-lg">Provider and staff signers</h2>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Provider first name" required><Input maxLength={100} value={providerName.first_name} onChange={e => setProviderName({ ...providerName, first_name: e.target.value })} /></Field>
+                    <Field label="Provider last name" required><Input maxLength={100} value={providerName.last_name} onChange={e => setProviderName({ ...providerName, last_name: e.target.value })} /></Field>
+                  </div>
+                  <Checkbox label="This practice has no staff signers" checked={noStaff} onChange={e => { setNoStaff(e.target.checked); if (e.target.checked) setStaffNames([]); }} />
+                  {staffNames.map((person, i) => <div key={i} className="grid gap-3 sm:grid-cols-2">
+                    <Field label={`Staff ${i + 1} first name`} required><Input maxLength={100} value={person.first_name} onChange={e => setStaffNames(staffNames.map((n, j) => j === i ? { ...n, first_name: e.target.value } : n))} /></Field>
+                    <Field label={`Staff ${i + 1} last name`} required><Input maxLength={100} value={person.last_name} onChange={e => setStaffNames(staffNames.map((n, j) => j === i ? { ...n, last_name: e.target.value } : n))} /></Field>
+                    <Button variant="ghost" onClick={() => setStaffNames(staffNames.filter((_, j) => j !== i))}>Remove staff {i + 1}</Button>
+                  </div>)}
+                  <Button variant="secondary" disabled={noStaff || staffNames.length >= 200} onClick={() => setStaffNames([...staffNames, { first_name: "", last_name: "" }])}>Add staff signer</Button>
+                </section>}
                 <div
                   className="baa-signature-preview mt-4 p-4"
                   aria-live="polite"

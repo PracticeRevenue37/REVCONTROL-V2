@@ -38,7 +38,8 @@ async function source(
   id: string,
   withPatient: boolean,
 ): Promise<Source> {
-  const { data, error } = await db.db.rpc("appeal_letter_source", { p_appeal: id } as never);
+  const practice = db.ctx.role === "practice_owner" || db.ctx.role === "practice_member";
+  const { data, error } = await db.db.rpc(practice ? "appeal_letter_source_0186" : "appeal_letter_source", { p_appeal: id } as never);
   if (error || !data) throw new Error("NOT_ALLOWED");
   const s = data as Source;
   if (withPatient) {
@@ -56,6 +57,7 @@ export async function letterPdf(
   body: string,
   logo?: string,
   summaryBox?: AppealSummaryBox,
+  enforceTestLimit = false,
 ): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const { default: fontkit } = await import("@pdf-lib/fontkit");
@@ -106,6 +108,7 @@ export async function letterPdf(
     if (!summaryBox || summaryDrawn) return;
     summaryDrawn = true;
     const pairs: [string, string][] = [
+      ...(enforceTestLimit ? [["Patient", summaryBox.patient ?? "Not on file"] as [string, string]] : []),
       ["Claim ID", summaryBox.claimId],
       ["Date of service", summaryBox.dos],
       ["Payer", summaryBox.payer],
@@ -118,6 +121,7 @@ export async function letterPdf(
       0,
     );
     const boxHeight = 24 + boxLines * 12 + 16 + argLines.length * 12 + 12;
+    if (enforceTestLimit && (pdf.getPageCount() !== 1 || y - boxHeight < bottom)) throw new Error("APPEAL_PDF_TOO_LONG");
     if (y - boxHeight < bottom) newPage();
     const topY = y + 4;
     page.drawRectangle({
@@ -130,7 +134,7 @@ export async function letterPdf(
       borderWidth: 0.75,
     });
     let cy = topY - 15;
-    page.drawText("APPEAL SUMMARY", { x: margin + 10, y: cy, size: 9.5, font: bold });
+    page.drawText(enforceTestLimit ? "DISPUTE SUMMARY" : "APPEAL SUMMARY", { x: margin + 10, y: cy, size: 9.5, font: bold });
     cy -= 14;
     for (const [k, v] of pairs) {
       const vLines = wrap(v, font, 9.5, width - 150);
@@ -183,6 +187,8 @@ export async function letterPdf(
       y -= i === 0 ? 23 : gap;
     }
   }
+  if (enforceTestLimit && summaryBox && !summaryDrawn) throw new Error("APPEAL_PDF_TOO_LONG");
+  if (enforceTestLimit && pdf.getPageCount() > 2) throw new Error("APPEAL_PDF_TOO_LONG");
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     const text = `Page ${i + 1} of ${pages.length}`;
@@ -215,7 +221,13 @@ export async function handleAppeals(request: Request): Promise<Response> {
   const isPracticeRole =
     auth.ctx.role === "practice_owner" || auth.ctx.role === "practice_member";
   const providerEditAction = body?.action === "get_letter" || body?.action === "save_edit";
-  if (!canUseAppeals(auth.ctx.role) && !(providerEditAction && isPracticeRole))
+  const ownLetterAction = ["readiness", "download"].includes(body?.action ?? "");
+  let ownTestLetter = false;
+  if (isPracticeRole && ownLetterAction && auth.ctx.org_id) {
+    const gate = await auth.db.rpc("changes_0186_enabled", { p_org: auth.ctx.org_id } as never);
+    ownTestLetter = !gate.error && gate.data === true;
+  }
+  if (!canUseAppeals(auth.ctx.role) && !(providerEditAction && isPracticeRole) && !ownTestLetter)
     return reply({ error: "Not allowed." }, 403);
 
   if (body?.action === "get_letter") {
@@ -435,6 +447,8 @@ export async function handleAppeals(request: Request): Promise<Response> {
       if (!downloadIdentityValid(contact) || appealLetterWarnings(downloadLetterData(s, contact)).length)
         return reply({ error: "Enter Member ID, a valid patient date of birth and the signing provider’s individual NPI for every letter. A group NPI cannot be used. These details are used for this download only." }, 400);
       try {
+        const gate = await auth.db.rpc("changes_0186_enabled", { p_org: s.org_id } as never);
+        if (gate.error) return reply({ error: "Letter download availability could not be verified." }, 503);
         const summary = buildAppealSummaryBox(
           s.letter_category,
           downloadLetterData(s, contact),
@@ -446,11 +460,13 @@ export async function handleAppeals(request: Request): Promise<Response> {
             practiceLetter(safeText, s, contact),
             contact.practice_logo,
             summary,
+            gate.data === true,
           );
       } catch (e) {
         return reply(
           {
             error:
+              e instanceof Error && e.message === "APPEAL_PDF_TOO_LONG" ? "Shorten to 2 pages" :
               e instanceof Error && e.message === "APPEAL_PDF_UNSUPPORTED_CHARACTER"
                 ? "A letter character cannot be printed. Check the correspondence details."
                 : "This letter cannot use the business-letter layout. Regenerate it before downloading.",

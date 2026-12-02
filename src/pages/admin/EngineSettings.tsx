@@ -17,6 +17,7 @@ import {
   Card,
   Checkbox,
   Input,
+  Field,
   Loadable,
   Modal,
   PageHeader,
@@ -40,7 +41,7 @@ type Rule = {
 
 /** Thresholds, benchmarks, overturn / collectability rates, fix templates and specialty rules (PRD 8, 8.12, 10.5, 12.3). */
 export default function EngineSettings() {
-  const [tab, setTab] = useState<"settings" | "fixes" | "rules" | "rates" | "support">("settings");
+  const [tab, setTab] = useState<"settings" | "fixes" | "rules" | "rates" | "support" | "deadlines">("settings");
   return (
     <div>
       <PageHeader
@@ -56,6 +57,7 @@ export default function EngineSettings() {
           ["rules", "Specialty rules"],
           ["rates", "Win rates"],
           ["support", "Support hours"],
+          ["deadlines", "Payer deadlines"],
         ]}
       />
       {tab === "settings" && <Settings />}
@@ -63,6 +65,7 @@ export default function EngineSettings() {
       {tab === "rules" && <Rules />}
       {tab === "rates" && <WinRates />}
       {tab === "support" && <SupportHoursSettings />}
+      {tab === "deadlines" && <PayerDeadlines />}
     </div>
   );
 }
@@ -755,4 +758,58 @@ function Rules() {
       </Modal>
     </Card>
   );
+}
+
+
+function PayerDeadlines() {
+  const practices = useAsync(async () => {
+    const res = await supabase.from("organizations").select("id,name").eq("is_test", true).order("name");
+    if (res.error) throw res.error;
+    return res.data as { id: string; name: string }[];
+  }, []);
+  const [orgId, setOrgId] = useState("");
+  const [payerId, setPayerId] = useState("");
+  const [filing, setFiling] = useState("");
+  const [appeal, setAppeal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const payers = useAsync(async () => {
+    if (!orgId) return [] as { id: string; name: string }[];
+    if (await rpc<boolean>("changes_0186_enabled", { p_org: orgId }) !== true) throw new Error("Not enabled for this practice.");
+    const res = await supabase.from("payers").select("id,name").eq("org_id", orgId).order("name");
+    if (res.error) throw res.error;
+    return res.data as { id: string; name: string }[];
+  }, [orgId]);
+  const settings = useAsync(async () => {
+    if (!payerId) return { filing: "", appeal: "" };
+    const keys = [`hygiene.filing_limit_days.payer.${payerId}`, `appeals.deadline_days.payer.${payerId}`];
+    const res = await supabase.from("engine_settings").select("key,value").in("key", keys);
+    if (res.error) throw res.error;
+    return { filing: String(res.data?.find(r => r.key === keys[0])?.value ?? ""), appeal: String(res.data?.find(r => r.key === keys[1])?.value ?? "") };
+  }, [payerId]);
+  useEffect(() => { setFiling(settings.data?.filing ?? ""); setAppeal(settings.data?.appeal ?? ""); }, [settings.data]);
+  const save = async () => {
+    setMsg(null);
+    try {
+      const parse = (v: string) => { if (!v.trim()) return null; if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 3660) throw new Error("Deadline days must be 1–3660 or Unknown."); return Number(v); };
+      const args = { p_payer: payerId, p_filing_days: parse(filing), p_appeal_days: parse(appeal) };
+      if (!payerId || settings.loading || settings.error) throw new Error("Select a payer and wait for its saved deadlines.");
+      setBusy(true);
+      await rpc("admin_set_payer_deadlines_0186", args, { authenticatorOnly: true });
+      await settings.reload(true);
+      setMsg({ kind: "success", text: "Payer deadlines saved and recorded in the activity log." });
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); }
+    finally { setBusy(false); }
+  };
+  return <Card title="Payer deadlines — Test practices">
+    {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label="Practice"><Loadable state={practices}>{rows => <Select value={orgId} onChange={e => { setOrgId(e.target.value); setPayerId(""); setMsg(null); }} options={[["", "Choose practice"], ...rows.map(r => [r.id, r.name] as [string,string])]} />}</Loadable></Field>
+      <Field label="Payer"><Loadable state={payers}>{rows => <Select value={payerId} onChange={e => { setPayerId(e.target.value); setMsg(null); }} options={[["", "Choose payer"], ...rows.map(r => [r.id, r.name] as [string,string])]} />}</Loadable></Field>
+      <Field label="Filing deadline (days)"><Input type="number" min={1} max={3660} placeholder="Unknown" value={filing} disabled={!payerId || settings.loading} onChange={e => setFiling(e.target.value)} /><Button variant="ghost" onClick={() => setFiling("")}>Unknown</Button></Field>
+      <Field label="Appeal deadline (days)"><Input type="number" min={1} max={3660} placeholder="Unknown" value={appeal} disabled={!payerId || settings.loading} onChange={e => setAppeal(e.target.value)} /><Button variant="ghost" onClick={() => setAppeal("")}>Unknown</Button></Field>
+    </div>
+    {settings.error && <Alert kind="error">Could not read saved payer deadlines. Reload before saving.</Alert>}
+    <Button className="mt-4" onClick={save} loading={busy} disabled={!payerId || settings.loading || !!settings.error}>Save payer deadlines</Button>
+  </Card>;
 }

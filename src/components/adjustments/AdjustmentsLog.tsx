@@ -1,308 +1,68 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { errorText, rpc } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/hooks";
 import { date, usdCents } from "@/lib/format";
 import { looksLikePatientDetails, PATIENT_DETAILS_WARNING } from "@/lib/phi-hint";
-import {
-  adjustmentMonthKey,
-  filterAdjustments,
-  type AdjustmentLogRow,
-} from "@/lib/adjustments-log";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Field,
-  Loadable,
-  Modal,
-  Select,
-  Stat,
-  Textarea,
-} from "@/components/ui";
-
-/** 12-month adjustments and write-offs log, behind default-OFF feature flag adjustments_log. */
+import type { AdjustmentCasRow, AdjustmentPage } from "@/lib/adjustments-log";
+import { Alert, Badge, Button, Card, Checkbox, Field, Input, Loadable, Modal, Select, Stat, Textarea } from "@/components/ui";
 export function AdjustmentsLog({ orgId }: { orgId: string }) {
-  const q = useAsync(
-    () => rpc<AdjustmentLogRow[]>("adjustment_log_list", { p_org: orgId }),
-    [orgId],
-  );
   const [month, setMonth] = useState("");
   const [payer, setPayer] = useState("");
   const [provider, setProvider] = useState("");
   const [carc, setCarc] = useState("");
-  const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [editing, setEditing] = useState<AdjustmentLogRow | null>(null);
+  const [flagged, setFlagged] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [editing, setEditing] = useState<AdjustmentCasRow | null>(null);
   const [note, setNote] = useState("");
   const [marked, setMarked] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
-
-  const allRows = q.data ?? [];
-  const months = useMemo(
-    () => [...new Set(allRows.map(adjustmentMonthKey).filter(Boolean))].sort().reverse(),
-    [allRows],
-  );
-  const payers = useMemo(
-    () => [...new Set(allRows.map((r) => r.payer).filter(Boolean))].sort(),
-    [allRows],
-  );
-  const providers = useMemo(
-    () => [...new Set(allRows.map((r) => r.provider).filter(Boolean))].sort(),
-    [allRows],
-  );
-  const carcs = useMemo(
-    () =>
-      [...new Set(allRows.map((r) => (r.carc ?? "").trim().toUpperCase()).filter(Boolean))].sort(),
-    [allRows],
-  );
-
-  const shown = useMemo(
-    () =>
-      filterAdjustments(allRows, {
-        ...(month ? { month } : {}),
-        ...(payer ? { payer } : {}),
-        ...(provider ? { provider } : {}),
-        ...(carc ? { carc } : {}),
-        flaggedOnly,
-      }),
-    [allRows, month, payer, provider, carc, flaggedOnly],
-  );
-
-  const totalAmt = shown.reduce((s, r) => s + Number(r.adjustment_amount ?? 0), 0);
-  const flaggedCount = shown.filter((r) => r.flags.length > 0).length;
-  const reversalCount = shown.filter((r) => r.marked_for_reversal).length;
-
-  const openModal = (r: AdjustmentLogRow) => {
-    setEditing(r);
-    setMarked(r.marked_for_reversal ? true : true);
-    setNote(r.reversal_note ?? "");
-    setMsg(null);
-  };
-
-  const saveReversal = async () => {
+  const options = useAsync(async () => {
+    const [p, d] = await Promise.all([supabase.from("payers").select("id,name").eq("org_id", orgId).order("name"), supabase.from("providers").select("id,full_name").eq("org_id", orgId).order("full_name")]);
+    if (p.error) throw p.error; if (d.error) throw d.error;
+    return { payers: p.data ?? [], providers: d.data ?? [] };
+  }, [orgId]);
+  const q = useAsync(() => rpc<AdjustmentPage>("adjustment_log_page_0186", { p_org: orgId, p_offset: offset, p_limit: 50, p_month: month ? `${month}-01` : null, p_payer: payer || null, p_provider: provider || null, p_carc: carc || null, p_flagged_only: flagged }), [orgId, offset, month, payer, provider, carc, flagged]);
+  const change = (fn: () => void) => { setOffset(0); fn(); };
+  const save = async () => {
     if (!editing) return;
-    if (marked && !note.trim()) {
-      setMsg({ kind: "error", text: "Enter a short note explaining why to reverse this adjustment." });
-      return;
-    }
-    setBusy(true);
-    setMsg(null);
+    if (marked && !note.trim()) return setMsg({ kind: "error", text: "Enter the corrective action." });
+    setBusy(true); setMsg(null);
     try {
-      await rpc("adjustment_mark_reversal", {
-        p_remit: editing.remit_id,
-        p_marked: marked,
-        p_note: note.trim(),
-      });
-      setEditing(null);
-      setMsg({
-        kind: "success",
-        text: marked ? "Adjustment marked for reversal." : "Reversal mark removed.",
-      });
-      await q.reload(true);
-    } catch (e) {
-      setMsg({ kind: "error", text: errorText(e) });
-    } finally {
-      setBusy(false);
-    }
+      await rpc("adjustment_mark_reversal_0186", { p_remit: editing.remit_id, p_index: editing.adjustment_index, p_fingerprint: editing.source_fingerprint, p_marked: marked, p_corrective_action: note.trim() });
+      setEditing(null); await q.reload(true); setMsg({ kind: "success", text: "Adjustment review saved. No financial posting was changed." });
+    } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
-
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Adjustments (shown)" value={usdCents(totalAmt)} hint={`${shown.length} lines`} />
-        <Stat label="Flagged for review" value={String(flaggedCount)} />
-        <Stat label="Marked for reversal" value={String(reversalCount)} />
+  const row = (r: AdjustmentCasRow) => <tr key={`${r.remit_id}:${r.adjustment_index}:${r.source_fingerprint}`}>
+    <td className="td"><div>{r.posting_date ? date(r.posting_date) : "Unknown"}</div><div className="text-xs">Posted by: {r.posted_by || "Unknown"}</div></td>
+    <td className="td"><div>{r.claim_ref ?? "Unknown"} · {r.cpt}</div><div className="text-xs">Patient {r.patient_ref ?? "Unknown"}</div></td>
+    <td className="td">{r.payer}<div className="text-xs">{r.provider}</div></td>
+    <td className="td">{r.carc ? `${r.group_code ?? ""}-${r.carc}` : "Unknown"}<div className="text-xs">{r.reason || "Unknown"}</div></td>
+    <td className="td whitespace-nowrap text-right">{usdCents(r.adjustment_amount)}</td>
+    <td className="td"><div className="space-y-1">{r.inside_window && <Badge tone="amber">Inside verified filing/appeal window</Badge>}{r.co45_over_schedule && <Badge tone="red">CO-45 exceeds fee schedule</Badge>}{r.missing_reason_code && <Badge tone="red">No reason code</Badge>}<div className="text-xs">Filing: {r.filing_deadline ? date(r.filing_deadline) : "Unknown"}; appeal: {r.appeal_deadline ? date(r.appeal_deadline) : "Unknown"}</div></div></td>
+    <td className="td">{r.marked_for_reversal && <Badge tone="amber">Marked for reversal</Badge>}<div className="text-xs">{r.corrective_action}</div><Button variant="secondary" onClick={() => { setEditing(r); setNote(r.corrective_action ?? ""); setMarked(true); setMsg(null); }}>{r.marked_for_reversal ? "Edit corrective action" : "Mark for reversal"}</Button></td>
+  </tr>;
+  return <div className="space-y-4">
+    {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+    <Loadable state={q}>{page => <div className="grid gap-3 sm:grid-cols-3"><Stat label="Adjustments — filtered total" value={usdCents(page.amount)} hint={`${page.total} CAS rows`} /><Stat label="Rows" value={String(page.total)} /><Stat label="Unknown posting date" value={String(page.unknown_date_rows)} /></div>}</Loadable>
+    <Card title="Adjustments log — last 12 months">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Field label="Month"><Input type="month" value={month} onChange={e => change(() => setMonth(e.target.value))} /></Field>
+        <Field label="Payer"><Select value={payer} onChange={e => change(() => setPayer(e.target.value))} options={[["", "All payers"], ...(options.data?.payers ?? []).map(p => [p.id, p.name] as [string,string])]} /></Field>
+        <Field label="Provider"><Select value={provider} onChange={e => change(() => setProvider(e.target.value))} options={[["", "All providers"], ...(options.data?.providers ?? []).map(p => [p.id, p.full_name] as [string,string])]} /></Field>
+        <Field label="CARC"><Input maxLength={40} placeholder="All codes; __missing__ for unknown" value={carc} onChange={e => change(() => setCarc(e.target.value))} /></Field>
+        <Checkbox label="Flagged only" checked={flagged} onChange={e => change(() => setFlagged(e.target.checked))} />
       </div>
-      {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      <Card
-        title="Adjustments log (last 12 months)"
-        subtitle="Flags write-offs still inside the filing or appeal window, CO-45 larger than the fee schedule allows, and adjustments without a reason code."
-      >
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="Month">
-            <Select
-              aria-label="Filter by month"
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-              options={[["", "All months"], ...months.map((m) => [m, m] as [string, string])]}
-            />
-          </Field>
-          <Field label="Payer">
-            <Select
-              aria-label="Filter by payer"
-              value={payer}
-              onChange={(e) => setPayer(e.target.value)}
-              options={[["", "All payers"], ...payers.map((p) => [p, p] as [string, string])]}
-            />
-          </Field>
-          <Field label="Provider">
-            <Select
-              aria-label="Filter by provider"
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              options={[
-                ["", "All providers"],
-                ...providers.map((p) => [p, p] as [string, string]),
-              ]}
-            />
-          </Field>
-          <Field label="CARC">
-            <Select
-              aria-label="Filter by CARC"
-              value={carc}
-              onChange={(e) => setCarc(e.target.value)}
-              options={[
-                ["", "All reason codes"],
-                ["__missing__", "No reason code"],
-                ...carcs.map((c) => [c, `CARC ${c}`] as [string, string]),
-              ]}
-            />
-          </Field>
-          <div className="flex items-end pb-2">
-            <Checkbox
-              label="Flagged only"
-              checked={flaggedOnly}
-              onChange={(e) => setFlaggedOnly(e.target.checked)}
-            />
-          </div>
-        </div>
-        <Loadable state={q}>
-          {() =>
-            shown.length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink-muted">
-                No adjustments match these filters in the last 12 months.
-              </p>
-            ) : (
-              <div className="ui-table-scroll overflow-x-auto">
-                <table className="ui-table min-w-full">
-                  <thead>
-                    <tr>
-                      <th className="th">Date</th>
-                      <th className="th">Claim / CPT</th>
-                      <th className="th">Payer / Provider</th>
-                      <th className="th">CARC</th>
-                      <th className="th text-right">Adjustment</th>
-                      <th className="th">Flags</th>
-                      <th className="th">Reversal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((r) => (
-                      <tr key={r.remit_id}>
-                        <td className="td whitespace-nowrap">
-                          <div>{r.check_date ? date(r.check_date) : "-"}</div>
-                          <div className="text-xs text-ink-muted">
-                            DOS {r.dos ? date(r.dos) : "-"}
-                          </div>
-                        </td>
-                        <td className="td">
-                          <div>{r.claim_ref ?? "-"}</div>
-                          <div className="text-xs text-ink-muted">{r.cpt}</div>
-                        </td>
-                        <td className="td">
-                          <div>{r.payer}</div>
-                          <div className="text-xs text-ink-muted">{r.provider}</div>
-                        </td>
-                        <td className="td">
-                          {r.carc ? (
-                            `${r.group_code ? `${r.group_code}-` : ""}${r.carc}`
-                          ) : (
-                            <Badge tone="red">Missing</Badge>
-                          )}
-                        </td>
-                        <td className="td text-right whitespace-nowrap">
-                          <div>{usdCents(r.adjustment_amount)}</div>
-                          {r.contracted_allowed != null && (
-                            <div className="text-xs text-ink-muted">
-                              Fee sched {usdCents(r.contracted_allowed)}
-                            </div>
-                          )}
-                        </td>
-                        <td className="td">
-                          {r.flags.length === 0 ? (
-                            <span className="text-xs text-ink-muted">None</span>
-                          ) : (
-                            <div className="space-y-1">
-                              {r.flags.map((f) => (
-                                <div key={f.code}>
-                                  <Badge tone={f.tone}>{f.label}</Badge>
-                                  <div className="text-xs text-ink-muted">{f.detail}</div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td className="td">
-                          {r.marked_for_reversal && (
-                            <div className="mb-1">
-                              <Badge tone="amber">Marked for reversal</Badge>
-                              {r.reversal_note && (
-                                <div className="mt-0.5 text-xs text-ink-muted">
-                                  {r.reversal_note}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          <Button
-                            variant="secondary"
-                            className="!py-1"
-                            onClick={() => openModal(r)}
-                          >
-                            {r.marked_for_reversal ? "Edit note" : "Mark for reversal"}
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )
-          }
-        </Loadable>
-      </Card>
-      {editing && (
-        <Modal
-          open
-          onClose={() => setEditing(null)}
-          title={`Adjustment reversal — ${editing.claim_ref ?? editing.cpt}`}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setEditing(null)}>
-                Cancel
-              </Button>
-              <Button onClick={saveReversal} loading={busy}>
-                Save
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <Checkbox
-              label="Mark this adjustment for reversal"
-              checked={marked}
-              onChange={(e) => setMarked(e.target.checked)}
-            />
-            <Field
-              label="Note"
-              required={marked}
-              hint="Do not include patient names, DOB, or full account numbers."
-            >
-              <Textarea
-                rows={3}
-                maxLength={500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. Written off before 90-day filing window expired; request reversal and rebill."
-              />
-            </Field>
-            {looksLikePatientDetails(note) && (
-              <Alert kind="warning">{PATIENT_DETAILS_WARNING}</Alert>
-            )}
-          </div>
-        </Modal>
-      )}
-    </div>
-  );
+      <Loadable state={q}>{page => <>
+        {page.rows.length === 0 ? <p>No adjustments match these filters.</p> : <div className="ui-table-scroll overflow-x-auto"><table className="ui-table min-w-full"><thead><tr>{["Posting date / poster", "Claim / patient / CPT", "Payer / provider", "Code / reason", "Adjustment", "Verified evidence", "Corrective action"].map(h => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{page.rows.filter(r => r.period_date !== null).map(row)}{page.rows.some(r => r.period_date === null) && <tr><th colSpan={7} className="th">Unknown posting date — not proven within the last 12 months</th></tr>}{page.rows.filter(r => r.period_date === null).map(row)}</tbody></table></div>}
+        <div className="mt-4 flex flex-wrap items-center gap-3"><Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</Button><span>{page.total ? `${offset + 1}–${offset + page.rows.length} of ${page.total}` : "0 rows"}</span><Button variant="secondary" disabled={offset + 50 >= page.total} onClick={() => setOffset(offset + 50)}>Next</Button></div>
+      </>}</Loadable>
+    </Card>
+    {editing && <Modal open title="Adjustment corrective action" onClose={() => setEditing(null)} footer={<><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button loading={busy} onClick={save}>Save</Button></>}>
+      <Checkbox label="Mark this CAS adjustment for reversal" checked={marked} onChange={e => setMarked(e.target.checked)} />
+      <Field label="Corrective action" required={marked}><Textarea rows={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></Field>
+      {looksLikePatientDetails(note) && <Alert kind="warning">{PATIENT_DETAILS_WARNING}</Alert>}
+    </Modal>}
+  </div>;
 }

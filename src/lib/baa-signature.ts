@@ -157,3 +157,18 @@ export function reflowBaaSection(raw: string): string[] {
   }
   return paragraphs;
 }
+
+export type BaaRosterName = { first_name: string; last_name: string };
+export type BaaSigningRoster = { provider: BaaRosterName; staff: BaaRosterName[] };
+/** Matches the immutable server roster contract, without modifying legal agreement text. */
+export function validBaaRoster(value: unknown): value is BaaSigningRoster {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const roster = value as Record<string, unknown>;
+  if (Object.keys(roster).some(k => !["provider", "staff"].includes(k)) || !Array.isArray(roster.staff) || roster.staff.length > 200) return false;
+  if (new TextEncoder().encode(JSON.stringify(value)).length > 65536) return false;
+  return [roster.provider, ...roster.staff].every(person => {
+    if (!person || typeof person !== "object" || Array.isArray(person)) return false;
+    const p = person as Record<string, unknown>;
+    return Object.keys(p).every(k => ["first_name", "last_name"].includes(k)) && [p.first_name, p.last_name].every(n => typeof n === "string" && n.trim().length >= 1 && n.trim().length <= 100 && /\p{L}/u.test(n) && !/[\p{N}\p{Cc}]/u.test(n));
+  });
+}

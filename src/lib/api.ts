@@ -84,6 +84,8 @@ export async function rpc<T = unknown>(
       "admin_set_org_test",
       "admin_set_upload_limits",
       "report_appeal_list",
+      "admin_set_payer_deadlines_0186",
+      "appeal_letter_source_0186",
       "security_revoke_other_sessions",
       "admin_reverse_exclusion_confirmation",
       "admin_cancel_tier2_request",
@@ -165,7 +167,7 @@ async function call(fn: string, body: Record<string, unknown>): Promise<Response
     (fn === "contracts" && ["save", "export", "localities"].includes(String(body.action))) ||
     (fn === "claim-scrubber" && body?.action === "export") ||
     (fn === "baa-download" && !["store", "details"].includes(String(body?.action))) ||
-    (fn === "appeals" && body?.action === "download")
+    (fn === "appeals" && ["download", "readiness"].includes(String(body?.action)))
   )
     await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();

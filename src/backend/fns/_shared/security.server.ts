@@ -169,7 +169,15 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
       connectors: "connections",
     } as Record<string, string>
   )[name];
-  if (feature) {
+  let ownTestLetter = false;
+  if (name === "appeals" && ["practice_owner", "practice_member"].includes(auth.ctx.role ?? "") && auth.ctx.org_id) {
+    const body = await request.clone().json().catch(() => null);
+    if (["get_letter", "save_edit", "readiness", "download"].includes(body?.action)) {
+      const gate = await auth.db.rpc("changes_0186_enabled", { p_org: auth.ctx.org_id });
+      ownTestLetter = !gate.error && gate.data === true;
+    }
+  }
+  if (feature && !ownTestLetter) {
     const { data: ok } = await auth.db.rpc("plan_allows", { p_feature: feature });
     if (ok !== true)
       return Response.json(
