@@ -1,20 +1,84 @@
 -- PROPOSED ONLY — DO NOT APPLY WITHOUT BACKUP + EXPLICIT "GO" FROM FIZA
--- Proposed migration: 0188_workflow_questionnaire_multiselect.sql
+-- Proposed migration: 0188_workflow_questionnaire_multiselect.sql (v2 with live md5 + option guards)
 -- Scope:
---   1. Mark Q1 (q1_elig_method), Q3 (q3_auth_tracking), and Q5 (q5_cred_tracking)
---      as multi-select with exclusive 'none' option on public.questionnaire_questions.
---   2. Update public.submit_questionnaire(jsonb) to accept scalar string or JSON string
+--   1. Verify live baselines (existence, pg_get_functiondef md5 hashes, and exact exclusive
+--      option value/label pairs on Q1/Q3/Q5) before modifying anything.
+--   2. Mark Q1 (q1_elig_method), Q3 (q3_auth_tracking), and Q5 (q5_cred_tracking)
+--      as multi-select with verified exclusive option value 'none' on public.questionnaire_questions.
+--   3. Update public.submit_questionnaire(jsonb) to accept scalar string or JSON string
 --      array answers, enforce single-select and exclusive-'none' rules, normalize single
 --      selections as scalar strings (100% backward-compatible) and 2+ selections as arrays.
---   3. Update public.workflow_score(uuid) so multi-select questions score by the strongest
+--   4. Update public.workflow_score(uuid) so multi-select questions score by the strongest
 --      selected option (MIN risk points) without double-counting question max points;
 --      single answers and legacy 10-question responses keep exact scores (Az Family Health = 46).
---   4. Update public.engine_workflow(uuid) top_answers query only so multi-select answers
+--   5. Update public.engine_workflow(uuid) top_answers query only so multi-select answers
 --      display combined labels with MIN risk points; all denial dollar math, thresholds,
 --      and finding rules remain byte-identical.
+--   6. Preserve exact live EXECUTE grants on all three functions:
+--      - submit_questionnaire(jsonb): authenticated, service_role
+--      - workflow_score(uuid):        service_role only
+--      - engine_workflow(uuid):       service_role only
 -- No RLS policies, table grants, dollar calculations, or existing saved responses are altered.
 
 BEGIN;
+
+DO $guard$
+BEGIN
+  IF to_regclass('public.questionnaire_questions') IS NULL
+     OR to_regclass('public.questionnaire_responses') IS NULL
+     OR to_regprocedure('public.submit_questionnaire(jsonb)') IS NULL
+     OR to_regprocedure('public.workflow_score(uuid)') IS NULL
+     OR to_regprocedure('public.engine_workflow(uuid)') IS NULL THEN
+    RAISE EXCEPTION '0188_BASELINE_MISSING';
+  END IF;
+END $guard$;
+
+DO $baseline$
+BEGIN
+  IF (SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE oid = 'public.submit_questionnaire(jsonb)'::regprocedure)
+     IS DISTINCT FROM '985e3c1b3814edc4545a8e0ab0c00237' THEN
+    RAISE EXCEPTION '0188_BASELINE_CHANGED_submit_questionnaire';
+  END IF;
+  IF (SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE oid = 'public.workflow_score(uuid)'::regprocedure)
+     IS DISTINCT FROM 'a342fa850797d418974706ca1cc087ab' THEN
+    RAISE EXCEPTION '0188_BASELINE_CHANGED_workflow_score';
+  END IF;
+  IF (SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE oid = 'public.engine_workflow(uuid)'::regprocedure)
+     IS DISTINCT FROM 'd3bcf93915f6f2fe5d12a49412f4fb9f' THEN
+    RAISE EXCEPTION '0188_BASELINE_CHANGED_engine_workflow';
+  END IF;
+END $baseline$;
+
+DO $options_check$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.questionnaire_questions q,
+         LATERAL jsonb_array_elements(q.options) o
+    WHERE q.id = 'q1_elig_method'
+      AND o->>'value' = 'none'
+      AND o->>'label' = 'We don''t routinely verify'
+  ) THEN
+    RAISE EXCEPTION '0188_UNEXPECTED_EXCLUSIVE_OPTION_q1_elig_method';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.questionnaire_questions q,
+         LATERAL jsonb_array_elements(q.options) o
+    WHERE q.id = 'q3_auth_tracking'
+      AND o->>'value' = 'none'
+      AND o->>'label' = 'Not tracked'
+  ) THEN
+    RAISE EXCEPTION '0188_UNEXPECTED_EXCLUSIVE_OPTION_q3_auth_tracking';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.questionnaire_questions q,
+         LATERAL jsonb_array_elements(q.options) o
+    WHERE q.id = 'q5_cred_tracking'
+      AND o->>'value' = 'none'
+      AND o->>'label' = 'Not tracked'
+  ) THEN
+    RAISE EXCEPTION '0188_UNEXPECTED_EXCLUSIVE_OPTION_q5_cred_tracking';
+  END IF;
+END $options_check$;
 
 -- 1. Question selection metadata (existing RLS questionnaire_questions_read covers SELECT)
 ALTER TABLE public.questionnaire_questions
@@ -146,7 +210,7 @@ BEGIN
   RETURN public.workflow_score(v_org);
 END $$;
 
-REVOKE EXECUTE ON FUNCTION public.submit_questionnaire(jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.submit_questionnaire(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_questionnaire(jsonb) TO authenticated, service_role;
 
 -- 3. Strongest-option (MIN risk points) scoring per answered question
@@ -190,7 +254,7 @@ AS $$
   FROM per_question
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.workflow_score(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.workflow_score(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.workflow_score(uuid) TO service_role;
 
 -- 4. engine_workflow: keep denial math/thresholds/findings identical; read multi-select top_answers via MIN points
@@ -256,7 +320,7 @@ begin
     'top_answers', v_top, 'elig_auth_denied_usd', round(v_usd * x.ann, 2), 'elig_auth_share_pct', v_share);
 end $$;
 
-REVOKE EXECUTE ON FUNCTION public.engine_workflow(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.engine_workflow(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.engine_workflow(uuid) TO service_role;
 
 COMMIT;
@@ -357,11 +421,11 @@ begin
     'top_answers', v_top, 'elig_auth_denied_usd', round(v_usd * x.ann, 2), 'elig_auth_share_pct', v_share);
 end $$;
 
-REVOKE EXECUTE ON FUNCTION public.submit_questionnaire(jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.submit_questionnaire(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_questionnaire(jsonb) TO authenticated, service_role;
-REVOKE EXECUTE ON FUNCTION public.workflow_score(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.workflow_score(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.workflow_score(uuid) TO service_role;
-REVOKE EXECUTE ON FUNCTION public.engine_workflow(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.engine_workflow(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.engine_workflow(uuid) TO service_role;
 
 ALTER TABLE public.questionnaire_questions
