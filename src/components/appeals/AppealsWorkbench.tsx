@@ -443,7 +443,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
                                 />
                               )}
                             </td>
-                            <td className="td">
+                            <td className="td whitespace-nowrap">
                               {r.appeal_deadline ? (
                                 <>
                                   {date(r.appeal_deadline)}
@@ -807,7 +807,7 @@ export function AppealsWorkbench({ orgId }: { orgId: string }) {
             <div className="mt-1 font-medium">
               {r.appeal_deadline ? (
                 <>
-                  {date(r.appeal_deadline)}
+                  <span className="whitespace-nowrap">{date(r.appeal_deadline)}</span>
                   <span className="font-normal">
                     {" "}
                     ·{" "}

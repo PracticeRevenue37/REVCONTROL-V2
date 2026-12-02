@@ -13,7 +13,7 @@ const styles: Record<Variant, string> = {
   danger: "ui-danger",
 };
 const base =
-  "ui-control inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55 no-underline";
+  "ui-control inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-55 no-underline";
 
 /** `hint` explains why the button is switched off; shown beside it, as tooltip, and clicking points at the missing field (`hintFor` = field id). */
 export function Button({
