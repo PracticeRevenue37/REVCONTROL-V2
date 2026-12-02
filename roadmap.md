@@ -1,5 +1,11 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 2 Dec09:40UTC: approved 0186 v2 and all eight code changes
+- [ ] Apply exact reviewed 0186 v2 and mirror — blocked: mandatory real-classified synthetic Free-plan appeal INSERT hit P0403 (zero-letter quota); entire migration rolled back. No undo executed. Await approval of compatibility-fixture correction only.
+- [ ] Implement all eight reviewed code changes after successful application, including Test BAA roster signing; preserve existing engines/math and real-organization restrictions.
+- [ ] Run full offline suite, isolated role matrix and Az/Summit goldens; no shared/live test fallback. Full role-matrix disposable target not yet provisioned.
+- [ ] Provide per-item Preview acceptance checks and actual test results; publication remains blocked until Fiza confirms Preview.
+
 ## Az Family Health Preview report, 1 Dec16:29UTC
 - [x] Diagnosed: Free redaction removes existing A/R/supplemental/workflow/narrative; Data reviewed/no-response snapshots were never saved; six-item compliance truncation and tied provider slices hid evidence. Engines/$0/$12,747.33 unchanged.
 - [x] Presentation fixes: grouped zero-dollar CO-11/NCCI, full paged compliance, exact A/R cents, explicit empty Appendix B, saved appendix support, paid-plan labels and duplicate/busy refusal wording.
