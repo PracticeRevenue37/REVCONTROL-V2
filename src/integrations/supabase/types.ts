@@ -5634,6 +5634,80 @@ export type Database = {
           },
         ]
       }
+      report_metric_claims: {
+        Row: {
+          amount: number
+          claim_id: string
+          claim_line_id: string | null
+          id: number
+          metric_key: string
+          org_id: string
+          report_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          claim_id: string
+          claim_line_id?: string | null
+          id?: number
+          metric_key: string
+          org_id: string
+          report_id: string
+        }
+        Update: {
+          amount?: number
+          claim_id?: string
+          claim_line_id?: string | null
+          id?: number
+          metric_key?: string
+          org_id?: string
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_metric_claims_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_metric_claims_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["claim_id"]
+          },
+          {
+            foreignKeyName: "report_metric_claims_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "claim_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_metric_claims_claim_line_id_fkey"
+            columns: ["claim_line_id"]
+            isOneToOne: false
+            referencedRelation: "v_audit_lines"
+            referencedColumns: ["line_id"]
+          },
+          {
+            foreignKeyName: "report_metric_claims_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_metric_claims_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_publish_locks: {
         Row: {
           claimed_at: string
@@ -7049,6 +7123,15 @@ export type Database = {
       _adjustments_log_enabled: { Args: { p_org: string }; Returns: boolean }
       _baa_roster_valid_0186: { Args: { p_roster: Json }; Returns: boolean }
       _changes_0186_enabled: { Args: { p_org: string }; Returns: boolean }
+      _overview_v1_compute: {
+        Args: {
+          p_payload: Json
+          p_report_id: string
+          p_run: string
+          p_write_claims: boolean
+        }
+        Returns: Json
+      }
       _payer_deadline_0186: {
         Args: { p_anchor: string; p_kind: string; p_payer: string }
         Returns: string
@@ -8390,6 +8473,37 @@ export type Database = {
       report_for_viewer: { Args: { p_run: string }; Returns: Json }
       report_free_view: { Args: { p: Json }; Returns: Json }
       report_locked_for_caller: { Args: { p_org: string }; Returns: boolean }
+      report_metric_claims_page: {
+        Args: {
+          p_from?: string
+          p_limit?: number
+          p_metric: string
+          p_offset?: number
+          p_payer?: string
+          p_report: string
+          p_to?: string
+        }
+        Returns: {
+          amount: number
+          balance: number
+          billed: number
+          claim_id: string
+          claim_line_id: string
+          claim_number: string
+          cpt: string
+          denial_code: string
+          dos: string
+          expected: number
+          paid: number
+          patient_masked: string
+          payer_id: string
+          payer_name: string
+          provider_id: string
+          provider_name: string
+          status: string
+          total_count: number
+        }[]
+      }
       report_release_visible: { Args: { p_report: string }; Returns: boolean }
       report_version_history: { Args: { p_run: string }; Returns: Json }
       request_deletion: { Args: Record<PropertyKey, never>; Returns: string }
