@@ -138,3 +138,11 @@
 - [x] Fiza selected clean production: schema, configuration and reference data only; no existing users, practices, reports or synthetic/test records.
 - [ ] Fiza runs the existing bootstrap/runbook locally without sharing production credentials; configure auth, storage, host environment and reference data.
 - [ ] Complete synthetic-only schema/RLS/security acceptance before any cutover; keep Cloud unchanged and do not publish without separate approval.
+
+## Full copy to own Supabase (approved 2026-12-07)
+- [x] Before-counts baseline + runbook (docs/migration/)
+- [ ] Freeze window date/time — waits on user
+- [ ] Export + restore + settings — user, from laptop
+- [ ] File copy method for `uploads` bucket — waits on user decision
+- [ ] Compare after-counts/verify output — waits on user's results
+- [ ] Fallback period for Cloud — waits on user
