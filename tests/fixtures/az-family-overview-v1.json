@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "as_of": "2026-11-30",
+  "period_start": "2025-12-01",
+  "period_end": "2026-11-30",
+  "span_days": 365,
+  "totals": { "claims": 1147, "billed_usd": 252315, "adjudicated_claims": 1022, "adjudicated_billed_usd": 225630 },
+  "clean_claim": { "metric_key": "clean_claims", "rate_pct": 72.9, "claims": 836, "denominator": 1147, "billed_usd": 185055 },
+  "rejection": { "metric_key": "rejected_claims", "open_metric_key": "rejected_open", "rate_pct": 6.02, "claims": 69, "denominator": 1147, "billed_usd": 14840, "open_claims": 11, "open_billed_usd": 2355 },
+  "denial": { "metric_key": "denied_claims", "lines_metric_key": "denied_lines", "rate_pct": 13.6, "claims": 139, "denominator": 1022, "lines": 193, "amount_usd": 24595 },
+  "pc_ratio": { "rate_pct": 47.7, "collected_usd": 120244.2, "billed_usd": 252315, "ins_paid_usd": 102189.95, "patient_resp_usd": 26877.15, "open_patient_ar_usd": 8822.9, "patient_paid_usd": 18054.25 },
+  "days_in_ar": { "days": 62.7, "total_ar_usd": 43357.9, "ins_ar_usd": 34535, "patient_ar_usd": 8822.9, "as_of": "2026-11-30", "span_days": 365 },
+  "adjustments": { "co45_metric_key": "adjustments_co45", "total_usd": 88712.9, "co45_usd": 83232.9, "co45_claims": 955, "writeoff_usd": 5480, "writeoff_source": "ar_reconciliation", "writeoff_label": "A/R reconciliation write-off" },
+  "underpayments": { "metric_key": "underpayments", "lines": 0, "claims": 0, "amount_usd": 0 },
+  "not_recoverable": { "metric_key": "not_recoverable", "claims": 17, "amount_usd": 2855 },
+  "not_coverable": { "metric_key": "not_coverable", "claims": 16, "amount_usd": 3765 },
+  "missing_payments": {
+    "metric_key": "missing_payments", "claims": 81, "amount_usd": 17480,
+    "no_response": { "metric_key": "missing_no_response", "claims": 34, "amount_usd": 7290 },
+    "denied_open": { "metric_key": "missing_denied_open", "claims": 36, "amount_usd": 7835 },
+    "rejected_open": { "metric_key": "rejected_open", "claims": 11, "amount_usd": 2355 }
+  },
+  "coding_review": { "metric_key": "coding_review", "lines": 28, "amount_usd": 2445, "co4_lines": 9, "co4_amount_usd": 165, "co11_lines": 12, "co11_amount_usd": 1880, "co97_lines": 7, "co97_amount_usd": 400 },
+  "deadlines": {
+    "as_of": "2026-11-30",
+    "within_7d": { "metric_key": "deadlines_7d", "claims": 0, "amount_usd": 0 },
+    "within_30d": { "metric_key": "deadlines_30d", "claims": 12, "amount_usd": 2080 }
+  },
+  "denials_by_root_cause": [
+    { "category": "missing_info", "metric_key": "denial_cat:missing_info", "lines": 75, "claims": 43, "amount_usd": 9515 },
+    { "category": "eligibility", "metric_key": "denial_cat:eligibility", "lines": 31, "claims": 16, "amount_usd": 3765 },
+    { "category": "coding_bundling", "metric_key": "denial_cat:coding_bundling", "lines": 28, "claims": 28, "amount_usd": 2445 },
+    { "category": "non_covered", "metric_key": "denial_cat:non_covered", "lines": 11, "claims": 11, "amount_usd": 1755 },
+    { "category": "medical_necessity", "metric_key": "denial_cat:medical_necessity", "lines": 15, "claims": 15, "amount_usd": 1720 },
+    { "category": "credentialing", "metric_key": "denial_cat:credentialing", "lines": 9, "claims": 6, "amount_usd": 1465 },
+    { "category": "cob", "metric_key": "denial_cat:cob", "lines": 9, "claims": 7, "amount_usd": 1430 },
+    { "category": "prior_auth", "metric_key": "denial_cat:prior_auth", "lines": 9, "claims": 7, "amount_usd": 1400 },
+    { "category": "duplicate", "metric_key": "denial_cat:duplicate", "lines": 6, "claims": 6, "amount_usd": 1100 }
+  ],
+  "by_payer": [
+    { "payer_id": "91bfc025-bc70-4002-81b6-e233ead2034d", "payer_name": "MEDICARE PART B NORIDIAN JF", "metric_key": "denial_payer:91bfc025-bc70-4002-81b6-e233ead2034d", "denied_claims": 42, "denied_lines": 67, "denied_usd": 7215, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "16a467ab-4a28-4043-ba84-4bc75e0b7818", "payer_name": "MERCY CARE AHCCCS", "metric_key": "denial_payer:16a467ab-4a28-4043-ba84-4bc75e0b7818", "denied_claims": 24, "denied_lines": 33, "denied_usd": 4335, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "15aadaec-4f19-4a96-b41e-ff281f5939a5", "payer_name": "BLUE CROSS BLUE SHIELD OF ARIZONA", "metric_key": "denial_payer:15aadaec-4f19-4a96-b41e-ff281f5939a5", "denied_claims": 21, "denied_lines": 34, "denied_usd": 4305, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "56fc868d-f55d-4c78-99e3-400e355798bd", "payer_name": "UNITEDHEALTHCARE", "metric_key": "denial_payer:56fc868d-f55d-4c78-99e3-400e355798bd", "denied_claims": 17, "denied_lines": 17, "denied_usd": 3160, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "8e7e3bbb-0a8c-4dad-85e1-c2ee3be325ce", "payer_name": "HUMANA MEDICARE ADVANTAGE", "metric_key": "denial_payer:8e7e3bbb-0a8c-4dad-85e1-c2ee3be325ce", "denied_claims": 12, "denied_lines": 17, "denied_usd": 2420, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "ec797069-804e-4f1a-93d1-cd8e9f111400", "payer_name": "AETNA", "metric_key": "denial_payer:ec797069-804e-4f1a-93d1-cd8e9f111400", "denied_claims": 16, "denied_lines": 17, "denied_usd": 2180, "underpaid_lines": 0, "underpaid_usd": 0 },
+    { "payer_id": "ebecd8f3-39f5-470b-8dff-a3b36b16a306", "payer_name": "CIGNA", "metric_key": "denial_payer:ebecd8f3-39f5-470b-8dff-a3b36b16a306", "denied_claims": 7, "denied_lines": 8, "denied_usd": 980, "underpaid_lines": 0, "underpaid_usd": 0 }
+  ],
+  "recommended_fixes": [
+    { "id": "f3f76acd-5303-47cb-829f-4f873b806cb3", "engine": "ar", "category": "aged_ar", "severity": "medium", "title": "Old A/R at risk (over 120 days)", "fix_recommendation": "Set weekly A/R follow-up on balances over 60 days.", "dollar_impact": 5190.46, "priority_score": 75 },
+    { "id": "3ed99f11-30bc-43ce-9462-57cdb9c6f698", "engine": "denials", "category": "missing_info", "severity": "medium", "title": "Preventable missing info denials", "fix_recommendation": "Add claim scrubber rules for required fields before submission.", "dollar_impact": 2909.86, "priority_score": 71 },
+    { "id": "55908951-d369-487d-b4d9-d0becdda7a5d", "engine": "denials", "category": "recoverable", "severity": "high", "title": "Recoverable denials", "fix_recommendation": "Work denials within 7 days and appeal the recoverable ones.", "dollar_impact": 1264.38, "priority_score": 80 }
+  ],
+  "appeals_tracker": { "total": 1, "draft": 1, "sent": 0, "pending": 0, "won": 0, "lost": 0, "closed": 0, "recovered_usd": 0 }
+}

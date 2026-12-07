@@ -7,6 +7,7 @@ import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 import { recommendDenialAction } from "@/lib/denial-action";
 import { arSnapshot, pendingExclusionCount, reportPrintTitle, reportSummary } from "./report-display";
+import { denialCategoryLabel } from "./overview-v1";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
  * Only numbers already present in the payload are shown; missing sections say "Not enough data to assess".
@@ -247,6 +248,76 @@ export function buildRcmReport(
   );
 
   const reviewed = dataReviewed(p);
+  const overview = p.overview_v1;
+  if (!tier2 && overview) {
+    add("Overview", "AUDIT SUMMARY", "Audit summary", [
+      { kind: "stat", value: num(reviewed.claims), detail: "Unique claims reviewed", tone: "navy" },
+      { kind: "stat", value: reviewed.billed === null ? NA : usdCents(reviewed.billed), detail: "Billed", tone: "blue" },
+      { kind: "stat", value: reviewed.paid === null ? NA : usdCents(reviewed.paid), detail: "Insurance paid", tone: "green" },
+      { kind: "stat", value: score.total === null ? NA : `${score.total} / 100`, detail: `Overall practice score · ${score.grade}`, tone: "rust" },
+      { kind: "text", value: `Audit period **${overview.period_start} – ${overview.period_end}** · ${num(reviewed.lines)} service lines · full submitted claim population · saved as of ${overview.as_of}.` },
+      { kind: "text", value: `Estimated opportunity **${usdCents(p.headline.usd)}** · underpayments **${usdCents(overview.underpayments.amount_usd)}** · ${overview.adjustments.writeoff_label} **${usdCents(overview.adjustments.writeoff_usd)}**.` },
+      { kind: "heading", value: "Top findings" },
+      ...(overview.recommended_fixes.length
+        ? table(["#", "Finding", "Impact", "Recommendation"], overview.recommended_fixes.slice(0, 5).map((fix, index) => [
+            String(index + 1), reportWording(fix.title), fix.dollar_impact > 0 ? `${fix.engine === "denials" ? "Estimate " : ""}${usdCents(fix.dollar_impact)}` : "Review", reportWording(fix.fix_recommendation),
+          ]))
+        : [na("No recommended fixes were saved with this audit.")]),
+      { kind: "callout", value: `Deadline risk: ${num(overview.deadlines.within_7d.claims)} claims / ${usdCents(overview.deadlines.within_7d.amount_usd)} within 7 days`, detail: `${num(overview.deadlines.within_30d.claims)} claims / ${usdCents(overview.deadlines.within_30d.amount_usd)} within 30 days of ${overview.deadlines.as_of}.`, tone: "flag" },
+      { kind: "callout", value: `Missing payments: ${num(overview.missing_payments.claims)} claims / ${usdCents(overview.missing_payments.amount_usd)} billed`, detail: `${num(overview.missing_payments.no_response.claims)} no-response + ${num(overview.missing_payments.denied_open.claims)} denied-open + ${num(overview.missing_payments.rejected_open.claims)} rejected-open. Billed dollars are not a recovery guarantee.`, tone: "info" },
+    ]);
+    add("Revenue cycle KPIs", "REVENUE CYCLE KPIS", "Claim quality and financial health", [
+      { kind: "heading", value: "Claim quality" },
+      ...table(["Metric", "Result", "Saved detail"], [
+        ["Clean claim rate", pct(overview.clean_claim.rate_pct), `${num(overview.clean_claim.claims)} / ${num(overview.clean_claim.denominator)} claims · ${usdCents(overview.clean_claim.billed_usd)} billed · one submission, no rejection/denied line, has 835 and no insurance balance`],
+        ["Rejection rate", pct(overview.rejection.rate_pct), `${num(overview.rejection.claims)} claims · ${usdCents(overview.rejection.billed_usd)} billed · ${num(overview.rejection.open_claims)} open`],
+        ["Denial rate", pct(overview.denial.rate_pct), `${num(overview.denial.claims)} / ${num(overview.denial.denominator)} claims with 835 · ${num(overview.denial.lines)} denied lines · ${usdCents(overview.denial.amount_usd)}`],
+      ]),
+      { kind: "heading", value: "Financial health" },
+      ...table(["Metric", "Result", "Saved detail"], [
+        ["PC ratio (payment to charge)", pct(overview.pc_ratio.rate_pct), `${usdCents(overview.pc_ratio.collected_usd)} collected ÷ ${usdCents(overview.pc_ratio.billed_usd)} billed · insurance ${usdCents(overview.pc_ratio.ins_paid_usd)} + patient paid ${usdCents(overview.pc_ratio.patient_paid_usd)}`],
+        ["Days in A/R (DAR)", `${num(overview.days_in_ar.days)} days`, `${usdCents(overview.days_in_ar.total_ar_usd)} A/R ÷ average daily charges over ${num(overview.days_in_ar.span_days)} days · as of ${overview.days_in_ar.as_of ?? NA}`],
+        ["Adjustments", usdCents(overview.adjustments.total_usd), `CO-45 ${usdCents(overview.adjustments.co45_usd)} + ${overview.adjustments.writeoff_label} ${usdCents(overview.adjustments.writeoff_usd)}`],
+      ]),
+    ]);
+    add("Recovery and losses", "RECOVERY WORK · COMPLIANCE AND LOSSES", "Recovery work and compliance losses", [
+      ...table(["Metric", "Result", "Saved detail"], [
+        ["Missing / unposted payments", usdCents(overview.missing_payments.amount_usd), `${num(overview.missing_payments.claims)} claims · billed dollars`],
+        ["Underpayments", usdCents(overview.underpayments.amount_usd), `${num(overview.underpayments.claims)} claims · ${num(overview.underpayments.lines)} lines`],
+        ["Coding review", num(overview.coding_review.lines), `${usdCents(overview.coding_review.amount_usd)} · CO-4 ${num(overview.coding_review.co4_lines)} · CO-11 ${num(overview.coding_review.co11_lines)} · CO-97 ${num(overview.coding_review.co97_lines)}`],
+        ["Claims not recoverable", usdCents(overview.not_recoverable.amount_usd), `${num(overview.not_recoverable.claims)} claims · line-level CARC 18/29/96/204 or posted write-offs`],
+        ["Not coverable (CARC 27)", usdCents(overview.not_coverable.amount_usd), `${num(overview.not_coverable.claims)} claims · separate from not recoverable`],
+      ]),
+    ]);
+    add("A/R and denial trends", "A/R AND DENIAL TRENDS", "A/R and denial trends", [
+      { kind: "stat", value: usdCents(overview.days_in_ar.total_ar_usd), detail: `Total A/R as of ${overview.days_in_ar.as_of ?? NA}`, tone: "navy" },
+      { kind: "stat", value: usdCents(overview.days_in_ar.patient_ar_usd), detail: "Open patient A/R", tone: "blue" },
+      { kind: "heading", value: "A/R aging" },
+      ...(p.revenue_cycle.ar_buckets.length
+        ? table(["A/R bucket", "Amount"], p.revenue_cycle.ar_buckets.map((bucket) => [bucket.bucket, usdCents(bucket.balance)]))
+        : [na("No A/R aging buckets were saved with this report.")]),
+      { kind: "heading", value: "Denials by root cause" },
+      ...(overview.denials_by_root_cause.length
+        ? table(["Denial category", "Claims", "Lines", "Denied"], overview.denials_by_root_cause.map((row) => [denialCategoryLabel(row.category), num(row.claims), num(row.lines), usdCents(row.amount_usd)]))
+        : [na("No denied lines were recorded.")]),
+    ]);
+    add("Denials by payer", "PAYER FOLLOW-UP", "Denials and underpayments by payer", overview.by_payer.length
+      ? table(["Payer", "Denied claims", "Denied lines", "Denied", "Underpaid"], overview.by_payer.map((row) => [reportWording(row.payer_name), num(row.denied_claims), num(row.denied_lines), usdCents(row.denied_usd), usdCents(row.underpaid_usd)]))
+      : [na("No payer denial or underpayment rows were recorded.")]);
+    add("Recommended fixes", "REVIEWER QUEUE", "Recommended fixes and appeals tracker", [
+      { kind: "text", value: "Ranked by the saved audit's impact and priority. Nothing is sent or changed without reviewer action." },
+      ...(overview.recommended_fixes.length
+        ? table(["Finding", "Severity", "Impact", "Recommended fix"], overview.recommended_fixes.map((fix) => [reportWording(fix.title), cap(fix.severity), usdCents(fix.dollar_impact), reportWording(fix.fix_recommendation)]))
+        : [na("No recommended fixes were saved with this audit.")]),
+      { kind: "heading", value: "Appeals tracker" },
+      ...table(["Total", "Draft", "Sent", "Won", "Closed", "Recovered"], [[num(overview.appeals_tracker.total), num(overview.appeals_tracker.draft), num(overview.appeals_tracker.sent), num(overview.appeals_tracker.won), num(overview.appeals_tracker.closed), usdCents(overview.appeals_tracker.recovered_usd)]]),
+    ]);
+    add("Audit record", "AUDIT RECORD", "Saved report attestation", [
+      { kind: "info", items: [{ label: "PREPARED BY", text: "REVLENS automated audit" }, { label: "REPORT DATE", text: reportDate }, { label: "AUDIT AS OF", text: overview.as_of }] },
+      { kind: "callout", value: "Saved report disclaimer", detail: reportWording(p.disclaimer), tone: "info" },
+      { kind: "text", value: "Sources recorded in this report: submitted claims, available 835 remittances, rejection and A/R inputs, configured references and rule-based findings. Claim drill-downs retain masked identifiers and require authorized access." },
+    ]);
+  }
   add("Data reviewed", "DATA REVIEWED", "Published audit inputs", table(["Measure", "Recorded value"], [
     ["Unique claims", num(reviewed.claims)], ["Service lines", num(reviewed.lines)],
     ["Billed", reviewed.billed === null ? NA : usdCents(reviewed.billed)],

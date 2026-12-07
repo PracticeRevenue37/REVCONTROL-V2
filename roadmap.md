@@ -103,3 +103,9 @@
 - [x] Prepared complete 0186 review proposal, commented non-destructive undo, eight-part code scope and role-isolation/acceptance plan; 92 statements/functions syntax-checked only, no application/build
 - [ ] Apply/build eight requests — blocked pending Fiza's separate backup and SQL/code go after review
 - [x] Revised 0186 v2 for seven 16:19UTC corrections; isolated non-superuser BYPASSRLS reversal INSERT/UPSERT/readback and three compatibility rollbacks passed;97statements/18functions syntax-checked; hosted application not authorized
+
+## 7 Dec: full saved-report Overview v1
+- [x] Built the uploaded sample's full report structure in the existing REVLENS theme, with saved Az `overview_v1` figures only and no fabricated trends or unavailable metrics.
+- [x] Added masked, permission-checked metric claim detail with payer/DOS filters, paging and masked CSV; kept older-report and real-Free fallbacks.
+- [x] Added the same saved Overview figures to browser print/PDF input while preserving all existing report sections, engine math and Summit golden.
+- [x] 36/36 Az metric parity, 1,712 Vitest passed/14 skipped, both Az goldens, six synthetic 390/1024/1440 light/dark browser checks and 40-page PDF render passed; uploads OFF, no SQL or publication. Hosted Preview PDF/authenticated access not exercised.

@@ -74,6 +74,8 @@ export type Narrative = {
 
 export type ReportPayload = {
   plan_locked?: boolean;
+  /** Test-only, immutable Overview snapshot written at report publication (0189/0190). */
+  overview_v1?: import("@/lib/overview-v1").OverviewV1;
   appendix_snapshot?: import("@/lib/report-to-rcm").RcmAppendix;
   no_payer_response?: {
     as_of: string; claims: number; billed: number; rejected_open: number;

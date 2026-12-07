@@ -100,6 +100,7 @@ import { Route as AppUploadFileIdMapRouteImport } from './routes/app.upload.$fil
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as AppReportsReportIdMetricsMetricRouteImport } from './routes/app.reports.$reportId.metrics.$metric'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -559,6 +560,12 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppReportsReportIdMetricsMetricRoute =
+  AppReportsReportIdMetricsMetricRouteImport.update({
+    id: '/reports/$reportId/metrics/$metric',
+    path: '/reports/$reportId/metrics/$metric',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -651,6 +658,7 @@ export interface FileRoutesByFullPath {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/reports/$reportId/metrics/$metric': typeof AppReportsReportIdMetricsMetricRoute
 }
 export interface FileRoutesByTo {
   '/accept-invite': typeof PublicAcceptInviteRoute
@@ -740,6 +748,7 @@ export interface FileRoutesByTo {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/reports/$reportId/metrics/$metric': typeof AppReportsReportIdMetricsMetricRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -834,6 +843,7 @@ export interface FileRoutesById {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/reports/$reportId/metrics/$metric': typeof AppReportsReportIdMetricsMetricRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -928,6 +938,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/reports/$reportId/metrics/$metric'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invite'
@@ -1017,6 +1028,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/reports/$reportId/metrics/$metric'
   id:
     | '__root__'
     | '/_public'
@@ -1110,6 +1122,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/reports/$reportId/metrics/$metric'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1776,6 +1789,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/reports/$reportId/metrics/$metric': {
+      id: '/app/reports/$reportId/metrics/$metric'
+      path: '/reports/$reportId/metrics/$metric'
+      fullPath: '/app/reports/$reportId/metrics/$metric'
+      preLoaderRoute: typeof AppReportsReportIdMetricsMetricRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1930,6 +1950,7 @@ interface AppRouteChildren {
   AppAuditsRunIdReportRoute: typeof AppAuditsRunIdReportRoute
   AppAuditsRunIdSampleRoute: typeof AppAuditsRunIdSampleRoute
   AppAuditsRunIdStatusRoute: typeof AppAuditsRunIdStatusRoute
+  AppReportsReportIdMetricsMetricRoute: typeof AppReportsReportIdMetricsMetricRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1957,6 +1978,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditsRunIdReportRoute: AppAuditsRunIdReportRoute,
   AppAuditsRunIdSampleRoute: AppAuditsRunIdSampleRoute,
   AppAuditsRunIdStatusRoute: AppAuditsRunIdStatusRoute,
+  AppReportsReportIdMetricsMetricRoute: AppReportsReportIdMetricsMetricRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

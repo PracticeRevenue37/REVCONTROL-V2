@@ -163,6 +163,13 @@ Short and simple English (Fiza may ask for Roman Urdu):
 - A successful sign-in resets the email counter (not the IP counter). Staff (admin, coder, sales): same rules plus an admin alert at 5.
 - The page builds the message and the m:ss countdown from the same remaining seconds; "Forgot password?" and "Email me a sign-in link" stay available while waiting and never reset the counter. Messages never say whether an email exists.
 
+## Saved Overview and metric drill-down (7 Dec 2026, Fiza)
+
+- Practice reports with a published `payload.overview_v1` now open a full Overview matching the approved sample structure in the existing REVLENS light/dark theme. It includes saved audit scope, score, financial impact, top findings, deadline/missing-payment/underpayment cards, 36 saved metric definitions, A/R and patient A/R, denial trends/payers, priorities and corrective actions, coding/compliance, documentation and process controls. Older reports retain their existing tabs and show an explicit re-run message on Overview; no historical payload was rewritten.
+- Every frozen metric is a plain link to `/app/reports/$reportId/metrics/$metric`. The authenticated page uses the existing `report_metric_claims_page` authorization, masked claim numbers, patient hashes and CARC labels; payer and DOS filters remain report-scoped. CSV is capped at 10,000 rows, preserves masking and uses formula escaping. No new table access or RPC was added.
+- `buildRcmReport` consumes the same saved snapshot for browser print and the existing version-bound server PDF. Existing findings/appendix sections remain after the new Overview pages; audit SQL, dollars, the 13 checks, RLS and feature flags were not changed. `report_overview_v1` remains OFF for real practices.
+- Verification: earlier Az parity 36/36 counts/sums and 5,010 frozen rows; 226 Vitest files / 1,712 passed / 14 skipped; six synthetic 390/1024/1440 light/dark browser scenarios passed with no overflow or hosted writes. Synthetic saved-report PDF rendered 40 pages; new Overview pages 2–8 visually checked without clipping, overlap or broken glyphs. Authenticated hosted Preview PDF/server bundle and real-user access were not exercised. Uploads remain OFF; no SQL or publication in this UI task.
+
 == CURRENT OPEN ITEMS ==
 
 - 13 Nov Fiza approved automatic GitHub CI offline-only: push/PR full Vitest/Bun suites and type check, no secrets or database access; existing DB/staging CI and migration workflows become manual-only. Offline green is not database/staging/AI acceptance; GitHub execution and branch-protection settings require separate verification. See docs/CI_ACCEPTANCE.md.

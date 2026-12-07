@@ -26,8 +26,10 @@ import { SupplementalAudit } from "./SupplementalAudit";
 import { NoPayerResponse } from "./NoPayerResponse";
 import { safeReport } from "@/lib/report-safe";
 import { Alert } from "@/components/ui";
+import { OverviewV1 } from "./OverviewV1";
 
 type Key =
+  | "overview"
   | "summary"
   | "score"
   | "teams"
@@ -58,9 +60,11 @@ export function ReportView({
   liveData = true,
   dataQuality,
   orgId,
+  reportId,
 }: {
   p: ReportPayload;
   runId?: string;
+  reportId?: string;
   cta?: ReactNode;
   onAppealList?: (kind: "underpayments" | "denials") => void;
   readOnly?: boolean;
@@ -75,7 +79,7 @@ export function ReportView({
   );
   p = safeReport(p);
   const dq = dataQuality ?? p.data_quality ?? null;
-  const [tab, setTab] = useState<Key>("summary");
+  const [tab, setTab] = useState<Key>(p.overview_v1 && p.meta.tier === 1 ? "overview" : "summary");
   const [draft, setDraft] = useState<ActionDraft | null>(null);
   const tier2 = p.meta.tier === 2;
   // Free plan: the server sends a summary copy only (plan_locked); detail sections are not in the payload.
@@ -102,6 +106,7 @@ export function ReportView({
           ["checks", "Audit criteria"],
         ]
       : [
+          ["overview", "Overview"],
           ["summary", "Summary"],
           ["score", "Practice scorecard"],
           ["teams", "Where it breaks"],
@@ -136,6 +141,19 @@ export function ReportView({
   const render = (k: Key) => {
     if (absentSections.has(k)) return <Alert kind="info">Not available</Alert>;
     switch (k) {
+      case "overview":
+        return p.overview_v1 ? (
+          <OverviewV1
+            p={p}
+            reportId={liveData ? reportId : undefined}
+            onAction={onAction}
+            readOnly={readOnly}
+          />
+        ) : (
+          <Alert kind="info" title="Overview not saved with this report">
+            Re-run audit to see this view. All sections saved with this report remain available in the other tabs.
+          </Alert>
+        );
       case "summary":
         return (
           <div data-tour="report-headline">

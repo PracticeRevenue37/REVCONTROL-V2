@@ -357,8 +357,10 @@ export default function Report() {
                   </div>
                 )}
                 <ReportView
+                  key={report.id}
                   p={report.payload as ReportPayload}
                   runId={run.id}
+                  reportId={report.id}
                   onAppealList={historical ? undefined : appeal}
                   readOnly={historical}
                   liveData={!historical}
