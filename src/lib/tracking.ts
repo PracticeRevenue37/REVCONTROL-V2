@@ -14,6 +14,38 @@ const UTM_KEYS = [
   "msclkid",
 ];
 export const PUBLIC_TAG_PATHS = ["/", "/free-audit", "/sample-report", "/security"];
+const PRIVATE_APP_PREFIXES = [
+  "/app",
+  "/admin",
+  "/portal",
+  "/mfa",
+  "/mfa-challenge",
+  "/login",
+  "/signup",
+  "/reset",
+  "/reset-password",
+  "/accept-invite",
+];
+
+/** True for logged-in portal/admin areas and auth screens. */
+export function isPrivateAppPath(pathOrUrl: string | undefined): boolean {
+  if (!pathOrUrl) return false;
+  let pathname = pathOrUrl;
+  try {
+    if (/^https?:\/\//i.test(pathOrUrl)) pathname = new URL(pathOrUrl).pathname;
+  } catch {
+    /* treat as raw path */
+  }
+  const clean = pathname.split("?")[0]?.split("#")[0] ?? "";
+  return PRIVATE_APP_PREFIXES.some((p) => clean === p || clean.startsWith(`${p}/`));
+}
+
+/** Browser switch: VITE_APP_TRACKING_ON_APP=false disables browser monitoring on logged-in/auth pages. */
+export function appTrackingEnabledBrowser(
+  flag = (import.meta.env as Record<string, string | undefined>)["VITE_APP_TRACKING_ON_APP"],
+): boolean {
+  return (flag ?? "").trim().toLowerCase() !== "false";
+}
 
 /** True when a browser session exists (any signed-in user). Tags never load for signed-in visitors. */
 export function hasSignedInSession(): boolean {

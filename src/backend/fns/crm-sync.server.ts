@@ -20,7 +20,7 @@ export { getHandler };
 // =====================================================================
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
-import { ZOHO_GATEWAY, zohoConfigured, zohoHeaders } from "./_shared/zoho.server";
+import { zohoConfigured, zohoRequest } from "./_shared/zoho.server";
 
 const STATUS_LABEL: Record<string, string> = {
   signed_up: "Signed up",
@@ -164,10 +164,8 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
     try {
       const { data: fresh } = await db.rpc("build_crm_payload", { p_org: row.org_id }); // numbers as of now
       const payload = (fresh ?? row.request_summary) as Payload;
-      const headers = zohoHeaders();
-      const res = await fetch(`${ZOHO_GATEWAY}/Leads/upsert`, {
+      const res = await zohoRequest("/Leads/upsert", {
         method: "POST",
-        headers,
         body: JSON.stringify({
           data: [toZohoLead(payload, row.event, baseUrl)],
           duplicate_check_fields: ["Email"],
@@ -178,9 +176,8 @@ export async function processPending(db: SupabaseClient, orgId: string | null) {
       if (!res.ok || body?.data?.[0]?.status !== "success")
         throw new Error(`Zoho ${res.status} ${body?.data?.[0]?.code ?? ""}`);
       if (leadId && row.event === "report_delivered" && payload.audit) {
-        await fetch(`${ZOHO_GATEWAY}/Leads/${leadId}/Notes`, {
+        await zohoRequest(`/Leads/${leadId}/Notes`, {
           method: "POST",
-          headers,
           body: JSON.stringify({
             data: [
               {

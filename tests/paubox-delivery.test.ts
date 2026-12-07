@@ -6,16 +6,24 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const message = { to: "revlensucontrolbilling+paubox-20261120@gmail.com", ...renderEmail("report_ready", {}, "https://revcontrolai.com"), template: "report_ready", idempotencyKey: "synthetic-paubox" };
 
 describe("Paubox delivery and safe activation", () => {
-  it("keeps Gmail until inbox delivery is confirmed even when a Paubox key exists", () => {
-    vi.stubEnv("EMAIL_PROVIDER", "paubox");
+  it("defaults to managed when unset and selects Paubox only when EMAIL_PROVIDER=paubox without silent fallback", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "");
     vi.stubEnv("PAUBOX_API_KEY", "synthetic");
-    vi.stubEnv("PAUBOX_VERIFIED", "false");
+    vi.stubEnv("LOVABLE_API_KEY", "");
     expect(emailProvider()).toBe("managed");
-    vi.stubEnv("PAUBOX_VERIFIED", "true");
-    expect(emailProvider()).toBe("managed");
+
+    vi.stubEnv("EMAIL_PROVIDER", "paubox");
+    expect(emailProvider()).toBe("paubox");
+    expect(providerConfigured()).toBe(true);
+
     vi.stubEnv("PAUBOX_API_KEY", "");
-    expect(emailProvider()).toBe("managed");
-    expect(providerConfigured("paubox")).toBe(false);
+    expect(emailProvider()).toBe("paubox");
+    expect(providerConfigured()).toBe(false);
+    vi.stubEnv("APP_ENV", "production");
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await deliver(message)).toEqual({ ok: false, code: "EMAIL_NOT_CONFIGURED" });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
   it("uses the requested sender and reply-to and preserves text, HTML and attachments", async () => {
     vi.stubEnv("APP_ENV", "production");

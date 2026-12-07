@@ -3,6 +3,12 @@
 // When SENTRY_DSN is missing, error reporting is skipped quietly.
 import { buildSentryEvent, scrubText, type ErrorReport } from "@/lib/observability/scrub";
 import { serverAppEnv } from "@/lib/app-env";
+import { isPrivateAppPath } from "@/lib/tracking";
+
+/** Server switch: TRACKING_ON_APP=false stops browser Sentry relays for app/auth pages and server ad conversions. */
+export function trackingOnAppDisabled(flag = process.env["TRACKING_ON_APP"]): boolean {
+  return (flag ?? "").trim().toLowerCase() === "false";
+}
 
 export function release(): string {
   return (
@@ -37,6 +43,9 @@ export function sentryConfigured() {
 export async function captureError(
   report: ErrorReport,
 ): Promise<{ sent: boolean; eventId?: string }> {
+  if (trackingOnAppDisabled() && report.source === "browser" && isPrivateAppPath(report.url)) {
+    return { sent: false };
+  }
   const dsn = parseDsn(process.env["SENTRY_DSN"]);
   if (!dsn) return { sent: false };
   try {

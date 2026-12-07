@@ -1,5 +1,5 @@
 // Email delivery providers (PRD 14.3). Server-only.
-// EMAIL_PROVIDER = "resend" (default) | "postmark" | "gmail" | "paubox"
+// EMAIL_PROVIDER = "managed" (default) | "paubox" | "gmail" (standby, requires EMAIL_GMAIL_FALLBACK_ENABLED=true)
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
@@ -46,6 +46,7 @@ const env = (k: string) => process.env[k];
 export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" {
   // Standby Gmail requires an explicit server-side enable; never retry uncertain managed sends through it.
   if (env("EMAIL_GMAIL_FALLBACK_ENABLED") === "true" && env("EMAIL_PROVIDER") === "gmail") return "gmail";
+  if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "paubox") return "paubox";
   return "managed";
 }
 

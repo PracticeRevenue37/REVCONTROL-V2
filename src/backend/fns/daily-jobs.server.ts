@@ -60,7 +60,9 @@ type Conversion = {
   utm_campaign: string | null;
 };
 
-async function sendConversions(db: SupabaseClient) {
+export async function sendConversions(db: SupabaseClient) {
+  const trackingDisabled =
+    (Deno.env.get("TRACKING_ON_APP") ?? "").trim().toLowerCase() === "false";
   const meta = { pixel: Deno.env.get("META_PIXEL_ID"), token: Deno.env.get("META_CAPI_TOKEN") };
   const ga = { id: Deno.env.get("GA4_MEASUREMENT_ID"), secret: Deno.env.get("GA4_API_SECRET") };
   const { data: rows } = await db
@@ -72,11 +74,16 @@ async function sendConversions(db: SupabaseClient) {
     .limit(50);
   const res = { sent: 0, skipped: 0, failed: 0 };
   for (const row of rows ?? []) {
+    const set = (patch: Record<string, unknown>) =>
+      db.from("conversion_events").update(patch).eq("id", row.id);
+    if (trackingDisabled) {
+      await set({ status: "skipped", error: "tracking disabled on app" });
+      res.skipped++;
+      continue;
+    }
     const { data: c } = (await db.rpc("conversion_payload", { p_id: row.id })) as {
       data: Conversion | null;
     };
-    const set = (patch: Record<string, unknown>) =>
-      db.from("conversion_events").update(patch).eq("id", row.id);
     if (!c || !c.consent || !c.email || (!(meta.pixel && meta.token) && !(ga.id && ga.secret))) {
       await set({
         status: "skipped",

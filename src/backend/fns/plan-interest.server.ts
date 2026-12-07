@@ -1,7 +1,7 @@
 // "Talk to us" (Unlock more card, pricing page): one help-desk ticket for the admin/sales queue plus one Zoho task. Business contact/status only — no patient data, claims or dollar amounts.
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { authenticatedSecurity, takeRate } from "./_shared/security.server";
-import { ZOHO_GATEWAY, zohoConfigured, zohoHeaders } from "./_shared/zoho.server";
+import { zohoConfigured, zohoRequest } from "./_shared/zoho.server";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -73,9 +73,8 @@ export function getHandler() {
         task["What_Id"] = { id: org.crm_lead_id };
         task["$se_module"] = "Leads";
       }
-      const res = await fetch(`${ZOHO_GATEWAY}/Tasks`, {
+      const res = await zohoRequest("/Tasks", {
         method: "POST",
-        headers: zohoHeaders(),
         body: JSON.stringify({ data: [task] }),
       }).catch(() => null);
       const body = res ? await res.json().catch(() => ({})) : {};

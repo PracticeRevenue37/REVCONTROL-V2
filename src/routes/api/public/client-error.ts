@@ -46,12 +46,17 @@ export const Route = createFileRoute("/api/public/client-error")({
           return new Response(null, { status: 400 });
         }
         if (!parsed.success) return new Response(null, { status: 400 });
-        const { captureError, roleFromRequest } =
+        const { captureError, roleFromRequest, trackingOnAppDisabled } =
           await import("@/backend/fns/_shared/observability.server");
+        const { isPrivateAppPath } = await import("@/lib/tracking");
+        const role = roleFromRequest(request);
+        if (trackingOnAppDisabled() && (isPrivateAppPath(parsed.data.url) || role !== "anonymous")) {
+          return new Response(null, { status: 204 });
+        }
         await captureError({
           ...parsed.data,
           source: "browser",
-          tags: { role: roleFromRequest(request) },
+          tags: { role },
         });
         return new Response(null, { status: 204 });
       },

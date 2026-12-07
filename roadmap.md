@@ -109,3 +109,10 @@
 - [x] Added masked, permission-checked metric claim detail with payer/DOS filters, paging and masked CSV; kept older-report and real-Free fallbacks.
 - [x] Added the same saved Overview figures to browser print/PDF input while preserving all existing report sections, engine math and Summit golden.
 - [x] 36/36 Az metric parity, 1,712 Vitest passed/14 skipped, both Az goldens, six synthetic 390/1024/1440 light/dark browser checks and 40-page PDF render passed; uploads OFF, no SQL or publication. Hosted Preview PDF/authenticated access not exercised.
+
+## 7 Dec: portability to own Supabase + BAA host (defaults unchanged on Lovable Cloud)
+- [x] Email portability: `EMAIL_PROVIDER=paubox` uses `PAUBOX_API_KEY` without `LOVABLE_API_KEY`; managed stays default
+- [x] Zoho portability: `ZOHO_MODE=direct` uses direct OAuth refresh + `/crm/v6`; connector gateway stays default
+- [x] Tracking/monitoring switch: `VITE_APP_TRACKING_ON_APP=false` and `TRACKING_ON_APP=false` disable Sentry browser relays on app/auth pages and stop daily-jobs Meta CAPI/GA4 server conversions; verified Sentry scrubs bodies/PHI
+- [x] Portability docs (`docs/PORTABILITY.md`, `docs/ENVIRONMENTS.md`, `AGENTS.md`): masked password migration command + session pooler fallback, risky-migration inventory, `cron_config.enabled = false` step, auth settings inventory
+- [ ] Migration 0191 (`call_app_job` reads `app_private.cron_config.base_url` + `enabled`, MD5 guard) — blocked pending user backup + go

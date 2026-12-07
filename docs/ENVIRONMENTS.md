@@ -28,6 +28,7 @@ Browser values (public, set as build environment variables or in `.env.<mode>`):
 | `VITE_BOOKING_URL`              | staging booking page (optional)                          |
 | `VITE_GTM_ID`                   | leave empty on staging                                   |
 | `VITE_APP_RELEASE`              | release tag sent with error reports (optional)           |
+| `VITE_APP_TRACKING_ON_APP`      | optional: `false` blocks browser Sentry relays on `/app*`, `/admin*`, `/mfa`, and auth pages (marketing pages unchanged) |
 
 Server secrets (set in the backend's secret store, never in files):
 
@@ -36,8 +37,9 @@ Server secrets (set in the backend's secret store, never in files):
 | `APP_ENV`                                                                                              | `staging`                                                                                                             |
 | `APP_BASE_URL`                                                                                         | staging site URL (links in emails)                                                                                    |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`                                | from the staging project                                                                                              |
-| `EMAIL_PROVIDER`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `EMAIL_REPLY_TO`                            | staging sender, e.g. `REVLENS Staging <staging@mail.example.com>`                                                     |
-| `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`                                                            | a separate staging key                                                                                                |
+| `EMAIL_PROVIDER`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `EMAIL_REPLY_TO`                            | default unset = Lovable managed email; set `EMAIL_PROVIDER=paubox` + `PAUBOX_API_KEY` on a standalone BAA host (see `docs/PORTABILITY.md`) |
+| `PAUBOX_API_KEY` (or `RESEND_API_KEY` / `POSTMARK_SERVER_TOKEN`)                                       | Paubox key for HIPAA BAA standalone hosting; no `LOVABLE_API_KEY` needed when `EMAIL_PROVIDER=paubox`                 |
+| `TRACKING_ON_APP`                                                                                      | optional: `false` blocks server-relayed browser Sentry on app/auth paths and stops `daily-jobs` Meta CAPI/GA4 events  |
 | `STAGING_EMAIL_ALLOWLIST`                                                                              | comma list, e.g. `@revlens.test,qa@ucontrolbilling.com`                                                               |
 | `STAGING_TEST_PASSWORD`                                                                                | 12+ characters; password for every seeded test user                                                                   |
 | `PHI_KEY`, `SIGNUP_IP_SALT`, `LOVABLE_CRON_SECRET`, `TURNSTILE_SECRET_KEY`                             | **new random values — never copy production's**                                                                       |
@@ -45,7 +47,7 @@ Server secrets (set in the backend's secret store, never in files):
 | `SENTRY_DSN`                                                                                           | optional — server-only; browser errors are relayed through `/api/public/client-error`. Missing = error reporting off. |
 | `APP_RELEASE`                                                                                          | optional release tag (server)                                                                                         |
 | `SLACK_WEBHOOK_URL`                                                                                    | optional — admin alerts also post to Slack                                                                            |
-| Zoho secrets                                                                                           | leave unset on staging (CRM is off anyway)                                                                            |
+| Zoho secrets (`ZOHO_MODE=direct`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, optional `ZOHO_ACCOUNTS_URL`, `ZOHO_API_URL`) | default unset uses connector gateway; `ZOHO_MODE=direct` uses direct OAuth on standalone hosts (leave unset on staging) |
 
 ## 1. Create the staging project (≈15 min)
 

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { zohoTaskFor, type MonitoringAlert } from "@/lib/monitoring";
-import { ZOHO_GATEWAY, zohoConfigured, zohoHeaders } from "./_shared/zoho.server";
+import { zohoConfigured, zohoRequest } from "./_shared/zoho.server";
 
 type TaskResult = {
   alert_id: string;
@@ -42,9 +42,8 @@ export async function zohoTasksForAlerts(
       r = { alert_id: a.id, status: "skipped_nonproduction" };
     else if (!zohoConfigured()) r = { alert_id: a.id, status: "not_configured" };
     else {
-      const res = await fetch(`${ZOHO_GATEWAY}/Tasks`, {
+      const res = await zohoRequest("/Tasks", {
         method: "POST",
-        headers: zohoHeaders(),
         body: JSON.stringify({ data: [task] }),
       }).catch(() => null);
       const body = res ? await res.json().catch(() => ({})) : {};
