@@ -1,5 +1,10 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 7 Dec: approved scheduler migration and dependency security fixes
+- [x] Applied approved 0191 with `cron_config.base_url`, `enabled`, MD5 guard and unchanged function privileges; mirror SHA-256 `f9bc0a98…` matches; URL/current enabled state, seven schedules and ACL verified.
+- [x] Patched `cross-spawn` 7.1.2, `dompurify` 3.5.0 and `ws` 8.23.1 within existing consumer ranges; SheetJS pin unchanged. High/critical audit and production dependency scan are clean.
+- [x] Network-isolated checks passed: Vitest 227 files/1,724 passed/14 skipped; Bun 6 passed/5 skipped; Python 13 passed; TypeScript check and automatic preview builds pass. Remaining lower-severity `minimatch` needs a major upgrade; `esbuild` and `katex` fixed versions are outside existing consumer ranges.
+
 ## 7 Dec: GitHub Actions failure on latest commits
 - [x] Fiza confirmed `Security checks / bun-audit` and `Offline tests / Full offline test suite` are red on `3fea94d` and `4a222ec`; local frozen install and Type check pass.
 - [x] Reproduced `bun-audit`: 1 critical and 4 high advisories in `cross-spawn@7.0.6`, `dompurify@3.4.17` and `ws@8.21.1`. Neither named commit changed dependency files, so no dependency fix was made.
@@ -121,4 +126,4 @@
 - [x] Zoho portability: `ZOHO_MODE=direct` uses direct OAuth refresh + `/crm/v6`; connector gateway stays default
 - [x] Tracking/monitoring switch: `VITE_APP_TRACKING_ON_APP=false` and `TRACKING_ON_APP=false` disable Sentry browser relays on app/auth pages and stop daily-jobs Meta CAPI/GA4 server conversions; verified Sentry scrubs bodies/PHI
 - [x] Portability docs (`docs/PORTABILITY.md`, `docs/ENVIRONMENTS.md`, `AGENTS.md`): masked password migration command + session pooler fallback, risky-migration inventory, `cron_config.enabled = false` step, auth settings inventory
-- [ ] Migration 0191 (`call_app_job` reads `app_private.cron_config.base_url` + `enabled`, MD5 guard) — blocked pending user backup + go
+- [x] Migration 0191 applied after Fiza's backup/go; postchecks, byte-identical mirror and final downloadable file completed in the approved scheduler section above.
