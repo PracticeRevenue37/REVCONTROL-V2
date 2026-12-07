@@ -22,6 +22,7 @@ import {
 import EngineSettings from "./EngineSettings";
 import { StagingDataCard } from "@/components/admin/StagingDataCard";
 import { PhiKeyCard } from "@/components/admin/PhiKeyCard";
+import { StorageExportCard } from "@/components/admin/StorageExportCard";
 import { LinkButton } from "@/components/ui";
 
 function StaffMfaNotice() {
@@ -215,6 +216,7 @@ export default function AdvancedAdminSettings() {
             <>
               <StaffMfaNotice />
               <PhiKeyCard />
+              <StorageExportCard />
             </>
           )}
           {tab === "security" && (

@@ -29,3 +29,4 @@
 - Rules for data connectors live in src/backend/fns/connectors/AGENTS.md; read it before changing files there.
 - Sign-in CAPTCHA, direct AI output schemas, chart review tool choice and the patient_status override live in src/lib/AGENTS.md; read it before changing files there.
 - SAM.gov exclusions, Turnstile keys and plan gating also live in src/lib/AGENTS.md.
+- The backend-move file export (storage-export.server.ts) is admin + fresh step-up only, off unless MIGRATION_FILE_EXPORT=on, fails whole on any unreadable file and logs counts only. Why: one-time PHI file copy must never ship partial or be reachable by default.

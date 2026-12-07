@@ -125,6 +125,7 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
     "audit-worker",
     "staging-data",
     "phi-rekey",
+    "storage-export",
   ];
   if (!protectedServices.includes(name)) return null;
   // In-process scheduled work authenticates with the server-only service key.

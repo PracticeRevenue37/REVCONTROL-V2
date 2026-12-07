@@ -163,7 +163,7 @@ export async function rpc<T = unknown>(
   return finalData as T;
 }
 
-async function call(fn: string, body: Record<string, unknown>): Promise<Response> {
+export async function call(fn: string, body: Record<string, unknown>): Promise<Response> {
   if (!ENTERPRISE_AVAILABLE && fn === "enterprise") return Response.json(body.action === "overview" ? { accounts: [] } : { error: "Groups & partners is unavailable.", code: "ENTERPRISE_DISABLED" }, { status: body.action === "overview" ? 200 : 503 });
   if (
     ["get-download-url", "manage-users", "staging-data"].includes(fn) ||
