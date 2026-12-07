@@ -1,5 +1,11 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 7 Dec: GitHub Actions failure on latest commits
+- [x] Fiza confirmed `Security checks / bun-audit` and `Offline tests / Full offline test suite` are red on `3fea94d` and `4a222ec`; local frozen install and Type check pass.
+- [x] Reproduced `bun-audit`: 1 critical and 4 high advisories in `cross-spawn@7.0.6`, `dompurify@3.4.17` and `ws@8.21.1`. Neither named commit changed dependency files, so no dependency fix was made.
+- [x] Network-isolated offline reproduction passed: Vitest 227 files/1,724 passed/14 skipped; Bun 6 passed/5 skipped; Python 13 passed. No code-caused offline failure reproduced.
+- [ ] Hosted-specific offline diagnosis waits for the actual red error text (the supplied reply contained placeholders); both available GitHub connections return 404 for the private repository.
+
 ## 2 Dec: Workflow questionnaire multi-select (Q1, Q3, Q5)
 - [x] Reviewed all 16 questions; enabled multi-select with exclusive `none` on Q1, Q3 and Q5, kept 13 single-select, preserved scalar loading/serialization and strongest-option (MIN risk points) scoring.
 - [x] Prepared proposed migration + undo SQL in `docs/WORKFLOW_MULTISELECT_PROPOSED_0188.sql` and verified all assertions + undo in isolated temporary PostgreSQL (nothing applied to live DB).
