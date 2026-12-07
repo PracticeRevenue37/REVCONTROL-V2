@@ -132,3 +132,9 @@
 - [x] Steps 1–2: bootstrap files, verify.sql, expected_verify.txt, README (Windows commands), classification
 - [ ] 0192 (7 schedules, idempotent): waits on backup + go
 - [ ] Fiza: run bootstrap + verify on new project; confirm the 3 inferred schedule commands (verify section 9)
+
+## 7 Dec: production move to own Supabase with signed BAA
+- [x] Fiza confirmed the new project exists and its BAA is complete.
+- [x] Fiza selected clean production: schema, configuration and reference data only; no existing users, practices, reports or synthetic/test records.
+- [ ] Fiza runs the existing bootstrap/runbook locally without sharing production credentials; configure auth, storage, host environment and reference data.
+- [ ] Complete synthetic-only schema/RLS/security acceptance before any cutover; keep Cloud unchanged and do not publish without separate approval.
