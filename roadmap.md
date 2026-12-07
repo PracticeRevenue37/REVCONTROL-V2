@@ -127,3 +127,8 @@
 - [x] Tracking/monitoring switch: `VITE_APP_TRACKING_ON_APP=false` and `TRACKING_ON_APP=false` disable Sentry browser relays on app/auth pages and stop daily-jobs Meta CAPI/GA4 server conversions; verified Sentry scrubs bodies/PHI
 - [x] Portability docs (`docs/PORTABILITY.md`, `docs/ENVIRONMENTS.md`, `AGENTS.md`): masked password migration command + session pooler fallback, risky-migration inventory, `cron_config.enabled = false` step, auth settings inventory
 - [x] Migration 0191 applied after Fiza's backup/go; postchecks, byte-identical mirror and final downloadable file completed in the approved scheduler section above.
+
+## Fresh-database bootstrap (Option B) — 2026-12-07
+- [x] Steps 1–2: bootstrap files, verify.sql, expected_verify.txt, README (Windows commands), classification
+- [ ] 0192 (7 schedules, idempotent): waits on backup + go
+- [ ] Fiza: run bootstrap + verify on new project; confirm the 3 inferred schedule commands (verify section 9)

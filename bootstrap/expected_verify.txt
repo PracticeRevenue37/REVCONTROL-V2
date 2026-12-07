@@ -1,0 +1,20 @@
+# expected_verify.txt: bootstrap/verify.sql output on Lovable Cloud, 2026-12-07T10:01:57Z, schema at migration 0191. Metadata only, no row data.
+1 counts | app_private | 1 tables, 0 views, 1 indexes, 4 columns, 0 functions, 0 policies, 0 triggers, 0 enums
+1 counts | public | 141 tables, 1 views, 273 indexes, 1337 columns, 446 functions, 193 policies, 82 triggers, 4 enums
+2 columns_md5 | app_private | 17d03705584eea2170db6cd5480df20d
+2 columns_md5 | public | dc826b11b21173d512439515c8535f82
+3 functions_md5 | public | 446 b0df1aa05c5bc8e855d6ec60e5274d89
+4 policies_md5 | public | 193 cd9a8093b775a3884ef340965647c166
+4 policies_md5 | storage | 3 b8776614e339ce4539138c6812549f5a
+5 triggers_md5 | auth | 1 c2974075a40a17ae708b2ba19141fe60
+5 triggers_md5 | public | 82 6b664bcf20b8bdecd53366b4648d613f
+5 triggers_md5 | storage | 11 c93c0f989a3c8423156261eaefb61a51
+6 rls | app_private | 0 rls-on / 1 tables; md5 26361a99dc018afbc8514722c35fd696
+6 rls | public | 141 rls-on / 141 tables; md5 211da28a1862a54c8126961f8aa9a24c
+7 grants_md5 | tables | 9b73022c6363d9332937615c1cb75a29
+7 grants_md5 | functions | 286469211fe47dad26591a32b8eaf74b
+8 platform | extensions (versions may differ by Supabase release) | pg_cron 1.6.4, pg_net 0.20.4, pg_stat_statements 1.11, pgcrypto 1.3, pgmq 1.5.1, plpgsql 1.0, supabase_vault 0.3.1, uuid-ossp 1.1
+8 platform | pgmq | audit_jobs
+8 platform | realtime | public.audit_runs, public.engine_jobs
+8 platform | buckets | connector-drop(public=false), reference(public=false), uploads(public=false)
+8 platform | enums | app_role[practice_owner,practice_member,coder,sales,admin] finding_direction[overcode,undercode,lost_revenue,compliance,info] run_status[draft,queued,running,scoring,awaiting_notes,qa_pending,complete,failed,cancelled] severity[low,medium,high,critical]
