@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SUMMARY_TOOL } from "@/lib/ai-output";
 import { aiSummaryTestMessage } from "@/lib/ai-connection";
 
@@ -9,6 +9,10 @@ const env: Record<string, string> = { CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY:
 };
 let probe: (f?: typeof fetch, m?: string | null) => Promise<{ ok: boolean; code: string }>;
 beforeAll(async () => {
+  // The module reads process.env via makeDeno, not globalThis.Deno; stub it so CI without secrets matches.
+  vi.stubEnv("ANTHROPIC_API_KEY", "synthetic");
+  vi.stubEnv("CHART_REVIEW_TEST", "1");
+  vi.stubEnv("ANTHROPIC_BASE_URL", undefined);
   ({ aiSummaryProbe: probe } = await import("../src/backend/fns/chart-review.server"));
 });
 const reply = (body: unknown, status = 200) =>
@@ -47,3 +51,5 @@ describe("admin summary format test", () => {
     expect(aiSummaryTestMessage("HTTP_429")).toContain("HTTP_429");
   });
 });
+
+afterAll(() => vi.unstubAllEnvs());

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const env: Record<string, string> = { CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY: "synthetic" };
 (
@@ -10,6 +10,10 @@ const env: Record<string, string> = { CHART_REVIEW_TEST: "1", ANTHROPIC_API_KEY:
 let probe: (f?: typeof fetch, model?: string | null) => Promise<{ ok: boolean; code: string }>;
 const aiPreflight = (f?: typeof fetch) => probe(f, "claude-sonnet-4-5");
 beforeAll(async () => {
+  // The module reads process.env via makeDeno, not globalThis.Deno; stub it so CI without secrets matches.
+  vi.stubEnv("ANTHROPIC_API_KEY", "synthetic");
+  vi.stubEnv("CHART_REVIEW_TEST", "1");
+  vi.stubEnv("ANTHROPIC_BASE_URL", undefined);
   ({ aiPreflight: probe } = await import("../src/backend/fns/chart-review.server"));
 });
 const reply = (status: number) =>
@@ -48,3 +52,5 @@ describe("Tier 2 AI preflight", () => {
     expect(sql).toContain("ops:ai_%:failed%' and at > now() - interval '1 hour'");
   });
 });
+
+afterAll(() => vi.unstubAllEnvs());

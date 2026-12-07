@@ -1,5 +1,5 @@
 // Email delivery providers (PRD 14.3). Server-only.
-// EMAIL_PROVIDER = "managed" (default) | "paubox" | "gmail" (standby, requires EMAIL_GMAIL_FALLBACK_ENABLED=true)
+// EMAIL_PROVIDER = "managed" (default) | "paubox" | "zeptomail" | "gmail" (standby, requires EMAIL_GMAIL_FALLBACK_ENABLED=true)
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
@@ -43,12 +43,16 @@ export type SendResult = { ok: true } | { ok: false; code: string };
 
 const env = (k: string) => process.env[k];
 
-export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" {
+export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" | "zeptomail" {
   // Standby Gmail requires an explicit server-side enable; never retry uncertain managed sends through it.
   if (env("EMAIL_GMAIL_FALLBACK_ENABLED") === "true" && env("EMAIL_PROVIDER") === "gmail") return "gmail";
   if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "paubox") return "paubox";
+  if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "zeptomail") return "zeptomail";
   return "managed";
 }
+
+/** Zoho ZeptoMail US send endpoint; override with ZEPTOMAIL_API_URL for other data centres. */
+export const ZEPTOMAIL_DEFAULT_URL = "https://api.zeptomail.com/v1.1/email";
 
 export function fromAddress(): string {
   return "RevControl <noreply@revcontrolai.com>";
@@ -61,6 +65,7 @@ export function replyTo(): string {
 export function providerConfigured(provider = emailProvider()): boolean {
   if (provider === "managed") return !!env("LOVABLE_API_KEY");
   if (provider === "paubox") return !!env("PAUBOX_API_KEY");
+  if (provider === "zeptomail") return !!env("ZEPTOMAIL_API_KEY");
   if (provider === "gmail") return !!(env("GOOGLE_MAIL_API_KEY") && env("LOVABLE_API_KEY"));
   return provider === "postmark"
     ? !!env("POSTMARK_SERVER_TOKEN")
@@ -174,6 +179,25 @@ export async function deliver(m: Outgoing, testProvider?: "paubox"): Promise<Sen
             fileName: a.filename, contentType: a.contentType, content: a.contentBase64,
           })),
         } } }),
+      });
+    } else if (provider === "zeptomail") {
+      res = await fetch(env("ZEPTOMAIL_API_URL") || ZEPTOMAIL_DEFAULT_URL, {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(25000),
+        headers: {
+          Authorization: `Zoho-enczapikey ${env("ZEPTOMAIL_API_KEY")}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          from: { address: "info@revcontrolai.com", name: "RevControl" },
+          to: [{ email_address: { address: m.to } }],
+          reply_to: [{ address: replyTo() }],
+          subject: m.subject,
+          htmlbody: m.html,
+          textbody: m.text ?? "",
+        }),
       });
     } else if (provider === "gmail") {
       res = await fetch(

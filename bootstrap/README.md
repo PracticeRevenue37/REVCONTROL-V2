@@ -32,24 +32,30 @@ if ((psql -X -At -c "select count(*) from pg_tables where schemaname='public'") 
 # 1. Baseline (schema only, no rows). Drop the Lovable-internal role, supabase_admin default privileges and CREATE SCHEMA public.
 pg_restore -l export.backup | Select-String 'SCHEMA - app_private'   # must print one line
 pg_restore --schema-only --no-owner -n public -n app_private -f baseline_raw.sql export.backup
-Get-Content baseline_raw.sql | Where-Object { $_ -notmatch 'sandbox_exec' -and $_ -notmatch '^CREATE SCHEMA public;' -and $_ -notmatch '^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin' } | Set-Content -Encoding utf8 10_baseline.sql
-if (Get-Content 10_baseline.sql | Where-Object { $_ -notmatch '^\s*--' -and $_ -match 'sandbox_exec|supabase_admin' }) { throw 'baseline still mentions sandbox_exec or supabase_admin' }
+# Write with LF (Set-Content writes CRLF, which puts \r into function bodies and breaks verify section 3). Expected size on Cloud's 2026-12-07 export: 1,190,073 bytes.
+$lines = Get-Content baseline_raw.sql | Where-Object { $_ -notmatch 'sandbox_exec' -and $_ -notmatch '^CREATE SCHEMA public;' -and $_ -notmatch '^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin' }
+[IO.File]::WriteAllText("$PWD\10_baseline.sql", ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+(Get-Item 10_baseline.sql).Length
+# Only privilege lines may not name these roles; function bodies legitimately mention supabase_admin.
+if (Get-Content 10_baseline.sql | Where-Object { $_ -match '^\s*(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES)\b' -and $_ -match 'sandbox_exec|supabase_admin' }) { throw 'baseline privileges still mention sandbox_exec or supabase_admin' }
 
-# 2-4. Apply in order, each in one transaction, stop on first error
-foreach ($f in "$B\00_extensions.sql","$B\05_prepare.sql","C:\rc-migration\10_baseline.sql","$B\20_seed_config.sql","$B\30_platform_objects.sql","$B\40_journal_seed.sql") {
-  psql -X -1 -v ON_ERROR_STOP=1 -f $f; if ($LASTEXITCODE) { throw "$f failed" } }
+# 2-4. Apply in order (the baseline takes 10-15 minutes over the session pooler), each in one transaction, stop on first error
+foreach ($f in "$B\00_extensions.sql","$B\05_prepare.sql","$PWD\10_baseline.sql","$B\20_seed_config.sql","$B\30_platform_objects.sql","$B\40_journal_seed.sql") {
+  psql -X -q -1 -v ON_ERROR_STOP=1 -f $f; if ($LASTEXITCODE) { throw "$f failed" } }
 
-# 5. Later migrations (0192+)
+# 5. Later migrations (0192+). Run from the repo root, where drizzle.config.ts lives, not from the export folder.
+Push-Location "$B\.."
 $env:LOVABLE_DB_MIGRATION_URL = "postgresql://$($env:PGUSER):$([uri]::EscapeDataString($env:PGPASSWORD))@$($env:PGHOST):5432/postgres?sslmode=require"
 bunx drizzle-kit migrate
+Pop-Location
 
 # 7. Verify
-psql -X -At -F ' | ' -f "$B\verify.sql" > verify_new.txt
+psql -X -q -At -F ' | ' -f "$B\verify.sql" > verify_new.txt
 Compare-Object (Get-Content "$B\expected_verify.txt" | Select-Object -Skip 1) (Get-Content verify_new.txt)
-psql -X -At -F ' | ' -f "$B\verify_new_only.sql"   # 7 schedules, cron_config enabled=false + token length 64, journal 192 rows, accept_real false, flags with allow-list 0
+psql -X -q -At -F ' | ' -f "$B\verify_new_only.sql"   # 7 schedules, cron_config enabled=false + token length 64, journal 192 rows, accept_real false, flags with allow-list 0
 Remove-Item Env:PGPASSWORD, Env:LOVABLE_DB_MIGRATION_URL
 ```
-Expected differences: extension versions; `pg_graphql` (and its version) if the new project has it enabled — the app never calls `/graphql/v1`, it uses only supabase-js REST/RPC, auth and storage; Supabase-managed storage triggers (section 5 `storage`) on a different Supabase release. Everything in `public`, `app_private`, policies, normalized grants (section 7), RLS, pgmq, realtime and buckets must match. If 0192+ ran on the new project, compare against an expected file regenerated at that migration.
+Expected differences: extension versions and the `supabase_vault` version; `public.rls_auto_enable()` with its 4 function grants and the `ensure_rls` event trigger (Supabase-managed on new projects); `pg_graphql` (and its version) if the new project has it enabled — the app never calls `/graphql/v1`, it uses only supabase-js REST/RPC, auth and storage; Supabase-managed storage triggers (section 5 `storage`) on a different Supabase release. Everything in `public`, `app_private`, policies, normalized grants (section 7), RLS, pgmq, realtime and buckets must match. If 0192+ ran on the new project, compare against an expected file regenerated at that migration.
 
 `cron_config` stays `enabled=false` until the new host is live; then set `base_url` (docs/PORTABILITY.md). The token is generated on the new database and never copied.
 
@@ -60,7 +66,8 @@ Copy the static tables from the same export. LEIE and SAM are refilled by their 
 pg_restore --data-only --no-owner -t ref_icd10_releases -f ref_1.sql export.backup
 pg_restore --data-only --no-owner -t ref_carc_rarc -t ref_clfs -t ref_datasets -t ref_em_benchmarks -t ref_hcpcs -t ref_icd10 -t ref_icd10_release_codes -t ref_lcd_codes -t ref_mpfs -t ref_ncci_mue -t ref_ncci_ptp -t ref_vaccines -f ref_2.sql export.backup
 psql -X -v ON_ERROR_STOP=1 -1 -f ref_1.sql; psql -X -v ON_ERROR_STOP=1 -1 -f ref_2.sql
-psql -X -At -c "select 'ref_clfs',count(*) from ref_clfs union all select 'ref_ncci_ptp',count(*) from ref_ncci_ptp"   # compare with the table below
+psql -X -q -At -F ' | ' -f "$B\ref_counts.sql"   # every line must end in OK
+# ref_clfs and ref_vaccines have FORCE ROW LEVEL SECURITY; the copy works because postgres has BYPASSRLS on Supabase.
 ```
 Cloud row counts on 2026-12-07:
 
@@ -187,7 +194,7 @@ Everything not seeded or copied is excluded, including every organization, profi
 | plan_features | 9 | config/global | seed (20_seed_config.sql) |
 | plan_settings | 3 | config/global | seed (20_seed_config.sql) |
 | profiles | 11 | tenant / test / operational | exclude |
-| prompt_regressions | 1 | tenant / test / operational | exclude |
+| prompt_regressions | 1 | config / global | seed (active chart_review v4 gate row only) |
 | prompt_versions | 6 | config/global | seed (20_seed_config.sql) |
 | provider_locations | 12 | tenant / test / operational | exclude |
 | provider_scores | 2 | tenant / test / operational | exclude |

@@ -55,6 +55,8 @@ WHERE id = 1;
 - Default (unset `EMAIL_PROVIDER`): Lovable managed email (`LOVABLE_API_KEY`).
 - Standalone BAA host: set `EMAIL_PROVIDER=paubox` and `PAUBOX_API_KEY`. No `LOVABLE_API_KEY` is required.
 - If `EMAIL_PROVIDER=paubox` and `PAUBOX_API_KEY` is missing, delivery fails closed (`EMAIL_NOT_CONFIGURED`) with no silent fallback.
+- Zoho ZeptoMail: set `EMAIL_PROVIDER=zeptomail`, `ZEPTOMAIL_API_KEY` (Send Mail token, sent as `Authorization: Zoho-enczapikey <key>`) and optionally `ZEPTOMAIL_API_URL` (default `https://api.zeptomail.com/v1.1/email`, US data centre). A missing key fails closed (`EMAIL_NOT_CONFIGURED`), with no fallback to another provider.
+- Supabase Auth SMTP with ZeptoMail: host `smtp.zeptomail.com`, port `587` (STARTTLS), username `emailapikey`, password = the ZeptoMail SMTP token.
 - All registered fixed PHI-free templates, attachment refusal (`EMAIL_ATTACHMENTS_FORBIDDEN`), idempotency keys, and `guardDisclosure` checks remain active.
 
 ## 3. Zoho CRM Portability (Direct OAuth)
