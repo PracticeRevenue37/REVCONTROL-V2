@@ -30,11 +30,22 @@ WHERE n.nspname IN ('public','app_private','auth','storage') AND NOT t.tgisinter
 SELECT '6 rls', n.nspname, count(*) FILTER (WHERE c.relrowsecurity)||' rls-on / '||count(*)||' tables; md5 '||md5(string_agg(c.relname||c.relrowsecurity::text||c.relforcerowsecurity::text, '|' ORDER BY c.relname))
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','app_private') AND c.relkind IN ('r','p') GROUP BY 2 ORDER BY 2;
 
-SELECT '7 grants_md5', 'tables', md5(string_agg(c.oid::regclass::text||'='||regexp_replace(coalesce(c.relacl::text,'default'),'sandbox_exec[^,}]*,?','','g'), '|' ORDER BY c.oid::regclass::text))
-FROM pg_class c WHERE c.relnamespace IN ('public'::regnamespace,'app_private'::regnamespace) AND c.relkind IN ('r','p','v','S')
-UNION ALL
-SELECT '7 grants_md5', 'functions', md5(string_agg(p.oid::regprocedure::text||'='||regexp_replace(coalesce(p.proacl::text,'default'),'sandbox_exec[^,}]*,?','','g'), '|' ORDER BY p.oid::regprocedure::text))
-FROM pg_proc p WHERE p.pronamespace IN ('public'::regnamespace,'app_private'::regnamespace);
+-- 7. ACLs normalized to (object, grantee, privilege): grantor and order ignored, owner and sandbox_exec skipped.
+WITH o AS (
+  SELECT 'tables' k, c.oid::regclass::text obj, c.relowner own, coalesce(c.relacl, acldefault(CASE WHEN c.relkind='S' THEN 's' ELSE 'r' END::"char", c.relowner)) acl
+  FROM pg_class c WHERE c.relnamespace IN ('public'::regnamespace,'app_private'::regnamespace) AND c.relkind IN ('r','p','v','S')
+  UNION ALL
+  SELECT 'functions', p.oid::regprocedure::text, p.proowner, coalesce(p.proacl, acldefault('f', p.proowner))
+  FROM pg_proc p WHERE p.pronamespace IN ('public'::regnamespace,'app_private'::regnamespace)
+  UNION ALL
+  SELECT 'schemas', n.nspname, n.nspowner, coalesce(n.nspacl, acldefault('n', n.nspowner))
+  FROM pg_namespace n WHERE n.nspname IN ('public','app_private')
+), e AS (
+  SELECT o.k, o.obj, CASE WHEN x.grantee=0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END who, x.privilege_type priv
+  FROM o, aclexplode(o.acl) x WHERE x.grantee <> o.own
+)
+SELECT '7 grants_md5', k, count(*)||' '||md5(string_agg(obj||':'||who||':'||priv, '|' ORDER BY obj, who, priv))
+FROM e WHERE who <> 'sandbox_exec' GROUP BY k ORDER BY 2;
 
 SELECT '8 platform', 'extensions (versions may differ by Supabase release)', string_agg(extname||' '||extversion, ', ' ORDER BY extname) FROM pg_extension
 UNION ALL SELECT '8 platform', 'pgmq', string_agg(substr(tablename,3), ', ' ORDER BY tablename) FROM pg_tables WHERE schemaname='pgmq' AND tablename LIKE 'q\_%'
@@ -42,5 +53,4 @@ UNION ALL SELECT '8 platform', 'realtime', string_agg(schemaname||'.'||tablename
 UNION ALL SELECT '8 platform', 'buckets', string_agg(id||'(public='||public||')', ', ' ORDER BY id) FROM storage.buckets WHERE id NOT LIKE 'database_export_%'
 UNION ALL SELECT '8 platform', 'enums', string_agg(t.typname||'['||(SELECT string_agg(enumlabel, ',' ORDER BY enumsortorder) FROM pg_enum e WHERE e.enumtypid=t.oid)||']', ' ' ORDER BY t.typname) FROM pg_type t WHERE t.typnamespace='public'::regnamespace AND t.typtype='e';
 
--- 9. Schedules: readable on the NEW project only (Cloud's cron schema is not exposed to this reader).
--- SELECT '9 cron', jobname, schedule||' | '||command FROM cron.job ORDER BY jobname;
+-- New-project-only checks (schedules, cron_config, journal, flags): bootstrap/verify_new_only.sql

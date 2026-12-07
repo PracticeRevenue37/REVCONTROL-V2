@@ -6,25 +6,18 @@ Every portability switch below defaults to today's Lovable Cloud behavior when u
 
 `drizzle.config.ts` reads `LOVABLE_DB_MIGRATION_URL`. **Never pass the database password inline on a command line** (it would be stored in shell history). Read it with a masked prompt for that terminal window only, and unset it right after:
 
-```bash
-# Primary: Direct connection (port 5432, IPv6)
-read -rs -p "New Supabase DB password: " DB_PASS; echo
-export LOVABLE_DB_MIGRATION_URL="postgresql://postgres:${DB_PASS}@db.<NEW_REF>.supabase.co:5432/postgres"
-unset DB_PASS
-bunx drizzle-kit migrate
-unset LOVABLE_DB_MIGRATION_URL
-```
-
-If your network cannot reach the IPv6 direct host, use the **Session pooler (port 5432)** — never the transaction pooler (`port 6543`):
+The **Session pooler (port 5432)** is the primary connection: the direct host `db.<NEW_REF>.supabase.co` is IPv6-only and often does not resolve. Never use the transaction pooler (port 6543). A fresh empty database is built with `bootstrap/README.md` (run order 00, 05, 10, 20, 30, 40, each `psql -X -1 -v ON_ERROR_STOP=1`); `drizzle-kit migrate` then applies only 0192+.
 
 ```bash
-# Fallback: Session pooler (port 5432, IPv4)
+# Primary: Session pooler (port 5432, IPv4)
 read -rs -p "New Supabase DB password: " DB_PASS; echo
 export LOVABLE_DB_MIGRATION_URL="postgresql://postgres.<NEW_REF>:${DB_PASS}@aws-0-<REGION>.pooler.supabase.com:5432/postgres"
 unset DB_PASS
 bunx drizzle-kit migrate
 unset LOVABLE_DB_MIGRATION_URL
 ```
+
+Only if your network has IPv6, the direct host also works: `postgresql://postgres:${DB_PASS}@db.<NEW_REF>.supabase.co:5432/postgres`.
 
 ### Required Step Immediately After Migrations on Any New Project
 

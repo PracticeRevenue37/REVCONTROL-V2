@@ -6,40 +6,50 @@ Builds the schema as of migration 0191 on an EMPTY Supabase project without repl
 | Order | File | Made where | Contents |
 |---|---|---|---|
 | 0 | `00_extensions.sql` | repo | pgcrypto, uuid-ossp, pg_cron, pg_net, pgmq, supabase_vault |
+| 0.5 | `05_prepare.sql` | repo | creates `app_private` (owner-only, as on Cloud) and clears Supabase's ALL-to-anon default privileges before the baseline |
 | 1 | `10_baseline.sql` | **your laptop**, from the Lovable export | schema-only `public` + `app_private` (tables, functions, policies, triggers, grants) |
 | 2 | `20_seed_config.sql` | repo (generated read-only from Cloud) | global config rows only, see classification |
 | 3 | `30_platform_objects.sql` | repo | new random cron token (enabled=false, placeholder host), pgmq queue, realtime publication, auth.users sign-up trigger, 3 private buckets, storage.objects policies, default privileges, all 7 schedules |
 | 4 | `40_journal_seed.sql` | repo | marks 0000–0191 applied (sha256 per file, refuses a non-empty journal) |
 | 5 | `drizzle-kit migrate` | laptop | applies 0192 and later |
 | 6 | reference copy | laptop | see Reference data |
-| 7 | `verify.sql` | laptop | diff against `expected_verify.txt` |
+| 7 | `verify.sql` + `verify_new_only.sql` | laptop | diff against `expected_verify.txt`; new-project-only checks (schedules, cron_config without token, journal, flags) |
 
-## Windows PowerShell (PostgreSQL 16+ client tools with zstd support)
+## Windows PowerShell (PostgreSQL client tools of the same major version as the server, zstd support)
+All working files (export, `baseline_raw.sql`, `10_baseline.sql`, `ref_*.sql`, `verify_new.txt`) live in `C:\rc-migration`, never in the repo (`bootstrap/10_baseline.sql` is git-ignored).
 ```powershell
-# 0. Lovable: More > Database > Manage > Settings > Export data. Unzip if needed -> export.backup
+# 0. Lovable: More > Database > Manage > Settings > Export data -> C:\rc-migration\export.backup
+Set-Location C:\rc-migration
 $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host 'New DB password' -AsSecureString)))
-$env:PGHOST='db.<NEW_REF>.supabase.co'; $env:PGPORT='5432'; $env:PGUSER='postgres'; $env:PGDATABASE='postgres'; $env:PGSSLMODE='require'
-# If the direct (IPv6) host fails, use the session pooler: PGHOST=aws-0-<region>.pooler.supabase.com, PGUSER=postgres.<NEW_REF>, port 5432
+# Session pooler is the primary connection (the direct host is IPv6-only). Host from Connect > Session pooler. Port 5432, never 6543.
+$env:PGHOST='aws-0-<region>.pooler.supabase.com'; $env:PGPORT='5432'; $env:PGUSER='postgres.<NEW_REF>'; $env:PGDATABASE='postgres'; $env:PGSSLMODE='require'
+$B='<path to repo>\bootstrap'
 
-# 1. Baseline from the export (schema only, no rows). Strip the Lovable-internal role and the pre-existing public schema.
+# Pre-flight: same major version as Cloud (17; Cloud is 17.6 on 2026-12-07) and an empty public schema.
+if ((psql -X -At -c "show server_version_num").Substring(0,2) -ne '17') { throw 'server major version differs from Cloud (17)' }
+if ((psql -X -At -c "select count(*) from pg_tables where schemaname='public'") -ne '0') { throw 'public is not empty' }
+
+# 1. Baseline (schema only, no rows). Drop the Lovable-internal role, supabase_admin default privileges and CREATE SCHEMA public.
 pg_restore -l export.backup | Select-String 'SCHEMA - app_private'   # must print one line
 pg_restore --schema-only --no-owner -n public -n app_private -f baseline_raw.sql export.backup
-Get-Content baseline_raw.sql | Where-Object { $_ -notmatch 'sandbox_exec' -and $_ -notmatch '^CREATE SCHEMA public;' } | Set-Content -Encoding utf8 bootstrap\10_baseline.sql
+Get-Content baseline_raw.sql | Where-Object { $_ -notmatch 'sandbox_exec' -and $_ -notmatch '^CREATE SCHEMA public;' -and $_ -notmatch '^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin' } | Set-Content -Encoding utf8 10_baseline.sql
+if (Get-Content 10_baseline.sql | Where-Object { $_ -notmatch '^\s*--' -and $_ -match 'sandbox_exec|supabase_admin' }) { throw 'baseline still mentions sandbox_exec or supabase_admin' }
 
-# 2-4. Apply in order, stop on first error
-foreach ($f in '00_extensions','10_baseline','20_seed_config','30_platform_objects','40_journal_seed') {
-  psql -X -v ON_ERROR_STOP=1 -f "bootstrap\$f.sql"; if ($LASTEXITCODE) { throw "$f failed" } }
+# 2-4. Apply in order, each in one transaction, stop on first error
+foreach ($f in "$B\00_extensions.sql","$B\05_prepare.sql","C:\rc-migration\10_baseline.sql","$B\20_seed_config.sql","$B\30_platform_objects.sql","$B\40_journal_seed.sql") {
+  psql -X -1 -v ON_ERROR_STOP=1 -f $f; if ($LASTEXITCODE) { throw "$f failed" } }
 
 # 5. Later migrations (0192+)
 $env:LOVABLE_DB_MIGRATION_URL = "postgresql://$($env:PGUSER):$([uri]::EscapeDataString($env:PGPASSWORD))@$($env:PGHOST):5432/postgres?sslmode=require"
 bunx drizzle-kit migrate
 
-# 7. Verify (uncomment section 9 for the schedule list on the new project)
-psql -X -At -F ' | ' -f bootstrap\verify.sql > verify_new.txt
-Compare-Object (Get-Content bootstrap\expected_verify.txt | Select-Object -Skip 1) (Get-Content verify_new.txt)
+# 7. Verify
+psql -X -At -F ' | ' -f "$B\verify.sql" > verify_new.txt
+Compare-Object (Get-Content "$B\expected_verify.txt" | Select-Object -Skip 1) (Get-Content verify_new.txt)
+psql -X -At -F ' | ' -f "$B\verify_new_only.sql"   # 7 schedules, cron_config enabled=false + token length 64, journal 192 rows, accept_real false, flags with allow-list 0
 Remove-Item Env:PGPASSWORD, Env:LOVABLE_DB_MIGRATION_URL
 ```
-Expected differences: extension versions and Supabase-managed storage triggers (section 5 `storage`) if the new project runs a different Supabase release. Everything in `public`, `app_private`, policies, grants, RLS, pgmq, realtime and buckets must match. If 0192+ ran on the new project, compare against an expected file regenerated at that migration.
+Expected differences: extension versions; `pg_graphql` (and its version) if the new project has it enabled — the app never calls `/graphql/v1`, it uses only supabase-js REST/RPC, auth and storage; Supabase-managed storage triggers (section 5 `storage`) on a different Supabase release. Everything in `public`, `app_private`, policies, normalized grants (section 7), RLS, pgmq, realtime and buckets must match. If 0192+ ran on the new project, compare against an expected file regenerated at that migration.
 
 `cron_config` stays `enabled=false` until the new host is live; then set `base_url` (docs/PORTABILITY.md). The token is generated on the new database and never copied.
 
