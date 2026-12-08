@@ -19,6 +19,8 @@ export function isPreviewHost(hostname: string): boolean {
 
 /** Server-only: decided from the URL this deployment was reached on (not a client-supplied header). */
 export function usesTestKeys(): boolean {
+  // A public host takes its hostname from the Host header, so an explicit production deploy must never fall back to test keys.
+  if (typeof process !== "undefined" && process.env?.["APP_ENV"] === "production") return false;
   if (import.meta.env.DEV) return true;
   try {
     const r = getRequest();
