@@ -24,7 +24,6 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "manage-users": () => import("./manage-users.server"),
   "parse-file": () => import("./parse-file.server"),
   "phi-rekey": () => import("./phi-rekey.server"),
-  "storage-export": () => import("./storage-export.server"),
   "refresh-reference": () => import("./refresh-reference.server"),
   "run-audit": () => import("./run-audit.server"),
   "send-email": () => import("./send-email.server"),

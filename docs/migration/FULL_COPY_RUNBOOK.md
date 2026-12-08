@@ -1,3 +1,5 @@
+CANCELLED – not used. The move uses the clean-start bootstrap in bootstrap/README.md.
+
 # Full copy: Lovable Cloud -> own Supabase project (no data loss)
 
 Supersedes the clean-start path in bootstrap/README.md for this move. Do NOT run bootstrap 10/20/40 on the target; the export carries schema, data and migration history.
