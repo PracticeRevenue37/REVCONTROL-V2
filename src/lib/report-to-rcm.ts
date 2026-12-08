@@ -286,7 +286,7 @@ export function buildRcmReport(
         ["Underpayments", usdCents(overview.underpayments.amount_usd), `${num(overview.underpayments.claims)} claims · ${num(overview.underpayments.lines)} lines`],
         ["Coding review", num(overview.coding_review.lines), `${usdCents(overview.coding_review.amount_usd)} · CO-4 ${num(overview.coding_review.co4_lines)} · CO-11 ${num(overview.coding_review.co11_lines)} · CO-97 ${num(overview.coding_review.co97_lines)}`],
         ["Claims not recoverable", usdCents(overview.not_recoverable.amount_usd), `${num(overview.not_recoverable.claims)} claims · line-level CARC 18/29/96/204 or posted write-offs`],
-        ["Not coverable (CARC 27)", usdCents(overview.not_coverable.amount_usd), `${num(overview.not_coverable.claims)} claims · separate from not recoverable`],
+        ["Coverable revenue (CARC 27)", usdCents(overview.not_coverable.amount_usd), `${num(overview.not_coverable.claims)} claims · separate from not recoverable`],
       ]),
     ]);
     add("A/R and denial trends", "A/R AND DENIAL TRENDS", "A/R and denial trends", [

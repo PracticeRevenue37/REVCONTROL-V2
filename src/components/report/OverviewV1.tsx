@@ -107,7 +107,7 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
         <KpiGroup title="Compliance and losses">
           <Kpi label="Coding review" metric={ov.coding_review.metric_key} reportId={reportId} value={num(ov.coding_review.lines)} detail={<>{usdCents(ov.coding_review.amount_usd)} denied · CO-4 {num(ov.coding_review.co4_lines)}, CO-11 {num(ov.coding_review.co11_lines)}, CO-97 {num(ov.coding_review.co97_lines)} lines.</>} />
           <Kpi label="Claims not recoverable" metric={ov.not_recoverable.metric_key} reportId={reportId} value={usdCents(ov.not_recoverable.amount_usd)} detail={<>{num(ov.not_recoverable.claims)} claims · CARC 18/29/96/204 or posted write-offs, line-level amount.</>} />
-          <Kpi label="Not coverable (CARC 27)" metric={ov.not_coverable.metric_key} reportId={reportId} value={usdCents(ov.not_coverable.amount_usd)} detail={<>{num(ov.not_coverable.claims)} claims · coverage-ended lines, separate from not recoverable.</>} />
+          <Kpi label="Coverable revenue (CARC 27)" metric={ov.not_coverable.metric_key} reportId={reportId} value={usdCents(ov.not_coverable.amount_usd)} detail={<>{num(ov.not_coverable.claims)} claims · coverage-ended lines, separate from not recoverable.</>} />
         </KpiGroup>
       </div>
     </section>

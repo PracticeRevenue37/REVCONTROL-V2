@@ -170,7 +170,7 @@ const METRIC_LABELS: Record<string, string> = {
   adjustments_co45: "CO-45 contractual adjustments",
   underpayments: "Underpayments",
   not_recoverable: "Claims not recoverable",
-  not_coverable: "Not coverable (CARC 27)",
+  not_coverable: "Coverable revenue (CARC 27)",
   missing_payments: "Missing payments",
   missing_no_response: "No payer response",
   missing_denied_open: "Denied-open claims",
