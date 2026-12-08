@@ -1,23 +1,24 @@
 # Auth email templates (paste into Supabase Dashboard)
 
-Go to **Authentication → Emails → Templates**, open each tab, set the subject, paste the whole HTML file into "Message body", and save.
+These are the exact templates set in the RevControl Supabase project on 2026-12-08.
 
-| Dashboard tab        | Subject                                                 | File                |
-| -------------------- | ------------------------------------------------------- | ------------------- |
-| Confirm signup       | Welcome to UControl Billing – please confirm your email | confirm-signup.html |
-| Reset password       | Reset your REVLENS password                             | reset-password.html |
-| Magic link           | Your REVLENS sign-in link                               | magic-link.html     |
-| Change email address | Confirm your new REVLENS email                          | change-email.html   |
-| Invite user          | You're invited to REVLENS                               | invite-user.html    |
+Go to **Authentication → Emails → Templates**, open each template, set the subject, paste the whole HTML file into the body (**Source** tab), and save.
 
-## Custom SMTP with Resend (so mail comes from no-reply@ucontrolbilling.com)
+| Dashboard template | Subject | File |
+| --- | --- | --- |
+| Confirm sign up | Welcome to RevControl - please confirm your email | confirm-signup.html |
+| Reset password | Reset your RevControl password | reset-password.html |
+| Magic link | Your RevControl sign-in link | magic-link.html |
+| Change email address | Confirm your new RevControl email | change-email.html |
+| Invite user | You're invited to RevControl | invite-user.html |
 
-1. In Resend: **Domains → Add domain** `ucontrolbilling.com`, add the DNS records it shows, wait for **Verified**.
-2. In Resend: **API Keys → Create** (Sending access).
-3. In Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
-   - Sender email: `no-reply@ucontrolbilling.com` · Sender name: `REVLENS by UControl Billing`
-   - Host: `smtp.resend.com` · Port: `465` · Username: `resend` · Password: the Resend API key
-4. Save, then raise **Authentication → Rate Limits → emails per hour** (default is very low with custom SMTP).
-5. Sign up with a test address and confirm the branded email arrives from no-reply@ucontrolbilling.com.
+## Custom SMTP with Zoho ZeptoMail (BAA required before real use)
 
-App emails (welcome, BAA, reports, reminders, security) use `EMAIL_FROM_ADDRESS=no-reply@ucontrolbilling.com`, `EMAIL_FROM_NAME=REVLENS by UControl Billing` and `EMAIL_REPLY_TO=support@ucontrolbilling.com` on the app server.
+1. In ZeptoMail: add and verify the domain `revcontrolai.com` (DKIM and CNAME records in GoDaddy DNS), then create an SMTP password for a Mail Agent.
+2. In Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**: sender `info@revcontrolai.com`, sender name `RevControl`, host `smtp.zeptomail.com`, port `587`, username `emailapikey`, password = the ZeptoMail SMTP password.
+3. Save, then raise **Authentication → Rate Limits → emails per hour**.
+4. Sign up with a test address and confirm the branded email arrives from info@revcontrolai.com.
+
+Never paste the SMTP password or API key into chat, Lovable or the repo.
+
+App emails are sent by the app server with `EMAIL_PROVIDER=zeptomail` and `ZEPTOMAIL_API_KEY`. The sender `RevControl <info@revcontrolai.com>` and reply-to `info@revcontrolai.com` are set in `src/backend/fns/email-delivery.server.ts`.
