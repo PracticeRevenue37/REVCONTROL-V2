@@ -9,9 +9,9 @@ function secret(): string | null {
   return process.env["TURNSTILE_SECRET_KEY"] || null;
 }
 
-/** True when both keys are configured, so the challenge is enforced. */
+/** Production must enforce the gate even when a key is missing. */
 export function turnstileEnabled(): boolean {
-  return !!secret() && !!turnstileSiteKey();
+  return process.env["APP_ENV"] === "production" || (!!secret() && !!turnstileSiteKey());
 }
 
 export async function verifyTurnstile(
@@ -99,6 +99,8 @@ export async function authTurnstileOk(
   token: string | null | undefined,
   ip?: string,
 ): Promise<boolean> {
+  if (process.env["APP_ENV"] === "production" && (!secret() || !turnstileSiteKey()))
+    return false;
   if (!turnstileEnabled()) return true;
   if (await authCaptchaEnforced()) return !!token && token.length <= 4096;
   return verifyTurnstile(token, ip);

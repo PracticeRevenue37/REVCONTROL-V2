@@ -81,6 +81,7 @@ import { Route as ApiPublicAuthSecurityRouteImport } from './routes/api/public/a
 import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/client-error'
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiPublicLiveRouteImport } from './routes/api/public/live'
 import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
 import { Route as ApiPublicRpcErrorRouteImport } from './routes/api/public/rpc-error'
 import { Route as ApiPublicSsoAvailableRouteImport } from './routes/api/public/sso-available'
@@ -463,6 +464,11 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLiveRoute = ApiPublicLiveRouteImport.update({
+  id: '/api/public/live',
+  path: '/api/public/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMfaRoute = ApiPublicMfaRouteImport.update({
   id: '/api/public/mfa',
   path: '/api/public/mfa',
@@ -636,6 +642,7 @@ export interface FileRoutesByFullPath {
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/live': typeof ApiPublicLiveRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
@@ -726,6 +733,7 @@ export interface FileRoutesByTo {
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/live': typeof ApiPublicLiveRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
@@ -821,6 +829,7 @@ export interface FileRoutesById {
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/live': typeof ApiPublicLiveRoute
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
@@ -916,6 +925,7 @@ export interface FileRouteTypes {
     | '/api/public/client-error'
     | '/api/public/data-security'
     | '/api/public/health'
+    | '/api/public/live'
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
@@ -1006,6 +1016,7 @@ export interface FileRouteTypes {
     | '/api/public/client-error'
     | '/api/public/data-security'
     | '/api/public/health'
+    | '/api/public/live'
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
@@ -1100,6 +1111,7 @@ export interface FileRouteTypes {
     | '/api/public/client-error'
     | '/api/public/data-security'
     | '/api/public/health'
+    | '/api/public/live'
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
@@ -1137,6 +1149,7 @@ export interface RootRouteChildren {
   ApiPublicClientErrorRoute: typeof ApiPublicClientErrorRoute
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicLiveRoute: typeof ApiPublicLiveRoute
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
   ApiPublicRpcErrorRoute: typeof ApiPublicRpcErrorRoute
   ApiPublicSsoAvailableRoute: typeof ApiPublicSsoAvailableRoute
@@ -1656,6 +1669,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/live': {
+      id: '/api/public/live'
+      path: '/api/public/live'
+      fullPath: '/api/public/live'
+      preLoaderRoute: typeof ApiPublicLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mfa': {
       id: '/api/public/mfa'
       path: '/api/public/mfa'
@@ -1995,6 +2015,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicClientErrorRoute: ApiPublicClientErrorRoute,
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicLiveRoute: ApiPublicLiveRoute,
   ApiPublicMfaRoute: ApiPublicMfaRoute,
   ApiPublicRpcErrorRoute: ApiPublicRpcErrorRoute,
   ApiPublicSsoAvailableRoute: ApiPublicSsoAvailableRoute,

@@ -1,5 +1,13 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 8 Dec: approved manual Fly.io hosting (revcontrol, iad)
+- [x] Added Node 22 Docker image with Bun 1.4.5, public-only build arguments, non-root runtime and two always-on Fly machines; Lovable preview unchanged. Config dependency already pinned exactly to 2.28.0.
+- [x] Added dependency-free `/api/public/live` for Fly checks; retained `/api/public/health` for monitoring. Actual signed-out GET returned 200 with `{"ok":true}`; preview `/` returned SSR HTML.
+- [x] Both Cloud Turnstile keys set, APP_ENV unset; missing-key refusal applies only to exactly `production`. Tests cover missing secret/site key, other environments, previews and token verification.
+- [x] Documented manual laptop deployment and every raw-fetch service-key Bearer header, distinguishing local dispatch, real app HTTPS and excluded legacy functions. No settings, database, migrations, math, report changes or publication.
+- [x] Full Vitest: 230 files, 1,740 passed/14 skipped; 22 focused checks passed; automatic preview build OK.
+- [ ] Docker/Node image and new-project authenticated acceptance require Fiza's Fly/laptop build because Docker is unavailable here; no deployment was run.
+
 ## 7 Dec: approved scheduler migration and dependency security fixes
 - [x] Applied approved 0191 with `cron_config.base_url`, `enabled`, MD5 guard and unchanged function privileges; mirror SHA-256 `f9bc0a98…` matches; URL/current enabled state, seven schedules and ACL verified.
 - [x] Patched `cross-spawn` 7.1.2, `dompurify` 3.5.0 and `ws` 8.23.1 within existing consumer ranges; SheetJS pin unchanged. High/critical audit and production dependency scan are clean.
