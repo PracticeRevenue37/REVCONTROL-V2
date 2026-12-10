@@ -515,6 +515,8 @@ html:has(.workspace-stage) {
     font-size: 16px;
   }
   .workspace-shell .ui-table-scroll {
+    min-width: 0;
+    max-width: 100%;
     border-radius: 16px;
     border: 1px solid var(--workspace-line);
     overflow: auto;
@@ -525,10 +527,36 @@ html:has(.workspace-stage) {
     font-size: 11px;
     font-weight: 500;
     border-color: var(--workspace-line);
+    white-space: nowrap;
+    vertical-align: middle;
   }
   .workspace-shell .ui-table td {
     font-size: 12px;
     border-color: var(--workspace-line);
+    vertical-align: middle;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+  .workspace-shell .ui-table .ui-table-value {
+    white-space: nowrap;
+  }
+  .workspace-shell .ui-table td > .flex {
+    align-items: center;
+  }
+  .workspace-shell .ui-table :is(.ui-control, .ui-select-trigger) {
+    flex-shrink: 0;
+  }
+  .workspace-shell .ui-table .ui-select-trigger {
+    min-width: 8rem;
+  }
+  .workspace-shell .workspace-main :is(.grid, .flex) > * {
+    min-width: 0;
+  }
+  .workspace-shell .workspace-main :is(.ui-page-header, .ui-card-header) :is(h1, h2, p) {
+    overflow-wrap: anywhere;
+  }
+  .workspace-shell .workspace-main :is(.ui-page-header, .ui-card-header) .ui-control {
+    flex-shrink: 0;
   }
   .workspace-shell .ui-table tbody tr:hover,
   .workspace-shell .ui-table tr[data-selected="true"] {
@@ -577,6 +605,8 @@ html:has(.workspace-stage) {
   }
   .workspace-shell .ui-badge {
     border-radius: 100px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .workspace-shell .control-chart-tip {
     background: var(--workspace-surface);
@@ -2159,6 +2189,15 @@ html.dark .pipe-warn {
   @keyframes workspace-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
   @media (max-width: 767px) {
     .workspace-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-inline: 16px; padding-top: calc(var(--workspace-bar-h) + 16px); }
+    .workspace-shell > .workspace-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .workspace-shell > .workspace-header .workspace-brand { min-width: 0; }
+    .workspace-shell > .workspace-header .workspace-topnav { grid-column: 1 / -1; width: 100%; }
+    .workspace-shell .workspace-main :is(.ui-card-header, .ui-card-body) { padding-inline: 16px; }
+    .workspace-shell .workspace-main .ui-page-header .ui-control { max-width: 100%; }
     .workspace-shell > .workspace-sidebar { display: none; }
     .workspace-shell > .workspace-header { left: 0; }
     .workspace-shell > .workspace-header .workspace-brand { display: flex; }

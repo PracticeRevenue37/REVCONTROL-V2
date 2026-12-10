@@ -16,12 +16,12 @@ export function Card({
   return (
     <section className={`ui-card ${className}`}>
       {(title || actions) && (
-        <header className="ui-card-header flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <header className="ui-card-header grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
             {title && <h2 className="text-base">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
         </header>
       )}
       <div className="ui-card-body">{children}</div>
@@ -46,15 +46,15 @@ export function PageHeader({
     <div
       className={
         stacked
-          ? "mb-6 flex flex-col items-start gap-4"
-          : "mb-6 flex flex-wrap items-end justify-between gap-4"
+          ? "ui-page-header mb-6 flex min-w-0 flex-col items-start gap-4"
+          : "ui-page-header mb-6 grid min-w-0 grid-cols-1 items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"
       }
     >
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 no-print">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 no-print sm:justify-end">
         <ShowMeHow />
         {actions}
       </div>

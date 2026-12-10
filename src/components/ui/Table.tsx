@@ -52,11 +52,15 @@ export function Table<T>({
                   : undefined
               }
             >
-              {columns.map((c) => (
-                <td key={c.key} className={`td ${c.key === "cpt" || c.key === "status" ? "whitespace-nowrap" : ""} ${c.className ?? ""}`}>
-                  {c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? "")}
-                </td>
-              ))}
+              {columns.map((c) => {
+                const content = c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? "");
+                const scalar = typeof content === "string" || typeof content === "number";
+                return (
+                  <td key={c.key} className={`td ${scalar ? "ui-table-value" : ""} ${c.key === "cpt" || c.key === "status" ? "whitespace-nowrap" : ""} ${c.className ?? ""}`}>
+                    {content}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

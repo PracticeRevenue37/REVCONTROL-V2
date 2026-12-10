@@ -1,2 +1,3 @@
 - Disabled actions use the shared Button `hint` (optional `hintFor` field id): shown beside it, as tooltip, and a click outlines the missing field. Why: a dimmed button alone reads as broken.
 - Select maps empty-value option labels to its reserved empty item, with explicit placeholder taking precedence. Why: unselected selectors and clear-filter actions must remain visible without changing their empty-string values.
+- Portal headers use responsive grids; scalar table cells stay intact under screen-only workspace styling while prose keeps wrapping. Why: align desktop/mobile views without changing print or public pages.

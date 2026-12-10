@@ -1,5 +1,9 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 10 Dec: system-wide desktop and phone alignment
+- [x] Apply shared portal heading/action grids, intact table values and badges, middle-aligned cells, mobile navigation grid and constrained content widths; preserve data, settings, public homepage and print.
+- [x] Verified 30 synthetic staff/practice views at 390/1024/1440 light/dark plus six drawer/expanded-sidebar checks; scalar dates/names stay intact, tables scroll internally, invite input and role selection work. Full Vitest 1,745 passed/14 skipped; automatic preview build OK. No hosted writes or publication; unvisited screens and genuine account acceptance remain unverified.
+
 ## 8 Dec: approved manual Fly.io hosting (revcontrol, iad)
 - [x] Added Node 22 Docker image with Bun 1.4.5, public-only build arguments, non-root runtime and two always-on Fly machines; Lovable preview unchanged. Config dependency already pinned exactly to 2.28.0.
 - [x] Added dependency-free `/api/public/live` for Fly checks; retained `/api/public/health` for monitoring. Actual signed-out GET returned 200 with `{"ok":true}`; preview `/` returned SSR HTML.

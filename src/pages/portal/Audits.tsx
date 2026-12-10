@@ -76,11 +76,11 @@ export default function Audits() {
           )
         }
       />
-      <div className="mb-4 flex items-center justify-between gap-4 border-b border-slate-200 pb-4 text-sm">
+      <div className="mb-4 grid min-w-0 grid-cols-1 items-center gap-4 border-b border-slate-200 pb-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
         <span className="min-w-0 text-slate-600">
           Sample data · Harborlight Hearing Center · 23-page RCM &amp; A/R audit
         </span>
-        <LinkButton to="/sample-report/hearing" variant="secondary" className="shrink-0">
+        <LinkButton to="/sample-report/hearing" variant="secondary" className="shrink-0 justify-self-start sm:justify-self-end">
           View sample report
         </LinkButton>
       </div>
