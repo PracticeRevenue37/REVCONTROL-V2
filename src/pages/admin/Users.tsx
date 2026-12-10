@@ -258,6 +258,7 @@ export default function Users() {
                 {
                   key: "full_name",
                   header: "Name",
+                  className: "min-w-[220px] !whitespace-nowrap !align-middle !text-left",
                   render: (r) => (
                     <>
                       <div className="font-medium">{r.full_name}</div>
@@ -268,13 +269,14 @@ export default function Users() {
                 {
                   key: "role",
                   header: "Role",
+                  className: "min-w-[120px] !whitespace-nowrap !align-middle !text-left",
                   render: (r) =>
                     r.user_id === ctx?.user_id ? (
                       r.role
                     ) : (
                       <Select
                         aria-label={`Role for ${r.full_name || r.email}`}
-                        className="max-w-[140px]"
+                        className="w-[120px] shrink-0"
                         value={r.role}
                         onChange={(e) => setRole(r, e.target.value)}
                         options={ROLES}
@@ -284,6 +286,7 @@ export default function Users() {
                 {
                   key: "mfa",
                   header: "MFA",
+                  className: "!whitespace-nowrap !align-middle !text-left",
                   render: (r) => (
                     <Badge tone={r.mfa_enrolled ? "green" : "amber"}>
                       {r.mfa_enrolled ? "Enrolled" : "Not yet"}
@@ -293,8 +296,9 @@ export default function Users() {
                 {
                   key: "certifications",
                   header: "Certifications",
+                  className: "!whitespace-nowrap !align-middle !text-left",
                   render: (r) => (
-                    <div className="space-y-1">
+                    <div className="grid gap-1">
                       <Checkbox
                         label="Certified RCM Specialist"
                         checked={Boolean(r.certified_rcm_specialist)}
@@ -312,14 +316,24 @@ export default function Users() {
                     </div>
                   ),
                 },
-                { key: "assignments", header: "Assigned practices" },
-                { key: "last", header: "Last sign-in", render: (r) => dateTime(r.last_sign_in_at) },
+                {
+                  key: "assignments",
+                  header: "Assigned practices",
+                  className: "!whitespace-nowrap !align-middle !text-left",
+                },
+                {
+                  key: "last",
+                  header: "Last sign-in",
+                  className: "!whitespace-nowrap !align-middle !text-left",
+                  render: (r) => dateTime(r.last_sign_in_at),
+                },
                 {
                   key: "x",
                   header: "",
+                  className: "!whitespace-nowrap !align-middle !text-left",
                   render: (r) =>
                     r.user_id !== ctx?.user_id && (
-                      <div className="flex gap-1">
+                      <div className="flex items-center gap-1">
                         {ctx?.role === "admin" && r.mfa_enrolled && (
                           <Button variant="ghost" className="!py-1" onClick={() => resetMfa(r)}>
                             Reset two-step
