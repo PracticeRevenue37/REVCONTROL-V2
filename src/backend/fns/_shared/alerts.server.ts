@@ -258,6 +258,11 @@ export async function verifyAuditChainDaily(
   const { data, error: vErr } = await db.rpc("verify_audit_integrity");
   if (vErr || !data) return "error";
   const r = data as { valid: boolean; checked: number; first_invalid_id?: number };
+  // Record the outcome on today's marker so health checks can read it (counts only).
+  await db
+    .from("ops_alert_state")
+    .update({ last_detail: r.valid ? `valid:${r.checked}` : `broken:${r.checked}:${r.first_invalid_id}` })
+    .eq("kind", `audit_chain_verify:${day}`);
   if (r.valid) return "valid";
   await db.from("security_events").insert({ kind: "audit_chain_broken" });
   await sendAlert(

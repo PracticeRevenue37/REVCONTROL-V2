@@ -179,7 +179,7 @@ export default function Login() {
           />
         </Field>
         {captchaRequired && (
-          <Turnstile onToken={setCaptcha} resetKey={resetKey} fallbackHref="/login" />
+          <Turnstile flow="login" onToken={setCaptcha} resetKey={resetKey} fallbackHref="/login" />
         )}
         {(locked || retryAt > clock) && (
           <Alert

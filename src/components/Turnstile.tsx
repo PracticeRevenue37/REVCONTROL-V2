@@ -39,7 +39,7 @@ export function useTurnstileSiteKey(): string {
 }
 
 /** Reports a Turnstile failure code only (no email, no IP) so admins can see how often checks fail. */
-function reportFailure(code: string) {
+function reportFailure(code: string, flow?: string) {
   const c =
     String(code || "unknown")
       .toLowerCase()
@@ -48,7 +48,7 @@ function reportFailure(code: string) {
   void fetch("/api/public/turnstile-config", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: c, host: location.hostname.toLowerCase() }),
+    body: JSON.stringify({ code: c, host: location.hostname.toLowerCase(), flow }),
     keepalive: true,
   }).catch(() => {});
 }
@@ -61,10 +61,13 @@ export function Turnstile({
   onToken,
   resetKey,
   fallbackHref,
+  flow,
 }: {
   onToken: (t: string | null) => void;
   resetKey?: number;
   fallbackHref?: string;
+  /** Fixed page name sent with failure reports. */
+  flow?: "signup" | "login" | "reset" | "invite";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
@@ -84,7 +87,7 @@ export function Turnstile({
     const fail = (code: string) => {
       if (gone) return;
       onToken(null);
-      reportFailure(code);
+      reportFailure(code, flow);
       if (!retried.current) {
         retried.current = true;
         retryTimer = setTimeout(() => {

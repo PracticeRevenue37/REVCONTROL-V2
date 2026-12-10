@@ -46,7 +46,7 @@ export function Reset() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
-            <Turnstile onToken={setCaptcha} resetKey={resetKey} />
+            <Turnstile flow="reset" onToken={setCaptcha} resetKey={resetKey} />
             <Button
               type="submit"
               className="w-full"

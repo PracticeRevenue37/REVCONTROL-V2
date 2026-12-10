@@ -31,6 +31,8 @@ export function codeForSqlState(state?: string | null): SafeCode {
   if (state === "42P01" || state === "42883") return "REFERENCE_DATA_MISSING";
   if (state.startsWith("22") || state.startsWith("23")) return "VALIDATION_FAILED";
   if (state.startsWith("08")) return "DEPENDENCY_UNAVAILABLE";
+  // Keep the 5-character SQLSTATE (no message text) so generic failures stay diagnosable.
+  safeLog("DATABASE_OPERATION_FAILED", "sqlstate", { state });
   return "DATABASE_OPERATION_FAILED";
 }
 

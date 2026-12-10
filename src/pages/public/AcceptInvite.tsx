@@ -99,7 +99,7 @@ export default function AcceptInvite() {
             onChange={(e) => setPw(e.target.value)}
           />
         </Field>
-        <Turnstile onToken={setCaptcha} resetKey={resetKey} />
+        <Turnstile flow="invite" onToken={setCaptcha} resetKey={resetKey} />
         <Button
           type="submit"
           loading={busy}

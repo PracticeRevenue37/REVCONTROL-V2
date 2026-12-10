@@ -226,7 +226,7 @@ export function SignupForm({ compact }: { compact?: boolean }) {
         </p>
       )}
       <Checkbox checked={f.consent} onChange={set("consent")} label={CONTACT_CONSENT_TEXT} />
-      <Turnstile onToken={setCaptcha} resetKey={resetKey} />
+      <Turnstile flow="signup" onToken={setCaptcha} resetKey={resetKey} />
       <Button type="submit" loading={busy} className="w-full py-3 text-base">
         Start my free audit
       </Button>
