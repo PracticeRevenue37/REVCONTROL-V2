@@ -136,8 +136,8 @@ describe("Practice Test Tier 1 audiology audit regressions (items 1-10)", () => 
       status: "open",
     };
     const report = buildRcmReport(makePayload([co11]));
-    const guidelines = report.pages.find((p) => p.nav === "Guidelines");
-    const icdRow = guidelines?.blocks.find((b) => b.kind === "row" && b.cells?.[0] === "ICD-10 / LCD coverage");
+    const criteria = report.pages.find((p) => p.nav === "Audit criteria");
+    const icdRow = criteria?.blocks.find((b) => b.kind === "row" && b.cells?.[0] === "ICD-10 / LCD coverage");
     expect(icdRow?.cells?.[2]).toContain("CO-11: 92540 billed with Z01.10 on 9 claims");
     expect(icdRow?.cells?.[3]).toBe("Issues");
   });

@@ -331,5 +331,13 @@ Admin Control Center feature switches (feature_flags table) unless noted:
 ## Workflow questionnaire multi-select (2 December 2026, Fiza / Abdul Samad feedback)
 - Reviewed all 16 questions; enabled multi-select with exclusive `none` on Q1 (`q1_elig_method`), Q3 (`q3_auth_tracking`), and Q5 (`q5_cred_tracking`). Kept the other 13 questions single-select.
 - Saved single-string answers load as one selected option and round-trip as scalar strings; multi-select saves serialize as ordered JSON string arrays. Scoring takes the strongest selected option (lowest risk points), keeping Az Family Health at 46 and Summit Dermatology legacy 10 answers unchanged.
+
+## Overview v1 report fixes (11 December 2026, Fiza)
+- Fixed five bugs on the new Overview report without altering audit math or saved report payloads:
+  1. Migration 0193 (`docs/0193_overview_ar_and_em_match.sql`, run file `docs/0193_OVERVIEW_AR_AND_EM_MATCH_RUN.sql`, not applied by agent): `_overview_v1_compute` reads the newest `ar_snapshots` / `patient_ar_snapshots` row for the org (matching `engine_ar`) and reuses the `days_in_ar` KPI already saved by `engine_ar` (90-day gross charges), eliminating the $0 A/R and spurious A/R reconciliation write-off when an aging upload is dated after `period_end`.
+  2. UI hides $0 write-off lines on Overview screen and PDF; Days in A/R caption reflects 90-day gross charges.
+  3. Replaced remaining visible `REVLENS` strings with `RevControl` (`OverviewV1.tsx`, `report-to-rcm.ts`, `app.claims-recovery.tsx`).
+  4. E/M level distribution prints `"No CMS peer benchmark for this specialty"` / `"Not enough data"` instead of `"OK"` on PDF and Coding tab when no provider has a benchmark; migration 0193 also maps `"family medicine"` to `"family practice"` in `engine_em_distribution`.
+  5. Removed duplicate `"Rule-by-rule review"` (`Guidelines`) PDF section; `"What was checked"` (`Audit criteria`) stays as the single criteria table.
 - Applied `0188_workflow_questionnaire_multiselect.sql` (backup confirmed + go) and mirrored byte-identically to `supabase-source/migrations/0188_workflow_questionnaire_multiselect.sql` (SHA-256 `d43d094c3c0e7ea063e3e0ef2dbd927da82c22a962773aed075911682239a522`). Verified live md5 baseline guards, exclusive option checks, exact ACL parity (`submit_questionnaire`: `authenticated`+`service_role`; `workflow_score`/`engine_workflow`: `service_role` only), unchanged RLS policies, unchanged existing scores (Az Family Health 46, Sonoran 53, Summit Dermatology 17, Test 49), and `uploads.accept_real = false`.
 - Unpublished.

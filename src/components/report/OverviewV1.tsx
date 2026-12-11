@@ -72,7 +72,7 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
           <div><dt>Estimated opportunity</dt><dd>{usdCents(p.headline.usd)}</dd></div>
           <div><dt>Underpayments found</dt><dd>{usdCents(ov.underpayments.amount_usd)}</dd></div>
           <div><dt>Recoverable denials</dt><dd>{p.denials?.recoverable_usd === null || p.denials?.recoverable_usd === undefined ? "Not available" : usdCents(p.denials.recoverable_usd)}</dd></div>
-          <div><dt>A/R reconciliation</dt><dd>{usdCents(ov.adjustments.writeoff_usd)}</dd></div>
+          {ov.adjustments.writeoff_usd > 0 && <div><dt>A/R reconciliation</dt><dd>{usdCents(ov.adjustments.writeoff_usd)}</dd></div>}
         </dl></div>
       </div>
       <h3 className="mb-3 mt-6">Top findings</h3>
@@ -96,8 +96,8 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
         </KpiGroup>
         <KpiGroup title="Financial health">
           <Kpi label="PC ratio (payment to charge)" value={pct(ov.pc_ratio.rate_pct)} detail={<>{usdCents(ov.pc_ratio.collected_usd)} collected ÷ {usdCents(ov.pc_ratio.billed_usd)} billed. Insurance {usdCents(ov.pc_ratio.ins_paid_usd)} + patient paid {usdCents(ov.pc_ratio.patient_paid_usd)}.</>} />
-          <Kpi label="Days in A/R (DAR)" value={`${num(ov.days_in_ar.days)} days`} detail={<>{usdCents(ov.days_in_ar.total_ar_usd)} total A/R ÷ average daily charges over {num(ov.days_in_ar.span_days)} days, as of {date(ov.days_in_ar.as_of)}.</>} />
-          <Kpi label="Adjustments" metric={ov.adjustments.co45_metric_key} reportId={reportId} value={usdCents(ov.adjustments.total_usd)} detail={<>CO-45 contractual {usdCents(ov.adjustments.co45_usd)} + {ov.adjustments.writeoff_label} {usdCents(ov.adjustments.writeoff_usd)}. Linked claims show the CO-45 portion only.</>} />
+          <Kpi label="Days in A/R (DAR)" value={`${num(ov.days_in_ar.days)} days`} detail={<>{usdCents(ov.days_in_ar.total_ar_usd)} total A/R ÷ gross charges in the last 90 days, as of {date(ov.days_in_ar.as_of)}.</>} />
+          <Kpi label="Adjustments" metric={ov.adjustments.co45_metric_key} reportId={reportId} value={usdCents(ov.adjustments.total_usd)} detail={ov.adjustments.writeoff_usd > 0 ? <>CO-45 contractual {usdCents(ov.adjustments.co45_usd)} + {ov.adjustments.writeoff_label} {usdCents(ov.adjustments.writeoff_usd)}. Linked claims show the CO-45 portion only.</> : <>CO-45 contractual {usdCents(ov.adjustments.co45_usd)}. Linked claims show the CO-45 portion.</>} />
         </KpiGroup>
         <KpiGroup title="Recovery work">
           <Kpi label="Missing / unposted payments" metric={ov.missing_payments.metric_key} reportId={reportId} value={usdCents(ov.missing_payments.amount_usd)} detail={<>{num(ov.missing_payments.claims)} claims · billed dollars, not a recovery guarantee.</>} />
@@ -151,13 +151,13 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
     <Panel id="compliance-controls" title="Documentation and process controls" subtitle="Only controls supported by this audit's saved inputs are reported.">
       <div className="overview-summary-grid">
         <div className="overview-summary-box"><h3>Documentation review</h3><p className="mt-3 text-sm text-ink-muted">Unsigned, late, cloned or time-based notes require the separate documentation audit. No chart-note metric is inferred from claims.</p></div>
-        <div className="overview-summary-box"><h3>Adjustment controls</h3><dl><div><dt>CO-45 contractual</dt><dd>{usdCents(ov.adjustments.co45_usd)}</dd></div><div><dt>{ov.adjustments.writeoff_label}</dt><dd>{usdCents(ov.adjustments.writeoff_usd)}</dd></div><div><dt>Adjustment records</dt><dd>{p.supplemental_audit?.adjustments.status === "ok" ? num(p.supplemental_audit.adjustments.records) : "Not available"}</dd></div></dl></div>
+        <div className="overview-summary-box"><h3>Adjustment controls</h3><dl><div><dt>CO-45 contractual</dt><dd>{usdCents(ov.adjustments.co45_usd)}</dd></div>{ov.adjustments.writeoff_usd > 0 && <div><dt>{ov.adjustments.writeoff_label}</dt><dd>{usdCents(ov.adjustments.writeoff_usd)}</dd></div>}<div><dt>Adjustment records</dt><dd>{p.supplemental_audit?.adjustments.status === "ok" ? num(p.supplemental_audit.adjustments.records) : "Not available"}</dd></div></dl></div>
         <div className="overview-summary-box"><h3>Enrollment and workflow</h3><dl><div><dt>Providers screened</dt><dd>{num(p.compliance?.enrollment.providers.length)}</dd></div><div><dt>Providers with issues</dt><dd>{num(p.compliance?.enrollment.providers.filter((provider) => provider.issues.length > 0).length)}</dd></div><div><dt>Front-end workflow score</dt><dd>{p.workflow?.score === undefined ? "Not available" : `${num(p.workflow.score)} / 100`}</dd></div></dl></div>
       </div>
     </Panel>
 
     <Panel id="audit-signoff" title="Audit record" subtitle="This saved Overview is frozen with its published report version.">
-      <dl className="overview-signoff"><div><dt>Prepared by</dt><dd>REVLENS automated audit</dd></div><div><dt>Report date</dt><dd>{date(p.meta.generated_at)}</dd></div><div><dt>Audit as-of date</dt><dd>{date(ov.as_of)}</dd></div></dl>
+      <dl className="overview-signoff"><div><dt>Prepared by</dt><dd>RevControl automated audit</dd></div><div><dt>Report date</dt><dd>{date(p.meta.generated_at)}</dd></div><div><dt>Audit as-of date</dt><dd>{date(ov.as_of)}</dd></div></dl>
       <p className="overview-note">{reportWording(p.disclaimer)}</p>
       <p className="mt-3 text-xs text-ink-muted">Sources recorded in this report: submitted claims, available 835 remittances, rejection and A/R inputs, configured references and rule-based findings. Claim drill-downs retain masked identifiers and require authorized access.</p>
     </Panel>

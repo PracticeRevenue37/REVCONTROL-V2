@@ -163,6 +163,14 @@ const RULES: Rule[] = [
   { rule: "Specialty rules", source: "Specialty coding guidance", engine: "specialty" },
 ];
 
+function emUnassessedReason(p: ReportPayload): string | null {
+  const em = p.coding?.em ?? [];
+  if (!em.length || em.some((e) => e.status === "assessed" || e.benchmark_top2_pct !== null)) return null;
+  return em.some((e) => e.status === "no_benchmark")
+    ? "No CMS peer benchmark for this specialty"
+    : "Not enough E/M visits to compare against CMS peers";
+}
+
 function guidelineRows(p: ReportPayload): string[][] {
   return RULES.map((r) => {
     const pending = r.engine === "exclusion" ? pendingExclusionCount(p) : 0;
@@ -171,6 +179,10 @@ function guidelineRows(p: ReportPayload): string[][] {
     if (!ran(p, r.engine)) {
       const msg = p.checks?.find((c) => c.engine === r.engine)?.message;
       return [r.rule, r.source, msg || NA, "Not enough data"];
+    }
+    if (r.engine === "em_distribution" && !fs.length) {
+      const reason = emUnassessedReason(p);
+      if (reason) return [r.rule, r.source, reason, "Not enough data"];
     }
     const verdict = !fs.length ? "OK" : fs.some(isRisk) ? "Issues" : "Watch";
     const shows = r.metric?.(p) ?? null;
@@ -256,7 +268,7 @@ export function buildRcmReport(
       { kind: "stat", value: reviewed.paid === null ? NA : usdCents(reviewed.paid), detail: "Insurance paid", tone: "green" },
       { kind: "stat", value: score.total === null ? NA : `${score.total} / 100`, detail: `Overall practice score · ${score.grade}`, tone: "rust" },
       { kind: "text", value: `Audit period **${overview.period_start} – ${overview.period_end}** · ${num(reviewed.lines)} service lines · full submitted claim population · saved as of ${overview.as_of}.` },
-      { kind: "text", value: `Estimated opportunity **${usdCents(p.headline.usd)}** · underpayments **${usdCents(overview.underpayments.amount_usd)}** · ${overview.adjustments.writeoff_label} **${usdCents(overview.adjustments.writeoff_usd)}**.` },
+      { kind: "text", value: `Estimated opportunity **${usdCents(p.headline.usd)}** · underpayments **${usdCents(overview.underpayments.amount_usd)}**${overview.adjustments.writeoff_usd > 0 ? ` · ${overview.adjustments.writeoff_label} **${usdCents(overview.adjustments.writeoff_usd)}**` : ""}.` },
       { kind: "heading", value: "Top findings" },
       ...(overview.recommended_fixes.length
         ? table(["#", "Finding", "Impact", "Recommendation"], overview.recommended_fixes.slice(0, 5).map((fix, index) => [
@@ -276,8 +288,8 @@ export function buildRcmReport(
       { kind: "heading", value: "Financial health" },
       ...table(["Metric", "Result", "Saved detail"], [
         ["PC ratio (payment to charge)", pct(overview.pc_ratio.rate_pct), `${usdCents(overview.pc_ratio.collected_usd)} collected ÷ ${usdCents(overview.pc_ratio.billed_usd)} billed · insurance ${usdCents(overview.pc_ratio.ins_paid_usd)} + patient paid ${usdCents(overview.pc_ratio.patient_paid_usd)}`],
-        ["Days in A/R (DAR)", `${num(overview.days_in_ar.days)} days`, `${usdCents(overview.days_in_ar.total_ar_usd)} A/R ÷ average daily charges over ${num(overview.days_in_ar.span_days)} days · as of ${overview.days_in_ar.as_of ?? NA}`],
-        ["Adjustments", usdCents(overview.adjustments.total_usd), `CO-45 ${usdCents(overview.adjustments.co45_usd)} + ${overview.adjustments.writeoff_label} ${usdCents(overview.adjustments.writeoff_usd)}`],
+        ["Days in A/R (DAR)", `${num(overview.days_in_ar.days)} days`, `${usdCents(overview.days_in_ar.total_ar_usd)} A/R ÷ gross charges in the last 90 days · as of ${overview.days_in_ar.as_of ?? NA}`],
+        ["Adjustments", usdCents(overview.adjustments.total_usd), overview.adjustments.writeoff_usd > 0 ? `CO-45 ${usdCents(overview.adjustments.co45_usd)} + ${overview.adjustments.writeoff_label} ${usdCents(overview.adjustments.writeoff_usd)}` : `CO-45 ${usdCents(overview.adjustments.co45_usd)}`],
       ]),
     ]);
     add("Recovery and losses", "RECOVERY WORK · COMPLIANCE AND LOSSES", "Recovery work and compliance losses", [
@@ -313,7 +325,7 @@ export function buildRcmReport(
       ...table(["Total", "Draft", "Sent", "Won", "Closed", "Recovered"], [[num(overview.appeals_tracker.total), num(overview.appeals_tracker.draft), num(overview.appeals_tracker.sent), num(overview.appeals_tracker.won), num(overview.appeals_tracker.closed), usdCents(overview.appeals_tracker.recovered_usd)]]),
     ]);
     add("Audit record", "AUDIT RECORD", "Saved report attestation", [
-      { kind: "info", items: [{ label: "PREPARED BY", text: "REVLENS automated audit" }, { label: "REPORT DATE", text: reportDate }, { label: "AUDIT AS OF", text: overview.as_of }] },
+      { kind: "info", items: [{ label: "PREPARED BY", text: "RevControl automated audit" }, { label: "REPORT DATE", text: reportDate }, { label: "AUDIT AS OF", text: overview.as_of }] },
       { kind: "callout", value: "Saved report disclaimer", detail: reportWording(p.disclaimer), tone: "info" },
       { kind: "text", value: "Sources recorded in this report: submitted claims, available 835 remittances, rejection and A/R inputs, configured references and rule-based findings. Claim drill-downs retain masked identifiers and require authorized access." },
     ]);
@@ -333,6 +345,7 @@ export function buildRcmReport(
     (r) =>
       ran(p, r.engine) &&
       !(r.engine === "exclusion" && pendingExclusionCount(p) > 0) &&
+      !(r.engine === "em_distribution" && emUnassessedReason(p) !== null) &&
       !findings.some((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))),
   );
   if (!tier2)
@@ -624,16 +637,7 @@ export function buildRcmReport(
     add("Compliance", "COMPLIANCE", "Exclusion screening and enrollment", comp);
   }
 
-  // 9. Guideline review
-  if (!tier2)
-    add(
-      "Guidelines",
-      "GUIDELINE REVIEW",
-      "Rule-by-rule review",
-      table(["Rule", "Source", "What the claims show", "Verdict"], guidelineRows(p)),
-    );
-
-  // 10. Findings (top 10, 5 per page)
+  // 9. Findings (top 10, 5 per page)
   const t10 = top.slice(0, 10);
   (tier2 ? [t10] : chunk(t10, 5)).forEach((part, i, all) =>
     add(

@@ -32,6 +32,8 @@ export function Coding({ p }: { p: ReportPayload }) {
                   </div>
                   {e.status === "insufficient_data" ? (
                     <Badge>Not enough data ({e.lines} lines)</Badge>
+                  ) : e.status === "no_benchmark" || e.benchmark_top2_pct === null ? (
+                    <Badge>Not enough data · no CMS peer benchmark for this specialty</Badge>
                   ) : (
                     <Badge
                       tone={

@@ -7,6 +7,7 @@ import { metricClaimCsvRow, metricLabel, metricPath } from "@/lib/overview-v1";
 import type { ReportPayload } from "@/types";
 import { ReportView } from "@/components/report/ReportView";
 import { OverviewV1 as OverviewComponent } from "@/components/report/OverviewV1";
+import { Coding } from "@/components/report/Coding";
 import { buildRcmReport } from "@/lib/report-to-rcm";
 import { RcmReport } from "@/components/report-rcm/Report";
 
@@ -77,5 +78,61 @@ describe("saved Overview v1", () => {
     expect(csv.patient_masked).toBe("••ab12");
     expect(JSON.stringify(csv)).not.toContain("claim-private-id");
     expect(JSON.stringify(csv)).not.toContain("payer-private-id");
+  });
+
+  it("uses RevControl branding, 90-day DAR caption, hides $0 write-off, and removes duplicate rule table", () => {
+    const zeroWriteoff: ReportPayload = {
+      ...saved,
+      overview_v1: {
+        ...overview,
+        days_in_ar: { ...overview.days_in_ar, days: 40.7, total_ar_usd: 26740, as_of: "2026-12-09" },
+        adjustments: { ...overview.adjustments, total_usd: 16104.4, co45_usd: 16104.4, writeoff_usd: 0 },
+      },
+    };
+    const webText = text(renderToStaticMarkup(<OverviewComponent p={zeroWriteoff} reportId={reportId} readOnly />));
+    expect(webText).toContain("RevControl automated audit");
+    expect(webText).not.toContain("REVLENS");
+    expect(webText).toContain("gross charges in the last 90 days");
+    expect(webText).not.toContain("A/R reconciliation");
+
+    const report = buildRcmReport(zeroWriteoff);
+    const serialized = JSON.stringify(report);
+    expect(serialized).toContain("RevControl automated audit");
+    expect(serialized).not.toContain("REVLENS");
+    expect(serialized).toContain("gross charges in the last 90 days");
+    expect(serialized).not.toContain("A/R reconciliation write-off");
+    expect(report.pages.filter((page) => page.nav === "Audit criteria")).toHaveLength(1);
+    expect(report.pages.filter((page) => page.nav === "Guidelines")).toHaveLength(0);
+  });
+
+  it("marks E/M level distribution as Not enough data when no CMS peer benchmark exists", () => {
+    const noBench: ReportPayload = {
+      ...saved,
+      findings: saved.findings.filter((f) => f.engine !== "em_distribution"),
+      coding: {
+        ...saved.coding,
+        em: [{
+          provider_id: "p-1",
+          provider: "Dr Synthetic",
+          patient_type: "established",
+          lines: 120,
+          share_pct: { "99212": 10, "99213": 40, "99214": 40, "99215": 10 },
+          benchmark_pct: null,
+          share_top2_pct: 50,
+          benchmark_top2_pct: null,
+          status: "no_benchmark",
+        }],
+      },
+    };
+    const report = buildRcmReport(noBench);
+    const criteria = report.pages.find((page) => page.nav === "Audit criteria");
+    const emRow = criteria?.blocks.find((b) => b.kind === "row" && b.cells?.[0] === "E/M level distribution");
+    expect(emRow?.cells?.[2]).toBe("No CMS peer benchmark for this specialty");
+    expect(emRow?.cells?.[3]).toBe("Not enough data");
+    const bottomLine = JSON.stringify(report.pages.find((page) => page.nav === "Bottom line"));
+    expect(bottomLine).not.toContain("E/M level distribution");
+
+    const codingText = text(renderToStaticMarkup(<Coding p={noBench} />));
+    expect(codingText).toContain("Not enough data · no CMS peer benchmark for this specialty");
   });
 });

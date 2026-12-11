@@ -140,10 +140,10 @@ describe("Az latest saved report, unchanged engine figures", () => {
     expect(serializedRcm).not.toContain("MEDICARE PART B NORIDIAN JF: 11 claims");
     expect(serializedRcm).not.toContain("AETNA: 6 claims ($1120.00)");
     const hygieneRows = rcm.pages
-      .filter((pg) => pg.nav === "Audit criteria" || pg.nav === "Guidelines")
+      .filter((pg) => pg.nav === "Audit criteria")
       .flatMap((pg) => pg.blocks)
       .filter((b) => b.kind === "row" && b.cells?.[0] === "Claim hygiene");
-    expect(hygieneRows).toHaveLength(2);
+    expect(hygieneRows).toHaveLength(1);
     for (const row of hygieneRows) {
       expect(row.cells?.[2]).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
       expect(row.cells?.[2]).not.toContain("AETNA: 6 claims");
