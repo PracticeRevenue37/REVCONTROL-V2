@@ -3687,6 +3687,7 @@ export type Database = {
           plan: string
           pm_system: string | null
           provider_count: number | null
+          providers_deferred_at: string | null
           specialty: string | null
           tax_id_last4: string | null
           terms_accepted_at: string | null
@@ -3716,6 +3717,7 @@ export type Database = {
           plan?: string
           pm_system?: string | null
           provider_count?: number | null
+          providers_deferred_at?: string | null
           specialty?: string | null
           tax_id_last4?: string | null
           terms_accepted_at?: string | null
@@ -3744,6 +3746,7 @@ export type Database = {
           plan?: string
           pm_system?: string | null
           provider_count?: number | null
+          providers_deferred_at?: string | null
           specialty?: string | null
           tax_id_last4?: string | null
           terms_accepted_at?: string | null
@@ -4319,6 +4322,8 @@ export type Database = {
           is_billing: boolean
           npi: string | null
           org_id: string
+          reviewed_at: string | null
+          source: string
           specialty: string | null
         }
         ComputedFields: never
@@ -4330,6 +4335,8 @@ export type Database = {
           is_billing?: boolean
           npi?: string | null
           org_id: string
+          reviewed_at?: string | null
+          source?: string
           specialty?: string | null
         }
         Update: {
@@ -4340,6 +4347,8 @@ export type Database = {
           is_billing?: boolean
           npi?: string | null
           org_id?: string
+          reviewed_at?: string | null
+          source?: string
           specialty?: string | null
         }
         Relationships: [
@@ -7139,6 +7148,10 @@ export type Database = {
       _recovery_stats: { Args: { p_orgs: string[] }; Returns: Json }
       _run_ctx: { Args: { p_run: string }; Returns: Record<string, unknown> }
       _supplemental_enabled: { Args: { p_org: string }; Returns: boolean }
+      add_providers_from_claims: {
+        Args: { p_facility_npi?: string; p_org: string; p_rows: Json }
+        Returns: number
+      }
       adjustment_log_list: {
         Args: { p_org: string }
         Returns: {
@@ -7909,6 +7922,10 @@ export type Database = {
         }[]
       }
       data_quality_report: { Args: { p_org: string }; Returns: Json }
+      defer_providers_step: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       delete_file: { Args: { p_file_id: string }; Returns: string }
       denial_set_evidence_0186: {
         Args: {
