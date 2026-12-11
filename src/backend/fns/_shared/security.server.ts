@@ -103,6 +103,7 @@ export async function uploadRateLimitResponse(bucket: string, fallbackSeconds = 
 export async function sensitiveServiceGuard(name: string, request: Request) {
   const protectedServices = [
     "plan-interest",
+    "npi-lookup",
     "enterprise",
     "contracts",
     "claim-scrubber",

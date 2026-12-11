@@ -72,7 +72,7 @@ export const TOURS: Record<string, Tour> = {
     steps: [
       {
         title: "Add a provider",
-        body: "Add everyone who bills under your practice.",
+        body: "Add everyone who bills under your practice, or skip this step and we add providers from your claim files.",
         text: "Add provider",
       },
       {

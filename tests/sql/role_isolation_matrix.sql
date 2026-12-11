@@ -668,4 +668,17 @@ DO $cross0186$ DECLARE p text; f text; result text; a uuid := (SELECT id FROM is
  END LOOP;
 END $cross0186$;
 
+-- 0192: skipping the Providers step is browser-only; adding providers from claim files is worker-only.
+DO $acl0192$ BEGIN
+ IF to_regprocedure('public.add_providers_from_claims(uuid,jsonb,text)') IS NULL THEN
+  RAISE NOTICE '0192_NOT_INSTALLED: provider onboarding ACL not checked'; RETURN;
+ END IF;
+ IF has_function_privilege('anon','public.defer_providers_step()','EXECUTE') OR has_function_privilege('service_role','public.defer_providers_step()','EXECUTE')
+   OR NOT has_function_privilege('authenticated','public.defer_providers_step()','EXECUTE') THEN RAISE EXCEPTION '0192_CLIENT_ACL'; END IF;
+ IF has_function_privilege('anon','public.add_providers_from_claims(uuid,jsonb,text)','EXECUTE')
+   OR has_function_privilege('authenticated','public.add_providers_from_claims(uuid,jsonb,text)','EXECUTE')
+   OR NOT has_function_privilege('service_role','public.add_providers_from_claims(uuid,jsonb,text)','EXECUTE') THEN RAISE EXCEPTION '0192_WORKER_ACL'; END IF;
+ IF has_function_privilege('anon','public.onboarding_status()','EXECUTE') THEN RAISE EXCEPTION '0192_STATUS_ACL'; END IF;
+END $acl0192$;
+
 rollback;

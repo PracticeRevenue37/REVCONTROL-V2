@@ -28,6 +28,9 @@ type Provider = {
   credential: string | null;
   active: boolean;
   is_billing?: boolean;
+  /** "claim_file" when added automatically from an 837 (migration 0192). */
+  source?: string | null;
+  reviewed_at?: string | null;
   locations?: string[];
 };
 
@@ -58,6 +61,22 @@ export function npiProblem(
   return {};
 }
 
+const PROVIDER_COLS = "id,full_name,npi,specialty,credential,active,is_billing";
+/** Providers with the claim-file review columns; plain columns while migration 0192 is not applied. */
+async function loadProviders(orgId: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const table = () => (supabase as any).from("providers");
+  const res = await table()
+    .select(`${PROVIDER_COLS},source,reviewed_at`)
+    .eq("org_id", orgId)
+    .order("full_name");
+  return res.error?.code === "42703"
+    ? table().select(PROVIDER_COLS).eq("org_id", orgId).order("full_name")
+    : res;
+}
+export const needsReview = (p: { source?: string | null; reviewed_at?: string | null }) =>
+  p.source === "claim_file" && !p.reviewed_at;
+
 export function ProvidersEditor({
   onChange,
   prefill,
@@ -69,11 +88,7 @@ export function ProvidersEditor({
   const owner = ctx?.role === "practice_owner";
   const state = useAsync(async () => {
     const [p, l, pl] = await Promise.all([
-      supabase
-        .from("providers")
-        .select("id,full_name,npi,specialty,credential,active,is_billing")
-        .eq("org_id", ctx!.org_id)
-        .order("full_name"),
+      loadProviders(ctx!.org_id),
       supabase.from("locations").select("id,name").eq("org_id", ctx!.org_id).order("name"),
       supabase.from("provider_locations").select("provider_id,location_id"),
     ]);
@@ -127,6 +142,7 @@ export function ProvidersEditor({
     if (check.error) return setNpiErr(check.error);
     setWarn(check.warning ?? null);
     const { locations, ...row } = edit;
+    if (needsReview(row)) row.reviewed_at = new Date().toISOString(); // saving an auto-added provider confirms it
     const res = edit.id
       ? await supabase
           .from("providers")
@@ -161,6 +177,16 @@ export function ProvidersEditor({
     state.reload(true);
     onChange?.();
   };
+  const markReviewed = async (id: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase as any)
+      .from("providers")
+      .update({ reviewed_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) return setWarn(errorText(error));
+    state.reload(true);
+    onChange?.();
+  };
   return (
     <div>
       {warn && (
@@ -176,7 +202,22 @@ export function ProvidersEditor({
               rowKey={(r) => r.id!}
               empty="No providers yet."
               columns={[
-                { key: "full_name", header: "Name", className: "whitespace-nowrap" },
+                {
+                  key: "full_name",
+                  header: "Name",
+                  className: "whitespace-nowrap",
+                  render: (r) => (
+                    <>
+                      {r.full_name}
+                      {r.source === "claim_file" && (
+                        <>
+                          {" "}
+                          <Badge tone="gray">From claim file</Badge>
+                        </>
+                      )}
+                    </>
+                  ),
+                },
                 {
                   key: "credential",
                   header: "Credential",
@@ -215,13 +256,24 @@ export function ProvidersEditor({
                         key: "e",
                         header: "",
                         render: (r: Provider) => (
-                          <Button
-                            variant="ghost"
-                            className="!px-2 !py-1"
-                            onClick={() => openEdit(r)}
-                          >
-                            Edit
-                          </Button>
+                          <div className="flex gap-2">
+                            {needsReview(r) && (
+                              <Button
+                                variant="ghost"
+                                className="!px-2 !py-1"
+                                onClick={() => markReviewed(r.id!)}
+                              >
+                                Looks right
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              className="!px-2 !py-1"
+                              onClick={() => openEdit(r)}
+                            >
+                              Edit
+                            </Button>
+                          </div>
                         ),
                       },
                     ]

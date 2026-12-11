@@ -8,6 +8,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "summit-demo": () => import("./summit-demo.server"),
   enterprise: () => import("./enterprise.server"),
   "plan-interest": () => import("./plan-interest.server"),
+  "npi-lookup": () => import("./npi-lookup.server"),
   contracts: () => import("./contracts.server"),
   "claim-scrubber": () => import("./claim-scrubber.server"),
   appeals: () => import("./appeals.server"),

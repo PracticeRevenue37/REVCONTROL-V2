@@ -156,3 +156,11 @@
 - [ ] Complete synthetic-only schema/RLS/security acceptance before any cutover; keep Cloud unchanged and do not publish without separate approval.
 
 ## Clean start chosen (2026-12-07); full-copy plan cancelled
+
+## Easier onboarding (approved 11 Dec 2026)
+- [x] Re-checked with service access: 3 orgs / 2 providers / 1 location, no duplicate active practice+NPI; 0192 preflight stops if any appear
+- [x] 0192 SQL written (docs/0192_ONBOARDING_EASIER_RUN.sql), not applied
+- [ ] Fiza runs 0192 in the SQL editor and confirms; then add drizzle/migrations/0192 + journal entry to the repo (agent cannot write that folder) and regenerate types
+- [x] Part 1 NPI lookup, Part 2 location prefill, Part 4 BAA prefill (BAA checkbox wording kept; "I'll add staff later" on staff card only)
+- [x] Part 3 skip providers, Part 5 providers from 837 (fall back safely until 0192 applied)
+- [ ] Tests, full suite, production build, report counts

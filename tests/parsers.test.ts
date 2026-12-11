@@ -13,7 +13,9 @@ import {
   parseCsv,
   x12Type,
   mapColumns,
+  tokenizeX12,
 } from "../src/backend/fns/parse-file.server";
+import { renderingProvidersFromSegments } from "../src/lib/npi-registry";
 
 let dir = "";
 let golden: {
@@ -71,4 +73,17 @@ test("CSV: quoted fields, escaped quotes and CRLF", () => {
     ["a", "b"],
     ["x, y", 'he said "hi"'],
   ]);
+});
+
+test("837P: rendering providers are found once per NPI and the group NPI is never one of them", () => {
+  const { segments } = tokenizeX12(read("claims_837p.txt"));
+  const { rows } = renderingProvidersFromSegments(segments);
+  expect(rows).toEqual([
+    { npi: "1111111111", name: "Alice Smith" },
+    { npi: "2222222222", name: "Bob Lee" },
+  ]);
+  expect(rows.some((r) => r.npi === "1999999999")).toBe(false);
+  // Every claim's rendering NPI is covered, so no claim is left "Provider not found" once they are added.
+  const rendering = new Set(parse837P(read("claims_837p.txt")).map((c) => c.rendering_npi));
+  expect([...rendering].sort()).toEqual(rows.map((r) => r.npi).sort());
 });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { errorText } from "@/lib/api";
+import { errorText, invoke } from "@/lib/api";
+import { registryLocation, type RegistryPractice } from "@/lib/npi-registry";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { POS_CODES, US_STATES } from "@/lib/constants";
@@ -29,7 +30,14 @@ const EMPTY: Location = {
   mpfs_locality: "",
 };
 
-export function LocationsEditor({ onChange }: { onChange?: () => void }) {
+export function LocationsEditor({
+  onChange,
+  suggest = false,
+}: {
+  onChange?: () => void;
+  /** Setup wizard: offer the Group NPI's registry address as the first location. */
+  suggest?: boolean;
+}) {
   const { ctx } = useAuth();
   const owner = ctx?.role === "practice_owner";
   const state = useAsync(async () => {
@@ -43,13 +51,27 @@ export function LocationsEditor({ onChange }: { onChange?: () => void }) {
   }, [ctx?.org_id]);
   const [edit, setEdit] = useState<Location | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const save = async () => {
-    if (!edit) return;
-    if (edit.location_npi && !/^\d{10}$/.test(edit.location_npi))
+  // Never blocks: no Group NPI, no registry match or a failed lookup simply offers nothing.
+  const suggestion = useAsync(async () => {
+    if (!suggest || !owner || !ctx?.org_id) return null;
+    const { data } = await supabase
+      .from("organizations")
+      .select("group_npi")
+      .eq("id", ctx.org_id)
+      .maybeSingle();
+    const npi = (data as { group_npi?: string | null } | null)?.group_npi;
+    if (!npi) return null;
+    return registryLocation(
+      await invoke<RegistryPractice>("npi-lookup", { npi }).catch(() => null),
+    );
+  }, [suggest, owner, ctx?.org_id]);
+  const save = async (target: Location | null = edit) => {
+    if (!target) return;
+    if (target.location_npi && !/^\d{10}$/.test(target.location_npi))
       return setErr("Location NPI must be 10 digits.");
-    const row = { ...edit, org_id: ctx!.org_id };
-    const { error } = edit.id
-      ? await supabase.from("locations").update(row).eq("id", edit.id)
+    const row = { ...target, org_id: ctx!.org_id };
+    const { error } = target.id
+      ? await supabase.from("locations").update(row).eq("id", target.id)
       : await supabase.from("locations").insert(row);
     if (error) return setErr(errorText(error));
     setEdit(null);
@@ -70,6 +92,38 @@ export function LocationsEditor({ onChange }: { onChange?: () => void }) {
       {err && !edit && (
         <div className="mb-3">
           <Alert kind="error">{err}</Alert>
+        </div>
+      )}
+      {suggestion.data && state.data?.length === 0 && (
+        <div className="mb-3" data-location-suggestion>
+          <Alert kind="info">
+            We found this address in the national provider registry:{" "}
+            <strong>
+              {[
+                suggestion.data.address1,
+                suggestion.data.city,
+                [suggestion.data.state, suggestion.data.zip].filter(Boolean).join(" "),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </strong>
+            . Is this where you see patients?
+            <span className="mt-2 flex flex-wrap gap-2">
+              <Button className="!px-3 !py-1" onClick={() => save(suggestion.data ?? null)}>
+                Confirm location
+              </Button>
+              <Button
+                variant="secondary"
+                className="!px-3 !py-1"
+                onClick={() => {
+                  setErr(null);
+                  if (suggestion.data) setEdit({ ...suggestion.data });
+                }}
+              >
+                Edit first
+              </Button>
+            </span>
+          </Alert>
         </div>
       )}
       <Loadable state={state}>
@@ -131,7 +185,7 @@ export function LocationsEditor({ onChange }: { onChange?: () => void }) {
             <Button variant="secondary" onClick={() => setEdit(null)}>
               Cancel
             </Button>
-            <Button onClick={save}>Save</Button>
+            <Button onClick={() => save()}>Save</Button>
           </>
         }
       >

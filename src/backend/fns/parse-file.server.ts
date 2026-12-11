@@ -1,6 +1,7 @@
 // Ported from supabase-source/functions (Deno edge function) to run inside the app server.
 // eslint-disable
 import { UPLOAD_TEMPLATES, isExampleRow } from "@/lib/upload-templates";
+import { renderingProvidersFromSegments } from "@/lib/npi-registry";
 import { localFetch as fetch, makeDeno, phiKeyBytes } from "./_shared/runtime.server";
 import { inspectUpload, MAX_UPLOAD_BYTES } from "@/lib/file-security";
 import { isLeieReference } from "@/lib/reference-upload";
@@ -2015,6 +2016,41 @@ export function providerNameKeys(raw: string): string[] {
   const keys = new Set<string>([ordered.join(" ")]);
   if (ordered.length >= 3) keys.add(`${ordered[0]} ${ordered[ordered.length - 1]}`);
   return [...keys];
+}
+
+/**
+ * 837 only, before claims are matched: add rendering providers the practice does not have yet.
+ * The SQL (migration 0192) is insert-only and idempotent per practice + NPI. Never fails an upload:
+ * if the function is not installed or refuses, claims list the provider as not found, as before.
+ */
+async function addProvidersFromClaims(
+  db: SupabaseClient,
+  orgId: string,
+  segments: readonly (readonly string[])[],
+) {
+  try {
+    const { data: org } = await db
+      .from("organizations")
+      .select("group_npi")
+      .eq("id", orgId)
+      .maybeSingle();
+    const { rows, facilityNpi } = renderingProvidersFromSegments(
+      segments,
+      (org as { group_npi?: string | null } | null)?.group_npi,
+    );
+    if (!rows.length) return;
+    const { error } = await db.rpc("add_providers_from_claims", {
+      p_org: orgId,
+      p_rows: rows,
+      p_facility_npi: facilityNpi,
+    });
+    if (error)
+      console.error(
+        JSON.stringify({ fn: "parse-file", code: `PROVIDERS_FROM_CLAIMS_${error.code ?? "ERR"}` }),
+      );
+  } catch {
+    /* convenience only */
+  }
 }
 
 async function providerResolver(db: SupabaseClient, orgId: string) {
@@ -4055,6 +4091,7 @@ export async function processFile(
     } else if (x12 === "835")
       count = await applyPayments(db, file.org_id, fileId, parse835(text), errors, overlap);
     else {
+      await addProvidersFromClaims(db, file.org_id, segments);
       const r = await writeClaims(
         db,
         file.org_id,

@@ -23,7 +23,7 @@ import { RUN_STATUS_LABEL, date, usd } from "@/lib/format";
 import type { AuditRun, ReportPayload } from "@/types";
 import { AuditOverview } from "@/components/report/AuditOverview";
 import { practiceScore } from "@/lib/insights";
-import { Button, Card, LinkButton, Loadable } from "@/components/ui";
+import { Alert, Button, Card, LinkButton, Loadable } from "@/components/ui";
 import { BUCKET_LABEL } from "@/lib/format";
 import {
   DropdownMenu,
@@ -58,6 +58,19 @@ export default function Dashboard() {
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
+  // Providers added automatically from claim files and not yet confirmed (0 until migration 0192 is applied).
+  const foundProviders = useAsync(async () => {
+    if (!ctx?.org_id) return 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { count, error } = await (supabase as any)
+      .from("providers")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", ctx.org_id)
+      .eq("source", "claim_file")
+      .is("reviewed_at", null);
+    return error ? 0 : ((count as number | null) ?? 0);
+  }, [ctx?.org_id]);
+  const foundCount = foundProviders.data ?? 0;
   const paid = hasPaidAccess(ctx);
   const recovery = useAsync(
     () =>
@@ -137,6 +150,16 @@ export default function Dashboard() {
   return (
     <div className="audit-dashboard">
       <TwoStepPrompt />
+      {foundCount > 0 && (
+        <div className="mb-4" data-found-providers>
+          <Alert kind="info">
+            We found {foundCount} {foundCount === 1 ? "provider" : "providers"} in your files –{" "}
+            <Link to="/app/settings?tab=providers" className="font-medium underline">
+              review
+            </Link>
+          </Alert>
+        </div>
+      )}
       <section className="dash-hero">
         <div>
           <h1>

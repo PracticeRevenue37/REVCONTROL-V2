@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { validNpi, NPI_ERROR } from "@/lib/npi";
 import { supabase } from "@/lib/supabase";
-import { rpc } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
+import type { RegistryPractice } from "@/lib/npi-registry";
 import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
 import { PM_SYSTEMS, SPECIALTIES, TIMEZONES } from "@/lib/constants";
@@ -61,6 +62,25 @@ export function PracticeProfileForm({ onSaved, volumeOnly = false }: { onSaved?:
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const f = form ?? state.data;
+  const lookupNpi = !volumeOnly && owner && f?.group_npi && validNpi(f.group_npi) ? f.group_npi : "";
+  // Registry pre-fill is a convenience: a failed or empty lookup shows nothing and never blocks saving.
+  const registry = useAsync(
+    () =>
+      lookupNpi
+        ? invoke<RegistryPractice>("npi-lookup", { npi: lookupNpi }).catch(() => null)
+        : Promise.resolve(null),
+    [lookupNpi],
+  );
+  const found = lookupNpi && registry.data?.found ? registry.data : null;
+  const foundAddress = found
+    ? [found.address1, found.city, [found.state, found.zip].filter(Boolean).join(" ")]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (found?.specialty && f && !f.specialty) setForm({ ...f, specialty: found.specialty });
+  }, [found?.specialty]);
   const monthStr = monthText ?? (f?.avg_patients_per_month != null ? String(f.avg_patients_per_month) : "");
   const yearStr = yearText ?? (f?.avg_patients_per_year != null ? String(f.avg_patients_per_year) : "");
   const monthParsed = parseOptionalNonNegInt(monthStr);
@@ -108,6 +128,27 @@ export function PracticeProfileForm({ onSaved, volumeOnly = false }: { onSaved?:
         f && (
           <div className="space-y-4">
             {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+            {found && (
+              <div data-registry-match>
+                <Alert kind="info">
+                  Found in the national provider registry: <strong>{found.name || "your practice"}</strong>
+                  {foundAddress ? `, ${foundAddress}` : ""}
+                  {found.taxonomy ? ` (${found.taxonomy})` : ""}.
+                  {foundAddress ? " We'll offer this address on the Locations step." : ""}
+                  {found.specialty && found.specialty !== f.specialty && (
+                    <span className="mt-2 block">
+                      <Button
+                        variant="secondary"
+                        className="!px-3 !py-1"
+                        onClick={() => setForm({ ...f, specialty: found.specialty })}
+                      >
+                        Use specialty: {found.specialty}
+                      </Button>
+                    </span>
+                  )}
+                </Alert>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {!volumeOnly && <>
               <Field label="Practice name">

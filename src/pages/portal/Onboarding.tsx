@@ -65,6 +65,12 @@ export default function Onboarding() {
     status.reload(true);
     if (idx >= 0 && idx < steps.length - 1) go(steps[idx + 1][0]);
   };
+  // Leaving the Providers step with none entered means "add them from my claim files".
+  const leaveProviders = async (hasProviders: boolean) => {
+    // shortcut: the choice is remembered only once migration 0192 is applied; before that the step stays unticked as it did.
+    if (!hasProviders) await rpc("defer_providers_step").catch(() => undefined);
+    next();
+  };
   const done = steps.filter(([k]) => status.data?.[k]).length;
   const STEPS_SHOWN = steps;
   const openTemplates = () => {
@@ -130,22 +136,36 @@ export default function Onboarding() {
             )}
             {step === "locations" && (
               <Card title="Locations" subtitle="Where your providers see patients">
-                <LocationsEditor onChange={() => status.reload(true)} />
+                <LocationsEditor suggest onChange={() => status.reload(true)} />
                 <StepNav onNext={next} ok={s.locations} />
               </Card>
             )}
             {step === "providers" && (
               <div className="space-y-6">
-                <Card title="Providers" subtitle="Name, NPI and specialty for everyone who bills">
+                <Card
+                  title="Providers (optional)"
+                  subtitle="Add them now, or skip and we'll add them from your claim files"
+                >
                   <ProvidersEditor onChange={() => status.reload(true)} />
                 </Card>
                 <Card
                   title="Staff (optional)"
-                  subtitle="For exclusion screening of non-provider staff"
+                  subtitle="For exclusion screening of non-provider staff. You can add or edit staff later in Settings."
                 >
                   <StaffEditor />
+                  <Button
+                    variant="ghost"
+                    className="mt-3"
+                    onClick={() => leaveProviders(s.providers)}
+                  >
+                    I'll add staff later
+                  </Button>
                 </Card>
-                <StepNav onNext={next} ok={s.providers} />
+                <StepNav
+                  onNext={() => leaveProviders(s.providers)}
+                  ok={s.providers}
+                  skipLabel="Skip – we'll add providers from your claim files"
+                />
               </div>
             )}
             {step === "baa" && (
@@ -246,7 +266,7 @@ function OnboardingComplete() {
           </li>
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Locations and providers added</span>
+            <span>Locations and providers set up</span>
           </li>
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -283,11 +303,19 @@ function OnboardingComplete() {
   );
 }
 
-function StepNav({ onNext, ok }: { onNext: () => void; ok: boolean }) {
+function StepNav({
+  onNext,
+  ok,
+  skipLabel = "Skip for now",
+}: {
+  onNext: () => void;
+  ok: boolean;
+  skipLabel?: string;
+}) {
   return (
     <div className="mt-4 flex justify-end">
       <Button data-tour="step-continue" onClick={onNext} variant={ok ? "primary" : "secondary"}>
-        {ok ? "Continue" : "Skip for now"}
+        {ok ? "Continue" : skipLabel}
       </Button>
     </div>
   );

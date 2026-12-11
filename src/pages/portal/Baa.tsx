@@ -16,6 +16,7 @@ import {
   validBaaRoster,
   type BaaRosterName,
 } from "@/lib/baa-signature";
+import { baaRosterPrefill } from "@/lib/npi-registry";
 import { currentBaa } from "@/lib/baa-current";
 import { PracticeProfileForm } from "@/components/practice/PracticeProfileForm";
 import { Brand } from "@/components/layout/Brand";
@@ -197,6 +198,32 @@ export default function Baa({
   const [providerName, setProviderName] = useState<BaaRosterName>({ first_name: "", last_name: "" });
   const [staffNames, setStaffNames] = useState<BaaRosterName[]>([]);
   const [noStaff, setNoStaff] = useState(false);
+  // Pre-fill signer names from the providers and staff already entered; all stay editable and required as before.
+  const entered = useAsync(async () => {
+    if (!ctx?.org_id || changes.data !== true) return null;
+    const [p, s] = await Promise.all([
+      supabase
+        .from("providers")
+        .select("full_name,active,is_billing")
+        .eq("org_id", ctx.org_id)
+        .order("full_name"),
+      supabase
+        .from("staff_roster")
+        .select("first_name,last_name")
+        .eq("org_id", ctx.org_id)
+        .order("last_name"),
+    ]);
+    return baaRosterPrefill(
+      (p.data ?? []) as { full_name: string | null; active: boolean | null; is_billing: boolean | null }[],
+      (s.data ?? []) as { first_name: string | null; last_name: string | null }[],
+    );
+  }, [ctx?.org_id, changes.data]);
+  useEffect(() => {
+    if (!entered.data) return;
+    const { provider, staff } = entered.data;
+    if (provider) setProviderName((cur) => (cur.first_name || cur.last_name ? cur : provider));
+    if (staff.length) setStaffNames((cur) => (cur.length ? cur : staff));
+  }, [entered.data]);
   const roster = { provider: providerName, staff: staffNames };
   const rosterError = changes.data === true && (!validBaaRoster(roster) || (!staffNames.length && !noStaff)) ? "Enter the provider and every staff signer’s first and last name, or confirm there are no staff." : null;
   const [email, setEmail] = useState("");
