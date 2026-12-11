@@ -1,112 +1,89 @@
-# Why the Cedar Grove TEST report shows the old layout, and how to switch new runs to the new report
+# Fix five bugs in the new Overview report (Cedar Grove TEST)
 
-Nothing was changed. All findings below come from read-only checks made now against the repo and the connected database.
+Nothing was changed. Findings come from read-only checks of the repo and of report `39b00d5b…` (run `895a62a2…`, period 2026-05-27 to 2026-11-30).
 
-## 1. What decides whether the new Overview is built and saved
+Two choices are open (asked separately). The plan is written with the recommended answer for each; the other answer is noted where it applies.
 
-The new Overview is not a screen setting. It is a block of saved figures (`overview_v1`) written into the report at the moment the report row is first created. The screen only shows it when that block exists; otherwise it shows "Overview not saved with this report".
+## 1. Overview shows Total A/R $0 "as of Not available"
 
-The block is written by the database trigger `report_input_snapshot_0187` on `public.reports` (migration 0189), and only when all three are true:
+Cause, confirmed: the Overview picks the newest A/R aging upload dated on or before the audit period end. Cedar Grove's only aging upload is dated 2026-12-09 and the period ends 2026-11-30, so the Overview finds nothing and saves $0, no date and 0 days. The A/R aging section uses a different rule (newest upload, any date), which is why it shows $26,740.
 
-1. The practice is marked Test (`organizations.is_test = true`).
-2. The run has no earlier report. If one exists, the new version copies the earlier version's saved blocks and stops, so it never gains an Overview the first version lacked.
-3. The `report_overview_v1` feature flag is enabled AND (the practice id is in the flag's allow list OR rollout is 100).
+Change (database function `_overview_v1_compute`, new migration 0193):
+- Pick the aging upload the same way the A/R section does: the newest one for the practice. Same change for the patient-balance lookup three lines below.
+- Days in A/R (recommended): show the figure the A/R check already saved for this run (40.7) instead of recomputing it. Today the Overview divides by average daily charges over the whole 188-day period, which would give 73.1 once A/R is found. Two different numbers under the same name on one report is the bug in waiting. The on-screen caption and PDF caption change to match ("gross charges in the last 90 days").
+  - Other answer: keep the Overview's own calculation; it will read 73.1 beside 40.7 in the A/R section.
 
-A second trigger (`report_overview_claims_0189`) then freezes the claim lists behind each Overview figure, and the drill-down pages apply the same Test + flag check.
+No audit check, finding, score or dollar opportunity changes. Only which aging upload the Overview summary reads.
 
-Not involved: `engine_settings` (no report or overview key exists), report version numbers, plan or tier settings, and app code. The app has no switch of its own.
+## 2. "A/R reconciliation write-off $16,745" and Adjustments $32,849.40
 
-## 2. Current values in the connected database
+Confirmed it disappears. The write-off line is: billed − insurance paid − patient responsibility − contractual (CO-45) − open insurance A/R, never below zero. With A/R read as $0 that left $16,745. With the real $26,740 it is $16,745 − $26,740, which is below zero, so it becomes $0.
 
-| Check | Value |
-|---|---|
-| Cedar Grove Family Medicine (TEST), id `acc89913-e7ce-4a86-9874-594014059057` | `is_test = true` (passes) |
-| `report_overview_v1` flag | enabled = true, rollout = 0, allow list = empty (FAILS) |
-| Live trigger contains the flag check | yes, and it is enabled on `reports` |
-| The report (run `6d926cb9-…`, version 1, tier 1, published) | `overview_v1` not saved, 0 frozen drill-down rows |
-| `uploads.accept_real` | false (unchanged) |
+Expected on a new run after fix 1:
+- A/R reconciliation write-off: $0.00
+- Adjustments: $16,104.40 (contractual CO-45 only, 238 claims)
+- Total A/R: $26,740.00 as of 2026-12-09
 
-Cause: migration 0189 filled the allow list with "every Test practice that exists right now". On the clean database no practices existed when the settings were copied, so the list is empty and no practice qualifies.
+No extra change needed. One display tidy-up: when the write-off is $0, hide that line instead of printing "$0.00" (`OverviewV1.tsx`, `report-to-rcm.ts`).
 
-All 15 `feature_flags` rows:
+## 3. "Prepared by: REVLENS automated audit"
 
-| Flag | Enabled | Rollout % | Allow list |
-|---|---|---|---|
-| adjustments_log | true | 0 | empty |
-| ai_connection_test | true | 100 | empty |
-| billing | false | 0 | empty |
-| call_requests | true | 0 | empty |
-| changes_0186 | true | 0 | empty |
-| chart_review_ai | true | 100 | empty |
-| feedback | true | 100 | empty |
-| free_report_trim | true | 100 | empty |
-| quick_wins | false | 0 | empty |
-| release_notes | true | 100 | empty |
-| report_history | true | 100 | empty |
-| report_overview_v1 | true | 0 | empty |
-| status_page | false | 0 | empty |
-| summit_demo | true | 0 | empty |
-| supplemental_audit | true | 0 | empty |
+Every remaining REVLENS text a user can see:
 
-Note: `adjustments_log`, `changes_0186`, `supplemental_audit`, `summit_demo` and `call_requests` have the same shape (on, 0%, empty list). If any of them were limited to Test practices on the old database, they are currently off for Cedar Grove too. I did not trace how each one is evaluated; this plan does not touch them.
+| Where | File | Change |
+|---|---|---|
+| Report Overview sign-off (screen) | `src/components/report/OverviewV1.tsx` line 160 | "RevControl automated audit" |
+| Report PDF sign-off | `src/lib/report-to-rcm.ts` line 316 | "RevControl automated audit" |
+| Browser tab title, Claims recovery page | `src/routes/app.claims-recovery.tsx` line 13 | "Claims recovery · RevControl" |
 
-## 3. The exact change
+Checked and clean: email templates, database functions, engine settings, the saved report itself, and the server PDF header (it takes the brand name from configuration). Not user-facing and left alone: old launch notes (`LAUNCH_SCAN.md` etc.), test fixtures, the logo file name `revlens-logo.png`, and a test-only email address.
 
-There is no admin toggle: the Product operations screen lists a fixed set of flags and `report_overview_v1` is not one of them. The change is this SQL, for you to run in the Supabase SQL editor. I will not run it.
+## 4. E/M level distribution says "No issues found / OK"
 
-```sql
-BEGIN;
+Cause, confirmed: the check ran, found no peer benchmark, saved each provider as "no benchmark" and raised no finding. The PDF table only looks at "did the check run and are there findings", so it printed OK.
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM public.organizations
-    WHERE id = 'acc89913-e7ce-4a86-9874-594014059057' AND is_test = true
-  ) THEN
-    RAISE EXCEPTION 'STOP: Cedar Grove is missing or not marked Test';
-  END IF;
-END $$;
+Display change (`src/lib/report-to-rcm.ts`, `guidelineRows`): for the E/M row, when no provider was actually compared against a benchmark, print "No CMS peer benchmark for this specialty" with status "Not enough data". Same wording on the web Coding tab, which today shows an empty comparison for "no benchmark" providers (`src/components/report/Coding.tsx`).
 
-UPDATE public.feature_flags
-SET organization_allow_list = ARRAY['acc89913-e7ce-4a86-9874-594014059057']::uuid[],
-    updated_at = clock_timestamp()
-WHERE flag = 'report_overview_v1'
-  AND enabled = true
-  AND rollout_percent = 0;
+Can a Family medicine benchmark be added? It is already loaded. The CMS 2024 table in the database has "family practice" (CMS's name for the specialty); the practice profile says "Family medicine", and the check matches names exactly. Figures for established patients: 99212 1.21%, 99213 30.25%, 99214 63.29%, 99215 4.40%.
 
-INSERT INTO public.audit_log (actor_id, org_id, action, entity)
-VALUES (NULL, NULL, 'feature_flag_manual:report_overview_v1:allow_cedar_grove_test', 'feature_flags');
+Recommended: in migration 0193, make the E/M check treat "family medicine" as "family practice" (a one-line name match, no threshold or formula change). Effect on a new Cedar Grove run: both providers get compared; Amelia Testford (64.0% top two vs 67.7%) is within range; Dr Bilal Sampleton (29.4% vs 67.7%) may be flagged as billing lower levels than peers if the check has a low-side rule. I read the high-side rule only.
+  - Other answer: display fix only; Family medicine keeps saying "Not enough data" until you decide.
 
-SELECT flag, enabled, rollout_percent, organization_allow_list
-FROM public.feature_flags WHERE flag = 'report_overview_v1';
+## 5. Same table printed twice in the PDF
 
-COMMIT;
-```
+Cause, confirmed: in `src/lib/report-to-rcm.ts`, "What was checked" (line 566) already contains every row of "Rule-by-rule review" (line 627–634), plus the A/R, denials, workflow and supplemental rows.
 
-Expected result row: `report_overview_v1 | true | 0 | {acc89913-e7ce-4a86-9874-594014059057}`. Safe to run twice (same end state, one extra audit line). Rollout stays 0, so real practices stay off; even at 100 the trigger still requires a Test practice.
+Change: remove the "Rule-by-rule review" section. "What was checked" stays, since it is the fuller table. Update the PDF page-count expectations in tests.
 
-To undo: set `organization_allow_list = '{}'` on the same row.
+## Do existing saved reports change?
 
-Each future Test practice needs its id added to this list the same way (or rollout set to 100, which covers every Test practice and no real one).
+- Saved figures: no. Nothing rewrites a stored report. The current Cedar Grove report keeps $0 A/R and the $16,745 write-off; a new audit is needed to see fixes 1, 2 and the E/M match.
+- Wording and layout (items 3, 4 display, 5): yes, on screen and in any PDF generated afterwards, because that text comes from the app, not from the saved report. PDFs already stored are not regenerated. If you need old reports to keep "REVLENS" and the duplicate table, say so and I will key the new wording to the Overview version instead.
 
-## 4. Does the existing report need a re-run?
+## Files
 
-Yes, and it must be a brand-new audit, not a re-run of the same one.
+- `src/components/report/OverviewV1.tsx` — brand text, Days in A/R caption, hide $0 write-off
+- `src/lib/report-to-rcm.ts` — brand text, caption, E/M row status, remove duplicate section, hide $0 write-off
+- `src/components/report/Coding.tsx` — "no benchmark" wording
+- `src/routes/app.claims-recovery.tsx` — tab title
+- `src/lib/overview-v1.ts` — only if the saved Days in A/R block gains a field
+- Tests: `tests/overview-v1.test.tsx`, a `report-to-rcm` test for the E/M row and the single criteria table, plus the SQL test below
+- `docs/PROJECT_RECORD.md` — record the decisions
 
-- The existing report keeps the old layout permanently. Saved reports are never rewritten.
-- "Re-run this engine" in admin and re-publishing both stay on run `6d926cb9-…`. Any new version of that run copies version 1's saved blocks, which have no Overview. It will show the same message.
-- After the SQL above, start a new audit for Cedar Grove from the practice side. Its first report will have the Overview saved and will open on the Overview tab.
+## Migration 0193 (not applied by me)
 
-## Technical details
+Delivered the same way as 0192: one transaction for you to run in the SQL editor, with the journal row, body kept at `docs/0193_…sql`.
 
-- Trigger source: `drizzle/migrations/0189_overview_v1_snapshot_and_metric_claims.sql` lines 840–953 (flag check at 941–951, previous-version copy at 861–869); 0190 only fixed a type cast in `_overview_v1_compute`.
-- Screen: `src/components/report/ReportView.tsx` lines 82 and 145–156 read `payload.overview_v1` only.
-- Admin flag list: `PRODUCT_FLAGS` in `src/lib/product-operations.ts`.
-- The audit-log line follows the form migration 0189 used for its own flag change.
+- Replaces `_overview_v1_compute` with the two snapshot lookups changed and Days in A/R taken from the run's saved A/R result. Guarded by a checksum of the current function so it stops if the live version differs. Same owner, `search_path` and revoked grants as today.
+- If approved: replaces `engine_em_distribution` with the Family medicine name match only.
+- No table, policy, flag or setting changes. 0192 must be applied first, or I renumber.
+- Tested on a throwaway local PostgreSQL before hand-over: aging dated after period end is found; write-off is $0 when A/R exceeds the gap; unchanged result when the aging is dated inside the period.
 
-## Not checked
+## Verification
 
-- The SQL is untested; I ran nothing that writes.
-- Whether the practice can upload the same synthetic 837/835 files again for a second audit, or whether duplicate-file checks will ask for different files.
-- The new Overview has not been seen rendering on this database; that needs the new run.
-- How the five other "on, 0%, empty list" flags behave for Cedar Grove.
+Full Vitest, Bun and Python suites and the production build, with counts reported. The screen and PDF are checked with a synthetic saved report in the browser; the real fix is confirmed only when you run a new Cedar Grove audit after 0193.
+
+## Also noticed, not in scope
+
+- The exclusion check was skipped on this run with "OIG LEIE list not loaded yet", so that row reads "Not enough data".
+- The Specialty rules check was skipped: no rules pack exists for Family medicine.
