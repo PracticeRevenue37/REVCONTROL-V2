@@ -1,6 +1,6 @@
 -- 0192 easier onboarding: run ONCE in the Supabase SQL editor (project nqybanhbkwngworihnfb).
 -- Everything between BEGIN and COMMIT is one transaction: any STOP or error rolls all of it back.
--- The body is byte-identical to supabase-source/migrations/0192_onboarding_easier.sql (sha256 d5717112eb08a36f2bccf1021666edef5175b6e0a8bb3a0d59018aca05578d71).
+-- The body is byte-identical to docs/0192_onboarding_easier.sql (sha256 d5717112eb08a36f2bccf1021666edef5175b6e0a8bb3a0d59018aca05578d71).
 BEGIN;
 
 DO $journal_preflight$

@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const migration = resolve("supabase-source/migrations/0192_onboarding_easier.sql");
+const migration = resolve("docs/0192_onboarding_easier.sql");
 // Postgres refuses root; CI runs this as a normal user.
 const hasPg =
   process.getuid?.() !== 0 &&
