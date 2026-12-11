@@ -2,7 +2,7 @@
 
 Nothing was changed. Findings come from read-only checks of the repo and of report `39b00d5b…` (run `895a62a2…`, period 2026-05-27 to 2026-11-30).
 
-Two choices are open (asked separately). The plan is written with the recommended answer for each; the other answer is noted where it applies.
+One choice is still open (E/M benchmark, asked separately). The plan is written with the recommended answer; the other answer is noted where it applies.
 
 ## 1. Overview shows Total A/R $0 "as of Not available"
 
@@ -10,8 +10,7 @@ Cause, confirmed: the Overview picks the newest A/R aging upload dated on or bef
 
 Change (database function `_overview_v1_compute`, new migration 0193):
 - Pick the aging upload the same way the A/R section does: the newest one for the practice. Same change for the patient-balance lookup three lines below.
-- Days in A/R (recommended): show the figure the A/R check already saved for this run (40.7) instead of recomputing it. Today the Overview divides by average daily charges over the whole 188-day period, which would give 73.1 once A/R is found. Two different numbers under the same name on one report is the bug in waiting. The on-screen caption and PDF caption change to match ("gross charges in the last 90 days").
-  - Other answer: keep the Overview's own calculation; it will read 73.1 beside 40.7 in the A/R section.
+- Days in A/R (confirmed): show the figure the A/R check already saved for this run (40.7) instead of recomputing it over the whole 188-day period. The on-screen caption and PDF caption change to match ("gross charges in the last 90 days").
 
 No audit check, finding, score or dollar opportunity changes. Only which aging upload the Overview summary reads.
 
