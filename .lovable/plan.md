@@ -2,8 +2,6 @@
 
 Nothing was changed. Findings come from read-only checks of the repo and of report `39b00d5b…` (run `895a62a2…`, period 2026-05-27 to 2026-11-30).
 
-One choice is still open (E/M benchmark, asked separately). The plan is written with the recommended answer; the other answer is noted where it applies.
-
 ## 1. Overview shows Total A/R $0 "as of Not available"
 
 Cause, confirmed: the Overview picks the newest A/R aging upload dated on or before the audit period end. Cedar Grove's only aging upload is dated 2026-12-09 and the period ends 2026-11-30, so the Overview finds nothing and saves $0, no date and 0 days. The A/R aging section uses a different rule (newest upload, any date), which is why it shows $26,740.
@@ -45,8 +43,7 @@ Display change (`src/lib/report-to-rcm.ts`, `guidelineRows`): for the E/M row, w
 
 Can a Family medicine benchmark be added? It is already loaded. The CMS 2024 table in the database has "family practice" (CMS's name for the specialty); the practice profile says "Family medicine", and the check matches names exactly. Figures for established patients: 99212 1.21%, 99213 30.25%, 99214 63.29%, 99215 4.40%.
 
-Recommended: in migration 0193, make the E/M check treat "family medicine" as "family practice" (a one-line name match, no threshold or formula change). Effect on a new Cedar Grove run: both providers get compared; Amelia Testford (64.0% top two vs 67.7%) is within range; Dr Bilal Sampleton (29.4% vs 67.7%) may be flagged as billing lower levels than peers if the check has a low-side rule. I read the high-side rule only.
-  - Other answer: display fix only; Family medicine keeps saying "Not enough data" until you decide.
+Confirmed: in migration 0193, make the E/M check treat "family medicine" as "family practice" (a one-line name match, no threshold or formula change). Effect on a new Cedar Grove run: both providers get compared; Amelia Testford (64.0% top two vs 67.7%) is within range; Dr Bilal Sampleton (29.4% vs 67.7%) may be flagged as billing lower levels than peers if the check has a low-side rule. I read the high-side rule only.
 
 ## 5. Same table printed twice in the PDF
 
@@ -74,7 +71,7 @@ Change: remove the "Rule-by-rule review" section. "What was checked" stays, sinc
 Delivered the same way as 0192: one transaction for you to run in the SQL editor, with the journal row, body kept at `docs/0193_…sql`.
 
 - Replaces `_overview_v1_compute` with the two snapshot lookups changed and Days in A/R taken from the run's saved A/R result. Guarded by a checksum of the current function so it stops if the live version differs. Same owner, `search_path` and revoked grants as today.
-- If approved: replaces `engine_em_distribution` with the Family medicine name match only.
+- Replaces `engine_em_distribution` with the Family medicine name match only (checksum-guarded, same owner, `search_path` and grants).
 - No table, policy, flag or setting changes. 0192 must be applied first, or I renumber.
 - Tested on a throwaway local PostgreSQL before hand-over: aging dated after period end is found; write-off is $0 when A/R exceeds the gap; unchanged result when the aging is dated inside the period.
 
