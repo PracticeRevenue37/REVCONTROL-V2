@@ -20,7 +20,7 @@ def preflight():
     backend = os.environ['TEST_SUPABASE_URL'].rstrip('/')
     from urllib.parse import urlparse
     host = urlparse(backend).hostname
-    if not host or not host.endswith('.supabase.co') or 'mcqibmwriatitztyacyd' in host:
+    if not host or not host.endswith('.supabase.co') or any(x in host for x in ('mcqibmwriatitztyacyd', 'nqybanhbkwngworihnfb')):
         raise RuntimeError('Unsafe target')
     if os.environ.get('TEST_PROJECT_IS_DISPOSABLE') != '1' or os.environ.get('TEST_APP_BACKEND_URL','').rstrip('/') != backend:
         raise RuntimeError('Unsafe app/backend pairing')

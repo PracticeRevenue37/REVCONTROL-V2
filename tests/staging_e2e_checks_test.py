@@ -11,6 +11,11 @@ class StagingChecks(unittest.TestCase):
     def test_production_refused(self):
         self.assertFalse(checks.target_allowed('https://rcm-audit.lovable.app', 'https://test.supabase.co', 'https://test.supabase.co', '1'))
 
+    def test_live_backend_refused(self):
+        for ref in ('mcqibmwriatitztyacyd', 'nqybanhbkwngworihnfb'):
+            url = f'https://{ref}.supabase.co'
+            self.assertFalse(checks.target_allowed('https://staging.example.test', url, url, '1'))
+
     def test_pair_mismatch_refused(self):
         self.assertFalse(checks.target_allowed('https://staging.example.test', 'https://test.supabase.co', 'https://other.supabase.co', '1'))
 

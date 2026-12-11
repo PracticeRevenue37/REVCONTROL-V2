@@ -18,13 +18,12 @@ describe("separate test-project safety", () => {
         SUPABASE_SERVICE_ROLE_KEY: "sentinel",
       }),
     ).toThrow());
-  it("refuses the known application project", () =>
-    expect(() =>
-      assertTestTarget({
-        ...separate,
-        TEST_SUPABASE_URL: "https://mcqibmwriatitztyacyd.supabase.co",
-      }),
-    ).toThrow());
+  it("refuses the known application projects", () => {
+    for (const ref of ["mcqibmwriatitztyacyd", "nqybanhbkwngworihnfb"])
+      expect(() =>
+        assertTestTarget({ ...separate, TEST_SUPABASE_URL: `https://${ref}.supabase.co` }),
+      ).toThrow("Known application project");
+  });
   it("refuses a test URL identical to configured application backend", () =>
     expect(() =>
       assertTestTarget({ ...separate, SUPABASE_URL: separate.TEST_SUPABASE_URL }),

@@ -1,5 +1,9 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 11 Dec: move to this project and the RevControl database (nqybanhbkwngworihnfb)
+- [x] Connection files point to the connected project; new ref added to every forbidden test-target list with tests; four logo pointers re-uploaded to this project.
+- [ ] Waiting on Fiza: new public address (VITE_APP_BASE_URL, sitemap, robots), missing secrets (Turnstile, email, APP_BASE_URL, PHI_KEY_ID), approval and values for the database cron target. No SQL, secrets, managed email or publish until then.
+
 ## 10 Dec: system-wide desktop and phone alignment
 - [x] Apply shared portal heading/action grids, intact table values and badges, middle-aligned cells, mobile navigation grid and constrained content widths; preserve data, settings, public homepage and print.
 - [x] Verified 30 synthetic staff/practice views at 390/1024/1440 light/dark plus six drawer/expanded-sidebar checks; scalar dates/names stay intact, tables scroll internally, invite input and role selection work. Full Vitest 1,745 passed/14 skipped; automatic preview build OK. No hosted writes or publication; unvisited screens and genuine account acceptance remain unverified.

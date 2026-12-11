@@ -13,7 +13,7 @@ import { passes, score, type Review } from "./ai_regression_score";
 type SyntheticEncounter = { id: string; note: string; billed_lines: { cpt: string }[] };
 
 const env = (k: string) => process.env[k] ?? "";
-const PROD = ["mcqibmwriatitztyacyd", "rcm-audit.lovable.app"];
+const PROD = ["mcqibmwriatitztyacyd", "nqybanhbkwngworihnfb", "rcm-audit.lovable.app"];
 const url = env("STAGING_SUPABASE_URL");
 if (!url || !env("STAGING_SERVICE_ROLE_KEY") || !env("ANTHROPIC_API_KEY")) {
   console.error("AI REGRESSION SKIPPED: staging secrets are not set.");

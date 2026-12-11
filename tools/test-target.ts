@@ -14,7 +14,7 @@ export function assertTestTarget(env: Record<string, string | undefined> = proce
     target.pathname !== "/" || target.username || target.password || target.search || target.hash
   )
     throw new Error("BLOCKED: Expected a separate hosted test project.");
-  const forbidden = ["mcqibmwriatitztyacyd", "51e0241f-fb2f-410b-8ec9-c7580831a3bf"];
+  const forbidden = ["mcqibmwriatitztyacyd", "nqybanhbkwngworihnfb", "51e0241f-fb2f-410b-8ec9-c7580831a3bf"];
   for (const name of ["SUPABASE_URL", "VITE_SUPABASE_URL", "STAGING_SUPABASE_URL"]) {
     const value = env[name];
     if (value && new URL(value).hostname === target.hostname && name !== "STAGING_SUPABASE_URL")

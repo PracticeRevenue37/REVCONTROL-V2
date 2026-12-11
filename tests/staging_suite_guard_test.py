@@ -24,7 +24,8 @@ class StagingGuardTests(unittest.TestCase):
     def test_live_and_pairing_refused(self):
         for change in ({'TEST_APP_URL':'https://rcm-audit.lovable.app'},
                        {'TEST_APP_BACKEND_URL':'https://other.supabase.co'},
-                       {'TEST_SUPABASE_URL':'https://mcqibmwriatitztyacyd.supabase.co'}):
+                       {'TEST_SUPABASE_URL':'https://mcqibmwriatitztyacyd.supabase.co'},
+                       {'TEST_SUPABASE_URL':'https://nqybanhbkwngworihnfb.supabase.co','TEST_APP_BACKEND_URL':'https://nqybanhbkwngworihnfb.supabase.co'}):
             with self.assertRaises(RuntimeError): targets({**self.env,**change})
 
     def test_database_must_match(self):

@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 def target_allowed(app, backend, paired_backend, disposable):
     a, b = urlparse(app), urlparse(backend)
-    forbidden = ('rcm-audit.lovable.app', 'mcqibmwriatitztyacyd', '51e0241f-fb2f-410b-8ec9-c7580831a3bf')
+    forbidden = ('rcm-audit.lovable.app', 'mcqibmwriatitztyacyd', 'nqybanhbkwngworihnfb', '51e0241f-fb2f-410b-8ec9-c7580831a3bf')
     return bool(disposable == '1' and a.scheme == 'https' and b.scheme == 'https'
                 and a.hostname and b.hostname and b.hostname.endswith('.supabase.co')
                 and backend.rstrip('/') == paired_backend.rstrip('/')

@@ -15,7 +15,7 @@ def targets(env=None):
     app = env.get('TEST_APP_URL', '').rstrip('/')
     backend = env.get('TEST_SUPABASE_URL', '').rstrip('/')
     a, b = urlparse(app), urlparse(backend)
-    forbidden = ('rcm-audit.lovable.app', 'mcqibmwriatitztyacyd', '51e0241f-fb2f-410b-8ec9-c7580831a3bf')
+    forbidden = ('rcm-audit.lovable.app', 'mcqibmwriatitztyacyd', 'nqybanhbkwngworihnfb', '51e0241f-fb2f-410b-8ec9-c7580831a3bf')
     if (env.get('TEST_PROJECT_IS_DISPOSABLE') != '1'
             or env.get('TEST_APP_BACKEND_URL', '').rstrip('/') != backend
             or a.scheme != 'https' or b.scheme != 'https'
