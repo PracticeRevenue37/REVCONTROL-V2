@@ -66,7 +66,7 @@ jobs:
           bash tools/ci_db_tests.sh
       - name: Keep isolation matrix result
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           {
             name: isolation-matrix,
@@ -75,7 +75,7 @@ jobs:
           }
       - name: Keep per-file database results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           {
             name: database-results,
@@ -146,7 +146,7 @@ jobs:
         run: python tools/staging_e2e.py
       - name: Keep PHI-free staging results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: staging-results
           path: staging-results.json
