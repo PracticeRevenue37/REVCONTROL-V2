@@ -1,79 +1,112 @@
-# Easier onboarding for busy doctors
+# Why the Cedar Grove TEST report shows the old layout, and how to switch new runs to the new report
 
-## What stays untouched
-Audit math, scoring, report numbers, existing RLS policies, the BAA legal text and stored agreements, `uploads.accept_real`, the homepage. Nothing is published. No SQL is run on the connected database until you approve the migration text separately (step 0 below).
+Nothing was changed. All findings below come from read-only checks made now against the repo and the connected database.
 
-## What I confirmed while reading (read-only)
-- The setup wizard is `src/pages/portal/Onboarding.tsx`; its ticks come from the database function `onboarding_status()`, where "providers" is done only if at least one provider row exists.
-- The app already calls the NPPES registry (v2.1), but only during an audit run and only for provider status, not addresses. Nothing looks up the Group NPI at profile time.
-- `organizations` has no address columns; addresses live only in `locations`.
-- BAA: the "provider and staff signers" list exists only for Test practices with the `changes_0186` switch on. There, the database (`baa_accept_roster_0186`) requires one provider name, and requires staff names unless "This practice has no staff signers" is ticked. The list is saved inside the signed-agreement evidence and cannot be edited afterwards. For all other practices the BAA asks for no names list at all.
-- 837 parsing reads rendering providers (NM1*82) per claim, but only the NPI at line level, and reads no service address, so a file cannot tell us which location a provider works at.
-- Unmatched rendering providers today produce "Provider not found ... add them in Settings > Providers" and leave the claim without a provider.
-- The database currently has 0 organizations, 0 providers, 0 locations, so the additive migration cannot collide with existing rows.
+## 1. What decides whether the new Overview is built and saved
 
-## Changes
+The new Overview is not a screen setting. It is a block of saved figures (`overview_v1`) written into the report at the moment the report row is first created. The screen only shows it when that block exists; otherwise it shows "Overview not saved with this report".
 
-### 1. Practice profile: Group NPI lookup
-- New small server service `npi-lookup` (signed-in practice users only, check-digit validated, 5 second timeout, only the public NPI is sent). Returns organization name, practice-location address and primary taxonomy, or `found: false`.
-- In the profile form, once a valid 10-digit Group NPI is typed, show a quiet "Found in the national registry" panel with name, address and specialty. Specialty is pre-selected only when the taxonomy maps cleanly to one of our specialties and the user has not already chosen one; the user can change it.
-- Any failure, timeout or "not found" shows nothing and never blocks Save. Test NPIs simply find nothing.
+The block is written by the database trigger `report_input_snapshot_0187` on `public.reports` (migration 0189), and only when all three are true:
 
-### 2. Locations: first location pre-filled
-- When the practice has no location yet and the registry returned an address, the Locations step opens the existing "Add location" form already filled (name "Main office", street, city, state, ZIP, place of service 11). The user presses Save to confirm, or edits first. Nothing is saved without that click.
+1. The practice is marked Test (`organizations.is_test = true`).
+2. The run has no earlier report. If one exists, the new version copies the earlier version's saved blocks and stops, so it never gains an Overview the first version lacked.
+3. The `report_overview_v1` feature flag is enabled AND (the practice id is in the flag's allow list OR rollout is 100).
 
-### 3. Providers step optional
-- Button "Skip – we'll add providers from your claim files" on the Providers step. The choice is remembered (new timestamp on the practice), so the step shows as done, the dashboard checklist stops nagging, and "Run my audit" is not blocked by it.
-- Adding a provider by hand still works exactly as today.
+A second trigger (`report_overview_claims_0189`) then freezes the claim lists behind each Overview figure, and the drill-down pages apply the same Test + flag check.
 
-### 4. BAA step: nothing typed twice
-- Where the names list is shown (Test practices with the switch on): provider first/last name is pre-filled from the first provider entered, and staff rows are pre-filled from the staff list entered in the Providers step. All remain editable before signing.
-- The provider name stays required, because the database rule and the saved agreement evidence require it. It is pre-filled, as you asked for the "legally required" case.
-- Staff: I will not relabel "This practice has no staff signers" to "I'll add staff later". Ticking it records an empty staff list in the signed evidence, which cannot be amended later, so the new wording would promise something the agreement cannot do. Instead: the staff card in the Providers step (exclusion screening, already optional, already editable in Settings) gets the "I'll add staff later" wording, and the BAA staff rows are pre-filled from it. If you want the BAA checkbox reworded anyway, say so and I will change only the label.
+Not involved: `engine_settings` (no report or overview key exists), report version numbers, plan or tier settings, and app code. The app has no switch of its own.
 
-### 5. Providers created from 837 files
-- Before claims are matched, the parser collects rendering providers from NM1*82 (person, NPI qualifier XX) and calls a new database function that inserts those the practice does not have: active, not billing, marked as "from claim file", not yet reviewed.
-- Idempotent: skipped when the practice already has any provider with that NPI (active or inactive, typed or auto-created); a partial unique index on practice + NPI for active providers backs this up. Insert only, so user-entered providers are never altered.
-- Invalid check-digit NPIs are skipped (the existing provider rule would reject them). The billing/group NPI is never turned into a provider.
-- Name: from the file when present; otherwise "Provider (NPI 1234567890)" for the user to correct.
-- Location: linked to the practice's location only when it has exactly one; otherwise matched by Location NPI to the file's service facility NPI when present; otherwise left unlinked and flagged in review. The file carries nothing better.
-- Dashboard: "We found N providers in your files – review" linking to Settings > Providers, where auto-found rows show a "From claim file" badge and a "Looks right" button that clears the notice.
-- Side effect to know: claims that used to say "Provider not found" will now be attached to the new provider, so per-provider sections of a report get populated. No formula changes.
+## 2. Current values in the connected database
 
-### 6. Tests
-- `tests/npi-lookup.test.ts`: response mapping, taxonomy to specialty, not found, timeout and bad input never throw.
-- `tests/onboarding-prefill.test.ts`: location pre-fill, BAA roster pre-fill (name splitting, 200 cap, invalid names dropped), skip logic.
-- `tests/parsers.test.ts` (extend): rendering providers extracted from a synthetic 837, group NPI excluded, duplicates collapsed.
-- `tests/sql/providers_from_claims.sql` (new) and `tests/sql/role_isolation_matrix.sql` (extend): idempotent on re-run, never updates existing rows, practice users cannot call the service-only function, another practice cannot skip or read.
-- Then the full offline suite (Vitest, bun, Python) and a production build; I will report counts.
+| Check | Value |
+|---|---|
+| Cedar Grove Family Medicine (TEST), id `acc89913-e7ce-4a86-9874-594014059057` | `is_test = true` (passes) |
+| `report_overview_v1` flag | enabled = true, rollout = 0, allow list = empty (FAILS) |
+| Live trigger contains the flag check | yes, and it is enabled on `reports` |
+| The report (run `6d926cb9-…`, version 1, tier 1, published) | `overview_v1` not saved, 0 frozen drill-down rows |
+| `uploads.accept_real` | false (unchanged) |
 
-## Order of work
-0. Write migration 0192 and show you the exact SQL. Apply only on your explicit "apply 0192". Until then the new code falls back to today's behaviour (the app already uses this pattern for missing functions).
-1. Parts 1, 2 and 4 (no database change needed).
-2. Parts 3 and 5 (need 0192).
-3. Tests, build, report.
+Cause: migration 0189 filled the allow list with "every Test practice that exists right now". On the clean database no practices existed when the settings were copied, so the list is empty and no practice qualifies.
+
+All 15 `feature_flags` rows:
+
+| Flag | Enabled | Rollout % | Allow list |
+|---|---|---|---|
+| adjustments_log | true | 0 | empty |
+| ai_connection_test | true | 100 | empty |
+| billing | false | 0 | empty |
+| call_requests | true | 0 | empty |
+| changes_0186 | true | 0 | empty |
+| chart_review_ai | true | 100 | empty |
+| feedback | true | 100 | empty |
+| free_report_trim | true | 100 | empty |
+| quick_wins | false | 0 | empty |
+| release_notes | true | 100 | empty |
+| report_history | true | 100 | empty |
+| report_overview_v1 | true | 0 | empty |
+| status_page | false | 0 | empty |
+| summit_demo | true | 0 | empty |
+| supplemental_audit | true | 0 | empty |
+
+Note: `adjustments_log`, `changes_0186`, `supplemental_audit`, `summit_demo` and `call_requests` have the same shape (on, 0%, empty list). If any of them were limited to Test practices on the old database, they are currently off for Cedar Grove too. I did not trace how each one is evaluated; this plan does not touch them.
+
+## 3. The exact change
+
+There is no admin toggle: the Product operations screen lists a fixed set of flags and `report_overview_v1` is not one of them. The change is this SQL, for you to run in the Supabase SQL editor. I will not run it.
+
+```sql
+BEGIN;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.organizations
+    WHERE id = 'acc89913-e7ce-4a86-9874-594014059057' AND is_test = true
+  ) THEN
+    RAISE EXCEPTION 'STOP: Cedar Grove is missing or not marked Test';
+  END IF;
+END $$;
+
+UPDATE public.feature_flags
+SET organization_allow_list = ARRAY['acc89913-e7ce-4a86-9874-594014059057']::uuid[],
+    updated_at = clock_timestamp()
+WHERE flag = 'report_overview_v1'
+  AND enabled = true
+  AND rollout_percent = 0;
+
+INSERT INTO public.audit_log (actor_id, org_id, action, entity)
+VALUES (NULL, NULL, 'feature_flag_manual:report_overview_v1:allow_cedar_grove_test', 'feature_flags');
+
+SELECT flag, enabled, rollout_percent, organization_allow_list
+FROM public.feature_flags WHERE flag = 'report_overview_v1';
+
+COMMIT;
+```
+
+Expected result row: `report_overview_v1 | true | 0 | {acc89913-e7ce-4a86-9874-594014059057}`. Safe to run twice (same end state, one extra audit line). Rollout stays 0, so real practices stay off; even at 100 the trigger still requires a Test practice.
+
+To undo: set `organization_allow_list = '{}'` on the same row.
+
+Each future Test practice needs its id added to this list the same way (or rollout set to 100, which covers every Test practice and no real one).
+
+## 4. Does the existing report need a re-run?
+
+Yes, and it must be a brand-new audit, not a re-run of the same one.
+
+- The existing report keeps the old layout permanently. Saved reports are never rewritten.
+- "Re-run this engine" in admin and re-publishing both stay on run `6d926cb9-…`. Any new version of that run copies version 1's saved blocks, which have no Overview. It will show the same message.
+- After the SQL above, start a new audit for Cedar Grove from the practice side. Its first report will have the Overview saved and will open on the Overview tab.
 
 ## Technical details
 
-Additive migration `0192_onboarding_easier.sql` (mirrored byte-identical in `supabase-source/migrations`, journal updated):
-- `organizations.providers_deferred_at timestamptz` (nullable).
-- `providers.source text not null default 'manual' check (source in ('manual','claim_file'))`, `providers.reviewed_at timestamptz`.
-- `create unique index providers_org_npi_active_uniq on providers (org_id, npi) where npi is not null and active is not false`.
-- `defer_providers_step()`: security definer, practice owner of own org only, sets the timestamp.
-- `add_providers_from_claims(p_org uuid, p_file uuid, p_rows jsonb)`: service role only, insert with `on conflict do nothing`, optional `provider_locations` link, returns count.
-- `onboarding_status()` re-created with one changed line: providers = has a provider OR `providers_deferred_at is not null`. This is the only existing database object modified; no policy changes.
+- Trigger source: `drizzle/migrations/0189_overview_v1_snapshot_and_metric_claims.sql` lines 840–953 (flag check at 941–951, previous-version copy at 861–869); 0190 only fixed a type cast in `_overview_v1_compute`.
+- Screen: `src/components/report/ReportView.tsx` lines 82 and 145–156 read `payload.overview_v1` only.
+- Admin flag list: `PRODUCT_FLAGS` in `src/lib/product-operations.ts`.
+- The audit-log line follows the form migration 0189 used for its own flag change.
 
-Files to change:
-- `src/backend/fns/npi-lookup.server.ts` (new), `src/backend/fns/registry.server.ts`
-- `src/lib/npi-registry.ts` (new, pure mapping helpers shared by server and tests)
-- `src/components/practice/PracticeProfileForm.tsx`, `LocationsEditor.tsx`, `ProvidersEditor.tsx`, `StaffEditor.tsx`
-- `src/pages/portal/Onboarding.tsx`, `Baa.tsx`, `Dashboard.tsx`
-- `src/backend/fns/parse-file.server.ts` (collect + call before provider matching; nothing else)
-- `src/lib/tours.ts` (step wording), `src/integrations/supabase/types.ts` only via regeneration after 0192
-- `drizzle/migrations/0192_onboarding_easier.sql`, `drizzle/migrations/meta/_journal.json`, `supabase-source/migrations/0192_onboarding_easier.sql`
-- Tests listed above; `docs/PROJECT_RECORD.md` and `AGENTS.md` (one rule each)
+## Not checked
 
-## Not included (say if you want them)
-- Saving the registry result for reuse (it is looked up again on the Locations step; one extra public call).
-- Creating providers from CSV claim files or 835 files (837 only, as requested).
-- Looking up each new provider's real name in the registry.
+- The SQL is untested; I ran nothing that writes.
+- Whether the practice can upload the same synthetic 837/835 files again for a second audit, or whether duplicate-file checks will ask for different files.
+- The new Overview has not been seen rendering on this database; that needs the new run.
+- How the five other "on, 0%, empty list" flags behave for Cedar Grove.
