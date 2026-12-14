@@ -101,3 +101,11 @@ WHERE id = 1;
 `ANTHROPIC_API_KEY`, `APP_BASE_URL`, `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_PROVIDER`, `EMAIL_REPLY_TO`, `GOOGLE_MAIL_API_KEY`, `LOVABLE_API_KEY`, `LOVABLE_CRON_SECRET`, `PHI_KEY`, `PHI_SALT`, `SAM_API_KEY`, `SENTRY_DSN`, `SIGNUP_IP_SALT`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY`, `ZOHO_CRM_API_KEY`.
 
 On a standalone BAA host, omit `LOVABLE_API_KEY`, `LOVABLE_CRON_SECRET`, `GOOGLE_MAIL_API_KEY`, and `ZOHO_CRM_API_KEY`; add `PAUBOX_API_KEY` (with `EMAIL_PROVIDER=paubox`), `ZOHO_MODE=direct` + `ZOHO_CLIENT_ID`/`ZOHO_CLIENT_SECRET`/`ZOHO_REFRESH_TOKEN` (if CRM is used), `TRACKING_ON_APP=false` (and `VITE_APP_TRACKING_ON_APP=false`), and the new Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY`/`SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+## 6. Plain Node.js 22 host (GoDaddy)
+
+- Install `npm install`, build `npm run build`, start `npm start`, Node 22 (`engines`).
+- `build` defaults `NITRO_PRESET` to `node-server` (an outside value wins; the Lovable build ignores it), producing `.output/server/index.mjs`.
+- `start` runs that file on `HOST` (default `0.0.0.0`) and `PORT` (default `3000`). Vite preview is not used in production, so no allowed-hosts setting applies.
+- Build tooling (`vite`, `nitro`, `@lovable.dev/vite-tanstack-config`, `@vitejs/plugin-react`) is in `dependencies` so a production-only install can build.
+- Set the same server secrets as on Lovable plus the `VITE_*` public values at build time. After the address changes, update `VITE_APP_BASE_URL`, `APP_BASE_URL`, `cron_config.base_url` and the Supabase auth email hook URL.
+- A signed BAA with the host is required before real patient data is served.

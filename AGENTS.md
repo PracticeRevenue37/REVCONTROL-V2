@@ -55,6 +55,7 @@
 - Appeal identity overrides are validated per letter, download-only and never stored; closing and signature stay together. Why: prevent missing identity and isolated signatures.
 - Underpayment presentation shares labels/note and projects recorded paid/allowed/expected/variance unchanged; appendix cents are display-only. Why: allowance variance must not imply a cash-paid calculation.
 - Portable hosts/providers default to Lovable Cloud; env switches enable Paubox, direct Zoho OAuth (PHI/dollar-free), app-tracking off and DB cron config. Why: move off Cloud without changing defaults.
+- `build` defaults to node-server outside Lovable; `start` runs `.output`. Why: Node hosts (PORTABILITY §6).
 - Turnstile uses a shared bounded script loader; retries and external resets remount and ignore stale callbacks, and login clears consumed tokens even on response failure. Why: failed security checks must recover without bypassing server verification.
 - Product flags are evaluated by feature_enabled with stable organization rollout; report history uses a separate audited PHI-authorized RPC and superseded marker, never changes publication predicates. Why: kill switches and previous versions must not grant new tenant access or reactivate withdrawn reports.
 - Server/RPC errors retain allowlisted codes and stage in fn/stage via /api/public/rpc-error; direct AI execution/preflight reads active prompt models. Why: preserve diagnosis without PHI and keep execution aligned with promotion metadata.
