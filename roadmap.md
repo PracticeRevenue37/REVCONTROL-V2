@@ -169,3 +169,8 @@
 - [x] Part 1 NPI lookup, Part 2 location prefill, Part 4 BAA prefill (BAA checkbox wording kept; "I'll add staff later" on staff card only)
 - [x] Part 3 skip providers, Part 5 providers from 837 (fall back safely until 0192 applied)
 - [ ] Tests, full suite, production build, report counts
+
+## Email through Microsoft 365 (approved 14 Dec 2026)
+- [x] Graph sender (EMAIL_PROVIDER=microsoft), sign-in email hook endpoint, health provider name, tests
+- [ ] Fiza: Entra app (Mail.Send + admin consent), enter MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_SENDER_ADDRESS, SEND_EMAIL_HOOK_SECRET, EMAIL_PROVIDER
+- [ ] Fiza: publish, then enable the Supabase Send Email hook; send one real test of each sign-in email

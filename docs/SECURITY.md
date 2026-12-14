@@ -93,7 +93,8 @@ Sent on application responses (`src/lib/security-headers.ts`, applied in `src/st
 
 - Content Security Policy keeps `'unsafe-inline'` for styles only.
 - The browser error relay (`/api/public/client-error`) accepts at most 30 reports per minute per IP (salted IP hash, shared database bucket) and refuses bodies over 8 KB; reports are PHI-scrubbed on the server before forwarding.
-- Authentication emails (sign-up, reset) use the default sender until a sending domain is verified.
+- Authentication emails (sign-up, reset) use the default sender until the Supabase Send Email hook is enabled.
+- The sign-in email hook (`/api/public/auth-email-hook`) accepts only requests with a valid standard-webhooks signature (`SEND_EMAIL_HOOK_SECRET`, 5-minute timestamp tolerance), refuses bodies over 16 KB, sends through Microsoft Graph and logs only the action type and a fixed code.
 - Database engine queries are not cancelled when a queued audit job exceeds 5 minutes; the job is marked failed and retried.
 - Penetration testing must use the staging environment and synthetic accounts only.
 

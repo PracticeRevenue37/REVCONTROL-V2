@@ -57,6 +57,8 @@ WHERE id = 1;
 - If `EMAIL_PROVIDER=paubox` and `PAUBOX_API_KEY` is missing, delivery fails closed (`EMAIL_NOT_CONFIGURED`) with no silent fallback.
 - Zoho ZeptoMail: set `EMAIL_PROVIDER=zeptomail`, `ZEPTOMAIL_API_KEY` (Send Mail token, sent as `Authorization: Zoho-enczapikey <key>`) and optionally `ZEPTOMAIL_API_URL` (default `https://api.zeptomail.com/v1.1/email`, US data centre). A missing key fails closed (`EMAIL_NOT_CONFIGURED`), with no fallback to another provider.
 - Supabase Auth SMTP with ZeptoMail: host `smtp.zeptomail.com`, port `587` (STARTTLS), username `emailapikey`, password = the ZeptoMail SMTP token.
+- Microsoft 365: set `EMAIL_PROVIDER=microsoft`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` and `MS_SENDER_ADDRESS` (Entra app with Graph application permission `Mail.Send`, admin consent, ideally an application access policy limited to the sender mailbox). The app requests a client-credentials token, reuses it until a minute before expiry and calls `POST /users/{sender}/sendMail`. Any missing secret fails closed (`EMAIL_NOT_CONFIGURED`). HTML body only; no `LOVABLE_API_KEY` needed.
+- Supabase Auth emails with Microsoft 365: enable the Send Email hook (HTTPS) pointing at `/api/public/auth-email-hook` and store its secret as `SEND_EMAIL_HOOK_SECRET`; no SMTP password is used.
 - All registered fixed PHI-free templates, attachment refusal (`EMAIL_ATTACHMENTS_FORBIDDEN`), idempotency keys, and `guardDisclosure` checks remain active.
 
 ## 3. Zoho CRM Portability (Direct OAuth)

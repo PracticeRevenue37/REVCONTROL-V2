@@ -22,3 +22,14 @@ Go to **Authentication → Emails → Templates**, open each template, set the s
 Never paste the SMTP password or API key into chat, Lovable or the repo.
 
 App emails are sent by the app server with `EMAIL_PROVIDER=zeptomail` and `ZEPTOMAIL_API_KEY`. The sender `RevControl <info@revcontrolai.com>` and reply-to `info@revcontrolai.com` are set in `src/backend/fns/email-delivery.server.ts`.
+
+## Microsoft 365 with OAuth (no SMTP password)
+
+App emails: set `EMAIL_PROVIDER=microsoft`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER_ADDRESS`.
+
+Sign-in emails: the app renders the templates in `src/lib/email-templates/` itself, so the HTML files in this folder are not pasted anywhere.
+
+1. Publish the app so `/api/public/auth-email-hook` is live.
+2. Supabase: **Authentication → Hooks → Send Email hook**, type HTTPS, URL `https://<published host>/api/public/auth-email-hook`, generate the secret.
+3. Save that whole secret (starts `v1,whsec_`) as `SEND_EMAIL_HOOK_SECRET` in the project secrets, then enable the hook.
+4. Custom SMTP can stay off. Test sign-up, password reset, invite, sign-in link and email change.

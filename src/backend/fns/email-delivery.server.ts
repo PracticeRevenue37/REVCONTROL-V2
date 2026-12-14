@@ -1,5 +1,5 @@
 // Email delivery providers (PRD 14.3). Server-only.
-// EMAIL_PROVIDER = "managed" (default) | "paubox" | "zeptomail" | "gmail" (standby, requires EMAIL_GMAIL_FALLBACK_ENABLED=true)
+// EMAIL_PROVIDER = "managed" (default) | "paubox" | "zeptomail" | "microsoft" (Graph, MS_* secrets) | "gmail" (standby, requires EMAIL_GMAIL_FALLBACK_ENABLED=true)
 // From: EMAIL_FROM_NAME + EMAIL_FROM_ADDRESS (or legacy EMAIL_FROM "Name <addr>").
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
@@ -14,6 +14,7 @@ import { isProductionEnv, serverAppEnv } from "@/lib/app-env";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
 import { renderEmail } from "@/lib/email-templates";
 import { EmailAPIError } from "@lovable.dev/email-js";
+import { graphSendMail, microsoftConfigured } from "./_shared/microsoft-graph.server";
 
 /** Outside production, only addresses on STAGING_EMAIL_ALLOWLIST (comma list of emails or @domains) may receive mail. */
 export function stagingAllows(
@@ -43,11 +44,12 @@ export type SendResult = { ok: true } | { ok: false; code: string };
 
 const env = (k: string) => process.env[k];
 
-export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" | "zeptomail" {
+export function emailProvider(): "managed" | "resend" | "postmark" | "gmail" | "paubox" | "zeptomail" | "microsoft" {
   // Standby Gmail requires an explicit server-side enable; never retry uncertain managed sends through it.
   if (env("EMAIL_GMAIL_FALLBACK_ENABLED") === "true" && env("EMAIL_PROVIDER") === "gmail") return "gmail";
   if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "paubox") return "paubox";
   if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "zeptomail") return "zeptomail";
+  if (env("EMAIL_PROVIDER")?.trim().toLowerCase() === "microsoft") return "microsoft";
   return "managed";
 }
 
@@ -66,6 +68,7 @@ export function providerConfigured(provider = emailProvider()): boolean {
   if (provider === "managed") return !!env("LOVABLE_API_KEY");
   if (provider === "paubox") return !!env("PAUBOX_API_KEY");
   if (provider === "zeptomail") return !!env("ZEPTOMAIL_API_KEY");
+  if (provider === "microsoft") return microsoftConfigured();
   if (provider === "gmail") return !!(env("GOOGLE_MAIL_API_KEY") && env("LOVABLE_API_KEY"));
   return provider === "postmark"
     ? !!env("POSTMARK_SERVER_TOKEN")
@@ -161,6 +164,8 @@ export async function deliver(m: Outgoing, testProvider?: "paubox"): Promise<Sen
       return sent.sent ? { ok: true } : { ok: false, code: "RECIPIENT_SUPPRESSED" };
     }
     await guardDisclosure(`${m.subject}\n${m.html}\n${m.text ?? ""}`, "email");
+    if (provider === "microsoft")
+      return await graphSendMail({ to: m.to, subject: m.subject, html: m.html, replyTo: replyTo() });
     let res: Response;
     if (provider === "paubox") {
       res = await fetch("https://api.paubox.com/v1/email/messages", {

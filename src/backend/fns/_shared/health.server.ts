@@ -21,6 +21,8 @@ export type Health = {
     oldestWaitingSeconds: number;
   } | null;
   emailDelivery24h: number | null;
+  /** Provider name only; never a secret or sender address. */
+  emailProvider?: string;
   aiStatus?: ReturnType<typeof directAiStatus>;
 };
 
@@ -87,10 +89,11 @@ export async function checkHealth(): Promise<Health> {
   } catch {
     /* reported as down */
   }
-  const { providerConfigured } = await import("../email-delivery.server");
+  const { providerConfigured, emailProvider } = await import("../email-delivery.server");
   const { zohoStatus } = await import("./zoho.server");
   const configured = !!process.env["ANTHROPIC_API_KEY"];
   const h = healthFrom(s, storageOk, configured, providerConfigured());
+  h.emailProvider = emailProvider();
   h.aiStatus = directAiStatus(configured, events, s?.ai_errors_1h);
   h.checks.ai = (
     {

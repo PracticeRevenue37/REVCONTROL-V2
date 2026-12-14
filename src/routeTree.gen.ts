@@ -77,6 +77,7 @@ import { Route as AdminOrgsOrgIdRouteImport } from './routes/admin.orgs.$orgId'
 import { Route as AdminQaIndexRouteImport } from './routes/admin.qa.index'
 import { Route as AdminQaEncounterIdRouteImport } from './routes/admin.qa.$encounterId'
 import { Route as ApiPublicAdminControlRouteImport } from './routes/api/public/admin-control'
+import { Route as ApiPublicAuthEmailHookRouteImport } from './routes/api/public/auth-email-hook'
 import { Route as ApiPublicAuthSecurityRouteImport } from './routes/api/public/auth-security'
 import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/client-error'
 import { Route as ApiPublicDataSecurityRouteImport } from './routes/api/public/data-security'
@@ -444,6 +445,11 @@ const ApiPublicAdminControlRoute = ApiPublicAdminControlRouteImport.update({
   path: '/api/public/admin-control',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAuthEmailHookRoute = ApiPublicAuthEmailHookRouteImport.update({
+  id: '/api/public/auth-email-hook',
+  path: '/api/public/auth-email-hook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAuthSecurityRoute = ApiPublicAuthSecurityRouteImport.update({
   id: '/api/public/auth-security',
   path: '/api/public/auth-security',
@@ -638,6 +644,7 @@ export interface FileRoutesByFullPath {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-email-hook': typeof ApiPublicAuthEmailHookRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
@@ -729,6 +736,7 @@ export interface FileRoutesByTo {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-email-hook': typeof ApiPublicAuthEmailHookRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
@@ -825,6 +833,7 @@ export interface FileRoutesById {
   '/admin/orgs/$orgId': typeof AdminOrgsOrgIdRoute
   '/admin/qa/$encounterId': typeof AdminQaEncounterIdRoute
   '/api/public/admin-control': typeof ApiPublicAdminControlRoute
+  '/api/public/auth-email-hook': typeof ApiPublicAuthEmailHookRoute
   '/api/public/auth-security': typeof ApiPublicAuthSecurityRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/data-security': typeof ApiPublicDataSecurityRoute
@@ -921,6 +930,7 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-email-hook'
     | '/api/public/auth-security'
     | '/api/public/client-error'
     | '/api/public/data-security'
@@ -1012,6 +1022,7 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-email-hook'
     | '/api/public/auth-security'
     | '/api/public/client-error'
     | '/api/public/data-security'
@@ -1107,6 +1118,7 @@ export interface FileRouteTypes {
     | '/admin/orgs/$orgId'
     | '/admin/qa/$encounterId'
     | '/api/public/admin-control'
+    | '/api/public/auth-email-hook'
     | '/api/public/auth-security'
     | '/api/public/client-error'
     | '/api/public/data-security'
@@ -1145,6 +1157,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiSignupCheckRoute: typeof ApiSignupCheckRoute
   ApiPublicAdminControlRoute: typeof ApiPublicAdminControlRoute
+  ApiPublicAuthEmailHookRoute: typeof ApiPublicAuthEmailHookRoute
   ApiPublicAuthSecurityRoute: typeof ApiPublicAuthSecurityRoute
   ApiPublicClientErrorRoute: typeof ApiPublicClientErrorRoute
   ApiPublicDataSecurityRoute: typeof ApiPublicDataSecurityRoute
@@ -1641,6 +1654,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAdminControlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/auth-email-hook': {
+      id: '/api/public/auth-email-hook'
+      path: '/api/public/auth-email-hook'
+      fullPath: '/api/public/auth-email-hook'
+      preLoaderRoute: typeof ApiPublicAuthEmailHookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/auth-security': {
       id: '/api/public/auth-security'
       path: '/api/public/auth-security'
@@ -2011,6 +2031,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiSignupCheckRoute: ApiSignupCheckRoute,
   ApiPublicAdminControlRoute: ApiPublicAdminControlRoute,
+  ApiPublicAuthEmailHookRoute: ApiPublicAuthEmailHookRoute,
   ApiPublicAuthSecurityRoute: ApiPublicAuthSecurityRoute,
   ApiPublicClientErrorRoute: ApiPublicClientErrorRoute,
   ApiPublicDataSecurityRoute: ApiPublicDataSecurityRoute,
