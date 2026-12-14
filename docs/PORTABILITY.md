@@ -107,5 +107,6 @@ On a standalone BAA host, omit `LOVABLE_API_KEY`, `LOVABLE_CRON_SECRET`, `GOOGLE
 - `build` defaults `NITRO_PRESET` to `node-server` (an outside value wins; the Lovable build ignores it), producing `.output/server/index.mjs`.
 - `start` runs that file on `HOST` (default `0.0.0.0`) and `PORT` (default `3000`). Vite preview is not used in production, so no allowed-hosts setting applies.
 - Build tooling (`vite`, `nitro`, `@lovable.dev/vite-tanstack-config`, `@vitejs/plugin-react`) is in `dependencies` so a production-only install can build.
+- `.npmrc` sets `legacy-peer-deps=true` (npm crashes resolving peers without it). There is no npm lockfile, so `overrides` pins `seroval-plugins` and `h3` to the versions in `bun.lock`; a fresh npm install that breaks the build usually means another package drifted and needs the same pin.
 - Set the same server secrets as on Lovable plus the `VITE_*` public values at build time. After the address changes, update `VITE_APP_BASE_URL`, `APP_BASE_URL`, `cron_config.base_url` and the Supabase auth email hook URL.
 - A signed BAA with the host is required before real patient data is served.
