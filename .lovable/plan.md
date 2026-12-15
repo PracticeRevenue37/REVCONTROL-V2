@@ -1,6 +1,5 @@
 # Go-live readiness: long data, feature flags, retention
 
-Read-only findings first, then the one piece that needs building (retention). Nothing has been changed or run.
 
 ## 1. Long data (12+ months)
 
@@ -10,11 +9,9 @@ No date cap exists. `start_audit()` sets the audit period to the earliest and la
 |---|---|---|---|
 | One uploaded file | 50 MB | `src/lib/file-security.ts` `MAX_UPLOAD_BYTES` | File refused ("empty or larger than 50 MB"); a large 12-month 837/835 must be split |
 | ZIP | 50 MB zipped, 100 files, 500 MB unpacked, 100:1 ratio, no nested ZIP, members over 50 MB skipped | `src/lib/upload-archive.ts` `ZIP_LIMITS` | Whole ZIP refused with a plain reason; oversized members skipped and listed |
-| Excel | 50 MB, 100 internal parts | `parse-file.server.ts` | Refused, asks for CSV |
 | Upload batch | 100 files, 500 MB, 300 files per 24 h (per-practice override exists) | DB `upload_limits()`, `upload_limit_overrides` | "Daily upload limit reached" |
 | File processing | 10 minutes per file; 3 practices at once, 1 file per practice; 40 s wait for a slot | DB `upload_fail_overdue()`, `claim_upload_slot()` | File marked failed "please upload again" |
 | Each audit check | 5 minutes, 3 attempts, 5 jobs per worker tick | `run-audit.server.ts` `ENGINE_TIMEOUT_MS`, DB `audit_cancel_overdue()`, `audit_claim_jobs()` | Check fails with ENGINE_TIMEOUT, admins alerted, run fails |
-| Run with nothing queued | 15 minutes | DB `audit_cancel_overdue()` | Run failed and alerted |
 | Signed-in database calls | 8 s (anonymous 3 s) | role settings | Start audit, checklist, claim lists fail on very large data |
 | Free plan | 1 audit per 12 months; re-audit 90 days (Essentials) or quarterly (Complete); Test and admin exempt | DB `audit_runs_plan_guard()` | "PLAN_LIMIT" message |
 | Tier 2 sample | 5–30 charts per provider, default 10, fixed whatever the period length | DB `request_tier2()`, `tier2.sample_size_default` | Clamped silently |
@@ -23,7 +20,6 @@ No date cap exists. `start_audit()` sets the audit period to the earliest and la
 | AI chart review | 1 visit per tick, 30 s per call, 3 timeouts then fallback to human review | `chart-review.server.ts`, `_shared/claude-retry.server.ts` | Visit flagged for a coder, run continues |
 | Report lists | top 10 findings / action plan, top 25 underpayments, top 10 denial reasons, 15 recommended fixes, 500 appealable denial lines | DB `build_report_payload`, `engine_underpayment`, `engine_denials`, `_overview_v1_compute`; `report-to-rcm.ts` | Lists shortened; totals are computed before the cut |
 | PDF | Browser print, no size cap; server PDF is off (`server_report_pdf` has no row) | `RcmPrintCopy.tsx` | None found |
-| Connector sync | 25 files per run | `connectors.server.ts` | Rest waits for the next night |
 
 Not verified: memory and CPU of the hosting worker when reading a 50 MB file, whether chart-note text is shortened before the AI call (no cut found), and paging on claim-level screens.
 
@@ -31,21 +27,16 @@ Risks for 12+ months, in order: the 50 MB file limit, the 5-minute check limit, 
 
 ## 2. Feature flags
 
-Rules read from `feature_enabled()`: off if `enabled=false`; otherwise on for a practice in the allow list or inside the rollout percent. Database has 0 real practices and 1 Test practice.
 
 | Flag | Controls | Now | Real practice gets it | Go-live |
 |---|---|---|---|---|
 | adjustments_log | Adjustments log page | on, 0% | No, Test-only in `_adjustments_log_enabled` | Leave |
-| ai_connection_test | Admin "test AI connection" | on, 100% | Staff only | Leave |
 | billing | Admin Billing tab only; no practice use found | off | No | Leave off |
 | call_requests | "Request a call" form | on, 0%, no list | No (0% means nobody) | Set 100% |
 | changes_0186 | Appeals additions, Recovery, Claims recovery, BAA names list, payer deadlines | on, 0% | No, Test-only in `_changes_0186_enabled` | Leave |
-| chart_review_ai | AI reading of Tier 2 chart notes | on | Yes | Leave |
-| feedback | Feedback box on What's new | on, 100% | Yes | Leave |
+| chart_review_ai, feedback, release_notes, report_history, ai_connection_test | AI chart reading, feedback box, What's new, report versions, admin AI test | on | Yes | Leave |
 | free_report_trim | Free-plan report locked/trimmed (Test exempt) | on, 100% | Yes | Leave |
 | quick_wins | Top-5 quick wins on the report | off | No | Leave off |
-| release_notes | What's new list | on, 100% | Yes | Leave |
-| report_history | Earlier report versions | on, 100% | Yes | Leave |
 | report_overview_v1 | New Overview report | on, 100% | No, trigger `report_input_snapshot_0187` requires Test | Leave value |
 | status_page | Public status in `/api/health` | off | No | Leave off |
 | summit_demo | Demo data on a Test practice | on, 0% | No | Turn off |
@@ -78,7 +69,6 @@ COMMIT;
 - `request_deletion()` (owner) and `admin_decide_deletion()` (admin, logged) work; 0 requests exist. The admin "Run deletion now" button reports "Deletion completed" although nothing happens.
 - `purge_org_phi()` exists (background role only) but is out of date: it also wipes the BAA staff list, A/R totals and CPT frequency, and misses newer tables (claim versions, rejections, patient A/R, scrubber, appeals, recovery ledger, claim drill-down rows).
 - Days are read from two keys: `retention.prospect_days` (set, 90) and `retention.days_after_release` (not set; used by scrubber drafts and the practice Settings card, which therefore shows "awaiting approval").
-- The public Security and Legal pages already promise 90-day deletion.
 
 ### Build
 1. Inventory test: every practice-scoped table classified delete / keep / keep-redacted; the test fails when a new table is unclassified.
