@@ -22,7 +22,7 @@ No date cap exists. `start_audit()` sets the audit period to the earliest and la
 
 Not verified: hosting memory when reading a 50 MB file, any shortening of chart-note text before the AI call (none found), paging on claim-level screens.
 
-Risks for 12+ months, in order: the 50 MB file limit, the 5-minute check limit, the 8-second limit on start. First build step is therefore a synthetic 12-month load test on a Test practice (about 60,000 claims), reporting timings against each limit before any limit is changed.
+Risks for 12+ months, in order: the 50 MB file limit, the 5-minute check limit, the 8-second limit on start. No load-test script is built; your own 12-month dermatology pack is the test, and no limit is changed in this work.
 
 ## 2. Feature flags
 
@@ -47,7 +47,7 @@ Flags the code reads that have no row (so off): `repeat_free_audit_check` (holds
 
 Also limited to Test practices: uploading at all (`uploads.accept_real=false`, enforced in `register_file` and storage policy), the saved data-review snapshot and claim drill-downs on the new report, test NPIs and tax IDs, and exemptions from plan, seat and free-report limits. NPPES checks, monthly monitoring and retention skip Test practices.
 
-Consequence: with today's values a real practice cannot upload, and after uploads open it gets the old report without Overview, Recovery, Appeals additions or the BAA names list. Those are fixed in function code, not flag values, so opening them needs a reviewed migration that I would prepare as a run file like 0192/0193 once you name which ones go live.
+Consequence: with today's values a real practice cannot upload, and after uploads open it gets the old report without Overview, Recovery, Appeals additions or the BAA names list. Section 4 opens the approved ones.
 
 Value-only SQL (not run; the Admin, Product operations screen does the same and logs it):
 
@@ -81,7 +81,7 @@ COMMIT;
 3. `daily-jobs.server.ts`: when the switch is off, behave exactly as today. When on: call the new function, then remove storage files from the saved paths in batches of 100, retrying next hour until all are gone, and only then mark the purge and any deletion request completed. At most 5 practices per hourly run.
 4. Deletion requests: approval needs fresh admin verification; "Run deletion now" shows held / completed truthfully; processing is the same path with reason `deletion_request` (allowed for clients and Test).
 5. Screens: admin Data retention card gains the on/off switch and the list of practices due (names and dates only); practice Settings card shows the real period.
-6. Tests: SQL on a throwaway database (switch off deletes nothing, kept rows and report payload unchanged byte-for-byte, client/Test/internal refused, re-run is a no-op, storage retry), role isolation matrix entries, unit tests for the hourly job, full suite and build.
+6. Tests: SQL on a throwaway database (switch off deletes nothing, kept rows and report payload unchanged byte-for-byte, client/Test/internal refused, re-run is a no-op, storage retry), role isolation matrix entries, unit tests for the hourly job.
 
 ### Switching on (your steps, later)
 Run 0194, review the dry-run list, set `retention.purge_enabled` to true in Admin.
@@ -90,7 +90,28 @@ Run 0194, review the dry-run list, set `retention.purge_enabled` to true in Admi
 - Parsed claim-level rows are deleted with the raw files (matches the wording shown to practices).
 - Saved report payloads are kept as they are; the test confirms whether any claim-level rows remain in them and I report that before the switch can be turned on.
 
+## 4. Migration 0195: open Test-only features to real practices
+
+Separate run file for you, not applied by me, to be run after 0194 (journal 195 to 196 rows). Same pattern as 0193: preflight on the journal and on the checksum of each function it replaces, same owner, `search_path` and grants as today, read-only post-check.
+
+Five functions carry the Test-only condition and are re-created without it; nothing else in them changes:
+- `_changes_0186_enabled`: on for any practice while the `changes_0186` flag is enabled. `_adjustments_log_enabled` follows it and needs no change.
+- `_supplemental_enabled`: on for any practice while `supplemental_audit` is enabled.
+- `report_input_snapshot_0187` (saves the Overview and data-review snapshot), `report_metric_claims_page` and `report_overview_claims_0189` (claim drill-downs): keep the `report_overview_v1` flag and membership checks, drop the Test condition.
+
+Undo block: a second transaction in the same file, commented out, that restores the five current definitions byte-for-byte (checksums verified) and removes the journal row.
+
+App changes that go with it (three places check Test themselves): `Onboarding.tsx` and `UploadCenter.tsx` supplemental uploads, and the BAA names list in `baa-download.server.ts`. They will ask the database gate only, so they stay off until 0195 is run.
+
+Unchanged: `free_report_trim`, `uploads.accept_real`, flag values, plan rules, RLS, audit math. Each flag stays the off switch for its feature.
+
+What changes for a real practice once 0195 is run: new reports get the Overview (existing saved reports do not change); the BAA step asks for the names list; Recovery, Claims recovery and Appeals additions appear where the practice's plan allows them; extra upload types appear.
+
+Tests: SQL on a throwaway database (real practice gets each gate with the flag on and loses it with the flag off, other practices' data still refused, undo restores exact checksums), role isolation matrix, unit tests for the three app checks.
+
 ## Files
-Hourly job (`daily-jobs.server.ts`), `src/lib/retention.ts`, the admin retention and practice detail screens, practice Settings, two `docs/0194_*` SQL files, new tests, a load-test script in `tools/`, project record and security docs.
+Hourly job (`daily-jobs.server.ts`), `src/lib/retention.ts`, the admin retention and practice detail screens, practice Settings, `docs/0194_*` and `docs/0195_*` SQL files (body and run file each), `Onboarding.tsx`, `UploadCenter.tsx`, `baa-download.server.ts`, new tests, project record and security docs.
+
+Finish: full test suite and production build, counts reported.
 
 Not touched: audit math, scoring, report numbers, RLS on existing tables, BAA text, `uploads.accept_real`, the audit log's existing rows.
