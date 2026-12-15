@@ -5849,6 +5849,64 @@ export type Database = {
           },
         ]
       }
+      retention_purges: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          file_count: number
+          id: string
+          org_id: string
+          pending_paths: string[]
+          reason: string
+          request_id: string | null
+          row_counts: NonNullable<Json>
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          file_count?: number
+          id?: string
+          org_id: string
+          pending_paths?: string[]
+          reason: string
+          request_id?: string | null
+          row_counts?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          file_count?: number
+          id?: string
+          org_id?: string
+          pending_paths?: string[]
+          reason?: string
+          request_id?: string | null
+          row_counts?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retention_purges_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "retention_purges_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "deletion_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sample_encounters: {
         Row: {
           ai_claimed_at: string | null
@@ -7409,6 +7467,10 @@ export type Database = {
         Args: { p_engine: string; p_run: string }
         Returns: undefined
       }
+      admin_retention_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_reverse_exclusion_confirmation: {
         Args: { p_check: string; p_note: string }
         Returns: Json
@@ -8227,6 +8289,10 @@ export type Database = {
         Args: { p_org: string; p_reason: string }
         Returns: string[]
       }
+      purge_practice_data: {
+        Args: { p_org: string; p_reason: string; p_request?: string }
+        Returns: string
+      }
       qa_add_finding: {
         Args: {
           p_billed?: string
@@ -8535,8 +8601,25 @@ export type Database = {
       require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       require_reviewer: { Args: { p_org: string }; Returns: undefined }
       retention_due: { Args: Record<PropertyKey, never>; Returns: string[] }
+      retention_finish_batch: {
+        Args: { p_failed?: boolean; p_paths: string[]; p_purge: string }
+        Returns: string
+      }
+      retention_has_detail: { Args: { p: Json }; Returns: boolean }
+      retention_inventory: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       retention_numeric_totals: { Args: { p: Json }; Returns: Json }
       retention_redact_reports: { Args: { p_org: string }; Returns: undefined }
+      retention_work: {
+        Args: { p_deletions_only?: boolean; p_request?: string }
+        Returns: {
+          org_id: string
+          reason: string
+          request_id: string
+        }[]
+      }
       review_context: { Args: { p_encounter: string }; Returns: Json }
       run_engine: {
         Args: { p_engine: string; p_run: string }
