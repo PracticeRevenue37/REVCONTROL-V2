@@ -21,12 +21,14 @@ No date cap exists. `start_audit()` sets the audit period to the earliest and la
 | Report lists | top 10 findings / action plan, top 25 underpayments, top 10 denial reasons, 15 recommended fixes, 500 appealable denial lines | DB `build_report_payload`, `engine_underpayment`, `engine_denials`, `_overview_v1_compute`; `report-to-rcm.ts` | Lists shortened; totals are computed before the cut |
 | PDF | Browser print, no size cap; server PDF is off (`server_report_pdf` has no row) | `RcmPrintCopy.tsx` | None found |
 
-Not verified: memory and CPU of the hosting worker when reading a 50 MB file, whether chart-note text is shortened before the AI call (no cut found), and paging on claim-level screens.
+Not verified: hosting memory when reading a 50 MB file, any shortening of chart-note text before the AI call (none found), paging on claim-level screens.
 
 Risks for 12+ months, in order: the 50 MB file limit, the 5-minute check limit, the 8-second limit on start. First build step is therefore a synthetic 12-month load test on a Test practice (about 60,000 claims), reporting timings against each limit before any limit is changed.
 
 ## 2. Feature flags
 
+
+The database has 0 real practices and 1 Test practice.
 
 | Flag | Controls | Now | Real practice gets it | Go-live |
 |---|---|---|---|---|
@@ -92,6 +94,6 @@ Run 0194, review the dry-run list, set `retention.purge_enabled` to true in Admi
 - No warning email before deletion.
 
 ## Files
-`src/backend/fns/daily-jobs.server.ts`, `src/lib/retention.ts`, `src/pages/admin/AdvancedSettings.tsx`, `src/pages/admin/OrgDetail.tsx`, `src/pages/portal/Settings.tsx`, `docs/0194_retention_purge.sql`, `docs/0194_RETENTION_PURGE_RUN.sql`, `tests/retention-*.test.ts`, `tests/sql/retention_purge.sql`, `tests/sql/role_isolation_matrix.sql`, `tools/` load-test script, `docs/PROJECT_RECORD.md`, `docs/SECURITY.md`.
+Hourly job (`daily-jobs.server.ts`), `src/lib/retention.ts`, the admin retention and practice detail screens, practice Settings, two `docs/0194_*` SQL files, new tests, a load-test script in `tools/`, project record and security docs.
 
 Not touched: audit math, scoring, report numbers, RLS on existing tables, BAA text, `uploads.accept_real`, the audit log's existing rows.
