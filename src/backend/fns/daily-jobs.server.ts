@@ -253,31 +253,63 @@ export async function logRetentionDryRun(db: SupabaseClient, due: number) {
   }
 }
 
-export async function purge(db: SupabaseClient, orgId: string, reason: string) {
-  // shortcut: financial/PHI preservation needs approved SQL and isolated acceptance before resuming purges.
-  const logged = await db.from("audit_log").insert({
-    org_id: orgId,
-    actor_id: null,
-    action: "retention_held_financial_review",
-    entity: "organizations",
-    entity_id: orgId,
-  });
-  if (logged.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
-  return {
-    status: "held",
-    reason: reason === "retention" ? "RETENTION_REVIEW_REQUIRED" : "DELETION_REVIEW_REQUIRED",
-  };
+export async function purge(db: SupabaseClient, orgId: string, reason: string, enabled = false, requestId: string | null = null) {
+  if (!enabled) {
+    const logged = await db.from("audit_log").insert({ org_id: orgId, actor_id: null,
+      action: "retention_held_financial_review", entity: "organizations", entity_id: orgId });
+    if (logged.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
+    return { status: "held", reason: reason === "retention" ? "RETENTION_REVIEW_REQUIRED" : "DELETION_REVIEW_REQUIRED" };
+  }
+  const started = await db.rpc("purge_practice_data", { p_org: orgId, p_reason: reason, p_request: requestId });
+  if (started.error) {
+    // Only fixed retention codes may reach the worker result; database details never do.
+    const code = /^RETENTION_[A-Z_]+$/.test(started.error.message) ? started.error.message : "RETENTION_PURGE_FAILED";
+    const log = await db.from("audit_log").insert({ org_id: orgId, action: code, entity: "retention" });
+    if (log.error) throw new Error("RETENTION_HOLD_LOG_FAILED");
+    return { status: "held", reason: code };
+  }
+  const row = await db.from("retention_purges").select("pending_paths,status").eq("id", started.data).single();
+  if (row.error || !row.data) throw new Error("RETENTION_MANIFEST_FAILED");
+  if (row.data.status === "completed") return { status: "completed" };
+  const paths: unknown = row.data.pending_paths;
+  if (!Array.isArray(paths) || paths.some(p => typeof p !== "string" || !p.startsWith(`${orgId}/`) || p.split("/").includes("..")))
+    throw new Error("RETENTION_PATH_INVALID");
+  const batch = paths.slice(0, 100) as string[];
+  let failed = false;
+  if (batch.length) {
+    try { failed = !!(await db.storage.from("uploads").remove(batch)).error; }
+    catch { failed = true; }
+  }
+  const finished = await db.rpc("retention_finish_batch", { p_purge: started.data, p_paths: failed ? [] : batch, p_failed: failed });
+  if (finished.error) throw new Error("RETENTION_FINISH_FAILED");
+  return { status: finished.data === "completed" ? "completed" : "pending" };
 }
 
-async function processDeletions(db: SupabaseClient) {
-  const { data: reqs } = await db
-    .from("deletion_requests")
-    .select("id,org_id")
-    .eq("status", "approved");
-  for (const r of reqs ?? []) {
-    await purge(db, r.org_id, "deletion_request");
+/** One bounded tick of the existing hourly job; pending storage work survives restarts. */
+export async function processRetention(db: SupabaseClient, deletionsOnly = false, requestId: string | null = null) {
+  const setting = await db.from("engine_settings").select("value").eq("key", "retention.purge_enabled").maybeSingle();
+  if (setting.error) throw new Error("RETENTION_SETTING_FAILED");
+  const result = { completed: 0, held: 0, pending: 0 };
+  if (setting.data?.value !== true) {
+    const requests = await db.from("deletion_requests").select("id,org_id").eq("status", "approved");
+    if (requests.error) throw new Error("RETENTION_REQUESTS_FAILED");
+    const due = deletionsOnly ? { data: [], error: null } : await db.rpc("retention_due");
+    if (due.error) throw new Error("RETENTION_DUE_FAILED");
+    const work = [...(requests.data ?? []).filter(r => !requestId || r.id === requestId).map(r => ({ org: r.org_id, reason: "deletion_request" })),
+      ...((due.data ?? []) as string[]).map(org => ({ org, reason: "retention" }))];
+    for (const r of work.slice(0, 5)) await purge(db, r.org, r.reason);
+    result.held = work.length;
+    return result;
   }
-  return { completed: 0, held: (reqs ?? []).length };
+  const work = await db.rpc("retention_work", { p_deletions_only: deletionsOnly, p_request: requestId });
+  if (work.error) throw new Error("RETENTION_WORK_FAILED");
+  for (const r of (work.data ?? []).slice(0, 5) as { org_id: string; reason: string; request_id: string | null }[]) {
+    const outcome = await purge(db, r.org_id, r.reason, true, r.request_id);
+    if (outcome.status === "completed") result.completed++;
+    else if (outcome.status === "pending") result.pending++;
+    else result.held++;
+  }
+  return result;
 }
 
 export async function queueUploadReminders(db: SupabaseClient) {
@@ -353,14 +385,6 @@ export async function queueOverdueSupportReminders(db: SupabaseClient) {
 
 async function hourly(db: SupabaseClient) {
   const res: Record<string, unknown> = {};
-  // Drafts have no report-release date: expire after the configured retention period from receipt.
-  const scrubDue = await db.rpc("scrub_due_files");
-  if (scrubDue.error) throw new Error("SCRUB_RETENTION_LIST_FAILED");
-  for (const f of scrubDue.data ?? []) {
-    await purge(db, f.org_id, "retention");
-  }
-  res.scrub_retention_purged = 0;
-  res.scrub_retention_held = (scrubDue.data ?? []).length;
   res.reminders = await queueUploadReminders(db);
 
   // 90-day re-audit reminders (PRD 19.2)
@@ -448,12 +472,10 @@ async function hourly(db: SupabaseClient) {
   // daily audit-log hash-chain verification (PRD 13.2)
   res.audit_chain = await verifyAuditChainDaily(db);
   // retention (PRD 13.3) + approved deletion requests
-  const { data: dueOrgs } = await db.rpc("retention_due");
-  for (const id of (dueOrgs ?? []) as string[]) await purge(db, id, "retention");
-  res.retention_purged = 0;
-  res.retention_held = (dueOrgs ?? []).length;
-  res.retention_dry_run = await logRetentionDryRun(db, (dueOrgs ?? []).length);
-  res.deletions = await processDeletions(db);
+  const retentionDue = await db.rpc("retention_due");
+  if (retentionDue.error) throw new Error("RETENTION_DUE_FAILED");
+  res.retention_dry_run = await logRetentionDryRun(db, (retentionDue.data ?? []).length);
+  res.retention = await processRetention(db);
   res.support_overdue_reminders = await queueOverdueSupportReminders(db);
   await call("send-email", {});
   return res;
@@ -473,7 +495,7 @@ const json = (b: unknown, s = 200) =>
 async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let body: { action?: string } = {};
+  let body: { action?: string; request_id?: string } = {};
   try {
     body = await req.json();
   } catch {
@@ -486,6 +508,8 @@ async function handler(req: Request): Promise<Response> {
     });
     const { data: isAdmin } = await userDb.rpc("is_admin");
     if (!isAdmin || body.action !== "process_deletions") return json({ error: "Not allowed" }, 403);
+    const step = await userDb.rpc("security_require_step_up");
+    if (step.error) return json({ error: "Please verify your identity again." }, 403);
   }
   try {
     if (body.action === "frequent") {
@@ -498,7 +522,11 @@ async function handler(req: Request): Promise<Response> {
     }
     if (body.action === "hourly") return json(await hourly(db));
     if (body.action === "resume") return json({ resumed: await resumeRuns(db) });
-    if (body.action === "process_deletions") return json({ completed: await processDeletions(db) });
+    if (body.action === "process_deletions") {
+      if (body.request_id !== undefined && (typeof body.request_id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.request_id)))
+        return json({ error: "Invalid deletion request." }, 400);
+      return json(await processRetention(db, true, body.request_id ?? null));
+    }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
     console.error("DAILY_JOB_FAILED");

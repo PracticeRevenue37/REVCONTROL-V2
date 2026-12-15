@@ -110,3 +110,11 @@ On a standalone BAA host, omit `LOVABLE_API_KEY`, `LOVABLE_CRON_SECRET`, `GOOGLE
 - `.npmrc` sets `legacy-peer-deps=true` (npm crashes resolving peers without it). There is no npm lockfile, so `overrides` pins `seroval-plugins` and `h3` to the versions in `bun.lock`; a fresh npm install that breaks the build usually means another package drifted and needs the same pin.
 - Set the same server secrets as on Lovable plus the `VITE_*` public values at build time. After the address changes, update `VITE_APP_BASE_URL`, `APP_BASE_URL`, `cron_config.base_url` and the Supabase auth email hook URL.
 - A signed BAA with the host is required before real patient data is served.
+
+### cPanel Git deployment
+
+The root `.cpanel.yml` invokes `tools/cpanel-deploy.sh`. It requires Node 22, installs and builds before copying anything, then copies only `.output`, `package.json` and `.npmrc` to `$HOME/apps/revcontrol` (outside `public_html`). `CPANEL_APP_ROOT` can override the destination. It never copies `.git`, source files or secrets; it touches `tmp/restart.txt` for Passenger and retains the preceding output as `.output-previous`.
+
+In cPanel → Git Version Control, update the repository, then deploy HEAD. Register the Node.js application using **apps/revcontrol** as its application root, Node **22**, production mode and **.output/server/index.mjs** as the startup file where your panel supports it; otherwise use the host's documented Node launcher with `npm start`. Configure server secrets in the hosting panel and public `VITE_*` values before the build. A YAML file does not itself register a Node app or configure a domain. This script has only been tested with a simulated cPanel account, not a real host.
+
+Reference: https://docs.cpanel.net/knowledge-base/web-services/guide-to-git-deployment/ and https://docs.cpanel.net/cpanel/software/application-manager/.

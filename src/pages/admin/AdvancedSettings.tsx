@@ -388,6 +388,19 @@ function AdminRetention() {
       throw new Error("Configured retention period unavailable.");
     return data?.value ?? "";
   }, []);
+  const lifecycle = useAsync(() => rpc<{ enabled: boolean; due: { name: string; last_report: string | null; last_upload: string | null; detail_hold: boolean }[]; pending: number }>("admin_retention_status"), []);
+  const [switchConfirm, setSwitchConfirm] = useState(false);
+  const [switchReason, setSwitchReason] = useState("");
+  const saveSwitch = async () => {
+    if (!switchReason.trim()) { setError("Enter a reason for this change."); return; }
+    setBusy(true); setSwitchConfirm(false); setError(null);
+    try {
+      await rpc("admin_set_setting", { p_key: "retention.purge_enabled", p_value: lifecycle.data?.enabled !== true }, { authenticatorOnly: true });
+      await lifecycle.reload(true);
+      toast.success("Retention switch saved.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save the retention switch."); }
+    finally { setBusy(false); }
+  };
   const [days, setDays] = useState<string | null>(null);
   const [retentionReason, setRetentionReason] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -455,6 +468,28 @@ function AdminRetention() {
           </div>
         )}
       </Loadable>
+      <Loadable state={lifecycle}>
+        {(value) => <div className="mt-4 space-y-3">
+          <p>Automatic purge and approved deletion requests: <strong>{value.enabled ? "On" : "Off"}</strong> · {value.pending} storage cleanups pending</p>
+          <Button variant={value.enabled ? "secondary" : "danger"} disabled={busy} onClick={() => { setError(null); setSwitchReason(""); setSwitchConfirm(true); }}>
+            {value.enabled ? "Turn retention off" : "Review turning retention on"}
+          </Button>
+          <h3 className="font-semibold">Practices due</h3>
+          {value.due.length === 0 ? <p>No prospects are due.</p> : value.due.map((o, i) => <p key={i}>
+            {o.name} · Report: {o.last_report?.slice(0, 10) ?? "Not delivered"} · Last upload: {o.last_upload?.slice(0, 10) ?? "None"}
+            {o.detail_hold && " · Held: saved report contains claim-level details"}
+          </p>)}
+        </div>}
+      </Loadable>
+      {lifecycle.error && <p className="text-sm">Retention stays off if migration 0194 has not been installed.</p>}
+      <Modal open={switchConfirm} onClose={() => setSwitchConfirm(false)} title="Confirm retention switch" footer={<>
+        <Button variant="secondary" onClick={() => setSwitchConfirm(false)}>Cancel</Button>
+        <Button loading={busy} onClick={saveSwitch}>Verify & save switch</Button>
+      </>}>
+        <p>{lifecycle.data?.enabled ? "Stop deletion processing, including pending storage cleanup?" : "Enable permanent deletion for due prospects and admin-approved requests? Saved report details and active work remain held. Review the due list first."}</p>
+        <Field label="Reason" hint="No patient information or secrets."><Input value={switchReason} maxLength={500} onChange={e => setSwitchReason(e.target.value)} /></Field>
+      </Modal>
+      {error && !confirm && <Alert kind="error">{error}</Alert>}
       <Modal
         open={confirm}
         onClose={() => setConfirm(false)}

@@ -539,7 +539,7 @@ function RetentionReadOnly() {
     const { data, error } = await supabase
       .from("engine_settings")
       .select("value")
-      .eq("key", "retention.days_after_release")
+      .eq("key", "retention.prospect_days")
       .maybeSingle();
     if (error) return null;
     return configuredRetentionDays(data?.value);

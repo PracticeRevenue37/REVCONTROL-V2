@@ -652,8 +652,8 @@ export default function OrgDetail() {
                         onClick={() =>
                           act(
                             () =>
-                              rpc("admin_decide_deletion", { p_request: r.id, p_approve: true }),
-                            "Approved. Deletion runs within the hour.",
+                              rpc("admin_decide_deletion", { p_request: r.id, p_approve: true }, { authenticatorOnly: true }),
+                            "Approved. Processing starts only while retention is switched on.",
                           )
                         }
                       >
@@ -665,7 +665,7 @@ export default function OrgDetail() {
                         onClick={() =>
                           act(
                             () =>
-                              rpc("admin_decide_deletion", { p_request: r.id, p_approve: false }),
+                              rpc("admin_decide_deletion", { p_request: r.id, p_approve: false }, { authenticatorOnly: true }),
                             "Rejected.",
                           )
                         }
@@ -679,10 +679,13 @@ export default function OrgDetail() {
                       variant="danger"
                       className="!py-1"
                       onClick={() =>
-                        act(
-                          () => invoke("daily-jobs", { action: "process_deletions" }),
-                          "Deletion completed.",
-                        )
+                        act(async () => {
+                          await ensureStepUp({ authenticatorOnly: true });
+                          const result = await invoke<{ completed: number; held: number; pending: number }>("daily-jobs", { action: "process_deletions", request_id: r.id });
+                          if (result.held) throw new Error("Deletion is held. Check the retention switch and safety holds.");
+                          if (result.pending) throw new Error("Data removed; storage cleanup is pending and will retry next hour.");
+                          if (!result.completed) throw new Error("No deletion completed. Refresh the request status.");
+                        }, "Deletion completed.")
                       }
                     >
                       Run deletion now

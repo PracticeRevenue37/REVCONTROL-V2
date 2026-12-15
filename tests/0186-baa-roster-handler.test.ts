@@ -28,10 +28,16 @@ it("a failed gate is fail-closed, never legacy signing", async () => {
   f.gate.mockResolvedValue({ data: null, error: { code: "42501" } });
   expect((await handleBaaDownload(request({ signing_roster: roster }))).status).toBe(503); expect(f.accept).not.toHaveBeenCalled();
 });
-it("real practices retain the original signing RPC", async () => {
+it("real practices retain the original signing RPC when the gate is off", async () => {
+  f.gate.mockResolvedValue({ data: false, error: null });
   f.auth.mockResolvedValue({ ctx: { org_id: org, role: "practice_owner", is_test: false }, user: { id: "synthetic-owner", email: "synthetic@example.invalid" }, db: { rpc: f.gate } });
-  expect((await handleBaaDownload(request())).status).toBe(200); expect(f.gate).not.toHaveBeenCalled();
+  expect((await handleBaaDownload(request())).status).toBe(200); expect(f.gate).toHaveBeenCalledWith("changes_0186_enabled", { p_org: org });
   expect(f.accept).toHaveBeenCalledWith("baa_accept_v20261130", expect.not.objectContaining({ p_roster: expect.anything() }));
+});
+it("real practices use the same atomic roster RPC when enabled", async () => {
+  f.auth.mockResolvedValue({ ctx: { org_id: org, role: "practice_owner", is_test: false }, user: { id: "synthetic-owner", email: "synthetic@example.invalid" }, db: { rpc: f.gate } });
+  expect((await handleBaaDownload(request({ signing_roster: roster }))).status).toBe(200);
+  expect(f.accept).toHaveBeenCalledWith("baa_accept_roster_0186", expect.objectContaining({ p_roster: roster, p_actor: "synthetic-owner" }));
 });
 it.each(["practice_member", "admin", "coder", "sales"])("%s cannot sign as the owner", async role => {
   f.auth.mockResolvedValue({ ctx: { org_id: org, role, is_test: true }, user: { id: "synthetic-owner" }, db: { rpc: f.gate } });

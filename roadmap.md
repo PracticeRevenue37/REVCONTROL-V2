@@ -1,5 +1,15 @@
 # Roadmap: Zero-Error Readiness for New Test Accounts
 
+## 15 Dec: cPanel connection
+- [x] Root .cpanel.yml and tested runtime-only deploy script; chosen $HOME/apps/revcontrol outside public_html.
+- [ ] Waiting on Irfan: register the Node22 app/domain in cPanel and deploy HEAD; actual host acceptance not available here.
+
+## 15 Dec: retention and real-practice gates
+- [x] Prepare 0194 retention run file with journal, default-off switch, safe persisted storage retry and admin controls. Do not apply.
+- [x] Prepare separate 0195 gate-opening run file with guarded undo; leave free trimming and real uploads unchanged. Do not apply.
+- [x] Synthetic SQL/journal/undo acceptance and desktop/phone controls passed; Vitest 1799 pass/15 skip, Bun 7 pass/5 skip, Python 14 pass; production build passed. Both manual run files delivered.
+- [ ] Waiting on Fiza: own 12-month dermatology pack and manual migration application; no load-test script or publishing.
+
 ## 11 Dec: move to this project and the RevControl database (nqybanhbkwngworihnfb)
 - [x] Connection files point to the connected project; new ref added to every forbidden test-target list with tests; four logo pointers re-uploaded to this project.
 - [ ] Waiting on Fiza: new public address (VITE_APP_BASE_URL, sitemap, robots), missing secrets (Turnstile, email, APP_BASE_URL, PHI_KEY_ID), approval and values for the database cron target. No SQL, secrets, managed email or publish until then.
@@ -168,7 +178,7 @@
 - [ ] Fiza runs 0192 in the SQL editor and confirms; then add drizzle/migrations/0192 + journal entry to the repo (agent cannot write that folder) and regenerate types
 - [x] Part 1 NPI lookup, Part 2 location prefill, Part 4 BAA prefill (BAA checkbox wording kept; "I'll add staff later" on staff card only)
 - [x] Part 3 skip providers, Part 5 providers from 837 (fall back safely until 0192 applied)
-- [ ] Tests, full suite, production build, report counts
+- [x] Full offline suites and production build passed 15 Dec; genuine hosted acceptance still waits on the listed manual setup.
 
 ## Email through Microsoft 365 (approved 14 Dec 2026)
 - [x] Graph sender (EMAIL_PROVIDER=microsoft), sign-in email hook endpoint, health provider name, tests

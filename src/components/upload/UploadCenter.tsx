@@ -92,12 +92,12 @@ export function UploadCenter({
   const open = useAsync(() => rpc<boolean>("uploads_open"), []);
   const checklist = useAsync(() => rpc<ChecklistItem[]>("upload_checklist"), []);
   const supplemental = useAsync(async () => {
-    if (!ctx?.org_id || !ctx.is_test) return false;
+    if (!ctx?.org_id) return false;
     const { data, error } = await supabase.rpc("supplemental_audit_enabled" as never, { p_org: ctx.org_id } as never);
     if (error?.code === "PGRST202") return false;
     if (error) throw error;
     return data === true;
-  }, [ctx?.org_id, ctx?.is_test]);
+  }, [ctx?.org_id]);
   const files = useAsync(async () => {
     if (!ctx?.org_id) return [];
     const { data, error } = await supabase

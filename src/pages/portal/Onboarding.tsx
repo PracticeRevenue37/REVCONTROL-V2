@@ -38,12 +38,12 @@ export default function Onboarding() {
   const status = useAsync(() => rpc<Record<string, boolean>>("onboarding_status"), []);
   const { ctx } = useAuth();
   const supplemental = useAsync(async () => {
-    if (!ctx?.org_id || !ctx.is_test) return false;
+    if (!ctx?.org_id) return false;
     const { data, error } = await supabase.rpc("supplemental_audit_enabled" as never, { p_org: ctx.org_id } as never);
     if (error?.code === "PGRST202") return false;
     if (error) throw error;
     return data === true;
-  }, [ctx?.org_id,ctx?.is_test]);
+  }, [ctx?.org_id]);
   // Soft launch: while real uploads are closed, onboarding ends at the BAA.
   const uploads = useAsync(() => rpc<boolean>("uploads_open"), []);
   const closed = uploads.data === false;

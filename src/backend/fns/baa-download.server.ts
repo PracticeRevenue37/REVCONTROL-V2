@@ -221,7 +221,7 @@ async function acceptCurrentBaa(
   const email = auth.user.email;
   if (!email) return reply({ error: "Your account has no email address." }, 400);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const gate = isTestOrg ? await auth.db.rpc("changes_0186_enabled", { p_org: auth.ctx.org_id } as never) : { data: false, error: null };
+  const gate = await auth.db.rpc("changes_0186_enabled", { p_org: auth.ctx.org_id } as never);
   if (gate.error) return reply({ error: "Signing availability could not be verified. Please try again." }, 503);
   const rosterSigning = gate.data === true;
   if (rosterSigning && (!validBaaRoster(body.signing_roster) || (body.signing_roster.staff.length === 0 && body.no_staff !== true)))

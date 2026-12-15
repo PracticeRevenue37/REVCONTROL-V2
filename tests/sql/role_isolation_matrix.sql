@@ -7,6 +7,25 @@
 begin;
 set local search_path = public, extensions;
 
+-- Retention worker capabilities stay server-only; admins may read status, never invoke a purge.
+DO $$ DECLARE f regprocedure; r text; BEGIN
+ FOREACH f IN ARRAY ARRAY[to_regprocedure('public.purge_practice_data(uuid,text,uuid)'),
+  to_regprocedure('public.retention_finish_batch(uuid,text[],boolean)'),to_regprocedure('public.retention_work(boolean,uuid)'),
+  to_regprocedure('public.retention_inventory()'),to_regprocedure('public.retention_touch()'),to_regprocedure('public.retention_has_detail(jsonb)')] LOOP
+  IF f IS NOT NULL THEN
+   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF has_function_privilege(r,f,'EXECUTE') THEN RAISE EXCEPTION 'RETENTION_BROWSER_EXECUTE'; END IF;
+   END LOOP;
+   IF NOT has_function_privilege('service_role',f,'EXECUTE') THEN RAISE EXCEPTION 'RETENTION_WORKER_REQUIRED'; END IF;
+  END IF;
+ END LOOP;
+ IF to_regprocedure('public.admin_retention_status()') IS NOT NULL AND has_function_privilege('anon','public.admin_retention_status()','EXECUTE') THEN RAISE EXCEPTION 'RETENTION_ANON_STATUS'; END IF;
+ IF to_regclass('public.retention_purges') IS NOT NULL THEN
+  IF has_table_privilege('anon','public.retention_purges','SELECT') OR has_table_privilege('authenticated','public.retention_purges','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'RETENTION_UNSAFE_TABLE_ACCESS'; END IF;
+  IF NOT(SELECT relrowsecurity FROM pg_class WHERE oid='public.retention_purges'::regclass) THEN RAISE EXCEPTION 'RETENTION_RLS_REQUIRED'; END IF;
+ END IF;
+END $$;
+
 -- Supplemental records and private helper remain worker-only, including for staff.
 DO $$ DECLARE r text; t text; BEGIN
  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP

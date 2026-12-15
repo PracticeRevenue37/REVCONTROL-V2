@@ -9,3 +9,5 @@
 - Exact-code comparisons retain file order, use the approved variance-based overcode rule and count CPT plus units per line; persist only codes and counters with provider-attempt checkpoints. Why: partial runs and contradictory legacy flags must not certify promotion or silently repeat billed calls.
 - Standalone test-project suites require exact staging environment, independent target pairing and reviewed exhaustive permission fixtures; retain fixed outcomes only and keep generated load files/real-parser timing outside the app. Why: preparation must never reach live or misrepresent missing acceptance.
 - Download-only scrubber demos use a separate local generator and the actual draft parser, never the golden generator or an upload. Why: synthetic demo claims must not alter retained audit inputs.
+
+- cPanel deploys only built .output and runtime package metadata to the account’s apps folder after Node22 install/build, never source, secrets or .git. Why: application code must stay outside public_html and failed builds must not replace the running output.

@@ -1,1 +1,4 @@
-
+---
+deployment:
+  tasks:
+    - /bin/bash tools/cpanel-deploy.sh

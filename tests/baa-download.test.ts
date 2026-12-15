@@ -128,7 +128,7 @@ describe("signed BAA portal download", () => {
     "accepts %s and sends the signer-name spelling to standard-form database storage",
     async (signature) => {
       fixtures.auth.mockResolvedValue({
-        db: {},
+        db: { rpc: stepUp },
         user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
         ctx: { org_id: orgId, role: "practice_owner" },
       });
@@ -188,7 +188,7 @@ describe("signed BAA portal download", () => {
   });
   it("rejects 00 test Tax IDs in real orgs, accepts 99 in real orgs, and accepts 00/any 9 digits in Test orgs", async () => {
     fixtures.auth.mockResolvedValue({
-      db: {},
+      db: { rpc: stepUp },
       user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
       ctx: { org_id: orgId, role: "practice_owner", is_test: false },
     });
@@ -243,7 +243,7 @@ describe("signed BAA portal download", () => {
   });
   it("prefers CF-Connecting-IP over client-supplied X-Forwarded-For entries", async () => {
     fixtures.auth.mockResolvedValue({
-      db: {},
+      db: { rpc: stepUp },
       user: { id: "synthetic-owner", email: "owner@baa-fixture.invalid" },
       ctx: { org_id: orgId, role: "practice_owner" },
     });
@@ -370,7 +370,7 @@ describe("signed BAA portal download", () => {
   });
   it("refuses a user whose owner role was removed, immediately", async () => {
     fixtures.auth.mockResolvedValue({
-      db: {},
+      db: { rpc: stepUp },
       user: { id: "m" },
       ctx: { org_id: orgId, role: "practice_member" },
     });
