@@ -116,7 +116,11 @@ describe("chart visit timeout budget and durable retries", () => {
       await reviewEncounter(db, "visit", prompt, Date.now() + 40_000);
       expect(localFetch).toHaveBeenCalledTimes(1);
       expect(reviews).toEqual([
-        expect.objectContaining({ valid: false, result: { error: "TIMEOUT" } }),
+        // the mocked note has no provider signature line; the fixed rule is saved even when the AI call fails
+        expect.objectContaining({
+          valid: false,
+          result: { error: "TIMEOUT", _checks: { signature_missing: true } },
+        }),
       ]);
       const finalized = rpc.mock.calls.filter(([fn]) => fn === "create_chart_findings");
       expect(finalized).toHaveLength(prior === 2 ? 1 : 0);

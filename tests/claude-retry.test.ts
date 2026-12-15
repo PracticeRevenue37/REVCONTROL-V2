@@ -132,7 +132,10 @@ describe("Claude reliability", () => {
     await result;
     expect(localFetch).toHaveBeenCalledTimes(3);
     expect(saved).toEqual([
-      expect.objectContaining({ valid: false, result: { error: "HTTP_503" } }),
+      expect.objectContaining({
+        valid: false,
+        result: { error: "HTTP_503", _checks: { signature_missing: true } },
+      }),
     ]);
     expect(rpc).toHaveBeenCalledWith("create_chart_findings", {
       p_encounter: "synthetic",

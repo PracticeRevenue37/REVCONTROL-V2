@@ -190,3 +190,9 @@
 - [x] 0197 run file: plan_usage_guard message states needed vs left (do not apply)
 - [x] Reference data shows the database's real LEIE refusal reason
 - [x] SQL tests on disposable DB, full suite, build, counts
+
+## Tier 2 finding rules (approved 15 Dec 16:40 UTC, run file only, nothing applied)
+- [x] 0198 run file: provider-only signature finding, dollars once per claim line, modifier 51 info/$0, unsigned-note fix text, undo block
+- [x] Worker: deterministic provider signature check saved on every AI review row
+- [x] One-time re-review of Willow Creek open visits, delivered separately, to run only after 0198 is applied and the app is published
+- [x] Tests (SQL on disposable database, signature rule), full suite and build counts

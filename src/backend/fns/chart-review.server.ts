@@ -8,6 +8,7 @@ import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
 import { claudeFetch } from "./_shared/claude-retry.server";
 import { patientStatus } from "@/lib/patient-status";
+import { providerSignatureFound } from "@/lib/chart-signature";
 import {
   aiFailureCode,
   chartOutputSchema,
@@ -221,6 +222,8 @@ export async function reviewEncounter(
     .eq("sample_encounter_id", encounterId)
     .single();
   const note = await decryptPhi(noteRow?.deidentified_enc ?? null, noteRow?.phi_key_id);
+  // fixed text rule, independent of the AI answer; create_chart_findings reads it from the newest review row
+  const signatureMissing = note ? !providerSignatureFound(note) : undefined;
   const { data: ctx } = await db.rpc("review_context", { p_encounter: encounterId });
   let result: unknown = null,
     valid = false,
@@ -257,7 +260,7 @@ export async function reviewEncounter(
 
   if (valid) {
     const checked = result as ChartOutput & {
-      _checks: { evidence_missing: string[]; unknown_codes: string[] };
+      _checks: { evidence_missing: string[]; unknown_codes: string[]; signature_missing?: boolean };
     };
     // any confidence below the threshold = needs human attention (PRD 9.5)
     const { data: s } = await db
@@ -275,6 +278,7 @@ export async function reviewEncounter(
     checked._checks = {
       evidence_missing: evidenceChecks(checked, note),
       unknown_codes: await unknownCodes(db, checked),
+      signature_missing: signatureMissing,
     };
     if (checked._checks.evidence_missing.length) checked.needs_human_attention = true;
   }
@@ -285,7 +289,9 @@ export async function reviewEncounter(
       org_id: enc.org_id,
       prompt_version_id: prompt?.id ?? null,
       model,
-      result: valid ? result : { error: lastError },
+      result: valid
+        ? result
+        : { error: lastError, _checks: { signature_missing: signatureMissing } },
       valid,
       input_tokens: usage.input ?? null,
       output_tokens: usage.output ?? null,
