@@ -13,7 +13,6 @@ No date cap exists. `start_audit()` sets the audit period to the earliest and la
 | File processing | 10 minutes per file; 3 practices at once, 1 file per practice; 40 s wait for a slot | DB `upload_fail_overdue()`, `claim_upload_slot()` | File marked failed "please upload again" |
 | Each audit check | 5 minutes, 3 attempts, 5 jobs per worker tick | `run-audit.server.ts` `ENGINE_TIMEOUT_MS`, DB `audit_cancel_overdue()`, `audit_claim_jobs()` | Check fails with ENGINE_TIMEOUT, admins alerted, run fails |
 | Signed-in database calls | 8 s (anonymous 3 s) | role settings | Start audit, checklist, claim lists fail on very large data |
-| Free plan | 1 audit per 12 months; re-audit 90 days (Essentials) or quarterly (Complete); Test and admin exempt | DB `audit_runs_plan_guard()` | "PLAN_LIMIT" message |
 | Tier 2 sample | 5–30 charts per provider, default 10, fixed whatever the period length | DB `request_tier2()`, `tier2.sample_size_default` | Clamped silently |
 | Tier 2 plan allowance | 20 charts per quarter (Complete) | `plan_settings` | Enforcement point not verified |
 | Chart note file | 50 MB; DOCX 50 MB unpacked / 500 parts; PDF 200 MB decoded; scanned notes kept but not read | `file-security.ts`, `_shared/note-pdf.server.ts` | Note refused with a fixed reason |
@@ -79,7 +78,6 @@ COMMIT;
    - `retention_purges` table: practice, reason, status, saved file paths, row counts, timestamps; RLS admin read only.
    - New `purge_practice_data(p_org, p_reason, p_request)`: refuses unless the switch is on; refuses internal practices; automatic reason also refuses client and Test; saves file paths first; deletes chart notes, AI reviews, sample visits, claims, lines, versions, remits, denials, rejections, patient A/R, scrubber rows, drill-down rows and file rows in one transaction; keeps reports, run totals, findings without claim links, BAA records, staff list, users and audit log; stamps `phi_purged_at`; writes one audit line with counts only. `SET search_path`, revoked from public/anon/authenticated, background role only.
    - Both day settings read from `retention.prospect_days`.
-   - `purge_org_phi` left in place, unused.
 3. `daily-jobs.server.ts`: when the switch is off, behave exactly as today. When on: call the new function, then remove storage files from the saved paths in batches of 100, retrying next hour until all are gone, and only then mark the purge and any deletion request completed. At most 5 practices per hourly run.
 4. Deletion requests: approval needs fresh admin verification; "Run deletion now" shows held / completed truthfully; processing is the same path with reason `deletion_request` (allowed for clients and Test).
 5. Screens: admin Data retention card gains the on/off switch and the list of practices due (names and dates only); practice Settings card shows the real period.
@@ -91,7 +89,6 @@ Run 0194, review the dry-run list, set `retention.purge_enabled` to true in Admi
 ### Open points I assumed
 - Parsed claim-level rows are deleted with the raw files (matches the wording shown to practices).
 - Saved report payloads are kept as they are; the test confirms whether any claim-level rows remain in them and I report that before the switch can be turned on.
-- No warning email before deletion.
 
 ## Files
 Hourly job (`daily-jobs.server.ts`), `src/lib/retention.ts`, the admin retention and practice detail screens, practice Settings, two `docs/0194_*` SQL files, new tests, a load-test script in `tools/`, project record and security docs.
