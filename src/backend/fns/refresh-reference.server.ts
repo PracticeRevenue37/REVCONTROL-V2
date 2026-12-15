@@ -612,6 +612,12 @@ export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
   );
 }
 
+/** The database's own activation refusal as a fixed code; never its text (LEIE_INCOMPLETE carries counts). */
+export function leieActivateReason(message: unknown) {
+  const reason = /^LEIE_(COUNT_OUT_OF_RANGE|INCOMPLETE|ROW_INVALID)\b/.exec(String(message ?? ""));
+  return reason ? `LEIE_${reason[1]}` : "LEIE_ACTIVATE_FAILED";
+}
+
 export function leieFailureCode(error: unknown) {
   const code = error instanceof Error ? error.message : "";
   return [
@@ -625,6 +631,8 @@ export function leieFailureCode(error: unknown) {
     "LEIE_PROGRESS_FAILED",
     "LEIE_RELOAD_TIMEOUT",
     "LEIE_ACTIVATE_FAILED",
+    "LEIE_COUNT_OUT_OF_RANGE",
+    "LEIE_INCOMPLETE",
     "LEIE_LIST_TOO_SMALL",
     "LEIE_PART_MISSING",
     "LEIE_PART_INVALID",
@@ -636,7 +644,12 @@ export function leieFailureCode(error: unknown) {
 export function leieFailureRecord(code: string, error: unknown, status?: number | null) {
   const safeCode = leieFailureCode(new Error(code));
   // Preserve control-flow codes exactly; these describe application failures, not HTTP responses.
-  if (["LEIE_LIST_TOO_SMALL", "LEIE_RELOAD_TIMEOUT"].includes(safeCode)) return safeCode;
+  if (
+    ["LEIE_LIST_TOO_SMALL", "LEIE_RELOAD_TIMEOUT", "LEIE_COUNT_OUT_OF_RANGE", "LEIE_INCOMPLETE"].includes(
+      safeCode,
+    )
+  )
+    return safeCode;
   const type =
     error instanceof Error &&
     ["TypeError", "TimeoutError", "AbortError", "SyntaxError"].includes(error.name)
@@ -844,7 +857,7 @@ export async function leieAdvance(
         p_version: version,
         p_total: total,
       });
-      if (error) throw new Error("LEIE_ACTIVATE_FAILED");
+      if (error) throw new Error(leieActivateReason(error.message));
       diagnostics.activated_rows = typeof rows === "number" ? rows : null;
       logLeieDiagnostics(diagnostics);
       // A committed small-list hold preserves staged rows until an admin reviews it.

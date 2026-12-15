@@ -344,3 +344,11 @@ Admin Control Center feature switches (feature_flags table) unless noted:
   5. Removed duplicate `"Rule-by-rule review"` (`Guidelines`) PDF section; `"What was checked"` (`Audit criteria`) stays as the single criteria table.
 - Applied `0188_workflow_questionnaire_multiselect.sql` (backup confirmed + go) and mirrored byte-identically to `supabase-source/migrations/0188_workflow_questionnaire_multiselect.sql` (SHA-256 `d43d094c3c0e7ea063e3e0ef2dbd927da82c22a962773aed075911682239a522`). Verified live md5 baseline guards, exclusive option checks, exact ACL parity (`submit_questionnaire`: `authenticated`+`service_role`; `workflow_score`/`engine_workflow`: `service_role` only), unchanged RLS policies, unchanged existing scores (Az Family Health 46, Sonoran 53, Summit Dermatology 17, Test 49), and `uploads.accept_real = false`.
 - Unpublished.
+
+## LEIE first load and plan-limit message (15 December 2026, Fiza)
+- Cause of LEIE_ACTIVATE_FAILED: `ref_leie` is empty in the database rebuilt on 11 Dec, and `leie_activate` (0152/0157) refuses any load when the current list is empty (`LEIE_COUNT_OUT_OF_RANGE`). Staging of 80,691 rows was fine both times.
+- 0196 (run file, NOT applied by the agent): empty list compares the 5% rule with `ref_datasets.row_count`; non-empty behaviour unchanged. After running it, click "Download latest from OIG" once.
+- 0197 (run file, NOT applied by the agent): `plan_usage_guard` says what the request needs and what is left when the allowance was not used up before the request; the used-up sentence and every limit are unchanged.
+- Both are numbered after 0195 and refuse to run before it. Tests: `tests/sql/leie_first_load.sql`, `tests/sql/plan_limit_message.sql` (disposable database only).
+- Worker now records the database's own activation reason (`LEIE_COUNT_OUT_OF_RANGE`, `LEIE_INCOMPLETE`, `LEIE_ROW_INVALID`) as a fixed code; Reference data shows a plain sentence for each.
+- NCCI answer: the pair count only includes pairs with a CMS PTP edit; new-patient E/M (99202-99205) and 17003/J3301 have none with E/M, so 66 denied claims gave 38 pairs. No engine change.

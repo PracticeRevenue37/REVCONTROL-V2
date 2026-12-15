@@ -5,6 +5,7 @@ import {
   leieAdvance,
   leieStart,
   leieFailureRecord,
+  leieActivateReason,
   logLeieDiagnostics,
 } from "@/backend/fns/refresh-reference.server";
 
@@ -236,6 +237,30 @@ it.each([403, 503])("persists HTTP %s without upstream contents", async (status)
     p_run: id,
     p_code: `LEIE_DOWNLOAD_FAILED_ERROR_HTTP_${status}`,
   });
+});
+
+it("records the database's own activation reason as a fixed code", async () => {
+  const claim = {
+    id,
+    status: "running",
+    version: "SYNTHETIC",
+    processed_rows: 1000,
+    source_total: 1000,
+    started_at: new Date().toISOString(),
+  };
+  const f = fake("leie_activate", claim);
+  f.rpc.mockImplementation(async (fn: string) =>
+    fn === "leie_activate"
+      ? { data: null, error: { message: "LEIE_COUNT_OUT_OF_RANGE" } }
+      : { data: (fn === "ref_reload_claim" ? claim : null) as never, error: null },
+  );
+  await expect(leieAdvance(f.db as never)).rejects.toThrow("LEIE_COUNT_OUT_OF_RANGE");
+  expect(f.rpc).toHaveBeenCalledWith("ref_reload_fail", { p_run: id, p_code: "LEIE_COUNT_OUT_OF_RANGE" });
+  expect(leieActivateReason("LEIE_INCOMPLETE 39000 of 80691")).toBe("LEIE_INCOMPLETE");
+  expect(leieActivateReason("LEIE_ROW_INVALID")).toBe("LEIE_ROW_INVALID");
+  expect(leieActivateReason("permission denied for table ref_leie SECRET")).toBe("LEIE_ACTIVATE_FAILED");
+  expect(leieActivateReason("x LEIE_COUNT_OUT_OF_RANGE")).toBe("LEIE_ACTIVATE_FAILED");
+  expect(leieActivateReason(undefined)).toBe("LEIE_ACTIVATE_FAILED");
 });
 
 it("persists timeout type and does not retain hostile exception details", async () => {

@@ -179,6 +179,14 @@ const SAM_ERRORS: Record<string, string> = {
   SAM_DOWNLOAD_FAILED: "SAM.gov could not be reached. The previous list stays in use.",
 };
 
+const LEIE_ERRORS: Record<string, string> = {
+  LEIE_COUNT_OUT_OF_RANGE:
+    "The downloaded OIG list differs by more than 5% from the list in use (or no earlier list exists to compare with), so it was not activated.",
+  LEIE_INCOMPLETE: "Not every row of the OIG file was staged, so it was not activated. Download it again.",
+  LEIE_ROW_INVALID_ERROR_HTTP_NA:
+    "The OIG file has a row without a last name or exclusion date, so it was not activated.",
+};
+
 /** Last refresh date and version per dataset, Run refresh, error log (PRD 12.3, 14.4). */
 export default function Reference() {
   const ds = useAsync(async () => {
@@ -308,7 +316,7 @@ export default function Reference() {
                       )}
                       {r.error && (
                         <div className="mt-1 max-w-xs text-xs text-red-700">
-                          {SAM_ERRORS[r.error] ?? r.error}
+                          {SAM_ERRORS[r.error] ?? LEIE_ERRORS[r.error] ?? r.error}
                         </div>
                       )}
                     </>

@@ -184,3 +184,9 @@
 - [x] Graph sender (EMAIL_PROVIDER=microsoft), sign-in email hook endpoint, health provider name, tests
 - [ ] Fiza: Entra app (Mail.Send + admin consent), enter MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_SENDER_ADDRESS, SEND_EMAIL_HOOK_SECRET, EMAIL_PROVIDER
 - [ ] Fiza: publish, then enable the Supabase Send Email hook; send one real test of each sign-in email
+
+## 15 Dec: LEIE first load and plan-limit message
+- [x] 0196 run file: leie_activate first load against recorded count (do not apply)
+- [x] 0197 run file: plan_usage_guard message states needed vs left (do not apply)
+- [x] Reference data shows the database's real LEIE refusal reason
+- [x] SQL tests on disposable DB, full suite, build, counts

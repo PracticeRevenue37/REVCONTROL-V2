@@ -6,6 +6,8 @@ describe("manual migration journal synchronization", () => {
  it.each([
   ["docs/0194_retention_purge.sql", "docs/0194_RETENTION_PURGE_RUN.sql", 1797251492601],
   ["docs/0195_real_practice_features.sql", "docs/0195_REAL_PRACTICE_FEATURES_RUN.sql", 1797337892601],
+  ["docs/0196_leie_first_load.sql", "docs/0196_LEIE_FIRST_LOAD_RUN.sql", 1797424292601],
+  ["docs/0197_plan_limit_message.sql", "docs/0197_PLAN_LIMIT_MESSAGE_RUN.sql", 1797510692601],
  ])("journals the exact body bytes for %s", (bodyPath, runPath, when) => {
   const body = readFileSync(String(bodyPath), "utf8"); const run = readFileSync(String(runPath), "utf8");
   const sha = createHash("sha256").update(body).digest("hex");
