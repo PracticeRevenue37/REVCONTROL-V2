@@ -28,6 +28,9 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
       ticket_number?: string;
       ticket_subject?: string;
       due_at?: string;
+      booking_when?: string;
+      booking_link?: string;
+      booking_practice?: string;
     }) =>
       AppNotice({
         template: name,
@@ -35,6 +38,9 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
         ...(data.ticket_number ? { ticket_number: data.ticket_number } : {}),
         ...(data.ticket_subject ? { ticket_subject: data.ticket_subject } : {}),
         ...(data.due_at ? { due_at: data.due_at } : {}),
+        ...(data.booking_when ? { booking_when: data.booking_when } : {}),
+        ...(data.booking_link ? { booking_link: data.booking_link } : {}),
+        ...(data.booking_practice ? { booking_practice: data.booking_practice } : {}),
       }),
     subject:
       name === "support_ticket_overdue"

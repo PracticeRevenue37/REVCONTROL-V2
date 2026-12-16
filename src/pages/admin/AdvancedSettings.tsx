@@ -1,7 +1,7 @@
 import { EmailPreview } from "@/components/admin/EmailPreview";
 import { ensureStepUp } from "@/lib/security-client";
 import { useState } from "react";
-import { Building2, Mail, ShieldCheck, Database, ToggleLeft, Plug } from "lucide-react";
+import { Building2, Mail, ShieldCheck, Database, ToggleLeft, Plug, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
@@ -22,6 +22,7 @@ import {
 import EngineSettings from "./EngineSettings";
 import { StagingDataCard } from "@/components/admin/StagingDataCard";
 import { PhiKeyCard } from "@/components/admin/PhiKeyCard";
+import { BookingSettingsCard } from "@/components/admin/BookingSettingsCard";
 import { LinkButton } from "@/components/ui";
 
 function StaffMfaNotice() {
@@ -165,6 +166,7 @@ const sections = [
   ["email", "Email provider", Mail],
   ["preview", "Email preview", Mail],
   ["security", "Security policies", ShieldCheck],
+  ["booking", "Booking", CalendarDays],
   ["retention", "Data retention", Database],
   ["features", "Feature flags", ToggleLeft],
   ["integrations", "Integrations", Plug],
@@ -191,6 +193,7 @@ export default function AdvancedAdminSettings() {
           ))}
         </nav>
         <div className="settings-content">
+          {tab === "booking" && <BookingSettingsCard />}
           {tab === "branding" && (
             <Card title="Email branding">
               <UnavailableRows rows={["From name", "From email"]} />

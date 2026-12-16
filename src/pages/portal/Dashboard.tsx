@@ -35,6 +35,7 @@ import { useNavigate } from "@/lib/router-compat";
 import { UnlockMore } from "@/components/practice/UnlockMore";
 import { hasPaidAccess } from "@/lib/plans";
 import { TwoStepPrompt } from "@/components/practice/TwoStepPrompt";
+import { UpcomingCall } from "@/components/booking/UpcomingCall";
 
 export const STEPS: [string, string, string][] = [
   ["profile", "Practice profile", "/app/onboarding?step=profile"],
@@ -150,6 +151,7 @@ export default function Dashboard() {
   return (
     <div className="audit-dashboard">
       <TwoStepPrompt />
+      <div className="mb-4"><UpcomingCall /></div>
       {foundCount > 0 && (
         <div className="mb-4" data-found-providers>
           <Alert kind="info">

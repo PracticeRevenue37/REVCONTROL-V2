@@ -16,6 +16,8 @@ import { UploadCenter } from "@/components/upload/UploadCenter";
 import { TemplatesDropdown } from "@/components/upload/TemplatesDropdown";
 import { QuestionnaireForm } from "./Questionnaire";
 import Baa from "./Baa";
+import { BookingPicker } from "@/components/booking/BookingPicker";
+import { UpcomingCall } from "@/components/booking/UpcomingCall";
 
 const STEPS = [
   ["profile", "Practice profile"],
@@ -207,6 +209,30 @@ export default function Onboarding() {
   );
 }
 
+/** Optional last step: pick a 30-minute onboarding call, or skip. Never blocks setup. */
+function OnboardingCall() {
+  const [state, setState] = useState<"ask" | "booking" | "skipped" | "booked">("ask");
+  if (state === "skipped") return null;
+  if (state === "booked") return <div className="mb-4"><UpcomingCall justBooked /></div>;
+  return (
+    <div className="mb-4" data-onboarding-call>
+      <Card title="Book your onboarding call" subtitle="Optional: a 30-minute call with our team. Times are in Eastern Time.">
+        {state === "booking" ? (
+          <BookingPicker defaultTopic="onboarding call" onDone={() => setState("booked")} />
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => setState("booking")}>Choose a time</Button>
+            <Button variant="ghost" onClick={() => setState("skipped")}>Skip for now</Button>
+          </div>
+        )}
+        {state === "booking" && (
+          <div className="mt-3"><Button variant="ghost" onClick={() => setState("skipped")}>Skip for now</Button></div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 function OnboardingComplete() {
   const { ctx } = useAuth();
   const [downloading, setDownloading] = useState(false);
@@ -252,6 +278,7 @@ function OnboardingComplete() {
   };
   return (
     <div data-onboarding-complete>
+      <OnboardingCall />
       <Card
         title="Setup complete"
         subtitle="Your practice details and Business Associate Agreement are saved."

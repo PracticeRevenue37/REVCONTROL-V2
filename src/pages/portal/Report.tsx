@@ -11,7 +11,6 @@ import { CallRequestForm } from "@/components/support/CallRequestForm";
 import { downloadServerReport } from "@/lib/report-pdf-download";
 import { date } from "@/lib/format";
 import { reportPrintTitle } from "@/lib/report-display";
-import { BOOKING_URL } from "@/lib/constants";
 import type { AuditRun, ReportPayload } from "@/types";
 import { Alert, Button, Loadable, Modal, PageHeader, Spinner } from "@/components/ui";
 import { ReportView } from "@/components/report/ReportView";
@@ -97,7 +96,6 @@ export default function Report() {
   const historical = !!report && !!latest && report.version < latest.version;
   const [book, setBook] = useState(false);
   const openBooking = () => {
-    if (BOOKING_URL) window.open(BOOKING_URL, "_blank", "noopener,noreferrer");
     setBook(true);
   };
   const [busy, setBusy] = useState(false);

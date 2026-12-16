@@ -6,7 +6,7 @@ export const CALL_STATUSES = ["New", "Contacted", "Done"] as const;
 export const CALL_TEAM_EMAIL = "info@revcontrolai.com";
 export const CALL_CONFIRMATION =
   "Thanks — we've received your call request. Our team will confirm your preferred time.";
-const short = (max: number) =>
+export const short = (max: number) =>
   z
     .string()
     .trim()

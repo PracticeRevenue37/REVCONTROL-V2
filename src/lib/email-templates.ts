@@ -5,6 +5,7 @@ export type EmailData = Record<string, string | undefined>;
 export type RenderedEmail = { subject: string; html: string; text: string };
 import { validatedBrand, type PartnerBrand } from "./enterprise";
 import { looksLikePatientDetails } from "./phi-hint";
+import { SLOT_TEXT } from "./booking/hours";
 
 import revcontrolLogo from "../../public/brand/revcontrol-logo.png.asset.json";
 export const EMAIL_LOGO_URL = new URL(revcontrolLogo.url, "https://revcontrolai.com").href;
@@ -107,6 +108,12 @@ export const REPORT_TIMING = "Most reports are ready in about 30 minutes. If our
 // Only fixed text and a narrowly validated invitation capability reach outbound mail.
 export const EMAIL_NOTICES = {
   call_request_team: ["New booking request", "A booking request was received. Sign in to review it.", "/admin/support"],
+  call_booked_practice: ["Your call is booked", "Your RevControl call is booked.", "/app/booking"],
+  call_rescheduled_practice: ["Your call was rescheduled", "Your RevControl call was rescheduled.", "/app/booking"],
+  call_cancelled_practice: ["Your call was cancelled", "Your RevControl call was cancelled.", "/app/booking"],
+  call_booked_team: ["A call was booked", "A practice booked a call.", "/admin/support"],
+  call_rescheduled_team: ["A call was rescheduled", "A practice rescheduled a call.", "/admin/support"],
+  call_cancelled_team: ["A call was cancelled", "A practice cancelled a call.", "/admin/support"],
   welcome: ["Your RevControl account is ready", "Your RevControl account is now active. Here's how to get the most out of it:", "/app"],
   baa_signed: ["Your agreement was signed", "Your agreement was signed. Sign in to view and download the signed copy.", "/app/baa"],
   upload_problem: ["An upload needs attention", "An upload needs attention. Sign in to review the next steps.", "/app/upload"],
@@ -133,7 +140,9 @@ export const EMAIL_NOTICES = {
 export type EmailTemplate = keyof typeof EMAIL_NOTICES;
 export const SECURITY_EMAIL_NOTICE = "If this wasn't you, reset your password right away and contact info@revcontrolai.com.";
 const EMAIL_ACTIONS: Record<EmailTemplate, string> = {
-  call_request_team: "View booking request", welcome: "Go to my dashboard", baa_signed: "View my agreement",
+  call_request_team: "View booking request", call_booked_practice: "View my call", call_rescheduled_practice: "View my call",
+  call_cancelled_practice: "Book a new time", call_booked_team: "View upcoming calls", call_rescheduled_team: "View upcoming calls",
+  call_cancelled_team: "View upcoming calls", welcome: "Go to my dashboard", baa_signed: "View my agreement",
   upload_problem: "Review uploads", report_ready: "View your report", tier2_report_ready: "View your report",
   sample_ready: "View requested notes", reminder_upload: "Upload billing files", repeat_audit_declined: "View audit request",
   reaudit_due: "View audits", invite: "Accept invitation", security_lockout: "Secure my account",
@@ -142,6 +151,22 @@ const EMAIL_ACTIONS: Record<EmailTemplate, string> = {
   admin_new_signup: "View signup", appeal_deadline: "View appeals", monitoring_summary: "View monitoring update",
   admin_monitoring_review: "Review monthly audit", support_ticket_overdue: "View support ticket",
 };
+const BOOKING_TEMPLATE = /^call_(booked|rescheduled|cancelled)_(practice|team)$/;
+/** Booking emails add only a fixed-format Eastern time, the one admin meeting link and a screened practice name. */
+function bookingMessage(template: string, data: EmailData): string | null {
+  const m = BOOKING_TEMPLATE.exec(template);
+  if (!m) return null;
+  const [, event, who] = m;
+  const when = SLOT_TEXT.test(data.booking_when ?? "") ? data.booking_when! : "";
+  const link = /^https:\/\/[^\s<>"'\\]{1,290}$/.test(data.booking_link ?? "") ? data.booking_link! : "";
+  const rawPractice = (data.booking_practice ?? "").trim();
+  const practice = rawPractice && rawPractice.length <= 200 && !/[\r\n<>]/.test(rawPractice) && !looksLikePatientDetails(rawPractice) ? rawPractice : "A practice";
+  const at = when || "the scheduled time";
+  if (who === "team") return `${practice} ${event === "booked" ? "booked a call for" : event === "rescheduled" ? "moved a call to" : "cancelled the call for"} ${at}. Sign in to see the contact details.`;
+  if (event === "cancelled") return `Your RevControl call for ${at} was cancelled. You can book a new time whenever you like.`;
+  const lead = event === "booked" ? `Your RevControl call is booked for ${at}.` : `Your RevControl call was moved to ${at}.`;
+  return `${lead} ${link ? `Join with this meeting link: ${link}` : "Your meeting link will be sent before the call."} Times are in Eastern Time.`;
+}
 function sanitizeTicketOverdue(data: EmailData) {
   const num = /^TKT-\d{1,10}$/.test(data.ticket_number ?? "") ? data.ticket_number! : "";
   const rawSubj = (data.ticket_subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200);
@@ -169,12 +194,13 @@ export function emailNotice(template: string, data: EmailData = {}, base = "http
     ? data.path : notice[2];
   const overdue = template === "support_ticket_overdue" ? sanitizeTicketOverdue(data) : null;
   const subject = overdue ? overdue.subject : notice[0];
-  const message = overdue
+  const booking = bookingMessage(template, data);
+  const message = booking ?? (overdue
     ? overdue.message
     : security
       ? notice[1].replace(/ If this was not you, contact support\./, "")
-      : notice[1];
-  return { subject, message, security, action: EMAIL_ACTIONS[template as EmailTemplate], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : message, href: `${origin.origin}${path}`, team: template === "call_request_team" || template === "support_ticket_overdue" || template.startsWith("admin_") };
+      : notice[1]);
+  return { subject, message, security, action: EMAIL_ACTIONS[template as EmailTemplate], preview: template === "invite" ? "Accept your invitation to get started." : template === "welcome" ? "Your account is active and ready to use." : message, href: `${origin.origin}${path}`, team: template === "call_request_team" || template.endsWith("_team") || template === "support_ticket_overdue" || template.startsWith("admin_") };
 }
 export function renderEmail(template: string, data: EmailData, base: string, _partner?: PartnerBrand | null): RenderedEmail {
   const notice = emailNotice(template, data, base);
@@ -190,6 +216,12 @@ export function renderEmail(template: string, data: EmailData, base: string, _pa
 
 export const EMAIL_TEMPLATES = [
   "call_request_team",
+  "call_booked_practice",
+  "call_rescheduled_practice",
+  "call_cancelled_practice",
+  "call_booked_team",
+  "call_rescheduled_team",
+  "call_cancelled_team",
   "welcome",
   "baa_signed",
   "upload_problem",

@@ -60,4 +60,29 @@ describe("booking delivery", () => {
     expect(email.text).toContain(`https://example.test${path}`);
     expect(email.text).not.toContain("2026-11-27T13:00:00Z");
   });
+  describe("built-in booking emails", () => {
+    const data = { booking_when: "Tue, Jan 5, 2027 at 2:30 PM ET", booking_link: "https://teams.example.test/m/1", booking_practice: "Synthetic Practice" };
+    it.each(["call_booked_practice", "call_rescheduled_practice"])("%s shows the time and meeting link", (t) => {
+      const mail = renderEmail(t, data, "https://example.test");
+      expect(mail.text).toContain("Tue, Jan 5, 2027 at 2:30 PM ET");
+      expect(mail.text).toContain("https://teams.example.test/m/1");
+      expect(mail.text).toContain("https://example.test/app/booking");
+    });
+    it("team mail names the practice and time but no contact details", () => {
+      const mail = renderEmail("call_booked_team", { ...data, email: "caller@example.test", phone: "+1 202 555 0123", name: "Caller" }, "https://example.test");
+      expect(mail.text).toContain("Synthetic Practice booked a call for Tue, Jan 5, 2027 at 2:30 PM ET");
+      for (const v of ["caller@example.test", "+1 202 555 0123", "Caller\n"]) expect(mail.text).not.toContain(v);
+      expect(mail.text).toContain("https://example.test/admin/support");
+    });
+    it("drops anything that is not a fixed-format time, https link or screened practice", () => {
+      const mail = renderEmail("call_booked_practice", { booking_when: "Patient Jane Doe 01/01/1980", booking_link: "javascript:alert(1)", booking_practice: "x" }, "https://example.test");
+      expect(mail.text).not.toContain("Jane Doe");
+      expect(mail.text).not.toContain("javascript");
+      expect(mail.text).toContain("the scheduled time");
+      expect(renderEmail("call_booked_team", { ...data, booking_practice: "Patient name: Jane Doe" }, "https://example.test").text).toContain("A practice booked");
+    });
+    it("cancellation carries no meeting link", () => {
+      expect(renderEmail("call_cancelled_practice", data, "https://example.test").text).not.toContain("teams.example.test");
+    });
+  });
 });

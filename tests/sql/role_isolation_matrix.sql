@@ -113,6 +113,22 @@ DO $$ DECLARE r text; f regprocedure; BEGIN
  END IF;
 END $$;
 
+-- Built-in booking (0199): server-only functions, admin-only settings, one booking per slot.
+DO $$ DECLARE r text; f text; BEGIN
+ IF to_regclass('public.booking_settings') IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   FOREACH f IN ARRAY ARRAY['public.booking_open_slots(date,date)','public.booking_availability(date,date,uuid)','public.booking_queue_emails(uuid,text,uuid)','public.call_book(jsonb,uuid,uuid)','public.call_reschedule(uuid,jsonb,uuid,uuid)','public.call_cancel(uuid,uuid,uuid)'] LOOP
+    IF has_function_privilege(r,to_regprocedure(f),'EXECUTE') THEN RAISE EXCEPTION 'BOOKING_BROWSER_EXECUTE %', f; END IF;
+   END LOOP;
+   IF r = 'anon' AND (has_function_privilege(r,'public.call_set_status(uuid,text)','EXECUTE') OR has_function_privilege(r,'public.booking_settings_save(jsonb)','EXECUTE')) THEN RAISE EXCEPTION 'BOOKING_ADMIN_FN_EXECUTE'; END IF;
+   IF has_table_privilege(r,'public.booking_settings','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'BOOKING_SETTINGS_DIRECT_WRITE'; END IF;
+  END LOOP;
+  IF has_table_privilege('anon','public.booking_settings','SELECT') THEN RAISE EXCEPTION 'BOOKING_SETTINGS_ANON_READ'; END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.booking_settings'::regclass) THEN RAISE EXCEPTION 'BOOKING_SETTINGS_RLS_REQUIRED'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='call_requests_one_booked_slot') THEN RAISE EXCEPTION 'BOOKING_SLOT_UNIQUE_MISSING'; END IF;
+ END IF;
+END $$;
+
 -- Proposed consumed upload-opening proofs must never be accessible to browser roles.
 DO $$ DECLARE r text; BEGIN
  IF to_regclass('public.admin_upload_open_proofs') IS NOT NULL THEN

@@ -29,6 +29,13 @@ import type { PartnerBrand } from "@/lib/enterprise";
 
 function templateFields(t: Outbox): Record<string, string | undefined> {
   if (t.template === "invite") return { path: t.data?.path };
+  if (/^call_(booked|rescheduled|cancelled)_(practice|team)$/.test(t.template)) {
+    return {
+      booking_when: t.data?.booking_when,
+      booking_link: t.data?.booking_link,
+      booking_practice: t.data?.booking_practice,
+    };
+  }
   if (t.template === "support_ticket_overdue") {
     return {
       ticket_number: t.data?.ticket_number,
@@ -47,7 +54,7 @@ export function render(
   return renderEmail(t.template, templateFields(t), base, brand);
 }
 
-export async function processOutbox(db: SupabaseClient, callRequestId?: string) {
+export async function processOutbox(db: SupabaseClient, callRequestId?: string, bookingId?: string) {
   const { deliver, providerConfigured, emailProvider } = await import("./email-delivery.server");
   let query = db
     .from("email_outbox")
@@ -57,6 +64,10 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
     .or(`send_after.is.null,send_after.lte.${new Date().toISOString()}`)
     .order("id");
   if (callRequestId) query = query.eq("template", "call_request_team").eq("dedupe_key", `call-team:${callRequestId}`);
+  if (bookingId && /^[0-9a-f-]{36}$/i.test(bookingId))
+    query = query
+      .in("template", ["call_booked_practice", "call_booked_team", "call_rescheduled_practice", "call_rescheduled_team", "call_cancelled_practice", "call_cancelled_team"])
+      .like("dedupe_key", `call-%:${bookingId}`);
   const { data: rows, error: outboxError } = await query.limit(50);
   if (outboxError) throw new Error("EMAIL_OUTBOX_READ_FAILED");
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
@@ -137,7 +148,7 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string) 
     }
     const { subject, html, text } = mail;
     const r = await deliver({
-      to: row.template === "call_request_team" || row.template.startsWith("admin_") ? "info@revcontrolai.com" : row.to_email,
+      to: row.template === "call_request_team" || /^call_(booked|rescheduled|cancelled)_team$/.test(row.template) || row.template.startsWith("admin_") ? "info@revcontrolai.com" : row.to_email,
       template: row.template,
       templateData: templateFields(row),
       subject,
