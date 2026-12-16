@@ -131,3 +131,52 @@ describe("0200 booking settings fix", () => {
     expect(checked).toBe(14);
   });
 });
+
+describe("0201 admin call cancel", () => {
+  const fixPlain = readFileSync("docs/0201_admin_call_cancel.sql", "utf8");
+  const fixRun = readFileSync("docs/0201_ADMIN_CALL_CANCEL_RUN.sql", "utf8");
+  const fwd = fixRun.slice(0, fixRun.indexOf("/* UNDO"));
+  const undo = fixRun.slice(fixRun.indexOf("/* UNDO"));
+  const hash = createHash("sha256").update(readFileSync("docs/0201_admin_call_cancel.sql")).digest("hex");
+  const fn = fixPlain.slice(fixPlain.indexOf("CREATE FUNCTION public.admin_call_cancel"), fixPlain.indexOf("REVOKE ALL ON FUNCTION public.admin_call_cancel"));
+
+  it("has the 0200 run format with a 201-row journal guard and the 1797769892601 anchor", () => {
+    expect(fixRun.startsWith("-- UNAPPLIED. Run forward only; undo is inert inside the final block comment.\nBEGIN;")).toBe(true);
+    expect(fwd).toMatch(/count\(\*\) FROM drizzle\.__drizzle_migrations\) <> 201 OR \(SELECT max\(created_at\) FROM drizzle\.__drizzle_migrations\) IS DISTINCT FROM 1797769892601/);
+    expect(fwd).toContain(fixPlain.trimEnd());
+    expect(fwd).toMatch(/COMMIT;\nSELECT count\(\*\) AS journal_rows/);
+  });
+  it("journals the plain file's sha256 at 1797856292601 and guards the undo at 202 rows", () => {
+    expect(fwd).toContain(`VALUES ('${hash}', 1797856292601)`);
+    expect(undo).toContain(`IS DISTINCT FROM '${hash}' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 202`);
+    expect(undo).toContain(`hash='${hash}' AND created_at=1797856292601`);
+    expect(undo.trimEnd().endsWith("*/")).toBe(true);
+    expect((fixRun.match(/\*\//g) ?? []).length).toBe(1);
+  });
+  it("refuses to run twice and only after the 0199 functions and Cancelled status exist", () => {
+    expect(fixPlain).toContain("to_regprocedure('public.admin_call_cancel(uuid)') IS NOT NULL THEN RAISE EXCEPTION 'STOP: admin_call_cancel already exists'");
+    expect(fixPlain).toContain("to_regprocedure('public.booking_queue_emails(uuid,text,uuid)') IS NULL");
+    expect(fixPlain).toContain("LIKE '%''Cancelled''%'");
+  });
+  it("is admin-checked, only cancels a Booked call whose slot has not ended, and logs and notifies", () => {
+    expect(fn).toContain("PERFORM public.require_admin();");
+    expect(fn).toMatch(/WHERE id = p_id AND status = 'Booked' AND slot_start \+ interval '30 minutes' > now\(\)/);
+    expect(fn).toContain("SET status = 'Cancelled', cancelled_at = now()");
+    expect(fn).toContain("'call_request_cancelled_by_admin'");
+    expect(fn).toContain("PERFORM public.booking_queue_emails(r.id, 'cancelled', r.user_id);");
+    expect(fn).toContain("LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$");
+  });
+  it("grants execute to authenticated and service_role and revokes only from PUBLIC and anon", () => {
+    expect(fixPlain).toContain("REVOKE ALL ON FUNCTION public.admin_call_cancel(uuid) FROM PUBLIC, anon;");
+    expect(fixPlain).toContain("GRANT EXECUTE ON FUNCTION public.admin_call_cancel(uuid) TO authenticated, service_role;");
+    expect(fixRun).not.toMatch(/sandbox_exec/);
+  });
+  it("every UPDATE and DELETE in the forward 0201 statements has a WHERE clause", () => {
+    for (const text of [fixPlain, fwd]) {
+      const clean = text.replace(/--[^\n]*/g, "").replace(/'[^']*'/g, "''");
+      const stmts = [...clean.matchAll(/\b(?:UPDATE\s+[a-z_.]+|DELETE\s+FROM\s+[a-z_.]+)/gi)].map((m) => clean.slice(m.index!, clean.indexOf(";", m.index!)));
+      expect(stmts.length).toBeGreaterThan(0);
+      for (const st of stmts) expect(/\bWHERE\b/i.test(st), st.slice(0, 80)).toBe(true);
+    }
+  });
+});

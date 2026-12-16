@@ -3,7 +3,8 @@ import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { formatSlot } from "@/lib/booking/hours";
-import { Alert, Button, Loadable } from "@/components/ui";
+import { Alert, Button, Loadable, Modal } from "@/components/ui";
+import { ADMIN_CANCEL_CONFIRM, adminCancelAllowed } from "@/lib/booking/admin-cancel";
 
 type RequestRow = {
   id: string;
@@ -23,9 +24,42 @@ const COLUMNS =
   "id,name,practice_name,email,phone,preferred_day,window_start,window_end,timezone,topic,status,slot_start";
 const SLOT_MS = 30 * 60_000;
 
-function BookedCalls({ rows, past, onChanged }: { rows: RequestRow[]; past: boolean; onChanged: () => void }) {
+/** Upcoming calls get Mark done, No-show and (while the slot has not ended) Cancel call. */
+export function BookedCalls({
+  rows,
+  past,
+  cancellable = false,
+  onChanged,
+}: {
+  rows: RequestRow[];
+  past: boolean;
+  cancellable?: boolean;
+  onChanged: () => void;
+}) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [cancelFor, setCancelFor] = useState<RequestRow | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const cancelBooking = async () => {
+    if (!cancelFor) return;
+    setCancelBusy(true);
+    setErr(null);
+    try {
+      await rpc("admin_call_cancel", { p_id: cancelFor.id });
+      setCancelFor(null);
+      onChanged();
+    } catch (e) {
+      setCancelFor(null);
+      setErr(
+        e instanceof Error && e.message.includes("CALL_NOT_FOUND")
+          ? "That call has already ended or changed. The list has been refreshed."
+          : "Could not cancel the call. Please try again.",
+      );
+      onChanged();
+    } finally {
+      setCancelBusy(false);
+    }
+  };
   const mark = async (id: string, status: "Done" | "NoShow") => {
     setBusy(id + status);
     setErr(null);
@@ -59,9 +93,35 @@ function BookedCalls({ rows, past, onChanged }: { rows: RequestRow[]; past: bool
             <Button variant="secondary" loading={busy === r.id + "NoShow"} onClick={() => mark(r.id, "NoShow")}>
               No-show
             </Button>
+            {cancellable && adminCancelAllowed(r.status, r.slot_start) && (
+              <Button variant="danger" onClick={() => setCancelFor(r)}>
+                Cancel call
+              </Button>
+            )}
           </div>
         </article>
       ))}
+      <Modal
+        open={cancelFor !== null}
+        onClose={() => setCancelFor(null)}
+        title="Cancel this call?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCancelFor(null)}>
+              Keep call
+            </Button>
+            <Button variant="danger" loading={cancelBusy} onClick={cancelBooking}>
+              Cancel call
+            </Button>
+          </>
+        }
+      >
+        {cancelFor && (
+          <p className="text-sm">
+            {cancelFor.practice_name} · {formatSlot(cancelFor.slot_start!)}. {ADMIN_CANCEL_CONFIRM}
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -89,7 +149,7 @@ export function CallRequestsInbox() {
           return (
             <>
               <h2 className="mb-3 text-lg font-semibold">Upcoming calls</h2>
-              <BookedCalls rows={upcoming} past={false} onChanged={() => list.reload(true)} />
+              <BookedCalls rows={upcoming} past={false} cancellable onChanged={() => list.reload(true)} />
               {awaiting.length > 0 && (
                 <>
                   <h3 className="mt-5 mb-2 font-semibold">Past calls awaiting an outcome</h3>
