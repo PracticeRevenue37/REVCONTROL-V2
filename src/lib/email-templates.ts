@@ -152,7 +152,7 @@ const EMAIL_ACTIONS: Record<EmailTemplate, string> = {
   admin_monitoring_review: "Review monthly audit", support_ticket_overdue: "View support ticket",
 };
 const BOOKING_TEMPLATE = /^call_(booked|rescheduled|cancelled)_(practice|team)$/;
-/** Booking emails add only a fixed-format Eastern time, the one admin meeting link and a screened practice name. */
+/** Booking emails add only a fixed-format Eastern time, the one admin meeting link (or the booking phone when none is set) and a screened practice name. */
 function bookingMessage(template: string, data: EmailData): string | null {
   const m = BOOKING_TEMPLATE.exec(template);
   if (!m) return null;
@@ -162,10 +162,16 @@ function bookingMessage(template: string, data: EmailData): string | null {
   const rawPractice = (data.booking_practice ?? "").trim();
   const practice = rawPractice && rawPractice.length <= 200 && !/[\r\n<>]/.test(rawPractice) && !looksLikePatientDetails(rawPractice) ? rawPractice : "A practice";
   const at = when || "the scheduled time";
-  if (who === "team") return `${practice} ${event === "booked" ? "booked a call for" : event === "rescheduled" ? "moved a call to" : "cancelled the call for"} ${at}. Sign in to see the contact details.`;
+  // Phone numbers come from the booking row (format-checked here); a free-text value never reaches the body.
+  const phone = /^\+?[\d ()-]+$/.test(data.booking_phone ?? "") && (data.booking_phone ?? "").replace(/\D/g, "").length >= 7 ? data.booking_phone!.trim() : "";
+  if (who === "team") {
+    const base = `${practice} ${event === "booked" ? "booked a call for" : event === "rescheduled" ? "moved a call to" : "cancelled the call for"} ${at}. Sign in to see the contact details.`;
+    return !link && phone && event !== "cancelled" ? `${base} Phone call: ${phone}.` : base;
+  }
   if (event === "cancelled") return `Your RevControl call for ${at} was cancelled. You can book a new time whenever you like.`;
   const lead = event === "booked" ? `Your RevControl call is booked for ${at}.` : `Your RevControl call was moved to ${at}.`;
-  return `${lead} ${link ? `Join with this meeting link: ${link}` : "Your meeting link will be sent before the call."} Times are in Eastern Time.`;
+  const how = link ? `Join with this meeting link: ${link}` : phone ? `Our team will call you at ${phone}.` : "Our team will call you to confirm the time.";
+  return `${lead} ${how} Times are in Eastern Time.`;
 }
 function sanitizeTicketOverdue(data: EmailData) {
   const num = /^TKT-\d{1,10}$/.test(data.ticket_number ?? "") ? data.ticket_number! : "";

@@ -34,6 +34,7 @@ function templateFields(t: Outbox): Record<string, string | undefined> {
       booking_when: t.data?.booking_when,
       booking_link: t.data?.booking_link,
       booking_practice: t.data?.booking_practice,
+      booking_phone: t.data?.booking_phone,
     };
   }
   if (t.template === "support_ticket_overdue") {
@@ -134,6 +135,12 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string, 
         out.failed++;
         continue;
       }
+    }
+    if (/^call_(booked|rescheduled|cancelled)_(practice|team)$/.test(row.template)) {
+      // Read the phone from the booking row at send time; nothing about the phone is queued as free text.
+      const bookingId = row.dedupe_key?.match(/:([0-9a-f-]{36})$/i)?.[1];
+      const booked = bookingId ? await db.from("call_requests").select("phone").eq("id", bookingId).maybeSingle() : null;
+      row.data = { ...(row.data ?? {}), booking_phone: (booked?.data as { phone?: string } | null)?.phone ?? "" };
     }
     let mail: ReturnType<typeof render>;
     try {

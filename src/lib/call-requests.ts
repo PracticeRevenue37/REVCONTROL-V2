@@ -14,16 +14,21 @@ export const short = (max: number) =>
     .max(max)
     .refine((s) => !looksLikePatientDetails(s), "Please remove patient information")
     .refine((s) => !/[\r\n]/.test(s) && !s.includes(String.fromCharCode(0)), "Invalid characters");
+/** Phone: digits, spaces, +, ( ) and - only, at least 7 digits. Patient-detail heuristics are not run on phone numbers. */
+export const phoneField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(30)
+  .refine((s) => /^\+?[\d ()-]+$/.test(s) && s.replace(/\D/g, "").length >= 7, "Enter a valid phone number")
+  .refine((s) => !/[\r\n]/.test(s) && !s.includes(String.fromCharCode(0)), "Invalid characters");
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const callRequestSchema = z
   .object({
     name: short(100),
     practice: short(200),
     email: z.string().trim().toLowerCase().email().max(254),
-    phone: short(30).refine(
-      (s) => /^\+?[\d ()-]+$/.test(s) && s.replace(/\D/g, "").length >= 7,
-      "Enter a valid phone number",
-    ),
+    phone: phoneField,
     day: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)

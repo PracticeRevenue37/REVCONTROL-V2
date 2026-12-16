@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { short } from "../call-requests";
+import { phoneField, short } from "../call-requests";
 import { SLOT_MINUTES, isYmd } from "./hours";
 
 export const BOOKING_TOPICS = ["review call", "onboarding call"] as const;
@@ -20,7 +20,7 @@ export const bookingContactSchema = z
     name: short(100),
     practice: short(200),
     email: z.string().trim().toLowerCase().email().max(254),
-    phone: short(30).refine((s) => /^\+?[\d ()-]+$/.test(s) && s.replace(/\D/g, "").length >= 7, "Enter a valid phone number"),
+    phone: phoneField,
     topic: z.enum(BOOKING_TOPICS),
     slot,
   })
@@ -42,6 +42,7 @@ export type BookedCall = {
   status: string;
   topic: string;
   meeting_link: string | null;
+  phone: string;
   practice_name: string;
   name: string;
 };

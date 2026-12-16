@@ -86,3 +86,34 @@ describe("booking delivery", () => {
     });
   });
 });
+
+describe("booking emails without a meeting link", () => {
+  const data = { booking_when: "Tue, Jan 5, 2027 at 2:30 PM ET", booking_link: "", booking_practice: "Synthetic Practice", booking_phone: "+1 631 652 3106" };
+  it("practice mail gives the phone number instead of promising a link", () => {
+    const mail = renderEmail("call_booked_practice", data, "https://example.test");
+    expect(mail.text).toContain("Our team will call you at +1 631 652 3106.");
+    expect(mail.text).not.toContain("meeting link");
+    expect(mail.html).not.toContain("meeting link");
+  });
+  it("rescheduled practice mail uses the same phone line", () => {
+    expect(renderEmail("call_rescheduled_practice", data, "https://example.test").text).toContain("Our team will call you at +1 631 652 3106.");
+  });
+  it("team mail adds the phone line when no link is set", () => {
+    const mail = renderEmail("call_booked_team", data, "https://example.test");
+    expect(mail.text).toContain("Phone call: +1 631 652 3106.");
+  });
+  it("cancelled team mail carries no phone line", () => {
+    expect(renderEmail("call_cancelled_team", data, "https://example.test").text).not.toContain("Phone call:");
+  });
+  it("keeps the link text when a link is set", () => {
+    const mail = renderEmail("call_booked_practice", { ...data, booking_link: "https://teams.example.test/m/1" }, "https://example.test");
+    expect(mail.text).toContain("Join with this meeting link: https://teams.example.test/m/1");
+    expect(mail.text).not.toContain("Our team will call you");
+    expect(renderEmail("call_booked_team", { ...data, booking_link: "https://teams.example.test/m/1" }, "https://example.test").text).not.toContain("Phone call:");
+  });
+  it("drops a phone value that is not a phone number", () => {
+    const mail = renderEmail("call_booked_practice", { ...data, booking_phone: "Patient Jane Doe DOB 01/01/1980" }, "https://example.test");
+    expect(mail.text).toContain("Our team will call you to confirm the time.");
+    expect(mail.text).not.toContain("Jane Doe");
+  });
+});

@@ -154,3 +154,39 @@ describe("transactional eligibility at dispatch", () => {
     expect(mail.text).not.toContain("Patient, Test 999");
   });
 });
+
+describe("booking email phone at dispatch", () => {
+  it("reads the phone from the booking row and never from queued data", async () => {
+    const bookingId = "22222222-2222-4222-8222-222222222222";
+    const row = {
+      id: 7, org_id: "synthetic-org", to_email: "synthetic@example.test", template: "call_booked_practice", attempts: 0,
+      dedupe_key: `call-booked-practice:${bookingId}`,
+      data: { booking_when: "Tue, Jan 5, 2027 at 2:30 PM ET", booking_practice: "Synthetic Practice", booking_link: "", booking_phone: "Patient Jane Doe" },
+    };
+    const lookups: string[] = [];
+    const db = {
+      rpc: async () => ({ data: null }),
+      from: (table: string) => {
+        const q: Record<string, unknown> = {
+          select: () => q, in: () => q, lt: () => q, or: () => q, order: () => q,
+          eq: (col: string, v: string) => { if (table === "call_requests") lookups.push(`${col}=${v}`); return q; },
+          maybeSingle: async () => ({ data: { phone: "+1 631 652 3106" }, error: null }),
+          update: () => ({ eq: async () => ({ error: null }) }),
+          limit: async () => ({ data: table === "email_outbox" ? [row] : [], error: null }),
+        };
+        return q;
+      },
+    };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect((await processOutbox(db as never)).sent).toBe(1);
+    } finally {
+      log.mockRestore();
+    }
+    expect(lookups).toEqual([`id=${bookingId}`]);
+    const mail = provider.deliver.mock.calls[0]?.[0];
+    expect(mail.templateData.booking_phone).toBe("+1 631 652 3106");
+    expect(mail.text).toContain("Our team will call you at +1 631 652 3106.");
+    expect(mail.text).not.toContain("Jane Doe");
+  });
+});

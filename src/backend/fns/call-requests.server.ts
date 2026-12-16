@@ -50,7 +50,7 @@ async function bookingAction(db: SupabaseClient, auth: Auth, input: BookingReque
       const owner = org ? `org_id.eq.${org}` : `user_id.eq.${auth.user.id}`;
       const { data, error } = await db
         .from("call_requests")
-        .select("id,slot_start,status,topic,meeting_link,practice_name,name")
+        .select("id,slot_start,status,topic,meeting_link,practice_name,name,phone")
         .eq("status", "Booked")
         .gt("slot_start", since)
         .or(owner)

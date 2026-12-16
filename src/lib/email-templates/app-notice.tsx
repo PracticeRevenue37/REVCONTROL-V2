@@ -11,6 +11,7 @@ export function AppNotice({
   booking_when,
   booking_link,
   booking_practice,
+  booking_phone,
 }: {
   template: EmailTemplate;
   path?: string;
@@ -20,6 +21,7 @@ export function AppNotice({
   booking_when?: string;
   booking_link?: string;
   booking_practice?: string;
+  booking_phone?: string;
 }) {
   const notice = emailNotice(template, {
     ...(path ? { path } : {}),
@@ -29,6 +31,7 @@ export function AppNotice({
     ...(booking_when ? { booking_when } : {}),
     ...(booking_link ? { booking_link } : {}),
     ...(booking_practice ? { booking_practice } : {}),
+    ...(booking_phone ? { booking_phone } : {}),
   });
   return <EmailFrame title={template === "welcome" ? "You're all set" : template === "invite" ? "You're invited to RevControl" : notice.subject} preview={notice.preview} message={notice.message} href={notice.href} action={notice.action}
     {...(template === "invite" ? { expiry: `This invitation expires in ${PRACTICE_INVITATION_EXPIRY_SECONDS / 86400} days.`, signoff: "Welcome aboard," } : {})}

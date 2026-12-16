@@ -66,7 +66,7 @@ export function UpcomingCall({ variant = "card", justBooked = false }: { variant
             <a href={call.meeting_link} target="_blank" rel="noopener noreferrer" className="underline break-all">{call.meeting_link}</a>
           </p>
         ) : (
-          <p className="text-sm text-muted-foreground">We'll send your meeting link before the call.</p>
+          <p className="text-sm">Our team will call you at {call.phone}.</p>
         )}
         {variant === "page" && <p className="text-sm">Booked for {call.practice_name} · contact {call.name}</p>}
         <div className="flex flex-wrap gap-2 pt-2">

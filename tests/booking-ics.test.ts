@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildIcs } from "../src/lib/booking/ics";
 import { bookingContactSchema, bookingRequestSchema } from "../src/lib/booking/schema";
+import { callRequestSchema } from "../src/lib/call-requests";
 
 const uid = "00000000-0000-4000-8000-000000000001";
 describe("calendar file", () => {
@@ -32,5 +33,23 @@ describe("booking request schema", () => {
     expect(bookingContactSchema.safeParse({ ...contact, slot: "2027-01-05T19:15:00.000Z" }).success).toBe(false);
     expect(bookingContactSchema.safeParse({ ...contact, topic: "pricing" }).success).toBe(false);
     expect(bookingRequestSchema.safeParse({ action: "cancel", id: uid, org_id: "x" }).success).toBe(false);
+  });
+});
+
+describe("phone numbers on booking and request forms", () => {
+  const base = { name: "Synthetic Caller", practice: "Synthetic Practice", email: "caller@example.test", topic: "review call", slot: "2027-01-05T19:30:00.000Z" };
+  it.each(["6316523106", "+1 631 652 3106", "(631) 652-3106"])("accepts %s on the booking form", (phone) => {
+    expect(bookingContactSchema.safeParse({ ...base, phone }).success).toBe(true);
+  });
+  it.each(["6316523106", "+1 631 652 3106", "(631) 652-3106"])("accepts %s on the old request form", (phone) => {
+    expect(callRequestSchema.safeParse({ name: "Synthetic Caller", practice: "Synthetic Practice", email: "caller@example.test", phone, day: "2099-01-05", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "pricing" }).success).toBe(true);
+  });
+  it.each(["call me", "six three one", "631-ABC-3106", "123456"])("refuses %s", (phone) => {
+    expect(bookingContactSchema.safeParse({ ...base, phone }).success).toBe(false);
+    expect(callRequestSchema.safeParse({ name: "Synthetic Caller", practice: "Synthetic Practice", email: "caller@example.test", phone, day: "2099-01-05", start: "09:00", end: "10:00", timezone: "America/New_York", topic: "pricing" }).success).toBe(false);
+  });
+  it("still runs the patient-details check on name and practice", () => {
+    expect(bookingContactSchema.safeParse({ ...base, phone: "6316523106", name: "Patient name: Jane Doe" }).success).toBe(false);
+    expect(bookingContactSchema.safeParse({ ...base, phone: "6316523106", practice: "Patient name: Jane Doe" }).success).toBe(false);
   });
 });
