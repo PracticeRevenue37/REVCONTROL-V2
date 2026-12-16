@@ -44,6 +44,7 @@ type MetricRow = {
   month: string;
   metric: string;
   payer_id: string | null;
+  source?: string | null;
   value: number | null;
   volume: number;
   payers: { name: string; standard_name: string | null } | null;
@@ -71,7 +72,7 @@ function useTrendData(orgId: string) {
     const [m, runs] = await Promise.all([
       supabase
         .from("monthly_metrics")
-        .select("month,metric,payer_id,value,volume,payers(name,standard_name)")
+        .select("month,metric,payer_id,value,volume,source,payers(name,standard_name)")
         .eq("org_id", orgId)
         .gte("month", since.toISOString().slice(0, 10))
         .order("month"),
@@ -246,6 +247,11 @@ export function TrendsCharts({ orgId }: { orgId: string }) {
       {() =>
         charts && (
           <div className="grid gap-4 lg:grid-cols-2">
+            {state.data?.rows.some((r) => r.source === "audit_backfill") && (
+              <p className="lg:col-span-2 text-sm text-muted-foreground">
+                Earlier months come from your published audit. Monthly monitoring replaces each month as it is measured.
+              </p>
+            )}
             {!enoughHistory(state.data?.rows ?? []) && <div className="lg:col-span-2" role="status"><Alert>Not enough history yet for a six-month baseline. Available published months are shown below with target lines.</Alert></div>}
             <div className="lg:col-span-2">
               <Chart

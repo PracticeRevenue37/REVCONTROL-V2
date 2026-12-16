@@ -129,6 +129,19 @@ DO $$ DECLARE r text; f text; BEGIN
  END IF;
 END $$;
 
+-- 0202 trends backfill: the backfill writer is never callable by browser roles; the read helpers are never callable by anon.
+DO $$
+DECLARE r text;
+BEGIN
+ IF to_regprocedure('public.monitoring_backfill_from_audit(uuid)') IS NOT NULL THEN
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_function_privilege(r,'public.monitoring_backfill_from_audit(uuid)','EXECUTE') THEN RAISE EXCEPTION 'TRENDS_BACKFILL_BROWSER_EXECUTE %', r; END IF;
+  END LOOP;
+  IF has_function_privilege('anon','public.audit_run_published(uuid)','EXECUTE') OR has_function_privilege('anon','public.monitoring_backfill_visible(uuid,date)','EXECUTE') THEN RAISE EXCEPTION 'TRENDS_HELPER_ANON_EXECUTE'; END IF;
+  IF NOT has_function_privilege('authenticated','public.audit_run_published(uuid)','EXECUTE') THEN RAISE EXCEPTION 'TRENDS_HELPER_AUTH_MISSING'; END IF;
+ END IF;
+END $$;
+
 -- Proposed consumed upload-opening proofs must never be accessible to browser roles.
 DO $$ DECLARE r text; BEGIN
  IF to_regclass('public.admin_upload_open_proofs') IS NOT NULL THEN
