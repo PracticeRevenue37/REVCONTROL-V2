@@ -70,3 +70,64 @@ describe("0199 booking run file", () => {
     expect(existsSync("drizzle/migrations/0199_booking.sql")).toBe(false);
   });
 });
+
+describe("0200 booking settings fix", () => {
+  const fix = readFileSync("docs/0200_booking_settings_fix.sql", "utf8");
+  const fixRun = readFileSync("docs/0200_BOOKING_SETTINGS_FIX_RUN.sql", "utf8");
+  const fixForward = fixRun.slice(0, fixRun.indexOf("/* UNDO"));
+  const fixUndo = fixRun.slice(fixRun.indexOf("/* UNDO"));
+  const fnOf = (text: string) => {
+    const start = text.search(/CREATE (?:OR REPLACE )?FUNCTION public\.booking_settings_save/);
+    return text.slice(start, text.indexOf("REVOKE ALL ON FUNCTION public.booking_settings_save", start));
+  };
+  const hash = createHash("sha256").update(readFileSync("docs/0200_booking_settings_fix.sql")).digest("hex");
+
+  it("is the 0199 function body with only WHERE id = true added", () => {
+    const before = fnOf(plain).replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION");
+    const after = fnOf(fix).replace("    updated_by = auth.uid(), updated_at = now()\n  WHERE id = true;\n", "    updated_by = auth.uid(), updated_at = now();\n");
+    expect(after).toBe(before);
+    expect(fix).toContain("  WHERE id = true;");
+  });
+  it("keeps SECURITY DEFINER, search_path, REVOKE (PUBLIC, anon) and GRANT (authenticated, service_role)", () => {
+    expect(fix).toContain("LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$");
+    expect(fix).toContain("REVOKE ALL ON FUNCTION public.booking_settings_save(jsonb) FROM PUBLIC, anon;");
+    expect(fix).toContain("GRANT EXECUTE ON FUNCTION public.booking_settings_save(jsonb) TO authenticated, service_role;");
+  });
+  it("guards the journal at 200 rows, inserts 1797769892601 with the plain file hash, and checks the live body first", () => {
+    expect(fixForward).toMatch(/count\(\*\) FROM drizzle\.__drizzle_migrations\) <> 200 OR \(SELECT max\(created_at\) FROM drizzle\.__drizzle_migrations\) IS DISTINCT FROM 1797683492601/);
+    expect(fixForward).toContain(`VALUES ('${hash}', 1797769892601)`);
+    expect(fixForward).toContain("position('UPDATE booking_settings SET' in pg_get_functiondef('public.booking_settings_save(jsonb)'::regprocedure)) = 0");
+    expect(fixForward).toContain("position('WHERE id = true' in pg_get_functiondef('public.booking_settings_save(jsonb)'::regprocedure)) > 0");
+    expect(fixForward.indexOf("$preflight$")).toBeLessThan(fixForward.indexOf("CREATE OR REPLACE FUNCTION public.booking_settings_save"));
+    expect(fixForward).toContain(fix.trimEnd());
+  });
+  it("has a guarded, commented undo that restores the 0199 body", () => {
+    expect(fixUndo).toMatch(/<> 201/);
+    expect(fixUndo).toContain(`'${hash}'`);
+    expect(fixUndo).toContain(fnOf(plain).replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION").trimEnd());
+    expect(fixUndo.trimEnd().endsWith("*/")).toBe(true);
+    expect((fixRun.match(/\*\//g) ?? []).length).toBe(1);
+  });
+  it("every UPDATE and DELETE in 0199 and 0200 has a WHERE clause", () => {
+    // 0199 is applied, so its booking_settings_save UPDATE stays as it was run; 0200 replaces that function and is checked instead.
+    const without0199Save = (text: string) => text.replace(fnOf(plain), "");
+    // Quoted text (such as the preflight search strings) is not a statement.
+    // Line comments first: an apostrophe in a comment ("account's") must not open a quoted span.
+    const unquoted = (text: string) => text.replace(/--[^\n]*/g, "").replace(/'[^']*'/g, "''");
+    // Only forward statements run; the undo sits in a comment and deliberately restores the 0199 body.
+    const forward = (text: string) => (text.includes("/* UNDO") ? text.slice(0, text.indexOf("/* UNDO")) : text);
+    const files = { "0199 plain": unquoted(without0199Save(plain)), "0199 run": unquoted(without0199Save(forward(run))), "0200 plain": unquoted(fix), "0200 run": unquoted(forward(fixRun)) };
+    let checked = 0;
+    for (const [name, text] of Object.entries(files)) {
+      for (const m of text.matchAll(/\b(?:UPDATE\s+[a-z_.]+|DELETE\s+FROM\s+[a-z_.]+)/gi)) {
+        const end = text.indexOf(";", m.index!);
+        const stmt = text.slice(m.index!, end);
+        checked++;
+        expect(/\bWHERE\b/i.test(stmt), `${name}: ${stmt.slice(0, 80)}`).toBe(true);
+      }
+    }
+    // 0199 (excluding the replaced save function): call_book x2, call_reschedule x2, call_cancel, call_set_status = 6, in the plain file and the run's forward part.
+    // 0200: the save UPDATE in the plain file and the run's forward part = 1 each.
+    expect(checked).toBe(14);
+  });
+});
