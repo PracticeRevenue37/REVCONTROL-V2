@@ -15,6 +15,14 @@ describe("appeal letter read-only view", () => {
     expect(block).toContain("letter_unavailable: letterUnavailable");
   });
 
+  it("asks for step-up before a non-draft view, like the download, and says so when it is missing", () => {
+    const api = readFileSync("src/lib/api.ts", "utf8");
+    expect(api).toContain('["download", "readiness", "get_letter"].includes(String(body?.action))');
+    const block = server.slice(server.indexOf('if (!editable) {'), server.indexOf('if (!editable) {') + 700);
+    expect(block.indexOf('auth.db.rpc("security_require_step_up")')).toBeLessThan(block.indexOf("source(auth, id, true)"));
+    expect(block).toContain('"Please verify your identity again."');
+  });
+
   it("keeps drafts editable with their template text and blocks a view when the merge fails", () => {
     expect(server).toContain('const editable = d.status === "draft" || d.status === "not_started";');
     expect(panel).toContain("res.letter_unavailable");

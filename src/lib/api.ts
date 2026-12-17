@@ -172,7 +172,7 @@ export async function call(fn: string, body: Record<string, unknown>): Promise<R
     (fn === "contracts" && ["save", "export", "localities"].includes(String(body.action))) ||
     (fn === "claim-scrubber" && body?.action === "export") ||
     (fn === "baa-download" && !["store", "details"].includes(String(body?.action))) ||
-    (fn === "appeals" && ["download", "readiness"].includes(String(body?.action)))
+    (fn === "appeals" && ["download", "readiness", "get_letter"].includes(String(body?.action)))
   )
     await ensureStepUp();
   const { data: s } = await supabase.auth.getSession();

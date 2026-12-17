@@ -259,6 +259,9 @@ export async function handleAppeals(request: Request): Promise<Response> {
     let letterUnavailable = false;
     if (!editable) {
       // Read-only view: the merged letter, built with the same steps as the PDF download (placeholders never shown).
+      // Same step-up check as download; the PHI read below requires a verified session.
+      const stepUp = await auth.db.rpc("security_require_step_up");
+      if (stepUp.error) return reply({ error: "Please verify your identity again." }, 403);
       try {
         const full = await source(auth, id, true);
         if (!full.letter_text) {
