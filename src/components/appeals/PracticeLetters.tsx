@@ -17,7 +17,11 @@ export function PracticeLetters({ orgId }: { orgId: string }) {
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setMsg(null); try { await fn(); } catch (e) { setMsg({ kind: "error", text: errorText(e) }); } finally { setBusy(false); } };
   const edit = (row: Row) => run(async () => {
-    const res = await invoke<{ letter_text: string; letter_category: LetterCategory; editable: boolean }>("appeals", { action: "get_letter", appeal_id: row.appeal_id });
+    const res = await invoke<{ letter_text: string; letter_category: LetterCategory; editable: boolean; letter_unavailable?: boolean }>("appeals", { action: "get_letter", appeal_id: row.appeal_id });
+    if (res.letter_unavailable) {
+      setMsg({ kind: "error", text: "This letter no longer matches its claim data. Ask your review team to regenerate it before viewing." });
+      return;
+    }
     setEditor({ id: row.appeal_id, text: res.letter_text, category: res.letter_category, editable: res.editable });
   });
   const save = () => { if (!editor) return; return run(async () => {

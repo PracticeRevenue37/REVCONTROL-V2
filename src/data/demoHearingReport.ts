@@ -5,6 +5,10 @@ export type RcmBlock = {
   tone?: string;
   extra?: string[];
   cells?: string[];
+  /** columns: fixed fractions of the table width (sum 1), same on every page. */
+  widths?: number[];
+  /** row: optional smaller secondary text under the matching cell (null = none). */
+  details?: (string | null)[];
   number?: string;
   timing?: string;
   href?: string;

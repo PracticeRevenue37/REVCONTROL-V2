@@ -39,6 +39,8 @@ function TableBlock({
   filter,
   category,
   mask,
+  widths,
+  details,
 }: {
   headers: string[];
   rows: string[][];
@@ -46,7 +48,10 @@ function TableBlock({
   filter?: string;
   category?: string;
   mask?: boolean;
+  widths?: number[];
+  details?: (string | null)[][];
 }) {
+  const fixed = !!widths && widths.length === headers.length;
   const pi = headers.findIndex((h) => /^patient/i.test(h)),
     ai = headers.findIndex((h) => /^acc(t|ount)/i.test(h));
   const rows = mask
@@ -59,11 +64,18 @@ function TableBlock({
       role="region"
       aria-label={appendix ? "Appendix table" : "Report table"}
     >
-      <table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`}>
+      <table className={`rcm-table ${appendix ? "rcm-appendix-table" : ""}`} style={fixed ? { tableLayout: "fixed" } : undefined}>
+        {fixed && (
+          <colgroup>
+            {widths?.map((w, i) => (
+              <col key={i} style={{ width: `${w * 100}%` }} />
+            ))}
+          </colgroup>
+        )}
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th scope="col" key={i} className={/^(Patient|CPT|Status)$/.test(h) ? "rcm-patient-heading" : h === "Verdict" ? "rcm-verdict-cell" : undefined}>
+              <th scope="col" key={i} className={/^(Patient|CPT|Status)$/.test(h) ? "rcm-patient-heading" : h === "Verdict" ? "rcm-verdict-cell" : undefined} style={{ whiteSpace: "normal", overflowWrap: "normal" }}>
                 {h}
               </th>
             ))}
@@ -89,7 +101,14 @@ function TableBlock({
                   }
                 >
                   {j === 0 ? (
-                    <strong>{reportWording(cell)}</strong>
+                    <>
+                      <strong>{reportWording(cell)}</strong>
+                      {details?.[i]?.[j] && (
+                        <div style={{ fontSize: "0.75rem", lineHeight: 1.4, marginTop: 2, color: "#5b5852", fontWeight: 400 }}>
+                          {details[i][j]}
+                        </div>
+                      )}
+                    </>
                   ) : /^(Critical|High|Medium|At risk|Data needed)$/.test(cell) ? (
                     <Chip value={cell} />
                   ) : (
@@ -346,12 +365,18 @@ function Page({
       if (b.kind === "row") return null;
       if (b.kind === "columns") {
         const rows: string[][] = [];
-        for (let i = index + 1; blocks[i]?.kind === "row"; i++) rows.push(blocks[i].cells ?? []);
+        const details: (string | null)[][] = [];
+        for (let i = index + 1; blocks[i]?.kind === "row"; i++) {
+          rows.push(blocks[i].cells ?? []);
+          details.push(blocks[i].details ?? []);
+        }
         return (
           <TableBlock
             key={index}
             headers={b.cells ?? []}
             rows={rows}
+            widths={b.widths}
+            details={details}
             appendix={isApx}
             filter={isApx ? search : undefined}
             category={isApx && page.number <= firstApx + 2 ? category : undefined}

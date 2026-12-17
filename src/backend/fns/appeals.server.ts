@@ -254,11 +254,34 @@ export async function handleAppeals(request: Request): Promise<Response> {
     }
     const d = res.data as Source & { status?: string };
     const cat = (d.letter_category in TEMPLATES ? d.letter_category : "medical_necessity") as LetterCategory;
+    const editable = d.status === "draft" || d.status === "not_started";
+    let letterText = d.letter_text ?? TEMPLATES[cat];
+    let letterUnavailable = false;
+    if (!editable) {
+      // Read-only view: the merged letter, built with the same steps as the PDF download (placeholders never shown).
+      try {
+        const full = await source(auth, id, true);
+        if (!full.letter_text) {
+          letterText = "";
+          letterUnavailable = true;
+        } else {
+          const safeText = deadlineSafeLetter(documentReferenceSafeLetter(full.letter_text), full.appeal_deadline);
+          const filled = fillLetter(safeText, full);
+          if (verifyLetter(safeText, filled, full).length) {
+            letterText = "";
+            letterUnavailable = true;
+          } else letterText = filled;
+        }
+      } catch {
+        return reply({ error: "Not allowed." }, 403);
+      }
+    }
     return reply({
       appeal_id: d.appeal_id,
       letter_category: cat,
-      letter_text: d.letter_text ?? TEMPLATES[cat],
-      editable: d.status === "draft" || d.status === "not_started",
+      letter_text: letterText,
+      letter_unavailable: letterUnavailable,
+      editable,
       summary: buildAppealSummaryBox(cat, d, printedDenialReason(d)),
     });
   }

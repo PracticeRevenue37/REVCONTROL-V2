@@ -60,9 +60,14 @@ describe("coder review display rules", () => {
     const blocks = report.pages.filter((page) => page.title.startsWith("Compliance risks")).flatMap((page) => page.blocks);
     expect(blocks.length).toBeGreaterThan(0);
     const header = blocks.find((block) => block.kind === "columns");
-    expect(header?.cells).toEqual(["Issue", "Severity", "Provider/Payer", "Amount at risk", "Next step"]);
+    expect(header?.cells).toEqual(["Issue", "Severity", "Provider", "Amount at risk", "Next step"]);
+    expect(header?.widths?.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1);
     expect(JSON.stringify(blocks)).not.toContain('"Claims"');
+    expect(blocks.filter((block) => block.kind === "columns")).toHaveLength(1);
+    const rows = blocks.filter((block) => block.kind === "row");
+    expect(rows.every((row) => (row.details?.length ?? 0) === (row.cells?.length ?? -1))).toBe(true);
   });
+
 
   it("drops the Modifier 25 criteria row from What was checked but keeps the NCCI edits row", () => {
     const report = buildRcmReport(saved);

@@ -584,18 +584,32 @@ export function buildRcmReport(
       f.direction === "overcode" ||
       ["exclusion", "enrollment"].includes(f.engine)),
   );
+  // One table for every compliance risk: fixed widths, detail under the issue, header repeats only after a page break.
   // Saved findings carry no claim counts; a Claims column appears only when a row has a saved count (never estimated).
   const complianceCounts: (number | null)[] = compF.map(() => null);
   const showClaims = complianceCounts.some((c) => c !== null);
-  const complianceRows = compF.map((f, i) => [
-    reportWording(f.title),
-    cap(f.severity),
-    f.provider ? reportWording(f.provider) : "—",
-    ...(showClaims ? [complianceCounts[i] === null ? "—" : num(complianceCounts[i] as number)] : []),
-    Number(f.dollar_impact) > 0 ? usdCents(f.dollar_impact) : "—",
-    reportWording(f.fix ?? f.detail ?? ""),
-  ]);
-  const complianceHeaders = ["Issue", "Severity", "Provider/Payer", ...(showClaims ? ["Claims"] : []), "Amount at risk", "Next step"];
+  const complianceHeaders = ["Issue", "Severity", "Provider", ...(showClaims ? ["Claims"] : []), "Amount at risk", "Next step"];
+  const complianceWidths = showClaims ? [0.28, 0.1, 0.14, 0.11, 0.12, 0.25] : [0.32, 0.11, 0.16, 0.14, 0.27];
+  const complianceBlocks: RcmBlock[] = compF.length
+    ? [
+        { kind: "columns", cells: complianceHeaders, widths: complianceWidths },
+        ...compF.map((f, i): RcmBlock => {
+          const cells = [
+            reportWording(f.title),
+            cap(f.severity),
+            f.provider ? reportWording(f.provider) : "—",
+            ...(showClaims ? [complianceCounts[i] === null ? "—" : num(complianceCounts[i] as number)] : []),
+            Number(f.dollar_impact) > 0 ? usdCents(f.dollar_impact) : "—",
+            reportWording(f.fix ?? ""),
+          ];
+          return {
+            kind: "row",
+            cells,
+            details: cells.map((_, j) => (j === 0 && f.detail ? reportWording(f.detail) : null)),
+          };
+        }),
+      ]
+    : [];
   comp.push(
     { kind: "heading", value: "Exclusion screening (OIG / SAM)" },
     {
@@ -626,9 +640,7 @@ export function buildRcmReport(
     );
   else comp.push({ kind: "text", value: en?.note || NA });
   if (!tier2) {
-    chunk(complianceRows, 5).filter(part => part.length).forEach((part,i,all) =>
-      add("Compliance", "COMPLIANCE", `Compliance risks${all.length > 1 ? ` (${i+1}/${all.length})` : ""}`,
-        table(complianceHeaders, part)));
+    if (complianceBlocks.length) add("Compliance", "COMPLIANCE", "Compliance risks", complianceBlocks);
     add("Compliance", "COMPLIANCE", "Exclusion screening and enrollment", comp);
   }
 
