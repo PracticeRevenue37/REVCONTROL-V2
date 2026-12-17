@@ -104,7 +104,7 @@ function TableBlock({
                     <>
                       <strong>{reportWording(cell)}</strong>
                       {details?.[i]?.[j] && (
-                        <div style={{ fontSize: "0.75rem", lineHeight: 1.4, marginTop: 2, color: "#5b5852", fontWeight: 400 }}>
+                        <div style={{ fontSize: "85%", lineHeight: 1.4, marginTop: 2, color: "#5b5852", fontWeight: 400 }}>
                           {details[i][j]}
                         </div>
                       )}

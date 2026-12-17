@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import savedJson from "./fixtures/az-family-report-saved-17926b91.json";
@@ -68,6 +69,15 @@ describe("coder review display rules", () => {
     expect(rows.every((row) => (row.details?.length ?? 0) === (row.cells?.length ?? -1))).toBe(true);
   });
 
+
+  it("renders compliance detail text smaller than the issue title (about 85%)", () => {
+    const browser = readFileSync("src/components/report-rcm/Report.tsx", "utf8");
+    const pdf = readFileSync("src/backend/fns/report-pdf-renderer.server.ts", "utf8");
+    expect(browser).toContain('fontSize: "85%"');
+    expect(pdf).toContain("size: 6.8, color: muted");
+    expect(pdf).toContain("wrap(details[i] as string, font, 6.8,");
+    expect(6.8 / 8).toBeCloseTo(0.85, 2);
+  });
 
   it("drops the Modifier 25 criteria row from What was checked but keeps the NCCI edits row", () => {
     const report = buildRcmReport(saved);

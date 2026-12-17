@@ -214,7 +214,7 @@ export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Arra
       );
       // Optional smaller detail under the cell's main text (never on the header row).
       const details7 = cells.map((_, i) =>
-        !heading && details[i] ? wrap(details[i] as string, font, 7, (cols[i]?.w ?? width / n) - 8) : [],
+        !heading && details[i] ? wrap(details[i] as string, font, 6.8, (cols[i]?.w ?? width / n) - 8) : [],
       );
       const cellHeight = (i: number) =>
         Math.max(lines[i]?.length ?? 0, 1) * 11 + (details7[i]?.length ? details7[i].length * 9 + 3 : 0);
@@ -243,7 +243,7 @@ export async function renderReportPdf(report: RcmAuditReport): Promise<Uint8Arra
         );
         const detailTop = y - 12 - Math.max(lines[i]?.length ?? 0, 1) * 11 - 3;
         (details7[i] ?? []).forEach((line, j) =>
-          page.drawText(line, { x, y: detailTop - j * 9, font, size: 7, color: muted }),
+          page.drawText(line, { x, y: detailTop - j * 9, font, size: 6.8, color: muted }),
         );
       });
       y -= height;
