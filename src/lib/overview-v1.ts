@@ -211,6 +211,27 @@ export function denialCategoryLabel(category: string): string {
 }
 
 /** Only the opaque report ID and saved metric key enter the URL; never claim or patient data. */
+/**
+ * Claim count for a top finding, only when a saved figure matches it exactly.
+ * Underpayments: the saved distinct-claim count, used only when a single underpayment finding exists.
+ * Denials: the saved claim count for one root-cause row with the same category.
+ * Anything else returns null so the UI shows no count (never an estimate).
+ */
+export function fixClaimCount(
+  fix: OverviewV1["recommended_fixes"][number],
+  ov: OverviewV1,
+): number | null {
+  if (fix.engine === "underpayment") {
+    const same = ov.recommended_fixes.filter((f) => f.engine === "underpayment");
+    return same.length === 1 ? ov.underpayments.claims : null;
+  }
+  if (fix.engine === "denials") {
+    const rows = ov.denials_by_root_cause.filter((r) => r.category === fix.category);
+    return rows.length === 1 ? rows[0].claims : null;
+  }
+  return null;
+}
+
 export function metricPath(reportId: string, metricKey: string): string {
   return `/app/reports/${encodeURIComponent(reportId)}/metrics/${encodeURIComponent(metricKey)}`;
 }

@@ -7,7 +7,7 @@ import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 import { recommendDenialAction } from "@/lib/denial-action";
 import { arSnapshot, pendingExclusionCount, reportPrintTitle, reportSummary } from "./report-display";
-import { denialCategoryLabel } from "./overview-v1";
+import { denialCategoryLabel, fixClaimCount } from "./overview-v1";
 /**
  * Converts an engine ReportPayload into the RcmAuditReport format used by the sample report design.
  * Only numbers already present in the payload are shown; missing sections say "Not enough data to assess".
@@ -110,16 +110,6 @@ const RULES: Rule[] = [
     metric: (p) =>
       p.underpayments?.lines
         ? `${num(p.underpayments.lines)} lines paid below the expected rate (${money(p.underpayments.period_usd)})`
-        : null,
-  },
-  {
-    rule: "Modifier 25",
-    source: "CMS NCCI Policy Manual, Ch. 1 and 11",
-    engine: "modifiers",
-    cats: (c) => /mod25/i.test(c),
-    metric: (p) =>
-      p.coding?.mod25_practice_pct != null
-        ? `Modifier 25 on ${pct(p.coding.mod25_practice_pct)} of E/M visits with a minor procedure`
         : null,
   },
   {
@@ -272,7 +262,7 @@ export function buildRcmReport(
       { kind: "heading", value: "Top findings" },
       ...(overview.recommended_fixes.length
         ? table(["#", "Finding", "Impact", "Recommendation"], overview.recommended_fixes.slice(0, 5).map((fix, index) => [
-            String(index + 1), reportWording(fix.title), fix.dollar_impact > 0 ? `${fix.engine === "denials" ? "Estimate " : ""}${usdCents(fix.dollar_impact)}` : "Review", reportWording(fix.fix_recommendation),
+            String(index + 1), reportWording(fix.title), `${fix.dollar_impact > 0 ? `${fix.engine === "denials" ? "Estimate " : ""}${usdCents(fix.dollar_impact)}` : "Review"}${fixClaimCount(fix, overview) !== null ? ` · ${num(fixClaimCount(fix, overview) ?? 0)} claims flagged` : ""}`, reportWording(fix.fix_recommendation),
           ]))
         : [na("No recommended fixes were saved with this audit.")]),
       { kind: "callout", value: `Deadline risk: ${num(overview.deadlines.within_7d.claims)} claims / ${usdCents(overview.deadlines.within_7d.amount_usd)} within 7 days`, detail: `${num(overview.deadlines.within_30d.claims)} claims / ${usdCents(overview.deadlines.within_30d.amount_usd)} within 30 days of ${overview.deadlines.as_of}.`, tone: "flag" },
@@ -295,7 +285,7 @@ export function buildRcmReport(
     add("Recovery and losses", "RECOVERY WORK · COMPLIANCE AND LOSSES", "Recovery work and compliance losses", [
       ...table(["Metric", "Result", "Saved detail"], [
         ["Missing / unposted payments", usdCents(overview.missing_payments.amount_usd), `${num(overview.missing_payments.claims)} claims · billed dollars`],
-        ["Underpayments", usdCents(overview.underpayments.amount_usd), `${num(overview.underpayments.claims)} claims · ${num(overview.underpayments.lines)} lines`],
+        ["Underpayments", usdCents(overview.underpayments.amount_usd), `${num(overview.underpayments.lines)} service lines across ${num(overview.underpayments.claims)} claims`],
         ["Coding review", num(overview.coding_review.lines), `${usdCents(overview.coding_review.amount_usd)} · CO-4 ${num(overview.coding_review.co4_lines)} · CO-11 ${num(overview.coding_review.co11_lines)} · CO-97 ${num(overview.coding_review.co97_lines)}`],
         ["Claims not recoverable", usdCents(overview.not_recoverable.amount_usd), `${num(overview.not_recoverable.claims)} claims · line-level CARC 18/29/96/204 or posted write-offs`],
         ["Coverable revenue (CARC 27)", usdCents(overview.not_coverable.amount_usd), `${num(overview.not_coverable.claims)} claims · separate from not recoverable`],
@@ -594,14 +584,18 @@ export function buildRcmReport(
       f.direction === "overcode" ||
       ["exclusion", "enrollment"].includes(f.engine)),
   );
-  const complianceFindings = compF.map((f): RcmBlock =>
-    ({
-      kind: "callout",
-      value: `${cap(f.severity)}: ${f.title}`,
-      detail: f.detail ?? f.fix ?? "",
-      tone: f.severity === "high" || f.severity === "critical" ? "flag" : "info",
-    }),
-  );
+  // Saved findings carry no claim counts; a Claims column appears only when a row has a saved count (never estimated).
+  const complianceCounts: (number | null)[] = compF.map(() => null);
+  const showClaims = complianceCounts.some((c) => c !== null);
+  const complianceRows = compF.map((f, i) => [
+    reportWording(f.title),
+    cap(f.severity),
+    f.provider ? reportWording(f.provider) : "—",
+    ...(showClaims ? [complianceCounts[i] === null ? "—" : num(complianceCounts[i] as number)] : []),
+    Number(f.dollar_impact) > 0 ? usdCents(f.dollar_impact) : "—",
+    reportWording(f.fix ?? f.detail ?? ""),
+  ]);
+  const complianceHeaders = ["Issue", "Severity", "Provider/Payer", ...(showClaims ? ["Claims"] : []), "Amount at risk", "Next step"];
   comp.push(
     { kind: "heading", value: "Exclusion screening (OIG / SAM)" },
     {
@@ -632,8 +626,9 @@ export function buildRcmReport(
     );
   else comp.push({ kind: "text", value: en?.note || NA });
   if (!tier2) {
-    chunk(complianceFindings, 5).filter(part => part.length).forEach((part,i,all) =>
-      add("Compliance", "COMPLIANCE", `Compliance risks${all.length > 1 ? ` (${i+1}/${all.length})` : ""}`, part));
+    chunk(complianceRows, 5).filter(part => part.length).forEach((part,i,all) =>
+      add("Compliance", "COMPLIANCE", `Compliance risks${all.length > 1 ? ` (${i+1}/${all.length})` : ""}`,
+        table(complianceHeaders, part)));
     add("Compliance", "COMPLIANCE", "Exclusion screening and enrollment", comp);
   }
 

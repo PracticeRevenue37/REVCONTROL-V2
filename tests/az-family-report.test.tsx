@@ -148,7 +148,7 @@ describe("Az latest saved report, unchanged engine figures", () => {
       expect(row.cells?.[2]).toContain("34 claims / $7,290 across 7 payers, rejected-open excluded");
       expect(row.cells?.[2]).not.toContain("AETNA: 6 claims");
     }
-    const complianceText = rcm.pages.filter((pg) => pg.nav === "Compliance").flatMap((pg) => pg.blocks).map((b) => b.value ?? "").join(" ");
+    const complianceText = rcm.pages.filter((pg) => pg.nav === "Compliance").flatMap((pg) => pg.blocks).map((b) => [b.value ?? "", ...(b.cells ?? [])].join(" ")).join(" ");
     expect(complianceText).toContain("96127 + G0439: 10 encounters (never allowed together)");
 
     const rcmHtml = renderToStaticMarkup(<RcmReport report={rcm} />);

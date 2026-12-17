@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { Finding, ReportPayload } from "@/types";
 import type { OverviewV1 as OverviewSnapshot } from "@/lib/overview-v1";
-import { denialCategoryLabel, metricPath } from "@/lib/overview-v1";
+import { denialCategoryLabel, fixClaimCount, metricPath } from "@/lib/overview-v1";
 import { Link } from "@/lib/router-compat";
 import { Button, SeverityBadge } from "@/components/ui";
 import { date, num, pct, usdCents } from "@/lib/format";
@@ -77,14 +77,14 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
       </div>
       <h3 className="mb-3 mt-6">Top findings</h3>
       {fixes.length ? <div className="overview-table-wrap"><table className="overview-table"><thead><tr><th>#</th><th>Finding</th><th>Impact</th><th>Recommendation</th></tr></thead><tbody>
-        {fixes.slice(0, 5).map((fix, index) => <tr key={fix.id}><td>{index + 1}</td><td><strong>{reportWording(fix.title)}</strong></td><td className="overview-number">{fix.dollar_impact > 0 ? `${fix.engine === "denials" ? "Estimate " : ""}${usdCents(fix.dollar_impact)}` : "Review"}</td><td>{reportWording(fix.fix_recommendation)}</td></tr>)}
+        {fixes.slice(0, 5).map((fix, index) => <tr key={fix.id}><td>{index + 1}</td><td><strong>{reportWording(fix.title)}</strong></td><td className="overview-number">{fix.dollar_impact > 0 ? `${fix.engine === "denials" ? "Estimate " : ""}${usdCents(fix.dollar_impact)}` : "Review"}{fixClaimCount(fix, ov) !== null && <div className="mt-1 text-xs text-slate-500">{num(fixClaimCount(fix, ov) ?? 0)} claims flagged</div>}</td><td>{reportWording(fix.fix_recommendation)}</td></tr>)}
       </tbody></table></div> : <Empty>No recommended fixes were saved with this audit.</Empty>}
     </Panel>
 
     <div className="overview-insights" aria-label="Priority insights">
       <article className="overview-insight is-primary"><h3>Deadline risk</h3><strong>{num(ov.deadlines.within_7d.claims)} claims ({usdCents(ov.deadlines.within_7d.amount_usd)}) due within 7 days</strong><p>{num(ov.deadlines.within_30d.claims)} claims / {usdCents(ov.deadlines.within_30d.amount_usd)} due within 30 days of {date(ov.deadlines.as_of)}.</p>{reportId && <Link className="overview-text-link" to={metricPath(reportId, ov.deadlines.within_30d.metric_key)}>Work these first <ArrowUpRight className="inline h-3.5 w-3.5" /></Link>}</article>
       <article className="overview-insight"><h3>Missing payments</h3><strong>{num(ov.missing_payments.claims)} claims · {usdCents(ov.missing_payments.amount_usd)} billed</strong><p>{num(ov.missing_payments.no_response.claims)} no-response + {num(ov.missing_payments.denied_open.claims)} denied-open + {num(ov.missing_payments.rejected_open.claims)} rejected-open.</p>{reportId && <Link className="overview-text-link" to={metricPath(reportId, ov.missing_payments.metric_key)}>Review claims <ArrowUpRight className="inline h-3.5 w-3.5" /></Link>}</article>
-      <article className="overview-insight"><h3>Underpayments</h3><strong>{num(ov.underpayments.claims)} claims · {usdCents(ov.underpayments.amount_usd)}</strong><p>{num(ov.underpayments.lines)} service lines paid below the recorded expected amount.</p>{reportId && <Link className="overview-text-link" to={metricPath(reportId, ov.underpayments.metric_key)}>Review variances <ArrowUpRight className="inline h-3.5 w-3.5" /></Link>}</article>
+      <article className="overview-insight"><h3>Underpayments</h3><strong>{num(ov.underpayments.lines)} service lines · {usdCents(ov.underpayments.amount_usd)}</strong><p>Across {num(ov.underpayments.claims)} claims paid below the recorded expected amount.</p>{reportId && <Link className="overview-text-link" to={metricPath(reportId, ov.underpayments.metric_key)}>Review variances <ArrowUpRight className="inline h-3.5 w-3.5" /></Link>}</article>
     </div>
 
     <section aria-labelledby="overview-kpis"><div className="mb-3 flex items-end justify-between gap-3"><h2 id="overview-kpis">Revenue cycle KPIs</h2><p className="overview-subtitle">Select a linked number to see its saved claim list.</p></div>
@@ -101,7 +101,7 @@ export function OverviewV1({ p, reportId, onAction, readOnly = false }: {
         </KpiGroup>
         <KpiGroup title="Recovery work">
           <Kpi label="Missing / unposted payments" metric={ov.missing_payments.metric_key} reportId={reportId} value={usdCents(ov.missing_payments.amount_usd)} detail={<>{num(ov.missing_payments.claims)} claims · billed dollars, not a recovery guarantee.</>} />
-          <Kpi label="Underpayments" metric={ov.underpayments.metric_key} reportId={reportId} value={usdCents(ov.underpayments.amount_usd)} detail={<>{num(ov.underpayments.claims)} claims · {num(ov.underpayments.lines)} lines.</>} />
+          <Kpi label="Underpayments" metric={ov.underpayments.metric_key} reportId={reportId} value={usdCents(ov.underpayments.amount_usd)} detail={<>{num(ov.underpayments.lines)} service lines across {num(ov.underpayments.claims)} claims.</>} />
           <Kpi label="Appeal deadlines within 30 days" metric={ov.deadlines.within_30d.metric_key} reportId={reportId} value={num(ov.deadlines.within_30d.claims)} detail={<>{usdCents(ov.deadlines.within_30d.amount_usd)} denied · counted from the audit as-of date.</>} />
         </KpiGroup>
         <KpiGroup title="Compliance and losses">

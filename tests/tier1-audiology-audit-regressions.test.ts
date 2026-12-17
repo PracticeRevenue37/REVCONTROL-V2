@@ -103,7 +103,7 @@ describe("Practice Test Tier 1 audiology audit regressions (items 1-10)", () => 
     };
     const report = buildRcmReport(makePayload([paidBundled]));
     const compliancePage = report.pages.find((p) => p.nav === "Compliance");
-    expect(compliancePage?.blocks.some((b) => b.value?.includes("$157.89"))).toBe(true);
+    expect(compliancePage?.blocks.some((b) => b.value?.includes("$157.89") || b.cells?.includes("$157.89"))).toBe(true);
   });
 
   it("2. matches Empire BCBS 837P payer name to Empire BlueCross BlueShield fee schedule payer", () => {
