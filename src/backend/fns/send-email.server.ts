@@ -74,6 +74,7 @@ export async function processOutbox(db: SupabaseClient, callRequestId?: string, 
   const out = { provider: emailProvider(), sent: 0, skipped: 0, failed: 0 };
   // Log line carries only ids, template and a fixed code — never addresses or content.
   const log = (id: number, template: string, code: string) =>
+    // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
     console.log(JSON.stringify({ email: id, template, code }));
   for (const row of (rows ?? []) as (Outbox & {
     dedupe_key?: string | null;

@@ -18,7 +18,7 @@ vi.mock("../src/backend/fns/_shared/disclosure.server", () => ({
 vi.mock("../src/backend/fns/_shared/ops-events.server", () => ({ recordOp: async () => {} }));
 vi.mock("../src/backend/fns/_shared/runtime.server", () => ({
   makeDeno: () => ({
-    Deno: { env: { get: () => "synthetic" }, serve: () => {} },
+    Deno: { env: { get: (k: string) => (k === "ANTHROPIC_BASE_URL" ? undefined : "synthetic") }, serve: () => {} },
     getHandler: () => undefined,
   }),
   localFetch: vi.fn(),

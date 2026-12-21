@@ -170,6 +170,7 @@ export async function syncConnection(
       updated_at: now,
     })
     .eq("id", c.id);
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(
     JSON.stringify({
       fn: "connectors",

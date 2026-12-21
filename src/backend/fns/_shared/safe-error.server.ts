@@ -53,6 +53,7 @@ export function safeLog(
     step: /^[a-z0-9_:-]{1,40}$/i.test(step) ? step : "step",
     ...clean,
   });
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   (code === "OK" ? console.log : console.error)(line);
 }
 

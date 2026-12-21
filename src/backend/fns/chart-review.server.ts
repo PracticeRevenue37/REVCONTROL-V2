@@ -7,6 +7,7 @@ import { guardDisclosure } from "./_shared/disclosure.server";
 import { verifiedSpans } from "@/lib/qa-quality";
 import { sendAlert } from "./_shared/alerts.server";
 import { claudeFetch } from "./_shared/claude-retry.server";
+import { anthropicMessagesUrl } from "./_shared/anthropic-url.server";
 import { patientStatus } from "@/lib/patient-status";
 import { providerSignatureFound } from "@/lib/chart-signature";
 import {
@@ -141,7 +142,7 @@ async function callClaude(
   const body = chartToolRequest(model, system, user);
   const res = await claudeFetch(
     fetch,
-    `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+    anthropicMessagesUrl(Deno.env.get("ANTHROPIC_BASE_URL")),
     {
       method: "POST",
       headers: {
@@ -325,6 +326,7 @@ export function chartCallBudget(deadline: number) {
 
 /** Background worker step: one visit only, oldest request first, for up to ~40 s. */
 export async function reviewTick(db: SupabaseClient, budgetMs = 40_000, preflight = aiPreflight) {
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(JSON.stringify({ worker: "chart-review", version: "2026-11-13-one-visit-v1", phase: "tick", visit_limit: 1, ai_timeout_ms: 30_000 }));
   const end = Date.now() + budgetMs;
   const { data: id, error: claimError } = await db.rpc("claim_next_chart_visit");
@@ -410,7 +412,7 @@ export async function aiPreflight(
   if (!model) return { ok: false, code: "NO_ACTIVE_PROMPT" };
   try {
     const res = await fetchFn(
-      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+      anthropicMessagesUrl(Deno.env.get("ANTHROPIC_BASE_URL")),
       {
         method: "POST",
         signal: AbortSignal.timeout(15000),
@@ -455,7 +457,7 @@ export async function aiSummaryProbe(
     const { narrativeInstructions, pinHeadline, checkNumbers } = await import("./run-audit.server");
     const summary = { ...SUMMARY_PROBE_DATA, headline_usd: 1000 };
     const res = await fetchFn(
-      `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+      anthropicMessagesUrl(Deno.env.get("ANTHROPIC_BASE_URL")),
       {
         method: "POST",
         signal: AbortSignal.timeout(30000),

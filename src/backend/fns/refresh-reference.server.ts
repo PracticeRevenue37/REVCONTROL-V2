@@ -566,6 +566,7 @@ export function logLeieDiagnostics(d: LeieDiagnostics, error?: unknown) {
   const count = (n: number | null | undefined) =>
     typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
   const mime = d.content_type?.split(";", 1)[0].trim().toLowerCase();
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(
     JSON.stringify({
       kind: "leie_diagnostic",

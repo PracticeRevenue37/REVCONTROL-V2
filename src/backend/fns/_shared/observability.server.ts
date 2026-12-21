@@ -110,6 +110,7 @@ export type LogLine = {
 
 /** One JSON line per request or job. Only fixed fields: no names, emails, bodies or query strings. */
 export function logLine(l: LogLine) {
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(
     JSON.stringify({
       ts: new Date().toISOString(),

@@ -48,10 +48,12 @@ async function leieStep(db: any) {
   const fns = await import("@/backend/fns/refresh-reference.server");
   try {
     const r = await fns.leieStart(db);
+    // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
     console.log(JSON.stringify({ cron: "monthly-leie", status: r.status }));
     return Response.json({ job: "monthly-leie", ...r }, { status: 202 });
   } catch (e) {
     await leieFailed(db);
+    // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
     console.log(
       JSON.stringify({
         cron: "monthly-leie",
@@ -74,6 +76,7 @@ async function leieAdvanceStep(db: any) {
   try {
     const r = await fns.leieAdvance(db);
     if (r?.done) {
+      // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
       console.log(JSON.stringify({ cron: "monthly-leie", status: "ok", rows: r.rows }));
       await (await import("@/backend/fns/_shared/ops-events.server")).recordOp("cron_leie", true);
     }
@@ -137,9 +140,11 @@ export async function handle(request: Request, job: string) {
   const monitoringStarted = Date.now();
   const monitoring = job === "hourly" ? await dispatchMonitoring(() => db.rpc("monitoring_dispatch_due")) : undefined;
   if (monitoring) {
+    // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
     console.log(JSON.stringify({ cron: "hourly", monitoring }));
     obs.logLine({ kind: "job", request_id: requestId, role: "scheduler", fn: "hourly/monitoring", duration_ms: Date.now() - monitoringStarted, result: monitoring.status });
   }
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(JSON.stringify({ cron: job, results }));
   const allOk = Object.values(results).every((status) => status < 400) && monitoring?.status !== "failed";
   if (job === "hourly") {

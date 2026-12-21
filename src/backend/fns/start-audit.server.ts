@@ -24,6 +24,7 @@ export { getHandler };
 // Secrets (names only): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 // =====================================================================
 import { createClient } from "@supabase/supabase-js";
+import { logLine } from "./_shared/observability.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -78,6 +79,7 @@ export function mapDbError(msg: string): { code: string; error: string } {
 }
 
 export async function handler(req: Request): Promise<Response> {
+  const startedAt = Date.now();
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return fail("method", "Method not allowed", 405);
 
@@ -192,7 +194,7 @@ export async function handler(req: Request): Promise<Response> {
     else await kick;
   }
 
-  console.log(`start-audit ok: org=${org} run=${runId}`);
+  logLine({ kind: "job", request_id: runId, role: "service", fn: "start-audit", duration_ms: Date.now() - startedAt, result: "ok" });
   return json({ run_id: runId, status: "queued", warning });
 }
 

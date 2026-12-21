@@ -22,6 +22,7 @@ export { getHandler };
 // SAM_API_KEY (optional), PECOS_DATASET_ID (optional). Model lives in _shared/ai-models.ts.
 // Callers: practice owner of the org, admin, or the service role (scheduled jobs).
 // =====================================================================
+import { anthropicMessagesUrl } from "./_shared/anthropic-url.server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { codeForSqlState, safeLog, safeBody, SAFE_CODES } from "./_shared/safe-error.server";
 import { computeQuickWins, quickWinsPayload } from "@/lib/quick-wins";
@@ -389,7 +390,7 @@ async function callClaude(
   const body = narrativeToolRequest(model, system, untrustedAiData(summary));
   const res = await claudeFetch(
     summaryUsageFetch(db, fetch, model, promptVersion, runId),
-    `${Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com"}/v1/messages`,
+    anthropicMessagesUrl(Deno.env.get("ANTHROPIC_BASE_URL")),
     {
       method: "POST",
       headers: {

@@ -86,6 +86,7 @@ export async function handlePhiRekey(request: Request): Promise<Response> {
     action: `phi_rekey:${currentKeyId()}:${total}:${failed}`,
     entity: "phi_keys",
   });
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   console.log(JSON.stringify({ fn: "phi-rekey", key_id: currentKeyId(), rows: total, failed }));
   return reply({ current_key_id: currentKeyId(), result });
 }

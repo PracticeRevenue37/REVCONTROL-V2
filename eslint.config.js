@@ -57,6 +57,11 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Server logs go through the structured logger (_shared/observability.server.ts logLine) or carry fixed fields only.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "no-console": ["error", { allow: ["warn", "error"] }] },
+  },
   eslintPluginPrettier,
   { rules: { "prettier/prettier": ["error", prettierOptions, { usePrettierrc: true }] } },
 );

@@ -74,6 +74,7 @@ export async function handleAuthEmailHook(request: Request): Promise<Response> {
   const { user, email_data: d } = parsed.data;
   const type = d.email_action_type;
   const [notice, Template] = KINDS[type];
+  // eslint-disable-next-line no-console -- fixed-field JSON only (codes, counts, ids); never PHI
   const log = (code: string) => console.log(JSON.stringify({ auth_email: type, code }));
 
   // [recipient, token hash]; Supabase names the pair backwards for email change:
