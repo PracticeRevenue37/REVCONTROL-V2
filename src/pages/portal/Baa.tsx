@@ -13,7 +13,8 @@ import {
   baaSimpleMissingMessage,
   formatLocationAddress,
   reflowBaaSection,
-  validBaaRoster,
+  baaRosterMessage,
+  mergeStaffPrefill,
   type BaaRosterName,
 } from "@/lib/baa-signature";
 import { baaRosterPrefill } from "@/lib/npi-registry";
@@ -198,6 +199,8 @@ export default function Baa({
   const [providerName, setProviderName] = useState<BaaRosterName>({ first_name: "", last_name: "" });
   const [staffNames, setStaffNames] = useState<BaaRosterName[]>([]);
   const [noStaff, setNoStaff] = useState(false);
+  const noStaffRef = useRef(false);
+  noStaffRef.current = noStaff;
   // Pre-fill signer names from the providers and staff already entered; all stay editable and required as before.
   const entered = useAsync(async () => {
     if (!ctx?.org_id || changes.data !== true) return null;
@@ -222,10 +225,10 @@ export default function Baa({
     if (!entered.data) return;
     const { provider, staff } = entered.data;
     if (provider) setProviderName((cur) => (cur.first_name || cur.last_name ? cur : provider));
-    if (staff.length) setStaffNames((cur) => (cur.length ? cur : staff));
+    if (staff.length) setStaffNames((cur) => mergeStaffPrefill(cur, staff, noStaffRef.current));
   }, [entered.data]);
   const roster = { provider: providerName, staff: staffNames };
-  const rosterError = changes.data === true && (!validBaaRoster(roster) || (!staffNames.length && !noStaff)) ? "Enter the provider and every staff signer’s first and last name, or confirm there are no staff." : null;
+  const rosterError = changes.data === true ? baaRosterMessage(roster, noStaff) : null;
   const [email, setEmail] = useState("");
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));

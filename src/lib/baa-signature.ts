@@ -172,3 +172,21 @@ export function validBaaRoster(value: unknown): value is BaaSigningRoster {
     return Object.keys(p).every(k => ["first_name", "last_name"].includes(k)) && [p.first_name, p.last_name].every(n => typeof n === "string" && n.trim().length >= 1 && n.trim().length <= 100 && /\p{L}/u.test(n) && !/[\p{N}\p{Cc}]/u.test(n));
   });
 }
+
+const rosterNameOk = (n: unknown) => !!n && typeof n === "object" && !Array.isArray(n) && validBaaRoster({ provider: n, staff: [] });
+export const BAA_PROVIDER_MESSAGE = "Enter the provider’s first and last name.";
+export const BAA_STAFF_MESSAGE = "Enter each staff signer’s first and last name, or tick “This practice has no staff signers”.";
+export const BAA_NO_STAFF_WITH_STAFF_MESSAGE = "Remove the staff signers, or untick “This practice has no staff signers”.";
+/** One rule for the page and the server: provider required; staff required unless "no staff" is ticked. */
+export function baaRosterMessage(value: unknown, noStaff: boolean): string | null {
+  const r = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  if (!r || !rosterNameOk(r.provider)) return BAA_PROVIDER_MESSAGE;
+  if (!Array.isArray(r.staff)) return BAA_STAFF_MESSAGE;
+  if (!r.staff.every(rosterNameOk) || !validBaaRoster(value)) return BAA_STAFF_MESSAGE;
+  if (noStaff) return r.staff.length ? BAA_NO_STAFF_WITH_STAFF_MESSAGE : null;
+  return r.staff.length ? null : BAA_STAFF_MESSAGE;
+}
+/** Late-arriving prefill must never refill staff while "no staff" is ticked or after the user typed any. */
+export function mergeStaffPrefill(current: BaaRosterName[], prefill: BaaRosterName[], noStaff: boolean): BaaRosterName[] {
+  return noStaff || current.length || !prefill.length ? current : prefill;
+}

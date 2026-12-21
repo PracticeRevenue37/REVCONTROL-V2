@@ -5,7 +5,7 @@ import { BAA_20261110_VERSION } from "@/data/baa/2026-11-10";
 import { BAA_20261130_TEXT_SHA256, BAA_20261130_VERSION } from "@/data/baa/2026-11-30";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pdfHash, storedBaaPdf } from "./baa-pdf.server";
-import { hasFirstAndLastName, normalizeBaaSignature, validBaaRoster } from "@/lib/baa-signature";
+import { hasFirstAndLastName, normalizeBaaSignature, baaRosterMessage } from "@/lib/baa-signature";
 import { isTestTaxId, isValidNpiOrTaxId } from "@/lib/npi";
 import { extractClientIp } from "@/lib/client-ip";
 
@@ -224,8 +224,10 @@ async function acceptCurrentBaa(
   const gate = await auth.db.rpc("changes_0186_enabled", { p_org: auth.ctx.org_id } as never);
   if (gate.error) return reply({ error: "Signing availability could not be verified. Please try again." }, 503);
   const rosterSigning = gate.data === true;
-  if (rosterSigning && (!validBaaRoster(body.signing_roster) || (body.signing_roster.staff.length === 0 && body.no_staff !== true)))
-    return reply({ error: "Enter the provider and staff names, or confirm that there are no staff." }, 400);
+  if (rosterSigning) {
+    const rosterIssue = baaRosterMessage(body.signing_roster, body.no_staff === true);
+    if (rosterIssue) return reply({ error: rosterIssue }, 400);
+  }
   const { data, error } = await supabaseAdmin.rpc(
     (rosterSigning ? "baa_accept_roster_0186" : "baa_accept_v20261130") as never,
     {
