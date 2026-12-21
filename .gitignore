@@ -31,3 +31,9 @@ dist-ssr
 *.sln
 *.sw?
 bootstrap/10_baseline.sql
+
+# Local env overrides, browser test profile, stray lockfile (bun.lock is the only lockfile)
+.env.local
+.env.*.local
+.pw-profile/
+package-lock.json
