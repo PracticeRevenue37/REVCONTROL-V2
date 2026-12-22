@@ -7,6 +7,8 @@ const JOBS: Record<string, { fn: string; body: unknown }[]> = {
   hourly: [
     { fn: "daily-jobs", body: { action: "frequent" } },
     { fn: "daily-jobs", body: { action: "hourly" } },
+    // Idempotent billing reconcile: grace enforcement and claim usage for recent Tier 1 runs.
+    { fn: "billing", body: { action: "daily" } },
   ],
   "audit-worker": [
     { fn: "audit-worker", body: {} },

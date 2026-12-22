@@ -83,6 +83,21 @@ export async function runJob(db: SupabaseClient, job: Job): Promise<Outcome> {
   return { status: "failed", code: "VALIDATION_FAILED" };
 }
 
+/** Records claim usage once a Tier 1 run is complete. Idempotent; a failure here never fails the engine job. */
+async function recordTier1Usage(db: SupabaseClient, runId: string) {
+  try {
+    const { data } = await db
+      .from("audit_runs")
+      .select("status,tier")
+      .eq("id", runId)
+      .maybeSingle();
+    if (data?.status === "complete" && data?.tier === 1)
+      await db.rpc("billing_record_run_usage" as never, { p_run: runId } as never);
+  } catch {
+    safeLog("DATABASE_OPERATION_FAILED", "billing_usage");
+  }
+}
+
 export async function workOnce(db: SupabaseClient) {
   const { data, error } = await db.rpc("audit_claim_jobs", { p_limit: BATCH });
   if (error) {
@@ -105,6 +120,7 @@ export async function workOnce(db: SupabaseClient) {
         p_error: out.code ?? null,
         p_result: out.result ?? null,
       });
+      await recordTier1Usage(db, job.run_id);
       if (out.status === "failed")
         safeLog("ENGINE_FAILED", "audit_job", {
           run_id: job.run_id,

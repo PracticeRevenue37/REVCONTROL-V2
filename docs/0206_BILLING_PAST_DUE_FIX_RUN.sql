@@ -1,4 +1,4 @@
--- UNAPPLIED. Run forward only; undo is inert inside the final block comment.
+-- APPLIED (journal 207). Run forward only; undo is inert inside the final block comment.
 BEGIN;
 DO $journal$ BEGIN
   IF (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 206 OR (SELECT max(created_at) FROM drizzle.__drizzle_migrations) IS DISTINCT FROM 1798201892601 THEN RAISE EXCEPTION 'STOP: apply 0205 first (206 journal rows)'; END IF;

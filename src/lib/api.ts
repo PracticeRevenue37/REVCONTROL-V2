@@ -94,6 +94,7 @@ export async function rpc<T = unknown>(
       "security_revoke_other_sessions",
       "admin_reverse_exclusion_confirmation",
       "admin_cancel_tier2_request",
+      "admin_save_billing_plans",
     ].includes(fn)
   )
     await ensureStepUp(verification);

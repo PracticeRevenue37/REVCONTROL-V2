@@ -27,7 +27,7 @@ it("denies invalid scheduler tokens without dispatch", async () => {
 it("continues hourly work and records not installed without claiming monitoring ran", async () => {
   const response = await handle(request("synthetic-cron"), "hourly");
   expect(await response.json()).toMatchObject({ monitoring: { status: "not installed" } });
-  expect(mocks.run.mock.calls.map((c) => c[0])).toEqual(["daily-jobs", "daily-jobs"]);
+  expect(mocks.run.mock.calls.map((c) => c[0])).toEqual(["daily-jobs", "daily-jobs", "billing"]);
   expect(mocks.alerts).toHaveBeenCalledTimes(1);
   expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({ fn: "hourly/monitoring", result: "not installed" }));
   expect(mocks.op).toHaveBeenCalledWith("cron_hourly", true, undefined);

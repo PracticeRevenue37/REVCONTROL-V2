@@ -729,4 +729,31 @@ DO $acl0192$ BEGIN
  IF has_function_privilege('anon','public.onboarding_status()','EXECUTE') THEN RAISE EXCEPTION '0192_STATUS_ACL'; END IF;
 END $acl0192$;
 
+-- 0205/0206: Stripe billing tables are server-written; staff and the owner read only what the screens need.
+DO $billing$ DECLARE t text; f text; r text; BEGIN
+ IF to_regclass('public.billing_plans') IS NULL THEN
+  RAISE NOTICE '0205_NOT_INSTALLED: billing ACL not checked'; RETURN;
+ END IF;
+ FOREACH t IN ARRAY ARRAY['billing_plans','billing_customers','org_subscriptions','billing_events','billing_claim_usage'] LOOP
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.'||t)::regclass) THEN RAISE EXCEPTION 'BILLING_RLS_REQUIRED %', t; END IF;
+  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+   IF has_table_privilege(r, 'public.'||t, 'INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'BILLING_DIRECT_WRITE % %', r, t; END IF;
+  END LOOP;
+  IF has_table_privilege('anon', 'public.'||t, 'SELECT') THEN RAISE EXCEPTION 'BILLING_ANON_READ %', t; END IF;
+ END LOOP;
+ IF has_table_privilege('authenticated','public.billing_claim_usage','SELECT') THEN RAISE EXCEPTION 'BILLING_USAGE_ROWS_BROWSER_READ'; END IF;
+ -- Server-only functions: never executable by anon or the browser role.
+ FOREACH f IN ARRAY ARRAY['public.billing_apply_event(jsonb)','public.billing_link_customer(uuid,text)','public.billing_record_run_usage(uuid)',
+   'public.billing_enforce_grace()','public.billing_sync_org_plan(uuid)','public.billing_period_start(uuid,timestamptz)'] LOOP
+  IF has_function_privilege('anon', f, 'EXECUTE') OR has_function_privilege('authenticated', f, 'EXECUTE') THEN RAISE EXCEPTION 'BILLING_SERVER_FN_EXECUTABLE %', f; END IF;
+  IF NOT has_function_privilege('service_role', f, 'EXECUTE') THEN RAISE EXCEPTION 'BILLING_SERVER_FN_NOT_SERVICE %', f; END IF;
+ END LOOP;
+ -- Browser-callable: public catalogue for everyone; owner/staff screens and the staff save.
+ IF NOT has_function_privilege('anon', 'public.billing_plans_public()', 'EXECUTE') THEN RAISE EXCEPTION 'BILLING_PUBLIC_PLANS_ACL'; END IF;
+ FOREACH f IN ARRAY ARRAY['public.billing_status(uuid)','public.billing_set_email(uuid,text)','public.admin_save_billing_plans(jsonb,text)'] LOOP
+  IF has_function_privilege('anon', f, 'EXECUTE') THEN RAISE EXCEPTION 'BILLING_ANON_FN %', f; END IF;
+  IF NOT has_function_privilege('authenticated', f, 'EXECUTE') THEN RAISE EXCEPTION 'BILLING_AUTH_FN_MISSING %', f; END IF;
+ END LOOP;
+END $billing$;
+
 rollback;

@@ -11,6 +11,7 @@ import {
   LifeBuoy,
   ListChecks,
   ListTodo,
+  CreditCard,
   Megaphone,
   Network,
   Scale,
@@ -61,6 +62,7 @@ const NAV: WorkspaceItem[] = [
   { to: "/app/questionnaire", label: "Workflow questions", icon: ClipboardList, group: "Data" },
   { to: "/app/support", label: "Help & support", icon: LifeBuoy, group: "Operations" },
   { to: "/app/whats-new", label: "What's new & feedback", icon: Megaphone, group: "Operations" },
+  { to: "/app/billing", label: "Billing", icon: CreditCard, group: "Settings" },
   { to: "/app/settings", label: "Settings", icon: Settings, group: "Settings" },
   { to: "/app/enterprise", label: "Groups & partners", icon: Network, group: "Settings" },
 ];

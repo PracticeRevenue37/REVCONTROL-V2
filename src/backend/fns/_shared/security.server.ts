@@ -102,6 +102,7 @@ export async function uploadRateLimitResponse(bucket: string, fallbackSeconds = 
 }
 export async function sensitiveServiceGuard(name: string, request: Request) {
   const protectedServices = [
+    "billing",
     "plan-interest",
     "npi-lookup",
     "enterprise",
@@ -132,6 +133,7 @@ export async function sensitiveServiceGuard(name: string, request: Request) {
   // Browser callers cannot obtain it; downstream handlers retain their own checks.
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const systemServices = [
+    "billing",
     "connectors",
     "parse-file",
     "chart-review",

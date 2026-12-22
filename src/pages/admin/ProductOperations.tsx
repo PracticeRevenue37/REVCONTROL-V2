@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { rpc } from "@/lib/api";
+import BillingPlansEditor from "@/components/admin/BillingPlansEditor";
 import { useAsync } from "@/lib/hooks";
 import { ensureStepUp } from "@/lib/security-client";
 import {
@@ -185,12 +186,7 @@ export default function ProductOperations() {
           )}
         </Loadable>
       )}
-      {tab === "billing" && (
-        <Alert title="Stripe not activated">
-          Checkout, invoices and customer portal are unavailable. Existing practice access has not
-          changed.
-        </Alert>
-      )}
+      {tab === "billing" && <BillingPlansEditor />}
       {tab === "notes" && (
         <div className="space-y-5">
           <Alert kind="warning">

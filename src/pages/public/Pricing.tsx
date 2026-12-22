@@ -2,7 +2,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { useAsync } from "@/lib/hooks";
-import { invoke } from "@/lib/api";
+import { invoke, rpc } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   COMPLETE_EXTRAS,
@@ -22,6 +22,22 @@ const PLANS: Plan[] = ["free", "essentials", "complete"];
 
 type Settings = { plan: Plan; price_label: string; limits: Record<string, number | null> };
 type Feature = { feature_key: string; label: string; in_essentials: boolean; in_complete: boolean };
+// Public plan catalogue from billing_plans_public(): no Stripe identifiers, active plans only.
+type BillingPlan = {
+  code: string;
+  name: string;
+  description: string;
+  price_cents: number | null;
+  currency: string;
+  interval: string;
+  claim_limit: number | null;
+  user_limit: number | null;
+  features: string[];
+  checkout_enabled: boolean;
+  contact_sales: boolean;
+};
+const money = (cents: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
 // Fixed rows; features and limits below them come from the admin plan settings.
 const BASE_ROWS: [string, [boolean, boolean, boolean]][] = [
@@ -60,11 +76,13 @@ export default function Pricing() {
         .select("feature_key,label,in_essentials,in_complete")
         .order("feature_key"),
     ]);
+    const billing = await rpc<BillingPlan[] | null>("billing_plans_public").catch(() => null);
     return {
       settings: Object.fromEntries(
         ((s.data ?? []) as Settings[]).map((r) => [r.plan, r]),
       ) as Partial<Record<Plan, Settings>>,
       features: (f.data ?? []) as Feature[],
+      billing: Array.isArray(billing) ? billing : [],
     };
   }, []);
   const practice = ["practice_owner", "practice_member"].includes(ctx?.role ?? "");
@@ -81,6 +99,8 @@ export default function Pricing() {
       setSent("error");
     }
   };
+  const billingPlans = data.data?.billing ?? [];
+  const planCards = billingPlans.length ? CARDS.filter(([p]) => p === "free") : CARDS;
   const tick = (on: boolean) => (
     <span aria-label={on ? "Included" : "Not included"}>{on ? "✓" : "—"}</span>
   );
@@ -104,7 +124,7 @@ export default function Pricing() {
         </div>
       )}
       <div className="mt-8 grid gap-6 md:grid-cols-3">
-        {CARDS.map(([plan, intro, items]) => (
+        {planCards.map(([plan, intro, items]) => (
           <section
             key={plan}
             className={`rounded-lg border p-6 ${plan === "complete" ? "border-accent border-2" : "border-slate-200"}`}
@@ -131,8 +151,58 @@ export default function Pricing() {
           </section>
         ))}
       </div>
+      {billingPlans.length > 0 && (
+        <>
+          <h2 className="mt-12 text-2xl">Subscription plans</h2>
+          <div className="mt-4 grid gap-6 md:grid-cols-3">
+            {billingPlans.map((p) => (
+              <section key={p.code} className="rounded-lg border border-slate-200 p-6">
+                <h3 className="text-lg">{p.name}</h3>
+                <p className="mt-2 text-2xl font-semibold">
+                  {p.contact_sales || p.price_cents === null
+                    ? "Custom"
+                    : `${money(p.price_cents)} / ${p.interval === "month" ? "month" : p.interval}`}
+                </p>
+                {p.description && <p className="mt-1 text-sm text-slate-600">{p.description}</p>}
+                <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
+                  {p.claim_limit !== null && (
+                    <li>Up to {p.claim_limit.toLocaleString("en-US")} audited claims per month</li>
+                  )}
+                  {p.user_limit !== null && <li>Up to {p.user_limit} users</li>}
+                  {p.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                <div className="mt-6">
+                  {p.contact_sales ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("REVCONTROL Enterprise plan")}`;
+                      }}
+                    >
+                      Contact sales
+                    </Button>
+                  ) : p.checkout_enabled ? (
+                    <LinkButton to="/app/billing">Subscribe</LinkButton>
+                  ) : (
+                    <Button variant="secondary" disabled>
+                      Coming soon
+                    </Button>
+                  )}
+                </div>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
       <h2 className="mt-12 text-2xl">Compare plans</h2>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200" role="region" aria-label="Plan comparison" tabIndex={0}>
+      <div
+        className="mt-4 overflow-x-auto rounded-lg border border-slate-200"
+        role="region"
+        aria-label="Plan comparison"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[560px] text-sm">
           <caption className="sr-only">Features and limits by plan</caption>
           <thead>

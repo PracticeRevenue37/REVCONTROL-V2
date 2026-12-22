@@ -1,0 +1,128 @@
+import Stripe from "stripe";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const f = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { rpc: f.rpc, from: f.from },
+}));
+
+import { handleStripeWebhook } from "@/backend/fns/stripe-webhook.server";
+
+const SECRET = "whsec_synthetic_test_secret";
+const ORG = "11111111-1111-4111-8111-111111111111";
+const URL_ = "https://revcontrolai.com/api/public/stripe-webhook";
+
+function event(type: string, created: number, object: Record<string, unknown>) {
+  return JSON.stringify({ id: `evt_${type.replace(/\W/g, "_")}`, object: "event", type, created, data: { object } });
+}
+
+function subscriptionObject(status = "active") {
+  return {
+    id: "sub_synthetic",
+    customer: "cus_synthetic",
+    status,
+    cancel_at_period_end: false,
+    metadata: { org_id: ORG },
+    items: {
+      data: [
+        {
+          price: { id: "price_synthetic", lookup_key: "starter_monthly" },
+          current_period_start: 1_700_000_000,
+          current_period_end: 1_702_600_000,
+        },
+      ],
+    },
+  };
+}
+
+function signed(body: string, opts: { secret?: string; timestamp?: number } = {}) {
+  const timestamp = opts.timestamp ?? Math.floor(Date.now() / 1000);
+  const header = Stripe.webhooks.generateTestHeaderString({
+    payload: body,
+    secret: opts.secret ?? SECRET,
+    timestamp,
+  });
+  return new Request(URL_, {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/json", "stripe-signature": header },
+  });
+}
+
+beforeEach(() => {
+  f.rpc.mockReset();
+  f.from.mockReset();
+  process.env["STRIPE_WEBHOOK_SECRET"] = SECRET;
+});
+
+describe("stripe webhook", () => {
+  it("returns 503 when the webhook secret is not configured", async () => {
+    process.env["STRIPE_WEBHOOK_SECRET"] = "";
+    const res = await handleStripeWebhook(signed(event("invoice.paid", 1, {})));
+    expect(res.status).toBe(503);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a request without a signature header", async () => {
+    const res = await handleStripeWebhook(
+      new Request(URL_, { method: "POST", body: event("invoice.paid", 1, {}) }),
+    );
+    expect(res.status).toBe(400);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a bad signature without calling the database", async () => {
+    const body = event("customer.subscription.updated", Math.floor(Date.now() / 1000), subscriptionObject());
+    const res = await handleStripeWebhook(signed(body, { secret: "whsec_wrong" }));
+    expect(res.status).toBe(400);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signature older than the 5-minute tolerance", async () => {
+    const old = Math.floor(Date.now() / 1000) - 400;
+    const body = event("customer.subscription.updated", old, subscriptionObject());
+    const res = await handleStripeWebhook(signed(body, { timestamp: old }));
+    expect(res.status).toBe(400);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges unrelated event types without recording them", async () => {
+    const body = event("charge.succeeded", Math.floor(Date.now() / 1000), {});
+    const res = await handleStripeWebhook(signed(body));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "ignored" });
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("applies a valid subscription event with an ISO created time", async () => {
+    const created = Math.floor(Date.now() / 1000);
+    f.rpc.mockResolvedValue({ data: { outcome: "applied" }, error: null });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", created, subscriptionObject())),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "applied" });
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+    const [fn, args] = f.rpc.mock.calls[0] as [string, { p_event: Record<string, unknown> }];
+    expect(fn).toBe("billing_apply_event");
+    expect(args.p_event["created"]).toBe(new Date(created * 1000).toISOString());
+    expect(args.p_event["org_id"]).toBe(ORG);
+  });
+
+  it("returns 200 with the outcome for a duplicate event", async () => {
+    f.rpc.mockResolvedValue({ data: { outcome: "duplicate" }, error: null });
+    const res = await handleStripeWebhook(
+      signed(event("invoice.paid", Math.floor(Date.now() / 1000), {})),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "duplicate" });
+  });
+
+  it("returns 500 when recording fails so Stripe retries", async () => {
+    f.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", Math.floor(Date.now() / 1000), subscriptionObject())),
+    );
+    expect(res.status).toBe(500);
+  });
+});

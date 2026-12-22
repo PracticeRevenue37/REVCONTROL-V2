@@ -15,6 +15,7 @@ const loaders: Record<string, () => Promise<Mod>> = {
   "audit-action": () => import("./audit-action.server"),
   "audit-worker": () => import("./audit-worker.server"),
   "baa-download": () => import("./baa-download.server"),
+  billing: () => import("./billing.server"),
   "booking-webhook": () => import("./booking-webhook.server"),
   "chart-review": () => import("./chart-review.server"),
   connectors: () => import("./connectors.server"),

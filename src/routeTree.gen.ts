@@ -56,6 +56,7 @@ import { Route as AppAdjustmentsRouteImport } from './routes/app.adjustments'
 import { Route as AppAlertsRouteImport } from './routes/app.alerts'
 import { Route as AppAppealsRouteImport } from './routes/app.appeals'
 import { Route as AppBaaRouteImport } from './routes/app.baa'
+import { Route as AppBillingRouteImport } from './routes/app.billing'
 import { Route as AppBookingRouteImport } from './routes/app.booking'
 import { Route as AppClaimsRouteImport } from './routes/app.claims'
 import { Route as AppClaimsRecoveryRouteImport } from './routes/app.claims-recovery'
@@ -87,6 +88,7 @@ import { Route as ApiPublicLiveRouteImport } from './routes/api/public/live'
 import { Route as ApiPublicMfaRouteImport } from './routes/api/public/mfa'
 import { Route as ApiPublicRpcErrorRouteImport } from './routes/api/public/rpc-error'
 import { Route as ApiPublicSsoAvailableRouteImport } from './routes/api/public/sso-available'
+import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 import { Route as ApiPublicTurnstileConfigRouteImport } from './routes/api/public/turnstile-config'
 import { Route as AppAssistantIndexRouteImport } from './routes/app.assistant.index'
 import { Route as AppAssistantThreadIdRouteImport } from './routes/app.assistant.$threadId'
@@ -339,6 +341,11 @@ const AppBaaRoute = AppBaaRouteImport.update({
   path: '/baa',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBillingRoute = AppBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBookingRoute = AppBookingRouteImport.update({
   id: '/booking',
   path: '/booking',
@@ -496,6 +503,11 @@ const ApiPublicSsoAvailableRoute = ApiPublicSsoAvailableRouteImport.update({
   path: '/api/public/sso-available',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
+  id: '/api/public/stripe-webhook',
+  path: '/api/public/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTurnstileConfigRoute =
   ApiPublicTurnstileConfigRouteImport.update({
     id: '/api/public/turnstile-config',
@@ -630,6 +642,7 @@ export interface FileRoutesByFullPath {
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
+  '/app/billing': typeof AppBillingRoute
   '/app/booking': typeof AppBookingRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/claims-recovery': typeof AppClaimsRecoveryRoute
@@ -660,6 +673,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report/': typeof PublicSampleReportIndexRoute
@@ -722,6 +736,7 @@ export interface FileRoutesByTo {
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
+  '/app/billing': typeof AppBillingRoute
   '/app/booking': typeof AppBookingRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/claims-recovery': typeof AppClaimsRecoveryRoute
@@ -753,6 +768,7 @@ export interface FileRoutesByTo {
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/sample-report': typeof PublicSampleReportIndexRoute
@@ -820,6 +836,7 @@ export interface FileRoutesById {
   '/app/alerts': typeof AppAlertsRoute
   '/app/appeals': typeof AppAppealsRoute
   '/app/baa': typeof AppBaaRoute
+  '/app/billing': typeof AppBillingRoute
   '/app/booking': typeof AppBookingRoute
   '/app/claims': typeof AppClaimsRoute
   '/app/claims-recovery': typeof AppClaimsRecoveryRoute
@@ -851,6 +868,7 @@ export interface FileRoutesById {
   '/api/public/mfa': typeof ApiPublicMfaRoute
   '/api/public/rpc-error': typeof ApiPublicRpcErrorRoute
   '/api/public/sso-available': typeof ApiPublicSsoAvailableRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/turnstile-config': typeof ApiPublicTurnstileConfigRoute
   '/app/assistant/$threadId': typeof AppAssistantThreadIdRoute
   '/_public/sample-report/': typeof PublicSampleReportIndexRoute
@@ -919,6 +937,7 @@ export interface FileRouteTypes {
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
+    | '/app/billing'
     | '/app/booking'
     | '/app/claims'
     | '/app/claims-recovery'
@@ -949,6 +968,7 @@ export interface FileRouteTypes {
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
+    | '/api/public/stripe-webhook'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/sample-report/'
@@ -1011,6 +1031,7 @@ export interface FileRouteTypes {
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
+    | '/app/billing'
     | '/app/booking'
     | '/app/claims'
     | '/app/claims-recovery'
@@ -1042,6 +1063,7 @@ export interface FileRouteTypes {
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
+    | '/api/public/stripe-webhook'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/sample-report'
@@ -1108,6 +1130,7 @@ export interface FileRouteTypes {
     | '/app/alerts'
     | '/app/appeals'
     | '/app/baa'
+    | '/app/billing'
     | '/app/booking'
     | '/app/claims'
     | '/app/claims-recovery'
@@ -1139,6 +1162,7 @@ export interface FileRouteTypes {
     | '/api/public/mfa'
     | '/api/public/rpc-error'
     | '/api/public/sso-available'
+    | '/api/public/stripe-webhook'
     | '/api/public/turnstile-config'
     | '/app/assistant/$threadId'
     | '/_public/sample-report/'
@@ -1178,6 +1202,7 @@ export interface RootRouteChildren {
   ApiPublicMfaRoute: typeof ApiPublicMfaRoute
   ApiPublicRpcErrorRoute: typeof ApiPublicRpcErrorRoute
   ApiPublicSsoAvailableRoute: typeof ApiPublicSsoAvailableRoute
+  ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicTurnstileConfigRoute: typeof ApiPublicTurnstileConfigRoute
   ApiPublicCronJobRoute: typeof ApiPublicCronJobRoute
   ApiPublicFnNameRoute: typeof ApiPublicFnNameRoute
@@ -1519,6 +1544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBaaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/billing': {
+      id: '/app/billing'
+      path: '/billing'
+      fullPath: '/app/billing'
+      preLoaderRoute: typeof AppBillingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/booking': {
       id: '/app/booking'
       path: '/booking'
@@ -1734,6 +1766,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/sso-available'
       fullPath: '/api/public/sso-available'
       preLoaderRoute: typeof ApiPublicSsoAvailableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/stripe-webhook': {
+      id: '/api/public/stripe-webhook'
+      path: '/api/public/stripe-webhook'
+      fullPath: '/api/public/stripe-webhook'
+      preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/turnstile-config': {
@@ -1989,6 +2028,7 @@ interface AppRouteChildren {
   AppAlertsRoute: typeof AppAlertsRoute
   AppAppealsRoute: typeof AppAppealsRoute
   AppBaaRoute: typeof AppBaaRoute
+  AppBillingRoute: typeof AppBillingRoute
   AppBookingRoute: typeof AppBookingRoute
   AppClaimsRoute: typeof AppClaimsRoute
   AppClaimsRecoveryRoute: typeof AppClaimsRecoveryRoute
@@ -2018,6 +2058,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAlertsRoute: AppAlertsRoute,
   AppAppealsRoute: AppAppealsRoute,
   AppBaaRoute: AppBaaRoute,
+  AppBillingRoute: AppBillingRoute,
   AppBookingRoute: AppBookingRoute,
   AppClaimsRoute: AppClaimsRoute,
   AppClaimsRecoveryRoute: AppClaimsRecoveryRoute,
@@ -2061,6 +2102,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMfaRoute: ApiPublicMfaRoute,
   ApiPublicRpcErrorRoute: ApiPublicRpcErrorRoute,
   ApiPublicSsoAvailableRoute: ApiPublicSsoAvailableRoute,
+  ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicTurnstileConfigRoute: ApiPublicTurnstileConfigRoute,
   ApiPublicCronJobRoute: ApiPublicCronJobRoute,
   ApiPublicFnNameRoute: ApiPublicFnNameRoute,
