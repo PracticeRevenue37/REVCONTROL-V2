@@ -36,6 +36,19 @@ function Card({ s, tier }: { s: Scorecard; tier: number }) {
       ) : (
         <p className="mt-3 text-sm text-slate-500">{s.accuracy_note}</p>
       )}
+      {tier === 2 && s.documentation_gap_pct != null && (
+        <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          <Metric label="Same fee (coding error, no fee impact)" value={pct(s.same_fee_pct)} />
+          <Metric label="Documentation gap" value={pct(s.documentation_gap_pct)} />
+          <Metric
+            label="Documentation gap at risk (est.)"
+            value={usd(s.documentation_gap_at_risk_usd ?? 0)}
+          />
+          {Number(s.not_priced_pct ?? 0) > 0 && (
+            <Metric label="Not priced (fee missing)" value={pct(s.not_priced_pct)} />
+          )}
+        </div>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Metric
           label="Dollars missed (per year, est.)"
@@ -135,6 +148,15 @@ export function Scorecards({ p }: { p: ReportPayload }) {
               {usd(p.tier2.overcoding.projected_high_usd)}. {p.tier2.overcoding.label}
             </div>
           </div>
+          {p.tier2.documentation_gap && (
+            <div className="rounded-md border border-slate-200 p-3">
+              <div className="text-xs text-slate-500">Documentation gap at risk (sample)</div>
+              <div className="text-lg font-semibold text-slate-700">
+                {usdCents(p.tier2.documentation_gap.at_risk_sample_usd)}
+              </div>
+              <div className="text-xs text-slate-500">{p.tier2.documentation_gap.label}</div>
+            </div>
+          )}
           <div className="rounded-md border border-slate-200 p-3">
             <div className="text-xs text-slate-500">Overall accuracy</div>
             <div className="text-lg font-semibold">{pct(p.tier2.accuracy_pct)}</div>

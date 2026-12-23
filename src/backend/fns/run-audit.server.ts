@@ -256,6 +256,16 @@ export function summaryFor(p: Payload): Summary {
       net_collection_rate_pct: kpi("net_collection_rate"),
       ar_over_90_pct: kpi("ar_over_90"),
     },
+    // Same figures as the report page: saved denied claims and the overview's denied claims by payer.
+    denials: {
+      denied_claims: p.data_reviewed?.denied_claims ?? null,
+      by_payer: (p.overview_v1?.by_payer ?? []).map((r) => ({
+        payer: r.payer_name,
+        denied_claims: r.denied_claims,
+        denied_lines: r.denied_lines,
+        denied_usd: Number(r.denied_usd),
+      })),
+    },
     workflow_score: p.workflow?.score ?? null,
     top_findings: top,
   };

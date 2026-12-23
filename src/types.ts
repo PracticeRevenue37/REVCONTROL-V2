@@ -61,6 +61,10 @@ export type Scorecard = {
   undercode_pct?: number;
   dollars_missed_sample?: number;
   dollars_at_risk_sample?: number;
+  same_fee_pct?: number | null;
+  documentation_gap_pct?: number | null;
+  not_priced_pct?: number | null;
+  documentation_gap_at_risk_usd?: number | null;
 };
 
 export type Narrative = {
@@ -253,6 +257,8 @@ export type ReportPayload = {
       projected_high_usd: number;
       label: string;
     };
+    documentation_gap?: { at_risk_sample_usd: number; label: string };
+    not_priced?: { lines: number; label: string };
   };
   comparison?: {
     baseline_period: [string, string];

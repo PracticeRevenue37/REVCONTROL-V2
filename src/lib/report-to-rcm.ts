@@ -161,14 +161,15 @@ function emUnassessedReason(p: ReportPayload): string | null {
     : "Not enough E/M visits to compare against CMS peers";
 }
 
-function guidelineRows(p: ReportPayload): string[][] {
+export function guidelineRows(p: ReportPayload): string[][] {
   return RULES.map((r) => {
     const pending = r.engine === "exclusion" ? pendingExclusionCount(p) : 0;
     if (pending > 0) return [r.rule, r.source, `${pending} possible matches under review`, "Under review"];
     const fs = groupReportFindings(real(p).filter((f) => f.engine === r.engine && (!r.cats || r.cats(f.category))), p.no_payer_response);
-    if (!ran(p, r.engine)) {
+    // Findings come first: an engine that produced findings is reported on them, whatever its job status.
+    if (!fs.length && !ran(p, r.engine)) {
       const msg = p.checks?.find((c) => c.engine === r.engine)?.message;
-      return [r.rule, r.source, msg || NA, "Not enough data"];
+      return [r.rule, r.source, msg || NA, "Not in this audit's scope"];
     }
     if (r.engine === "em_distribution" && !fs.length) {
       const reason = emUnassessedReason(p);
