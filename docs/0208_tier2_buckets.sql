@@ -172,11 +172,11 @@ begin
     insert into findings (run_id, org_id, engine, category, title, detail, provider_id, claim_line_id, sample_encounter_id,
                           direction, severity, dollar_impact, evidence)
     values (e.run_id, e.org_id, 'chart_review', 'modifier', format('Modifier %s on %s not supported', x->>'modifier', x->>'cpt'),
-      concat_ws(' ', x->>'reason', case when v_m51 then 'Modifier 51 does not change payment, so this is information only.'
-                                        when v_dup then 'Dollars are counted once, on the E/M or procedure finding for this claim line.' end),
+      concat_ws(' ', x->>'reason', case when v_m51 then 'Modifier 51 does not change payment, so this is information only.' else 'Documentation gap: at risk if audited.' end,
+                                        case when v_dup then 'Dollars are counted once, on the E/M or procedure finding for this claim line.' end),
       e.provider_id, v_line.id, p_encounter,
-      'info'::finding_direction, (case when v_m51 then 'low' else 'high' end)::severity,
-      case when v_m51 or v_dup then 0 else round(coalesce(nullif(v_line.paid, 0), rate_for(e.org_id, c.payer_id, x->>'cpt', c.pos)), 2) end,
+      (case when v_m51 then 'info' else 'compliance' end)::finding_direction, (case when v_m51 then 'low' else 'high' end)::severity,
+      case when v_m51 or v_dup then 0 else round(coalesce(v_line.paid, rate_for(e.org_id, c.payer_id, x->>'cpt', c.pos)), 2) end,
       jsonb_build_object('rule', '9.5 modifier review', 'variance', case when v_m51 then 'match' else 'unsupported' end,
         'bucket', case when v_m51 then 'info' else 'documentation_gap' end,
         'payment_neutral', v_m51, 'dollars_on_line_finding', v_dup, 'cpt', x->>'cpt', 'modifier', x->>'modifier',
@@ -210,7 +210,7 @@ begin
                                            'needs_human_attention', false));
     v_n := v_n + 1;
   end if;
-  update findings set fix_recommendation = public.fix_for('chart_review', category) where sample_encounter_id = p_encounter;
+  update findings set fix_recommendation = public.fix_for('chart_review', category) where sample_encounter_id = p_encounter and fix_recommendation is null;
   update sample_encounters set review_status = 'ai_done' where id = p_encounter;
   return v_n;
 end $function$;
@@ -346,7 +346,7 @@ DECLARE
 BEGIN
   -- Service not billable (see the rule in the plan): the full amount, from the claim line's paid amount.
   IF v = 'unsupported' AND v_und AND coalesce(p_not_billable, false) OR v_und OR (v = 'unsupported' AND s = upper(btrim(coalesce(p_billed, '')))) THEN
-    IF coalesce(p_paid, 0) <> 0 THEN
+    IF p_paid IS NOT NULL THEN
       v_full := p_paid; v_full_src := 'paid';
     ELSE
       pr := public.tier2_price(p_org, p_payer, p_pos, p_billed, null);
@@ -356,7 +356,7 @@ BEGIN
       RETURN jsonb_build_object('bucket', 'overcode_not_billable', 'direction', 'overcode', 'usd', round(v_full, 2), 'price_source', v_full_src);
     END IF;
     -- No usable supported code: documentation gap, shown as billed value at risk if audited (never counted as over or under).
-    RETURN jsonb_build_object('bucket', 'documentation_gap', 'direction', 'info', 'usd', round(v_full, 2), 'price_source', v_full_src);
+    RETURN jsonb_build_object('bucket', 'documentation_gap', 'direction', 'compliance', 'usd', round(v_full, 2), 'price_source', v_full_src);
   END IF;
 
   -- Known supported code: the signed difference of two rates from the same source at the claim's POS.
@@ -518,7 +518,7 @@ begin
             group by cl.cpt) d),
         'top_issues', (select coalesce(jsonb_agg(jsonb_build_object('title', f.title, 'severity', f.severity,
                         'dollar_impact', f.dollar_impact)), '[]') from (select * from findings f where f.run_id = p_run
-                        and f.provider_id = pr.id and f.status in ('qa_accepted','qa_edited') and f.direction in ('overcode','undercode')
+                        and f.provider_id = pr.id and f.status in ('qa_accepted','qa_edited') and (f.direction in ('overcode','undercode') or f.evidence->>'bucket' = 'documentation_gap')
                         order by f.priority_score desc nulls last limit 3) f),
         'education_focus', (select case f.category when 'em_level' then 'E/M level selection (MDM or time)'
                               when 'modifier' then 'Modifier 25 and 59 documentation' when 'procedure' then 'Procedure documentation and units'
@@ -571,13 +571,14 @@ BEGIN
     v_sup := coalesce(f.evidence->'coder_edit'->>'supported', f.evidence->>'supported');
     v_billed := f.evidence->>'billed';
     v_nb := f.category = 'em_level' AND v_var = 'unsupported' AND EXISTS (
-      SELECT 1 FROM findings m WHERE m.run_id = v_run AND m.category = 'modifier'
+      SELECT 1 FROM findings m WHERE m.run_id = v_run AND m.category = 'modifier' AND m.status <> 'qa_rejected'
          AND m.claim_line_id = f.claim_line_id AND m.evidence->>'variance' = 'unsupported');
     v_cls := public.tier2_classify(CASE WHEN f.category = 'procedure' THEN 'procedure' ELSE 'em' END, f.org_id, f.payer_id, f.pos,
       v_var, v_billed, v_sup, coalesce((f.evidence->>'units_billed')::numeric, 1), coalesce((f.evidence->>'units_supported')::numeric, 1),
       f.paid, v_nb);
     v_usd := CASE WHEN f.evidence->'coder_edit' ? 'dollar_impact' THEN f.dollar_impact ELSE (v_cls->>'usd')::numeric END;
     UPDATE findings SET direction = (v_cls->>'direction')::finding_direction, dollar_impact = round(v_usd, 2),
+        fix_recommendation = public.fix_for('chart_review', f.category, coalesce(v_sup, v_billed)),
         evidence = evidence || jsonb_build_object('bucket', v_cls->>'bucket', 'price_source', v_cls->>'price_source',
           'billed_rate', v_cls->'billed_rate', 'supported_rate', v_cls->'supported_rate', 'not_billable', v_nb,
           'recomputed_by', '0208')
@@ -603,10 +604,12 @@ BEGIN
       v_m_usd := 0;
     ELSE
       v_pr := public.tier2_price(f.org_id, f.payer_id, f.pos, f.evidence->>'cpt', null);
-      v_m_usd := round(coalesce(nullif(f.paid, 0), (v_pr->>'billed_rate')::numeric, 0), 2);
+      v_m_usd := round(coalesce(f.paid, (v_pr->>'billed_rate')::numeric, 0), 2);
     END IF;
-    UPDATE findings SET direction = 'info'::finding_direction,
+    UPDATE findings SET direction = CASE WHEN v_m51 THEN 'info'::finding_direction ELSE 'compliance'::finding_direction END,
         dollar_impact = v_m_usd,
+        detail = CASE WHEN v_m51 OR position('Documentation gap: at risk' in coalesce(detail, '')) > 0 THEN detail
+                      ELSE concat_ws(' ', nullif(detail, ''), 'Documentation gap: at risk if audited.') END,
         evidence = evidence || jsonb_build_object('bucket', CASE WHEN v_m51 THEN 'info' ELSE 'documentation_gap' END,
           'dollars_on_line_finding', v_dup, 'recomputed_by', '0208')
      WHERE id = f.id;
@@ -617,26 +620,6 @@ BEGIN
 END
 $recompute$;
 
--- Before and after, for review: findings by old direction, then by new bucket, then per provider.
-SELECT 'before' AS side, b.row_data->>'direction' AS direction, count(*) AS findings, round(sum((b.row_data->>'dollar_impact')::numeric), 2) AS usd
-  FROM public.tier2_0208_backup b WHERE b.run_id = 'ca156e39-0521-4008-a27a-b92f8334924d' AND b.kind = 'finding'
- GROUP BY 2
-UNION ALL
-SELECT 'after', fi.direction::text, count(*), round(sum(fi.dollar_impact), 2)
-  FROM findings fi WHERE fi.run_id = 'ca156e39-0521-4008-a27a-b92f8334924d' AND fi.engine = 'chart_review' AND fi.status <> 'qa_rejected'
- GROUP BY 2;
-SELECT 'after' AS side, fi.evidence->>'bucket' AS bucket, count(*) AS findings, round(sum(fi.dollar_impact), 2) AS usd
-  FROM findings fi WHERE fi.run_id = 'ca156e39-0521-4008-a27a-b92f8334924d' AND fi.engine = 'chart_review' AND fi.status <> 'qa_rejected'
- GROUP BY 2 ORDER BY 2;
-SELECT 'before' AS side, b.row_data->>'provider_id' AS provider_id, b.row_data->>'accuracy_pct' AS accuracy_pct,
-       b.row_data->>'overcode_pct' AS overcode_pct, b.row_data->>'undercode_pct' AS undercode_pct,
-       b.row_data->>'overcode_sample_usd' AS overcode_sample_usd, b.row_data->>'overcode_risk_usd' AS overcode_risk_usd,
-       b.row_data->>'undercode_sample_usd' AS undercode_sample_usd
-  FROM public.tier2_0208_backup b WHERE b.run_id = 'ca156e39-0521-4008-a27a-b92f8334924d' AND b.kind = 'provider_score'
-UNION ALL
-SELECT 'after', ps.provider_id::text, ps.accuracy_pct::text, ps.overcode_pct::text, ps.undercode_pct::text,
-       ps.overcode_sample_usd::text, ps.overcode_risk_usd::text, ps.undercode_sample_usd::text
-  FROM provider_scores ps WHERE ps.run_id = 'ca156e39-0521-4008-a27a-b92f8334924d';
 DO $grants_post$
 DECLARE r record;
 BEGIN

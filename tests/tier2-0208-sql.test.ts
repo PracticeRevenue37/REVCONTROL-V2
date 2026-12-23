@@ -120,7 +120,9 @@ describe("0208 modifier-only unsupported lines", () => {
   it("counts them as documentation gap, never as overcode", () => {
     expect(plain).toContain("'bucket', case when v_m51 then 'info' else 'documentation_gap' end,");
     expect(plain).not.toContain("else 'overcode_not_billable' end");
-    expect(plain).toContain("UPDATE findings SET direction = 'info'::finding_direction,");
+    expect(plain).toContain(
+      "UPDATE findings SET direction = CASE WHEN v_m51 THEN 'info'::finding_direction ELSE 'compliance'::finding_direction END,",
+    );
     expect(plain).toContain("CASE WHEN v_m51 THEN 'info' ELSE 'documentation_gap' END");
   });
 
@@ -188,5 +190,66 @@ describe("0208 recompute and undo", () => {
     expect(lower).toContain("create or replace function public.qa_decide(");
     expect(lower).toContain("create or replace function public.score_tier2(");
     expect(lower).toContain("create or replace function public.tier2_payload(");
+  });
+});
+
+describe("0208 review fixes", () => {
+  it("documentation gap is compliance (visible, counted), keeps its bucket", () => {
+    expect(plain).toContain("'bucket', 'documentation_gap', 'direction', 'compliance'");
+    expect(plain).toContain(
+      "(case when v_m51 then 'info' else 'compliance' end)::finding_direction",
+    );
+    expect(plain).toContain("CASE WHEN v_m51 THEN 'info' ELSE 'documentation_gap' END");
+  });
+
+  it("paid 0 is a real amount: MPFS only when paid IS NULL", () => {
+    expect(plain).toContain("IF p_paid IS NOT NULL THEN");
+    expect(plain).toContain(
+      "round(coalesce(v_line.paid, rate_for(e.org_id, c.payer_id, x->>'cpt', c.pos)), 2)",
+    );
+    expect(plain).toContain("round(coalesce(f.paid, (v_pr->>'billed_rate')::numeric, 0), 2)");
+    expect(plain).not.toContain("nullif(v_line.paid, 0)");
+    expect(plain).not.toContain("nullif(f.paid, 0)");
+  });
+
+  it("keeps the CPT-family fix text: create fills only empty rows; recompute sets E/M and procedure text", () => {
+    expect(plain).toContain(
+      "update findings set fix_recommendation = public.fix_for('chart_review', category) where sample_encounter_id = p_encounter and fix_recommendation is null;",
+    );
+    expect(plain).toContain(
+      "fix_recommendation = public.fix_for('chart_review', f.category, coalesce(v_sup, v_billed)),",
+    );
+  });
+
+  it("the not-billable check ignores modifier findings rejected in QA", () => {
+    expect(plain).toMatch(/m\.category = 'modifier' AND m\.status <> 'qa_rejected'/);
+  });
+
+  it("top issues include documentation-gap rows", () => {
+    expect(plain).toContain(
+      "and (f.direction in ('overcode','undercode') or f.evidence->>'bucket' = 'documentation_gap')",
+    );
+  });
+
+  it("the run file has no SELECT results; the checks are in their own read-only file", () => {
+    const check = read("docs/0208_TIER2_BUCKETS_CHECK.sql");
+    expect(plain).not.toContain("-- Before and after");
+    expect(run).not.toContain("-- Before and after");
+    expect(check).toContain("SELECT 'before' AS side");
+    const statements = check
+      .split("\n")
+      .filter((l) =>
+        /^\s*(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|GRANT|REVOKE|TRUNCATE)\b/i.test(l),
+      );
+    expect(statements).toEqual([]);
+    expect(check.includes("\r")).toBe(false);
+  });
+});
+
+describe("0208 modifier documentation gap label", () => {
+  it("labels unsupported modifier rows and undo restores the detail text", () => {
+    expect(plain).toContain("Documentation gap: at risk if audited.");
+    const undo = run.slice(run.indexOf("/* UNDO:"));
+    expect(undo).toContain("detail = b.row_data->>'detail'");
   });
 });
