@@ -1,3 +1,5 @@
+> **VOID - do not use.** Production runs `src/`, not Supabase edge functions. Republish from the admin Republish dialog (quiet since 365975af).
+
 # Republish report for run ca156e39 after 0208
 
 Written for: the person who applies 0208 and republishes the Willow Creek TEST report.
