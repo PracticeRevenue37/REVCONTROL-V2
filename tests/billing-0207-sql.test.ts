@@ -42,6 +42,12 @@ function bodyText(fn: string): string {
 const md5 = (text: string) => createHash("md5").update(text, "utf8").digest("hex");
 
 describe("0207 files", () => {
+  it("the run file header records APPLIED (journal 208), like 0205 and 0206", () => {
+    expect(run.split("\n")[0]).toBe(
+      "-- APPLIED (journal 208). Run forward only; undo is inert inside the final block comment.",
+    );
+  });
+
   it("plain file and run file are LF and ASCII only", () => {
     for (const text of [plain, run]) {
       expect(text.includes("\r")).toBe(false);
