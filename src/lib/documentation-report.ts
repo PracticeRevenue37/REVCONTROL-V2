@@ -19,13 +19,26 @@ export function reportCoverStats(p: ReportPayload) {
   ];
 }
 
+/**
+ * Correct checks behind the accuracy the report shows. The stored accuracy is (lines - every error) / lines
+ * over all five buckets (overcode, undercode, same fee, documentation gap, not priced), so the correct count
+ * is the accuracy applied to the lines reviewed. Counting only over- and undercoding would overstate it.
+ */
 export function codingCheckCounts(p: ReportPayload) {
   const total = p.tier2?.lines_reviewed;
-  const incorrect = p.findings.filter(f => f.engine === "chart_review" &&
-    ["qa_accepted", "qa_edited"].includes(f.status ?? "") &&
-    ["em_level", "procedure", "modifier", "note_unavailable"].includes(f.category) &&
-    (f.direction === "overcode" || f.direction === "undercode")).length;
-  return total == null || (p as { plan_locked?: boolean }).plan_locked || incorrect > total ? null : { correct: total - incorrect, total };
+  const accuracy = p.tier2?.accuracy_pct;
+  if (total == null || accuracy == null || total <= 0 || (p as { plan_locked?: boolean }).plan_locked) return null;
+  const correct = Math.min(total, Math.max(0, Math.round((total * accuracy) / 100)));
+  return { correct, total };
+}
+
+/** Documentation-gap rows are compliance risk at risk if audited, not a priced error. */
+export function isDocumentationGap(f: { engine: string; direction: string }) {
+  return f.engine === "chart_review" && f.direction === "compliance";
+}
+
+export function documentationGapLabel(amount: number) {
+  return `Documentation gap · ${usd(Number(amount) || 0)} at risk if audited`;
 }
 
 export function documentationCover(p: ReportPayload) {

@@ -17,6 +17,7 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { BUCKET_LABEL, usd } from "@/lib/format";
 import { practiceScore } from "@/lib/insights";
+import { documentationGapLabel, isDocumentationGap } from "@/lib/documentation-report";
 import { reportWording } from "@/lib/report-wording";
 import type { ReportPayload } from "@/types";
 
@@ -315,9 +316,11 @@ export function AuditOverview({
               <li key={f.id} className="flex items-start justify-between gap-3 py-3 text-xs">
                 <span className="min-w-0">
                   <strong className="block font-medium">{reportWording(f.title)}</strong>
-                  <span className="mt-1 block capitalize text-ink-muted">
-                    {f.severity} priority
-                  </span>
+                  {isDocumentationGap(f) ? (
+                    <span className="mt-1 block text-ink-muted">{documentationGapLabel(f.dollar_impact)}</span>
+                  ) : (
+                    <span className="mt-1 block capitalize text-ink-muted">{f.severity} priority</span>
+                  )}
                 </span>
                 {f.dollar_impact > 0 && (
                   <span className="shrink-0 font-semibold">{usd(f.dollar_impact)}</span>

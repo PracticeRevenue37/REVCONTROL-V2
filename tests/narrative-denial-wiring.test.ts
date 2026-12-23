@@ -24,7 +24,7 @@ describe("quiet republish in the app copy", () => {
   });
 
   it("requires a change note of at least three characters and an existing published version", () => {
-    expect(republish).toContain('note.length < 3');
+    expect(republish).toContain("note.length < 3");
     expect(republish).toContain('throw new Error("NOT_FOUND")');
     expect(republish).toContain('.not("published_at", "is", null)');
   });
@@ -57,11 +57,15 @@ describe("denial counts are read before narration", () => {
 
   it("narrate reads the counts before building the summary, and passes them in", () => {
     expect(narrate).toContain("denialClaimCounts(db, runId)");
-    expect(narrate.indexOf("denialClaimCounts(db, runId)")).toBeLessThan(narrate.indexOf("summaryFor(payload, counts)"));
+    expect(narrate.indexOf("denialClaimCounts(db, runId)")).toBeLessThan(
+      narrate.indexOf("summaryFor(payload, counts)"),
+    );
   });
 
   it("the AI output gets the server-written availability sentence after validation", () => {
-    expect(narrate).toContain("paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,");
+    expect(narrate).toContain(
+      "paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,",
+    );
   });
 });
 
@@ -114,7 +118,13 @@ describe("supabase-source functions are marked not deployed", () => {
 
   it("the README says NOT DEPLOYED and names the four functions and the project", () => {
     expect(readme).toContain("NOT DEPLOYED");
-    for (const name of ["audit-action", "run-audit", "crm-sync", "send-email", "nqybanhbkwngworihnfb"]) {
+    for (const name of [
+      "audit-action",
+      "run-audit",
+      "crm-sync",
+      "send-email",
+      "nqybanhbkwngworihnfb",
+    ]) {
       expect(readme).toContain(name);
     }
   });

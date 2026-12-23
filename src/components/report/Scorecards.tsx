@@ -4,6 +4,7 @@ import { pct, usd, usdCents } from "@/lib/format";
 import { Section } from "./common";
 import { reportWording } from "@/lib/report-wording";
 import { providerIssueTitle } from "@/lib/report-finding-groups";
+import { codingCheckCounts } from "@/lib/documentation-report";
 
 const BAND: Record<string, "green" | "amber" | "red"> = {
   Pass: "green",
@@ -162,6 +163,10 @@ export function Scorecards({ p }: { p: ReportPayload }) {
             <div className="text-lg font-semibold">{pct(p.tier2.accuracy_pct)}</div>
             <div className="text-xs text-slate-500">
               {p.tier2.encounters_sampled} encounters · {p.tier2.lines_reviewed} lines reviewed
+              {(() => {
+                const c = codingCheckCounts(p);
+                return c ? ` · ${c.correct} of ${c.total} checks correct` : "";
+              })()}
             </div>
           </div>
         </div>

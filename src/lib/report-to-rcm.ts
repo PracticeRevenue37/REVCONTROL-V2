@@ -83,6 +83,33 @@ const na = (what = NA): RcmBlock => ({
 });
 const ran = (p: ReportPayload, engine: string) =>
   p.checks?.find((c) => c.engine === engine)?.status === "done";
+
+/**
+ * One criteria row for an engine outside the rule list. Shows the figures present in the payload; it is
+ * "Not in this audit's scope" only when neither the engine ran, nor produced findings, nor left any figure.
+ */
+export function criteriaRow(p: ReportPayload, e: string): string[] {
+  const label = ENGINE_LABEL[e] ?? e;
+  const source = "Uploaded data and configured rules";
+  const msg = p.checks?.find((c) => c.engine === e)?.message ?? "";
+  const findings = (p.findings ?? []).filter((f) => f.engine === e).length;
+  if (e === "chart_review") {
+    const sampled = p.tier2?.encounters_sampled ?? 0;
+    if (ran(p, e) || sampled > 0 || findings > 0)
+      return [label, source, msg || `${sampled} sampled encounters reviewed, ${findings} chart review findings`, "Complete"];
+    return [label, source, msg, "Not enough data"];
+  }
+  if (e === "denials") {
+    const dr = p.data_reviewed;
+    const lines = (p.denials?.by_payer ?? []).reduce((n, r) => n + (Number(r.denied_lines) || 0), 0);
+    if (dr && dr.denied_claims != null)
+      return [label, source, `${dr.denied_claims} denied claims in the period (${dr.fully_denied} fully, ${dr.partially_denied} partially denied)`, "Complete"];
+    if (lines > 0) return [label, source, `${lines} denied lines in the period`, "Complete"];
+    if (ran(p, e) || findings > 0) return [label, source, msg || "No denied claims found in the period", "Complete"];
+    return [label, source, msg || NA, "Not in this audit's scope"];
+  }
+  return [label, source, msg, ran(p, e) ? "Complete" : "Not enough data"];
+}
 const isRisk = (f: Finding) =>
   f.severity === "high" || f.severity === "critical" || Number(f.dollar_impact) > 0;
 const real = (p: ReportPayload) => (p.findings ?? []).filter((f) => f.direction !== "info");
@@ -601,7 +628,7 @@ export function buildRcmReport(
   add("Audit criteria", "AUDIT CRITERIA", "What was checked", [
     ...table(["Criterion","Source","Recorded assessment","Status"], [
       ...guidelineRows(p),
-      ...["ar","denials","workflow","chart_review"].filter(e=>e!=="chart_review" || tier2).map(e=>[ENGINE_LABEL[e]??e,"Uploaded data and configured rules",p.checks?.find(c=>c.engine===e)?.message??"",ran(p,e)?"Complete":"Not enough data"]),
+      ...["ar","denials","workflow","chart_review"].filter(e=>e!=="chart_review" || tier2).map(e=>criteriaRow(p, e)),
       ...[["Patient A/R",p.supplemental_audit?.patient_ar.status],["Rejections (999 / 277CA / reports)",p.supplemental_audit?.rejections.status],["Adjustments in payment data",p.supplemental_audit?.adjustments.status]].map(([label,status])=>[label??"","Uploaded data","",status==="ok"?"Complete":"Not enough data"]),
     ]),
   ]);

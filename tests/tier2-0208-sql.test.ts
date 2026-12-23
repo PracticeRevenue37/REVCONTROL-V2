@@ -217,7 +217,7 @@ describe("0208 review fixes", () => {
       "update findings set fix_recommendation = public.fix_for('chart_review', category) where sample_encounter_id = p_encounter and fix_recommendation is null;",
     );
     expect(plain).toContain(
-      "fix_recommendation = public.fix_for('chart_review', f.category, coalesce(v_sup, v_billed)),",
+      "fix_recommendation = public.fix_for('chart_review', f.category, coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)),",
     );
   });
 
@@ -291,5 +291,30 @@ describe("0208 expected function bodies match the repo migrations", () => {
   it("fix_for(text,text) is checked against the 0007 body, the only definition in the repo", () => {
     expect(run).toContain("fix_for is not the 0007 body");
     expect(run).not.toContain("fix_for is not the 0008 body");
+  });
+});
+
+describe("0208 presentation fixes: fix text, undercode titles, undo", () => {
+  it("an undetermined, blank or null supported code uses the billed code's CPT family for fix text", () => {
+    const expr = "coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)";
+    expect(plain).toContain(`public.fix_for('chart_review', 'em_level', ${expr})`);
+    expect(plain).toContain(`public.fix_for('chart_review', 'procedure', ${expr})`);
+    expect(plain).not.toContain("public.fix_for('chart_review', 'em_level', coalesce(v_sup, v_billed))");
+    expect(plain).not.toContain("public.fix_for('chart_review', 'procedure', coalesce(v_sup, v_billed))");
+  });
+
+  it("an undercoding procedure is titled as an opportunity and is low severity, not 'not supported by the note'", () => {
+    expect(plain).toContain("when v_cls->>'bucket' = 'undercode' then format('Procedure billed %s, documentation supports %s'");
+    expect(plain).toContain("when v_cls->>'bucket' = 'undercode' then format('E/M billed %s, documentation supports %s'");
+    expect(plain).toContain("(case when v_cls->>'bucket' = 'undercode' then 'low' when v_var = 'unsupported' then 'high' else 'medium' end)::severity");
+  });
+
+  it("the recompute applies the same title and severity to existing undercode rows, guarded by variance", () => {
+    expect(plain).toContain("title = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' AND f.category = 'procedure'");
+    expect(plain).toContain("severity = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' THEN 'low'::severity ELSE severity END");
+  });
+
+  it("the undo restores title and fix text, which the recompute changes", () => {
+    expect(run).toContain("title = b.row_data->>'title', fix_recommendation = b.row_data->>'fix_recommendation',");
   });
 });

@@ -3,7 +3,7 @@ import type { Finding, ReportPayload } from "@/types";
 import { Select, SeverityBadge } from "@/components/ui";
 import { ENGINE_LABEL, usd } from "@/lib/format";
 import { Section } from "./common";
-import { documentationTitle } from "@/lib/documentation-report";
+import { documentationGapLabel, documentationTitle, isDocumentationGap } from "@/lib/documentation-report";
 import { reportWording } from "@/lib/report-wording";
 import { groupReportFindings } from "@/lib/report-finding-groups";
 
@@ -46,14 +46,20 @@ export function FindingsList({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {f.severity && <SeverityBadge severity={f.severity} />}
-                {Number(f.dollar_impact) > 0 && (
-                  <span
-                    className={`font-semibold ${f.direction === "overcode" ? "text-amber-700" : "text-brand-800"}`}
-                  >
-                    {f.engine === "denials" ? "Estimate " : ""}
-                    {usd(f.dollar_impact)}
-                  </span>
+                {isDocumentationGap(f) ? (
+                  <span className="font-semibold text-slate-700">{documentationGapLabel(f.dollar_impact)}</span>
+                ) : (
+                  <>
+                    {f.severity && <SeverityBadge severity={f.severity} />}
+                    {Number(f.dollar_impact) > 0 && (
+                      <span
+                        className={`font-semibold ${f.direction === "overcode" ? "text-amber-700" : "text-brand-800"}`}
+                      >
+                        {f.engine === "denials" ? "Estimate " : ""}
+                        {usd(f.dollar_impact)}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             </div>
