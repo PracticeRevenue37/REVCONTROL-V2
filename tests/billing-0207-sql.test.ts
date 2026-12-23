@@ -1,0 +1,156 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// Static checks for docs/0207_* (run file, not applied by the agent). They never connect to a database.
+const root = join(__dirname, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+
+const plain = read("docs/0207_billing_lock_order.sql");
+const run = read("docs/0207_BILLING_LOCK_ORDER_RUN.sql");
+const plain0206 = read("docs/0206_billing_past_due_fix.sql");
+const plain0205 = read("docs/0205_billing.sql");
+
+// The function text from its CREATE line through the first "END $$;" line.
+function fnText(src: string, head: string): string {
+  const start = src.indexOf(head);
+  expect(start, head).toBeGreaterThan(-1);
+  const end = src.indexOf("\nEND $$;", start);
+  expect(end, head).toBeGreaterThan(-1);
+  return src.slice(start, end + "\nEND $$;".length);
+}
+
+const APPLY = "CREATE OR REPLACE FUNCTION public.billing_apply_event(";
+const GRACE = "CREATE OR REPLACE FUNCTION public.billing_enforce_grace(";
+const apply0207 = fnText(plain, APPLY);
+const grace0207 = fnText(plain, GRACE);
+const apply0206 = fnText(plain0206, APPLY);
+const grace0205 = fnText(plain0205, "CREATE FUNCTION public.billing_enforce_grace(");
+
+const LOCK_NEW =
+  "  IF v_org IS NOT NULL THEN PERFORM 1 FROM public.organizations WHERE id = v_org FOR NO KEY UPDATE; END IF;\n";
+const LOCK_OLD = "  PERFORM 1 FROM public.organizations WHERE id = v_org FOR UPDATE;\n";
+const ORG_CHECK = "  v_org := nullif(e ->> 'org_id', '')::uuid;\n  IF v_org IS NULL OR NOT EXISTS";
+const FIRST_EVENT_INSERT =
+  "INSERT INTO public.billing_events (stripe_event_id, type, org_id, amount_cents)";
+
+describe("0207 files", () => {
+  it("plain file and run file are LF and ASCII only", () => {
+    for (const text of [plain, run]) {
+      expect(text.includes("\r")).toBe(false);
+      expect([...text].every((c) => c.charCodeAt(0) < 128)).toBe(true);
+    }
+  });
+
+  it("the journal guards are 207 rows, 1798288292601, and created_at 1798374692601", () => {
+    expect(run).toContain("<> 207 OR (SELECT max(created_at)");
+    expect(run).toContain("IS DISTINCT FROM 1798288292601");
+    expect(run).toContain("VALUES ('");
+    expect(run).toMatch(/, 1798374692601\);/);
+  });
+
+  it("the journal hash is the sha256 of the plain file", () => {
+    const hash = createHash("sha256").update(plain, "utf8").digest("hex");
+    expect(run).toContain(`VALUES ('${hash}', 1798374692601)`);
+    expect(run).toContain(
+      `DELETE FROM drizzle.__drizzle_migrations WHERE hash='${hash}' AND created_at=1798374692601`,
+    );
+  });
+
+  it("the run file contains the plain file body verbatim", () => {
+    expect(run).toContain(plain);
+  });
+
+  it("the preflight stops when the live bodies are not the 0206 and 0205 bodies", () => {
+    expect(plain).toContain("is not the 0206 body");
+    expect(plain).toContain("is not the 0205 body");
+    expect(plain).toContain("0207 already applied");
+  });
+});
+
+describe("billing_apply_event lock order", () => {
+  it("takes the org lock only when v_org is not null, before the first billing_events insert", () => {
+    expect(apply0207).toContain(LOCK_NEW.trimEnd());
+    const lockAt = apply0207.indexOf(LOCK_NEW);
+    const insertAt = apply0207.indexOf(FIRST_EVENT_INSERT);
+    expect(lockAt).toBeGreaterThan(-1);
+    expect(insertAt).toBeGreaterThan(lockAt);
+  });
+
+  it("no longer takes a plain FOR UPDATE lock anywhere in the function", () => {
+    expect(apply0207).not.toContain("FOR UPDATE");
+    expect(apply0207).toContain("FOR NO KEY UPDATE");
+  });
+
+  it("differs from the 0206 body only by the lock move", () => {
+    // Put the two edits back: the org check line gets no lock, and the late FOR UPDATE returns after the duplicate check.
+    const restored = apply0207
+      .replace(
+        "  v_org := nullif(e ->> 'org_id', '')::uuid;\n" +
+          LOCK_NEW +
+          "  IF v_org IS NULL OR NOT EXISTS",
+        ORG_CHECK,
+      )
+      .replace(
+        "  IF v_ins = 0 THEN RETURN jsonb_build_object('outcome', 'duplicate'); END IF;\n",
+        "  IF v_ins = 0 THEN RETURN jsonb_build_object('outcome', 'duplicate'); END IF;\n" +
+          LOCK_OLD,
+      );
+    expect(restored).toBe(apply0206);
+  });
+});
+
+describe("billing_enforce_grace lock order", () => {
+  it("locks each target org in id order before any audit write", () => {
+    expect(grace0207).toContain("ORDER BY org_id LOOP");
+    const lockAt = grace0207.indexOf("FOR NO KEY UPDATE");
+    const auditAt = grace0207.indexOf("INSERT INTO public.audit_log");
+    expect(lockAt).toBeGreaterThan(-1);
+    expect(auditAt).toBeGreaterThan(lockAt);
+    expect(grace0207.indexOf("FOREACH v_org IN ARRAY v_orgs LOOP")).toBeGreaterThan(
+      grace0207.indexOf("END LOOP;"),
+    );
+  });
+
+  it("keeps the same eligibility rule and return value as the 0205 body", () => {
+    for (const piece of [
+      "status = 'past_due' AND access_ended_at IS NULL AND past_due_since IS NOT NULL AND past_due_since < now() - make_interval(days => v_days)",
+      "v_days := coalesce((SELECT (value #>> '{}')::integer FROM public.engine_settings WHERE key = 'billing.past_due_grace_days'), 7);",
+      "RETURN v_n;",
+      "'billing_access_ended'",
+    ]) {
+      expect(grace0205).toContain(piece);
+      expect(grace0207).toContain(piece);
+    }
+  });
+});
+
+describe("UNDO", () => {
+  it("restores the 0206 apply body and the 0205 grace body byte for byte", () => {
+    const undo = run.slice(run.indexOf("/* UNDO"));
+    expect(undo).toContain(apply0206);
+    expect(undo).toContain(
+      grace0205.replace(
+        "CREATE FUNCTION public.billing_enforce_grace(",
+        "CREATE OR REPLACE FUNCTION public.billing_enforce_grace(",
+      ),
+    );
+  });
+
+  it("is guarded by the 0207 hash and 208 journal rows", () => {
+    const hash = createHash("sha256").update(plain, "utf8").digest("hex");
+    const undo = run.slice(run.indexOf("/* UNDO"));
+    expect(undo).toContain(
+      `IS DISTINCT FROM '${hash}' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 208`,
+    );
+  });
+});
+
+describe("statement safety", () => {
+  it("every UPDATE and DELETE in the run file has a WHERE clause", () => {
+    const statements = run.split(/;\s*\n/).filter((s) => /^\s*(UPDATE|DELETE)\b/m.test(s));
+    expect(statements.length).toBeGreaterThan(0);
+    for (const s of statements) expect(s, s.slice(0, 80)).toMatch(/\bWHERE\b/);
+  });
+});
