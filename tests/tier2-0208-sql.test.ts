@@ -253,3 +253,43 @@ describe("0208 modifier documentation gap label", () => {
     expect(undo).toContain("detail = b.row_data->>'detail'");
   });
 });
+
+describe("0208 expected function bodies match the repo migrations", () => {
+  // Each preflight md5 in the run file must equal the md5 of the body in the migration that last defined it.
+  // The body is taken as pg_proc.prosrc stores it: from after the opening dollar tag to the next same tag.
+  const SOURCES: Array<{ oid: string; file: string; head: RegExp }> = [
+    { oid: "public.create_chart_findings(uuid,uuid)", file: "docs/0198_tier2_finding_rules.sql", head: /CREATE OR REPLACE FUNCTION public\.create_chart_findings\(p_encounter uuid, p_review uuid\)/i },
+    { oid: "public.qa_decide(uuid,text,jsonb,text)", file: "drizzle/migrations/0010_0012b_tier2.sql", head: /create or replace function public\.qa_decide\(/i },
+    { oid: "public.score_tier2(uuid)", file: "docs/0198_tier2_finding_rules.sql", head: /CREATE OR REPLACE FUNCTION public\.score_tier2\(p_run uuid\)/i },
+    { oid: "public.tier2_payload(uuid)", file: "drizzle/migrations/0010_0012b_tier2.sql", head: /create or replace function public\.tier2_payload\(p_run uuid\)/i },
+    { oid: "public.fix_for(text,text)", file: "drizzle/migrations/0007_0011a_audit_pipeline.sql", head: /create or replace function public\.fix_for\(p_engine text, p_category text\)/i },
+  ];
+
+  const bodyOf = (file: string, head: RegExp): string => {
+    const src = read(file).replace(/\r/g, "");
+    const start = src.search(head);
+    expect(start, `${file} defines the function`).toBeGreaterThanOrEqual(0);
+    const tag = /\bAS (\$\w*\$)/i.exec(src.slice(start));
+    expect(tag, `${file} has a dollar-quoted body`).not.toBeNull();
+    const first = start + tag!.index + tag![0].length;
+    return src.slice(first, src.indexOf(tag![1], first));
+  };
+
+  const expectedFor = (oid: string): string | undefined => {
+    const line = run.split("\n").find((l) => l.includes(`oid = '${oid}'::regprocedure`) && l.includes("IS DISTINCT FROM"));
+    const hashes = line?.match(/'([0-9a-f]{32})'/g);
+    return hashes?.at(-1)?.slice(1, -1);
+  };
+
+  for (const src of SOURCES) {
+    it(`${src.oid} preflight md5 equals the body in ${src.file}`, () => {
+      const md5 = createHash("md5").update(bodyOf(src.file, src.head), "utf8").digest("hex");
+      expect(expectedFor(src.oid)).toBe(md5);
+    });
+  }
+
+  it("fix_for(text,text) is checked against the 0007 body, the only definition in the repo", () => {
+    expect(run).toContain("fix_for is not the 0007 body");
+    expect(run).not.toContain("fix_for is not the 0008 body");
+  });
+});

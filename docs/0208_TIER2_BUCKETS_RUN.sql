@@ -22,7 +22,7 @@ DO $preflight$ BEGIN
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.qa_decide(uuid,text,jsonb,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '06209d5d17f3f8f588ce59b62d1fb0e4' THEN RAISE EXCEPTION 'STOP: qa_decide is not the 0010 body'; END IF;
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.score_tier2(uuid)'::regprocedure), E'\r', '')) IS DISTINCT FROM '7374872e470d18f3212d1c8bc5457064' THEN RAISE EXCEPTION 'STOP: score_tier2 is not the 0198 body'; END IF;
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.tier2_payload(uuid)'::regprocedure), E'\r', '')) IS DISTINCT FROM '1707d1e9c09c537191cd5b4eee1da4f8' THEN RAISE EXCEPTION 'STOP: tier2_payload is not the 0010 body'; END IF;
-  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.fix_for(text,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '4373c6960929fccfd0c395200ea44e9b' THEN RAISE EXCEPTION 'STOP: fix_for is not the 0008 body'; END IF;
+  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.fix_for(text,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '475dbae01d71484ed648a1ffb5d03ab2' THEN RAISE EXCEPTION 'STOP: fix_for is not the 0007 body'; END IF;
   IF (SELECT count(*) FROM fix_templates WHERE engine = 'chart_review' AND (category LIKE 'procedure.%' OR category LIKE 'em_level.%')) <> 0 THEN RAISE EXCEPTION 'STOP: fix template keys already present'; END IF;
 END $preflight$;
 DO $grants_pre$
@@ -657,14 +657,14 @@ DO $post_tables$ BEGIN
   THEN RAISE EXCEPTION 'STOP: tier2_0208_backup is readable or writable by anon or authenticated'; END IF;
 END $post_tables$;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5', 1798461092601);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('c96597ac5b4d3616d09c55f52d5e3cd5c08579dfc96551549484a40d74eb95e0', 1798461092601);
 COMMIT;
 SELECT count(*) AS journal_rows FROM drizzle.__drizzle_migrations;
 
 /* UNDO: copy only the contents of this comment into a separate SQL-editor run.
 BEGIN;
 DO $undo_guard$ BEGIN
-  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM 'ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
+  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM 'c96597ac5b4d3616d09c55f52d5e3cd5c08579dfc96551549484a40d74eb95e0' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.tier2_0208_backup WHERE kind = 'finding' AND run_id = 'ca156e39-0521-4008-a27a-b92f8334924d') THEN RAISE EXCEPTION 'STOP: no 0208 backup for run ca156e39; restore from the backup is impossible'; END IF;
 END $undo_guard$;
 
@@ -1025,6 +1025,6 @@ DROP FUNCTION IF EXISTS public.tier2_cpt_family(text);
 ALTER TABLE provider_scores DROP COLUMN IF EXISTS same_fee_pct, DROP COLUMN IF EXISTS documentation_gap_pct,
   DROP COLUMN IF EXISTS not_priced_pct, DROP COLUMN IF EXISTS documentation_gap_sample_usd, DROP COLUMN IF EXISTS not_priced_lines;
 DROP TABLE IF EXISTS public.tier2_0208_backup;
-DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5' AND created_at = 1798461092601;
+DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'c96597ac5b4d3616d09c55f52d5e3cd5c08579dfc96551549484a40d74eb95e0' AND created_at = 1798461092601;
 COMMIT;
 */

@@ -16,7 +16,7 @@ DO $preflight$ BEGIN
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.qa_decide(uuid,text,jsonb,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '06209d5d17f3f8f588ce59b62d1fb0e4' THEN RAISE EXCEPTION 'STOP: qa_decide is not the 0010 body'; END IF;
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.score_tier2(uuid)'::regprocedure), E'\r', '')) IS DISTINCT FROM '7374872e470d18f3212d1c8bc5457064' THEN RAISE EXCEPTION 'STOP: score_tier2 is not the 0198 body'; END IF;
   IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.tier2_payload(uuid)'::regprocedure), E'\r', '')) IS DISTINCT FROM '1707d1e9c09c537191cd5b4eee1da4f8' THEN RAISE EXCEPTION 'STOP: tier2_payload is not the 0010 body'; END IF;
-  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.fix_for(text,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '4373c6960929fccfd0c395200ea44e9b' THEN RAISE EXCEPTION 'STOP: fix_for is not the 0008 body'; END IF;
+  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.fix_for(text,text)'::regprocedure), E'\r', '')) IS DISTINCT FROM '475dbae01d71484ed648a1ffb5d03ab2' THEN RAISE EXCEPTION 'STOP: fix_for is not the 0007 body'; END IF;
   IF (SELECT count(*) FROM fix_templates WHERE engine = 'chart_review' AND (category LIKE 'procedure.%' OR category LIKE 'em_level.%')) <> 0 THEN RAISE EXCEPTION 'STOP: fix template keys already present'; END IF;
 END $preflight$;
 DO $grants_pre$
