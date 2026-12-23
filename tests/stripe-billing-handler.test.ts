@@ -243,6 +243,40 @@ describe("one subscription per organization (checkout guard)", () => {
     },
   );
 
+  it("refuses checkout with the pay-the-invoice message when the stored status is unpaid", async () => {
+    withStored({ status: "unpaid" });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error:
+        "This practice has an unpaid invoice. Pay the open invoice in Manage billing before you subscribe.",
+    });
+    expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses checkout with the pay-the-invoice message when Stripe has an unpaid subscription", async () => {
+    withCustomer();
+    f.stripe.subscriptions.list.mockResolvedValue({ data: [{ status: "unpaid" }] });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(409);
+    expect((await res.json()) as { error: string }).toMatchObject({
+      error: expect.stringContaining("unpaid invoice"),
+    });
+    expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it("a live subscription takes the subscription message over the unpaid message", async () => {
+    withCustomer();
+    f.stripe.subscriptions.list.mockResolvedValue({
+      data: [{ status: "unpaid" }, { status: "active" }],
+    });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: "This practice already has a subscription. Use Manage billing to change plans.",
+    });
+  });
+
   it("allows checkout after a canceled subscription", async () => {
     withStored({ status: "canceled" });
     const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));

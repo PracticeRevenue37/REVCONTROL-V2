@@ -38,14 +38,16 @@ export const isWebhookSecretShape = (s: string | undefined | null) =>
   /^whsec_[A-Za-z0-9_]{8,200}$/.test((s ?? "").trim());
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// A subscription in one of these statuses blocks a new checkout (one subscription per organization).
-// unpaid and canceled/incomplete_expired are ended in Stripe, so a new checkout is allowed.
+// A subscription in one of these statuses blocks a new checkout and a second subscription event (one subscription per
+// organization). unpaid blocks too: the open invoice must be paid in the portal first. canceled and incomplete_expired
+// are ended in Stripe, so a new checkout is allowed.
 export const BLOCKING_SUBSCRIPTION_STATUSES = [
   "active",
   "trialing",
   "past_due",
   "incomplete",
   "paused",
+  "unpaid",
 ] as const;
 export const isBlockingSubscriptionStatus = (v: unknown): boolean =>
   typeof v === "string" && (BLOCKING_SUBSCRIPTION_STATUSES as readonly string[]).includes(v);

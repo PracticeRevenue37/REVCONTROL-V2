@@ -146,8 +146,17 @@ export default function BillingPage() {
             "Free audit. No subscription is active."
           )}
         </p>
+        {status?.status === "unpaid" && (
+          <p className="mt-3 text-sm text-amber-800">
+            There is an unpaid invoice. Pay the open invoice in Manage billing before you subscribe
+            again.
+          </p>
+        )}
         {isOwner && blocked && (
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" loading={busy} onClick={() => redirect("portal")}>
+              Manage billing
+            </Button>
             <Button variant="secondary" loading={busy} onClick={() => redirect("portal")}>
               Change plan
             </Button>
@@ -227,7 +236,7 @@ export default function BillingPage() {
                     </Button>
                   ) : p.checkout_enabled && blocked ? (
                     <span className="text-xs text-slate-600">
-                      Your practice already has a subscription. Use Change plan above.
+                      Your practice already has a subscription. Use Manage billing above.
                     </span>
                   ) : p.checkout_enabled ? (
                     <Button loading={busy} onClick={() => redirect("checkout", p.code)}>

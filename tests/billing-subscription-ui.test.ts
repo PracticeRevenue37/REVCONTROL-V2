@@ -8,17 +8,20 @@ const root = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 
 describe("blocking subscription statuses", () => {
-  it("are active, trialing, past_due, incomplete and paused", () => {
+  it("are active, trialing, past_due, incomplete, paused and unpaid", () => {
     expect([...BLOCKING_SUBSCRIPTION_STATUSES].sort()).toEqual(
-      ["active", "incomplete", "past_due", "paused", "trialing"].sort(),
+      ["active", "incomplete", "past_due", "paused", "trialing", "unpaid"].sort(),
     );
   });
 
-  it.each(["active", "trialing", "past_due", "incomplete", "paused"])("blocks %s", (s) => {
-    expect(isBlockingSubscriptionStatus(s)).toBe(true);
-  });
+  it.each(["active", "trialing", "past_due", "incomplete", "paused", "unpaid"])(
+    "blocks %s",
+    (s) => {
+      expect(isBlockingSubscriptionStatus(s)).toBe(true);
+    },
+  );
 
-  it.each(["canceled", "unpaid", "incomplete_expired", "free", "", null, undefined])(
+  it.each(["canceled", "incomplete_expired", "free", "", null, undefined])(
     "does not block %s",
     (s) => {
       expect(isBlockingSubscriptionStatus(s)).toBe(false);
@@ -33,9 +36,16 @@ describe("Billing page buttons", () => {
     expect(page).toContain("isBlockingSubscriptionStatus(status.status)");
   });
 
-  it("offers Change plan in the current-plan card and no longer labels Manage billing", () => {
+  it("keeps Manage billing and adds Change plan, both opening the portal, while subscribed", () => {
+    expect(page).toContain("Manage billing");
     expect(page).toContain("Change plan");
-    expect(page).not.toContain("Manage billing");
+    expect(page.match(/redirect\("portal"\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(page).toContain("isOwner && blocked");
+  });
+
+  it("tells an unpaid practice to pay the open invoice in Manage billing", () => {
+    expect(page).toContain('status?.status === "unpaid"');
+    expect(page).toContain("Pay the open invoice in Manage billing");
   });
 
   it("shows the note instead of Subscribe while a subscription exists", () => {

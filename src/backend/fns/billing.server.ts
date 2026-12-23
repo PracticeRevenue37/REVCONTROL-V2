@@ -68,6 +68,8 @@ async function customerRow(
 
 export const SUBSCRIPTION_EXISTS_MESSAGE =
   "This practice already has a subscription. Use Manage billing to change plans.";
+export const UNPAID_MESSAGE =
+  "This practice has an unpaid invoice. Pay the open invoice in Manage billing before you subscribe.";
 
 /**
  * One subscription per organization. Checks the stored row and the customer's live Stripe subscriptions (the webhook
@@ -76,7 +78,7 @@ export const SUBSCRIPTION_EXISTS_MESSAGE =
 async function subscriptionState(
   orgId: string,
   stripe: Stripe,
-): Promise<"blocked" | "free" | "unknown"> {
+): Promise<"blocked" | "unpaid" | "free" | "unknown"> {
   try {
     const row = (await loose()
       .from("org_subscriptions")
@@ -84,16 +86,21 @@ async function subscriptionState(
       .eq("org_id", orgId)
       .maybeSingle()) as LooseResult;
     if (row.error) return "unknown";
-    if (isBlockingSubscriptionStatus((row.data as { status?: string } | null)?.status))
-      return "blocked";
+    const stored = (row.data as { status?: string } | null)?.status;
+    if (isBlockingSubscriptionStatus(stored) && stored !== "unpaid") return "blocked";
     const cust = await customerRow(orgId);
-    if (!cust?.stripe_customer_id) return "free";
-    const list = await stripe.subscriptions.list({
-      customer: cust.stripe_customer_id,
-      status: "all",
-      limit: 100,
-    });
-    return list.data.some((sub) => isBlockingSubscriptionStatus(sub.status)) ? "blocked" : "free";
+    let statuses: string[] = stored ? [stored] : [];
+    if (cust?.stripe_customer_id) {
+      const list = await stripe.subscriptions.list({
+        customer: cust.stripe_customer_id,
+        status: "all",
+        limit: 100,
+      });
+      statuses = [...statuses, ...list.data.map((sub) => sub.status)];
+    }
+    if (statuses.some((s) => isBlockingSubscriptionStatus(s) && s !== "unpaid")) return "blocked";
+    if (statuses.includes("unpaid")) return "unpaid";
+    return "free";
   } catch {
     return "unknown";
   }
@@ -180,6 +187,7 @@ export async function handleBilling(request: Request): Promise<Response> {
       const { stripe } = stripeLoad;
       const state = await subscriptionState(orgId, stripe);
       if (state === "blocked") return reply({ error: SUBSCRIPTION_EXISTS_MESSAGE }, 409);
+      if (state === "unpaid") return reply({ error: UNPAID_MESSAGE }, 409);
       if (state === "unknown")
         return reply({ error: "Could not check your subscription. Please try again." }, 503);
       const priceId = await priceIdFor(plan, stripe);
