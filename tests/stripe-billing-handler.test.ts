@@ -18,9 +18,14 @@ const f = vi.hoisted(() => {
   };
   const stripe = {
     customers: { create: vi.fn(async () => ({ id: "cus_new_synthetic" })) },
-    checkout: { sessions: { create: vi.fn(async () => ({ url: "https://checkout.stripe.test/s" })) } },
-    billingPortal: { sessions: { create: vi.fn(async () => ({ url: "https://portal.stripe.test/s" })) } },
+    checkout: {
+      sessions: { create: vi.fn(async () => ({ url: "https://checkout.stripe.test/s" })) },
+    },
+    billingPortal: {
+      sessions: { create: vi.fn(async () => ({ url: "https://portal.stripe.test/s" })) },
+    },
     prices: { list: vi.fn(async () => ({ data: [{ id: "price_from_lookup" }] })) },
+    subscriptions: { list: vi.fn(async () => ({ data: [] as Array<{ status: string }> })) },
   };
   return { state, stripe };
 });
@@ -79,8 +84,14 @@ vi.mock("@/lib/app-env", () => ({ APP_BASE_URL: "https://revcontrolai.com" }));
 import { handleBilling } from "@/backend/fns/billing.server";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
-const OWNER = { user: { id: "22222222-2222-4222-8222-222222222222", email: "owner@example.test" }, ctx: { role: "practice_owner", org_id: ORG, is_test: false } };
-const STAFF = { user: { id: "33333333-3333-4333-8333-333333333333", email: "staff@example.test" }, ctx: { role: "practice_staff", org_id: ORG, is_test: false } };
+const OWNER = {
+  user: { id: "22222222-2222-4222-8222-222222222222", email: "owner@example.test" },
+  ctx: { role: "practice_owner", org_id: ORG, is_test: false },
+};
+const STAFF = {
+  user: { id: "33333333-3333-4333-8333-333333333333", email: "staff@example.test" },
+  ctx: { role: "practice_staff", org_id: ORG, is_test: false },
+};
 
 const starter = {
   code: "starter",
@@ -115,6 +126,8 @@ beforeEach(() => {
   f.stripe.checkout.sessions.create.mockClear();
   f.stripe.billingPortal.sessions.create.mockClear();
   f.stripe.prices.list.mockClear();
+  f.stripe.subscriptions.list.mockReset();
+  f.stripe.subscriptions.list.mockResolvedValue({ data: [] });
   process.env["SUPABASE_SERVICE_ROLE_KEY"] = "synthetic-service-key";
 });
 
@@ -135,7 +148,13 @@ describe("billing checkout", () => {
 
   it("refuses an enterprise plan that is contact sales only", async () => {
     f.state.tables["billing_plans"] = {
-      data: { ...starter, code: "enterprise", checkout_enabled: false, contact_sales: true, price_cents: null },
+      data: {
+        ...starter,
+        code: "enterprise",
+        checkout_enabled: false,
+        contact_sales: true,
+        price_cents: null,
+      },
       error: null,
     };
     const res = await handleBilling(post({ action: "checkout", plan_code: "enterprise" }));
@@ -165,7 +184,9 @@ describe("billing checkout", () => {
       { p_org: ORG, p_customer: "cus_new_synthetic" },
     ]);
 
-    const [params] = f.stripe.checkout.sessions.create.mock.calls[0] as unknown as [Record<string, unknown>];
+    const [params] = f.stripe.checkout.sessions.create.mock.calls[0] as unknown as [
+      Record<string, unknown>,
+    ];
     expect(params).toMatchObject({
       mode: "subscription",
       customer: "cus_new_synthetic",
@@ -189,8 +210,79 @@ describe("billing checkout", () => {
     };
     const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
     expect(res.status).toBe(200);
-    expect(f.stripe.prices.list).toHaveBeenCalledWith({ lookup_keys: ["starter_monthly"], limit: 1 });
+    expect(f.stripe.prices.list).toHaveBeenCalledWith({
+      lookup_keys: ["starter_monthly"],
+      limit: 1,
+    });
     expect(f.stripe.customers.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("one subscription per organization (checkout guard)", () => {
+  const withStored = (value: unknown) => {
+    f.state.tables["org_subscriptions"] = { data: value, error: null };
+  };
+  const withCustomer = () => {
+    f.state.tables["billing_customers"] = {
+      data: { stripe_customer_id: "cus_existing", billing_email: null },
+      error: null,
+    };
+  };
+
+  it.each(["active", "trialing", "past_due", "incomplete", "paused"])(
+    "refuses checkout when the stored status is %s",
+    async (status) => {
+      withStored({ status });
+      const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({
+        error: "This practice already has a subscription. Use Manage billing to change plans.",
+      });
+      expect(f.stripe.customers.create).not.toHaveBeenCalled();
+      expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows checkout after a canceled subscription", async () => {
+    withStored({ status: "canceled" });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(200);
+    expect(f.stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses checkout when Stripe has a live subscription the database row does not show", async () => {
+    withCustomer();
+    f.stripe.subscriptions.list.mockResolvedValue({ data: [{ status: "active" }] });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(409);
+    expect(f.stripe.subscriptions.list).toHaveBeenCalledWith({
+      customer: "cus_existing",
+      status: "all",
+      limit: 100,
+    });
+    expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it("allows checkout when Stripe only has canceled subscriptions", async () => {
+    withCustomer();
+    f.stripe.subscriptions.list.mockResolvedValue({ data: [{ status: "canceled" }] });
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(200);
+  });
+
+  it("fails closed with 503 when the stored row cannot be read", async () => {
+    f.state.tables["org_subscriptions"] = { data: null, error: { message: "boom" } };
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(503);
+    expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it("fails closed with 503 when Stripe cannot list subscriptions", async () => {
+    withCustomer();
+    f.stripe.subscriptions.list.mockRejectedValue(new Error("stripe down"));
+    const res = await handleBilling(post({ action: "checkout", plan_code: "starter" }));
+    expect(res.status).toBe(503);
+    expect(f.stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 });
 
@@ -208,7 +300,10 @@ describe("billing portal", () => {
   });
 
   it("opens the portal for an existing customer", async () => {
-    f.state.tables["billing_customers"] = { data: { stripe_customer_id: "cus_existing", billing_email: null }, error: null };
+    f.state.tables["billing_customers"] = {
+      data: { stripe_customer_id: "cus_existing", billing_email: null },
+      error: null,
+    };
     const res = await handleBilling(post({ action: "portal" }));
     expect(res.status).toBe(200);
     expect(f.stripe.billingPortal.sessions.create).toHaveBeenCalledWith({

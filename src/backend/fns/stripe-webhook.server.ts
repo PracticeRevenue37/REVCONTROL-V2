@@ -2,13 +2,17 @@
 // billing_apply_event keeps the event id as its idempotency key, so retries and duplicates change nothing.
 import Stripe from "stripe";
 import { loose, type LooseResult } from "./_shared/stripe.server";
-import { isWebhookSecretShape, mapStripeEvent } from "@/lib/billing";
+import { isBlockingSubscriptionStatus, isWebhookSecretShape, mapStripeEvent } from "@/lib/billing";
 
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 const MAX_BYTES = 256_000;
 const TOLERANCE_SECONDS = 300;
+
+// A deadlock or serialization failure rolls the whole event back, so one retry is safe (the event id is idempotent).
+const RETRY_SQLSTATES = new Set(["40P01", "40001"]);
+const RETRY_DELAY_MS = 200;
 
 // SQLSTATE is five characters of digits and capital letters. PostgREST's own codes (PGRST...) are longer,
 // so they fall through to "unknown" along with any error that has no code.
@@ -56,7 +60,23 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     if (orgId) mapped.org_id = orgId;
   }
 
-  const applied = (await loose().rpc("billing_apply_event", { p_event: mapped })) as LooseResult;
+  // One subscription per organization: an event for a different subscription id than the stored one, while the
+  // stored one is still blocking, is ignored and logged. It is never written over the stored row.
+  const conflict = await conflictsWithStored(mapped, event.type);
+  if (conflict === "error")
+    return reply({ error: "Could not record the event.", code: "unknown" }, 500);
+  if (conflict === "conflict") {
+    console.error(
+      JSON.stringify({ fn: "stripe-webhook", code: "SUBSCRIPTION_CONFLICT", type: event.type }),
+    );
+    return reply({ received: true, outcome: "conflict_ignored" }, 200);
+  }
+
+  let applied = await applyOnce(mapped);
+  if (applied.error && RETRY_SQLSTATES.has(sqlstateOf(applied.error))) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    applied = await applyOnce(mapped);
+  }
   if (applied.error) {
     // Only the Postgres SQLSTATE (for example 40P01 or 42501) leaves this function: no message, details or hint.
     // A 500 makes Stripe retry the event later; Stripe is the only caller that sees the body.
@@ -77,6 +97,32 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
       JSON.stringify({ fn: "stripe-webhook", code: outcome.toUpperCase(), type: event.type }),
     );
   return reply({ received: true, outcome }, 200);
+}
+
+async function applyOnce(mapped: Record<string, unknown>): Promise<LooseResult> {
+  return (await loose().rpc("billing_apply_event", { p_event: mapped })) as LooseResult;
+}
+
+/**
+ * "conflict" when the organization stores a different, still-blocking subscription id. Checkout events never conflict:
+ * they link the customer and do not change the stored subscription. "error" when the stored row cannot be read.
+ */
+async function conflictsWithStored(
+  mapped: { org_id: string | null; subscription_id: string | null },
+  type: string,
+): Promise<"ok" | "conflict" | "error"> {
+  if (type === "checkout.session.completed" || !mapped.org_id || !mapped.subscription_id)
+    return "ok";
+  const row = (await loose()
+    .from("org_subscriptions")
+    .select("stripe_subscription_id,status")
+    .eq("org_id", mapped.org_id)
+    .maybeSingle()) as LooseResult;
+  if (row.error) return "error";
+  const stored = row.data as { stripe_subscription_id?: string | null; status?: string } | null;
+  const differs =
+    !!stored?.stripe_subscription_id && stored.stripe_subscription_id !== mapped.subscription_id;
+  return differs && isBlockingSubscriptionStatus(stored?.status) ? "conflict" : "ok";
 }
 
 export const getHandler = () => handleStripeWebhook;

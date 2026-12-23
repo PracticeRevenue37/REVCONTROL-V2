@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { ensureStepUp } from "@/lib/security-client";
 import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { SUPPORT_EMAIL } from "@/lib/constants";
+import { isBlockingSubscriptionStatus } from "@/lib/billing";
 
 type Status = {
   plan_code: string | null;
@@ -104,6 +105,8 @@ export default function BillingPage() {
   };
 
   const active = status && ["active", "trialing", "past_due"].includes(status.status);
+  // A subscription that exists in any blocking status: plans change in the portal, not through a second checkout.
+  const blocked = !!status && isBlockingSubscriptionStatus(status.status);
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       <PageHeader
@@ -143,10 +146,10 @@ export default function BillingPage() {
             "Free audit. No subscription is active."
           )}
         </p>
-        {isOwner && active && (
+        {isOwner && blocked && (
           <div className="mt-4">
             <Button variant="secondary" loading={busy} onClick={() => redirect("portal")}>
-              Manage billing
+              Change plan
             </Button>
           </div>
         )}
@@ -222,6 +225,10 @@ export default function BillingPage() {
                     >
                       Contact sales
                     </Button>
+                  ) : p.checkout_enabled && blocked ? (
+                    <span className="text-xs text-slate-600">
+                      Your practice already has a subscription. Use Change plan above.
+                    </span>
                   ) : p.checkout_enabled ? (
                     <Button loading={busy} onClick={() => redirect("checkout", p.code)}>
                       Subscribe

@@ -6,6 +6,7 @@ import { loadStripe, loose, type LooseResult } from "./_shared/stripe.server";
 import { APP_BASE_URL } from "@/lib/app-env";
 import {
   checkoutFields,
+  isBlockingSubscriptionStatus,
   isOrgId,
   isPlanCode,
   portalFields,
@@ -63,6 +64,39 @@ async function customerRow(
   return (
     (r.data as { stripe_customer_id: string | null; billing_email: string | null } | null) ?? null
   );
+}
+
+export const SUBSCRIPTION_EXISTS_MESSAGE =
+  "This practice already has a subscription. Use Manage billing to change plans.";
+
+/**
+ * One subscription per organization. Checks the stored row and the customer's live Stripe subscriptions (the webhook
+ * may not have written the row yet). A failed read is "unknown", which refuses checkout rather than allowing a duplicate.
+ */
+async function subscriptionState(
+  orgId: string,
+  stripe: Stripe,
+): Promise<"blocked" | "free" | "unknown"> {
+  try {
+    const row = (await loose()
+      .from("org_subscriptions")
+      .select("status")
+      .eq("org_id", orgId)
+      .maybeSingle()) as LooseResult;
+    if (row.error) return "unknown";
+    if (isBlockingSubscriptionStatus((row.data as { status?: string } | null)?.status))
+      return "blocked";
+    const cust = await customerRow(orgId);
+    if (!cust?.stripe_customer_id) return "free";
+    const list = await stripe.subscriptions.list({
+      customer: cust.stripe_customer_id,
+      status: "all",
+      limit: 100,
+    });
+    return list.data.some((sub) => isBlockingSubscriptionStatus(sub.status)) ? "blocked" : "free";
+  } catch {
+    return "unknown";
+  }
 }
 
 async function planRow(code: string): Promise<PlanRow | null> {
@@ -144,6 +178,10 @@ export async function handleBilling(request: Request): Promise<Response> {
       if (!stripeLoad.ok)
         return reply({ error: "Billing is not available right now.", code: stripeLoad.code }, 503);
       const { stripe } = stripeLoad;
+      const state = await subscriptionState(orgId, stripe);
+      if (state === "blocked") return reply({ error: SUBSCRIPTION_EXISTS_MESSAGE }, 409);
+      if (state === "unknown")
+        return reply({ error: "Could not check your subscription. Please try again." }, 503);
       const priceId = await priceIdFor(plan, stripe);
       if (!priceId) return reply({ error: "This plan is not available for checkout." }, 503);
       const org = await orgRow(orgId);

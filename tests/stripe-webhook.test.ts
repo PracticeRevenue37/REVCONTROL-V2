@@ -55,9 +55,24 @@ function signed(body: string, opts: { secret?: string; timestamp?: number } = {}
   });
 }
 
+// A query chain for org_subscriptions reads: select(...).eq(...).maybeSingle() resolves to the given result.
+function selectChain(result: { data: unknown; error: unknown }) {
+  const chain: Record<string, unknown> = {};
+  chain["select"] = () => chain;
+  chain["eq"] = () => chain;
+  chain["maybeSingle"] = async () => result;
+  return chain;
+}
+const NO_ROW = { data: null, error: null };
+const storedRow = (stripe_subscription_id: string, status: string) => ({
+  data: { stripe_subscription_id, status },
+  error: null,
+});
+
 beforeEach(() => {
   f.rpc.mockReset();
   f.from.mockReset();
+  f.from.mockImplementation(() => selectChain(NO_ROW));
   process.env["STRIPE_WEBHOOK_SECRET"] = SECRET;
 });
 
@@ -204,5 +219,134 @@ describe("stripe webhook", () => {
       expect(body).not.toContain(SECRET_TEXT);
       expect(logs.join("\n")).not.toContain(SECRET_TEXT);
     });
+  });
+});
+
+describe("one subscription per organization", () => {
+  let logs: string[];
+  beforeEach(() => {
+    logs = [];
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => {
+      logs.push(String(line));
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const now = () => Math.floor(Date.now() / 1000);
+
+  it("ignores a subscription event for a different id while the stored one is active", async () => {
+    f.from.mockImplementation(() => selectChain(storedRow("sub_OTHER_synthetic", "active")));
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "conflict_ignored" });
+    expect(f.rpc).not.toHaveBeenCalled();
+    expect(logs).toHaveLength(1);
+    expect(JSON.parse(logs[0] as string)).toEqual({
+      fn: "stripe-webhook",
+      code: "SUBSCRIPTION_CONFLICT",
+      type: "customer.subscription.updated",
+    });
+  });
+
+  it("ignores an invoice for a different subscription while the stored one is past_due", async () => {
+    f.from.mockImplementation(() => selectChain(storedRow("sub_OTHER_synthetic", "past_due")));
+    const invoice = {
+      id: "in_synthetic",
+      customer: "cus_synthetic",
+      status: "paid",
+      amount_paid: 9900,
+      parent: {
+        subscription_details: { subscription: "sub_synthetic", metadata: { org_id: ORG } },
+      },
+    };
+    const res = await handleStripeWebhook(signed(event("invoice.paid", now(), invoice)));
+    expect(await res.json()).toEqual({ received: true, outcome: "conflict_ignored" });
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("applies the same subscription id, a canceled stored row, and checkout events", async () => {
+    f.rpc.mockResolvedValue({ data: { outcome: "applied" }, error: null });
+    f.from.mockImplementation(() => selectChain(storedRow("sub_synthetic", "active")));
+    await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+
+    f.rpc.mockClear();
+    f.from.mockImplementation(() => selectChain(storedRow("sub_OTHER_synthetic", "canceled")));
+    await handleStripeWebhook(
+      signed(event("customer.subscription.created", now(), subscriptionObject())),
+    );
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+
+    f.rpc.mockClear();
+    f.from.mockImplementation(() => selectChain(storedRow("sub_OTHER_synthetic", "active")));
+    const checkout = {
+      id: "cs_synthetic",
+      customer: "cus_synthetic",
+      client_reference_id: ORG,
+      subscription: "sub_synthetic",
+      amount_total: 9900,
+    };
+    await handleStripeWebhook(signed(event("checkout.session.completed", now(), checkout)));
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns 500 with the fixed code when the stored row cannot be read", async () => {
+    f.from.mockImplementation(() =>
+      selectChain({ data: null, error: { code: "42501", message: "x" } }),
+    );
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Could not record the event.", code: "unknown" });
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("retry on deadlock or serialization failure", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const now = () => Math.floor(Date.now() / 1000);
+
+  it("retries once after 40P01 and succeeds", async () => {
+    f.rpc
+      .mockResolvedValueOnce({ data: null, error: { code: "40P01", message: "deadlock" } })
+      .mockResolvedValueOnce({ data: { outcome: "applied" }, error: null });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "applied" });
+    expect(f.rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once after 40001 and returns 500 with the code if the retry also fails", async () => {
+    f.rpc.mockResolvedValue({ data: null, error: { code: "40001", message: "serialize" } });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Could not record the event.", code: "40001" });
+    expect(f.rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry other SQLSTATEs", async () => {
+    f.rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "unique" } });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(500);
+    expect(f.rpc).toHaveBeenCalledTimes(1);
   });
 });
