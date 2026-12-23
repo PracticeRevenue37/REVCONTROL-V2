@@ -1,9 +1,19 @@
 import Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const f = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+const f = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  from: vi.fn(),
+  loadStripe: vi.fn(),
+  stripe: { subscriptions: { retrieve: vi.fn() } },
+}));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { rpc: f.rpc, from: f.from },
+}));
+// Only loadStripe is replaced, so the webhook reads subscriptions through the fake Stripe client.
+vi.mock("@/backend/fns/_shared/stripe.server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/backend/fns/_shared/stripe.server")>()),
+  loadStripe: f.loadStripe,
 }));
 
 import { handleStripeWebhook } from "@/backend/fns/stripe-webhook.server";
@@ -73,6 +83,14 @@ beforeEach(() => {
   f.rpc.mockReset();
   f.from.mockReset();
   f.from.mockImplementation(() => selectChain(NO_ROW));
+  // Default: Stripe returns the subscription as it is now, with the id that was asked for.
+  f.stripe.subscriptions.retrieve.mockReset();
+  f.stripe.subscriptions.retrieve.mockImplementation(async (id: string) => ({
+    ...subscriptionObject(),
+    id,
+  }));
+  f.loadStripe.mockReset();
+  f.loadStripe.mockResolvedValue({ ok: true, stripe: f.stripe });
   process.env["STRIPE_WEBHOOK_SECRET"] = SECRET;
 });
 
@@ -348,5 +366,131 @@ describe("retry on deadlock or serialization failure", () => {
     );
     expect(res.status).toBe(500);
     expect(f.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("subscription events are read from Stripe, not from the event body", () => {
+  let logs: string[];
+  beforeEach(() => {
+    logs = [];
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => {
+      logs.push(String(line));
+    });
+    f.rpc.mockResolvedValue({ data: { outcome: "applied" }, error: null });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const now = () => Math.floor(Date.now() / 1000);
+
+  it("maps the current Stripe snapshot when the event body is older", async () => {
+    // The event says active; Stripe now says past_due. The applied state is the current one.
+    f.stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionObject("past_due"),
+      id: "sub_synthetic",
+    });
+    const created = now();
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", created, subscriptionObject("active"))),
+    );
+    expect(res.status).toBe(200);
+    expect(f.stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_synthetic");
+    const [, args] = f.rpc.mock.calls[0] as [string, { p_event: Record<string, unknown> }];
+    expect(args.p_event["status"]).toBe("past_due");
+    // The event time still drives the stale guard.
+    expect(args.p_event["created"]).toBe(new Date(created * 1000).toISOString());
+  });
+
+  it("returns 503 and applies nothing when Stripe cannot be reached, so Stripe retries", async () => {
+    f.stripe.subscriptions.retrieve.mockRejectedValue(new Error("connect ECONNRESET"));
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Could not read the subscription. Stripe will retry.",
+    });
+    expect(f.rpc).not.toHaveBeenCalled();
+    expect(JSON.parse(logs[0] as string)).toEqual({
+      fn: "stripe-webhook",
+      code: "SUBSCRIPTION_FETCH_FAILED",
+      type: "customer.subscription.updated",
+    });
+  });
+
+  it("returns 503 for a Stripe rate limit or server error too", async () => {
+    f.stripe.subscriptions.retrieve.mockRejectedValue(
+      Object.assign(new Error("rate"), { code: "rate_limit", statusCode: 429 }),
+    );
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.deleted", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(503);
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns 200 ignored and applies nothing when the subscription is not found", async () => {
+    f.stripe.subscriptions.retrieve.mockRejectedValue(
+      Object.assign(new Error("No such subscription"), {
+        code: "resource_missing",
+        statusCode: 404,
+      }),
+    );
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, outcome: "ignored" });
+    expect(f.rpc).not.toHaveBeenCalled();
+    expect(JSON.parse(logs[0] as string)).toEqual({
+      fn: "stripe-webhook",
+      code: "SUBSCRIPTION_NOT_FOUND",
+      type: "customer.subscription.updated",
+    });
+  });
+
+  it("returns 503 when Stripe is not configured for this site", async () => {
+    f.loadStripe.mockResolvedValue({ ok: false, code: "NOT_CONFIGURED" });
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.updated", now(), subscriptionObject())),
+    );
+    expect(res.status).toBe(503);
+    expect(f.stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it("does not call Stripe for invoice or checkout events", async () => {
+    const invoice = {
+      id: "in_synthetic",
+      customer: "cus_synthetic",
+      status: "paid",
+      amount_paid: 9900,
+      parent: {
+        subscription_details: { subscription: "sub_synthetic", metadata: { org_id: ORG } },
+      },
+    };
+    await handleStripeWebhook(signed(event("invoice.paid", now(), invoice)));
+    await handleStripeWebhook(
+      signed(
+        event("checkout.session.completed", now(), {
+          id: "cs_synthetic",
+          customer: "cus_synthetic",
+          client_reference_id: ORG,
+          subscription: "sub_synthetic",
+          amount_total: 9900,
+        }),
+      ),
+    );
+    expect(f.stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("an unpaid stored subscription makes a different paid subscription a conflict", async () => {
+    f.from.mockImplementation(() => selectChain(storedRow("sub_OTHER_synthetic", "unpaid")));
+    const res = await handleStripeWebhook(
+      signed(event("customer.subscription.created", now(), subscriptionObject("active"))),
+    );
+    expect(await res.json()).toEqual({ received: true, outcome: "conflict_ignored" });
+    expect(f.rpc).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 // Stripe webhook: verifies the signature (5-minute tolerance) before reading the event, then applies it once.
 // billing_apply_event keeps the event id as its idempotency key, so retries and duplicates change nothing.
 import Stripe from "stripe";
-import { loose, type LooseResult } from "./_shared/stripe.server";
+import { loadStripe, loose, type LooseResult } from "./_shared/stripe.server";
 import { isBlockingSubscriptionStatus, isWebhookSecretShape, mapStripeEvent } from "@/lib/billing";
 
 const reply = (body: unknown, status = 200) =>
@@ -20,6 +20,47 @@ const SQLSTATE = /^[0-9A-Z]{5}$/;
 export function sqlstateOf(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" && SQLSTATE.test(code) ? code : "unknown";
+}
+
+const SUBSCRIPTION_ID = /^sub_[A-Za-z0-9_]{1,100}$/;
+
+/**
+ * Subscription events are mapped from the subscription as Stripe holds it now, not from the event body. Stripe does not
+ * deliver events in order, so an older event would otherwise write an older state. The stale guard in billing_apply_event
+ * still rejects events older than the stored one. Returns the event to map, or the reply to send instead.
+ */
+async function currentSubscription(
+  event: Stripe.Event,
+): Promise<{ event: Stripe.Event } | { reply: Response }> {
+  if (!event.type.startsWith("customer.subscription.")) return { event };
+  const id = (event.data.object as { id?: unknown }).id;
+  if (typeof id !== "string" || !SUBSCRIPTION_ID.test(id)) {
+    console.error(
+      JSON.stringify({ fn: "stripe-webhook", code: "SUBSCRIPTION_NOT_FOUND", type: event.type }),
+    );
+    return { reply: reply({ received: true, outcome: "ignored" }, 200) };
+  }
+  const load = await loadStripe();
+  if (!load.ok)
+    return { reply: reply({ error: "Billing is not available right now.", code: load.code }, 503) };
+  try {
+    const snapshot = await load.stripe.subscriptions.retrieve(id);
+    return { event: { ...event, data: { ...event.data, object: snapshot } } as Stripe.Event };
+  } catch (error) {
+    // resource_missing (404): the subscription no longer exists in Stripe, so there is nothing to apply.
+    const { code, statusCode } = (error ?? {}) as { code?: unknown; statusCode?: unknown };
+    if (code === "resource_missing" || statusCode === 404) {
+      console.error(
+        JSON.stringify({ fn: "stripe-webhook", code: "SUBSCRIPTION_NOT_FOUND", type: event.type }),
+      );
+      return { reply: reply({ received: true, outcome: "ignored" }, 200) };
+    }
+    // Anything else (network, rate limit, Stripe outage): 503 makes Stripe retry the event later.
+    console.error(
+      JSON.stringify({ fn: "stripe-webhook", code: "SUBSCRIPTION_FETCH_FAILED", type: event.type }),
+    );
+    return { reply: reply({ error: "Could not read the subscription. Stripe will retry." }, 503) };
+  }
 }
 
 export async function handleStripeWebhook(request: Request): Promise<Response> {
@@ -46,7 +87,9 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     return reply({ error: "Invalid signature." }, 400);
   }
 
-  const mapped = mapStripeEvent(event as unknown as Parameters<typeof mapStripeEvent>[0]);
+  const current = await currentSubscription(event);
+  if ("reply" in current) return current.reply;
+  const mapped = mapStripeEvent(current.event as unknown as Parameters<typeof mapStripeEvent>[0]);
   if (!mapped) return reply({ received: true, outcome: "ignored" }, 200);
 
   // Organization for invoice events: from the subscription metadata, else from the linked customer.
