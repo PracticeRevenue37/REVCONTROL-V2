@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { ensureStepUp } from "@/lib/security-client";
 import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { SUPPORT_EMAIL } from "@/lib/constants";
-import { isBlockingSubscriptionStatus } from "@/lib/billing";
+import { isBlockingSubscriptionStatus, usageLine } from "@/lib/billing";
 
 type Status = {
   plan_code: string | null;
@@ -39,11 +39,6 @@ type Plan = {
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US") : "—");
-const usageLine = (used: number, limit: number | null, level: string) =>
-  limit === null
-    ? `${used}`
-    : `${used} of ${limit} (${level === "limit" ? "limit reached" : level === "warn80" ? "over 80%" : "within limit"})`;
-
 export default function BillingPage() {
   const { ctx } = useAuth();
   const [params] = useSearchParams();

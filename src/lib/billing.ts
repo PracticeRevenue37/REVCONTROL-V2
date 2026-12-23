@@ -53,6 +53,13 @@ export const isBlockingSubscriptionStatus = (v: unknown): boolean =>
   typeof v === "string" && (BLOCKING_SUBSCRIPTION_STATUSES as readonly string[]).includes(v);
 
 export const isOrgId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+const fmtCount = (n: number) => n.toLocaleString("en-US");
+/** Usage text for the billing page: "2,500 of 5,000 (within limit)"; one number format everywhere on the page. */
+export const usageLine = (used: number, limit: number | null, level: string) =>
+  limit === null
+    ? fmtCount(used)
+    : `${fmtCount(used)} of ${fmtCount(limit)} (${level === "limit" ? "limit reached" : level === "warn80" ? "over 80%" : "within limit"})`;
 export const isPlanCode = (v: unknown): v is string =>
   typeof v === "string" && /^[a-z][a-z0-9_]{1,30}$/.test(v);
 
