@@ -22,6 +22,43 @@ organization, so a normal publish would push other organizations' queued rows. T
 action `republish`, which builds and saves one new version and skips both calls. It is synchronous and never marks the
 run as failed.
 
+## Deploy the edge function (once, by the project owner)
+
+Who: the owner of the Supabase account that has project `nqybanhbkwngworihnfb`.
+Login: `supabase login` (browser sign-in to your own Supabase account). The CLI keeps its token in the operating
+system's credential store. Nothing is written to the repository.
+
+Working folder outside the repo, for the function only (no migrations are deployed this way):
+```bash
+mkdir -p ~/rcm-deploy/supabase/functions && cd ~/rcm-deploy
+cp -R <repo>/supabase-source/functions/run-audit <repo>/supabase-source/functions/_shared supabase/functions/
+supabase init --force                         # creates config.toml; decline the optional questions
+supabase link --project-ref nqybanhbkwngworihnfb
+cat supabase/.temp/project-ref; echo          # must print nqybanhbkwngworihnfb
+supabase functions deploy run-audit --project-ref nqybanhbkwngworihnfb
+```
+`run-audit` imports `../_shared/safe-error.ts`, so `_shared` must be copied too. JWT checking stays on (the default), so
+the gateway requires a valid token; the service_role key is one.
+
+Secrets: names only, never values.
+```bash
+supabase secrets list --project-ref nqybanhbkwngworihnfb
+```
+Look for `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_URL` are provided by
+Supabase to the function and do not need setting. If a secret must be set, use the hidden prompt from
+`supabase-source/STAGING_SETUP_GUIDE.md` (`read -s`), never a value on the command line.
+
+## Which narrative model
+
+The function uses `ANTHROPIC_MODEL` if it is set. Otherwise it uses the model of the active narrative prompt in the
+database, and only if neither exists, `claude-haiku-4-5`. The stored narrative records the model it used. To see the
+prompt model (read-only, in the SQL editor):
+```sql
+select version, model from prompt_versions where task = 'narrative' and is_active;
+```
+Send back the names from `supabase secrets list` and the model string from that query. Do not send any key.
+
+
 ## Preconditions (all must hold)
 
 1. 0208 applied. Read-only:
@@ -58,12 +95,19 @@ run as failed.
     "change_note":"Tier 2 buckets (0208): numbers, criteria and narrative regenerated","actor_id":"<your auth user id>"}
    ```
 
-3. Send it from your terminal (the key comes from the environment, never from chat):
+3. Send it from your own terminal (not from the app, Lovable or chat). Keep the key out of command lines and history:
+   ```bash
+   umask 077                                   # files created below are readable only by you
+   CFG="$HOME/.rcm-republish.curl"             # outside the repo
+   read -r -s -p "service_role key (hidden): " KEY; echo
+   printf 'header = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' "$KEY" > "$CFG"
+   unset KEY
+   curl -sS -X POST "https://nqybanhbkwngworihnfb.supabase.co/functions/v1/run-audit" \
+     -K "$CFG" --data-binary @"$HOME/rcm-republish.json"
+   rm -f "$CFG"
    ```
-   curl -sS -X POST "$SUPABASE_URL/functions/v1/run-audit" \
-     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
-     --data-binary @<path to the json file>
-   ```
+   `$HOME/rcm-republish.json` is the step 2 body. It contains no key. The key is copied from the Supabase dashboard
+   (Project Settings, API, service_role) and is used only in this command, in the header file, which is deleted at once.
    Expected response: `{"report_id":"<new id>","version":N+1,"held":false,"narrative_source":"claude"}`.
    - `held: true`: the new version is not published and version N stays live. Stop and read `hold_reason`.
    - `narrative_source` other than `claude`: the narrative fell back to the template. The version is already live. Go to
