@@ -27,7 +27,8 @@ BEGIN
     ('public.qa_decide(uuid,text,jsonb,text)', false, true, true),
     ('public.score_tier2(uuid)', false, false, true),
     ('public.tier2_payload(uuid)', false, false, true),
-    ('public.fix_for(text,text)', false, false, true)
+    ('public.fix_for(text,text)', false, false, true),
+    ('public.qa_record_decision(uuid,text,jsonb,text,text)', false, true, true)
   ) AS v(sig, anon_x, auth_x, svc_x) LOOP
     IF has_function_privilege('anon', r.sig::regprocedure, 'EXECUTE') IS DISTINCT FROM r.anon_x
        OR has_function_privilege('authenticated', r.sig::regprocedure, 'EXECUTE') IS DISTINCT FROM r.auth_x
@@ -629,6 +630,7 @@ BEGIN
     ('public.score_tier2(uuid)', false, false, true),
     ('public.tier2_payload(uuid)', false, false, true),
     ('public.fix_for(text,text)', false, false, true),
+    ('public.qa_record_decision(uuid,text,jsonb,text,text)', false, true, true),
     ('public.tier2_cpt_family(text)', false, false, true),
     ('public.fix_for(text,text,text)', false, false, true),
     ('public.tier2_price(uuid,uuid,text,text,text)', false, false, true),

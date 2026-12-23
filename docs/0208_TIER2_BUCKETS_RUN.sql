@@ -33,7 +33,8 @@ BEGIN
     ('public.qa_decide(uuid,text,jsonb,text)', false, true, true),
     ('public.score_tier2(uuid)', false, false, true),
     ('public.tier2_payload(uuid)', false, false, true),
-    ('public.fix_for(text,text)', false, false, true)
+    ('public.fix_for(text,text)', false, false, true),
+    ('public.qa_record_decision(uuid,text,jsonb,text,text)', false, true, true)
   ) AS v(sig, anon_x, auth_x, svc_x) LOOP
     IF has_function_privilege('anon', r.sig::regprocedure, 'EXECUTE') IS DISTINCT FROM r.anon_x
        OR has_function_privilege('authenticated', r.sig::regprocedure, 'EXECUTE') IS DISTINCT FROM r.auth_x
@@ -635,6 +636,7 @@ BEGIN
     ('public.score_tier2(uuid)', false, false, true),
     ('public.tier2_payload(uuid)', false, false, true),
     ('public.fix_for(text,text)', false, false, true),
+    ('public.qa_record_decision(uuid,text,jsonb,text,text)', false, true, true),
     ('public.tier2_cpt_family(text)', false, false, true),
     ('public.fix_for(text,text,text)', false, false, true),
     ('public.tier2_price(uuid,uuid,text,text,text)', false, false, true),
@@ -655,14 +657,14 @@ DO $post_tables$ BEGIN
   THEN RAISE EXCEPTION 'STOP: tier2_0208_backup is readable or writable by anon or authenticated'; END IF;
 END $post_tables$;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('8f3a487bb32718c60d5f7515350f147e128397171e4ef7f995138870d373aeb4', 1798461092601);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f', 1798461092601);
 COMMIT;
 SELECT count(*) AS journal_rows FROM drizzle.__drizzle_migrations;
 
 /* UNDO: copy only the contents of this comment into a separate SQL-editor run.
 BEGIN;
 DO $undo_guard$ BEGIN
-  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM '8f3a487bb32718c60d5f7515350f147e128397171e4ef7f995138870d373aeb4' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
+  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM '58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.tier2_0208_backup WHERE kind = 'finding' AND run_id = 'ca156e39-0521-4008-a27a-b92f8334924d') THEN RAISE EXCEPTION 'STOP: no 0208 backup for run ca156e39; restore from the backup is impossible'; END IF;
 END $undo_guard$;
 
@@ -1023,6 +1025,6 @@ DROP FUNCTION IF EXISTS public.tier2_cpt_family(text);
 ALTER TABLE provider_scores DROP COLUMN IF EXISTS same_fee_pct, DROP COLUMN IF EXISTS documentation_gap_pct,
   DROP COLUMN IF EXISTS not_priced_pct, DROP COLUMN IF EXISTS documentation_gap_sample_usd, DROP COLUMN IF EXISTS not_priced_lines;
 DROP TABLE IF EXISTS public.tier2_0208_backup;
-DELETE FROM drizzle.__drizzle_migrations WHERE hash = '8f3a487bb32718c60d5f7515350f147e128397171e4ef7f995138870d373aeb4' AND created_at = 1798461092601;
+DELETE FROM drizzle.__drizzle_migrations WHERE hash = '58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f' AND created_at = 1798461092601;
 COMMIT;
 */
