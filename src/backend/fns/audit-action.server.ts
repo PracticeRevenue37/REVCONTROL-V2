@@ -254,7 +254,8 @@ export async function handler(req: Request): Promise<Response> {
       serviceKey,
       {
         run_id: run.id,
-        action: "publish",
+        // republish is quiet in run-audit (no CRM sync, no email); tier2_publish keeps the normal publish.
+        action: action === "republish" ? "republish" : "publish",
         actor_id: uid,
         change_note: action === "republish" ? note : null,
       },

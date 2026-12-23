@@ -211,6 +211,39 @@ export async function runEngineOnce(
 // 3. Narrative (PRD 11.1): Claude on aggregates only, every number checked in code
 // ---------------------------------------------------------------------
 type Summary = Record<string, unknown>;
+/**
+ * Denial figures for the narrative. Read only from payload fields that exist while the narrative is written.
+ * data_reviewed and overview_v1 are added by the reports BEFORE INSERT trigger (test organizations) after
+ * narration, so they are normally absent here and denied_claims stays null. denials.by_payer is always present.
+ */
+export function denialInput(p: Payload) {
+  const rows = (p.denials?.by_payer ?? []).map((r) => ({
+    payer: String(r.payer),
+    lines: Number(r.lines) || 0,
+    denied_lines: Number(r.denied_lines) || 0,
+    denied_usd: Math.round((Number(r.denied_usd) || 0) * 100) / 100,
+    denial_rate_pct: Number(r.denial_rate_lines_pct) || 0,
+  }));
+  const denied_usd = rows.reduce((n, r) => n + r.denied_usd, 0);
+  return {
+    denied_claims: p.data_reviewed?.denied_claims ?? null,
+    denied_lines: rows.reduce((n, r) => n + r.denied_lines, 0),
+    denied_usd: Math.round(denied_usd * 100) / 100,
+    by_payer: rows,
+  };
+}
+
+/** Wording that says the report has no denial data. Checked only when the input shows denials. */
+const NO_DENIAL_DATA =
+  /\b(?:does not|do not|doesn't|don't)\s+(?:include|contain|show|have|provide|cover)\b[^.]{0,80}\bdenial|\b(?:no|without|lacks?|missing)\b[^.]{0,40}\bdenial[^.]{0,40}\b(?:data|rates?|figures?|information)\b|\bcannot comment\b[^.]{0,120}\bdenial|\bdenial[^.]{0,120}\bcannot comment\b/i;
+
+/** True when the summary shows denied claims, lines or dollars and the text still says the report lacks denial data. */
+export function denialStatementOmitted(text: string, s: Summary): boolean {
+  const d = (s.denials ?? {}) as { denied_claims?: number | null; denied_lines?: number; denied_usd?: number };
+  const denied = (d.denied_claims ?? 0) > 0 || (d.denied_lines ?? 0) > 0 || (d.denied_usd ?? 0) > 0;
+  return denied && NO_DENIAL_DATA.test(text);
+}
+
 export function summaryFor(p: Payload): Summary {
   const tier = p.meta?.tier ?? 1;
   const top = (p.findings ?? []).slice(0, 5).map((f) => ({
@@ -256,16 +289,7 @@ export function summaryFor(p: Payload): Summary {
       net_collection_rate_pct: kpi("net_collection_rate"),
       ar_over_90_pct: kpi("ar_over_90"),
     },
-    // Same figures as the report page: saved denied claims and the overview's denied claims by payer.
-    denials: {
-      denied_claims: p.data_reviewed?.denied_claims ?? null,
-      by_payer: (p.overview_v1?.by_payer ?? []).map((r) => ({
-        payer: r.payer_name,
-        denied_claims: r.denied_claims,
-        denied_lines: r.denied_lines,
-        denied_usd: Number(r.denied_usd),
-      })),
-    },
+    denials: denialInput(p),
     workflow_score: p.workflow?.score ?? null,
     top_findings: top,
   };
@@ -365,6 +389,9 @@ export function templateNarrative(s: Summary): { paragraphs: string[]; next_step
     kp.push(`the net collection rate is ${k.net_collection_rate_pct}%`);
   if (k.ar_over_90_pct !== null && k.ar_over_90_pct !== undefined)
     kp.push(`${k.ar_over_90_pct}% of A/R is over 90 days old`);
+  const dn = (s.denials ?? {}) as { denied_lines?: number; denied_usd?: number };
+  if ((dn.denied_lines ?? 0) > 0)
+    kp.push(`${dn.denied_lines} denied lines totaling ${usd(Number(dn.denied_usd ?? 0))} across payers`);
   const p3 =
     high + med > 0
       ? `We also flagged ${high} high and ${med} medium compliance items. These are screening results, not a finding of overpayment, and are shown separately from the revenue amount.`
@@ -472,9 +499,15 @@ export async function narrate(
           runId,
         );
         const ai = pinHeadline(raw, headline);
-        const check = checkNumbers([...ai.paragraphs, ...ai.next_steps].join(" "), summary);
-        const ok = check.ok && ai.pinned;
-        attempts.push({ ok, bad: ai.pinned ? check.bad : [...check.bad, "headline_missing"] });
+        const text = [...ai.paragraphs, ...ai.next_steps].join(" ");
+        const check = checkNumbers(text, summary);
+        const omitted = denialStatementOmitted(text, summary);
+        const ok = check.ok && ai.pinned && !omitted;
+        const bad = [
+          ...(ai.pinned ? check.bad : [...check.bad, "headline_missing"]),
+          ...(omitted ? ["denial_data_omitted"] : []),
+        ];
+        attempts.push({ ok, bad });
         if (ok) {
           await recordOp("ai_narrative", true, undefined, runId);
           return {
@@ -535,6 +568,7 @@ export async function publish(
   runId: string,
   changeNote: string | null,
   actor: string | null,
+  options: { notify: boolean } = { notify: true },
 ) {
   const { data: run } = await db
     .from("audit_runs")
@@ -565,12 +599,42 @@ export async function publish(
     tier2Lock = true;
   }
   try {
-    return await buildAndSave(db, run, runId, changeNote, actor);
+    return await buildAndSave(db, run, runId, changeNote, actor, undefined, options);
   } catch (e) {
     // Release only the lock (never report data) so a later retry can publish.
     if (tier2Lock) await db.from("report_publish_locks").delete().eq("run_id", runId);
     throw e;
   }
+}
+
+/**
+ * Quiet republish (admin, audit-action): a new version of the run's published report.
+ * No CRM sync, no email, no monitoring tasks. Requires a change note and an existing published version.
+ */
+export async function republish(
+  db: SupabaseClient,
+  runId: string,
+  changeNote: string | null,
+  actor: string | null,
+) {
+  const note = (changeNote ?? "").trim();
+  if (note.length < 3) throw new Error("VALIDATION_FAILED");
+  const { data: run } = await db
+    .from("audit_runs")
+    .select("id,org_id,tier,status")
+    .eq("id", runId)
+    .single();
+  if (!run) throw new Error("NOT_FOUND");
+  const { data: current } = await db
+    .from("reports")
+    .select("id")
+    .eq("run_id", runId)
+    .is("unpublished_at", null)
+    .not("published_at", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (!current) throw new Error("NOT_FOUND");
+  return buildAndSave(db, run, runId, note, actor, undefined, { notify: false });
 }
 
 async function buildAndSave(
@@ -580,6 +644,7 @@ async function buildAndSave(
   changeNote: string | null,
   actor: string | null,
   narrative?: Narrative,
+  options: { notify: boolean } = { notify: true },
 ) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
@@ -660,11 +725,11 @@ async function buildAndSave(
   await db.from("audit_log").insert({
     actor_id: actor,
     org_id: run.org_id,
-    action: hold ? "hold_report" : "publish_report",
+    action: !options.notify ? "republish_report" : hold ? "hold_report" : "publish_report",
     entity: "reports",
     entity_id: ins.data.id,
   });
-  if (!hold) {
+  if (!hold && options.notify) {
     // Monthly monitoring: Zoho tasks for high alerts are created only once the month's report is published.
     try {
       const { publishMonitoringFollowUps } = await import("./monitoring.server");
@@ -673,7 +738,8 @@ async function buildAndSave(
       safeLog("DEPENDENCY_UNAVAILABLE", "monitoring_followups");
     }
   }
-  await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
+  // A quiet republish never runs these: they process queues for every organization.
+  if (options.notify) await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
   return {
     report_id: ins.data.id,
     version: ins.data.version,
@@ -766,20 +832,25 @@ export async function handler(req: Request): Promise<Response> {
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const actor = body.actor_id && /^[0-9a-f-]{36}$/i.test(body.actor_id) ? body.actor_id : null;
 
+  // Only these actions exist. An unknown action is refused: it must never start a full audit.
+  const action = body.action ?? "run";
+  if (!["run", "publish", "republish"].includes(action)) return json(safeBody("VALIDATION_FAILED"), 400);
   const work =
-    body.action === "publish"
+    action === "publish"
       ? publish(db, body.run_id, body.change_note ?? null, actor)
-      : runAudit(db, body.run_id);
+      : action === "republish"
+        ? republish(db, body.run_id, body.change_note ?? null, actor)
+        : runAudit(db, body.run_id);
   const safe = work.catch(async (e) => {
     const raw = e instanceof Error ? e.message : "";
     const code = raw in SAFE_CODES ? (raw as keyof typeof SAFE_CODES) : "INTERNAL_ERROR"; // never log raw text
     safeLog(code, "run_audit", { run_id: body.run_id });
-    await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
+    if (action !== "republish") await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
     return safeBody(code);
   });
   const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })
     .EdgeRuntime;
-  if (rt && body.action !== "publish") {
+  if (rt && action !== "publish" && action !== "republish") {
     rt.waitUntil(safe);
     return json({ status: "started" }, 202);
   }
