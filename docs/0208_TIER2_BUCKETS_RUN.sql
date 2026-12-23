@@ -555,7 +555,7 @@ DECLARE
   v_m51 boolean; v_dup boolean; v_pr jsonb; v_m_usd numeric; v_totals jsonb;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM audit_runs r JOIN organizations o ON o.id = r.org_id
-                  WHERE r.id = v_run AND r.tier = 2 AND r.status = 'qa_pending' AND o.is_test) THEN
+                  WHERE r.id = v_run AND r.tier = 2 AND r.status = 'complete' AND o.is_test) THEN
     RAISE EXCEPTION 'STOP: run ca156e39 is not a Tier 2 test run waiting in QA';
   END IF;
   INSERT INTO public.tier2_0208_backup (run_id, kind, row_data)
@@ -657,14 +657,14 @@ DO $post_tables$ BEGIN
   THEN RAISE EXCEPTION 'STOP: tier2_0208_backup is readable or writable by anon or authenticated'; END IF;
 END $post_tables$;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f', 1798461092601);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES ('ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5', 1798461092601);
 COMMIT;
 SELECT count(*) AS journal_rows FROM drizzle.__drizzle_migrations;
 
 /* UNDO: copy only the contents of this comment into a separate SQL-editor run.
 BEGIN;
 DO $undo_guard$ BEGIN
-  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM '58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
+  IF (SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1) IS DISTINCT FROM 'ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5' OR (SELECT count(*) FROM drizzle.__drizzle_migrations) <> 209 THEN RAISE EXCEPTION 'STOP: 0208 must be the latest migration'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.tier2_0208_backup WHERE kind = 'finding' AND run_id = 'ca156e39-0521-4008-a27a-b92f8334924d') THEN RAISE EXCEPTION 'STOP: no 0208 backup for run ca156e39; restore from the backup is impossible'; END IF;
 END $undo_guard$;
 
@@ -1025,6 +1025,6 @@ DROP FUNCTION IF EXISTS public.tier2_cpt_family(text);
 ALTER TABLE provider_scores DROP COLUMN IF EXISTS same_fee_pct, DROP COLUMN IF EXISTS documentation_gap_pct,
   DROP COLUMN IF EXISTS not_priced_pct, DROP COLUMN IF EXISTS documentation_gap_sample_usd, DROP COLUMN IF EXISTS not_priced_lines;
 DROP TABLE IF EXISTS public.tier2_0208_backup;
-DELETE FROM drizzle.__drizzle_migrations WHERE hash = '58edeb37c456ac492a388d7848063c1b75a6afa3f32fe852cb736a66dec70e6f' AND created_at = 1798461092601;
+DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'ba97ce88e6566a3def4df0879fe95745c64589f8608ab44e8547c81c8bd7b4f5' AND created_at = 1798461092601;
 COMMIT;
 */

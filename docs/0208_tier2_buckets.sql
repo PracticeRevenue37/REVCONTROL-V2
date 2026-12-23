@@ -549,7 +549,7 @@ DECLARE
   v_m51 boolean; v_dup boolean; v_pr jsonb; v_m_usd numeric; v_totals jsonb;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM audit_runs r JOIN organizations o ON o.id = r.org_id
-                  WHERE r.id = v_run AND r.tier = 2 AND r.status = 'qa_pending' AND o.is_test) THEN
+                  WHERE r.id = v_run AND r.tier = 2 AND r.status = 'complete' AND o.is_test) THEN
     RAISE EXCEPTION 'STOP: run ca156e39 is not a Tier 2 test run waiting in QA';
   END IF;
   INSERT INTO public.tier2_0208_backup (run_id, kind, row_data)

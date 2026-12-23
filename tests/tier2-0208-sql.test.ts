@@ -152,7 +152,7 @@ describe("0208 rules", () => {
 describe("0208 recompute and undo", () => {
   it("is guarded to the test run waiting in QA", () => {
     expect(plain).toContain(`v_run uuid := '${RUN_ID}';`);
-    expect(plain).toContain("r.tier = 2 AND r.status = 'qa_pending' AND o.is_test");
+    expect(plain).toContain("r.tier = 2 AND r.status = 'complete' AND o.is_test");
   });
 
   it("backs up findings, scores and totals before the recompute", () => {

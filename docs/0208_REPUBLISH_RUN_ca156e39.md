@@ -38,7 +38,7 @@ run as failed.
    (not VALIDATION_FAILED and not a 400).
 4. The deployed function's `ANTHROPIC_MODEL` is the model you want (the v1 report used claude-sonnet-5-5). The function
    default is claude-haiku-4-5; a different model changes the narrative.
-5. The run status and the 0208 guard are confirmed (see the open item: the guard still expects `qa_pending`).
+5. The run status is `complete` (tier 2, test org). The 0208 recompute guard expects `complete`; coder-typed dollars are 0 of 29 coder-edited findings, so the recompute keeps no typed amounts.
 6. The PM has approved the change.
 
 ## Steps
