@@ -35,6 +35,12 @@ const ORG_CHECK = "  v_org := nullif(e ->> 'org_id', '')::uuid;\n  IF v_org IS N
 const FIRST_EVENT_INSERT =
   "INSERT INTO public.billing_events (stripe_event_id, type, org_id, amount_cents)";
 
+// The exact live bodies: the text between the dollar-quote markers, as pg_proc.prosrc stores it.
+function bodyText(fn: string): string {
+  return fn.slice(fn.indexOf("$$") + 2, fn.lastIndexOf("$$"));
+}
+const md5 = (text: string) => createHash("md5").update(text, "utf8").digest("hex");
+
 describe("0207 files", () => {
   it("plain file and run file are LF and ASCII only", () => {
     for (const text of [plain, run]) {
@@ -66,6 +72,21 @@ describe("0207 files", () => {
     expect(plain).toContain("is not the 0206 body");
     expect(plain).toContain("is not the 0205 body");
     expect(plain).toContain("0207 already applied");
+  });
+
+  it("the preflight compares the live bodies by md5 with the exact 0206 and 0205 bodies", () => {
+    const applyMd5 = md5(bodyText(apply0206));
+    const graceMd5 = md5(bodyText(grace0205));
+    expect(plain).toContain(
+      `md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_apply_event(jsonb)'::regprocedure), E'\\r', '')) IS DISTINCT FROM '${applyMd5}'`,
+    );
+    expect(plain).toContain(
+      `md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_enforce_grace()'::regprocedure), E'\\r', '')) IS DISTINCT FROM '${graceMd5}'`,
+    );
+    // The md5 checks come after the "already applied" checks, so an applied 0207 reports that first.
+    expect(plain.indexOf("exact 0206 body")).toBeGreaterThan(
+      plain.indexOf("0207 already applied (grace)"),
+    );
   });
 });
 
@@ -111,6 +132,23 @@ describe("billing_enforce_grace lock order", () => {
     expect(grace0207.indexOf("FOREACH v_org IN ARRAY v_orgs LOOP")).toBeGreaterThan(
       grace0207.indexOf("END LOOP;"),
     );
+  });
+
+  it("audits and counts only the orgs whose UPDATE changed a row", () => {
+    const update = grace0207.indexOf("UPDATE public.org_subscriptions SET access_ended_at");
+    const diag = grace0207.indexOf("GET DIAGNOSTICS v_row = ROW_COUNT;");
+    const guard = grace0207.indexOf("IF v_row > 0 THEN");
+    const sync = grace0207.indexOf("PERFORM public.billing_sync_org_plan(v_org);");
+    const audit = grace0207.indexOf("'billing_access_ended'");
+    const count = grace0207.indexOf("v_n := v_n + 1;");
+    const close = grace0207.indexOf("END IF;", guard);
+    expect(update).toBeGreaterThan(-1);
+    expect(diag).toBeGreaterThan(update);
+    expect(guard).toBeGreaterThan(diag);
+    for (const at of [sync, audit, count]) {
+      expect(at).toBeGreaterThan(guard);
+      expect(at).toBeLessThan(close);
+    }
   });
 
   it("keeps the same eligibility rule and return value as the 0205 body", () => {

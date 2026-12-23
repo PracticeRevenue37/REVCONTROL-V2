@@ -10,6 +10,8 @@ DO $preflight$ BEGIN
   IF strpos(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_apply_event(jsonb)'::regprocedure), E'\r', ''), $new$IF v_org IS NOT NULL THEN PERFORM 1 FROM public.organizations WHERE id = v_org FOR NO KEY UPDATE; END IF;$new$) > 0 THEN RAISE EXCEPTION 'STOP: 0207 already applied (apply_event)'; END IF;
   IF strpos(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_enforce_grace()'::regprocedure), E'\r', ''), $old$FOR r IN SELECT org_id FROM public.org_subscriptions$old$) = 0 THEN RAISE EXCEPTION 'STOP: billing_enforce_grace is not the 0205 body'; END IF;
   IF strpos(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_enforce_grace()'::regprocedure), E'\r', ''), $new$FOREACH v_org IN ARRAY v_orgs LOOP$new$) > 0 THEN RAISE EXCEPTION 'STOP: 0207 already applied (grace)'; END IF;
+  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_apply_event(jsonb)'::regprocedure), E'\r', '')) IS DISTINCT FROM 'a7881c282a027df3b94d082d4fdd2d72' THEN RAISE EXCEPTION 'STOP: billing_apply_event body is not the exact 0206 body'; END IF;
+  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid = 'public.billing_enforce_grace()'::regprocedure), E'\r', '')) IS DISTINCT FROM '94183509e660d54dd29cabb9a2ac6246' THEN RAISE EXCEPTION 'STOP: billing_enforce_grace body is not the exact 0205 body'; END IF;
   IF has_function_privilege('anon', 'public.billing_apply_event(jsonb)', 'EXECUTE') OR has_function_privilege('authenticated', 'public.billing_apply_event(jsonb)', 'EXECUTE')
      OR NOT has_function_privilege('service_role', 'public.billing_apply_event(jsonb)', 'EXECUTE') THEN RAISE EXCEPTION 'STOP: billing_apply_event grants changed'; END IF;
   IF has_function_privilege('anon', 'public.billing_enforce_grace()', 'EXECUTE') OR has_function_privilege('authenticated', 'public.billing_enforce_grace()', 'EXECUTE')
@@ -110,7 +112,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.billing_enforce_grace() RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_days integer; v_n integer := 0; v_orgs uuid[] := '{}'; v_org uuid;
+DECLARE v_days integer; v_n integer := 0; v_orgs uuid[] := '{}'; v_org uuid; v_row integer;
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'Not allowed' USING errcode = '42501'; END IF;
   v_days := coalesce((SELECT (value #>> '{}')::integer FROM public.engine_settings WHERE key = 'billing.past_due_grace_days'), 7);
@@ -125,9 +127,13 @@ BEGIN
   -- Phase 2: the audit writes (advisory lock held to commit) happen only after every target organization is locked.
   FOREACH v_org IN ARRAY v_orgs LOOP
     UPDATE public.org_subscriptions SET access_ended_at = now(), updated_at = now() WHERE org_id = v_org AND status = 'past_due' AND access_ended_at IS NULL;
-    PERFORM public.billing_sync_org_plan(v_org);
-    INSERT INTO public.audit_log (actor_id, org_id, action, entity, entity_id) VALUES (NULL, v_org, 'billing_access_ended', 'org_subscriptions', v_org);
-    v_n := v_n + 1;
+    GET DIAGNOSTICS v_row = ROW_COUNT;
+    -- A payment that landed after phase 1 leaves the row unchanged: no sync, no audit row, no count.
+    IF v_row > 0 THEN
+      PERFORM public.billing_sync_org_plan(v_org);
+      INSERT INTO public.audit_log (actor_id, org_id, action, entity, entity_id) VALUES (NULL, v_org, 'billing_access_ended', 'org_subscriptions', v_org);
+      v_n := v_n + 1;
+    END IF;
   END LOOP;
   RETURN v_n;
 END $$;
