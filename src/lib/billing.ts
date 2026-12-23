@@ -191,16 +191,21 @@ export function mapStripeEvent(event: StripeEventLike) {
           current_period_end?: number;
         }
       | undefined;
+    const status = str(obj.status);
     return {
       ...base,
       org_id: str(meta(obj).org_id),
       subscription_id: str(obj.id),
       price_id: str(item?.price?.id),
       lookup_key: str(item?.price?.lookup_key),
-      status: str(obj.status),
+      status,
       period_start: unixToIso(item?.current_period_start ?? obj.current_period_start),
       period_end: unixToIso(item?.current_period_end ?? obj.current_period_end),
-      cancel_at_period_end: obj.cancel_at_period_end === true,
+      // A cancel is pending when Stripe ends the subscription at period end (cancel_at_period_end) or at a set time
+      // (cancel_at). A canceled subscription is never pending. Reactivation clears cancel_at back to null.
+      cancel_at_period_end:
+        status !== "canceled" &&
+        (obj.cancel_at_period_end === true || typeof obj.cancel_at === "number"),
       amount_cents: null,
     };
   }

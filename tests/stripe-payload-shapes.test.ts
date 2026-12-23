@@ -163,3 +163,74 @@ describe("2026-12-16 invoice shape", () => {
     expect(mapped).toMatchObject({ subscription_id: "sub_old", org_id: ORG });
   });
 });
+
+// Cancel from the customer portal, then reactivation (2026-12-16.endive, billing_mode flexible).
+const CANCEL_AT = 1_800_696_660; // equals the current period end in this fixture
+const cancelRequested = {
+  ...subscription2026,
+  cancel_at: CANCEL_AT,
+  cancel_at_period_end: false,
+  canceled_at: 1_798_021_578,
+  cancellation_details: { reason: "cancellation_requested", comment: null, feedback: null },
+};
+const reactivated = {
+  ...subscription2026,
+  cancel_at: null,
+  cancel_at_period_end: false,
+  canceled_at: null,
+  cancellation_details: { reason: null, comment: null, feedback: null },
+};
+
+describe("2026-12-16 cancel then reactivate", () => {
+  it("a cancel requested in the portal is a pending cancel even with cancel_at_period_end false", () => {
+    const mapped = mapStripeEvent({
+      id: "evt_cancel_requested",
+      type: "customer.subscription.updated",
+      created: START,
+      data: {
+        object: cancelRequested,
+        previous_attributes: { cancel_at: null, canceled_at: null },
+      },
+    });
+    expect(mapped).toMatchObject({
+      subscription_id: "sub_synthetic",
+      org_id: ORG,
+      status: "active",
+      period_end: unixToIso(END),
+      cancel_at_period_end: true,
+    });
+  });
+
+  it("reactivation (cancel_at back to null) clears the pending cancel", () => {
+    const mapped = mapStripeEvent({
+      id: "evt_reactivated",
+      type: "customer.subscription.updated",
+      created: START + 60,
+      data: {
+        object: reactivated,
+        previous_attributes: { cancel_at: CANCEL_AT, canceled_at: 1_798_021_578 },
+      },
+    });
+    expect(mapped).toMatchObject({ status: "active", cancel_at_period_end: false });
+  });
+
+  it("a canceled subscription is never shown as a pending cancel", () => {
+    const mapped = mapStripeEvent({
+      id: "evt_canceled_with_cancel_at",
+      type: "customer.subscription.updated",
+      created: START + 120,
+      data: { object: { ...cancelRequested, status: "canceled" } },
+    });
+    expect(mapped).toMatchObject({ status: "canceled", cancel_at_period_end: false });
+  });
+
+  it("the legacy cancel_at_period_end true still maps to a pending cancel", () => {
+    const mapped = mapStripeEvent({
+      id: "evt_legacy_cancel",
+      type: "customer.subscription.updated",
+      created: START,
+      data: { object: { ...subscription2026, cancel_at_period_end: true } },
+    });
+    expect(mapped).toMatchObject({ cancel_at_period_end: true });
+  });
+});
