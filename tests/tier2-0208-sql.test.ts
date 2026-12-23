@@ -27,10 +27,10 @@ const EXISTING_FUNCTIONS = [
 ];
 
 describe("0208 run file: journal and apply guard", () => {
-  it("is marked UNAPPLIED and runs forward only", () => {
-    expect(run.split("\n")[0]).toBe(
-      "-- UNAPPLIED. Run forward only; undo is inert inside the final block comment.",
-    );
+  it("is marked APPLIED (journal 209) and its plain file is the applied one", () => {
+    expect(run.split("\n")[0]).toBe("-- APPLIED (journal 209)");
+    const h = createHash("sha256").update(Buffer.from(plain, "utf8")).digest("hex");
+    expect(h).toBe("c96597ac5b4d3616d09c55f52d5e3cd5c08579dfc96551549484a40d74eb95e0");
   });
 
   it("guards on 208 journal rows and the 0207 max created_at", () => {
@@ -217,7 +217,7 @@ describe("0208 review fixes", () => {
       "update findings set fix_recommendation = public.fix_for('chart_review', category) where sample_encounter_id = p_encounter and fix_recommendation is null;",
     );
     expect(plain).toContain(
-      "fix_recommendation = public.fix_for('chart_review', f.category, coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)),",
+      "fix_recommendation = public.fix_for('chart_review', f.category, coalesce(v_sup, v_billed)),",
     );
   });
 
@@ -291,30 +291,5 @@ describe("0208 expected function bodies match the repo migrations", () => {
   it("fix_for(text,text) is checked against the 0007 body, the only definition in the repo", () => {
     expect(run).toContain("fix_for is not the 0007 body");
     expect(run).not.toContain("fix_for is not the 0008 body");
-  });
-});
-
-describe("0208 presentation fixes: fix text, undercode titles, undo", () => {
-  it("an undetermined, blank or null supported code uses the billed code's CPT family for fix text", () => {
-    const expr = "coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)";
-    expect(plain).toContain(`public.fix_for('chart_review', 'em_level', ${expr})`);
-    expect(plain).toContain(`public.fix_for('chart_review', 'procedure', ${expr})`);
-    expect(plain).not.toContain("public.fix_for('chart_review', 'em_level', coalesce(v_sup, v_billed))");
-    expect(plain).not.toContain("public.fix_for('chart_review', 'procedure', coalesce(v_sup, v_billed))");
-  });
-
-  it("an undercoding procedure is titled as an opportunity and is low severity, not 'not supported by the note'", () => {
-    expect(plain).toContain("when v_cls->>'bucket' = 'undercode' then format('Procedure billed %s, documentation supports %s'");
-    expect(plain).toContain("when v_cls->>'bucket' = 'undercode' then format('E/M billed %s, documentation supports %s'");
-    expect(plain).toContain("(case when v_cls->>'bucket' = 'undercode' then 'low' when v_var = 'unsupported' then 'high' else 'medium' end)::severity");
-  });
-
-  it("the recompute applies the same title and severity to existing undercode rows, guarded by variance", () => {
-    expect(plain).toContain("title = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' AND f.category = 'procedure'");
-    expect(plain).toContain("severity = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' THEN 'low'::severity ELSE severity END");
-  });
-
-  it("the undo restores title and fix text, which the recompute changes", () => {
-    expect(run).toContain("title = b.row_data->>'title', fix_recommendation = b.row_data->>'fix_recommendation',");
   });
 });

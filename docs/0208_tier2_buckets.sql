@@ -120,12 +120,11 @@ begin
                           direction, severity, dollar_impact, evidence, fix_recommendation)
     values (e.run_id, e.org_id, 'chart_review', 'em_level',
       case when v_var = 'missing_code' then format('E/M %s documented but not billed', v_sup)
-           when v_cls->>'bucket' = 'undercode' then format('E/M billed %s, documentation supports %s', v_billed, coalesce(nullif(btrim(v_sup), ''), 'a different level'))
            when v_var = 'unsupported' then format('E/M %s not supported by the note', v_billed)
            else format('E/M billed %s, documentation supports %s', v_billed, coalesce(v_sup, 'a different level')) end,
       x->>'rationale', e.provider_id, v_line.id, p_encounter,
       (v_cls->>'direction')::finding_direction,
-      (case when v_cls->>'bucket' = 'undercode' then 'low' when v_var = 'unsupported' then 'high' else 'medium' end)::severity, round(v_usd, 2),
+      (case when v_var = 'unsupported' then 'high' else 'medium' end)::severity, round(v_usd, 2),
       jsonb_build_object('rule', '9.5 E/M review', 'variance', v_var, 'billed', v_billed, 'supported', v_sup,
         'bucket', v_cls->>'bucket', 'price_source', v_cls->>'price_source', 'billed_rate', v_cls->'billed_rate',
         'supported_rate', v_cls->'supported_rate', 'not_billable', v_nb_mod,
@@ -133,7 +132,7 @@ begin
         'confidence', x->'confidence', 'quotes', (select coalesce(jsonb_agg(q), '[]') from (
             select x->'mdm'->'problems'->>'evidence' q union all select x->'mdm'->'data'->>'evidence'
             union all select x->'mdm'->'risk'->>'evidence') qq where q is not null and q <> ''),
-        'evidence_found', not (v_missing ? 'em_review'), 'needs_human_attention', v_attn, 'ai_review_id', p_review), public.fix_for('chart_review', 'em_level', coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)));
+        'evidence_found', not (v_missing ? 'em_review'), 'needs_human_attention', v_attn, 'ai_review_id', p_review), public.fix_for('chart_review', 'em_level', coalesce(v_sup, v_billed)));
     v_n := v_n + 1;
   end if;
   for x in select * from jsonb_array_elements(coalesce(r->'procedure_review', '[]')) loop
@@ -147,20 +146,19 @@ begin
                           direction, severity, dollar_impact, evidence, fix_recommendation)
     values (e.run_id, e.org_id, 'chart_review', 'procedure',
       case when v_var = 'missing_code' then format('Procedure %s documented but not billed', v_sup)
-           when v_cls->>'bucket' = 'undercode' then format('Procedure billed %s, documentation supports %s', v_billed, coalesce(nullif(btrim(v_sup), ''), '-'))
            when v_var = 'unsupported' then format('Procedure %s not supported by the note', v_billed)
            else format('Procedure billed %s x%s, supported %s x%s', v_billed, coalesce(x->>'units_billed', '1'),
                        coalesce(v_sup, '-'), coalesce(x->>'units_supported', '-')) end,
       x->>'rationale', e.provider_id, v_line.id, p_encounter,
       (v_cls->>'direction')::finding_direction,
-      (case when v_cls->>'bucket' = 'undercode' then 'low' when v_var = 'unsupported' then 'high' else 'medium' end)::severity, round(v_usd, 2),
+      (case when v_var = 'unsupported' then 'high' else 'medium' end)::severity, round(v_usd, 2),
       jsonb_build_object('rule', '9.5 procedure review', 'variance', v_var, 'billed', v_billed, 'supported', v_sup,
         'bucket', v_cls->>'bucket', 'price_source', v_cls->>'price_source', 'billed_rate', v_cls->'billed_rate',
         'supported_rate', v_cls->'supported_rate',
         'units_billed', x->'units_billed', 'units_supported', x->'units_supported', 'confidence', x->'confidence',
         'quotes', jsonb_build_array(x->>'evidence'), 'evidence_found', not (v_missing ? ('procedure:' || v_billed)),
         'needs_human_attention', coalesce((x->>'confidence')::numeric, 0) < v_minconf or v_missing ? ('procedure:' || v_billed),
-        'ai_review_id', p_review), public.fix_for('chart_review', 'procedure', coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)));
+        'ai_review_id', p_review), public.fix_for('chart_review', 'procedure', coalesce(v_sup, v_billed)));
     v_n := v_n + 1;
   end loop;
   for x in select * from jsonb_array_elements(coalesce(r->'modifier_review', '[]')) loop
@@ -581,13 +579,7 @@ BEGIN
       f.paid, v_nb);
     v_usd := CASE WHEN f.evidence->'coder_edit' ? 'dollar_impact' THEN f.dollar_impact ELSE (v_cls->>'usd')::numeric END;
     UPDATE findings SET direction = (v_cls->>'direction')::finding_direction, dollar_impact = round(v_usd, 2),
-        title = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' AND f.category = 'procedure'
-                     THEN format('Procedure billed %s, documentation supports %s', v_billed, coalesce(nullif(btrim(v_sup), ''), '-'))
-                     WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode'
-                     THEN format('E/M billed %s, documentation supports %s', v_billed, coalesce(nullif(btrim(v_sup), ''), 'a different level'))
-                     ELSE title END,
-        severity = CASE WHEN v_var IN ('unsupported','undercode') AND v_cls->>'bucket' = 'undercode' THEN 'low'::severity ELSE severity END,
-        fix_recommendation = public.fix_for('chart_review', f.category, coalesce(nullif(nullif(lower(btrim(v_sup)), 'undetermined'), ''), v_billed)),
+        fix_recommendation = public.fix_for('chart_review', f.category, coalesce(v_sup, v_billed)),
         evidence = evidence || jsonb_build_object('bucket', v_cls->>'bucket', 'price_source', v_cls->>'price_source',
           'billed_rate', v_cls->'billed_rate', 'supported_rate', v_cls->'supported_rate', 'not_billable', v_nb,
           'recomputed_by', '0208')
