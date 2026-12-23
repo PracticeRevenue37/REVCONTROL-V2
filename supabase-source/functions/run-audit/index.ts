@@ -289,6 +289,16 @@ export function summaryFor(p: Payload): Summary {
       net_collection_rate_pct: kpi("net_collection_rate"),
       ar_over_90_pct: kpi("ar_over_90"),
     },
+    // Same figures as the report page: saved denied claims and the overview's denied claims by payer.
+    denials: {
+      denied_claims: p.data_reviewed?.denied_claims ?? null,
+      by_payer: (p.overview_v1?.by_payer ?? []).map((r: any) => ({
+        payer: r.payer_name,
+        denied_claims: r.denied_claims,
+        denied_lines: r.denied_lines,
+        denied_usd: Number(r.denied_usd),
+      })),
+    },
     workflow_score: p.workflow?.score ?? null,
     top_findings: top,
   };
@@ -545,12 +555,29 @@ export async function publish(
   }
 }
 
+/** Quiet republish of one run: a new version of its existing published report. No CRM sync, no email. */
+export async function republish(db: SupabaseClient, runId: string, changeNote: string | null, actor: string | null) {
+  if (!changeNote || changeNote.trim().length < 3) throw new Error("VALIDATION_FAILED");
+  const { data: run } = await db.from("audit_runs").select("id,org_id,tier,status").eq("id", runId).single();
+  if (!run) throw new Error("NOT_FOUND");
+  const { data: current } = await db
+    .from("reports")
+    .select("id")
+    .eq("run_id", runId)
+    .not("published_at", "is", null)
+    .is("unpublished_at", null)
+    .limit(1);
+  if (!current?.length) throw new Error("NOT_FOUND");
+  return await buildAndSave(db, run, runId, changeNote.trim(), actor, { notify: false });
+}
+
 async function buildAndSave(
   db: SupabaseClient,
   run: { org_id: string; tier: number },
   runId: string,
   changeNote: string | null,
   actor: string | null,
+  options: { notify: boolean } = { notify: true },
 ) {
   const built = await db.rpc("build_report_payload", { p_run: runId });
   if (built.error) throw new Error(codeForSqlState(built.error.code));
@@ -615,11 +642,12 @@ async function buildAndSave(
   await db.from("audit_log").insert({
     actor_id: actor,
     org_id: run.org_id,
-    action: hold ? "hold_report" : "publish_report",
+    action: !options.notify ? "republish_report" : hold ? "hold_report" : "publish_report",
     entity: "reports",
     entity_id: ins.data.id,
   });
-  await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
+  // republish is quiet: crm-sync and send-email process queues for every organization, so they never run here.
+  if (options.notify) await Promise.all([callFunction("crm-sync", {}), callFunction("send-email", {})]);
   return {
     report_id: ins.data.id,
     version: ins.data.version,
@@ -710,17 +738,20 @@ export async function handler(req: Request): Promise<Response> {
   const work =
     body.action === "publish"
       ? publish(db, body.run_id, body.change_note ?? null, actor)
-      : runAudit(db, body.run_id);
+      : body.action === "republish"
+        ? republish(db, body.run_id, body.change_note ?? null, actor)
+        : runAudit(db, body.run_id);
   const safe = work.catch(async (e) => {
     const raw = e instanceof Error ? e.message : "";
     const code = raw in SAFE_CODES ? (raw as keyof typeof SAFE_CODES) : "INTERNAL_ERROR"; // never log raw text
     safeLog(code, "run_audit", { run_id: body.run_id });
-    await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
+    // a failed republish leaves the run's status alone: the run was already published
+    if (body.action !== "republish") await db.from("audit_runs").update({ status: "failed" }).eq("id", body.run_id);
     return safeBody(code);
   });
   const rt = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } })
     .EdgeRuntime;
-  if (rt && body.action !== "publish") {
+  if (rt && body.action !== "publish" && body.action !== "republish") {
     rt.waitUntil(safe);
     return json({ status: "started" }, 202);
   }
