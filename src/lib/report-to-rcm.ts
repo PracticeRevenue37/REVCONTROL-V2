@@ -1,4 +1,5 @@
 import { reportHeadline } from "@/lib/headline";
+import { pct as formatPct } from "@/lib/format";
 import { safeReport } from "./report-safe";
 import { dataReviewed } from "./report-data-reviewed";
 import { denialReasonLabel, reportWording } from "./report-wording";
@@ -63,6 +64,17 @@ const table = (headers: string[], rows: string[][]): RcmBlock[] => [
   { kind: "columns", cells: headers },
   ...rows.map((cells) => ({ kind: "row", cells })),
 ];
+
+/** Tier 2 bucket rows for the print copy: the same fields the web scorecards show. */
+export function tier2BucketRows(p: ReportPayload): string[][] {
+  return (p.scorecards ?? []).map((s) => [
+    s.name,
+    formatPct(s.same_fee_pct),
+    formatPct(s.documentation_gap_pct),
+    usdCents(s.documentation_gap_at_risk_usd ?? 0),
+    formatPct(s.not_priced_pct),
+  ]);
+}
 const na = (what = NA): RcmBlock => ({
   kind: "callout",
   value: what,
@@ -470,6 +482,16 @@ export function buildRcmReport(
               detail: "Undercoding in the sample",
               tone: "rust",
             },
+            ...(t?.documentation_gap
+              ? ([
+                  {
+                    kind: "stat",
+                    value: usdCents(t.documentation_gap.at_risk_sample_usd),
+                    detail: "Documentation gap at risk in the sample (not counted as over or under)",
+                    tone: "rust",
+                  },
+                ] as RcmBlock[])
+              : []),
           ] as RcmBlock[])
         : []),
       ...(p.scorecards?.length
@@ -485,6 +507,15 @@ export function buildRcmReport(
             ]),
           )
         : [na()]),
+      ...(p.scorecards?.some((s) => s.documentation_gap_pct != null)
+        ? [
+            { kind: "heading", value: "Documentation and pricing" } as RcmBlock,
+            ...table(
+              ["Provider", "Same fee (no fee impact)", "Documentation gap", "Gap at risk (est.)", "Not priced (fee missing)"],
+              tier2BucketRows(p),
+            ),
+          ]
+        : []),
     ]);
   } else {
     const rc = p.revenue_cycle;

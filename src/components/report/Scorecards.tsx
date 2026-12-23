@@ -42,7 +42,7 @@ function Card({ s, tier }: { s: Scorecard; tier: number }) {
           <Metric label="Documentation gap" value={pct(s.documentation_gap_pct)} />
           <Metric
             label="Documentation gap at risk (est.)"
-            value={usd(s.documentation_gap_at_risk_usd ?? 0)}
+            value={usdCents(s.documentation_gap_at_risk_usd ?? 0)}
           />
           {Number(s.not_priced_pct ?? 0) > 0 && (
             <Metric label="Not priced (fee missing)" value={pct(s.not_priced_pct)} />

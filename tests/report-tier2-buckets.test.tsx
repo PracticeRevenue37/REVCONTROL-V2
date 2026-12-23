@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReportPayload } from "@/types";
 import { Scorecards } from "@/components/report/Scorecards";
+import { tier2BucketRows } from "@/lib/report-to-rcm";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ ctx: null }) }));
 vi.mock("@/lib/hooks", () => ({ useAsync: () => ({ loading: false, data: [], error: null }) }));
@@ -63,7 +64,7 @@ describe("Tier 2 scorecards show the five buckets", () => {
     const out = text(renderToStaticMarkup(<Scorecards p={tier2([card({})])} />));
     expect(out).toContain("Same fee (coding error, no fee impact) 2.0%");
     expect(out).toContain("Documentation gap 1.0%");
-    expect(out).toContain("Documentation gap at risk (est.) $120");
+    expect(out).toContain("Documentation gap at risk (est.) $120.00");
   });
 
   it("shows not priced only when it is non-zero", () => {
@@ -98,5 +99,27 @@ describe("Tier 2 scorecards show the five buckets", () => {
       ),
     );
     expect(out).toContain("Documentation gap at risk (sample) $1,234.50");
+  });
+});
+
+describe("RCM print copy uses the same bucket figures as the web scorecards", () => {
+  it("rows carry the same percentages and cents as the web card", () => {
+    const p = tier2([card({ documentation_gap_at_risk_usd: 120, not_priced_pct: 4.5 })]);
+    expect(tier2BucketRows(p)).toEqual([["Synthetic Provider", "2.0%", "1.0%", "$120.00", "4.5%"]]);
+    const web = text(renderToStaticMarkup(<Scorecards p={p} />));
+    expect(web).toContain("Documentation gap at risk (est.) $120.00");
+    expect(web).toContain("Not priced (fee missing) 4.5%");
+  });
+
+  it("older payloads without the bucket fields give dashes, not zeros", () => {
+    const old = card({});
+    for (const k of [
+      "same_fee_pct",
+      "documentation_gap_pct",
+      "not_priced_pct",
+      "documentation_gap_at_risk_usd",
+    ])
+      delete (old as Record<string, unknown>)[k];
+    expect(tier2BucketRows(tier2([old]))[0].slice(1, 3)).toEqual(["-", "-"]);
   });
 });
