@@ -19,6 +19,7 @@ import { date, usd } from "@/lib/format";
 import { Section } from "./common";
 import { EducationLog } from "./EducationLog";
 import { FeatureGate } from "@/components/product/FeatureGate";
+import { documentationGapLabel, isDocumentationGap } from "@/lib/documentation-report";
 
 type Item = {
   id: string;
@@ -114,9 +115,15 @@ export function ActionPlan({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <SeverityBadge severity={f.severity} />
-                {Number(f.dollar_impact) > 0 && (
-                  <strong className="text-brand-800">{usd(f.dollar_impact)}</strong>
+                {isDocumentationGap(f) ? (
+                  <strong className="text-slate-700">{documentationGapLabel(f.dollar_impact)}</strong>
+                ) : (
+                  <>
+                    <SeverityBadge severity={f.severity} />
+                    {Number(f.dollar_impact) > 0 && (
+                      <strong className="text-brand-800">{usd(f.dollar_impact)}</strong>
+                    )}
+                  </>
                 )}
                 {!readOnly && runId && (
                   <Button

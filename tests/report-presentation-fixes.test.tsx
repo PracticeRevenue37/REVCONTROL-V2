@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Finding, ReportPayload } from "@/types";
 import { FindingsList } from "@/components/report/FindingsList";
+import { FixFirst } from "@/components/report/Summary";
 import {
   codingCheckCounts,
   documentationGapLabel,
@@ -158,5 +159,22 @@ describe("overview and scorecard wiring", () => {
     expect(overview).toContain("isDocumentationGap(f)");
     expect(scorecards).toContain("checks correct");
     expect(scorecards).toContain("codingCheckCounts(p)");
+  });
+});
+
+describe("documentation-gap cards on page 1", () => {
+  const base = { id: "f1", category: "modifier", detail: null, status: "qa_accepted", priority: 50 };
+  it("FixFirst labels a documentation gap as at risk, not by severity", () => {
+    const gap = { ...base, engine: "chart_review", direction: "compliance", title: "Modifier 25 on 99214 not supported", severity: "high", dollar_impact: 294 } as unknown as Finding;
+    const html = renderToStaticMarkup(<FixFirst findings={[gap]} />);
+    expect(html).toContain("Documentation gap · $294 at risk if audited");
+    expect(html).not.toContain("High");
+  });
+  it("FixFirst keeps severity and amount for an overcoding finding", () => {
+    const over = { ...base, engine: "chart_review", direction: "overcode", title: "E/M 99215 billed, documentation supports 99213", severity: "high", dollar_impact: 120 } as unknown as Finding;
+    const html = renderToStaticMarkup(<FixFirst findings={[over]} />);
+    expect(html).toContain("High");
+    expect(html).toContain("$120");
+    expect(html).not.toContain("at risk if audited");
   });
 });

@@ -7,7 +7,7 @@ import { TEAM_LABEL, teamOf } from "@/lib/insights";
 import type { Finding } from "@/types";
 import { Cover } from "./Cover";
 import { Section } from "./common";
-import { documentationTitle } from "@/lib/documentation-report";
+import { documentationGapLabel, documentationTitle, isDocumentationGap } from "@/lib/documentation-report";
 import { reportSummary } from "@/lib/report-display";
 import { reportWording } from "@/lib/report-wording";
 import { groupReportFindings } from "@/lib/report-finding-groups";
@@ -79,12 +79,18 @@ export function Summary({ p, cta }: { p: ReportPayload; cta?: ReactNode }) {
                 </div>
               </div>
               <div className="flex flex-none items-center gap-2">
-                {f.severity && <SeverityBadge severity={f.severity} />}
-                {Number(f.dollar_impact) > 0 && (
-                  <span className="font-semibold text-brand-800">
-                    {f.engine === "denials" ? "Estimate " : ""}
-                    {usd(f.dollar_impact)}
-                  </span>
+                {isDocumentationGap(f) ? (
+                  <span className="font-semibold text-slate-700">{documentationGapLabel(f.dollar_impact)}</span>
+                ) : (
+                  <>
+                    {f.severity && <SeverityBadge severity={f.severity} />}
+                    {Number(f.dollar_impact) > 0 && (
+                      <span className="font-semibold text-brand-800">
+                        {f.engine === "denials" ? "Estimate " : ""}
+                        {usd(f.dollar_impact)}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             </li>
@@ -202,7 +208,7 @@ function MoneyMap({ buckets }: { buckets: [string, number][] }) {
 }
 
 /** The three most important findings as cards: severity, dollars, owner team, short explanation. */
-function FixFirst({ findings }: { findings: Finding[] }) {
+export function FixFirst({ findings }: { findings: Finding[] }) {
   return (
     <div className="report-section mb-8">
       <h2 className="mb-3 text-2xl">Fix these first</h2>
@@ -213,12 +219,20 @@ function FixFirst({ findings }: { findings: Finding[] }) {
             className="flex flex-col rounded-lg border border-line border-t-4 border-t-accent-500 bg-white p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <SeverityBadge severity={f.severity} />
-              {Number(f.dollar_impact) > 0 && (
-                <span className="tabular font-serif text-lg font-semibold text-accent-700">
-                  {f.engine === "denials" ? "Estimate " : ""}
-                  {usd(f.dollar_impact)}
+              {isDocumentationGap(f) ? (
+                <span className="tabular font-serif text-lg font-semibold text-slate-700">
+                  {documentationGapLabel(f.dollar_impact)}
                 </span>
+              ) : (
+                <>
+                  <SeverityBadge severity={f.severity} />
+                  {Number(f.dollar_impact) > 0 && (
+                    <span className="tabular font-serif text-lg font-semibold text-accent-700">
+                      {f.engine === "denials" ? "Estimate " : ""}
+                      {usd(f.dollar_impact)}
+                    </span>
+                  )}
+                </>
               )}
             </div>
             <div className="mt-2 font-semibold text-ink-heading">{reportWording(f.title)}</div>
