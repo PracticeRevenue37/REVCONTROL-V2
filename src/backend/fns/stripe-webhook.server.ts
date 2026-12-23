@@ -10,6 +10,14 @@ const reply = (body: unknown, status = 200) =>
 const MAX_BYTES = 256_000;
 const TOLERANCE_SECONDS = 300;
 
+// SQLSTATE is five characters of digits and capital letters. PostgREST's own codes (PGRST...) are longer,
+// so they fall through to "unknown" along with any error that has no code.
+const SQLSTATE = /^[0-9A-Z]{5}$/;
+export function sqlstateOf(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && SQLSTATE.test(code) ? code : "unknown";
+}
+
 export async function handleStripeWebhook(request: Request): Promise<Response> {
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
   const secret = process.env["STRIPE_WEBHOOK_SECRET"] ?? "";
@@ -50,9 +58,18 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
 
   const applied = (await loose().rpc("billing_apply_event", { p_event: mapped })) as LooseResult;
   if (applied.error) {
-    // Fixed code only. A 500 makes Stripe retry the event later.
-    console.error(JSON.stringify({ fn: "stripe-webhook", code: "APPLY_FAILED", type: event.type }));
-    return reply({ error: "Could not record the event." }, 500);
+    // Only the Postgres SQLSTATE (for example 40P01 or 42501) leaves this function: no message, details or hint.
+    // A 500 makes Stripe retry the event later; Stripe is the only caller that sees the body.
+    const sqlstate = sqlstateOf(applied.error);
+    console.error(
+      JSON.stringify({
+        fn: "stripe-webhook",
+        code: "APPLY_FAILED",
+        sqlstate,
+        type: event.type,
+      }),
+    );
+    return reply({ error: "Could not record the event.", code: sqlstate }, 500);
   }
   const outcome = (applied.data as { outcome?: string } | null)?.outcome ?? "unknown";
   if (outcome === "unknown_price" || outcome === "no_org")

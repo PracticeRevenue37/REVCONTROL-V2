@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const f = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({
@@ -13,7 +13,13 @@ const ORG = "11111111-1111-4111-8111-111111111111";
 const URL_ = "https://revcontrolai.com/api/public/stripe-webhook";
 
 function event(type: string, created: number, object: Record<string, unknown>) {
-  return JSON.stringify({ id: `evt_${type.replace(/\W/g, "_")}`, object: "event", type, created, data: { object } });
+  return JSON.stringify({
+    id: `evt_${type.replace(/\W/g, "_")}`,
+    object: "event",
+    type,
+    created,
+    data: { object },
+  });
 }
 
 function subscriptionObject(status = "active") {
@@ -72,7 +78,11 @@ describe("stripe webhook", () => {
   });
 
   it("rejects a bad signature without calling the database", async () => {
-    const body = event("customer.subscription.updated", Math.floor(Date.now() / 1000), subscriptionObject());
+    const body = event(
+      "customer.subscription.updated",
+      Math.floor(Date.now() / 1000),
+      subscriptionObject(),
+    );
     const res = await handleStripeWebhook(signed(body, { secret: "whsec_wrong" }));
     expect(res.status).toBe(400);
     expect(f.rpc).not.toHaveBeenCalled();
@@ -121,8 +131,78 @@ describe("stripe webhook", () => {
   it("returns 500 when recording fails so Stripe retries", async () => {
     f.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
     const res = await handleStripeWebhook(
-      signed(event("customer.subscription.updated", Math.floor(Date.now() / 1000), subscriptionObject())),
+      signed(
+        event("customer.subscription.updated", Math.floor(Date.now() / 1000), subscriptionObject()),
+      ),
     );
     expect(res.status).toBe(500);
+  });
+
+  describe("failure body and log", () => {
+    const SECRET_TEXT = "SECRET-DETAIL-do-not-leak";
+    let logs: string[];
+
+    beforeEach(() => {
+      logs = [];
+      vi.spyOn(console, "error").mockImplementation((line: unknown) => {
+        logs.push(String(line));
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("returns only the SQLSTATE in the 500 body, never the message, details or hint", async () => {
+      f.rpc.mockResolvedValue({
+        data: null,
+        error: { code: "40P01", message: SECRET_TEXT, details: SECRET_TEXT, hint: SECRET_TEXT },
+      });
+      const res = await handleStripeWebhook(
+        signed(
+          event(
+            "customer.subscription.created",
+            Math.floor(Date.now() / 1000),
+            subscriptionObject(),
+          ),
+        ),
+      );
+      expect(res.status).toBe(500);
+      const text = await res.text();
+      expect(JSON.parse(text)).toEqual({ error: "Could not record the event.", code: "40P01" });
+      expect(text).not.toContain(SECRET_TEXT);
+    });
+
+    it("logs only the fixed code, the SQLSTATE and the event type", async () => {
+      f.rpc.mockResolvedValue({
+        data: null,
+        error: { code: "23505", message: SECRET_TEXT, details: SECRET_TEXT },
+      });
+      await handleStripeWebhook(signed(event("invoice.paid", Math.floor(Date.now() / 1000), {})));
+      expect(logs).toHaveLength(1);
+      expect(JSON.parse(logs[0] as string)).toEqual({
+        fn: "stripe-webhook",
+        code: "APPLY_FAILED",
+        sqlstate: "23505",
+        type: "invoice.paid",
+      });
+      expect(logs.join("\n")).not.toContain(SECRET_TEXT);
+    });
+
+    it("reports 'unknown' for a PostgREST code or an error with no code", async () => {
+      f.rpc.mockResolvedValue({ data: null, error: { code: "PGRST116", message: SECRET_TEXT } });
+      const pgrst = await handleStripeWebhook(
+        signed(event("invoice.paid", Math.floor(Date.now() / 1000), {})),
+      );
+      expect(await pgrst.json()).toEqual({ error: "Could not record the event.", code: "unknown" });
+
+      f.rpc.mockResolvedValue({ data: null, error: { message: SECRET_TEXT } });
+      const plain = await handleStripeWebhook(
+        signed(event("invoice.paid", Math.floor(Date.now() / 1000), {})),
+      );
+      const body = await plain.text();
+      expect(JSON.parse(body)).toEqual({ error: "Could not record the event.", code: "unknown" });
+      expect(body).not.toContain(SECRET_TEXT);
+      expect(logs.join("\n")).not.toContain(SECRET_TEXT);
+    });
   });
 });
