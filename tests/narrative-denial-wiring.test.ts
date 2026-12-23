@@ -37,6 +37,34 @@ describe("quiet republish in the app copy", () => {
   });
 });
 
+describe("denial counts are read before narration", () => {
+  const counts = fnBody(runAudit, "export async function denialClaimCounts(");
+  const narrate = fnBody(runAudit, "export async function narrate(");
+
+  it("counts period claims of the run's organization, paged and stable-ordered", () => {
+    expect(counts).toContain('.eq("org_id", orgId)');
+    expect(counts).toContain('.gte("dos", run.period_start)');
+    expect(counts).toContain('.lte("dos", run.period_end)');
+    expect(counts).toContain('.order("id")');
+    expect(counts).toContain(".range(from, to)");
+  });
+
+  it("treats a line as denied only when a denial row exists for it in the same organization", () => {
+    expect(counts).toContain('.from("denials")');
+    expect(counts).toContain('.eq("org_id", orgId)');
+    expect(counts).toContain('.in("claim_line_id", ids)');
+  });
+
+  it("narrate reads the counts before building the summary, and passes them in", () => {
+    expect(narrate).toContain("denialClaimCounts(db, runId)");
+    expect(narrate.indexOf("denialClaimCounts(db, runId)")).toBeLessThan(narrate.indexOf("summaryFor(payload, counts)"));
+  });
+
+  it("the AI output gets the server-written availability sentence after validation", () => {
+    expect(narrate).toContain("paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,");
+  });
+});
+
 describe("handler dispatch", () => {
   const handler = fnBody(runAudit, "export async function handler(");
 

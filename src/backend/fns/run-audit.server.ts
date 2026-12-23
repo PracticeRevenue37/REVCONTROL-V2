@@ -216,7 +216,106 @@ type Summary = Record<string, unknown>;
  * data_reviewed and overview_v1 are added by the reports BEFORE INSERT trigger (test organizations) after
  * narration, so they are normally absent here and denied_claims stays null. denials.by_payer is always present.
  */
-export function denialInput(p: Payload) {
+export type DenialCounts = { denied_claims: number; fully_denied: number; partially_denied: number };
+
+/** Same rule as report_input_snapshot_0187: a claim is denied when any of its lines has a denial row. */
+export function countDenialStatus(claims: { lines: number; denied: number }[]): DenialCounts {
+  let denied_claims = 0;
+  let fully_denied = 0;
+  let partially_denied = 0;
+  for (const c of claims) {
+    if (c.denied > 0) {
+      denied_claims++;
+      if (c.denied === c.lines) fully_denied++;
+      else if (c.denied < c.lines) partially_denied++;
+    }
+  }
+  return { denied_claims, fully_denied, partially_denied };
+}
+
+const PAGE = 1000;
+const CHUNK = 200;
+
+async function pagedRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw new Error("DATABASE_OPERATION_FAILED");
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) return out;
+  }
+}
+
+/**
+ * Claim-level denial counts for the run, read before narration (the report snapshot trigger runs after it).
+ * Period claims of the run's organization; a line is denied when a denial row exists for it in that organization.
+ */
+export async function denialClaimCounts(db: SupabaseClient, runId: string): Promise<DenialCounts | null> {
+  const { data: run } = await db
+    .from("audit_runs")
+    .select("org_id,period_start,period_end")
+    .eq("id", runId)
+    .single();
+  if (!run?.period_start || !run?.period_end) return null;
+  const orgId = run.org_id as string;
+  const claims = await pagedRows<{ id: string }>((from, to) =>
+    db
+      .from("claims")
+      .select("id")
+      .eq("org_id", orgId)
+      .gte("dos", run.period_start)
+      .lte("dos", run.period_end)
+      .order("id")
+      .range(from, to),
+  );
+  const claimIds = claims.map((c) => c.id);
+  const lines: { id: string; claim_id: string }[] = [];
+  for (let i = 0; i < claimIds.length; i += CHUNK) {
+    const ids = claimIds.slice(i, i + CHUNK);
+    lines.push(
+      ...(await pagedRows<{ id: string; claim_id: string }>((from, to) =>
+        db.from("claim_lines").select("id,claim_id").in("claim_id", ids).order("id").range(from, to),
+      )),
+    );
+  }
+  const denied = new Set<string>();
+  const lineIds = lines.map((l) => l.id);
+  for (let i = 0; i < lineIds.length; i += CHUNK) {
+    const ids = lineIds.slice(i, i + CHUNK);
+    const rows = await pagedRows<{ id: string; claim_line_id: string | null }>((from, to) =>
+      db
+        .from("denials")
+        .select("id,claim_line_id")
+        .eq("org_id", orgId)
+        .in("claim_line_id", ids)
+        .order("id")
+        .range(from, to),
+    );
+    for (const d of rows) if (d.claim_line_id) denied.add(d.claim_line_id);
+  }
+  const perClaim = new Map<string, { lines: number; denied: number }>(
+    claimIds.map((id) => [id, { lines: 0, denied: 0 }]),
+  );
+  for (const l of lines) {
+    const c = perClaim.get(l.claim_id);
+    if (!c) continue;
+    c.lines++;
+    if (denied.has(l.id)) c.denied++;
+  }
+  return countDenialStatus([...perClaim.values()]);
+}
+
+/** Written by the server after narration, so the figure never depends on the model. */
+export function denialAvailabilitySentence(s: Summary): string {
+  const d = (s.denials ?? {}) as Partial<Record<keyof DenialCounts, number | null>>;
+  if (typeof d.denied_claims !== "number") return "Claim-level denial counts were not available for this report.";
+  if (d.denied_claims === 0) return "No claims in this period were denied.";
+  return `${d.denied_claims} claims in this period were denied: ${d.fully_denied ?? 0} fully denied and ${d.partially_denied ?? 0} partially denied.`;
+}
+
+export function denialInput(p: Payload, counts?: DenialCounts | null) {
   const rows = (p.denials?.by_payer ?? []).map((r) => ({
     payer: String(r.payer),
     lines: Number(r.lines) || 0,
@@ -226,7 +325,10 @@ export function denialInput(p: Payload) {
   }));
   const denied_usd = rows.reduce((n, r) => n + r.denied_usd, 0);
   return {
-    denied_claims: p.data_reviewed?.denied_claims ?? null,
+    denied_claims: counts?.denied_claims ?? p.data_reviewed?.denied_claims ?? null,
+    fully_denied: counts?.fully_denied ?? p.data_reviewed?.fully_denied ?? null,
+    partially_denied: counts?.partially_denied ?? p.data_reviewed?.partially_denied ?? null,
+    claim_counts_available: counts != null,
     denied_lines: rows.reduce((n, r) => n + r.denied_lines, 0),
     denied_usd: Math.round(denied_usd * 100) / 100,
     by_payer: rows,
@@ -244,7 +346,7 @@ export function denialStatementOmitted(text: string, s: Summary): boolean {
   return denied && NO_DENIAL_DATA.test(text);
 }
 
-export function summaryFor(p: Payload): Summary {
+export function summaryFor(p: Payload, counts?: DenialCounts | null): Summary {
   const tier = p.meta?.tier ?? 1;
   const top = (p.findings ?? []).slice(0, 5).map((f) => ({
     title: f.title,
@@ -289,7 +391,7 @@ export function summaryFor(p: Payload): Summary {
       net_collection_rate_pct: kpi("net_collection_rate"),
       ar_over_90_pct: kpi("ar_over_90"),
     },
-    denials: denialInput(p),
+    denials: denialInput(p, counts),
     workflow_score: p.workflow?.score ?? null,
     top_findings: top,
   };
@@ -397,9 +499,12 @@ export function templateNarrative(s: Summary): { paragraphs: string[]; next_step
       ? `We also flagged ${high} high and ${med} medium compliance items. These are screening results, not a finding of overpayment, and are shown separately from the revenue amount.`
       : "No compliance items were flagged in this screening.";
   return {
-    paragraphs: [p1, kp.length ? `On revenue cycle health, ${kp.join(", ")}.` : "", p3].filter(
-      Boolean,
-    ),
+    paragraphs: [
+      p1,
+      kp.length ? `On revenue cycle health, ${kp.join(", ")}.` : "",
+      p3,
+      denialAvailabilitySentence(s),
+    ].filter(Boolean),
     next_steps: steps,
   };
 }
@@ -476,7 +581,13 @@ export async function narrate(
 ): Promise<Narrative & { number_check: { ok: boolean; bad?: string[]; error?: string }[] }> {
   const { recordOp } = await import("./_shared/ops-events.server");
   const { aiFailureCode } = await import("@/lib/ai-output");
-  const summary = summaryFor(payload);
+  const counts = runId
+    ? await denialClaimCounts(db, runId).catch(() => {
+        safeLog("DATABASE_OPERATION_FAILED", "denial_counts", { run_id: runId });
+        return null;
+      })
+    : null;
+  const summary = summaryFor(payload, counts);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
   const prompt = await activePrompt(db, "narrative");
@@ -511,7 +622,7 @@ export async function narrate(
         if (ok) {
           await recordOp("ai_narrative", true, undefined, runId);
           return {
-            paragraphs: ai.paragraphs,
+            paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,
             next_steps: ai.next_steps,
             source: "claude",
             model,
