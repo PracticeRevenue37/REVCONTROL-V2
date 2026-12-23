@@ -756,4 +756,17 @@ DO $billing$ DECLARE t text; f text; r text; BEGIN
  END LOOP;
 END $billing$;
 
+-- 0208: the Tier 2 backup holds PHI-bearing evidence (service role only); new Tier 2 helpers are not callable by browser roles.
+DO $tier2_0208$ DECLARE f text; BEGIN
+ IF to_regclass('public.tier2_0208_backup') IS NULL THEN
+  RAISE NOTICE '0208_NOT_INSTALLED: tier2 backup and helper ACL not checked'; RETURN;
+ END IF;
+ IF has_table_privilege('anon','public.tier2_0208_backup','SELECT') OR has_table_privilege('authenticated','public.tier2_0208_backup','SELECT') THEN RAISE EXCEPTION 'TIER2_BACKUP_BROWSER_READ'; END IF;
+ IF has_table_privilege('anon','public.tier2_0208_backup','INSERT') OR has_table_privilege('authenticated','public.tier2_0208_backup','INSERT') THEN RAISE EXCEPTION 'TIER2_BACKUP_BROWSER_WRITE'; END IF;
+ FOREACH f IN ARRAY ARRAY['public.tier2_cpt_family(text)','public.fix_for(text,text,text)','public.tier2_price(uuid,uuid,text,text,text)',
+   'public.tier2_classify(text,uuid,uuid,text,text,text,text,numeric,numeric,numeric,boolean)','public.tier2_score_run(uuid)'] LOOP
+  IF has_function_privilege('anon', f, 'EXECUTE') OR has_function_privilege('authenticated', f, 'EXECUTE') THEN RAISE EXCEPTION 'TIER2_0208_FUNCTION_ACL %', f; END IF;
+ END LOOP;
+END $tier2_0208$;
+
 rollback;
