@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as summaryUsage from "../src/backend/fns/_shared/summary-usage.server";
 import { publishQueued, republish } from "../src/backend/fns/run-audit.server";
-import { BUILD_ID } from "../src/backend/fns/_shared/build-id.server";
+import { BUILD_ID, NARRATIVE_CODE } from "../src/backend/fns/_shared/build-id.server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -275,7 +275,7 @@ describe("narratives carry the build that wrote them", () => {
     const { db, inserted } = fakeDb();
     const current = {
       build: BUILD_ID,
-      code: "0211-1",
+      code: NARRATIVE_CODE,
       source: "claude",
       paragraphs: ["Same build text."],
       next_steps: [],
@@ -309,7 +309,7 @@ describe("narratives carry the build that wrote them", () => {
     };
     expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("anthropic"))).toBe(true);
     expect(stored.narrative.paragraphs).not.toContain("Earlier code text.");
-    expect(stored.narrative.code).toBe("0211-1");
+    expect(stored.narrative.code).toBe(NARRATIVE_CODE);
   });
 
   it("the Vite build defines the build identifier from git, with a fallback", () => {
@@ -340,7 +340,7 @@ describe("every denial-count outcome writes one ops row on the republish path", 
       BUILD_ID,
     );
     const stored = inserted.reports[0].payload as { narrative: { code?: string | null } };
-    expect(stored.narrative.code).toBe("0211-1");
+    expect(stored.narrative.code).toBe(NARRATIVE_CODE);
   });
 
   it("failed: the RPC returns an error, logged with a fixed code and no database text", async () => {
@@ -357,5 +357,54 @@ describe("every denial-count outcome writes one ops row on the republish path", 
       BUILD_ID,
     );
     expect(JSON.stringify(mocks.op.mock.calls)).not.toContain("secret text");
+  });
+});
+
+// Tier 2 is the shape of a real chart-review run. The RPC returns a jsonb object (not an array), as PostgREST sends it.
+const TIER2_COUNTS = {
+  claims: 150,
+  lines: 400,
+  denied_claims: 120,
+  fully_denied: 47,
+  partially_denied: 73,
+};
+const TIER2_SENTENCE =
+  "120 claims in this period were denied: 47 fully denied and 73 partially denied.";
+
+describe("Tier 2 republish: denial counts reach the sentence and the post-check", () => {
+  const tier2 = (extra: Record<string, { data?: unknown; error?: unknown }> = {}) =>
+    fakeDb({
+      build_report_payload: {
+        data: { ...structuredClone(PAYLOAD), meta: { practice: "SYNTHETIC TEST", tier: 2 } },
+      },
+      report_denial_counts_0211: { data: TIER2_COUNTS },
+      ...extra,
+    });
+
+  it("denial_counts ok: a stored narrative that says there is no denial data is rejected, and the sentence has the counts", async () => {
+    aiReply(["Revenue opportunity is $861.", CONTRADICTION]);
+    const { db, inserted } = tier2();
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+    expect(mocks.op).toHaveBeenCalledWith("denial_counts", true, undefined, RUN, BUILD_ID);
+    const stored = inserted.reports[0].payload as {
+      narrative: { source: string; paragraphs?: string[] };
+    };
+    expect(mocks.fetch).toHaveBeenCalledTimes(2); // the no-data text is tried, rejected, and retried once
+    expect(stored.narrative.source).toBe("template");
+    const text = JSON.stringify(stored.narrative);
+    expect(text).toContain(TIER2_SENTENCE);
+    expect(text).not.toContain("does not include denial");
+    expect(text).not.toContain("not available");
+  });
+
+  it("denial_counts ok: an accurate AI text keeps its wording and ends with the sentence", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db, inserted } = tier2();
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+    const stored = inserted.reports[0].payload as {
+      narrative: { source: string; paragraphs: string[] };
+    };
+    expect(stored.narrative.source).toBe("claude");
+    expect(stored.narrative.paragraphs).toEqual(["Revenue opportunity is $861.", TIER2_SENTENCE]);
   });
 });

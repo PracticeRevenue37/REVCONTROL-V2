@@ -343,6 +343,8 @@ export function summaryFor(p: Payload, counts?: DenialCounts | null): Summary {
         undercode_pct: s.undercode_pct,
       })),
       top_findings: top,
+      // Same denial input as Tier 1: without it the availability sentence and the no-denial-data check see nothing.
+      denials: denialInput(p, counts),
     };
   }
   const kpi = (k: string) => (p.kpis ?? []).find((x) => x.key === k)?.value ?? null;
@@ -433,6 +435,7 @@ export function templateNarrative(s: Summary): { paragraphs: string[]; next_step
           (high + med > 0
             ? `We also found ${high} high and ${med} medium documentation risk items; these are screening results, not an overpayment determination.`
             : ""),
+        denialAvailabilitySentence(s),
       ].filter(Boolean),
       next_steps: steps,
     };
