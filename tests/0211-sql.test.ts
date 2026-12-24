@@ -23,9 +23,9 @@ function bodyOf(text: string, head: string): string {
 }
 
 describe("0211 run file: journal and apply guard", () => {
-  it("is UNAPPLIED and runs forward only", () => {
+  it("is APPLIED (journal 212) and runs forward only", () => {
     expect(run.split("\n")[0]).toBe(
-      "-- UNAPPLIED. Run forward only; undo is inert inside the final block comment.",
+      "-- APPLIED (journal 212). Run forward only; undo is inert inside the final block comment.",
     );
   });
 
