@@ -68,6 +68,8 @@ export type Scorecard = {
 };
 
 export type Narrative = {
+  /** Build that wrote this narrative (see src/backend/fns/_shared/build-id.server.ts). */
+  build?: string | null;
   paragraphs: string[];
   next_steps: string[];
   source: "claude" | "template" | "unavailable";

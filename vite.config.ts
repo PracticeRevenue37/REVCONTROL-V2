@@ -7,6 +7,21 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
+
+// Build identifier stored with each report narrative: the git commit, "-dirty" when tracked files differ from it,
+// or "unknown" when git is unavailable. CI may set GIT_COMMIT_SHA or VERCEL_GIT_COMMIT_SHA instead.
+function buildId(): string {
+  const fromEnv = (process.env.GIT_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "").trim().slice(0, 12);
+  if (fromEnv) return fromEnv;
+  try {
+    const run = (cmd: string) => execSync(cmd, { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    const sha = run("git rev-parse --short=12 HEAD");
+    return sha && run("git status --porcelain --untracked-files=no") ? `${sha}-dirty` : sha || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
 
 export default defineConfig({
   tanstackStart: {
@@ -15,6 +30,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    define: { __APP_BUILD__: JSON.stringify(buildId()) },
     plugins: [{
       name: "email-server-env",
       config: (_config, { mode }) => {

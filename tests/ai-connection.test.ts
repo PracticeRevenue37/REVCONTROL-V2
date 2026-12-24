@@ -19,6 +19,7 @@ vi.mock("../src/backend/fns/_shared/ops-events.server", () => ({ recordOp: mocks
 import { aiPreflight } from "../src/backend/fns/chart-review.server";
 import * as summaryUsage from "../src/backend/fns/_shared/summary-usage.server";
 import { checkNumbers, narrate } from "../src/backend/fns/run-audit.server";
+import { BUILD_ID } from "../src/backend/fns/_shared/build-id.server";
 
 function db() {
   return {
@@ -155,7 +156,7 @@ describe("report summary synthetic regression", () => {
       prompt_version: 1,
     });
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401", runId);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "HTTP_401", runId, BUILD_ID);
   });
   it("records rejected numeric output as failure, not HTTP success", async () => {
     vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
@@ -181,7 +182,7 @@ describe("report summary synthetic regression", () => {
     } as never;
     expect((await narrate(db() as never, payload)).source).toBe("template");
     expect(mocks.op).toHaveBeenCalledTimes(1);
-    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED", undefined);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, "NUMBER_CHECK_FAILED", undefined, BUILD_ID);
   });
   it("rejects a missing headline even when every stated number is allowed", async () => {
     vi.spyOn(summaryUsage, "summaryUsageFetch").mockReturnValue(mocks.fetch);
@@ -205,6 +206,6 @@ describe("report summary synthetic regression", () => {
     expect(result.source).toBe("template");
     expect(result.number_check).toEqual([{ ok: false, error: code }, { ok: false, error: code }]);
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
-    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, code, undefined);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", false, code, undefined, BUILD_ID);
   });
 });

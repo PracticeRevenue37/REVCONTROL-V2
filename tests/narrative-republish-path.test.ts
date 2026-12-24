@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as summaryUsage from "../src/backend/fns/_shared/summary-usage.server";
-import { republish } from "../src/backend/fns/run-audit.server";
+import { publishQueued, republish } from "../src/backend/fns/run-audit.server";
+import { BUILD_ID } from "../src/backend/fns/_shared/build-id.server";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // The quiet republish path end to end: republish -> buildAndSave -> narrate -> stored report.
 // The database is an in-memory fake; only the AI call and the outbound function calls are mocked.
@@ -227,5 +230,64 @@ describe("quiet republish stores a narrative that agrees with the denial counts"
     expect(rpcNames).not.toContain("publish_monitoring_follow_ups");
     expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("crm-sync"))).toBe(false);
     expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("send-email"))).toBe(false);
+  });
+});
+
+describe("narratives carry the build that wrote them", () => {
+  it("stores the build on the narrative and on the ai_narrative ops row", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db, inserted } = fakeDb();
+
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+
+    const stored = inserted.reports[0].payload as { narrative: { build?: string } };
+    expect(stored.narrative.build).toBe(BUILD_ID);
+    expect(mocks.op).toHaveBeenCalledWith("ai_narrative", true, undefined, RUN, BUILD_ID);
+  });
+
+  it("does not reuse a narrative stored by another build: the summary is written again", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db, inserted } = fakeDb();
+    const stale = {
+      build: "older-build",
+      source: "claude",
+      paragraphs: ["STALE OLD TEXT"],
+      next_steps: [],
+      model: null,
+    };
+
+    await publishQueued(db as never, RUN, 1, stale as never);
+
+    const stored = inserted.reports[0].payload as {
+      narrative: { build?: string; paragraphs: string[] };
+    };
+    expect(mocks.fetch).toHaveBeenCalled();
+    expect(JSON.stringify(stored.narrative)).not.toContain("STALE OLD TEXT");
+    expect(stored.narrative.build).toBe(BUILD_ID);
+  });
+
+  it("reuses a narrative written by the same build without a second AI call", async () => {
+    const { db, inserted } = fakeDb();
+    const current = {
+      build: BUILD_ID,
+      source: "claude",
+      paragraphs: ["Same build text."],
+      next_steps: [],
+      model: null,
+    };
+
+    await publishQueued(db as never, RUN, 1, current as never);
+
+    const stored = inserted.reports[0].payload as { narrative: { paragraphs: string[] } };
+    // Only the AI host is checked: the queued publish still calls crm-sync and send-email, as before.
+    expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("anthropic"))).toBe(false);
+    expect(stored.narrative.paragraphs).toEqual(["Same build text."]);
+  });
+
+  it("the Vite build defines the build identifier from git, with a fallback", () => {
+    const cfg = readFileSync(join(__dirname, "..", "vite.config.ts"), "utf8");
+    expect(cfg).toContain("define: { __APP_BUILD__: JSON.stringify(buildId()) }");
+    expect(cfg).toContain("git rev-parse --short=12 HEAD");
+    expect(cfg).toContain('return "unknown"');
   });
 });

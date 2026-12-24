@@ -31,6 +31,7 @@ import type { Finding, Kpi, Narrative, ReportPayload } from "@/types";
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
 import { activePrompt } from "./_shared/ai-models";
+import { BUILD_ID } from "./_shared/build-id.server";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
 type Payload = ReportPayload;
@@ -620,8 +621,9 @@ export async function narrate(
         ];
         attempts.push({ ok, bad });
         if (ok) {
-          await recordOp("ai_narrative", true, undefined, runId);
+          await recordOp("ai_narrative", true, undefined, runId, BUILD_ID);
           return {
+            build: BUILD_ID,
             paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,
             next_steps: ai.next_steps,
             source: "claude",
@@ -644,9 +646,11 @@ export async function narrate(
     attempts.at(-1)?.error ??
       (attempts.length ? "NUMBER_CHECK_FAILED" : !apiKey ? "NO_KEY" : "NO_ACTIVE_PROMPT"),
     runId,
+    BUILD_ID,
   );
   return {
     ...templateNarrative(summary),
+    build: BUILD_ID,
     source: "template",
     model: model ?? null,
     prompt_id: prompt?.id ?? null,
@@ -888,7 +892,9 @@ export async function publishQueued(
     .maybeSingle();
   if (latest && latest.version > baseVersion)
     return { already_published: true, report_id: latest.id, version: latest.version };
-  return buildAndSave(db, run, runId, null, null, narrative);
+  // A narrative stored by an earlier build is not reused: the summary is written again with this build.
+  const current = narrative?.build === BUILD_ID ? narrative : undefined;
+  return buildAndSave(db, run, runId, null, null, current);
 }
 
 /** Tier 1 start / restart / admin re-run / resume: hand the run to the audit job queue. */
