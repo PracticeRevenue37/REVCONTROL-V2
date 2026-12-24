@@ -40,7 +40,7 @@ jobs:
       SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with: { version: latest }
       - name: Stage migrations
         # supabase-source/migrations is numbered 0001, 0002, ... (unique, no gaps). The CLI needs
