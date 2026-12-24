@@ -32,9 +32,9 @@ const newA = blockOf(plain, HEAD_A);
 const newB = blockOf(plain, HEAD_B);
 
 describe("0210 run file: journal and apply guard", () => {
-  it("is marked UNAPPLIED and runs forward only", () => {
+  it("is marked APPLIED (journal 211) and runs forward only", () => {
     expect(run.split("\n")[0]).toBe(
-      "-- UNAPPLIED. Run forward only; undo is inert inside the final block comment.",
+      "-- APPLIED (journal 211). Run forward only; undo is inert inside the final block comment.",
     );
   });
 
