@@ -3,7 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 
 export type OpsSource =
-  "ai_chart_review" | "ai_narrative" | "cron_hourly" | "cron_leie" | "cron_sam";
+  "ai_chart_review" | "ai_narrative" | "cron_hourly" | "cron_leie" | "cron_sam" | "denial_counts";
 
 export async function recordOp(source: OpsSource, ok: boolean, code?: string, runId?: string, build?: string) {
   try {

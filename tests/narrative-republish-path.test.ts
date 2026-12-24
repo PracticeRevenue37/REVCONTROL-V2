@@ -94,6 +94,10 @@ function fakeDb() {
     build_supplemental_audit: { error: { code: "PGRST202" } },
     feature_enabled: { data: false },
     run_hold_reason: { data: null },
+    // Same counts as the fixture: c1 fully denied (l1, l2), c2 partially denied (l3 of l3, l4).
+    report_denial_counts_0211: {
+      data: { claims: 2, lines: 4, denied_claims: 2, fully_denied: 1, partially_denied: 1 },
+    },
   };
   const from = (table: string) => {
     let rows = [...(TABLES[table] ?? [])];

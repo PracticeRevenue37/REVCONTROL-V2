@@ -7,6 +7,14 @@
 begin;
 set local search_path = public, extensions;
 
+-- Denial counts aggregate (0211): service role only; anonymous and signed-in browser roles cannot execute it.
+DO $$ BEGIN
+ IF to_regprocedure('public.report_denial_counts_0211(uuid)') IS NOT NULL THEN
+  IF has_function_privilege('anon','public.report_denial_counts_0211(uuid)','EXECUTE') OR has_function_privilege('authenticated','public.report_denial_counts_0211(uuid)','EXECUTE') THEN RAISE EXCEPTION 'DENIAL_COUNTS_BROWSER_EXECUTE'; END IF;
+  IF NOT has_function_privilege('service_role','public.report_denial_counts_0211(uuid)','EXECUTE') THEN RAISE EXCEPTION 'DENIAL_COUNTS_SERVER_EXECUTE_REQUIRED'; END IF;
+ END IF;
+END $$;
+
 -- Retention worker capabilities stay server-only; admins may read status, never invoke a purge.
 DO $$ DECLARE f regprocedure; r text; BEGIN
  FOREACH f IN ARRAY ARRAY[to_regprocedure('public.purge_practice_data(uuid,text,uuid)'),
@@ -511,6 +519,7 @@ begin
    ('ai_model_retirements', 'select count(*) from ai_model_retirements()', array[]::text[]),
    ('build_supplemental_audit', format('select build_supplemental_audit(%L)::text', run), array[]::text[]),
    ('_supplemental_enabled', format('select _supplemental_enabled(%L)::text', a), array[]::text[]),
+   ('report_denial_counts_0211', format('select report_denial_counts_0211(%L)::text', run), array[]::text[]),
    ('report_follow_up_date_0187', 'select report_follow_up_date_0187(''2026-10-01'', date ''2026-10-01'', date ''2026-10-01'')::text', array[]::text[]),
    ('report_input_snapshot_0187 (direct call)', 'select report_input_snapshot_0187()::text', array[]::text[]),
    ('leie_list_fingerprint', 'select leie_list_fingerprint()::text', array[]::text[]),

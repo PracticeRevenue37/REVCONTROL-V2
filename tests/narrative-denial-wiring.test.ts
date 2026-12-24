@@ -41,18 +41,22 @@ describe("denial counts are read before narration", () => {
   const counts = fnBody(runAudit, "export async function denialClaimCounts(");
   const narrate = fnBody(runAudit, "export async function narrate(");
 
-  it("counts period claims of the run's organization, paged and stable-ordered", () => {
-    expect(counts).toContain('.eq("org_id", orgId)');
-    expect(counts).toContain('.gte("dos", run.period_start)');
-    expect(counts).toContain('.lte("dos", run.period_end)');
-    expect(counts).toContain('.order("id")');
-    expect(counts).toContain(".range(from, to)");
+  it("reads one SQL aggregate by RPC (report_denial_counts_0211), not paged claim or line reads", () => {
+    expect(counts).toContain('db.rpc("report_denial_counts_0211", { p_run_id: runId })');
+    expect(counts).not.toContain('.from("denials")');
+    expect(counts).not.toContain(".in(");
+    expect(counts).not.toContain(".range(");
   });
 
-  it("treats a line as denied only when a denial row exists for it in the same organization", () => {
-    expect(counts).toContain('.from("denials")');
-    expect(counts).toContain('.eq("org_id", orgId)');
-    expect(counts).toContain('.in("claim_line_id", ids)');
+  it("a failed or malformed read throws a fixed code, never the database error text", () => {
+    expect(counts).toContain('throw new DenialCountError("DENIAL_COUNTS_RPC_FAILED")');
+    expect(counts).toContain('throw new DenialCountError("DENIAL_COUNTS_INVALID")');
+    expect(counts).not.toContain("error.message");
+  });
+
+  it("a failure is recorded as a fixed-code ops row (ops:denial_counts:failed:<code>)", () => {
+    expect(narrate).toContain('await recordOp("denial_counts", false, code, runId, BUILD_ID);');
+    expect(narrate).toContain("e instanceof DenialCountError ? e.code");
   });
 
   it("narrate reads the counts before building the summary, and passes them in", () => {

@@ -234,78 +234,30 @@ export function countDenialStatus(claims: { lines: number; denied: number }[]): 
   return { denied_claims, fully_denied, partially_denied };
 }
 
-const PAGE = 1000;
-const CHUNK = 200;
-
-async function pagedRows<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    if (error) throw new Error("DATABASE_OPERATION_FAILED");
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) return out;
+/** Why the denial counts could not be read. Only these fixed codes reach the ops audit row. */
+export class DenialCountError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
   }
 }
 
 /**
  * Claim-level denial counts for the run, read before narration (the report snapshot trigger runs after it).
- * Period claims of the run's organization; a line is denied when a denial row exists for it in that organization.
+ * One read-only SQL aggregate, report_denial_counts_0211 (service role only), with the rule of data_reviewed.
+ * Returns null when the run has no period.
  */
 export async function denialClaimCounts(db: SupabaseClient, runId: string): Promise<DenialCounts | null> {
-  const { data: run } = await db
-    .from("audit_runs")
-    .select("org_id,period_start,period_end")
-    .eq("id", runId)
-    .single();
-  if (!run?.period_start || !run?.period_end) return null;
-  const orgId = run.org_id as string;
-  const claims = await pagedRows<{ id: string }>((from, to) =>
-    db
-      .from("claims")
-      .select("id")
-      .eq("org_id", orgId)
-      .gte("dos", run.period_start)
-      .lte("dos", run.period_end)
-      .order("id")
-      .range(from, to),
-  );
-  const claimIds = claims.map((c) => c.id);
-  const lines: { id: string; claim_id: string }[] = [];
-  for (let i = 0; i < claimIds.length; i += CHUNK) {
-    const ids = claimIds.slice(i, i + CHUNK);
-    lines.push(
-      ...(await pagedRows<{ id: string; claim_id: string }>((from, to) =>
-        db.from("claim_lines").select("id,claim_id").in("claim_id", ids).order("id").range(from, to),
-      )),
-    );
+  const { data, error } = await db.rpc("report_denial_counts_0211", { p_run_id: runId });
+  if (error) throw new DenialCountError("DENIAL_COUNTS_RPC_FAILED");
+  if (data == null) return null;
+  const v = data as Partial<Record<keyof DenialCounts, unknown>>;
+  const nums = [v.denied_claims, v.fully_denied, v.partially_denied];
+  if (!nums.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0)) {
+    throw new DenialCountError("DENIAL_COUNTS_INVALID");
   }
-  const denied = new Set<string>();
-  const lineIds = lines.map((l) => l.id);
-  for (let i = 0; i < lineIds.length; i += CHUNK) {
-    const ids = lineIds.slice(i, i + CHUNK);
-    const rows = await pagedRows<{ id: string; claim_line_id: string | null }>((from, to) =>
-      db
-        .from("denials")
-        .select("id,claim_line_id")
-        .eq("org_id", orgId)
-        .in("claim_line_id", ids)
-        .order("id")
-        .range(from, to),
-    );
-    for (const d of rows) if (d.claim_line_id) denied.add(d.claim_line_id);
-  }
-  const perClaim = new Map<string, { lines: number; denied: number }>(
-    claimIds.map((id) => [id, { lines: 0, denied: 0 }]),
-  );
-  for (const l of lines) {
-    const c = perClaim.get(l.claim_id);
-    if (!c) continue;
-    c.lines++;
-    if (denied.has(l.id)) c.denied++;
-  }
-  return countDenialStatus([...perClaim.values()]);
+  return { denied_claims: v.denied_claims as number, fully_denied: v.fully_denied as number, partially_denied: v.partially_denied as number };
 }
 
 /** Written by the server after narration, so the figure never depends on the model. */
@@ -583,8 +535,10 @@ export async function narrate(
   const { recordOp } = await import("./_shared/ops-events.server");
   const { aiFailureCode } = await import("@/lib/ai-output");
   const counts = runId
-    ? await denialClaimCounts(db, runId).catch(() => {
+    ? await denialClaimCounts(db, runId).catch(async (e: unknown) => {
+        const code = e instanceof DenialCountError ? e.code : "DENIAL_COUNTS_RPC_FAILED";
         safeLog("DATABASE_OPERATION_FAILED", "denial_counts", { run_id: runId });
+        await recordOp("denial_counts", false, code, runId, BUILD_ID);
         return null;
       })
     : null;
