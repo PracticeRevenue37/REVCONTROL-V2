@@ -86,7 +86,7 @@ const TABLES: Record<string, Row[]> = {
   ],
 };
 
-function fakeDb() {
+function fakeDb(overrides: Record<string, { data?: unknown; error?: unknown }> = {}) {
   const inserted: Record<string, Row[]> = {};
   const rpcNames: string[] = [];
   const rpcResults: Record<string, { data?: unknown; error?: unknown }> = {
@@ -98,6 +98,7 @@ function fakeDb() {
     report_denial_counts_0211: {
       data: { claims: 2, lines: 4, denied_claims: 2, fully_denied: 1, partially_denied: 1 },
     },
+    ...overrides,
   };
   const from = (table: string) => {
     let rows = [...(TABLES[table] ?? [])];
@@ -274,6 +275,7 @@ describe("narratives carry the build that wrote them", () => {
     const { db, inserted } = fakeDb();
     const current = {
       build: BUILD_ID,
+      code: "0211-1",
       source: "claude",
       paragraphs: ["Same build text."],
       next_steps: [],
@@ -288,10 +290,72 @@ describe("narratives carry the build that wrote them", () => {
     expect(stored.narrative.paragraphs).toEqual(["Same build text."]);
   });
 
+  it("does not reuse a narrative from the same build string but another code version", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db, inserted } = fakeDb();
+    const earlier = {
+      build: BUILD_ID,
+      code: "0210-1",
+      source: "claude",
+      paragraphs: ["Earlier code text."],
+      next_steps: [],
+      model: null,
+    };
+
+    await publishQueued(db as never, RUN, 1, earlier as never);
+
+    const stored = inserted.reports[0].payload as {
+      narrative: { paragraphs: string[]; code?: string | null };
+    };
+    expect(mocks.fetch.mock.calls.some(([url]) => String(url).includes("anthropic"))).toBe(true);
+    expect(stored.narrative.paragraphs).not.toContain("Earlier code text.");
+    expect(stored.narrative.code).toBe("0211-1");
+  });
+
   it("the Vite build defines the build identifier from git, with a fallback", () => {
     const cfg = readFileSync(join(__dirname, "..", "vite.config.ts"), "utf8");
     expect(cfg).toContain("define: { __APP_BUILD__: JSON.stringify(buildId()) }");
     expect(cfg).toContain("git rev-parse --short=12 HEAD");
     expect(cfg).toContain('return "unknown"');
+  });
+});
+
+describe("every denial-count outcome writes one ops row on the republish path", () => {
+  it("ok: counts read from the RPC", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db } = fakeDb();
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+    expect(mocks.op).toHaveBeenCalledWith("denial_counts", true, undefined, RUN, BUILD_ID);
+  });
+
+  it("null: the RPC returns no counts", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db, inserted } = fakeDb({ report_denial_counts_0211: { data: null } });
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+    expect(mocks.op).toHaveBeenCalledWith(
+      "denial_counts",
+      false,
+      "DENIAL_COUNTS_NULL",
+      RUN,
+      BUILD_ID,
+    );
+    const stored = inserted.reports[0].payload as { narrative: { code?: string | null } };
+    expect(stored.narrative.code).toBe("0211-1");
+  });
+
+  it("failed: the RPC returns an error, logged with a fixed code and no database text", async () => {
+    aiReply(["Revenue opportunity is $861."]);
+    const { db } = fakeDb({
+      report_denial_counts_0211: { error: { message: "secret text", code: "42883" } },
+    });
+    await republish(db as never, RUN, "Synthetic republish check", "actor-synthetic");
+    expect(mocks.op).toHaveBeenCalledWith(
+      "denial_counts",
+      false,
+      "DENIAL_COUNTS_RPC_FAILED",
+      RUN,
+      BUILD_ID,
+    );
+    expect(JSON.stringify(mocks.op.mock.calls)).not.toContain("secret text");
   });
 });

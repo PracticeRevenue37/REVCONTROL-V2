@@ -4,7 +4,13 @@ import { safeReport } from "./report-safe";
 import { dataReviewed } from "./report-data-reviewed";
 import { denialReasonLabel, reportWording } from "./report-wording";
 import { groupReportFindings } from "./report-finding-groups";
-import { documentationCover, documentationTitle, reportCoverStats } from "@/lib/documentation-report";
+import {
+  documentationCover,
+  documentationGapLabel,
+  documentationTitle,
+  isDocumentationGap,
+  reportCoverStats,
+} from "@/lib/documentation-report";
 import { UNDERPAYMENT_NOTE, underpaymentMoney } from "@/lib/underpayment-presentation";
 import { recommendDenialAction } from "@/lib/denial-action";
 import { arSnapshot, pendingExclusionCount, reportPrintTitle, reportSummary } from "./report-display";
@@ -55,6 +61,17 @@ const num = (n: unknown) =>
   n === null || n === undefined ? "Not available" : Number(n).toLocaleString("en-US");
 const pct = (n: unknown) => (n === null || n === undefined ? "Not available" : `${n}%`);
 const cap = (s?: string | null) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "Not available";
+
+/** Print copy: a documentation gap shows its at-risk amount, never a severity (same rule as the web report). */
+export function findingHead(f: { engine: string; direction: string; severity?: string | null; dollar_impact: number }): string {
+  if (isDocumentationGap(f)) return documentationGapLabel(f.dollar_impact);
+  return `${cap(f.severity)}${Number(f.dollar_impact) > 0 ? ` · ${f.engine === "denials" ? "Estimate " : ""}${money(f.dollar_impact)}` : ""}`;
+}
+
+/** Severity cell of the compliance table: a documentation gap is not a severity. */
+export function findingSeverityCell(f: { engine: string; direction: string; severity?: string | null }): string {
+  return isDocumentationGap(f) ? "Documentation gap" : cap(f.severity);
+}
 const chunk = <T>(xs: T[], n: number) => {
   const out: T[][] = [];
   for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
@@ -655,7 +672,7 @@ export function buildRcmReport(
         ...compF.map((f, i): RcmBlock => {
           const cells = [
             reportWording(f.title),
-            cap(f.severity),
+            findingSeverityCell(f),
             f.provider ? reportWording(f.provider) : "—",
             ...(showClaims ? [complianceCounts[i] === null ? "—" : num(complianceCounts[i] as number)] : []),
             Number(f.dollar_impact) > 0 ? usdCents(f.dollar_impact) : "—",
@@ -715,7 +732,7 @@ export function buildRcmReport(
             kind: "finding",
             number: String(i * 5 + j + 1),
             value: tier2 ? documentationTitle(f.title) : f.title,
-            detail: `**${cap(f.severity)}**${Number(f.dollar_impact) > 0 ? ` · ${f.engine === "denials" ? "Estimate " : ""}${money(f.dollar_impact)}` : ""} · ${ENGINE_LABEL[f.engine] ?? f.engine}${f.provider ? ` · ${f.provider}` : ""}. ${f.detail ?? ""}${f.fix ? ` **Fix:** ${f.fix}` : ""}`,
+            detail: `**${findingHead(f)}** · ${ENGINE_LABEL[f.engine] ?? f.engine}${f.provider ? ` · ${f.provider}` : ""}. ${f.detail ?? ""}${f.fix ? ` **Fix:** ${f.fix}` : ""}`,
           }))
         : [na()],
     ),

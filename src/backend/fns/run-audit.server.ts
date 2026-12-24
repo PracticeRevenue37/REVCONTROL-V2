@@ -31,7 +31,7 @@ import type { Finding, Kpi, Narrative, ReportPayload } from "@/types";
 const ENGINE_TIMEOUT_MS = 5 * 60 * 1000;
 const NPPES_CACHE_DAYS = 30;
 import { activePrompt } from "./_shared/ai-models";
-import { BUILD_ID } from "./_shared/build-id.server";
+import { BUILD_ID, NARRATIVE_CODE } from "./_shared/build-id.server";
 const PECOS_DATASET = Deno.env.get("PECOS_DATASET_ID") ?? "738ed831-af85-4820-b183-45f2e44e6e02";
 
 type Payload = ReportPayload;
@@ -261,6 +261,25 @@ export async function denialClaimCounts(db: SupabaseClient, runId: string): Prom
 }
 
 /** Written by the server after narration, so the figure never depends on the model. */
+/**
+ * Denial counts for narration. Every call with a run id writes exactly one ops row: ok, or failed with a fixed code
+ * (DENIAL_COUNTS_RPC_FAILED, DENIAL_COUNTS_INVALID, DENIAL_COUNTS_NULL when the run has no period or no result).
+ */
+async function readDenialCounts(db: SupabaseClient, runId: string): Promise<DenialCounts | null> {
+  const { recordOp } = await import("./_shared/ops-events.server");
+  let counts: DenialCounts | null = null;
+  let code: string | undefined;
+  try {
+    counts = await denialClaimCounts(db, runId);
+    if (!counts) code = "DENIAL_COUNTS_NULL";
+  } catch (e) {
+    code = e instanceof DenialCountError ? e.code : "DENIAL_COUNTS_RPC_FAILED";
+    safeLog("DATABASE_OPERATION_FAILED", "denial_counts", { run_id: runId });
+  }
+  await recordOp("denial_counts", code === undefined, code, runId, BUILD_ID);
+  return counts;
+}
+
 export function denialAvailabilitySentence(s: Summary): string {
   const d = (s.denials ?? {}) as Partial<Record<keyof DenialCounts, number | null>>;
   if (typeof d.denied_claims !== "number") return "Claim-level denial counts were not available for this report.";
@@ -534,14 +553,7 @@ export async function narrate(
 ): Promise<Narrative & { number_check: { ok: boolean; bad?: string[]; error?: string }[] }> {
   const { recordOp } = await import("./_shared/ops-events.server");
   const { aiFailureCode } = await import("@/lib/ai-output");
-  const counts = runId
-    ? await denialClaimCounts(db, runId).catch(async (e: unknown) => {
-        const code = e instanceof DenialCountError ? e.code : "DENIAL_COUNTS_RPC_FAILED";
-        safeLog("DATABASE_OPERATION_FAILED", "denial_counts", { run_id: runId });
-        await recordOp("denial_counts", false, code, runId, BUILD_ID);
-        return null;
-      })
-    : null;
+  const counts = runId ? await readDenialCounts(db, runId) : null;
   const summary = summaryFor(payload, counts);
   const headline = Number(summary.headline_usd ?? 0);
   summary.headline_display = usd(headline);
@@ -578,6 +590,7 @@ export async function narrate(
           await recordOp("ai_narrative", true, undefined, runId, BUILD_ID);
           return {
             build: BUILD_ID,
+            code: NARRATIVE_CODE,
             paragraphs: runId ? [...ai.paragraphs, denialAvailabilitySentence(summary)] : ai.paragraphs,
             next_steps: ai.next_steps,
             source: "claude",
@@ -605,6 +618,7 @@ export async function narrate(
   return {
     ...templateNarrative(summary),
     build: BUILD_ID,
+    code: NARRATIVE_CODE,
     source: "template",
     model: model ?? null,
     prompt_id: prompt?.id ?? null,
@@ -847,7 +861,8 @@ export async function publishQueued(
   if (latest && latest.version > baseVersion)
     return { already_published: true, report_id: latest.id, version: latest.version };
   // A narrative stored by an earlier build is not reused: the summary is written again with this build.
-  const current = narrative?.build === BUILD_ID ? narrative : undefined;
+  // Reused only when the same code version wrote it: on Lovable both builds read "unknown", so the build alone cannot tell.
+  const current = narrative?.build === BUILD_ID && narrative?.code === NARRATIVE_CODE ? narrative : undefined;
   return buildAndSave(db, run, runId, null, null, current);
 }
 

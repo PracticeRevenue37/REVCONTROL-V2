@@ -40,6 +40,7 @@ describe("quiet republish in the app copy", () => {
 describe("denial counts are read before narration", () => {
   const counts = fnBody(runAudit, "export async function denialClaimCounts(");
   const narrate = fnBody(runAudit, "export async function narrate(");
+  const readCounts = fnBody(runAudit, "async function readDenialCounts(");
 
   it("reads one SQL aggregate by RPC (report_denial_counts_0211), not paged claim or line reads", () => {
     expect(counts).toContain('db.rpc("report_denial_counts_0211", { p_run_id: runId })');
@@ -55,15 +56,30 @@ describe("denial counts are read before narration", () => {
   });
 
   it("a failure is recorded as a fixed-code ops row (ops:denial_counts:failed:<code>)", () => {
-    expect(narrate).toContain('await recordOp("denial_counts", false, code, runId, BUILD_ID);');
-    expect(narrate).toContain("e instanceof DenialCountError ? e.code");
+    expect(readCounts).toContain(
+      'await recordOp("denial_counts", code === undefined, code, runId, BUILD_ID);',
+    );
+    expect(readCounts).toContain("e instanceof DenialCountError ? e.code");
+    expect(readCounts).toContain('code = "DENIAL_COUNTS_NULL"');
+  });
+
+  it("every outcome writes one row: ok, RPC failure, invalid, or no result", () => {
+    expect(readCounts.match(/recordOp\("denial_counts"/g)?.length).toBe(1);
+    expect(readCounts).toContain("counts = await denialClaimCounts(db, runId);");
   });
 
   it("narrate reads the counts before building the summary, and passes them in", () => {
-    expect(narrate).toContain("denialClaimCounts(db, runId)");
-    expect(narrate.indexOf("denialClaimCounts(db, runId)")).toBeLessThan(
+    expect(narrate).toContain("readDenialCounts(db, runId)");
+    expect(narrate.indexOf("readDenialCounts(db, runId)")).toBeLessThan(
       narrate.indexOf("summaryFor(payload, counts)"),
     );
+  });
+
+  it("every stored narrative carries the code version, and a queued publish reuses only the same version", () => {
+    expect(narrate).toContain("code: NARRATIVE_CODE,");
+    expect(narrate.match(/code: NARRATIVE_CODE/g)?.length).toBe(2);
+    const queued = fnBody(runAudit, "export async function publishQueued(");
+    expect(queued).toContain("narrative?.code === NARRATIVE_CODE");
   });
 
   it("the AI output gets the server-written availability sentence after validation", () => {
