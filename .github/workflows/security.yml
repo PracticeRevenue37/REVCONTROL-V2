@@ -21,8 +21,13 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
+      # Accepted risk until 2027-01-31 (owner: Fiza Rashid). Two high advisories in domutils 3.2.2, reached only through
+      # @react-email/render and @react-email/components > html-to-text > htmlparser2. The app calls html-to-text only in
+      # src/lib/email-templates/send-email.ts, on HTML that React rendered from our own templates. The two advisories are
+      # CPU-exhaustion cases in removeSubsets() and getFeed(); neither is called by html-to-text or htmlparser2. No version
+      # inside the consumer ranges is fixed. Any other high advisory still fails this job. Follow-up and expiry: docs/PROJECT_RECORD.md.
       - name: bun audit
-        run: bun audit --audit-level=high --json > dependency-audit.json
+        run: bun audit --audit-level=high --json --ignore=GHSA-42h4-gpjh-8xhf --ignore=GHSA-67qx-9g9r-35qr > dependency-audit.json
       - name: Keep vulnerability results
         if: always()
         uses: actions/upload-artifact@v4
